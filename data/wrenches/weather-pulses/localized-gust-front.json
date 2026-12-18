@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "localized-gust-front",
+  "displayName": "Brief High-Wind Gust Front & Crane Lift Pause",
+  "description": "An unscheduled 25\u201350 minute gust front sweeps across the site, spiking winds +7\u201311 m/s. If wind pushes past 8\u201312 m/s, active drone inspections, rope-access blade repairs, and heavy crane lifts pause briefly into weather standby; if wind crosses 25 m/s, units enter HIGH_WIND_WARN / HIGH_WIND_CUT_OUT (giving BESS a quick frequency-smoothing workout!).",
+  "category": "WEATHER_PULSES",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 3,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.09,
+    "mapModifierKey": "windShearTurbulenceRisk",
+    "conditionSummary": "Short 25\u201350 minute gust surge (+7 to +11 m/s above baseline) crossing crane safety limit (12 m/s) or turbine cut-out (25 m/s)."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "met-mast-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-wind-anem-01",
+      "site-lidar-shear-01"
+    ],
+    "nonSensorSignals": [
+      "WX-105 Localized Gust Front \u2014 Heavy Crane & Rope-Access Weather Hold"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "WX-105",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "BRIEF HIGH-WIND GUST FRONT & CRANE LIFT PAUSE",
+  "escalationChainsTo": [
+    "canyon-microburst-shear",
+    "haboob-dust-storm"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-011"
+  ]
+}

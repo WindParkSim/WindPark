@@ -1,0 +1,30 @@
+name: Validate WindPark Schemas & Presets
+
+on:
+  push:
+    paths:
+      - "schemas/**"
+      - "data/**"
+      - "tools/schema-validator/**"
+      - ".github/workflows/validate-schemas.yml"
+  pull_request:
+    paths:
+      - "schemas/**"
+      - "data/**"
+      - "tools/schema-validator/**"
+      - ".github/workflows/validate-schemas.yml"
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run WindPark schema, preset & Chaos Firewall validator
+        run: python tools/schema-validator/validate.py

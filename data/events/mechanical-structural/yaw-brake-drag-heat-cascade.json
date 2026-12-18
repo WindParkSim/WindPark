@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "yaw-brake-drag-heat-cascade",
+  "displayName": "Yaw Brake Caliper Drag & Nacelle Heat Cascade",
+  "description": "Migrated from BL-006 rule yaw-brake-drag-heat-cascade: a partially stuck hydraulic yaw brake caliper drags silently against the yaw ring whenever the nacelle slews to track wind shifts. Early symptoms appear as subtle yaw drive current spikes and gently rising nacelle ambient temperature\u2014escalating to overheating trips and a full nacelle fire (which can ignite brush-wildfire-front on dry onshore maps!) if the operator repeatedly resets without diagnosing the dragging yaw brake.",
+  "category": "MECHANICAL_STRUCTURAL",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 5.0,
+  "zoneScope": "turbine-unit",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 50,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "YAW_CALIPER_STICK",
+      "baseDailyProbability": 0.014,
+      "mapModifierKey": "windShearTurbulenceRisk",
+      "conditionSummary": "Frequent wind-direction slewing or yaw-offset wake steering sticks a hydraulic yaw brake caliper."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "YAW_TWIST_OR_DIRECTION_VEER",
+      "baseDailyProbability": 0.12,
+      "mapModifierKey": "legacyAgingWearRisk",
+      "conditionSummary": "Chained from sudden-wind-direction-veer or ignored yaw-cable-twist-limit-hang wrench."
+    }
+  ],
+  "mapWeightOverrides": {
+    "utah-redrock-canyon": 1.5,
+    "colorado-front-range": 1.65,
+    "california-coastal-basin": 1.75
+  },
+  "chainsFrom": [
+    "sudden-wind-direction-veer",
+    "yaw-cable-twist-limit-hang"
+  ],
+  "chainsTo": [
+    "brush-wildfire-front"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "YAW_TOWER_NACELLE",
+    "internalSummary": "Partially seized hydraulic yaw brake caliper drags during slewing, elevating yaw motor current and nacelle heat."
+  },
+  "surfaceSymptom": {
+    "subsystem": "YAW_TOWER_NACELLE",
+    "alarmCode": "YAW-202",
+    "severity": "WARNING",
+    "scadaAlarmText": "YAW DRIVE OVER-CURRENT & NACELLE AMBIENT HEAT ELEVATED",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": true
+  },
+  "corroboratingClues": [
+    "{uid}-yaw-drive-curr spikes on wind shifts; {uid}-yaw-brake-press shows residual pressure during slew; {uid}-nacelle-temp creeps upward; Phase 3 trips {uid}-smoke-01 (FIRE-401).",
+    "Acrid friction-pad odor noted below yaw deck; Caliper #3 piston corroded half-closed, scoring the yaw ring during slewing."
+  ],
+  "inspectionClueTemplates": [
+    "Acrid friction-pad odor noted below yaw deck; Caliper #3 piston corroded half-closed, scoring the yaw ring during slewing."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "YAW_TOWER_NACELLE",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "{uid}-plc-yaw",
+      "{uid}-io-nacelle-env",
+      "{uid}-io-brake"
+    ],
+    "tier4Sensors": [
+      "{uid}-yaw-drive-curr",
+      "{uid}-yaw-brake-press",
+      "{uid}-nacelle-temp",
+      "{uid}-smoke-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative Nacelle/Yaw Inspection Clue"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-030",
+    "BL-040"
+  ]
+}

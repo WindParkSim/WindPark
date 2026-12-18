@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "spring-frost-road-weight-ban",
+  "displayName": "Seasonal Spring Frost-Law Heavy-Haul Road Ban",
+  "description": "Authentic northern US utility constraint (especially Michigan's Upper Peninsula & Colorado mountain county roads): as frozen roadbeds thaw in early spring, county DOTs enforce Seasonal Weight Restrictions (\"Frost Laws\") for 5\u201310 simulated days. Standard Plant Crew pickups, bucket trucks, and emergency services operate normally, but overweight heavy cranes and new turbine tower/blade deliveries (BL-011/BL-041) are temporarily barred from county highways\u2014rewarding operators who finish winter major overhauls or stage construction cleanly around spring thaw!",
+  "category": "OPERATIONS_LOGISTICS",
+  "structure": "ONE_SHOT",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "michigan-upper-peninsula",
+    "colorado-front-range",
+    "nebraska-great-plains"
+  ],
+  "excludedMaps": [
+    "nevada-mojave-desert",
+    "utah-redrock-canyon",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 2.5,
+  "zoneScope": "main-haul-road",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 300,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "SPRING_THAW_FROST_LAW",
+      "baseDailyProbability": 0.08,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Spring thaw transition (Day 75..120) when mean ambient temp climbs above +3 C after winter freeze."
+    }
+  ],
+  "mapWeightOverrides": {
+    "michigan-upper-peninsula": 2.0,
+    "colorado-front-range": 1.4,
+    "nebraska-great-plains": 0.7
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CMS_ANCILLARY",
+    "internalSummary": "Event 'spring-frost-road-weight-ban': Seasonal Spring Frost-Law Heavy-Haul Road Ban."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CMS_ANCILLARY",
+    "alarmCode": "BL-011",
+    "severity": "WARNING",
+    "scadaAlarmText": "SEASONAL SPRING FROST-LAW HEAVY-HAUL ROAD BAN",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "None (municipal road regulation).",
+    "ROAD-205 County DOT Seasonal Frost-Law Notice in Operational Log & LogisticsStatusWindow / FarmExpansionWindow.",
+    "County road commission posted 35% axle-load frost restrictions on Highway 28 through the thaw; light maintenance trucks unaffected, heavy crane transports paused."
+  ],
+  "inspectionClueTemplates": [
+    "County road commission posted 35% axle-load frost restrictions on Highway 28 through the thaw; light maintenance trucks unaffected, heavy crane transports paused."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CMS_ANCILLARY",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "gate-south",
+      "culvert-south"
+    ],
+    "tier3Controllers": [],
+    "tier4Sensors": [],
+    "nonSensorOperationalSignals": [
+      "ROAD-205 County Spring Frost-Law Weight Restriction Active (Heavy Cranes / Overweight Blades Deferred)"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

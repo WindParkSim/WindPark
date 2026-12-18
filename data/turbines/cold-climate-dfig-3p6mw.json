@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "cold-climate-dfig-3p6mw",
+  "displayName": "Cold-Climate 3.6 MW Heated-Blade DFIG",
+  "oemReferenceClass": "3.6 MW Arctic / Cold-Climate Anti-Icing Class",
+  "archetype": "GEARED_DFIG",
+  "ratedPowerMw": 3.6,
+  "rotorDiameterM": 134.0,
+  "hubHeightM": 95.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 4650000,
+  "baseAnnualOpexUsd": 142000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    { "windSpeedMps": 0.0, "powerMw": 0.0 },
+    { "windSpeedMps": 3.0, "powerMw": 0.06 },
+    { "windSpeedMps": 5.0, "powerMw": 0.52 },
+    { "windSpeedMps": 7.0, "powerMw": 1.44 },
+    { "windSpeedMps": 9.0, "powerMw": 2.75 },
+    { "windSpeedMps": 11.5, "powerMw": 3.6 },
+    { "windSpeedMps": 25.0, "powerMw": 3.6 },
+    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+  ]
+}

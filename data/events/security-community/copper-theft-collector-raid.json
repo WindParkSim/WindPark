@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "copper-theft-collector-raid",
+  "displayName": "Nighttime Copper Theft Collector Raid",
+  "description": "Real-world wind farms frequently battle opportunistic nighttime copper thieves targeting tower-base grounding grids and pad-mount transformer junction boxes\u2014especially when perimeter PIDS/radar sensors are left faulted or silenced! If perimeter security is healthy and the operator dispatches es-police-squad swiftly, thieves flee empty-handed; if they strip energized collector cables, the affected turbine trips offline (\\$18k\u2013\\$32k repair) and also carries a 15% chance of intruder electrocution requiring simultaneous es-ems-ambulance + es-police-squad!",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "ONE_SHOT",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 3.5,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 50,
+  "triggers": [
+    {
+      "triggerKind": "SECURITY_GAP",
+      "sourceTag": "UNMONITORED_PERIMETER_THEFT",
+      "baseDailyProbability": 0.015,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Nighttime hours (22:00..04:30); probability triples if perimeter PIDS/cameras are degraded, comms-lost, or silenced."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "PROTEST_DISTRACTION_THEFT",
+      "baseDailyProbability": 0.12,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Opportunistic theft while crews are distracted by community-protest-escalation."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 1.65,
+    "utah-redrock-canyon": 1.15,
+    "nebraska-great-plains": 0.9
+  },
+  "chainsFrom": [
+    "community-protest-escalation"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'copper-theft-collector-raid': Nighttime Copper Theft Collector Raid."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "ELEC-405",
+    "severity": "WARNING",
+    "scadaAlarmText": "NIGHTTIME COPPER THEFT COLLECTOR RAID",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "fence--pids (SEC-401) + {uid}-base-door (SEC-405) + optional feeder--fault / ELEC-405 trip if stripping succeeds.",
+    "SEC-210 crew discovery note if sensors were offline; POL-201 restitution credit on investigation completion.",
+    "Tower base grounding busbar and spare copper spool stripped overnight near TUR-003; bolt-cut fence panel flagged along East perimeter."
+  ],
+  "inspectionClueTemplates": [
+    "Tower base grounding busbar and spare copper spool stripped overnight near TUR-003; bolt-cut fence panel flagged along East perimeter."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-east",
+      "fence-west",
+      "t-XXX",
+      "feeder-a..h"
+    ],
+    "tier3Controllers": [
+      "pids-panel-west",
+      "pids-panel-east",
+      "{uid}-io-nacelle-env",
+      "feeder-a-ied"
+    ],
+    "tier4Sensors": [
+      "fence-east-pids",
+      "fence-west-pids",
+      "{uid}-base-door",
+      "feeder-a-fault"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Morning Crew Discovery of Stripped Grounding Copper",
+      "POL-201 Forensic Restitution Recovery"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

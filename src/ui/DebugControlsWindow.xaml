@@ -1,0 +1,357 @@
+<Window x:Class="WindPark.UI.DebugControlsWindow"
+        x:Name="WP_DBG_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Debug Controls &amp; Simulation Diagnostics Toolbox (-debug-ui)"
+        Width="860"
+        Height="640"
+        MinWidth="700"
+        MinHeight="480"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-DBG-WINDOW] Tabbed Debug-Only Diagnostics &amp; Playtest Toolbox (Visible Only When -debug-ui Flag Is Active; Remembers Size Per Session)">
+    <Grid x:Name="WP_DBG_ROOT" Margin="12"
+          debug:DebugTag.Info="[WP-DBG-ROOT] Debug Diagnostics Toolbox Layout Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border x:Name="WP_DBG_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,10" Padding="12"
+                debug:DebugTag.Info="[WP-DBG-HEADER] Debug Toolbox Header &amp; Active Mode Readout">
+            <StackPanel>
+                <TextBlock Text="DEBUG CONTROLS &amp; SIMULATION DIAGNOSTICS TOOLBOX (-debug-ui)" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" />
+                <TextBlock Text="Active exclusively with -debug-ui • Fast-forward time, inject weather/sensor/turbine faults, override workforce/economy, inspect hidden Chaos state, or export diagnostic dumps."
+                           FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- 5-TAB DIAGNOSTICS TOOLBOX -->
+        <TabControl x:Name="WP_DBG_TABS" Grid.Row="1"
+                    Background="{StaticResource ScadaPanelBrush}"
+                    BorderBrush="{StaticResource ScadaBorderBrush}"
+                    debug:DebugTag.Info="[WP-DBG-TABS] 5-Tab Debug Toolbox (Weather &amp; Time, Turbines &amp; Sensors, Workforce, Grid/BESS &amp; Economy, Hidden Chaos Inspector)">
+
+            <!-- TAB 1: WEATHER & TIME JUMP -->
+            <TabItem x:Name="WP_DBG_TAB_WX_TIME" Header="Weather &amp; Time"
+                     debug:DebugTag.Info="[WP-DBG-TAB-WX-TIME] Deterministic Time Jump (+1h/+1d/+7d) &amp; Weather/Flooding Overrides">
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <StackPanel>
+                        <Border x:Name="WP_DBG_TIME_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10"
+                                debug:DebugTag.Info="[WP-DBG-TIME-BOX] Deterministic Multi-Tick Fast-Forward Controls">
+                            <StackPanel>
+                                <TextBlock Text="DETERMINISTIC TIME JUMP (FAST-FORWARD SIMULATION CLOCK)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                <TextBlock Text="Executes real deterministic ticks through all 5 engines cleanly without interrupting the seed or Chaos Firewall."
+                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,8" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_JUMP_1H" Content="+1 Game Hour (60 ticks)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding JumpTimeCommand}" CommandParameter="60" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-JUMP-1H] Advance Simulation Deterministically by +1 Simulated Hour (60 Ticks)" />
+                                    <Button x:Name="WP_DBG_JUMP_1D" Content="+1 Game Day (1,440 ticks)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding JumpTimeCommand}" CommandParameter="1440" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-JUMP-1D] Advance Simulation Deterministically by +1 Simulated Day (1,440 Ticks)" />
+                                    <Button x:Name="WP_DBG_JUMP_7D" Content="+7 Game Days (10,080 ticks)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding JumpTimeCommand}" CommandParameter="10080" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-JUMP-7D] Advance Simulation Deterministically by +7 Simulated Days (10,080 Ticks)" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="WP_DBG_WEATHER_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10"
+                                debug:DebugTag.Info="[WP-DBG-WEATHER-BOX] Manual Weather &amp; Flooding Event Trigger / Clear Controls">
+                            <StackPanel>
+                                <TextBlock Text="WEATHER &amp; FLOODING OVERRIDES" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_WX_LIGHTRAIN" Content="Light Rain Forecast → Rain (WX-101/102)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="LIGHT_RAIN_FORECAST" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-LIGHTRAIN] Trigger Blue Light Rain Forecast (12h ETA, WX-101) Followed by Light Rain (WX-102)" />
+                                    <Button x:Name="WP_DBG_WX_RAIN" Content="Moderate Rain (WX-201)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="RAIN" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-RAIN] Trigger Caution Moderate Rain Event (6.2 mm/h, Yellow WX-201)" />
+                                    <Button x:Name="WP_DBG_WX_SEVERERAIN" Content="Severe Rain (WX-402)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="SEVERE_RAIN" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-SEVERERAIN] Trigger Severe Rainfall Event (14.0 mm/h, Red WX-402)" />
+                                    <Button x:Name="WP_DBG_WX_FLOOD" Content="Extreme Flooding (WX-403)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="FLOOD" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-FLOOD] Trigger Extreme Site Flooding &amp; Culvert Washout (19.5 mm/h, Red WX-403)" />
+                                    <Button x:Name="WP_DBG_WX_HIGHWIND" Content="High Wind Wear (WX-202)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="HIGH_WIND" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-HIGHWIND] Trigger Caution High Wind (16.5 m/s, Yellow WX-202 + Elevated Wear)" />
+                                    <Button x:Name="WP_DBG_WX_GALE" Content="Severe Gale Cut-Out (WX-401)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="SEVERE_GALE" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-GALE] Trigger Severe Gale (25.5 m/s, Red WX-401 + High-Wind Cut-Out)" />
+                                    <Button x:Name="WP_DBG_WX_CLEAR" Content="Clear Weather (Calm)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetWeatherCommand}" CommandParameter="CLEAR" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-WX-CLEAR] Clear Active Weather Back to Calm 9.5 m/s Dry Baseline" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 2: TURBINES & SENSORS -->
+            <TabItem x:Name="WP_DBG_TAB_TURB_SENS" Header="Turbines &amp; Sensors"
+                     debug:DebugTag.Info="[WP-DBG-TAB-TURB-SENS] Turbine Fault, Oil, Watchdog &amp; Per-Sensor Timeout/Failure Injection">
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <StackPanel>
+                        <Border x:Name="WP_DBG_FAULT_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10"
+                                debug:DebugTag.Info="[WP-DBG-FAULT-BOX] Manual Turbine Fault, Nacelle Seal &amp; Bulkhead Watchdog Injection Controls">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Main.SelectedTurbineId, StringFormat=TURBINE FAULTS &amp; WATCHDOG TEST (TARGET: {0})}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_FLT_GROUND" Content="Inject Ground Fault (ELEC-402)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="GROUND_FAULT" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-GROUND] Inject Electrical Ground Fault Trip (ELEC-402) on Selected Turbine" />
+                                    <Button x:Name="WP_DBG_FLT_SEAL" Content="Degrade Nacelle Seal (60%)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="DEGRADE_SEAL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-SEAL] Degrade Nacelle Seal to 60% on Selected Unit (Triggers Hidden Chaos Puzzle When Raining)" />
+                                    <Button x:Name="WP_DBG_FLT_WATCHDOG" Content="Simulate Subsystem Crash (SYS-901)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="WATCHDOG_CRASH" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-WATCHDOG] Trigger Real Bulkhead Watchdog Exception in Converter Subsystem (Isolated to SYS-901)" />
+                                    <Button x:Name="WP_DBG_FLT_OIL_LOW" Content="Oil Low 28% (GEAR-201)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="DRAIN_OIL_LOW" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-OIL-LOW] Drain Gearbox Oil to 28% and Raise Yellow Low Gear Oil Warning (GEAR-201)" />
+                                    <Button x:Name="WP_DBG_FLT_OIL_CRIT" Content="Oil Critical 12% (GEAR-401)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="DRAIN_OIL_CRITICAL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-OIL-CRIT] Drain Gearbox Oil to 12% and Raise Red Critical Oil Alert (GEAR-401)" />
+                                    <Button x:Name="WP_DBG_FLT_OIL_DRY" Content="Oil Dry: Seizure / Fire" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="DRAIN_OIL_DRY" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-OIL-DRY] Exhaust Gearbox Oil to Trigger Catastrophic Failure (GEAR-501) or Nacelle Fire (FIRE-901)" />
+                                    <Button x:Name="WP_DBG_FLT_ROUTINE_MAINT" Content="Routine Maint Due (MAINT-101)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugInjectFaultCommand}" CommandParameter="ROUTINE_MAINT_DUE" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-ROUTINE-MAINT] Trigger 30-Day Routine Compliance Alert (MAINT-101) on Selected Unit" />
+                                    <Button x:Name="WP_DBG_FLT_CLEAR_ONE" Content="Clear Unit Faults (100%)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugClearUnitFaultsCommand}" CommandParameter="SELECTED" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-CLEAR-ONE] Clear Faults &amp; Restore 100% Health/Seal on Selected Turbine" />
+                                    <Button x:Name="WP_DBG_FLT_CLEAR_ALL" Content="Clear All Units &amp; Normal" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugClearUnitFaultsCommand}" CommandParameter="ALL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-FLT-CLEAR-ALL] Clear All Turbine Faults Across Fleet &amp; Reset Plant Posture to Normal" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="WP_DBG_SENSOR_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10"
+                                debug:DebugTag.Info="[WP-DBG-SENSOR-BOX] Individual SCADA Sensor Timeout, Degradation, Hardware Failure &amp; Heal Injection">
+                            <StackPanel>
+                                <TextBlock Text="INDIVIDUAL SCADA SENSOR FAULT / HEAL INJECTION" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                                <ComboBox x:Name="WP_DBG_SENSOR_COMBO"
+                                          ItemsSource="{Binding SensorOptions}"
+                                          SelectedItem="{Binding SelectedSensor}"
+                                          DisplayMemberPath="DisplayLabel"
+                                          Margin="0,0,0,8"
+                                          debug:DebugTag.Info="[WP-DBG-SENSOR-COMBO] Select Any Live Plant, Weather, or Turbine SCADA Sensor" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_SENS_GLITCH" Content="Inject Comms Timeout (SENS-201)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectSensorActionCommand}" CommandParameter="GLITCH" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SENS-GLITCH] Inject Reboot-Clearable Telemetry Comms Timeout on Selected Sensor" />
+                                    <Button x:Name="WP_DBG_SENS_DEGRADE" Content="Degrade Health (18%)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectSensorActionCommand}" CommandParameter="DEGRADE_LOW" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SENS-DEGRADE] Drop Selected Sensor Hidden Health to 18% and Emit Degraded Warning" />
+                                    <Button x:Name="WP_DBG_SENS_FAIL" Content="Inject Hardware Fault (SENS-401)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding InjectSensorActionCommand}" CommandParameter="FAIL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SENS-FAIL] Fail Selected Sensor Hardware (0% Health; Requires Field Replacement)" />
+                                    <Button x:Name="WP_DBG_SENS_HEAL" Content="Restore Sensor (100%)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding InjectSensorActionCommand}" CommandParameter="HEAL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SENS-HEAL] Restore Selected Sensor to 100% Factory Health &amp; Clear Faults" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: WORKFORCE, DISPATCH & SECURITY -->
+            <TabItem x:Name="WP_DBG_TAB_WORKFORCE" Header="Workforce &amp; Security"
+                     debug:DebugTag.Info="[WP-DBG-TAB-WORKFORCE] Instant Work Order Completion, Fatigue Clear, Injury Recovery &amp; BL-024 Security Injection Overrides">
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <StackPanel>
+                        <Border x:Name="WP_DBG_WF_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10"
+                                debug:DebugTag.Info="[WP-DBG-WF-BOX] Workforce, Work Order &amp; Crew Recovery Fast-Forward Controls">
+                            <StackPanel>
+                                <TextBlock Text="WORKFORCE, WORK ORDERS &amp; CREW FAST-FORWARD" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" />
+                                <TextBlock Text="Speed up playtesting of scheduled repairs, fatigue rotations, and emergency responses."
+                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,10" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_WF_COMPLETE" Content="Instant-Complete All Active Work Orders" Style="{StaticResource ScadaButtonStyle}" Command="{Binding WorkforceOverrideCommand}" CommandParameter="COMPLETE_ALL_WORK_ORDERS" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-WF-COMPLETE] Force All Open/Scheduled/Staging Work Orders to Complete on Next Tick" />
+                                    <Button x:Name="WP_DBG_WF_FATIGUE" Content="Clear All Crew Fatigue &amp; Cooldowns" Style="{StaticResource ScadaButtonStyle}" Command="{Binding WorkforceOverrideCommand}" CommandParameter="CLEAR_FATIGUE_AND_COOLDOWNS" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-WF-FATIGUE] Reset All Plant/Contractor/Emergency Crew Fatigue to 0% and Clear Cooldowns" />
+                                    <Button x:Name="WP_DBG_WF_INJURIES" Content="Clear Crew Injuries &amp; Pending Fines" Style="{StaticResource ScadaButtonStyle}" Command="{Binding WorkforceOverrideCommand}" CommandParameter="CLEAR_INJURIES" Margin="0,0,8,6" Padding="12,6"
+                                            debug:DebugTag.Info="[WP-DBG-WF-INJURIES] Clear Injured Crew Recovery Timers and Pending Authority Fine Notices" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="WP_DBG_SEC_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10"
+                                debug:DebugTag.Info="[WP-DBG-SEC-BOX] Industrial Security (BL-024) Nuisance, Intrusion, Tunneling, OT-IDS Cyber &amp; Tamper Injection Controls">
+                            <StackPanel>
+                                <TextBlock Text="PHYSICAL SECURITY &amp; OT-IDS INJECTION (BL-024)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" />
+                                <TextBlock Text="Test perimeter nuisances (1X slowdown &amp; Police false-dispatch risk), terrain radar/seismic tunneling, biometric entry hardening, lateral OT cybersecurity probes, and Police/EMS/Fire roles."
+                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,10" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_SEC_NUISANCE" Content="Inject Fence Nuisance (SEC-201)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="INJECT_NUISANCE" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-NUISANCE] Inject Benign Wind/Wildlife Fence Vibration Warning (No Real Intrusion; Calling Police Risks False-Dispatch Fine)" />
+                                    <Button x:Name="WP_DBG_SEC_INTRUSION" Content="Trigger Intrusion Chain (West Fence)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_INTRUSION" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-INTRUSION] Start Real Escalating Intrusion Chain on West Perimeter (Escalates Through 9 Outcomes Unless Police Intervene)" />
+                                    <Button x:Name="WP_DBG_SEC_TUNNEL" Content="Trigger Buried Seismic Tunneling" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_TUNNELING" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-TUNNEL] Inject Sub-Grade Tunneling Intrusion Beneath West Perimeter Detected by Buried Seismic Array (SEC-215/415)" />
+                                    <Button x:Name="WP_DBG_SEC_CYBER" Content="Inject Lateral OT-IDS Cyber Probe" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_CYBER_LATERAL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-CYBER] Inject Sophisticated Saboteur Lateral Network Intrusion Across Admin, Substation &amp; BESS OT-IDS Probes (CYB-201..403)" />
+                                    <Button x:Name="WP_DBG_SEC_ADMIN" Content="Test Admin HQ Biometric / Glass" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_ADMIN_BREACH" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-ADMIN] Attempt Unauthorized Entry at Admin HQ (Blocked ~95% While Biometric Reader Is Online; Escalates to Glass Break or Forced Door)" />
+                                    <Button x:Name="WP_DBG_SEC_PROTEST" Content="Trigger South Gate Protest (SEC-203)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_PROTEST" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-PROTEST] Start Public-Sentiment Demonstration at South Entry Gate Requiring Police Squad" />
+                                    <Button x:Name="WP_DBG_SEC_TURB_TAMPER" Content="Force Turbine PACS Tamper (SEC-408)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="FORCE_TURBINE_DOOR_TAMPER" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-TURB-TAMPER] Force Selected Turbine Tower Base Door, Nacelle Hatch Tamper &amp; Motion Alert (SEC-408)" />
+                                    <Button x:Name="WP_DBG_SEC_ASSAULT" Content="Trigger Armed Assault Lockdown (SEC-902)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="TRIGGER_ARMED_ASSAULT" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-ASSAULT] Trigger Extreme-Rarity Armed Intruder Emergency &amp; Site-Wide Field Crew Shelter-In-Place Hold" />
+                                    <Button x:Name="WP_DBG_SEC_CLEAR" Content="Clear All Security Incidents" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SecurityOverrideCommand}" CommandParameter="CLEAR_ALL" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-SEC-CLEAR] Clear All Active Security Incidents, Tamper States &amp; Shelter-In-Place Lockdown Across Site" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 4: GRID, BESS & ECONOMY -->
+            <TabItem x:Name="WP_DBG_TAB_GRID_ECON" Header="Grid, BESS &amp; Economy"
+                     debug:DebugTag.Info="[WP-DBG-TAB-GRID-ECON] Plant Grid Postures, Blackout Overrides, Cash Balance &amp; BESS SoC Controls">
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <StackPanel>
+                        <Border x:Name="WP_DBG_GRID_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10"
+                                debug:DebugTag.Info="[WP-DBG-GRID-BOX] Quick Grid Posture, Utility Blackout &amp; Consumer Lighting Test Shortcuts">
+                            <StackPanel>
+                                <TextBlock Text="PLANT GRID POSTURE &amp; UTILITY BLACKOUT TESTS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_GRID_BLACKOUT" Content="Force 138kV Blackout (Aux Diesel)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="FORCE_GRID_BLACKOUT" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-BLACKOUT] Open 138kV POI Breaker, Force Plant Trip &amp; Switch Station Aux to Backup Diesel" />
+                                    <Button x:Name="WP_DBG_GRID_RESTORE" Content="Restore Grid &amp; Breakers" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="RESTORE_GRID" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-RESTORE] Close All Electrical Breakers, Clear Electrical Faults/LOTO &amp; Restore Normal Dispatch" />
+                                    <Button x:Name="WP_DBG_GRID_TRIP" Content="Emergency Trip (Blackout)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetPostureCommand}" CommandParameter="EMERGENCY_PLANT_TRIP" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-TRIP] Trigger Emergency Plant Trip (HV Breaker Open, Building Lights Off)" />
+                                    <Button x:Name="WP_DBG_GRID_CURTAIL" Content="Curtailment (Flicker)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetPostureCommand}" CommandParameter="CURTAILMENT_GRID_HOLD" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-CURTAIL] Trigger Curtailment Hold (Brownout Flicker on Diagram)" />
+                                    <Button x:Name="WP_DBG_GRID_NORMAL" Content="Restore Normal Dispatch" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetPostureCommand}" CommandParameter="NORMAL_AUTO_DISPATCH" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-NORMAL] Restore Normal Auto-Dispatch (Steady Lit Buildings)" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="WP_DBG_ECON_BOX" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10"
+                                debug:DebugTag.Info="[WP-DBG-ECON-BOX] Cash Balance &amp; BESS State-of-Charge Playtest Overrides">
+                            <StackPanel>
+                                <TextBlock Text="ECONOMY &amp; BESS STATE-OF-CHARGE OVERRIDES" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,8" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_DBG_CASH_500K" Content="+$500,000 Cash" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="ADD_CASH:500000" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-CASH-500K] Add $500,000 to Plant Cash Balance" />
+                                    <Button x:Name="WP_DBG_CASH_5M" Content="+$5,000,000 Cash" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="ADD_CASH:5000000" Margin="0,0,12,6"
+                                            debug:DebugTag.Info="[WP-DBG-CASH-5M] Add $5,000,000 to Plant Cash Balance for Expansion/Crew Testing" />
+                                    <Button x:Name="WP_DBG_BESS_15" Content="Set BESS SoC 15%" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="SET_BESS_SOC:15" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-BESS-15] Set BESS Battery Bank SoC to 15% (Low Reserve Test)" />
+                                    <Button x:Name="WP_DBG_BESS_55" Content="Set BESS SoC 55%" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="SET_BESS_SOC:55" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-BESS-55] Set BESS Battery Bank SoC to 55% (Nominal)" />
+                                    <Button x:Name="WP_DBG_BESS_95" Content="Set BESS SoC 95%" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="SET_BESS_SOC:95" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-BESS-95] Set BESS Battery Bank SoC to 95% (Full Charge Test)" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 5: HIDDEN CHAOS & DIAGNOSTICS INSPECTOR (-debug-ui ONLY) -->
+            <TabItem x:Name="WP_DBG_TAB_HIDDEN" Header="Hidden Chaos Inspector"
+                     debug:DebugTag.Info="[WP-DBG-TAB-HIDDEN] Read-Only -debug-ui Inspector for Hidden Chaos State, Equipment Properties, Raw Sensor Health &amp; JSON Dump Export">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- DIRECTOR SUMMARY & EXPORT BAR -->
+                    <Border Grid.Row="0" Background="#0E151E" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="CHAOS DIRECTOR &amp; HIDDEN WORLD TELEMETRY (-debug-ui ONLY)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" />
+                                <TextBlock x:Name="WP_DBG_CHAOS_SUMMARY" Text="{Binding DirectorSummary}" FontFamily="Consolas" FontSize="11" Foreground="#E2E8F0" Margin="0,3,0,0" TextWrapping="Wrap"
+                                           debug:DebugTag.Info="[WP-DBG-CHAOS-SUMMARY] Internal Chaos Director Pacing, Stress Score, Cooldown &amp; Hidden Public Sentiment" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="WP_DBG_REFRESH_BTN" Content="Refresh" Style="{StaticResource ScadaButtonStyle}" Command="{Binding RefreshInspectorCommand}" Margin="0,0,6,0" Padding="10,5"
+                                        debug:DebugTag.Info="[WP-DBG-REFRESH-BTN] Refresh Hidden Chaos &amp; Sensor Inspector Tables" />
+                                <Button x:Name="WP_DBG_EXPORT_DUMP_BTN" Content="Export Diagnostic Dump (.json)" Style="{StaticResource ScadaButtonStyle}" BorderBrush="{StaticResource ScadaNominalBrush}" Command="{Binding ExportDumpCommand}" Padding="10,5" FontWeight="SemiBold"
+                                        debug:DebugTag.Info="[WP-DBG-EXPORT-DUMP-BTN] Write Full World State, Alarms &amp; Hidden Diagnostics JSON to %LOCALAPPDATA%\WindPark\diagnostics" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- SCROLLABLE HIDDEN TABLES -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <TextBlock Text="ACTIVE HIDDEN ROOT CAUSES" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="WP_DBG_ROOTCAUSE_GRID" ItemsSource="{Binding ActiveRootCauses}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="130" Margin="0,0,0,10"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="#0E141C" RowBackground="#131B24" AlternatingRowBackground="#17202B"
+                                      Foreground="{StaticResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="#243447"
+                                      debug:DebugTag.Info="[WP-DBG-ROOTCAUSE-GRID] Active Hidden Chaos Root Causes &amp; Seepage Progress">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="200" />
+                                    <DataGridTextColumn Header="Target" Binding="{Binding TargetEntityId}" Width="90" />
+                                    <DataGridTextColumn Header="Required Repair" Binding="{Binding RequiredSubsystem}" Width="165" />
+                                    <DataGridTextColumn Header="Alarm" Binding="{Binding SurfaceAlarmCode}" Width="80" />
+                                    <DataGridTextColumn Header="Progress" Binding="{Binding IngressProgress, StringFormat=P0}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="EVENT RUNTIME TRACKERS &amp; ZONE COOLDOWNS (BL-046)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="WP_DBG_TRACKERS_GRID" ItemsSource="{Binding EventTrackers}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="130" Margin="0,0,0,10"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="#0E141C" RowBackground="#131B24" AlternatingRowBackground="#17202B"
+                                      Foreground="{StaticResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="#243447"
+                                      debug:DebugTag.Info="[WP-DBG-TRACKERS-GRID] Dynamic Event Trackers, Trigger Counts &amp; Multi-Year Cooldowns">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Event ID" Binding="{Binding EventId}" Width="210" />
+                                    <DataGridTextColumn Header="Zone" Binding="{Binding ZoneScope}" Width="110" />
+                                    <DataGridTextColumn Header="Triggers" Binding="{Binding TriggerCount}" Width="70" />
+                                    <DataGridTextColumn Header="Cooldown (d)" Binding="{Binding CooldownDaysRemaining}" Width="95" />
+                                    <DataGridTextColumn Header="Last Source" Binding="{Binding LastTriggerSource}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="HIDDEN EQUIPMENT PROPERTIES (BL-022)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="WP_DBG_PROPS_GRID" ItemsSource="{Binding HiddenProperties}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="140" Margin="0,0,0,10"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="#0E141C" RowBackground="#131B24" AlternatingRowBackground="#17202B"
+                                      Foreground="{StaticResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="#243447"
+                                      debug:DebugTag.Info="[WP-DBG-PROPS-GRID] Hidden Equipment &amp; Sensor Scenario Properties">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Entity" Binding="{Binding EntityId}" Width="120" />
+                                    <DataGridTextColumn Header="Property Key" Binding="{Binding PropertyKey}" Width="220" />
+                                    <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="130" />
+                                    <DataGridTextColumn Header="Value" Binding="{Binding ValueDisplay}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="HIDDEN RAW SENSOR HEALTH &amp; STRAIN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="WP_DBG_SENSORS_GRID" ItemsSource="{Binding HiddenSensors}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="#0E141C" RowBackground="#131B24" AlternatingRowBackground="#17202B"
+                                      Foreground="{StaticResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="#243447"
+                                      debug:DebugTag.Info="[WP-DBG-SENSORS-GRID] Raw Hidden Sensor Health %, Expected Lifespan &amp; Strain Flags">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Sensor ID" Binding="{Binding SensorId}" Width="155" />
+                                    <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="95" />
+                                    <DataGridTextColumn Header="Health %" Binding="{Binding HealthPct, StringFormat={}{0:F1}%}" Width="75" />
+                                    <DataGridTextColumn Header="Lifespan" Binding="{Binding ExpectedLifespanDays, StringFormat={}{0}d}" Width="75" />
+                                    <DataGridTextColumn Header="High Strain" Binding="{Binding HighMechanicalStrain}" Width="80" />
+                                    <DataGridTextColumn Header="State" Binding="{Binding FaultStateDisplay}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- FOOTER STATUS & CLOSE -->
+        <Border x:Name="WP_DBG_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,10,0,0" Padding="10,7"
+                debug:DebugTag.Info="[WP-DBG-FOOTER] Debug Dialog Live Command Feedback &amp; Close Action">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="WP_DBG_STATUS" Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           debug:DebugTag.Info="[WP-DBG-STATUS] Latest Debug Command Execution Feedback" />
+                <Button x:Name="WP_DBG_CLOSE_BTN" Grid.Column="2" Content="Close" Style="{StaticResource ScadaButtonStyle}" Padding="16,5" Click="CloseButton_Click" IsCancel="True"
+                        debug:DebugTag.Info="[WP-DBG-CLOSE-BTN] Close Debug Controls Dialog" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

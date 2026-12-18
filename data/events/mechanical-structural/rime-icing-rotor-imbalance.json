@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "rime-icing-rotor-imbalance",
+  "displayName": "Cold-Mist Asymmetric Rime Icing Rotor Imbalance",
+  "description": "Migrated from BL-006 rule rime-icing-rotor-imbalance: freezing fog or partial ice shedding leaves one blade significantly heavier than its two siblings, triggering violent drivetrain/tower vibration trips (VIB-401) that look almost identical to a failing main bearing or gearbox! Operators who jump straight to dispatching an expensive \\$85k heavy-crane drivetrain overhaul waste massive money\u2014whereas checking site-temp-01, site-ice-det-01, and blade heater status (BL-026) reveals an aerodynamic mass imbalance solved by parking & de-icing!",
+  "category": "MECHANICAL_STRUCTURAL",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "michigan-upper-peninsula",
+    "colorado-front-range",
+    "nebraska-great-plains",
+    "utah-redrock-canyon"
+  ],
+  "excludedMaps": [
+    "nevada-mojave-desert",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 4.5,
+  "zoneScope": "turbine-unit",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 20,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "SUBZERO_FOG_RIME",
+      "baseDailyProbability": 0.03,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Cold mist / freezing fog (ambientTempC <= 0 C) on turbine with blade heaters OFF or faulted."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "POST_GLAZE_ASYMMETRIC_SHED",
+      "baseDailyProbability": 0.35,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Chained from freezing-rain-ice-storm or lake-effect-blizzard-lockdown when one blade sheds ice before the other two."
+    }
+  ],
+  "mapWeightOverrides": {
+    "michigan-upper-peninsula": 2.5,
+    "colorado-front-range": 1.75,
+    "nebraska-great-plains": 0.85,
+    "utah-redrock-canyon": 0.45
+  },
+  "chainsFrom": [
+    "freezing-rain-ice-storm",
+    "lake-effect-blizzard-lockdown"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "ROTOR_BLADES_PITCH",
+    "internalSummary": "Asymmetric rime ice buildup on blades produces drivetrain vibration mimicking mechanical bearing failure."
+  },
+  "surfaceSymptom": {
+    "subsystem": "DRIVETRAIN_GEARBOX",
+    "alarmCode": "VIB-401",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "EXCESSIVE ROTOR/DRIVETRAIN VIBRATION: PROTECTIVE TRIP",
+    "forcesTurbineTrip": true,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-vib-main & {uid}-tower-accel spike (VIB-201 \u2192 VIB-401), while gearbox oil debris & bearing RTDs stay normal; site-temp-01 <= 0\u00b0C and site-ice-det-01 elevated.",
+    "Main bearing grease and gearbox oil sight-glass crystal clear; visual binoculars from pad show heavy asymmetric white rime crust clinging to Blade 2 leading edge."
+  ],
+  "inspectionClueTemplates": [
+    "Main bearing grease and gearbox oil sight-glass crystal clear; visual binoculars from pad show heavy asymmetric white rime crust clinging to Blade 2 leading edge."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "ROTOR_BLADES_PITCH",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX",
+      "met-mast-01"
+    ],
+    "tier3Controllers": [
+      "{uid}-rtu-cms",
+      "{uid}-io-drivetrain",
+      "met-rtu-01"
+    ],
+    "tier4Sensors": [
+      "{uid}-vib-main",
+      "{uid}-tower-accel",
+      "site-ice-det-01",
+      "site-temp-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative Inspection Clue (Zero Bearing Wear; Asymmetric Blade Rime)"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-026"
+  ],
+  "triggerConditions": {
+    "maxAmbientTempC": 1.0,
+    "minPrecipitationMmph": 0.2
+  }
+}

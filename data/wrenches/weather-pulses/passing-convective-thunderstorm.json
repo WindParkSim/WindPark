@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "passing-convective-thunderstorm",
+  "displayName": "Passing Convective Thunderstorm Cell",
+  "description": "A classic 35\u201375 minute summer thunderstorm rolls over the wind farm with heavy rain (10\u201322 mm/h), gusty outflow winds (16\u201323 m/s), and 1\u20133 direct turbine lightning strike rolls (BL-029). Most of the time turbines ride right through while cranes pause briefly\u2014but this everyday weather wrench is one of WindPark's most organic Event Catalysts, capable of triggering wet-seal ground faults, dry-lightning wildfires, canyon flash floods, or blade LPS degradation!",
+  "category": "WEATHER_PULSES",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.5,
+  "cooldownGameDays": 4,
+  "trigger": {
+    "triggerKind": "WEATHER_CONDITION",
+    "baseDailyProbability": 0.08,
+    "mapModifierKey": "severeStormRisk",
+    "conditionSummary": "Warm-season afternoon/evening convective cell sweeps across the site for 35\u201375 minutes."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "met-mast-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-precip-01",
+      "site-wind-anem-01",
+      "{uid}-lps-cnt"
+    ],
+    "nonSensorSignals": [
+      "WX-201 Passing Thunderstorm Cell \u2014 Lightning & Crane Standby Active"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "WX-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "PASSING CONVECTIVE THUNDERSTORM CELL",
+  "escalationChainsTo": [
+    "brush-wildfire-front",
+    "derecho-squall-line",
+    "canyon-flash-flood-washout",
+    "rain-nacelle-seal-ground-fault",
+    "blade-delamination-propagation"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-029"
+  ]
+}

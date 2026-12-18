@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "rain-nacelle-seal-ground-fault",
+  "displayName": "Rain-Correlated Nacelle Seal Ground Fault",
+  "description": "WindPark's iconic signature multi-layered Chaos diagnostic puzzle (migrated from data/chaos-catalog/electrical/rain-nacelle-seal-ground-fault.json). A degraded upper nacelle hatch gasket (NACELLE_HOUSING_SEAL, hidden until inspected) allows rain/salt-spray to drip onto power-converter busbars\u2014causing recurring electrical ground-fault trips (ELEC-401) that look like a converter fault! Rebooting the PLC or even replacing converter parts without fixing the hatch seal causes the fault to recur on the very next rainstorm.",
+  "category": "MECHANICAL_STRUCTURAL",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 4.5,
+  "zoneScope": "turbine-unit",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "RAIN_ON_DEGRADED_SEAL",
+      "baseDailyProbability": 0.02,
+      "mapModifierKey": "marineCorrosionRisk",
+      "conditionSummary": "Target turbine has hidden nacelleSealIntegrityPct <= 55% and active precipitation >= 2.0 mm/h."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "INCOMPLETE_HATCH_RESEAL",
+      "baseDailyProbability": 0.75,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "Chained when incomplete-hatch-reseal wrench leaves a latent seal defect and rain subsequently falls."
+    }
+  ],
+  "mapWeightOverrides": {
+    "virginia-atlantic-offshore": 1.9,
+    "california-coastal-basin": 1.65,
+    "michigan-upper-peninsula": 1.2,
+    "nevada-mojave-desert": 0.35
+  },
+  "chainsFrom": [
+    "incomplete-hatch-reseal",
+    "passing-convective-thunderstorm"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "NACELLE_HOUSING_SEAL",
+    "internalSummary": "Degraded nacelle housing skylight/hatch seal slowly leaks rainwater onto converter cabinet busbars."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CONVERTER_ELECTRICAL",
+    "alarmCode": "ELEC-402",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "ELECTRICAL GROUND/INSULATION FAULT: PROTECTIVE TRIP",
+    "forcesTurbineTrip": true,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-conv-gnd triggers ELEC-401 (CRITICAL, forces turbine trip); {uid}-mois-01 triggers only under heavier rain (>= 8 mm/h).",
+    "Correlation between rain periods in Weather Historian and recurring ELEC-401 timestamps in Alarms History.",
+    "Converter tested nominal dry; faint mineral water-stain trace observed along upper nacelle skylight hatch lip and busbar drip tray."
+  ],
+  "inspectionClueTemplates": [
+    "Converter tested nominal dry; faint mineral water-stain trace observed along upper nacelle skylight hatch lip and busbar drip tray."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "NACELLE_HOUSING_SEAL",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "{uid}-plc-converter",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "{uid}-conv-gnd",
+      "{uid}-mois-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative Nacelle Inspection Clue (Water-Stain Trace)"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [],
+  "triggerConditions": {
+    "minPrecipitationMmph": 1.0,
+    "maxSealIntegrityPct": 72.0,
+    "ingressDelayTicks": 40,
+    "moistureSensorThresholdMmph": 8.0
+  }
+}

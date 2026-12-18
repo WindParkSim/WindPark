@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "faa-compliance-audit-sweep",
+  "displayName": "Surprise FAA / State Regulatory Compliance Audit",
+  "description": "FAA aviation safety officers and state environmental inspectors conduct a 24-hour spot audit across the wind park (BL-020/BL-033). They inspect three concrete operational records: (1) overdue 30-day routine safety inspections (BL-020), (2) unlit FAA nacelle obstruction beacons ({uid}-avia-lgt past 48-hr grace window), and (3) annual shadow-flicker / acoustic compliance logs (BL-033/BL-025). Passing cleanly earns a small positive community sentiment boost, whereas caught violations levy immediate fines and erode publicSentimentScore!",
+  "category": "OPERATIONS_LOGISTICS",
+  "structure": "ONE_SHOT",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 2.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 90,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "UNANNOUNCED_REGULATORY_INSPECTION",
+      "baseDailyProbability": 0.012,
+      "mapModifierKey": "communityScrutinyRisk",
+      "conditionSummary": "Unannounced FAA / State utility compliance audit checking 30-day inspections, aviation obstruction strobes, and shadow-flicker/noise logs."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.2,
+    "michigan-upper-peninsula": 1.0,
+    "colorado-front-range": 0.9,
+    "nebraska-great-plains": 0.8,
+    "utah-redrock-canyon": 0.6,
+    "nevada-mojave-desert": 0.5
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "community-protest-escalation"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CMS_ANCILLARY",
+    "internalSummary": "Event 'faa-compliance-audit-sweep': Surprise FAA / State Regulatory Compliance Audit."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CMS_ANCILLARY",
+    "alarmCode": "BL-020",
+    "severity": "WARNING",
+    "scadaAlarmText": "SURPRISE FAA / STATE REGULATORY COMPLIANCE AUDIT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-avia-lgt (AVIA-201) status across all turbines; 30-day compliance countdowns in TurbineDetailWindow.",
+    "COMP-201 Audit Start, COMP-102 Clean Pass Commendation, or COMP-401 Regulatory Fine Notice.",
+    "State auditor reviewed 30-day turbine inspection binders and night aviation strobe logs at ADM-001."
+  ],
+  "inspectionClueTemplates": [
+    "State auditor reviewed 30-day turbine inspection binders and night aviation strobe logs at ADM-001."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CMS_ANCILLARY",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX",
+      "om-building"
+    ],
+    "tier3Controllers": [
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "{uid}-avia-lgt"
+    ],
+    "nonSensorOperationalSignals": [
+      "COMP-201 FAA & State Compliance Audit Active (24h Cure Window)",
+      "COMP-102 Audit Passed Cleanly",
+      "COMP-401 Regulatory Non-Compliance Citation"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-033"
+  ]
+}

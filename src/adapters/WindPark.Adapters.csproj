@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>WindPark.Adapters</RootNamespace>
+    <AssemblyName>WindPark.Adapters</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\persistence\**\*.cs" LinkBase="Persistence" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\core\WindPark.Core.csproj" />
+  </ItemGroup>
+</Project>

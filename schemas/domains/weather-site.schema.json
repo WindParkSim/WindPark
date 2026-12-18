@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/weather-site.schema.json",
+  "title": "WindPark Weather & Site Engine State Schema",
+  "description": "Owned by WEATHER_SITE engine. Models atmospheric conditions, met-mast/LiDAR sensing, forecast error, wake deficits, active hazards, and terrain/road access.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "ambient",
+    "forecast",
+    "activeHazards",
+    "siteAccess",
+    "turbineWindSamples"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion"
+    },
+    "tick": {
+      "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex"
+    },
+    "ambient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "freeStreamWindSpeedMps",
+        "gustWindSpeedMps",
+        "windDirectionDeg",
+        "windShearExponent",
+        "turbulenceIntensityRatio",
+        "airDensityKgM3",
+        "ambientTempC",
+        "relativeHumidityPct",
+        "precipitationMmph",
+        "icingRiskRatio"
+      ],
+      "properties": {
+        "freeStreamWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "gustWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "windDirectionDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "prevailingWindCorridorDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "dayNumber": { "type": "integer", "minimum": 1 },
+        "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "windShearExponent": { "type": "number", "minimum": 0, "maximum": 1 },
+        "turbulenceIntensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "airDensityKgM3": { "type": "number", "minimum": 0.8, "maximum": 1.6 },
+        "ambientTempC": { "type": "number", "minimum": -60, "maximum": 65 },
+        "relativeHumidityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "cloudCoverPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Total sky cloud cover percentage (0-100%, mapped to NWS/METAR CLR/FEW/SCT/BKN/OVC)."
+        },
+        "precipitationMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "icingRiskRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "smokePlumeDensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "dustStormIntensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "wildlifeCurtailmentPolicy": { "type": "string", "enum": ["MANUAL", "AUTO_SMART"] },
+        "avianFlockActivityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "batActivityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "wildlifeCurtailmentActive": { "type": "boolean" },
+        "shadowFlickerCurtailmentEnabled": { "type": "boolean" },
+        "shadowFlickerWindowActive": { "type": "boolean" },
+        "annualShadowFlickerHours": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+      }
+    },
+    "forecast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["horizonTicks", "predictedWindSpeedMps", "forecastUncertaintyRatio"],
+      "properties": {
+        "horizonTicks": { "type": "integer", "minimum": 1 },
+        "predictedWindSpeedMps": {
+          "type": "array",
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+        },
+        "forecastUncertaintyRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" }
+      }
+    },
+    "activeHazards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hazardId", "hazardType", "severity", "affectedZoneIds", "startedAtTick"],
+        "properties": {
+          "hazardId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "hazardType": {
+            "type": "string",
+            "enum": [
+              "EXTREME_STORM_LIGHTNING",
+              "WILDFIRE_SMOKE_EMBER",
+              "EXTREME_HEAT",
+              "EXTREME_COLD_ICING",
+              "SITE_TRESPASS_SECURITY",
+              "HEAVY_RAIN_WASHOUT"
+            ]
+          },
+          "severity": { "$ref": "../common/units-and-ids.schema.json#/$defs/AlarmSeverity" },
+          "affectedZoneIds": {
+            "type": "array",
+            "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+          },
+          "startedAtTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "expectedEndTick": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "siteAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roadTransitMultiplier", "craneMobilizationAllowed", "iceThrowLockoutActive", "blockedPadIds"],
+      "properties": {
+        "roadTransitMultiplier": { "type": "number", "minimum": 1.0, "maximum": 5.0 },
+        "craneMobilizationAllowed": { "type": "boolean" },
+        "iceThrowLockoutActive": { "type": "boolean" },
+        "blockedPadIds": {
+          "type": "array",
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+        }
+      }
+    },
+    "turbineWindSamples": {
+      "type": "object",
+      "description": "Map of turbineId -> local wake-adjusted wind sample for the current tick.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["effectiveWindSpeedMps", "wakeDeficitRatio", "localTurbulenceRatio", "bladeIceAccumulationPct"],
+        "properties": {
+          "effectiveWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "wakeDeficitRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+          "localTurbulenceRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+          "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+        }
+      }
+    },
+    "weatherSensors": {
+      "type": "array",
+      "description": "Per-sensor live telemetry readings from met masts, LiDAR, rain/flood gauges, ice detectors, and nacelle anemometers.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sensorId",
+          "displayName",
+          "sensorType",
+          "locationLabel",
+          "status",
+          "primaryReading",
+          "secondaryReading",
+          "lastUpdatedTick"
+        ],
+        "properties": {
+          "sensorId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "sensorType": {
+            "type": "string",
+            "enum": [
+              "ANEMOMETER_HUB",
+              "ANEMOMETER_LOWER",
+              "RAIN_GAUGE",
+              "ATMOSPHERIC_STATION",
+              "LIDAR_PROFILER",
+              "FLOOD_CULVERT_SENSOR",
+              "ICE_DETECTOR",
+              "NACELLE_ANEMOMETER"
+            ]
+          },
+          "locationLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "status": {
+            "type": "string",
+            "enum": ["ONLINE", "WARNING", "CRITICAL", "FAULT_COMMS"]
+          },
+          "primaryReading": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "secondaryReading": { "type": "string", "maxLength": 160 },
+          "lastUpdatedTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" }
+        }
+      }
+    },
+    "sensorHealth": {
+      "type": "array",
+      "description": "Persistent health, lifespan, soft-glitch, reboot, and hardware fault records for site-wide meteorological & flood sensors.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sensorId", "hostEntityId", "category", "displayName", "healthPct", "expectedLifespanDays", "lastServicedDay", "softGlitchActive", "hardwareFaultActive", "rebootTicksRemaining"],
+        "properties": {
+          "sensorId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "hostEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "componentKey": { "type": "string", "description": "Canonical equipment component/subsystem key linking this sensor to its equipment detail row (e.g., site-wind, site-atmo, site-roads)." },
+          "controllerModuleId": { "type": "string", "description": "Canonical tracked RTU module identifier hosting this sensor (e.g., met-rtu-01, lidar-rtu-01, culvert-south-rtu)." },
+          "category": { "type": "string" },
+          "displayName": { "type": "string" },
+          "healthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Hidden internal physical sensor health (0-100%); never exposed directly to operator SCADA views." },
+          "expectedLifespanDays": { "type": "integer", "minimum": 1, "description": "Hidden internal expected lifespan in game days." },
+          "lastServicedDay": { "type": "integer", "minimum": 1 },
+          "recommendedServiceIntervalDays": { "type": "integer", "minimum": 1, "description": "OEM recommended preventive calibration/service interval in game days shown to operators." },
+          "softGlitchActive": { "type": "boolean" },
+          "hardwareFaultActive": { "type": "boolean" },
+          "rebootTicksRemaining": { "type": "integer", "minimum": 0 },
+          "isCriticalControlSensor": { "type": "boolean" },
+          "highMechanicalStrain": { "type": "boolean", "description": "Hidden mechanical strain classification; visible only in -debug-ui mode." }
+        }
+      }
+    },
+    "siteAccessMode": {
+      "type": "string",
+      "enum": ["ONSHORE", "OFFSHORE"],
+      "description": "Site physical access topology; gates onshore perimeter fence/gate PIDS & PACS sensors off in OFFSHORE scenarios."
+    },
+    "siteSecurity": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Player-safe physical & OT cybersecurity telemetry for perimeter fences (PIDS, radar, seismic), gates, Admin HQ (PACS, biometric, glass break), and Admin OT-IDS (BL-024).",
+      "properties": {
+        "zoneStatuses": {
+          "type": "object",
+          "description": "Map of security sensorId -> current SecuritySensorStatus enum.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "SECURE",
+              "ARMED",
+              "ACCESS_GRANTED",
+              "MOTION_ALERT",
+              "DOOR_FORCED",
+              "DOOR_HELD_OPEN",
+              "TAMPER",
+              "BYPASSED",
+              "COMMS_LOSS"
+            ]
+          }
+        },
+        "activeIncidents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["incidentId", "zoneId", "stage", "startedAtTick", "unresolved"],
+            "properties": {
+              "incidentId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "zoneId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "targetEntityId": {
+                "oneOf": [
+                  { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+                  { "type": "null" }
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": ["PROBE", "TRESPASS", "SABOTAGE_RISK", "PROTEST", "ACTIVE_EMERGENCY", "RESOLVED"]
+              },
+              "resolvedOutcome": {
+                "type": "string",
+                "enum": [
+                  "NONE",
+                  "SIMPLE_TRESPASS",
+                  "PUBLIC_SENTIMENT_LEAK",
+                  "DEFACEMENT_GRAFFITI",
+                  "THEFT",
+                  "VANDALISM",
+                  "SABOTAGE_SUBTERFUGE",
+                  "INTRUDER_INJURY",
+                  "ARSON",
+                  "ARMED_ASSAULT"
+                ]
+              },
+              "startedAtTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+              "elapsedTicks": { "type": "integer", "minimum": 0 },
+              "unresolved": { "type": "boolean" },
+              "requiresEms": { "type": "boolean" },
+              "requiresFire": { "type": "boolean" },
+              "shelterInPlaceActive": { "type": "boolean" },
+              "forensicEvidencePending": { "type": "boolean" },
+              "estimatedLossUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+            }
+          }
+        },
+        "shelterInPlaceActive": {
+          "type": "boolean",
+          "description": "True during an extremely rare armed assault emergency until Police declare all-clear."
+        }
+      }
+    },
+    "internalWeatherQueue": {
+      "type": "array",
+      "description": "INTERNAL_ONLY 7-day rolling weather queue persisted for determinism and strictly stripped from ScadaSnapshot by ScadaSnapshotProjector. Portions are revealed to the player solely via NWS SCADA WX alarms (72h WATCH / 24h ADVISORY / Arrival WARNING) or a Local Weather Bureau 72-Hour Forecast briefing.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entryId",
+          "hazardKind",
+          "isMajorStorm",
+          "startTick",
+          "endTick",
+          "peakWindMps",
+          "peakGustMps",
+          "peakPrecipMmph",
+          "tempDeltaC",
+          "humidityPct",
+          "cloudCoverPct"
+        ],
+        "properties": {
+          "entryId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "hazardKind": {
+            "type": "string",
+            "enum": [
+              "TORNADO",
+              "HURRICANE_NOR_EASTER",
+              "SEVERE_THUNDERSTORM",
+              "WINTER_BLIZZARD_ICE",
+              "EXCESSIVE_HEAT_WAVE",
+              "HABOOB_DUST_STORM",
+              "FLASH_FLOOD",
+              "WILDFIRE_SMOKE_RED_FLAG",
+              "HIGH_WIND_GALE",
+              "RAIN_FRONT",
+              "CLEAR_SYNOPTIC_WINDOW"
+            ]
+          },
+          "sourceEventOrWrenchId": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ]
+          },
+          "isMajorStorm": { "type": "boolean" },
+          "startTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "endTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "peakWindMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "peakGustMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "peakPrecipMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "tempDeltaC": { "type": "number", "minimum": -40, "maximum": 35 },
+          "humidityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+          "cloudCoverPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+          "watchIssued": { "type": "boolean" },
+          "advisoryIssued": { "type": "boolean" },
+          "warningIssued": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

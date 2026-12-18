@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "brush-wildfire-front",
+  "displayName": "Site Brush & Ridge Wildfire Front",
+  "description": "Upgraded from existing BL-023/BL-006 rule sector-north-wildfire-front: a multi-trigger brush/grass/timber wildfire ignites along the wind farm's vegetated perimeter or below a burning turbine nacelle. Driven by real map fuel density (vegetationFuelDensity), it is highly probable in California's Coastal Basin (especially during dry-santa-ana-wind-event), moderate in Colorado and Nebraska, virtually impossible in sparse Nevada desert (0.05\u00d7), and completely disabled on Virginia Offshore (0.0). Once a sector burns, realistic 2+ simulated year (730-day) vegetation regrowth c...",
+  "category": "ENVIRONMENTAL_HAZARDS",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "california-coastal-basin",
+    "colorado-front-range",
+    "nebraska-great-plains",
+    "michigan-upper-peninsula",
+    "utah-redrock-canyon",
+    "nevada-mojave-desert"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 6.5,
+  "zoneScope": "sector-north",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 730,
+  "triggers": [
+    {
+      "triggerKind": "EQUIPMENT_STATE",
+      "sourceTag": "BURNING_NACELLE",
+      "baseDailyProbability": 0.65,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Active burning turbine nacelle drops glowing debris onto vegetation (gated by vegetationFuelDensity >= 0.20)."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "LIGHTNING_STRIKE",
+      "baseDailyProbability": 0.015,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Dry lightning strike during passing-convective-thunderstorm or derecho-squall-line."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "ARSON_TRESPASS",
+      "baseDailyProbability": 0.001,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Extremely rare malicious arson ignition during an unresolved security intrusion or severe community-protest-escalation."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.6,
+    "colorado-front-range": 1.35,
+    "nebraska-great-plains": 0.9,
+    "michigan-upper-peninsula": 0.45,
+    "utah-redrock-canyon": 0.35,
+    "nevada-mojave-desert": 0.05
+  },
+  "chainsFrom": [
+    "dry-santa-ana-wind-event",
+    "passing-convective-thunderstorm",
+    "derecho-squall-line",
+    "yaw-brake-drag-heat-cascade",
+    "legacy-gearbox-fatigue-cluster",
+    "pitch-backup-overspeed-crisis",
+    "perimeter-intrusion-sabotage-chain"
+  ],
+  "chainsTo": [
+    "wildfire-regional-smoke-plume"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Brush wildfire ignited along vegetated ridge spreads smoke toward intakes and enforces 730-day regrowth lockout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "FIRE-401",
+    "severity": "EMERGENCY",
+    "scadaAlarmText": "SITE BRUSH WILDFIRE FRONT & HEAVY SMOKE PLUME DETECTED",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-smoke-01 & {uid}-intake-dp surge downwind; sub-thermal-cam / bess-thermal-cam warn of elevated perimeter IR heat; FIRE-401 EMERGENCY active.",
+    "Field crew radio sighting logged in Operational Log; county fire advisory.",
+    "Field crew reports heavy brush smoke and 10-foot flame front cresting the north ridgeline; requesting Brush Engine wildfire suppression immediately. Post-fire survey confirms northern grass fuel fully consumed\u20142+ year re"
+  ],
+  "inspectionClueTemplates": [
+    "Field crew reports heavy brush smoke and 10-foot flame front cresting the north ridgeline; requesting Brush Engine wildfire suppression immediately. Post-fire survey confirms northern grass fuel fully consumed\u20142+ year regrowth cycle ahead."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-west",
+      "fence-east",
+      "gate-north",
+      "t-XXX",
+      "substation-main"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "sub-rtu-xfmr",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "site-temp-01",
+      "{uid}-smoke-01",
+      "{uid}-intake-dp",
+      "sub-thermal-cam",
+      "bess-thermal-cam"
+    ],
+    "nonSensorOperationalSignals": [
+      "FIRE-401 Brush Wildfire Front Active",
+      "Field Crew Firebreak Observation"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-032"
+  ],
+  "triggerConditions": {
+    "minAmbientTempC": 12.0,
+    "ingressDelayTicks": 20
+  }
+}

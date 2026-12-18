@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "substation-ct-pt-calibration-bias",
+  "displayName": "Substation Metering CT/PT Revenue Calibration Bias",
+  "description": "An instrumentation drift in the 138 kV Point of Interconnection (POI) Current/Potential Transformer metering circuit quietly under-reports net exported MW by -4% to -8% relative to the sum of individual feeder/turbine generation. Observant operators spot the discrepancy between total turbine MW and metered POI export (or notice the SUB-208 Metering Imbalance advisory) and recalibrate before bleeding thousands in unbilled revenue!",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 14,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.03,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Substation revenue current/potential transformer drifts -4% to -8% low, quietly under-billing exported MWh."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "substation-main",
+    "tier3Controller": "sub-ied-poi",
+    "tier4SensorsAffected": [
+      "sub-poi-sync"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "SUB-208",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "SUBSTATION METERING CT/PT REVENUE CALIBRATION BIAS",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

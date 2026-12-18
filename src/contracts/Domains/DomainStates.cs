@@ -1,0 +1,1078 @@
+using WindPark.Contracts.Common;
+
+namespace WindPark.Contracts.Domains;
+
+public enum TurbineOperationalState
+{
+    STANDBY,
+    NOMINAL,
+    POWER_MAX,
+    PITCH_TO_FEATHER,
+    HIGH_WIND_WARN,
+    DERATED,
+    CURTAILMENT,
+    YAW_CABLE_UNTWIST,
+    FAULT_TRIP,
+    LOTO_MAINTENANCE
+}
+
+public enum DrivetrainArchetype
+{
+    GEARED_DFIG,
+    GEARED_FULL_CONVERTER,
+    DIRECT_DRIVE_SYNCHRONOUS
+}
+
+public enum WindExposureTier
+{
+    LEADING_EDGE,
+    MID_ARRAY,
+    TRAILING_WAKE
+}
+
+public enum PlantPosture
+{
+    NORMAL_AUTO_DISPATCH,
+    STORM_HIGH_WIND_SAFE_MODE,
+    CURTAILMENT_GRID_HOLD,
+    EMERGENCY_PLANT_TRIP
+}
+
+public enum AuxBusSource
+{
+    GRID_STATION_SERVICE,
+    BACKUP_DIESEL_GENERATOR,
+    BESS_ISLANDED_PCS,
+    UPS_BATTERY,
+    DE_ENERGIZED
+}
+
+public enum BessPcsMode
+{
+    IDLE,
+    CHARGE_CURTAILMENT,
+    CHARGE_ARBITRAGE,
+    DISCHARGE_FIRM,
+    DISCHARGE_ARBITRAGE,
+    AUTO_PLANT_BALANCE,
+    ISLANDED_BLACK_START,
+    FAULT_ISOLATED
+}
+
+public enum BessAutoBalanceSubState
+{
+    IDLE,
+    CHARGING,
+    DISCHARGING,
+    INHIBITED
+}
+
+public enum BessUseCaseProfile
+{
+    RAMP_STABILIZATION,
+    CURTAILMENT_CAPTURE,
+    DIURNAL_ARBITRAGE,
+    HYBRID_FULL_FIRM
+}
+
+public sealed record BessExpansionBlockSpec(
+    string BlockType,
+    string DisplayName,
+    double AddedPowerMw,
+    double AddedEnergyMwh,
+    int AddedContainers,
+    double CapExUsd,
+    string Description);
+
+/// <summary>
+/// Real-world modular containerized LFP BESS sizing, footprint, Substation Tier ceilings &amp; use-case classification (BL-045).
+/// </summary>
+public static class BessSizingCatalog
+{
+    public const double DefaultUnitEnergyMwh = 4.0;
+
+    public static readonly IReadOnlyList<BessExpansionBlockSpec> Blocks =
+    [
+        new("PCS_POWER_2MW", "+2 MW PCS Inverter Skid", 2.0, 0.0, 0, 480_000.0, "Adds 2 MW bidirectional PCS capacity to raise charge/discharge power & firming ramp rate."),
+        new("LFP_RACK_2MWH", "+2 MWh LFP Cell Rack", 0.0, 2.0, 1, 380_000.0, "Adds a compact 2.0 MWh liquid-cooled LFP battery cell rack to top off storage capacity."),
+        new("LFP_CONTAINER_4MWH", "+4 MWh LFP Container", 0.0, 4.0, 1, 720_000.0, "Adds one 40-ft liquid-cooled 4.0 MWh LFP enclosure to extend storage duration & lower C-rate thermal wear."),
+        new("HYBRID_BLOCK_2MW_10MWH", "+2 MW / 10 MWh Block", 2.0, 10.0, 3, 2_150_000.0, "Modular utility storage block: 10 MWh LFP containers + 2 MW PCS inverter skid."),
+        new("HYBRID_BLOCK_4MW_16MWH", "+4 MW / 16 MWh 4-Hr Block", 4.0, 16.0, 4, 3_400_000.0, "Turnkey utility block: 4 × 4.0 MWh LFP containers + 4 MW PCS + MV step-up skid.")
+    ];
+
+    public static BessExpansionBlockSpec? FindBlock(string? blockType) =>
+        Blocks.FirstOrDefault(b => string.Equals(b.BlockType, blockType, StringComparison.OrdinalIgnoreCase));
+
+    public static (double MaxPowerMw, double MaxEnergyMwh, int MaxContainers) GetTierCeilings(int substationTier, int mapMaxPads = 48) =>
+        ExpansionPricingPolicy.GetMaxBessCeilingsForTier(substationTier, mapMaxPads);
+
+    public static int ComputeContainerCount(double capacityMwh, double unitEnergyMwh = DefaultUnitEnergyMwh) =>
+        capacityMwh <= 0.01 ? 0 : Math.Max(1, (int)Math.Ceiling(capacityMwh / Math.Max(1.0, unitEnergyMwh)));
+
+    public static double ComputeFootprintAcres(double ratedPowerMw, double capacityMwh) =>
+        (ratedPowerMw <= 0.01 && capacityMwh <= 0.01)
+            ? 0.0
+            : Math.Round(Math.Max(0.40, (capacityMwh / 35.0) + (ratedPowerMw * 0.025)), 2);
+
+    public static BessUseCaseProfile ClassifyUseCase(double ratedPowerMw, double capacityMwh)
+    {
+        if (ratedPowerMw <= 0.01 || capacityMwh <= 0.01) return BessUseCaseProfile.RAMP_STABILIZATION;
+        double durationHours = capacityMwh / Math.Max(0.5, ratedPowerMw);
+        return durationHours switch
+        {
+            < 1.5 => BessUseCaseProfile.RAMP_STABILIZATION,
+            < 2.75 => BessUseCaseProfile.CURTAILMENT_CAPTURE,
+            <= 4.5 => BessUseCaseProfile.DIURNAL_ARBITRAGE,
+            _ => BessUseCaseProfile.HYBRID_FULL_FIRM
+        };
+    }
+}
+
+public enum WorkOrderSubsystem
+{
+    ROTOR_BLADES_PITCH,
+    DRIVETRAIN_GEARBOX,
+    GENERATOR_STATOR,
+    BRAKING_SPEED,
+    YAW_TOWER_NACELLE,
+    NACELLE_HOUSING_SEAL,
+    CONVERTER_ELECTRICAL,
+    CMS_ANCILLARY,
+    MV_FEEDER_SUBSTATION,
+    BESS_PCS,
+    CIVIL_ROAD_PAD
+}
+
+public enum WorkOrderType
+{
+    PREVENTIVE,
+    CORRECTIVE,
+    MAJOR_COMPONENT_SWAP,
+    LONGEVITY_INSPECTION,
+    ROUTINE_COMPLIANCE,
+    EMERGENCY_SAFETY_INSPECTION,
+    EMERGENCY_RESCUE_RESPONSE,
+    CIVIL_REPAIR
+}
+
+public static class WorkOrderPolicy
+{
+    /// <summary>
+    /// Returns true for any work order requiring field crews to enter a wind turbine nacelle
+    /// or work on the immediate turbine grounds/pad (requires operator Park + LOTO).
+    /// Non-turbine equipment (BESS, transmission/substation feeders, civil roads) and immediate
+    /// emergency rescue extraction do not require turbine LOTO.
+    /// </summary>
+    public static bool RequiresTurbineLoto(WorkOrderSubsystem subsystem, WorkOrderType workType)
+    {
+        if (workType is WorkOrderType.EMERGENCY_RESCUE_RESPONSE or WorkOrderType.CIVIL_REPAIR)
+        {
+            return false;
+        }
+
+        return subsystem is not (
+            WorkOrderSubsystem.BESS_PCS
+            or WorkOrderSubsystem.MV_FEEDER_SUBSTATION
+            or WorkOrderSubsystem.CIVIL_ROAD_PAD);
+    }
+}
+
+public enum RoutineInspectionKind
+{
+    COMPLIANCE_INSPECTION,
+    SAFETY_INSPECTION,
+    GROUNDS_INSPECTION
+}
+
+public enum PitchFeatherAlgorithm
+{
+    BALANCED_NOMINAL,
+    WAKE_SHADOW_RECOVERY,
+    LEADING_LOW_WIND_BOOST,
+    HIGH_WIND_LOAD_SHED,
+    AGGRESSIVE_MAX_OUTPUT,
+    CONSERVATIVE_LOW_WEAR,
+    NOISE_SUPPRESSION_TIP_TURBULENCE
+}
+
+    public enum BladeHeaterMode
+    {
+        AUTO,
+        MANUAL_ON,
+        OFF
+    }
+
+    public enum HvacRecirculationMode
+    {
+        FRESH_AIR,
+        SMOKE_RECIRC
+    }
+
+    public enum WildlifeCurtailmentPolicy
+    {
+        MANUAL,
+        AUTO_SMART
+    }
+
+public enum TurbineTransitionPhase
+{
+    NONE,
+    SPINNING_DOWN_PITCH,
+    SPINNING_DOWN_BREAKER,
+    SPINNING_DOWN_BRAKE,
+    STARTING_BRAKE_RELEASE,
+    STARTING_GRID_SYNC,
+    PLC_REBOOTING
+}
+
+public sealed record PitchAlgorithmSpec(
+    PitchFeatherAlgorithm Algorithm,
+    string DisplayName,
+    string ShortBadge,
+    string OperationalSummary,
+    double WakeWidthScale,
+    double WakeDepthScale,
+    double WakeRangeScale,
+    double BaseWearScale);
+
+public static class PitchAlgorithmCatalog
+{
+    private static readonly IReadOnlyDictionary<PitchFeatherAlgorithm, PitchAlgorithmSpec> Specs =
+        new Dictionary<PitchFeatherAlgorithm, PitchAlgorithmSpec>
+        {
+            [PitchFeatherAlgorithm.BALANCED_NOMINAL] = new(
+                PitchFeatherAlgorithm.BALANCED_NOMINAL,
+                "Balanced Nominal (OEM Default)",
+                "NOMINAL",
+                "Standard OEM pitch schedule balanced for moderate winds (1.0x yield, 1.0x wake, 1.0x wear).",
+                WakeWidthScale: 1.00, WakeDepthScale: 1.00, WakeRangeScale: 1.00, BaseWearScale: 1.00),
+
+            [PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY] = new(
+                PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY,
+                "Wake-Shadow Recovery",
+                "WAKE-REC",
+                "Tuned for turbulent downwind wake air: +13% power recovery when wake-shadowed (>= 5% deficit), slightly lower wear (0.94x) and slimmer wake.",
+                WakeWidthScale: 0.92, WakeDepthScale: 0.90, WakeRangeScale: 0.95, BaseWearScale: 0.94),
+
+            [PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST] = new(
+                PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST,
+                "Leading-Edge Low-Wind Capture",
+                "LOW-WND",
+                "Fine-pitch high-lift curve for calm leading-edge air (< 9.0 m/s: +15% power); heavier cyclic load in strong wind (> 11.5 m/s: 1.22x wear).",
+                WakeWidthScale: 1.14, WakeDepthScale: 1.12, WakeRangeScale: 1.06, BaseWearScale: 1.05),
+
+            [PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED] = new(
+                PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED,
+                "High-Wind Load Shedding",
+                "HI-SHED",
+                "Proactive gust-alleviation feathering: cuts wear by ~28% in high winds (>= 12.5 m/s) and narrows wake (0.84x), trading ~7% power in lighter winds.",
+                WakeWidthScale: 0.84, WakeDepthScale: 0.82, WakeRangeScale: 0.90, BaseWearScale: 0.78),
+
+            [PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT] = new(
+                PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT,
+                "Aggressive Over-Boost (Max Yield)",
+                "MAX-YLD",
+                "Aggressive thrust & tip-speed: +12% yield (up to 1.06x peak), BUT casts an extra-deep wake cone (1.85x range, 1.58x width, 1.65x deficit — can reach 2 downstream turbines!) and 1.42x wear.",
+                WakeWidthScale: 1.58, WakeDepthScale: 1.65, WakeRangeScale: 1.85, BaseWearScale: 1.42),
+
+            [PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR] = new(
+                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR,
+                "Conservative Low-Demand / Low-Wear",
+                "LOW-PWR",
+                "Feathered conservation mode: reduces output to ~74% while remaining NOMINAL, slashes mechanical wear & oil burn (0.65x), and shrinks downstream wake (0.72x width, 0.78x range).",
+                WakeWidthScale: 0.72, WakeDepthScale: 0.70, WakeRangeScale: 0.78, BaseWearScale: 0.65),
+
+            [PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE] = new(
+                PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE,
+                "Noise Suppression / Reduce Tip Turbulence",
+                "QUIET",
+                "Acoustic tip-vortex suppression pitch schedule: 3% generating capacity reduction (0.97x yield) for a -15 dBA acoustic noise reduction and smoother tip wake (0.92x wake, 0.94x wear).",
+                WakeWidthScale: 0.92, WakeDepthScale: 0.92, WakeRangeScale: 0.95, BaseWearScale: 0.94)
+        };
+
+    public static IReadOnlyList<PitchAlgorithmSpec> All { get; } = Enum.GetValues<PitchFeatherAlgorithm>().Select(a => Specs[a]).ToList();
+
+    public static PitchAlgorithmSpec Get(PitchFeatherAlgorithm algorithm) =>
+        Specs.TryGetValue(algorithm, out var spec) ? spec : Specs[PitchFeatherAlgorithm.BALANCED_NOMINAL];
+}
+
+public enum WorkSchedulingMode
+{
+    PLANNED_WINDOW,
+    SCHEDULED_OFFLINE_WINDOW,
+    EMERGENCY_EXPEDITED
+}
+
+public enum WorkOrderStatus
+{
+    SCHEDULED,
+    EN_ROUTE_STAGING,
+    QUEUED,
+    WAITING_OFFLINE_WINDOW,
+    WAITING_WEATHER_GATE,
+    WAITING_PARTS_OR_CRANE,
+    LOTO_ISOLATION,
+    IN_PROGRESS,
+    COMPLETED,
+    CANCELLED,
+    ABORTED_FAILED
+}
+
+public sealed record WorkOrderRecord(
+    string WorkOrderId,
+    string TargetEntityId,
+    WorkOrderSubsystem TargetSubsystem,
+    WorkOrderType WorkType,
+    WorkSchedulingMode SchedulingMode,
+    WorkOrderStatus Status,
+    bool RequiresLoto,
+    int RemainingWorkTicks,
+    double EstimatedCostUsd,
+    DispatchResourceType ResourceType = DispatchResourceType.PLANT_WORKFORCE,
+    DispatchPriority Priority = DispatchPriority.NORMAL,
+    EmergencyAgencyType EmergencyAgency = EmergencyAgencyType.NONE,
+    EmergencyUnitRole EmergencyRole = EmergencyUnitRole.NONE,
+    string? TemplateId = null,
+    string? DisplayTitle = null,
+    string? AssignedCrewId = null,
+    string? AssignedCrewName = null,
+    long? ScheduledArrivalTick = null,
+    int RemainingTravelTicks = 0,
+    bool TwoHourHeadsUpSent = false,
+    bool LotoRequestRaised = false,
+    string? OperatorNotes = null,
+    LotoScope LotoScope = LotoScope.TURBINE,
+    string? TargetSensorId = null,
+    int ScheduledLeadDays = 3,
+    double BaseCostUsd = 0.0,
+    bool RequiresHeavyCrane = false,
+    bool ExpeditedFreight = false,
+    string? MajorComponentName = null,
+    DispatchTargetTier TargetTier = DispatchTargetTier.ASSET_LOCATION,
+    string? TargetControllerModuleId = null,
+    DispatchResponderGroup? ResponderGroup = null,
+    DispatchJobActionType? JobActionType = null,
+    bool IsMasterWorkOrder = false,
+    bool IsCapitalExpansion = false,
+    string? ParentWorkOrderId = null,
+    string? ExpansionProjectId = null,
+    int? PhaseIndex = null,
+    int? PhaseTotalCount = null,
+    string? GateBlockedReason = null,
+    long CreatedAtTick = 0,
+    long ArrivalSequence = 0,
+    string? AssignedUnitCallsign = null);
+
+public enum CraneBookingStatus
+{
+    MOBILIZING,
+    READY,
+    WEATHER_STANDBY,
+    LIFTING,
+    RELEASED
+}
+
+public sealed record PartsShipmentRecord(
+    string ShipmentId,
+    string WorkOrderId,
+    string TargetEntityId,
+    string ComponentName,
+    int DeliveryTicksRemaining,
+    int InitialDeliveryTicks,
+    bool Expedited,
+    double ExpediteFeeUsd,
+    bool Arrived);
+
+public sealed record CraneBookingRecord(
+    string BookingId,
+    string WorkOrderId,
+    string TargetEntityId,
+    string AssetLabel,
+    CraneBookingStatus Status,
+    int MobilizationTicksRemaining,
+    double DailyStandbyRateUsd,
+    double AccruedStandbyFeesUsd,
+    bool IsOffshoreJackUp);
+
+public enum ConstructionStage
+{
+    FOUNDATION_STAGING,
+    CRANE_TRANSIT,
+    TOWER_ERECTION,
+    ELECTRICAL_TIE_IN,
+    COMMISSIONED
+}
+
+public sealed record ConstructionProjectRecord(
+    string ProjectId,
+    int PadIndex,
+    string TurbineId,
+    string ModelId,
+    string FeederId,
+    Point2D Position,
+    ConstructionStage Stage,
+    int StageTicksRemaining,
+    IReadOnlyList<string> RequiredAdjacentLotoUnitIds,
+    IReadOnlyList<string> RequiredCorridorShutdownUnitIds,
+    bool RequiresFullFarmOutage,
+    double CapexUsd,
+    string? GateBlockedReason = null);
+
+public sealed record SubstationUpgradeProjectRecord(
+    string UpgradeId,
+    int TargetTier,
+    double CapexUsd,
+    int TicksRemaining,
+    bool RequiresFullSubstationLoto,
+    string? GateBlockedReason = null);
+
+public enum WeatherSensorType
+{
+    ANEMOMETER_HUB,
+    ANEMOMETER_LOWER,
+    RAIN_GAUGE,
+    ATMOSPHERIC_STATION,
+    LIDAR_PROFILER,
+    FLOOD_CULVERT_SENSOR,
+    ICE_DETECTOR,
+    NACELLE_ANEMOMETER
+}
+
+public enum WeatherSensorStatus
+{
+    ONLINE,
+    WARNING,
+    CRITICAL,
+    FAULT_COMMS
+}
+
+public sealed record WeatherSensorReading(
+    string SensorId,
+    string DisplayName,
+    WeatherSensorType SensorType,
+    string LocationLabel,
+    WeatherSensorStatus Status,
+    string PrimaryReading,
+    string SecondaryReading,
+    long LastUpdatedTick);
+
+public sealed record TurbineWindSample(
+    double EffectiveWindSpeedMps,
+    double WakeDeficitRatio,
+    double LocalTurbulenceRatio,
+    double BladeIceAccumulationPct);
+
+public enum SiteAccessMode
+{
+    ONSHORE,
+    OFFSHORE
+}
+
+public enum SecuritySensorStatus
+{
+    SECURE,
+    ARMED,
+    ACCESS_GRANTED,
+    MOTION_ALERT,
+    DOOR_FORCED,
+    DOOR_HELD_OPEN,
+    TAMPER,
+    BYPASSED,
+    COMMS_LOSS
+}
+
+public enum SecurityIncidentStage
+{
+    PROBE,
+    TRESPASS,
+    SABOTAGE_RISK,
+    PROTEST,
+    ACTIVE_EMERGENCY,
+    RESOLVED
+}
+
+public enum SecurityIncidentOutcome
+{
+    NONE,
+    SIMPLE_TRESPASS,
+    PUBLIC_SENTIMENT_LEAK,
+    DEFACEMENT_GRAFFITI,
+    THEFT,
+    VANDALISM,
+    SABOTAGE_SUBTERFUGE,
+    INTRUDER_INJURY,
+    ARSON,
+    ARMED_ASSAULT
+}
+
+public sealed record ActiveSecurityIncident(
+    string IncidentId,
+    string ZoneId,
+    string? TargetEntityId,
+    SecurityIncidentStage Stage,
+    long StartedAtTick,
+    int ElapsedTicks = 0,
+    bool Unresolved = true,
+    SecurityIncidentOutcome ResolvedOutcome = SecurityIncidentOutcome.NONE,
+    bool RequiresEms = false,
+    bool RequiresFire = false,
+    bool ShelterInPlaceActive = false,
+    bool ForensicEvidencePending = false,
+    double EstimatedLossUsd = 0.0,
+    bool CyberLateralAttempt = false,
+    bool TunnelingAttempt = false);
+
+public sealed record SiteSecurityState(
+    IReadOnlyDictionary<string, SecuritySensorStatus> ZoneStatuses,
+    IReadOnlyList<ActiveSecurityIncident> ActiveIncidents,
+    bool ShelterInPlaceActive = false,
+    int ActiveNuisanceTicksRemaining = 0,
+    string? ActiveNuisanceSensorId = null,
+    int TotalIntrusionsResolved = 0,
+    int TotalForensicRecoveries = 0)
+{
+    public static readonly SiteSecurityState Default = new(
+        ZoneStatuses: new Dictionary<string, SecuritySensorStatus>(StringComparer.OrdinalIgnoreCase),
+        ActiveIncidents: Array.Empty<ActiveSecurityIncident>());
+}
+
+public sealed record TurbineSecurityPacsState(
+    SecuritySensorStatus SecurityStatus = SecuritySensorStatus.ARMED,
+    bool TowerBaseDoorOpen = false,
+    bool NacelleHatchTamper = false,
+    bool TowerLadderMotion = false,
+    bool NacelleMotion = false,
+    bool IntrusionLockoutActive = false)
+{
+    public static readonly TurbineSecurityPacsState Default = new();
+}
+
+public sealed record WeatherSiteState(
+    string SchemaVersion,
+    long Tick,
+    double FreeStreamWindSpeedMps,
+    double GustWindSpeedMps,
+    double WindDirectionDeg,
+    double AirDensityKgM3,
+    double AmbientTempC,
+    double PrecipitationMmph,
+    bool CraneMobilizationAllowed,
+    double RoadTransitMultiplier,
+    IReadOnlyDictionary<string, TurbineWindSample> TurbineWindSamples,
+    IReadOnlyList<WeatherSensorReading>? WeatherSensors = null,
+    int DayNumber = 1,
+    int MinuteOfDay = 360,
+    double PrevailingWindCorridorDeg = 240.0,
+    IReadOnlyList<SensorHealthRecord>? SensorHealth = null,
+    SiteAccessMode SiteAccessMode = SiteAccessMode.ONSHORE,
+    SiteSecurityState? SiteSecurity = null,
+    bool IceThrowExclusionActive = false,
+    double SmokePlumeDensityRatio = 0.0,
+    double DustStormIntensityRatio = 0.0,
+    WildlifeCurtailmentPolicy WildlifeCurtailmentPolicy = WildlifeCurtailmentPolicy.MANUAL,
+    double AvianFlockActivityRatio = 0.0,
+    double BatActivityRatio = 0.0,
+    bool WildlifeCurtailmentActive = false,
+    bool ActiveWildfireFront = false,
+    bool ShadowFlickerCurtailmentEnabled = false,
+    bool ShadowFlickerWindowActive = false,
+    double AnnualShadowFlickerHours = 0.0,
+    bool ShadowFlickerFineLevied = false,
+    double RelativeHumidityPct = 48.0,
+    double CloudCoverPct = 25.0,
+    string MapId = "nebraska-great-plains",
+    IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null)
+{
+    public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
+    public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue => InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+}
+
+public sealed record TurbineComponentTelemetry(
+    double RotorRpm = 11.4,
+    double PitchAngleDeg = 2.5,
+    double LeadingEdgeErosionPct = 6.0,
+    int RotorLastServiceDay = 1,
+    double GearboxOilLevelPct = 92.0,
+    double GearboxOilTempC = 58.0,
+    double GearboxOilPressureBar = 3.2,
+    double GearboxVibrationMmS = 1.4,
+    double GearboxWearPct = 8.0,
+    int GearboxLastServiceDay = 1,
+    double GeneratorRpm = 1480.0,
+    double StatorWindingTempC = 68.0,
+    double MainBearingTempC = 52.0,
+    double CoolingFlowPct = 96.0,
+    double GeneratorWearPct = 7.0,
+    int GeneratorLastServiceDay = 1,
+    bool HoldingBrakeEngaged = false,
+    double BrakePadWearPct = 11.0,
+    double BrakeDiscTempC = 34.0,
+    int BrakeLastServiceDay = 1,
+    double YawAngleDeg = 240.0,
+    double YawErrorDeg = 0.8,
+    double CableTwistTurns = 0.2,
+    double TowerVibrationMmS = 0.9,
+    double YawWearPct = 6.0,
+    int YawLastServiceDay = 1,
+    int SealLastServiceDay = 1,
+    bool SmokeDetected = false,
+    bool FireSuppressionArmed = true,
+    double ConverterTempC = 48.0,
+    double TransformerTempC = 54.0,
+    double ConverterWearPct = 5.0,
+    int ConverterLastServiceDay = 1,
+    double NacelleAmbientTempC = 24.0,
+    double NacelleHumidityPct = 46.0,
+    bool HeatersActive = false,
+    bool LpsIntact = true,
+    int CmsLastServiceDay = 1,
+    double AcousticNoiseDba = 42.0,
+    double DcLinkVoltageV = 1120.0,
+    double GridSyncDeltaHz = 0.01,
+    double PowerFactor = 0.99,
+    double ConverterCoolantTempC = 44.0,
+    double StatorPhaseDeltaC = 2.4,
+    double GenBearingDeTempC = 54.0,
+    double GenBearingNdeTempC = 49.0,
+    double OilDebrisPpm = 14.0,
+    double LubeFilterDeltaPBar = 0.45,
+    double BladePitchDeltaDeg = 0.2,
+    double PitchReservePct = 98.0,
+    double BladeRootStrainUe = 420.0,
+    int LightningStrikeCount = 0,
+    double IntakeFilterDeltaPPa = 68.0)
+{
+    public static readonly TurbineComponentTelemetry Default = new();
+}
+
+public sealed record TurbineUnitState(
+    string TurbineId,
+    string ModelId,
+    DrivetrainArchetype Archetype,
+    string FeederId,
+    Point2D Position,
+    TurbineOperationalState OperationalState,
+    double ActivePowerMw,
+    double DerateCapPct,
+    bool LotoLocked,
+    bool BreakerClosed,
+    double HousingSealIntegrityPct,
+    bool GroundFaultAlarm,
+    bool PlcHeartbeatOk,
+    bool NacelleMoistureAlert,
+    bool ParkedByOperator = false,
+    double? InspectedSealIntegrityPct = null,
+    int InspectionBoostTicksRemaining = 0,
+    double RotorDiameterM = 127.0,
+    double RatedPowerMw = 3.0,
+    double OverallHealthPct = 100.0,
+    double WearRateMultiplier = 1.0,
+    WindExposureTier WindExposureTier = WindExposureTier.LEADING_EDGE,
+    bool CatastrophicFailure = false,
+    bool NacelleFireActive = false,
+    int LastServiceDay = 1,
+    int LastServiceMinuteOfDay = 360,
+    TurbineComponentTelemetry? Telemetry = null,
+    int LastComplianceInspectionDay = 0,
+    int NextComplianceDueDay = 30,
+    int? ComplianceRequestRaisedDay = null,
+    RoutineInspectionKind? PendingComplianceKind = null,
+    bool OperatedWithoutCompliance = false,
+    bool ComplianceFineLeviedForCycle = false,
+    PitchFeatherAlgorithm PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
+    bool EmergencyStopLockout = false,
+    bool EmergencyInspectionCompleted = false,
+    bool EmergencyRepairCompleted = false,
+    TurbineTransitionPhase TransitionPhase = TurbineTransitionPhase.NONE,
+    int TransitionTicksRemaining = 0,
+    double? TargetDerateCapPct = null,
+    PitchFeatherAlgorithm? TargetPitchAlgorithm = null,
+    int PitchAlgorithmTransitionTicks = 0,
+    IReadOnlyList<SensorHealthRecord>? Sensors = null,
+    TurbineSecurityPacsState? SecurityPacs = null,
+    BladeHeaterMode BladeHeaterMode = BladeHeaterMode.AUTO,
+    double BladeHeaterDrawMw = 0.0,
+    double BladeIceAccumulationPct = 0.0,
+    double? InspectedLeadingEdgeErosionPct = null,
+    int? LastBladeDroneInspectionDay = null,
+    bool LepCoatingActive = false,
+    bool BladeDelaminationDetected = false,
+    bool SubsurfaceDelaminationLatent = false,
+    int PitchTripCount = 0,
+    bool PitchLockoutActive = false,
+    double PitchSealSeepageRate = 0.0,
+    HvacRecirculationMode HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
+    double IntakeFilterFoulingPct = 0.0,
+    bool ThermalDerateActive = false,
+    int LastLpsCheckDay = 1,
+    double LpsReceptorIntegrityPct = 100.0,
+    double WakeSteeringOffsetDeg = 0.0,
+    double? TargetWakeSteeringOffsetDeg = null,
+    int YawUntwistTicksRemaining = 0,
+    bool YawTwistHangFault = false,
+    bool YawBrakeDragActive = false,
+    long? AviationBeaconFaultTick = null,
+    bool AviationBeaconFineLevied = false)
+{
+    public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
+    public TurbineSecurityPacsState SafeSecurityPacs => SecurityPacs ?? TurbineSecurityPacsState.Default;
+}
+
+public sealed record TurbineFleetState(
+    string SchemaVersion,
+    long Tick,
+    IReadOnlyList<TurbineUnitState> Turbines);
+
+public sealed record BessConstructionProjectRecord(
+    string ProjectId,
+    string TargetRackId,
+    int SlotIndex,
+    double NominalPowerMw,
+    double NominalCapacityKwh,
+    double CapexUsd,
+    int TicksRemaining,
+    int TotalTicks = 4320,
+    string RackSpecLabel = "Utility Standard LFP Rack",
+    bool SocGateCleared = false,
+    bool LotoGateCleared = false,
+    string? GateBlockedReason = null)
+{
+    public const int DefaultBuildTicks = 4320;
+}
+
+public sealed record BessRackTelemetry(
+    string RackId,
+    double MinCellMv = 3285.0,
+    double MaxCellMv = 3296.0,
+    double DeltaCellMv = 11.0,
+    double MinTempC = 23.5,
+    double MaxTempC = 26.2,
+    int SlotIndex = 1,
+    double NominalPowerMw = 1.0,
+    double NominalCapacityKwh = 4000.0,
+    double EffectiveCapacityKwh = 4000.0,
+    double StoredEnergyKwh = 2200.0,
+    double RackSocPct = 55.0,
+    double RackVoltageV = 1320.0,
+    double RackTempC = 25.0,
+    double RestingBaselineTempC = 23.5,
+    double ChargeCurrentA = 0.0,
+    double DischargeCurrentA = 0.0,
+    double DcAcInverterTempC = 32.0,
+    double AcDcChargerTempC = 31.0,
+    double CellHealthPct = 99.0,
+    double EquivalentChargeCycles = 0.0,
+    double CoolantFlowPct = 100.0,
+    bool IsEolIsolated = false,
+    double InitialCapexUsd = 740_000.0,
+    bool CellHealthWarnRaised = false,
+    bool CellHealthEolRaised = false)
+{
+    public const double MaxCapacityFadeRatio = 0.20;
+    public const double FullLifeThermalCycles = 2000.0;
+    public const double CellHealthWarningThresholdPct = 20.0;
+    public const double ConstructionMaxSocPct = 45.0;
+    public const double ThermalWearDeltaThresholdC = 3.5;
+
+    public static double ComputeEffectiveCapacityKwh(double nominalCapacityKwh, double cellHealthPct)
+    {
+        double healthRatio = Math.Clamp(cellHealthPct, 0.0, 100.0) / 100.0;
+        double retention = (1.0 - MaxCapacityFadeRatio) + (MaxCapacityFadeRatio * healthRatio);
+        return Math.Round(Math.Max(0.0, nominalCapacityKwh * retention), 1);
+    }
+}
+
+public sealed record PlantBessSubstationTelemetry(
+    double BessBankDcVoltageV = 1320.0,
+    double BessBankDcCurrentA = 0.0,
+    double BessPcsIgbtTempC = 42.0,
+    double BessPcsPowerFactor = 0.99,
+    double BessOffGasPpm = 0.0,
+    double BessHvacTempC = 22.5,
+    double BessInsulationMohm = 480.0,
+    IReadOnlyList<BessRackTelemetry>? BessRacks = null,
+    double MainXfmrTopOilTempC = 52.0,
+    double MainXfmrDgaH2Ppm = 24.0,
+    bool MainXfmrBuchholzNormal = true,
+    double MainXfmrCoolingFoulingPct = 0.0,
+    bool MainXfmrThermalDerateActive = false,
+    double PoiBreakerSf6PressureBar = 6.2,
+    double PoiSyncDeltaHz = 0.01,
+    double PoiPowerFactor = 0.98,
+    double StationDcBusVoltageV = 128.4,
+    double DieselFuelReservePct = 96.0,
+    double PtpSyncOffsetNs = 42.0,
+    SecuritySensorStatus SubstationSecurityStatus = SecuritySensorStatus.ARMED,
+    SecuritySensorStatus BessSecurityStatus = SecuritySensorStatus.ARMED,
+    SecuritySensorStatus SubstationThermalCamStatus = SecuritySensorStatus.ARMED,
+    double SubstationThermalCamMaxTempC = 44.0,
+    SecuritySensorStatus BessThermalCamStatus = SecuritySensorStatus.ARMED,
+    double BessThermalCamMaxTempC = 28.0,
+    SecuritySensorStatus SubstationOtIdsStatus = SecuritySensorStatus.SECURE,
+    SecuritySensorStatus BessOtIdsStatus = SecuritySensorStatus.SECURE,
+    double BessOffGasCoPpm = 0.0)
+{
+    public static readonly IReadOnlyList<BessRackTelemetry> DefaultRacks =
+    [
+        new("BES-101", 3286.0, 3296.0, 10.0, 23.4, 25.8, SlotIndex: 1, RackTempC: 25.2),
+        new("BES-102", 3284.0, 3296.0, 12.0, 23.7, 26.3, SlotIndex: 2, RackTempC: 25.5),
+        new("BES-103", 3285.0, 3295.0, 10.0, 23.2, 25.6, SlotIndex: 3, RackTempC: 25.0),
+        new("BES-104", 3283.0, 3297.0, 14.0, 23.8, 26.7, SlotIndex: 4, RackTempC: 25.8)
+    ];
+
+    public static readonly PlantBessSubstationTelemetry Default = new(BessRacks: DefaultRacks);
+    public IReadOnlyList<BessRackTelemetry> SafeRacks => BessRacks ?? DefaultRacks;
+}
+
+/// <summary>
+/// Operator-configurable BESS EMS Auto-Arbitrage rules (BL-005).
+/// </summary>
+public sealed record BessEmsRules(
+    bool AutoArbitrageEnabled = false,
+    double ChargeBelowUsdPerMwh = 35.0,
+    double DischargeAboveUsdPerMwh = 65.0,
+    double ReserveSocFloorPct = 20.0)
+{
+    public static readonly BessEmsRules Default = new();
+}
+
+public enum CurtailmentCause
+{
+    NONE,
+    AGC_GRID_ORDER,
+    TRANSMISSION_CONGESTION,
+    ECONOMIC_FLOOR,
+    MANUAL_POI_CAP
+}
+
+public enum SeasonPreset
+{
+    SPRING_FALL,
+    SUMMER,
+    WINTER
+}
+
+/// <summary>
+/// One hourly point in the projected 24-hour grid market, export ceiling, price &amp; BESS SoC forecast (BL-047 / BL-049).
+/// </summary>
+public sealed record MarketForecastSlot(
+    int HourOffset,
+    int HourOfDay,
+    double ForecastWindAvailableMw,
+    double ForecastDemandMw,
+    double ForecastMaxExportMw,
+    double ForecastSpotPriceUsdPerMwh,
+    double ProjectedBessSocPct,
+    bool IsGoodMaintenanceWindow,
+    CurtailmentCause ExpectedCurtailmentCause);
+
+public sealed record PlantBessGridState(
+    string SchemaVersion,
+    long Tick,
+    PlantPosture PlantPosture,
+    AuxBusSource AuxBusSource,
+    BessPcsMode BessPcsMode,
+    double BessSocPct,
+    double BessSohPct,
+    double PoiExportMw,
+    double SpotPriceUsdPerMwh,
+    double CashBalanceUsd,
+    double TickRevenueUsd,
+    double TickOpexUsd,
+    double LostMwhByCurtailment = 0.0,
+    double LostMwhByFaultDerate = 0.0,
+    double LostMwhByMaintenanceLoto = 0.0,
+    double GridDemandMw = 12.0,
+    PlantPosture? TargetPlantPosture = null,
+    int PostureTransitionTicksRemaining = 0,
+    IReadOnlyList<ElectricalAssetState>? ElectricalAssets = null,
+    IReadOnlyList<SensorHealthRecord>? SensorHealth = null,
+    PlantBessSubstationTelemetry? BessSubstationTelemetry = null,
+    double BessRatedPowerMw = 4.0,
+    double BessCapacityMwh = 16.0,
+    BessEmsRules? EmsArbitrageRules = null,
+    double BessRackTempC = 24.5,
+    bool BessHvacFaulted = false,
+    bool BessThermalLockoutActive = false,
+    bool BessOffGasDetected = false,
+    bool UtilityBlackoutActive = false,
+    double DieselFuelReservePct = 92.0,
+    double UpsChargePct = 100.0,
+    bool SequentialRampInActive = false,
+    int SequentialRampInRemainingTicks = 0,
+    int SubstationTier = 1,
+    double ExternalGridFeedMw = 0.0,
+    double MaxExportMw = 145.0,
+    double EffectivePoiCapMw = 145.0,
+    CurtailmentCause ActiveCurtailmentCause = CurtailmentCause.NONE,
+    double? AgcCurtailmentCapMw = null,
+    double TransmissionCongestionCapMw = 145.0,
+    double? ManualPoiCapMw = null,
+    bool EconomicCurtailmentEnabled = false,
+    double EconomicCurtailmentFloorUsdPerMwh = 0.0,
+    double PpaShareRatio = 0.60,
+    double PpaPriceUsdPerMwh = 44.0,
+    double PoiRampRateLimitMwPerMin = 8.0,
+    int RampRateViolationCount = 0,
+    double SpilledExcessMwh = 0.0,
+    double BessCapturedCurtailmentMwh = 0.0,
+    double LostMwhByWindDeficit = 0.0,
+    double LostMwhByAgcCurtailment = 0.0,
+    double LostMwhByTransmissionCongestion = 0.0,
+    double LostMwhByEconomicCurtailment = 0.0,
+    SeasonPreset SeasonPreset = SeasonPreset.SPRING_FALL,
+    double BaseloadCapacityBoostMw = 0.0,
+    double BaseloadPriceMultiplier = 1.0,
+    int BaseloadEventTicksRemaining = 0,
+    string? ActiveBaseloadEventLabel = null,
+    IReadOnlyList<MarketForecastSlot>? Forecast24h = null,
+    int BessContainerCount = 4,
+    double BessUnitEnergyMwh = 4.0,
+    double BessFootprintAcres = 0.56,
+    BessUseCaseProfile BessUseCaseProfile = BessUseCaseProfile.DIURNAL_ARBITRAGE,
+    BessAutoBalanceSubState AutoBalanceSubState = BessAutoBalanceSubState.IDLE,
+    double PoiImportMw = 0.0,
+    double TickGridImportCostUsd = 0.0,
+    double TickBaseAndPayrollOpexUsd = 0.0,
+    double TickMaintenanceUsd = 0.0,
+    double TickCapexUsd = 0.0,
+    double TickPenaltyUsd = 0.0,
+    double TickCashAdjustmentUsd = 0.0,
+    double SystemCapacityKwh = 16000.0,
+    double SystemStoredEnergyKwh = 8800.0,
+    double SystemChargeCurrentA = 0.0,
+    double SystemDischargeCurrentA = 0.0,
+    double SystemAvgTempC = 25.4,
+    double SystemAvgVoltageV = 1320.0)
+{
+    public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
+    public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
+    public IReadOnlyList<MarketForecastSlot> SafeForecast24h => Forecast24h ?? Array.Empty<MarketForecastSlot>();
+}
+
+public sealed record DailyFinancialSummary(
+    int DayNumber,
+    double ExportedMwh,
+    double RevenueUsd,
+    double BaseAndPayrollOpexUsd,
+    double MaintenanceSpendUsd,
+    double PenaltiesUsd,
+    double NetProfitUsd,
+    double LostMwhCurtailment,
+    double LostMwhFaultDerate,
+    double LostMwhMaintenanceLoto,
+    double LostMwhWindDeficit = 0.0,
+    double LostMwhAgcCurtailment = 0.0,
+    double LostMwhTransmissionCongestion = 0.0,
+    double LostMwhEconomicCurtailment = 0.0,
+    double SpilledExcessMwh = 0.0,
+    double BessCapturedCurtailmentMwh = 0.0,
+    double CapexSpendUsd = 0.0,
+    double CashAdjustmentsUsd = 0.0,
+    double ClosingCashBalanceUsd = 0.0);
+
+public sealed record WorkEmergencyState(
+    string SchemaVersion,
+    long Tick,
+    double CrewFatiguePct,
+    int AvailableCrewSlots,
+    int ActiveWorkOrderCount,
+    int ActiveEmergencyDispatchCount,
+    IReadOnlyList<WorkOrderRecord>? WorkOrders = null,
+    int InjuredCrewCount = 0,
+    int InjuredCrewRecoveryTicksRemaining = 0,
+    IReadOnlyList<CrewUnitState>? CrewRoster = null,
+    int MaxHireablePlantCrews = 5,
+    int RemoteEmergencyActiveCount = 0,
+    IReadOnlyList<int>? FalseEmergencyDispatchDays = null,
+    AuthorityFineNotice? PendingAuthorityFine = null,
+    IReadOnlyList<PartsShipmentRecord>? PartsShipments = null,
+    IReadOnlyList<CraneBookingRecord>? CraneBookings = null,
+    ConstructionProjectRecord? ActiveConstructionProject = null,
+    SubstationUpgradeProjectRecord? ActiveSubstationUpgrade = null,
+    BessConstructionProjectRecord? ActiveBessConstructionProject = null)
+{
+    public IReadOnlyList<PartsShipmentRecord> SafePartsShipments => PartsShipments ?? Array.Empty<PartsShipmentRecord>();
+    public IReadOnlyList<CraneBookingRecord> SafeCraneBookings => CraneBookings ?? Array.Empty<CraneBookingRecord>();
+}
+
+public sealed record ActiveHiddenRootCause(
+    string InstanceId,
+    string RuleId,
+    string TargetEntityId,
+    string RequiredWorkOrderSubsystem,
+    string SurfaceAlarmCode,
+    string SurfaceAlarmText,
+    bool ClearedByControllerReboot,
+    double IngressProgress = 0.0);
+
+public enum HiddenPropertyKind
+{
+    BOOL_FLAG,
+    HEALTH_PCT,
+    COUNTDOWN_TIMER,
+    RATE_MODIFIER
+}
+
+/// <summary>
+/// INTERNAL_ONLY hidden property attached to any plant asset or SCADA sensor for scenario &amp; Chaos Engine logic.
+/// Never projected into ScadaSnapshot or surfaced directly to players.
+/// </summary>
+public sealed record HiddenPropertyRecord(
+    string EntityId,
+    string PropertyKey,
+    HiddenPropertyKind Kind,
+    bool BoolValue = false,
+    double NumericValue = 0.0,
+    int TicksRemaining = 0);
+
+/// <summary>
+/// INTERNAL_ONLY per-event/per-zone runtime tracker holding trigger counts, long-horizon cooldowns
+/// (e.g., 730-day wildfire vegetation regrowth lockout), and event flags (BL-046).
+/// </summary>
+public sealed record EventRuntimeTracker(
+    string EventId,
+    string ZoneScope,
+    int TriggerCount = 0,
+    int CooldownTicksRemaining = 0,
+    long LastTriggeredTick = 0,
+    string? LastTriggerSource = null,
+    bool Active = false,
+    IReadOnlyDictionary<string, string>? Flags = null);
+
+/// <summary>
+/// INTERNAL_ONLY bounded cooldown and trigger ledger for ambient Chaos Wrenches (BL-046).
+/// </summary>
+public sealed record WrenchHistoryRecord(
+    string WrenchId,
+    string TargetEntityId,
+    int TriggerCount = 0,
+    int CooldownTicksRemaining = 0,
+    long LastTriggeredTick = 0);
+
+/// <summary>
+/// INTERNAL_ONLY: Owned exclusively by CHAOS_ENGINE.
+/// Must NEVER be projected into ScadaSnapshot or referenced by WindPark.UI.
+/// </summary>
+public sealed record ChaosInternalState(
+    string SchemaVersion,
+    long Tick,
+    string VisibilityClassification,
+    int CalmStreakTicks,
+    double CurrentStressScore,
+    double MaxAllowedStressScore,
+    int CooldownTicksRemaining,
+    IReadOnlyList<string> ActiveHiddenRootCauseIds,
+    IReadOnlyList<ActiveHiddenRootCause>? ActiveHiddenRootCauses = null,
+    IReadOnlyList<HiddenPropertyRecord>? HiddenProperties = null,
+    double PublicSentimentScore = 100.0,
+    IReadOnlyList<EventRuntimeTracker>? EventTrackers = null,
+    IReadOnlyList<WrenchHistoryRecord>? WrenchHistory = null);
+
+public sealed record SimulationWorldState(
+    long Tick,
+    WeatherSiteState WeatherSite,
+    TurbineFleetState TurbineFleet,
+    PlantBessGridState PlantBessGrid,
+    WorkEmergencyState WorkEmergency,
+    ChaosInternalState ChaosInternal);

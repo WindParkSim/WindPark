@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "pitch-backup-overspeed-crisis",
+  "displayName": "Emergency Pitch Backup Failure & Rotor Overspeed Crisis",
+  "description": "The ultimate high-stakes payoff for BL-031 (Pitch Actuator Reliability): a turbine's nitrogen pitch accumulators or hub emergency backup batteries degrade over time and raise a PITCH-201 (Low Emergency Pitch Reserve) warning. As long as the grid stays up and wind stays calm, nothing looks broken. The moment a grid blackout or sudden high-wind cut-out hits, all 3 blades try to feather on emergency backup power\u2014one blade stalls halfway, causing a terrifying rotor overspeed event (ROTOR-501) that slams the high-speed mechanical brake, shreds the drivetrain, and carries a ra...",
+  "category": "MECHANICAL_STRUCTURAL",
+  "structure": "ONE_SHOT",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 6.5,
+  "zoneScope": "turbine-unit",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "BLACKOUT_OR_GUST_WITH_LOW_PITCH_RESERVE",
+      "baseDailyProbability": 0.65,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "Fires ONLY when a turbine has an unaddressed PITCH-201 low backup reserve (< 40%) AND experiences sudden grid blackout (regional-grid-blackout / utility-psps-blackout) or high-wind cut-out (derecho-squall-line / canyon-microburst-shear)."
+    }
+  ],
+  "mapWeightOverrides": {},
+  "chainsFrom": [
+    "regional-grid-blackout",
+    "utility-psps-blackout",
+    "derecho-squall-line",
+    "canyon-microburst-shear",
+    "hydraulic-pitch-pressure-dip"
+  ],
+  "chainsTo": [
+    "brush-wildfire-front"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "DRIVETRAIN_GEARBOX",
+    "internalSummary": "Event 'pitch-backup-overspeed-crisis': Emergency Pitch Backup Failure & Rotor Overspeed Crisis."
+  },
+  "surfaceSymptom": {
+    "subsystem": "DRIVETRAIN_GEARBOX",
+    "alarmCode": "BL-031",
+    "severity": "EMERGENCY",
+    "scadaAlarmText": "EMERGENCY PITCH BACKUP FAILURE & ROTOR OVERSPEED CRISIS",
+    "forcesTurbineTrip": true,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Prior warning {uid}-pitch-backup-v (PITCH-201); during crisis: {uid}-pitch-enc blade asymmetry spike, {uid}-rpm-01 overspeed (ROTOR-501 EMERGENCY), {uid}-brake-temp spike (BRAKE-401).",
+    "Emergency Safety Lockout notice requiring inspection + major repair.",
+    "Hub inspection confirms Blade 3 pitch accumulator nitrogen pre-charge had bled below 35 bar; blade hung at 28 degrees during loss-of-grid, forcing emergency mechanical disc arrest."
+  ],
+  "inspectionClueTemplates": [
+    "Hub inspection confirms Blade 3 pitch accumulator nitrogen pre-charge had bled below 35 bar; blade hung at 28 degrees during loss-of-grid, forcing emergency mechanical disc arrest."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "DRIVETRAIN_GEARBOX",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "{uid}-plc-pitch",
+      "{uid}-io-brake",
+      "{uid}-io-drivetrain"
+    ],
+    "tier4Sensors": [
+      "{uid}-pitch-backup-v",
+      "{uid}-pitch-enc",
+      "{uid}-rpm-01",
+      "{uid}-brake-temp"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative Post-Overspeed Forensic Mechanical Report"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-031",
+    "BL-005",
+    "BL-011"
+  ]
+}

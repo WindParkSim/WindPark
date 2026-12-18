@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "derecho-squall-line",
+  "displayName": "Derecho Severe Squall Line",
+  "description": "A fast-moving continental bow-echo derecho sweeps across the wind farm with violent straight-line winds (24\u201334 m/s), torrential rain, intense cloud-to-ground lightning, and wind-driven hail. Operators get a brief advance mesoscale forecast window to switch to High-Wind Load Shed, proactively feather vulnerable or degraded-pitch units, recall outdoor field crews, and buffer grid volatility with the BESS before the front hits.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "michigan-upper-peninsula",
+    "colorado-front-range",
+    "utah-redrock-canyon"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "SEVERE_CONVECTIVE_FRONT",
+      "baseDailyProbability": 0.018,
+      "mapModifierKey": "severeStormRisk",
+      "conditionSummary": "Warm-season convective instability (Day 110..275, ambientTempC >= 18) rolled via WEATHER_SITE PRNG."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "THUNDERSTORM_ESCALATION",
+      "baseDailyProbability": 0.08,
+      "mapModifierKey": "severeStormRisk",
+      "conditionSummary": "An active passing-convective-thunderstorm wrench escalates into an organized bow-echo derecho."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nebraska-great-plains": 1.4,
+    "michigan-upper-peninsula": 1.15,
+    "colorado-front-range": 1.0,
+    "utah-redrock-canyon": 0.7
+  },
+  "chainsFrom": [
+    "passing-convective-thunderstorm"
+  ],
+  "chainsTo": [
+    "brush-wildfire-front",
+    "regional-grid-blackout",
+    "pitch-backup-overspeed-crisis",
+    "blade-delamination-propagation"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'derecho-squall-line': Derecho Severe Squall Line."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "WX-203",
+    "severity": "WARNING",
+    "scadaAlarmText": "DERECHO SEVERE SQUALL LINE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-wind-anem-01 spikes past cut-out (WX-301 / HIGH_WIND_CUT_OUT), site-precip-01 surges, {uid}-lps-cnt increments (LPS-101/LPS-201), nacelle moisture sensors alert if seals are weak (rain-nacelle-seal-ground-fault).",
+    "Mesoscale Severe Derecho Watch (WX-203) issued 45\u201390 minutes ahead of core arrival.",
+    "Post-storm rounds note windblown debris on fence lines, tripped reclosers, or hail pitting on leading edges."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "site-lidar-01",
+      "t-XXX",
+      "feeder-a..h"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "lidar-rtu-01",
+      "{uid}-plc-pitch",
+      "feeder-a-ied"
+    ],
+    "tier4Sensors": [
+      "site-wind-anem-01",
+      "site-precip-01",
+      "{uid}-lps-cnt",
+      "{uid}-pitch-enc"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-203 Mesoscale Severe Derecho Watch",
+      "WX-301 Active Squall Line Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-029",
+    "BL-031"
+  ]
+}

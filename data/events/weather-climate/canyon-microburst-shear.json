@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "canyon-microburst-shear",
+  "displayName": "Canyon Microburst & Extreme Vertical Shear",
+  "description": "A sudden downdraft / mountain rotor slams through the canyon or ridge over a 20\u201345 minute one-shot window, creating violent vertical wind shear across the rotor plane (+10\u201314 m/s gust spikes and 45\u00b0 directional snap shifts). It serves as a sharp stress test of blade pitch actuators (BL-031), aggressive feathering choices, and heavy-lift crane safety.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "ONE_SHOT",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "utah-redrock-canyon",
+    "colorado-front-range"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "michigan-upper-peninsula",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 3.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 14,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "OROGRAPHIC_DOWNBURST",
+      "baseDailyProbability": 0.032,
+      "mapModifierKey": "windShearTurbulenceRisk",
+      "conditionSummary": "Moderate-to-high ambient wind (>= 9 m/s) in complex canyon or alpine terrain."
+    }
+  ],
+  "mapWeightOverrides": {
+    "utah-redrock-canyon": 2.0,
+    "colorado-front-range": 2.25
+  },
+  "chainsFrom": [
+    "localized-gust-front"
+  ],
+  "chainsTo": [
+    "pitch-backup-overspeed-crisis"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'canyon-microburst-shear': Canyon Microburst & Extreme Vertical Shear."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "BL-031",
+    "severity": "WARNING",
+    "scadaAlarmText": "CANYON MICROBURST & EXTREME VERTICAL SHEAR",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-lidar-shear-01 peaks; {uid}-blade-strain & {uid}-tower-accel spike; PITCH-401 safety feather trips on stressed units; HIGH_WIND_CUT_OUT on ridge/throat pads.",
+    "WX-206 brief terrain shear advisory (little advance warning\u20145\u201310 minutes via upwind LiDAR).",
+    "Technicians on site report sudden deafening rotor thump and dust/gravel blown sideways across pads."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "site-lidar-01",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "lidar-rtu-01",
+      "{uid}-plc-pitch",
+      "{uid}-rtu-cms"
+    ],
+    "tier4Sensors": [
+      "site-lidar-shear-01",
+      "{uid}-pitch-enc",
+      "{uid}-blade-strain",
+      "{uid}-tower-accel"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-206 Extreme Terrain Shear & Microburst Alert"
+    ]
+  },
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-031",
+    "BL-040"
+  ]
+}

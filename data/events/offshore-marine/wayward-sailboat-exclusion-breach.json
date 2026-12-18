@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "wayward-sailboat-exclusion-breach",
+  "displayName": "Wayward Sailboat Entering Offshore Turbine Exclusion Zone",
+  "description": "Virginia Offshore's signature human-element marine security event (virginia-atlantic-offshore): a recreational 38-foot sailboat\u2014either sight-seeing too closely, fighting a fouled jib, or experiencing dead-engine drift\u2014enters the 500-meter offshore turbine safety exclusion zone! The Offshore Substation Platform's Marine Surveillance Radar (osp-marine-radar-01) and AIS receiver detect the slow-moving small craft weaving near active monopiles. Operators must coordinate US Coast Guard Patrol (es-police-squad offshore equivalent) (or Coast Guard SAR if the vessel reports dist...",
+  "category": "OFFSHORE_MARINE",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 3.5,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 30,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "RECREATIONAL_VESSEL_DRIFT",
+      "baseDailyProbability": 0.022,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Moderate Atlantic weather (windSpeedMps 5..16, waveHeightM < 2.2) during boating season (Day 100..300) on Virginia Offshore."
+    }
+  ],
+  "mapWeightOverrides": {
+    "virginia-atlantic-offshore": 1.4
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "subsea-export-cable-anchor-drag"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'wayward-sailboat-exclusion-breach': Wayward Sailboat Entering Offshore Turbine Exclusion Zone."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "MAR-205",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "WAYWARD SAILBOAT ENTERING OFFSHORE TURBINE EXCLUSION ZONE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "osp-marine-radar-01 (MAR-205 WARNING \u2192 MAR-402 CRITICAL), osp-ais-rx-01 non-commercial vessel tag, sub-thermal-cam optical/IR confirmation near platform/monopile.",
+    "USCG VHF Channel 16 traffic advisory & USCG-102 Coast Guard escort all-clear in Operational Log.",
+    "USCG Patrol Cutter made visual contact with disabled 38-ft sloop near TUR-002; crew had dead auxiliary diesel and drifted into array. Towed safely outside 500m boundary\u2014no anchor dropped."
+  ],
+  "inspectionClueTemplates": [
+    "Small sailing vessel without commercial clearance entered active array near TUR-002; VHF hailing unanswered",
+    "USCG Patrol Cutter made visual contact with disabled 38-ft sloop near TUR-002; crew had dead auxiliary diesel and drifted into array. Towed safely outside 500m boundary\u2014no anchor dropped."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "offshore-platform",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "osp-marine-radar-rtu",
+      "sub-rtu-aux"
+    ],
+    "tier4Sensors": [
+      "osp-marine-radar-01",
+      "osp-ais-rx-01",
+      "sub-thermal-cam"
+    ],
+    "nonSensorOperationalSignals": [
+      "MAR-205 Unidentified Sailing Vessel Inside 500m Turbine Safety Exclusion Zone",
+      "USCG-102 Coast Guard Escort & Mariner Safety Clearance"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

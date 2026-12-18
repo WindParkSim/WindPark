@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "fatigued-torque-alignment-slip",
+  "displayName": "Fatigued Maintenance Latent Torque / Alignment Defect",
+  "description": "Directly implements WindPark's BL-006 + BL-044 human-factors contract (LatentMaintenanceDefectType.IMPROPER_TORQUE_ALIGNMENT): well-rested crews (> 20% stamina) have strictly 0% error risk, whereas pushing exhausted plant crews or external contractors (<= 20% stamina) rolls the exact BL-044 failure curve (2% at 20% \u2192 25% at 0%) to seed a hidden coupling misalignment or under-torqued fastener! Everything looks fine in light wind\u2014then 1\u20134 days later under high wind load (surfaceUnderLoadRatio >= 0.75), vibration s...",
+  "category": "CREW_OPERATIONS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.5,
+  "cooldownGameDays": 7,
+  "trigger": {
+    "triggerKind": "CREW_FATIGUE_ROLL",
+    "baseDailyProbability": 0.0,
+    "mapModifierKey": "NONE",
+    "conditionSummary": "Strictly 0% when crew stamina > 20%; follows exact BL-044 curve (2% at 20% -> 25% at 0% stamina) on mechanical/drivetrain/yaw work completion."
+  },
+  "targetSelection": "COMPLETING_WORK_ORDER",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-rtu-cms",
+    "tier4SensorsAffected": [
+      "{uid}-vib-main",
+      "{uid}-gbx-temp"
+    ],
+    "nonSensorSignals": [
+      "Qualitative Follow-Up Inspection Clue (Misaligned Coupling Shims)"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "VIB-302",
+  "surfaceAlarmSeverity": "CRITICAL",
+  "surfaceAlarmText": "FATIGUED MAINTENANCE LATENT TORQUE / ALIGNMENT DEFECT",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-044"
+  ]
+}

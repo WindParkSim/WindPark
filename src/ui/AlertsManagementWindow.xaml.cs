@@ -1,0 +1,52 @@
+using System.Windows;
+using System.Windows.Input;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI;
+
+public partial class AlertsManagementWindow : Window
+{
+    private readonly ISimulationSessionHost _session;
+    private readonly AlertsManagementViewModel _viewModel;
+    private readonly bool _debugUiEnabled;
+
+    public AlertsManagementWindow(ISimulationSessionHost session, bool debugUiEnabled = false)
+    {
+        InitializeComponent();
+        DialogSizeMemory.Attach(this, "AlertsManagementWindow");
+
+        _session = session;
+        _debugUiEnabled = debugUiEnabled;
+        _viewModel = new AlertsManagementViewModel(session);
+        DataContext = _viewModel;
+
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
+        Closed += (_, _) =>
+        {
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
+        };
+    }
+
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
+        Dispatcher.BeginInvoke(() => _viewModel.RefreshRules(snapshot));
+
+    private void OnUserAlarmRulesChanged() =>
+        Dispatcher.BeginInvoke(() => _viewModel.RefreshRules(_session.CurrentSnapshot));
+
+    private void RulesGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_ALRMGMT_GRID.SelectedItem is not UserSensorAlarmRowItem row) return;
+        var dlg = new SensorDetailWindow(_session, row.SensorId, _debugUiEnabled) { Owner = this };
+        dlg.ShowDialog();
+    }
+
+    private void SaveEditButton_Click(object sender, RoutedEventArgs e) => _viewModel.SaveSelectedEdit();
+    private void ToggleButton_Click(object sender, RoutedEventArgs e) => _viewModel.ToggleSelectedEnabled();
+    private void DeleteButton_Click(object sender, RoutedEventArgs e) => _viewModel.DeleteSelected();
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+}

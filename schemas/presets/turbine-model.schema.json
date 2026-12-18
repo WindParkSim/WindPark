@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/turbine-model.schema.json",
+  "title": "WindPark Declarative Turbine Model Preset Schema",
+  "description": "Validates modular OEM/archetype turbine definitions under data/turbines/ so new turbine models can be added without modifying engine code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "modelId",
+    "displayName",
+    "archetype",
+    "ratedPowerMw",
+    "rotorDiameterM",
+    "hubHeightM",
+    "cutInWindSpeedMps",
+    "ratedWindSpeedMps",
+    "cutOutWindSpeedMps",
+    "reCutInWindSpeedMps",
+    "capexUsd",
+    "baseAnnualOpexUsd",
+    "enabledSubsystems",
+    "powerCurvePoints"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+    "oemReferenceClass": { "type": "string", "maxLength": 120 },
+    "archetype": { "$ref": "../domains/turbine.schema.json#/$defs/DrivetrainArchetype" },
+    "ratedPowerMw": { "type": "number", "exclusiveMinimum": 0 },
+    "rotorDiameterM": { "type": "number", "exclusiveMinimum": 10 },
+    "hubHeightM": { "type": "number", "exclusiveMinimum": 20 },
+    "cutInWindSpeedMps": { "type": "number", "minimum": 1, "maximum": 8 },
+    "ratedWindSpeedMps": { "type": "number", "minimum": 8, "maximum": 18 },
+    "cutOutWindSpeedMps": { "type": "number", "minimum": 18, "maximum": 35 },
+    "reCutInWindSpeedMps": { "type": "number", "minimum": 14, "maximum": 30 },
+    "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+    "baseAnnualOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+    "enabledSubsystems": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "rotorBladesPitch",
+          "drivetrainGearbox",
+          "generatorStator",
+          "brakingSpeed",
+          "yawTowerNacelle",
+          "converterElectrical",
+          "cmsAncillary"
+        ]
+      }
+    },
+    "powerCurvePoints": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["windSpeedMps", "powerMw"],
+        "properties": {
+          "windSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "powerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+        }
+      }
+    }
+  }
+}

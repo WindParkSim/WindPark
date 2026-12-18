@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "feeder-ied-relay-spurious-trip",
+  "displayName": "MV Collector Feeder IED Spurious Protection Trip",
+  "description": "An external switching transient or bird/squirrel momentary arc on an overhead 34.5 kV collector span trips a single MV Feeder IED (feeder-X-ied), opening the breaker and taking all 3\u20136 turbines on that collector feeder offline at once (LOSS_OF_GRID). Checking feeder fault-passage telemetry (feeder-X-fault shows transient cleared, zero locked ground fault) lets the operator safely reset the relay and reclose the feeder breaker remotely\u2014restoring 18+ MW in minutes!",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.6,
+  "cooldownGameDays": 10,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.03,
+    "mapModifierKey": "severeStormRisk",
+    "conditionSummary": "Transient switching surge or distant lightning induces a nuisance over-current trip on one 34.5 kV feeder IED."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "feeder-a..h",
+    "tier3Controller": "feeder-a-ied",
+    "tier4SensorsAffected": [
+      "feeder-a-fault",
+      "feeder-a-vi"
+    ],
+    "nonSensorSignals": [
+      "FDR-301 MV Collector Feeder Tripped \u2014 Inspect Before Reclose"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "FDR-301",
+  "surfaceAlarmSeverity": "CRITICAL",
+  "surfaceAlarmText": "MV COLLECTOR FEEDER IED SPURIOUS PROTECTION TRIP",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005"
+  ]
+}

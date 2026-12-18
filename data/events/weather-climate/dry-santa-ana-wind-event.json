@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "dry-santa-ana-wind-event",
+  "displayName": "Santa Ana / Diablo Dry Offshore Wind Event",
+  "description": "Hot, bone-dry downslope winds reverse direction (NE/E instead of prevailing W coastal flow) and howl across California's dry chaparral ridges for 24\u201348 hours. This iconic Red Flag Event creates peak wildfire ignition risk (3\u00d7 normal ignition multiplier on any nacelle fire or electrical arc) and frequently precedes a Utility PSPS Blackout (utility-psps-blackout)\u2014forcing operators to top off the BESS, verify backup diesel fuel, and proactively shut down any overheating legacy turbines before a single spark ignites the hillside.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "california-coastal-basin",
+    "nevada-mojave-desert"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.0,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 30,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "AUTUMN_OFFSHORE_PRESSURE_GRADIENT",
+      "baseDailyProbability": 0.04,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Late summer/autumn dry window (Day 220..335) with low humidity and warm downslope pressure."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.6,
+    "nevada-mojave-desert": 0.55
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "brush-wildfire-front",
+    "utility-psps-blackout",
+    "wildfire-regional-smoke-plume"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'dry-santa-ana-wind-event': Santa Ana / Diablo Dry Offshore Wind Event."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "WX-207",
+    "severity": "WARNING",
+    "scadaAlarmText": "SANTA ANA / DIABLO DRY OFFSHORE WIND EVENT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Wind compass flips ~180\u00b0 (causing down-tower yaw cable twist accumulation!), site-temp-01 climbs sharply even at night, wind gusts surge.",
+    "WX-207 Red Flag Warning & Utility PSPS Watch alert in Operational Log.",
+    "Crews report swirling embers/dry brush dust and crackling static near overhead 138 kV transmission lines."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "substation-main",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "sub-ied-poi",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "site-wind-anem-01",
+      "site-temp-01",
+      "{uid}-smoke-01",
+      "{uid}-anem-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-207 Red Flag Fire-Weather Warning",
+      "Utility PSPS Watch Advisory"
+    ]
+  },
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-006"
+  ]
+}

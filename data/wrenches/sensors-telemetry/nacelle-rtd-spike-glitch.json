@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "nacelle-rtd-spike-glitch",
+  "displayName": "Nacelle / Gearbox RTD Transient Signal Spike",
+  "description": "An intermittent Resistance Temperature Detector (RTD) lead wire or ADC noise glitch spikes a single gearbox/bearing temperature reading to 145\u00b0C for a couple of ticks before oscillating wildly\u2014looking momentarily like an acute thermal trip! Comparing the spike against normal oil level, normal vibration, and adjacent bearing temps lets sharp operators identify a sensor glitch rather than ordering an expensive mechanical repair.",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.7,
+  "cooldownGameDays": 3,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.09,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Random electrical noise or loose RTD terminal lug causing momentary temperature spike on a turbine."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-drivetrain",
+    "tier4SensorsAffected": [
+      "{uid}-gbx-temp"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SENS-202",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "NACELLE / GEARBOX RTD TRANSIENT SIGNAL SPIKE",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

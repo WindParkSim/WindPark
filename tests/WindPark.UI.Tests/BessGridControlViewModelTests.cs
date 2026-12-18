@@ -1,0 +1,227 @@
+using WindPark.Adapters.CommandRouter;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+public sealed class BessGridControlViewModelTests
+{
+    [Fact]
+    public void BessGridControlViewModel_SubmitsEmsRules_AuxTransfer_RampIn_AndListsTrackedPlantControllers()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+
+        Assert.NotEmpty(vm.Feeders);
+        Assert.NotEmpty(vm.Controllers);
+        Assert.Contains(vm.Controllers, c => c.ControllerModuleId == "BES-001-PLC-BMS");
+        Assert.Contains(vm.Controllers, c => c.ControllerModuleId == "SUB-001-IED-POI");
+
+        vm.AutoArbitrageEnabled = true;
+        vm.ChargeBelowUsdPerMwh = 32;
+        vm.DischargeAboveUsdPerMwh = 78;
+        vm.ReserveSocFloorPct = 22;
+        vm.ApplyEmsRulesCommand.Execute(null);
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_EMS_RULES);
+
+        vm.SetAuxBusSourceCommand.Execute("BACKUP_DIESEL_GENERATOR");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_AUX_BLACK_START_SOURCE);
+        Assert.Contains("TRANSFERRING", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
+
+        vm.StartSequentialRampInCommand.Execute(null);
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.START_SEQUENTIAL_RAMP_IN);
+        Assert.Contains("STARTING RAMP-IN", vm.RampInButtonLabel, StringComparison.OrdinalIgnoreCase);
+
+        Assert.NotEmpty(vm.Racks);
+        Assert.Contains("LFP Containers", vm.BessSizingSummary, StringComparison.OrdinalIgnoreCase);
+
+        vm.SetAutoPlantBalanceCommand.Execute(null);
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_BESS_PCS_MODE && c.Payload["mode"] == "AUTO_PLANT_BALANCE");
+    }
+
+    [Fact]
+    public void BessGridControlViewModel_TwoStepSwitchyardIsolationAndLoto_ImmediatePendingFeedbackAndConfirmation()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+
+        // Step 0: SUB-001 starts ENERGIZED -> Engage LOTO is disabled until breaker is opened
+        var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ENERGIZED", sub.StatusBadge);
+        Assert.True(sub.CanToggleBreaker);
+        Assert.False(sub.CanToggleLoto);
+
+        // Step 1: Open SUB-001 breaker -> immediate OPENING... pending feedback & duplicate-click guard
+        vm.ToggleFeederBreakerCommand.Execute("SUB-001");
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("OPENING...", sub.StatusBadge);
+        Assert.False(sub.CanToggleBreaker);
+        Assert.False(sub.CanToggleLoto);
+        Assert.Single(session.Commands, c => c.CommandType == CommandType.ISOLATE_ELECTRICAL_ASSET && c.TargetEntityId == "SUB-001");
+
+        // Confirm breaker OPEN in snapshot -> ISOLATED unlocks Engage LOTO
+        session.UpdateSub001(breakerClosed: false, lotoLocked: false, nextTick: 11);
+        vm.RefreshFromSnapshot(session.CurrentSnapshot);
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.True(sub.CanToggleLoto);
+        Assert.Equal("Engage LOTO", sub.LotoButtonLabel);
+
+        // Step 2: Engage LOTO -> immediate ENGAGING LOTO... pending state + command submitted
+        vm.ToggleElectricalLotoCommand.Execute("SUB-001");
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ENGAGING LOTO...", sub.StatusBadge);
+        Assert.False(sub.CanToggleLoto);
+        Assert.False(sub.CanToggleBreaker);
+        Assert.Single(session.Commands, c => c.CommandType == CommandType.ENGAGE_ELECTRICAL_LOTO && c.TargetEntityId == "SUB-001");
+
+        // Confirm LOTO LOCKED in snapshot -> breaker stays locked, Remove LOTO requires confirmation
+        session.UpdateSub001(breakerClosed: false, lotoLocked: true, nextTick: 12);
+        vm.RefreshFromSnapshot(session.CurrentSnapshot);
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("LOTO (LOCKED)", sub.StatusBadge);
+        Assert.False(sub.CanToggleBreaker);
+        Assert.True(sub.CanToggleLoto);
+        Assert.Equal("Remove LOTO", sub.LotoButtonLabel);
+
+        // Cancel confirmation blocks LOTO removal; accepting submits REMOVE_ELECTRICAL_LOTO
+        vm.ConfirmRemoveElectricalLoto = _ => false;
+        vm.ToggleElectricalLotoCommand.Execute("SUB-001");
+        Assert.DoesNotContain(session.Commands, c => c.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO);
+
+        vm.ConfirmRemoveElectricalLoto = _ => true;
+        vm.ToggleElectricalLotoCommand.Execute("SUB-001");
+        Assert.Single(session.Commands, c => c.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO && c.TargetEntityId == "SUB-001");
+        Assert.Equal("REMOVING LOTO...", vm.Feeders.Single(f => f.AssetId == "SUB-001").StatusBadge);
+    }
+
+    [Fact]
+    public void ScadaMainViewModel_ExpandedPlantWideStatsView_ReflectsGenerationDemandMarketAndSwitchyardLoto()
+    {
+        var session = new StubBessSessionHost();
+        var mainVm = new ScadaMainViewModel(session);
+
+        Assert.Contains("SUB TIER 1", mainVm.PlantOverviewBadgeDisplay);
+        Assert.Contains("12.0", mainVm.PlantStatGenValue);
+        Assert.Contains("12.0 MW", mainVm.PlantStatDemandValue);
+        Assert.Contains("$52.0/MWh", mainVm.PlantStatMarketValue);
+        Assert.Contains("60%", mainVm.PlantStatBessValue);
+        Assert.Contains("20.0°C", mainVm.PlantStatWeatherValue);
+        Assert.Contains("ALL BREAKERS CLOSED", mainVm.PlantSwitchyardSummary);
+
+        // Lock SUB-001 in LOTO -> Plant-Wide Switchyard summary immediately flags SUB-001[LOTO]
+        session.UpdateSub001(breakerClosed: false, lotoLocked: true, nextTick: 11);
+        mainVm.ApplySnapshot(session.CurrentSnapshot);
+        Assert.Contains("SUB-001[LOTO]", mainVm.PlantSwitchyardSummary);
+    }
+
+    [Fact]
+    public void GridImportTelemetry_SurfacesInScadaMainAndBessConsoleViewModels()
+    {
+        var session = new StubBessSessionHost();
+        var mainVm = new ScadaMainViewModel(session);
+        var bessVm = new BessGridControlViewModel(session);
+
+        var importingSnap = session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                PoiExportMw = 0.0,
+                PoiImportMw = 4.0,
+                SpotPriceUsdPerMwh = 18.0
+            }
+        };
+
+        mainVm.ApplySnapshot(importingSnap);
+        bessVm.RefreshFromSnapshot(importingSnap);
+
+        Assert.Contains("IMPORT 4.0", mainVm.PoiDisplay);
+        Assert.Contains("GRID IMPORT 4 MW", mainVm.BessSystemSummaryDisplay);
+        Assert.Contains("BESS Grid Import: 4.0 MW", mainVm.MarketKpiSummaryDisplay);
+        Assert.Contains("Grid Import: 4.0 MW @ $18.00/MWh", bessVm.BessHeadlineSummary);
+    }
+
+    private sealed class StubBessSessionHost : ISimulationSessionHost
+    {
+        public List<CommandEnvelope> Commands { get; } = new();
+        public string MapTitle => "BESS Console Test";
+        public string MapId => "nebraska-great-plains";
+        public string? ActiveSaveSlotId => "slot-1";
+        public bool DebugUiEnabled => false;
+        public ScadaSnapshot CurrentSnapshot { get; private set; } = CreateSnapshot();
+
+        public void UpdateSub001(bool breakerClosed, bool lotoLocked, long nextTick)
+        {
+            var nextAssets = (CurrentSnapshot.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+                .Select(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                    ? a with { BreakerClosed = breakerClosed, LotoLocked = lotoLocked }
+                    : a)
+                .ToList();
+            CurrentSnapshot = CurrentSnapshot with
+            {
+                Tick = nextTick,
+                PlantBessGrid = CurrentSnapshot.PlantBessGrid with
+                {
+                    Tick = nextTick,
+                    ElectricalAssets = nextAssets
+                }
+            };
+        }
+        public int SpeedMultiplier => 1;
+        public bool IsPaused => false;
+#pragma warning disable CS0067
+        public event Action<ScadaSnapshot>? SnapshotUpdated;
+        public event Action<EventEnvelope>? SpeedAutoResetTo1x;
+        public event Action? WatchedSensorsChanged;
+        public event Action? UserAlarmRulesChanged;
+        public event Action? SilencedSensorAlertsChanged;
+        public event Action<string>? SessionSaved;
+#pragma warning restore CS0067
+        public CommandValidationResult SubmitCommand(CommandEnvelope command) { Commands.Add(command); return new(true); }
+        public bool SaveNow(string? overrideSlotId = null) => true;
+        public IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId) => Array.Empty<SensorHistoryPoint>();
+        public SensorAlertHistorySummary GetSensorAlertHistory(string sensorId) => new(sensorId, 0, Array.Empty<SensorAlertRecord>());
+        public bool IsSensorWatched(string sensorId) => false;
+        public void SetSensorWatched(string sensorId, bool watched) { }
+        public IReadOnlySet<string> GetWatchedSensorIds() => new HashSet<string>();
+        public bool IsTurbineComponentWatched(string turbineId, string componentKey) => false;
+        public void SetTurbineComponentWatched(string turbineId, string componentKey, string displayName, bool watched) { }
+        public IReadOnlyList<WatchlistEntry> GetWatchlistEntries() => Array.Empty<WatchlistEntry>();
+        public bool RemoveWatchlistEntry(string entryId) => false;
+        public IReadOnlyList<UserSensorAlarmRule> GetUserAlarmRules(string? sensorId = null) => Array.Empty<UserSensorAlarmRule>();
+        public UserSensorAlarmRule AddUserAlarmRule(string sensorId, SensorAlarmComparisonOp op, double threshold, AlarmSeverity severity, string? label = null) => throw new NotImplementedException();
+        public bool UpdateUserAlarmRule(string ruleId, SensorAlarmComparisonOp op, double threshold, AlarmSeverity severity, string? label, bool enabled) => false;
+        public bool DeleteUserAlarmRule(string ruleId) => false;
+        public (int, int, int, string) CopyUserAlarmRuleToSimilarSensors(string ruleId) => (0, 0, 0, "USR-1");
+        public bool IsOemSensorAlertSilenced(string sensorId, string alarmCode) => false;
+        public bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced) => false;
+        public IReadOnlySet<string> GetSilencedOemSensorAlertKeys() => new HashSet<string>();
+        public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() => Array.Empty<DailyFinancialSummary>();
+        public void SetSpeedMultiplier(int multiplier) { }
+        public void SetPaused(bool paused) { }
+        public void Start() { }
+        public Task<ScadaSnapshot> StepOnceAsync(CancellationToken ct = default) => Task.FromResult(CurrentSnapshot);
+        public Task<ScadaSnapshot> DebugJumpTicksAsync(int tickCount, CancellationToken ct = default) => Task.FromResult(CurrentSnapshot);
+        public DebugHiddenDiagnosticsSnapshot? GetDebugHiddenDiagnostics() => null;
+        public string? ExportDebugDiagnosticDump(string? outputDirectory = null) => null;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        private static ScadaSnapshot CreateSnapshot() => new(
+            SchemaVersion: "0.4.0",
+            Tick: 10,
+            WeatherSite: new WeatherSiteState("0.1.0", 10, 9.0, 10.5, 240, 1.225, 20.0, 0.0, true, 1.0, new Dictionary<string, TurbineWindSample>()),
+            TurbineFleet: new TurbineFleetState("0.1.0", 10, Array.Empty<TurbineUnitState>()),
+            PlantBessGrid: new PlantBessGridState("0.1.0", 10, PlantPosture.NORMAL_AUTO_DISPATCH, AuxBusSource.GRID_STATION_SERVICE, BessPcsMode.IDLE, 60.0, 99.0, 12.0, 52.0, 2_500_000, 10.0, 2.0, ElectricalAssets: DispatchPricingPolicy.CreateDefaultElectricalAssets()),
+            WorkEmergency: new WorkEmergencyState("0.1.0", 10, 94.0, 1, 0, 0),
+            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
+            PlantKpis: new PlantKpis(12.0, 100.0, 50.0, 0, 0),
+            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
+            OperationalLog: Array.Empty<OperationalLogEntry>());
+    }
+}

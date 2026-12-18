@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "anemometer-bearing-drift",
+  "displayName": "Nacelle Anemometer Cup-Bearing Calibration Drift",
+  "description": "Gritty bearings or salt crust cause a turbine's roof-mounted nacelle anemometer to read 2.5\u20134.5 m/s lower (or sluggishly lag) compared to neighboring units and MET-001. Because the turbine PLC uses local wind readings to decide cut-in, pitch schedules, and cut-out protection, a dragging anemometer quietly steals AEP or delays high-wind protection until caught!",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.9,
+  "cooldownGameDays": 5,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.07,
+    "mapModifierKey": "dustFoulingRisk",
+    "conditionSummary": "Random ambient wear roll on any active turbine's nacelle anemometer (elevated in dusty/salty/aging environments)."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-nacelle-env",
+    "tier4SensorsAffected": [
+      "{uid}-anem-01"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "SENS-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "NACELLE ANEMOMETER CUP-BEARING CALIBRATION DRIFT",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

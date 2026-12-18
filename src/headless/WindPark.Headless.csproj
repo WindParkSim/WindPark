@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>WindPark.Headless</RootNamespace>
+    <AssemblyName>WindPark.Headless</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\core\WindPark.Core.csproj" />
+    <ProjectReference Include="..\adapters\WindPark.Adapters.csproj" />
+    <ProjectReference Include="..\engines\weather-site\WindPark.Engines.WeatherSite.csproj" />
+    <ProjectReference Include="..\engines\turbine-subsystems\WindPark.Engines.TurbineSubsystems.csproj" />
+    <ProjectReference Include="..\engines\plant-bess-grid\WindPark.Engines.PlantBessGrid.csproj" />
+    <ProjectReference Include="..\engines\work-fleet-emergency\WindPark.Engines.WorkFleetEmergency.csproj" />
+    <ProjectReference Include="..\engines\chaos-engine\WindPark.Engines.Chaos.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "community-protest-escalation",
+  "displayName": "Community Backlash & Coordinated Protest Escalation",
+  "description": "Universal on EVERY map (including Virginia Offshore's onshore O&M Port Terminal!): when hidden publicSentimentScore (INTERNAL_ONLY in ChaosInternalState) drops too low due to chronic high acoustic noise (BL-025), uncurtailed bird/bat/seabird strikes (BL-028), shadow flicker (BL-033), or preventable fires/incidents, organized local demonstrators gather outside GAT-001 (or the Virginia Port Gate). Left unresolved, a peaceful disruptive picket escalates progressively\u2014blocking crew/contractor access, spiking the likelihood of additional trespass and sabotage events (perimete...",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 5.5,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 30,
+  "triggers": [
+    {
+      "triggerKind": "PUBLIC_SENTIMENT_THRESHOLD",
+      "sourceTag": "LOW_PUBLIC_SENTIMENT",
+      "baseDailyProbability": 0.18,
+      "mapModifierKey": "communityScrutinyRisk",
+      "conditionSummary": "INTERNAL_ONLY publicSentimentScore drops below 45 (from chronic BL-025 acoustic noise, uncurtailed BL-028 wildlife strikes, BL-033 shadow flicker, or uncontained site fires/neglect); probability surges 3x below 25."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "WILDLIFE_OR_PUBLIC_LEAK_OUTRAGE",
+      "baseDailyProbability": 0.35,
+      "mapModifierKey": "communityScrutinyRisk",
+      "conditionSummary": "Chained after severe migratory-raptor-peak-window fines or a BL-024 Public Sentiment Leak intrusion."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.2,
+    "michigan-upper-peninsula": 0.95,
+    "colorado-front-range": 0.9,
+    "virginia-atlantic-offshore": 0.85,
+    "nebraska-great-plains": 0.75,
+    "utah-redrock-canyon": 0.55,
+    "nevada-mojave-desert": 0.45
+  },
+  "chainsFrom": [
+    "migratory-raptor-peak-window",
+    "faa-compliance-audit-sweep"
+  ],
+  "chainsTo": [
+    "perimeter-intrusion-sabotage-chain",
+    "urban-explorer-trespass",
+    "copper-theft-collector-raid"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'community-protest-escalation': Community Backlash & Coordinated Protest Escalation."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "BL-025",
+    "severity": "WARNING",
+    "scadaAlarmText": "COMMUNITY BACKLASH & COORDINATED PROTEST ESCALATION",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "gate-south-pacs repeated access-denial/hold warnings; if splinter trespass spawns, fence--pids / thermal cameras trigger live intrusion alarms.",
+    "SEC-210 Field Personnel Security Observation (Roughly 30 demonstrators with banners blocking South Entry Gate driveway; service trucks unable to enter safely.), OPS-301 Access Disruption advisory, and press/regulatory no",
+    "Local residents and wildlife advocates outside Gate 1 specifically citing persistent night turbine noise and recent raptor incidents; county sheriff recommends maintaining peaceful perimeter sentry and addressing curtail"
+  ],
+  "inspectionClueTemplates": [
+    "Roughly 30 demonstrators with banners blocking South Entry Gate driveway; service trucks unable to enter safely.",
+    "Local residents and wildlife advocates outside Gate 1 specifically citing persistent night turbine noise and recent raptor incidents; county sheriff recommends maintaining peaceful perimeter sentry and addressing curtailment complaints."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "gate-south",
+      "om-building",
+      "fence-west",
+      "fence-east"
+    ],
+    "tier3Controllers": [
+      "pacs-panel-gates",
+      "pacs-panel-om",
+      "pids-panel-west"
+    ],
+    "tier4Sensors": [
+      "gate-south-pacs",
+      "om-door-pacs",
+      "fence-west-pids"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Field Report: Demonstrators Gathering at Main Gate / Port Terminal",
+      "OPS-301 Workforce & Contractor Access Disrupted",
+      "Regional Press / Regulatory Scrutiny Notice"
+    ]
+  },
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-028",
+    "BL-033",
+    "BL-006"
+  ]
+}

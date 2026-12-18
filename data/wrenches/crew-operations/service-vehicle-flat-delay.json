@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "service-vehicle-flat-delay",
+  "displayName": "Service Truck Flat Tire / Marine CTV Minor Transit Delay",
+  "description": "A tiny slice of pure real-world industrial flavor: while heading out to a routine or normal maintenance job, a Plant Workforce pickup picks up a gravel puncture on the haul road (or a Virginia Offshore CTV hits a brief harbor traffic/mooring delay), adding +25\u201345 simulated minutes to that single work order's arrival ETA (OPS-105 in Operational Log). Never hits life-safety 911 Emergency Services dispatches\u2014just enough everyday realism to keep schedules feeling authentic and alive!",
+  "category": "CREW_OPERATIONS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.4,
+  "cooldownGameDays": 7,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.05,
+    "mapModifierKey": "NONE",
+    "conditionSummary": "Random gravel-road tire puncture (onshore) or CTV mooring line snag (offshore) adds +25\u201345 min transit delay to a non-emergency dispatch."
+  },
+  "targetSelection": "COMPLETING_WORK_ORDER",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "culvert-south",
+    "tier3Controller": "NONE",
+    "tier4SensorsAffected": [],
+    "nonSensorSignals": [
+      "OPS-105 Field Crew Transit Delay (+30m \u2014 Tire/Vessel Snag)"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "OPS-105",
+  "surfaceAlarmSeverity": "INFO",
+  "surfaceAlarmText": "SERVICE TRUCK FLAT TIRE / MARINE CTV MINOR TRANSIT DELAY",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "pad-transformer-buchholz-gas-bubble",
+  "displayName": "Pad-Mount Step-Up Transformer Buchholz Gas Pre-Alarm",
+  "description": "Each turbine steps 690 V up to 34.5 kV via its own pad-mount transformer ({uid}-xfmr-temp, BL-040 Phase 2). A Stage-1 Buchholz gas accumulation warning (XFMR-205) alerts the operator to trapped gas inside the oil tank\u201470% of the time it's a benign air bubble bled off cleanly by pw-converter-electrical-repair (\\$12k), while 30% of the time ignoring it allows a genuine winding short to trip the unit offline permanently until repaired!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.1,
+  "cooldownGameDays": 10,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.03,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Trapped air pocket or minor internal winding hot-spot collects gas in a single turbine's pad-mount step-up transformer Buchholz relay."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-converter",
+    "tier4SensorsAffected": [
+      "{uid}-xfmr-temp"
+    ],
+    "nonSensorSignals": [
+      "Qualitative Pad-Mount Transformer Oil/Gas Bleed Finding"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "XFMR-205",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "PAD-MOUNT STEP-UP TRANSFORMER BUCHHOLZ GAS PRE-ALARM",
+  "escalationChainsTo": [],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WindPark.UI</RootNamespace>
+    <AssemblyName>WindPark.UI</AssemblyName>
+  </PropertyGroup>
+  <!-- Architecture invariant: UI references Contracts and Adapters ONLY (zero engine/Chaos refs). -->
+  <ItemGroup>
+    <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\adapters\WindPark.Adapters.csproj" />
+  </ItemGroup>
+</Project>

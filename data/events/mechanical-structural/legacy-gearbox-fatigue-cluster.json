@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "legacy-gearbox-fatigue-cluster",
+  "displayName": "Legacy Fleet Gearbox Bearing Fatigue Cluster",
+  "description": "Signature strategic dilemma of California's Aged Legacy Farm (california-coastal-basin): metallurgical fatigue hits a batch of 3\u20134 high-hour legacy-geared-1p5mw gearboxes simultaneously, driving rising inline oil-debris particle counts and bearing temperatures across multiple pads. With California's 1.40\u00d7 contractor rates and finite heavy-crane supply (BL-011), you cannot afford to crane-swap all 4 at once\u2014forcing smart operational triage: immediately derate the worst units (Conservative Low-Demand / 60% cap) to buy weeks of safe runtime, flush oil (pw-gearbox-oil-servic...",
+  "category": "MECHANICAL_STRUCTURAL",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.0,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 90,
+  "triggers": [
+    {
+      "triggerKind": "EQUIPMENT_STATE",
+      "sourceTag": "HIGH_HOUR_LEGACY_FLEET",
+      "baseDailyProbability": 0.025,
+      "mapModifierKey": "legacyAgingWearRisk",
+      "conditionSummary": "At least 3 active legacy-geared-1p5mw turbines exceed 85,000 operating hours under heavy load."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 1.85
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "brush-wildfire-front"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "DRIVETRAIN_GEARBOX",
+    "internalSummary": "Event 'legacy-gearbox-fatigue-cluster': Legacy Fleet Gearbox Bearing Fatigue Cluster."
+  },
+  "surfaceSymptom": {
+    "subsystem": "DRIVETRAIN_GEARBOX",
+    "alarmCode": "BL-011",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "LEGACY FLEET GEARBOX BEARING FATIGUE CLUSTER",
+    "forcesTurbineTrip": true,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-oil-debris particle rate climbs across 3\u20134 specific legacy units (GEAR-202), {uid}-gbx-temp & {uid}-vib-main elevate under high wind.",
+    "OEM Fleet Technical Service Bulletin (TSB) warning of high-hour planetary bearing spalling on legacy 1.5 MW batch.",
+    "Magnetic drain plug pulled heavy steel spall flakes on TUR-004 and TUR-009; gearbox can limp at 60\u201370% derate for 2\u20133 weeks if oil stays topped off, otherwise seizure is imminent."
+  ],
+  "inspectionClueTemplates": [
+    "Magnetic drain plug pulled heavy steel spall flakes on TUR-004 and TUR-009; gearbox can limp at 60\u201370% derate for 2\u20133 weeks if oil stays topped off, otherwise seizure is imminent."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "DRIVETRAIN_GEARBOX",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "{uid}-io-drivetrain",
+      "{uid}-rtu-cms"
+    ],
+    "tier4Sensors": [
+      "{uid}-oil-debris",
+      "{uid}-gbx-temp",
+      "{uid}-vib-main",
+      "{uid}-oil-lvl"
+    ],
+    "nonSensorOperationalSignals": [
+      "OEM Fleet Technical Service Bulletin (TSB) Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

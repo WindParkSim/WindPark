@@ -1,0 +1,38 @@
+name: Build & Test WindPark Simulation (.NET 10 LTS)
+
+on:
+  push:
+    paths:
+      - "WindPark.sln"
+      - "Directory.Build.props"
+      - "src/**"
+      - "tests/**"
+      - ".github/workflows/test-simulation.yml"
+  pull_request:
+    paths:
+      - "WindPark.sln"
+      - "Directory.Build.props"
+      - "src/**"
+      - "tests/**"
+      - ".github/workflows/test-simulation.yml"
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 LTS SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore WindPark.sln
+
+      - name: Build solution (warnings as errors)
+        run: dotnet build WindPark.sln --no-restore -c Release
+
+      - name: Run unit, fault-isolation & Chaos Firewall tests
+        run: dotnet test tests/WindPark.Tests.csproj --no-build -c Release --verbosity normal

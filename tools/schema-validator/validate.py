@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""
+WindPark Schema, Preset, Skill, Catalog Parity & Chaos Firewall Validator.
+
+Zero external dependencies (Python 3.10+ stdlib only) so it runs reliably
+both offline in local workspaces (`uv run tools/schema-validator/validate.py`)
+and in GitHub Actions CI.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCHEMAS_DIR = REPO_ROOT / "schemas"
+DATA_DIR = REPO_ROOT / "data"
+CATALOG_DIR = REPO_ROOT / "docs" / "catalog"
+SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
+
+EXPECTED_DRAFT = "https://json-schema.org/draft/2020-12/schema"
+FORBIDDEN_SCADA_TOKENS = (
+    "chaos-engine.schema.json",
+    "event.schema.json",
+    "wrench.schema.json",
+    "chaosInternal",
+    "trueRootCause",
+    "pacingBudget",
+    "causalGraphId",
+    "publicSentimentScore",
+    "eventTrackers",
+    "wrenchHistory",
+    "scenarioTrackers",
+)
+
+
+class ValidationErrorList:
+    def __init__(self) -> None:
+        self.errors: list[str] = []
+
+    def add(self, msg: str) -> None:
+        self.errors.append(msg)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def load_json(path: Path, errs: ValidationErrorList) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errs.add(f"Invalid JSON in {path.relative_to(REPO_ROOT)}: {exc}")
+        return None
+
+
+def resolve_pointer(doc: Any, pointer: str) -> Any:
+    if not pointer or pointer == "#":
+        return doc
+    if not pointer.startswith("#/"):
+        raise KeyError(f"Unsupported JSON pointer: {pointer}")
+    cur = doc
+    for part in pointer[2:].split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            raise KeyError(f"Pointer segment '{part}' not found in '{pointer}'")
+    return cur
+
+
+def resolve_ref(
+    ref: str,
+    current_file: Path,
+    schema_cache: dict[Path, Any],
+) -> tuple[Any, Path]:
+    if "#" in ref:
+        file_part, frag = ref.split("#", 1)
+        pointer = "#" + frag
+    else:
+        file_part, pointer = ref, "#"
+
+    target_file = (current_file.parent / file_part).resolve() if file_part else current_file.resolve()
+    if target_file not in schema_cache:
+        raise FileNotFoundError(f"Referenced schema file not found: {ref} -> {target_file}")
+    target_doc = schema_cache[target_file]
+    return resolve_pointer(target_doc, pointer), target_file
+
+
+def check_type(value: Any, expected_type: str) -> bool:
+    if expected_type == "object":
+        return isinstance(value, dict)
+    if expected_type == "array":
+        return isinstance(value, list)
+    if expected_type == "string":
+        return isinstance(value, str)
+    if expected_type == "boolean":
+        return isinstance(value, bool)
+    if expected_type == "null":
+        return value is None
+    if expected_type == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected_type == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return True
+
+
+def validate_instance(
+    instance: Any,
+    schema: dict[str, Any],
+    schema_file: Path,
+    schema_cache: dict[Path, Any],
+    path: str,
+    errs: ValidationErrorList,
+) -> None:
+    if "$ref" in schema:
+        try:
+            resolved, next_file = resolve_ref(schema["$ref"], schema_file, schema_cache)
+        except Exception as exc:
+            errs.add(f"{path}: broken $ref '{schema['$ref']}': {exc}")
+            return
+        validate_instance(instance, resolved, next_file, schema_cache, path, errs)
+        return
+
+    if "oneOf" in schema:
+        matches = 0
+        for branch in schema["oneOf"]:
+            branch_errs = ValidationErrorList()
+            validate_instance(instance, branch, schema_file, schema_cache, path, branch_errs)
+            if branch_errs.ok:
+                matches += 1
+        if matches != 1:
+            errs.add(f"{path}: expected exactly 1 oneOf branch match, got {matches}")
+        return
+
+    if "const" in schema and instance != schema["const"]:
+        errs.add(f"{path}: expected const {schema['const']!r}, got {instance!r}")
+
+    if "enum" in schema and instance not in schema["enum"]:
+        errs.add(f"{path}: value {instance!r} not in enum {schema['enum']}")
+
+    if "type" in schema:
+        expected = schema["type"]
+        if isinstance(expected, list):
+            if not any(check_type(instance, t) for t in expected):
+                errs.add(f"{path}: expected one of types {expected}, got {type(instance).__name__}")
+                return
+        elif not check_type(instance, expected):
+            errs.add(f"{path}: expected type '{expected}', got {type(instance).__name__}")
+            return
+
+    if isinstance(instance, str):
+        if "minLength" in schema and len(instance) < schema["minLength"]:
+            errs.add(f"{path}: string length {len(instance)} < minLength {schema['minLength']}")
+        if "maxLength" in schema and len(instance) > schema["maxLength"]:
+            errs.add(f"{path}: string length {len(instance)} > maxLength {schema['maxLength']}")
+        if "pattern" in schema and not re.search(schema["pattern"], instance):
+            errs.add(f"{path}: string {instance!r} does not match pattern {schema['pattern']!r}")
+
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in schema and instance < schema["minimum"]:
+            errs.add(f"{path}: {instance} < minimum {schema['minimum']}")
+        if "maximum" in schema and instance > schema["maximum"]:
+            errs.add(f"{path}: {instance} > maximum {schema['maximum']}")
+        if "exclusiveMinimum" in schema and instance <= schema["exclusiveMinimum"]:
+            errs.add(f"{path}: {instance} <= exclusiveMinimum {schema['exclusiveMinimum']}")
+
+    if isinstance(instance, list):
+        if "minItems" in schema and len(instance) < schema["minItems"]:
+            errs.add(f"{path}: array length {len(instance)} < minItems {schema['minItems']}")
+        if schema.get("uniqueItems"):
+            seen = [json.dumps(x, sort_keys=True) for x in instance]
+            if len(seen) != len(set(seen)):
+                errs.add(f"{path}: array contains duplicate items")
+        if "items" in schema:
+            for idx, item in enumerate(instance):
+                validate_instance(item, schema["items"], schema_file, schema_cache, f"{path}[{idx}]", errs)
+
+    if isinstance(instance, dict):
+        props = schema.get("properties", {})
+        for req in schema.get("required", []):
+            if req not in instance:
+                errs.add(f"{path}: missing required property '{req}'")
+
+        addl = schema.get("additionalProperties", True)
+        for key, val in instance.items():
+            if key in props:
+                validate_instance(val, props[key], schema_file, schema_cache, f"{path}.{key}", errs)
+            elif addl is False:
+                errs.add(f"{path}: unexpected additional property '{key}'")
+            elif isinstance(addl, dict):
+                validate_instance(val, addl, schema_file, schema_cache, f"{path}.{key}", errs)
+
+
+def walk_refs(node: Any, file_path: Path, schema_cache: dict[Path, Any], errs: ValidationErrorList) -> None:
+    if isinstance(node, dict):
+        if "$ref" in node and isinstance(node["$ref"], str):
+            try:
+                resolve_ref(node["$ref"], file_path, schema_cache)
+            except Exception as exc:
+                errs.add(f"{file_path.relative_to(REPO_ROOT)}: unresolved $ref '{node['$ref']}': {exc}")
+        for val in node.values():
+            walk_refs(val, file_path, schema_cache, errs)
+    elif isinstance(node, list):
+        for item in node:
+            walk_refs(item, file_path, schema_cache, errs)
+
+
+def validate_schemas(errs: ValidationErrorList) -> dict[Path, Any]:
+    schema_files = sorted(SCHEMAS_DIR.rglob("*.schema.json"))
+    if not schema_files:
+        errs.add("No *.schema.json files found under schemas/")
+        return {}
+
+    schema_cache: dict[Path, Any] = {}
+    seen_ids: set[str] = set()
+
+    for sf in schema_files:
+        doc = load_json(sf, errs)
+        if doc is None:
+            continue
+        schema_cache[sf.resolve()] = doc
+        rel = sf.relative_to(REPO_ROOT)
+
+        if doc.get("$schema") != EXPECTED_DRAFT:
+            errs.add(f"{rel}: expected $schema='{EXPECTED_DRAFT}', got {doc.get('$schema')!r}")
+        schema_id = doc.get("$id")
+        if not isinstance(schema_id, str) or not schema_id:
+            errs.add(f"{rel}: missing non-empty $id")
+        elif schema_id in seen_ids:
+            errs.add(f"{rel}: duplicate $id '{schema_id}'")
+        else:
+            seen_ids.add(schema_id)
+
+    for sf, doc in schema_cache.items():
+        walk_refs(doc, sf, schema_cache, errs)
+
+    return schema_cache
+
+
+def validate_chaos_firewall(schema_cache: dict[Path, Any], errs: ValidationErrorList) -> None:
+    scada_path = (SCHEMAS_DIR / "runtime" / "scada-snapshot.schema.json").resolve()
+    cmd_path = (SCHEMAS_DIR / "common" / "command-envelope.schema.json").resolve()
+    chaos_path = (SCHEMAS_DIR / "domains" / "chaos-engine.schema.json").resolve()
+
+    if scada_path in schema_cache:
+        raw_text = scada_path.read_text(encoding="utf-8")
+        scada_doc = schema_cache[scada_path]
+        if scada_doc.get("additionalProperties") is not False:
+            errs.add("Chaos Firewall: scada-snapshot.schema.json must set additionalProperties=false")
+        for token in FORBIDDEN_SCADA_TOKENS:
+            if token in raw_text:
+                errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in scada-snapshot.schema.json")
+        sys_health_owners = (
+            scada_doc.get("properties", {})
+            .get("systemHealth", {})
+            .get("items", {})
+            .get("properties", {})
+            .get("ownerEngine", {})
+            .get("enum", [])
+        )
+        if "CHAOS_ENGINE" in sys_health_owners:
+            errs.add("Chaos Firewall violation: CHAOS_ENGINE must not appear in scada-snapshot systemHealth.ownerEngine enum")
+    else:
+        errs.add("Chaos Firewall: scada-snapshot.schema.json missing")
+
+    if cmd_path in schema_cache:
+        target_enum = schema_cache[cmd_path].get("properties", {}).get("targetEngine", {}).get("enum", [])
+        if "CHAOS_ENGINE" in target_enum:
+            errs.add("Chaos Firewall violation: CHAOS_ENGINE must not appear in command-envelope targetEngine enum")
+
+    if chaos_path in schema_cache:
+        vis = schema_cache[chaos_path].get("properties", {}).get("visibilityClassification", {}).get("const")
+        if vis != "INTERNAL_ONLY":
+            errs.add("Chaos Firewall violation: chaos-engine.schema.json must declare visibilityClassification const INTERNAL_ONLY")
+
+
+def validate_skills(errs: ValidationErrorList) -> int:
+    if not SKILLS_DIR.exists():
+        return 0
+    skill_files = sorted(SKILLS_DIR.glob("schema-*/SKILL.md"))
+    if not skill_files:
+        return 0
+
+    for sf in skill_files:
+        text = sf.read_text(encoding="utf-8")
+        rel = sf.relative_to(REPO_ROOT)
+        fm_match = re.match(r"^---\r?\n(.*?)\r?\n---", text, flags=re.DOTALL)
+        if not fm_match:
+            errs.add(f"{rel}: missing YAML frontmatter")
+            continue
+        fm = fm_match.group(1)
+        name_match = re.search(r"^name:\s*(\S+)\s*$", fm, flags=re.MULTILINE)
+        desc_match = re.search(r"^description:\s*.+$", fm, flags=re.MULTILINE)
+        if not name_match:
+            errs.add(f"{rel}: missing 'name' in frontmatter")
+        elif name_match.group(1) != sf.parent.name:
+            errs.add(f"{rel}: frontmatter name '{name_match.group(1)}' != directory '{sf.parent.name}'")
+        if not desc_match:
+            errs.add(f"{rel}: missing 'description' in frontmatter")
+
+        for ref_path in set(re.findall(r"`(schemas/[a-z0-9_./-]+\.schema\.json)`", text)):
+            if not (REPO_ROOT / ref_path).exists():
+                errs.add(f"{rel}: referenced schema '{ref_path}' does not exist")
+
+    return len(skill_files)
+
+
+def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -> int:
+    count = 0
+    turbine_ids: set[str] = set()
+    map_ids: set[str] = set()
+    event_ids: set[str] = set()
+    wrench_ids: set[str] = set()
+
+    turbine_schema_path = (SCHEMAS_DIR / "presets" / "turbine-model.schema.json").resolve()
+    map_schema_path = (SCHEMAS_DIR / "presets" / "map.schema.json").resolve()
+    event_schema_path = (SCHEMAS_DIR / "presets" / "event.schema.json").resolve()
+    wrench_schema_path = (SCHEMAS_DIR / "presets" / "wrench.schema.json").resolve()
+    dispatch_schema_path = (SCHEMAS_DIR / "presets" / "dispatch-catalog.schema.json").resolve()
+
+    # 1. Turbines
+    for tf in sorted((DATA_DIR / "turbines").glob("*.json")):
+        doc = load_json(tf, errs)
+        if doc is None:
+            continue
+        count += 1
+        rel = str(tf.relative_to(REPO_ROOT))
+        validate_instance(doc, schema_cache[turbine_schema_path], turbine_schema_path, schema_cache, rel, errs)
+        if isinstance(doc, dict):
+            mid = doc.get("modelId")
+            if isinstance(mid, str):
+                turbine_ids.add(mid)
+            if doc.get("archetype") == "DIRECT_DRIVE_SYNCHRONOUS" and "drivetrainGearbox" in doc.get("enabledSubsystems", []):
+                errs.add(f"{rel}: DIRECT_DRIVE_SYNCHRONOUS turbine must not enable drivetrainGearbox")
+            if not (doc.get("cutInWindSpeedMps", 0) < doc.get("ratedWindSpeedMps", 0) < doc.get("cutOutWindSpeedMps", 0)):
+                errs.add(f"{rel}: wind speed thresholds must satisfy cutIn < rated < cutOut")
+            if doc.get("reCutInWindSpeedMps", 999) >= doc.get("cutOutWindSpeedMps", 0):
+                errs.add(f"{rel}: reCutInWindSpeedMps must be strictly less than cutOutWindSpeedMps")
+
+    # 2. Maps
+    map_docs: list[tuple[str, dict[str, Any]]] = []
+    if (DATA_DIR / "maps").exists():
+        for mf in sorted((DATA_DIR / "maps").rglob("*.json")):
+            doc = load_json(mf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(mf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[map_schema_path], map_schema_path, schema_cache, rel, errs)
+            if isinstance(doc, dict):
+                mid = doc.get("mapId")
+                if isinstance(mid, str):
+                    if mid in map_ids:
+                        errs.add(f"{rel}: duplicate mapId '{mid}'")
+                    map_ids.add(mid)
+                map_docs.append((rel, doc))
+                for avail_model in doc.get("availableTurbineModels", []):
+                    if avail_model not in turbine_ids:
+                        errs.add(f"{rel}: unknown availableTurbineModel '{avail_model}'")
+                for placement in doc.get("turbinePlacements", []):
+                    tmid = placement.get("modelId")
+                    if tmid not in turbine_ids:
+                        errs.add(f"{rel}: unknown turbine placement modelId '{tmid}'")
+                if doc.get("startingTurbineCount") != len(doc.get("turbinePlacements", [])):
+                    errs.add(f"{rel}: startingTurbineCount ({doc.get('startingTurbineCount')}) != turbinePlacements length ({len(doc.get('turbinePlacements', []))})")
+    else:
+        errs.add("Missing data/maps/ directory")
+
+    # 3. Events
+    event_docs: list[tuple[str, dict[str, Any]]] = []
+    if (DATA_DIR / "events").exists():
+        for ef in sorted((DATA_DIR / "events").rglob("*.json")):
+            doc = load_json(ef, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(ef.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[event_schema_path], event_schema_path, schema_cache, rel, errs)
+            if isinstance(doc, dict):
+                eid = doc.get("eventId")
+                if isinstance(eid, str):
+                    if eid in event_ids:
+                        errs.add(f"{rel}: duplicate eventId '{eid}'")
+                    event_ids.add(eid)
+                event_docs.append((rel, doc))
+    else:
+        errs.add("Missing data/events/ directory")
+
+    # 4. Wrenches
+    wrench_docs: list[tuple[str, dict[str, Any]]] = []
+    if (DATA_DIR / "wrenches").exists():
+        for wf in sorted((DATA_DIR / "wrenches").rglob("*.json")):
+            doc = load_json(wf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(wf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[wrench_schema_path], wrench_schema_path, schema_cache, rel, errs)
+            if isinstance(doc, dict):
+                wid = doc.get("wrenchId")
+                if isinstance(wid, str):
+                    if wid in wrench_ids:
+                        errs.add(f"{rel}: duplicate wrenchId '{wid}'")
+                    wrench_ids.add(wid)
+                wrench_docs.append((rel, doc))
+    else:
+        errs.add("Missing data/wrenches/ directory")
+
+    # 5. Cross-reference checks across Maps, Events, and Wrenches
+    for rel, doc in event_docs:
+        for m in doc.get("eligibleMaps", []):
+            if m != "ALL" and m not in map_ids:
+                errs.add(f"{rel}: unknown eligibleMap '{m}'")
+        for m in doc.get("excludedMaps", []):
+            if m not in map_ids:
+                errs.add(f"{rel}: unknown excludedMap '{m}'")
+        for m in (doc.get("mapWeightOverrides") or {}).keys():
+            if m not in map_ids:
+                errs.add(f"{rel}: unknown mapWeightOverrides key '{m}'")
+        for src in doc.get("chainsFrom", []):
+            if src not in event_ids and src not in wrench_ids:
+                errs.add(f"{rel}: unknown chainsFrom '{src}'")
+        for dst in doc.get("chainsTo", []):
+            if dst not in event_ids:
+                errs.add(f"{rel}: unknown chainsTo '{dst}'")
+
+    for rel, doc in wrench_docs:
+        for m in doc.get("eligibleMaps", []):
+            if m != "ALL" and m not in map_ids:
+                errs.add(f"{rel}: unknown eligibleMap '{m}'")
+        for dst in doc.get("escalationChainsTo", []):
+            if dst not in event_ids:
+                errs.add(f"{rel}: unknown escalationChainsTo '{dst}'")
+
+    # 6. Markdown-to-JSON catalog 1:1 parity check (docs/catalog/ <-> data/)
+    if CATALOG_DIR.exists():
+        md_maps = {p.stem for p in (CATALOG_DIR / "maps").glob("*.md") if not p.name.startswith("_")}
+        md_events = {p.stem for p in (CATALOG_DIR / "events").rglob("*.md") if not p.name.startswith("_")}
+        md_wrenches = {p.stem for p in (CATALOG_DIR / "wrenches").rglob("*.md") if not p.name.startswith("_")}
+        if md_maps != map_ids:
+            errs.add(f"Catalog parity mismatch for Maps: missing_json={sorted(md_maps - map_ids)}, extra_json={sorted(map_ids - md_maps)}")
+        if md_events != event_ids:
+            errs.add(f"Catalog parity mismatch for Events: missing_json={sorted(md_events - event_ids)}, extra_json={sorted(event_ids - md_events)}")
+        if md_wrenches != wrench_ids:
+            errs.add(f"Catalog parity mismatch for Wrenches: missing_json={sorted(md_wrenches - wrench_ids)}, extra_json={sorted(wrench_ids - md_wrenches)}")
+
+    # 7. Dispatch catalog
+    if (DATA_DIR / "dispatch").exists() and dispatch_schema_path in schema_cache:
+        for df in sorted((DATA_DIR / "dispatch").glob("*.json")):
+            doc = load_json(df, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(df.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[dispatch_schema_path], dispatch_schema_path, schema_cache, rel, errs)
+
+    return count
+
+
+def main() -> int:
+    errs = ValidationErrorList()
+    schema_cache = validate_schemas(errs)
+    validate_chaos_firewall(schema_cache, errs)
+    skill_count = validate_skills(errs)
+    preset_count = validate_presets(schema_cache, errs) if schema_cache else 0
+
+    if not errs.ok:
+        print("WindPark validation FAILED:")
+        for e in errs.errors:
+            print(f"  [ERROR] {e}")
+        return 1
+
+    skills_summary = f", {skill_count} schema skills" if skill_count else ""
+    print(
+        f"WindPark validation PASSED: "
+        f"{len(schema_cache)} schemas{skills_summary}, "
+        f"{preset_count} data presets (1:1 docs/catalog parity), Chaos Visibility Firewall OK."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

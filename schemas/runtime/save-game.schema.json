@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/runtime/save-game.schema.json",
+  "title": "WindPark Versioned Save Slot Schema",
+  "description": "Canonical local persistence format for save/load slots, migration tracking, deterministic RNG seed, and full 5-engine state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "saveId",
+    "mapId",
+    "savedAtIso",
+    "masterSeed",
+    "currentTick",
+    "state",
+    "historianSummary"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "saveId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "mapId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "savedAtIso": { "type": "string", "format": "date-time" },
+    "masterSeed": { "type": "integer", "minimum": 0 },
+    "currentTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weatherSite", "turbineFleet", "plantBessGrid", "workEmergency", "chaosInternal"],
+      "properties": {
+        "weatherSite": { "$ref": "../domains/weather-site.schema.json" },
+        "turbineFleet": { "$ref": "../domains/turbine.schema.json" },
+        "plantBessGrid": { "$ref": "../domains/plant-bess-grid.schema.json" },
+        "workEmergency": { "$ref": "../domains/work-emergency.schema.json" },
+        "chaosInternal": { "$ref": "../domains/chaos-engine.schema.json" }
+      }
+    },
+    "historianSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxRetainedTicks", "retainedSampleCount"],
+      "properties": {
+        "maxRetainedTicks": { "type": "integer", "minimum": 60 },
+        "retainedSampleCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "mapTitle": { "type": "string" },
+    "customPlantName": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 80 },
+        { "type": "null" }
+      ]
+    },
+    "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
+    "sessionBuffers": {
+      "type": "object",
+      "description": "Bounded UI/session buffers persisted alongside 5-engine world state (alarms, acknowledged history, operational log, custom USR-* alarm rules, permanently silenced OEM sensor alerts, watchlist, compact 64-point sensor histories, and per-sensor alert counts)."
+    }
+  }
+}

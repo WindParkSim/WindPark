@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "urban-explorer-trespass",
+  "displayName": "Urban Explorer / Thrill-Seeker Trespasser",
+  "description": "Regional human-element security event tailored specifically to Nebraska, Utah, and California: an amateur photographer / \"urban explorer\" hops a rural fence or scenic canyon rim barrier at dusk to take close-up photos of the giant turbines\u2014or worse, attempts to pry open a tower base door or climb an exterior access ladder! Unlike a hostile saboteur, they mean no malice, so prompt pw-security-patrol or es-police-squad escorts them off safely with zero equipment damage. Leaving them unchecked risks a minor fence/graffiti nuisance, an embarrassed viral leak, or a dangerous...",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "utah-redrock-canyon",
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "michigan-upper-peninsula",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 3.0,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 35,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "URBAN_EXPLORER_TRESPASS",
+      "baseDailyProbability": 0.016,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Clear weather dusk/evening/weekend window (windSpeedMps < 14, precip < 1 mm/h) on Nebraska, Utah, or California maps."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "POST_PROTEST_CURIOSITY",
+      "baseDailyProbability": 0.1,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Elevated curiosity trespass following community-protest-escalation on NE/UT/CA."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 1.5,
+    "utah-redrock-canyon": 1.25,
+    "nebraska-great-plains": 0.9
+  },
+  "chainsFrom": [
+    "community-protest-escalation"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'urban-explorer-trespass': Urban Explorer / Thrill-Seeker Trespasser."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "SEC-210",
+    "severity": "WARNING",
+    "scadaAlarmText": "URBAN EXPLORER / THRILL-SEEKER TRESPASSER",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "fence--pids (SEC-201) + fence--radar moving slowly toward a turbine pad (NOT toward substation switchgear\u2014key clue distinguishing urban explorer from copper thief/saboteur!), followed in Phase 2 by {uid}-base-door (SEC-4",
+    "SEC-210 civilian sighting report if patrolled; EMS-910 if fall injury occurs.",
+    "Patrol found footprints and a dropped camera lens cap outside TUR-004 base door; trespasser appears to be an amateur photographer rather than an industrial saboteur."
+  ],
+  "inspectionClueTemplates": [
+    "Civilian with DSLR camera & tripod spotted walking toward TUR-002 pad.",
+    "Patrol found footprints and a dropped camera lens cap outside TUR-004 base door; trespasser appears to be an amateur photographer rather than an industrial saboteur."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-west",
+      "fence-east",
+      "gate-north",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "pids-panel-west",
+      "pids-panel-east",
+      "pacs-panel-gates",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "fence-west-pids",
+      "fence-east-pids",
+      "fence-west-radar",
+      "{uid}-base-door"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Field Sighting: Civilian with Camera/Backpack Near Turbine Base",
+      "EMS-910 Climber Fall Injury (if unchecked)"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

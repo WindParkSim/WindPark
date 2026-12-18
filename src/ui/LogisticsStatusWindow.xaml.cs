@@ -1,0 +1,32 @@
+using System.Windows;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI;
+
+public partial class LogisticsStatusWindow : Window
+{
+    private readonly ISimulationSessionHost _session;
+    private readonly LogisticsStatusViewModel _vm;
+
+    public LogisticsStatusWindow(ISimulationSessionHost session)
+    {
+        InitializeComponent();
+        _session = session;
+        _vm = new LogisticsStatusViewModel(session);
+        DataContext = _vm;
+
+        DialogSizeMemory.Attach(this, "LogisticsStatusWindow");
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+    }
+
+    private void OnSnapshotUpdated(ScadaSnapshot snap)
+    {
+        Dispatcher.BeginInvoke(() => _vm.RefreshFromSnapshot(snap));
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+}

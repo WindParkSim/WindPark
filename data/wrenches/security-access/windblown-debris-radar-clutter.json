@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "windblown-debris-radar-clutter",
+  "displayName": "High-Wind Debris / Tumbleweed Perimeter Radar Clutter",
+  "description": "During gusty winds (>= 14 m/s), tumbleweeds (Nevada/Utah/Nebraska), windblown branches (California/Michigan), or blowing snow (Colorado) create intermittent clutter returns on fence-west-radar or fence-east-radar (BL-024). Like wildlife-fence-pids-false-trigger, it teaches operators to verify weather context and look for multi-sensor correlation before calling 911 Police!",
+  "category": "SECURITY_ACCESS",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 0.6,
+  "cooldownGameDays": 4,
+  "trigger": {
+    "triggerKind": "WEATHER_CONDITION",
+    "baseDailyProbability": 0.09,
+    "mapModifierKey": "dustFoulingRisk",
+    "conditionSummary": "Wind >= 14 m/s blows tumbleweeds, snowdrifts, or brush debris across perimeter surveillance radar sweep."
+  },
+  "targetSelection": "PERIMETER_ZONE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "fence-east",
+    "tier3Controller": "pids-panel-east",
+    "tier4SensorsAffected": [
+      "fence-east-radar"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SEC-202",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "HIGH-WIND DEBRIS / TUMBLEWEED PERIMETER RADAR CLUTTER",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

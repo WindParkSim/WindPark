@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "canyon-flash-flood-washout",
+  "displayName": "Flash Flood & Heavy-Haul Culvert Washout",
+  "description": "Signature terrain hazard of utah-redrock-canyon (2.35\u00d7) and monsoon-hit desert/mountain crossings: torrential runoff rushes down the dry wash and undercuts CLV-001 (the main heavy-haul culvert crossing). On dual-gate plains maps (Nebraska), light trucks can detour via North Gate while heavy cranes wait\u2014but on single-corridor maps (Utah Canyon, Colorado Switchback), a washed-out culvert completely severs vehicle access to every turbine past the wash until ec-civil-culvert-earthworks reconstructs the crossing!",
+  "category": "ENVIRONMENTAL_HAZARDS",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "utah-redrock-canyon",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "nebraska-great-plains",
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 4.5,
+  "zoneScope": "main-haul-road",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 40,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "HEAVY_RUNOFF_CLOUDBURST",
+      "baseDailyProbability": 0.025,
+      "mapModifierKey": "flashFloodRisk",
+      "conditionSummary": "Heavy precipitation (>= 14 mm/h) or upstream canyon/arroyo monsoon storm overwhelms CLV-001 culvert."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "THUNDERSTORM_WASH_SURGE",
+      "baseDailyProbability": 0.22,
+      "mapModifierKey": "flashFloodRisk",
+      "conditionSummary": "Chained from passing-convective-thunderstorm on canyon/desert maps."
+    }
+  ],
+  "mapWeightOverrides": {
+    "utah-redrock-canyon": 2.35,
+    "nevada-mojave-desert": 0.95,
+    "colorado-front-range": 0.9,
+    "california-coastal-basin": 0.75,
+    "nebraska-great-plains": 0.6
+  },
+  "chainsFrom": [
+    "passing-convective-thunderstorm"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'canyon-flash-flood-washout': Flash Flood & Heavy-Haul Culvert Washout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "CLV-001",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "FLASH FLOOD & HEAVY-HAUL CULVERT WASHOUT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "culvert-water-lvl-01 spikes (ROAD-201 WARNING \u2192 ROAD-401 CRITICAL); site-precip-01 elevated.",
+    "Road Access Closed status flag in Dispatch Console.",
+    "Flash-flood torrent scoured a 4-meter gap under the west wing-wall of CLV-001; heavy-haul road impassable until civil earthworks rebuilds the crossing."
+  ],
+  "inspectionClueTemplates": [
+    "Flash-flood torrent scoured a 4-meter gap under the west wing-wall of CLV-001; heavy-haul road impassable until civil earthworks rebuilds the crossing."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "CIVIL_REPAIR",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "culvert-south"
+    ],
+    "tier3Controllers": [
+      "culvert-south-rtu",
+      "met-rtu-01"
+    ],
+    "tier4Sensors": [
+      "culvert-water-lvl-01",
+      "site-precip-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "ROAD-401 Main Haul Culvert Washed Out: Heavy Access Severed"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-011",
+    "BL-041"
+  ]
+}

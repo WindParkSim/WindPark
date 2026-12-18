@@ -1,0 +1,670 @@
+{
+  "schemaVersion": "0.3.0",
+  "mapId": "california-coastal-basin",
+  "displayName": "California - Coastal Pass Legacy WindPark",
+  "description": "Take over an aging legacy fleet perched along California's coastal passes, surrounded by dry chaparral ridges and neighboring valley homes. Lucrative evening power rates reward smart operations, if you can stay ahead of worn equipment, high labor costs, severe wildfire risk, and utility shutoff blackouts. With strict community scrutiny over wildlife, noise, and shadow flicker, can you modernize this veteran station before it falls behind?",
+  "usState": "California",
+  "regionCode": "US_CALIFORNIA_COASTAL_BASIN",
+  "biome": "COASTAL_BASIN",
+  "siteAccessMode": "ONSHORE",
+  "difficulty": "EXTREME",
+  "startingArchetype": "AGED_LEGACY_FARM",
+  "defaultSeed": 84512,
+  "simulatedMinutesPerTick": 1,
+  "startingCashUsd": 2100000.0,
+  "startingTurbineCount": 18,
+  "maxPads": 24,
+  "maxFeeders": 4,
+  "geometryType": "COASTAL_CONTOUR",
+  "siteModifiers": {
+    "prevailingWindDeg": 280,
+    "terrainRoughnessClass": "COASTAL_RIDGE",
+    "foundationType": "ROCK_ANCHORED",
+    "foundationCapexMultiplier": 1.3,
+    "soilResistivityRisk": "MODERATE",
+    "wildlifeCurtailmentEnabled": true
+  },
+  "environmentProfile": {
+    "climateZone": "COASTAL_MEDITERRANEAN",
+    "latitudeDeg": 37.7,
+    "elevationM": 410,
+    "prevailingWindDeg": 280,
+    "meanWindSpeedMps": 8.8,
+    "turbulenceIntensityRatio": 0.18,
+    "baselineAmbientTempC": 18.5,
+    "seasonalTempAmplitudeC": 11.0,
+    "vegetationFuelDensity": 0.92,
+    "marineSaltExposure": 0.25,
+    "coastalTsunamiRisk": 0.08
+  },
+  "economyProfile": {
+    "turbineBuildCapexMultiplier": 1.4,
+    "foundationCapexMultiplier": 1.3,
+    "crewHiringCostMultiplier": 1.45,
+    "crewPayrollMultiplier": 1.45,
+    "contractorDispatchMultiplier": 1.4,
+    "heavyLiftCostMultiplier": 1.35,
+    "baseWholesalePriceUsdPerMwh": 74.0,
+    "peakEveningPriceMultiplier": 2.25,
+    "electricityPricePattern": "COASTAL_CONGESTION"
+  },
+  "marketProfile": {
+    "ppaShareRatio": 0.4,
+    "ppaPriceUsdPerMwh": 58.0,
+    "monthlyDemandGrowthPct": 2.2,
+    "basePeakDemandMw": 36.0,
+    "transmissionLineCapMw": 78.0,
+    "poiRampRateLimitMwPerMin": 9.0,
+    "seasonalDemandMultipliers": {
+      "springFall": 0.9,
+      "summer": 1.26,
+      "winter": 0.96
+    },
+    "hourlyDemandWeights": [
+      0.5,
+      0.46,
+      0.44,
+      0.45,
+      0.5,
+      0.62,
+      0.78,
+      0.84,
+      0.76,
+      0.6,
+      0.46,
+      0.4,
+      0.38,
+      0.42,
+      0.56,
+      0.78,
+      1.06,
+      1.28,
+      1.36,
+      1.28,
+      1.12,
+      0.92,
+      0.72,
+      0.58
+    ],
+    "hourlyPriceOffsetsUsdPerMwh": [
+      -28.0,
+      -36.0,
+      -40.0,
+      -38.0,
+      -28.0,
+      -10.0,
+      10.0,
+      12.0,
+      -12.0,
+      -56.0,
+      -88.0,
+      -96.0,
+      -96.0,
+      -86.0,
+      -54.0,
+      -6.0,
+      38.0,
+      68.0,
+      76.0,
+      66.0,
+      42.0,
+      14.0,
+      -8.0,
+      -20.0
+    ],
+    "baseloadMix": {
+      "nuclear": 1.0,
+      "hydro": 1.3,
+      "coalGas": 1.4
+    }
+  },
+  "availableTurbineModels": [
+    "legacy-geared-1p5mw",
+    "geared-dfig-3mw",
+    "direct-drive-6mw"
+  ],
+  "startingBessConfig": {
+    "ratedPowerMw": 4.0,
+    "capacityMwh": 12.0,
+    "initialSocPct": 48.0,
+    "initialSohPct": 81.5,
+    "useCaseProfile": "LEGACY_BACKUP"
+  },
+  "modifierProfile": {
+    "wildfireRisk": 2.6,
+    "icingRisk": 0.0,
+    "heatWaveRisk": 1.55,
+    "dustFoulingRisk": 1.15,
+    "severeStormRisk": 0.7,
+    "windShearTurbulenceRisk": 1.25,
+    "flashFloodRisk": 0.75,
+    "seismicRisk": 2.1,
+    "marineCorrosionRisk": 0.3,
+    "hurricaneNoreasterRisk": 0.0,
+    "wildlifeActivityRisk": 1.8,
+    "communityScrutinyRisk": 2.2,
+    "trespassSecurityRisk": 1.65,
+    "utilityPspsRisk": 2.6,
+    "legacyAgingWearRisk": 1.85
+  },
+  "turbinePlacements": [
+    {
+      "turbineId": "TUR-001",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 0.0
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 72000.0,
+        "gearboxOilLevelPct": 42.0,
+        "gearboxWearPct": 18.0,
+        "housingSealIntegrityPct": 46.0,
+        "leadingEdgeErosionPct": 24.0,
+        "overallHealthPct": 84.7
+      }
+    },
+    {
+      "turbineId": "TUR-002",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 460.0,
+        "yM": 83.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 75150.0,
+        "gearboxOilLevelPct": 55.0,
+        "gearboxWearPct": 25.0,
+        "housingSealIntegrityPct": 57.0,
+        "leadingEdgeErosionPct": 33.0,
+        "overallHealthPct": 78.8
+      }
+    },
+    {
+      "turbineId": "TUR-003",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 920.0,
+        "yM": 142.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 78300.0,
+        "gearboxOilLevelPct": 68.0,
+        "gearboxWearPct": 32.0,
+        "housingSealIntegrityPct": 68.0,
+        "leadingEdgeErosionPct": 42.0,
+        "overallHealthPct": 72.8
+      }
+    },
+    {
+      "turbineId": "TUR-004",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 1380.0,
+        "yM": 159.5
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 81450.0,
+        "gearboxOilLevelPct": 47.0,
+        "gearboxWearPct": 39.0,
+        "housingSealIntegrityPct": 79.0,
+        "leadingEdgeErosionPct": 51.0,
+        "overallHealthPct": 66.8
+      }
+    },
+    {
+      "turbineId": "TUR-005",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 1840.0,
+        "yM": 129.4
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 84600.0,
+        "gearboxOilLevelPct": 60.0,
+        "gearboxWearPct": 18.0,
+        "housingSealIntegrityPct": 52.0,
+        "leadingEdgeErosionPct": 30.0,
+        "overallHealthPct": 84.7
+      }
+    },
+    {
+      "turbineId": "TUR-006",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 2300.0,
+        "yM": 61.1
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 87750.0,
+        "gearboxOilLevelPct": 73.0,
+        "gearboxWearPct": 25.0,
+        "housingSealIntegrityPct": 63.0,
+        "leadingEdgeErosionPct": 39.0,
+        "overallHealthPct": 78.8
+      }
+    },
+    {
+      "turbineId": "TUR-007",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 95.0,
+        "yM": 680.0
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 90900.0,
+        "gearboxOilLevelPct": 52.0,
+        "gearboxWearPct": 32.0,
+        "housingSealIntegrityPct": 74.0,
+        "leadingEdgeErosionPct": 48.0,
+        "overallHealthPct": 72.8
+      }
+    },
+    {
+      "turbineId": "TUR-008",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 555.0,
+        "yM": 763.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 94050.0,
+        "gearboxOilLevelPct": 65.0,
+        "gearboxWearPct": 39.0,
+        "housingSealIntegrityPct": 47.0,
+        "leadingEdgeErosionPct": 27.0,
+        "overallHealthPct": 66.8
+      }
+    },
+    {
+      "turbineId": "TUR-009",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 1015.0,
+        "yM": 822.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 97200.0,
+        "gearboxOilLevelPct": 44.0,
+        "gearboxWearPct": 18.0,
+        "housingSealIntegrityPct": 58.0,
+        "leadingEdgeErosionPct": 36.0,
+        "overallHealthPct": 84.7
+      }
+    },
+    {
+      "turbineId": "TUR-010",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 1475.0,
+        "yM": 839.5
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 100350.0,
+        "gearboxOilLevelPct": 57.0,
+        "gearboxWearPct": 25.0,
+        "housingSealIntegrityPct": 69.0,
+        "leadingEdgeErosionPct": 45.0,
+        "overallHealthPct": 78.8
+      }
+    },
+    {
+      "turbineId": "TUR-011",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 1935.0,
+        "yM": 809.4
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 103500.0,
+        "gearboxOilLevelPct": 70.0,
+        "gearboxWearPct": 32.0,
+        "housingSealIntegrityPct": 80.0,
+        "leadingEdgeErosionPct": 24.0,
+        "overallHealthPct": 72.8
+      }
+    },
+    {
+      "turbineId": "TUR-012",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 2395.0,
+        "yM": 741.1
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 106650.0,
+        "gearboxOilLevelPct": 49.0,
+        "gearboxWearPct": 39.0,
+        "housingSealIntegrityPct": 53.0,
+        "leadingEdgeErosionPct": 33.0,
+        "overallHealthPct": 66.8
+      }
+    },
+    {
+      "turbineId": "TUR-013",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 190.0,
+        "yM": 1360.0
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 109800.0,
+        "gearboxOilLevelPct": 62.0,
+        "gearboxWearPct": 18.0,
+        "housingSealIntegrityPct": 64.0,
+        "leadingEdgeErosionPct": 42.0,
+        "overallHealthPct": 84.7
+      }
+    },
+    {
+      "turbineId": "TUR-014",
+      "modelId": "legacy-geared-1p5mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 650.0,
+        "yM": 1443.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 112950.0,
+        "gearboxOilLevelPct": 75.0,
+        "gearboxWearPct": 25.0,
+        "housingSealIntegrityPct": 75.0,
+        "leadingEdgeErosionPct": 51.0,
+        "overallHealthPct": 78.8
+      }
+    },
+    {
+      "turbineId": "TUR-015",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1110.0,
+        "yM": 1502.6
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 59200.0,
+        "gearboxOilLevelPct": 84.0,
+        "gearboxWearPct": 15.0,
+        "housingSealIntegrityPct": 88.0,
+        "leadingEdgeErosionPct": 12.0,
+        "overallHealthPct": 87.2
+      }
+    },
+    {
+      "turbineId": "TUR-016",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1570.0,
+        "yM": 1519.5
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 61000.0,
+        "gearboxOilLevelPct": 87.0,
+        "gearboxWearPct": 17.5,
+        "housingSealIntegrityPct": 88.0,
+        "leadingEdgeErosionPct": 12.0,
+        "overallHealthPct": 85.1
+      }
+    },
+    {
+      "turbineId": "TUR-017",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 2030.0,
+        "yM": 1489.4
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 62800.0,
+        "gearboxOilLevelPct": 78.0,
+        "gearboxWearPct": 10.0,
+        "housingSealIntegrityPct": 88.0,
+        "leadingEdgeErosionPct": 12.0,
+        "overallHealthPct": 91.5
+      }
+    },
+    {
+      "turbineId": "TUR-018",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 2490.0,
+        "yM": 1421.1
+      },
+      "initialConditionOverrides": {
+        "operatingHours": 64600.0,
+        "gearboxOilLevelPct": 81.0,
+        "gearboxWearPct": 12.5,
+        "housingSealIntegrityPct": 88.0,
+        "leadingEdgeErosionPct": 12.0,
+        "overallHealthPct": 89.4
+      }
+    }
+  ],
+  "expansionPads": [
+    {
+      "padIndex": 19,
+      "turbineId": "TUR-019",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 285.0,
+        "yM": 2040.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-017",
+        "TUR-018"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-015",
+        "TUR-017"
+      ]
+    },
+    {
+      "padIndex": 20,
+      "turbineId": "TUR-020",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 745.0,
+        "yM": 2123.6
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-018",
+        "TUR-019"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-016",
+        "TUR-018"
+      ]
+    },
+    {
+      "padIndex": 21,
+      "turbineId": "TUR-021",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1205.0,
+        "yM": 2182.6
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-019",
+        "TUR-020"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-017",
+        "TUR-019"
+      ]
+    },
+    {
+      "padIndex": 22,
+      "turbineId": "TUR-022",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1665.0,
+        "yM": 2199.5
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-020",
+        "TUR-021"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-018",
+        "TUR-020"
+      ]
+    },
+    {
+      "padIndex": 23,
+      "turbineId": "TUR-023",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2125.0,
+        "yM": 2169.4
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-021",
+        "TUR-022"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-019",
+        "TUR-021"
+      ]
+    },
+    {
+      "padIndex": 24,
+      "turbineId": "TUR-024",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2585.0,
+        "yM": 2101.1
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-022",
+        "TUR-023"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-020",
+        "TUR-022"
+      ]
+    }
+  ],
+  "bessExpansionSlots": [
+    {
+      "slotIndex": 1,
+      "rackId": "BES-101",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 62.0
+    },
+    {
+      "slotIndex": 2,
+      "rackId": "BES-102",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 67.2
+    },
+    {
+      "slotIndex": 3,
+      "rackId": "BES-103",
+      "requiredSubstationTier": 2,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 72.4
+    },
+    {
+      "slotIndex": 4,
+      "rackId": "BES-104",
+      "requiredSubstationTier": 2,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 77.6
+    },
+    {
+      "slotIndex": 5,
+      "rackId": "BES-105",
+      "requiredSubstationTier": 3,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 6,
+      "rackId": "BES-106",
+      "requiredSubstationTier": 3,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 7,
+      "rackId": "BES-107",
+      "requiredSubstationTier": 4,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 8,
+      "rackId": "BES-108",
+      "requiredSubstationTier": 4,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 3000.0,
+      "baseCapexUsd": 680000.0,
+      "rackSpecLabel": "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    }
+  ],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-006",
+    "BL-008",
+    "BL-011",
+    "BL-027",
+    "BL-028",
+    "BL-032",
+    "BL-033",
+    "BL-041"
+  ]
+}

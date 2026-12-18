@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "oil-level-float-stuck-false-low",
+  "displayName": "Gearbox Oil-Sump Float Switch Stuck False-Low",
+  "description": "A classic industrial red herring: a sticky float switch inside a geared turbine's lubrication sump suddenly drops from 88% to 12%, firing a scary low-oil warning\u2014yet gearbox oil temperature, lube filter \u0394P, and bearing vibration are completely normal! Operators who blindly dispatch pw-gearbox-oil-service (\\$6.5k) spend double what a targeted pw-sensor-service (\\$3.2k) float-switch replacement costs (and catch the fake reading immediately by checking the instantaneous vertical drop on the 64-point sparkline!).",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.8,
+  "cooldownGameDays": 7,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.045,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Sticky magnetic float switch in gearbox oil sump reports falsely low oil (12%) while oil pressure and temperature remain healthy."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-drivetrain",
+    "tier4SensorsAffected": [
+      "{uid}-oil-lvl"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "GEAR-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "GEARBOX OIL-SUMP FLOAT SWITCH STUCK FALSE-LOW",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

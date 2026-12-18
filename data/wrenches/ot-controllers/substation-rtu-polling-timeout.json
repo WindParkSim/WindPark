@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "substation-rtu-polling-timeout",
+  "displayName": "Substation Auxiliary RTU Polling Timeout",
+  "description": "The substation auxiliary station-service RTU (sub-rtu-aux) hangs its DNP3 polling queue (SupervisionHealthState.COMMS_LOSS). Generation continues uninterrupted, but SCADA loses live visibility into the 125 V DC Station Battery Bus, Black-Start Diesel Fuel level, and Substation Control House tamper switches until the operator reboots sub-rtu-aux!",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 8,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.04,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Serial/DNP3 polling buffer lockup on substation auxiliary RTU (sub-rtu-aux)."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "substation-main",
+    "tier3Controller": "sub-rtu-aux",
+    "tier4SensorsAffected": [
+      "ALL_CHILD_SENSORS_COMMS_LOSS"
+    ],
+    "nonSensorSignals": [
+      "SYS-207 Substation Aux RTU Polling Timeout"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SYS-207",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "SUBSTATION AUXILIARY RTU POLLING TIMEOUT",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

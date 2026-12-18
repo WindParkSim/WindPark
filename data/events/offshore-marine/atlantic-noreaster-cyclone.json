@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "atlantic-noreaster-cyclone",
+  "displayName": "Atlantic Nor'easter / Tropical Cyclone Offshore Storm",
+  "description": "Virginia Offshore's signature multi-day marine crisis (virginia-atlantic-offshore): a deep Atlantic coastal cyclone builds 4\u20137 meter swells and 26\u201338 m/s storm-force winds over 36\u201360 hours. Operators receive a 12-hour NOAA marine forecast to recall all Crew Transfer Vessels (CTVs) and helicopters to shore, secure any mobilized Jack-Up Vessel, switch turbines into STORM_DEFENSIVE / high-wind feathering, and ride out salt-spray barrage completely remotely until seas drop below safe transfer height!",
+  "category": "OFFSHORE_MARINE",
+  "structure": "MULTI_PHASED",
+  "scope": "OFFSHORE_ONLY",
+  "eligibleMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 6.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "ATLANTIC_CYCLONE_OR_NOREASTER",
+      "baseDailyProbability": 0.024,
+      "mapModifierKey": "hurricaneNoreasterRisk",
+      "conditionSummary": "Late summer hurricane season (Day 215..305) or winter Atlantic nor'easter season (Day 325..80)."
+    }
+  ],
+  "mapWeightOverrides": {
+    "virginia-atlantic-offshore": 2.4
+  },
+  "chainsFrom": [
+    "marine-fog-swell-spike"
+  ],
+  "chainsTo": [
+    "regional-grid-blackout",
+    "pitch-backup-overspeed-crisis",
+    "rain-nacelle-seal-ground-fault"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'atlantic-noreaster-cyclone': Atlantic Nor'easter / Tropical Cyclone Offshore Storm."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "WX-305",
+    "severity": "WARNING",
+    "scadaAlarmText": "ATLANTIC NOR'EASTER / TROPICAL CYCLONE OFFSHORE STORM",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-wave-hs-01 climbs 1.8 \u2192 6.5 m (MAR-301 Marine Access Suspended), site-wind-anem-01 exceeds cut-out (WX-301), {uid}-mois-01 & salt-leak alarms on weak seals.",
+    "WX-305 NOAA Marine Cyclone Bulletin & USCG Notice to Mariners.",
+    "Marine Ops Coordinator confirmed all CTVs berthed safely at Virginia Beach port ahead of 6-meter seas; remote SCADA control active from onshore HQ."
+  ],
+  "inspectionClueTemplates": [
+    "Marine Ops Coordinator confirmed all CTVs berthed safely at Virginia Beach port ahead of 6-meter seas; remote SCADA control active from onshore HQ."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "metocean-buoy-01",
+      "offshore-platform",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "sub-ied-poi",
+      "{uid}-plc-pitch",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "site-wind-anem-01",
+      "site-wave-hs-01",
+      "{uid}-mois-01",
+      "{uid}-lps-cnt"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-305 NOAA Offshore Gale / Cyclone Warning: Marine Access Suspended"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-008",
+    "BL-011",
+    "BL-031"
+  ]
+}

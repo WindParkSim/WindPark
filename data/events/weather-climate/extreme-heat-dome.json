@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "extreme-heat-dome",
+  "displayName": "Multi-Day Extreme Heat Dome",
+  "description": "A stagnant upper-level high-pressure ridge traps extreme heat (40\u201348\u00b0C daytime peaks) over the site for 2\u20134 simulated days. Warm air drops air density (\u03c1), reducing aerodynamic yield at the exact moment regional air-conditioning demand drives electricity prices to 2\u00d7+ peaks\u2014putting operators in a classic utility dilemma: push turbines, BESS, and the 138 kV transformer hard for huge revenue, or proactively apply 70\u201385% thermal derate caps to avoid over-temp trips and winding insulation damage.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nevada-mojave-desert",
+    "california-coastal-basin",
+    "utah-redrock-canyon",
+    "nebraska-great-plains"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore",
+    "michigan-upper-peninsula"
+  ],
+  "stressWeight": 4.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 35,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "SUMMER_HIGH_PRESSURE_RIDGE",
+      "baseDailyProbability": 0.025,
+      "mapModifierKey": "heatWaveRisk",
+      "conditionSummary": "Summer window (Day 150..255) with baseline ambient temp >= 24 C."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nevada-mojave-desert": 2.2,
+    "california-coastal-basin": 1.55,
+    "utah-redrock-canyon": 1.35,
+    "nebraska-great-plains": 0.85
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "bess-thermal-runaway-cascade",
+    "substation-xfmr-cooling-dga-creep",
+    "utility-psps-blackout"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'extreme-heat-dome': Multi-Day Extreme Heat Dome."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "WX-204",
+    "severity": "WARNING",
+    "scadaAlarmText": "MULTI-DAY EXTREME HEAT DOME",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-temp-01 elevated; sub-xfmr-oil-temp raises XFMR-201; bess-rack-1..4 cell temps & bess-hvac-temp climb; turbine converter/stator sensors trigger PLC soft thermal derating or THERM-401 trips.",
+    "WX-204 Heat Dome Advisory and elevated market clearing prices.",
+    "Field techs report blistering nacelle cooling bays and heavy radiator fan duty cycles."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "substation-main",
+      "bess-01",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "sub-rtu-xfmr",
+      "bess-plc-bms",
+      "{uid}-io-generator",
+      "{uid}-plc-converter"
+    ],
+    "tier4Sensors": [
+      "site-temp-01",
+      "sub-xfmr-oil-temp",
+      "bess-hvac-temp",
+      "{uid}-conv-temp",
+      "{uid}-gen-stator-temp"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-204 Multi-Day Heat Advisory",
+      "Peak Utility Load Price Surge"
+    ]
+  },
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-032"
+  ]
+}

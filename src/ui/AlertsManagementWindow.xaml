@@ -1,0 +1,143 @@
+<Window x:Class="WindPark.UI.AlertsManagementWindow"
+        x:Name="WP_ALRMGMT_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Custom Alerts Management (USR-*)"
+        Width="940"
+        Height="600"
+        MinWidth="760"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-ALRMGMT-WINDOW] Central Custom User SCADA Alerts Management Console (Remembers Size Per Session)">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border x:Name="WP_ALRMGMT_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-ALRMGMT-HEADER] Alerts Management Header &amp; Rule Count Summary">
+            <StackPanel>
+                <TextBlock Text="ALERTS MANAGEMENT // USER-DEFINED SCADA RULES (USR-*)" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="{Binding SummaryLine}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- RULES DATAGRID (DOUBLE-CLICK OPENS SENSOR DETAILS) -->
+        <Border Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Padding="8" Margin="0,0,0,10">
+            <Grid>
+                <DataGrid x:Name="WP_ALRMGMT_GRID"
+                          ItemsSource="{Binding Rules}"
+                          SelectedItem="{Binding SelectedRule}"
+                          MouseDoubleClick="RulesGrid_MouseDoubleClick"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollBarVisibility="Visible"
+                          Background="#0E141C"
+                          RowBackground="#131B24"
+                          AlternatingRowBackground="#17202B"
+                          Foreground="{StaticResource ScadaTextBrush}"
+                          HorizontalGridLinesBrush="#223042"
+                          ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                          CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                          BorderThickness="0"
+                          debug:DebugTag.Info="[WP-ALRMGMT-GRID] Plant-Wide User Custom SCADA Alert Rules Table (Double-Click Row To Inspect Target Sensor)">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Code" Width="74">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding AlarmCode}" Foreground="{Binding SeverityBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="120" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                        <DataGridTextColumn Header="Sensor" Binding="{Binding SensorName}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                        <DataGridTextColumn Header="Condition" Binding="{Binding ConditionDisplay}" Width="118" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                        <DataGridTemplateColumn Header="Severity" Width="86">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding SeverityDisplay}" Foreground="{Binding SeverityBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Label" Binding="{Binding LabelDisplay}" Width="160" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}" />
+                        <DataGridTemplateColumn Header="State" Width="86">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StateDisplay}" Foreground="{Binding StateBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Border Visibility="{Binding EmptyStateVisibility}" Background="#0E141C" Padding="18" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="4" BorderBrush="#263445" BorderThickness="1">
+                    <TextBlock Text="No custom USR-* alerts configured yet. Double-click any sensor on the Sensors tab to create a custom threshold alert."
+                               FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="460" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- EDIT SELECTED RULE CARD -->
+        <Border x:Name="WP_ALRMGMT_EDIT_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,10" IsEnabled="{Binding HasSelection}"
+                debug:DebugTag.Info="[WP-ALRMGMT-EDIT-CARD] Edit, Enable/Disable, Or Delete Selected User Alarm Rule">
+            <StackPanel>
+                <TextBlock Text="EDIT SELECTED RULE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="135" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="105" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="WP_ALRMGMT_EDIT_OP" Grid.Column="0" ItemsSource="{Binding ComparisonOptions}" SelectedItem="{Binding EditOp}" VerticalAlignment="Center"
+                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-OP] Edit Selected Rule Comparison Operator" />
+                    <TextBox x:Name="WP_ALRMGMT_EDIT_VAL" Grid.Column="2" Text="{Binding EditThresholdText, UpdateSourceTrigger=PropertyChanged}" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#263445" Padding="6,4" FontFamily="Consolas" VerticalAlignment="Center"
+                             debug:DebugTag.Info="[WP-ALRMGMT-EDIT-VAL] Edit Selected Rule Numeric Threshold" />
+                    <ComboBox x:Name="WP_ALRMGMT_EDIT_SEV" Grid.Column="4" ItemsSource="{Binding SeverityOptions}" SelectedItem="{Binding EditSeverity}" VerticalAlignment="Center"
+                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-SEV] Edit Selected Rule Severity" />
+                    <TextBox x:Name="WP_ALRMGMT_EDIT_LABEL" Grid.Column="6" Text="{Binding EditLabel, UpdateSourceTrigger=PropertyChanged}" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#263445" Padding="6,4" VerticalAlignment="Center"
+                             debug:DebugTag.Info="[WP-ALRMGMT-EDIT-LABEL] Edit Selected Rule Custom Label" />
+                    <CheckBox x:Name="WP_ALRMGMT_EDIT_ENABLED" Grid.Column="8" Content="Enabled" IsChecked="{Binding EditEnabled}" Foreground="{StaticResource ScadaTextBrush}" VerticalAlignment="Center"
+                              debug:DebugTag.Info="[WP-ALRMGMT-EDIT-ENABLED] Enable or Disable Selected Rule" />
+                    <StackPanel Grid.Column="10" Orientation="Horizontal">
+                        <Button x:Name="WP_ALRMGMT_SAVE_BTN" Content="Save" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,4" Margin="0,0,6,0" Click="SaveEditButton_Click"
+                                debug:DebugTag.Info="[WP-ALRMGMT-SAVE-BTN] Save Changes To Selected Custom Alert Rule" />
+                        <Button x:Name="WP_ALRMGMT_TOGGLE_BTN" Content="Toggle" Style="{StaticResource ScadaButtonStyle}" Padding="10,4" Margin="0,0,6,0" Click="ToggleButton_Click"
+                                debug:DebugTag.Info="[WP-ALRMGMT-TOGGLE-BTN] Quick Enable/Disable Toggle On Selected Rule" />
+                        <Button x:Name="WP_ALRMGMT_DELETE_BTN" Content="Delete" Style="{StaticResource ScadaDangerButtonStyle}" Padding="10,4" Click="DeleteButton_Click"
+                                debug:DebugTag.Info="[WP-ALRMGMT-DELETE-BTN] Delete Selected Custom Alert Rule" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- FOOTER -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Button x:Name="WP_ALRMGMT_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+                    debug:DebugTag.Info="[WP-ALRMGMT-CLOSE-BTN] Close Alerts Management Window" />
+        </Grid>
+    </Grid>
+</Window>

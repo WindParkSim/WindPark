@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "uncalibrated-post-service-sensor",
+  "displayName": "Post-Service Uncalibrated Sensor Zero-Offset Slip",
+  "description": "Implements LatentMaintenanceDefectType.UNCALIBRATED_SENSOR (BL-006/BL-044): an exhausted technician finishing a sensor replacement (<= 20% stamina) skips the final software zero-offset verification step. Hours later when the turbine ramps up, the freshly serviced sensor throws a calibration drift warning (SENS-206)\u2014sometimes recoverable via remote Reboot Sensor auto-zero (50%), otherwise requiring a quick rested follow-up pw-sensor-service.",
+  "category": "CREW_OPERATIONS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.9,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "CREW_FATIGUE_ROLL",
+    "baseDailyProbability": 0.0,
+    "mapModifierKey": "NONE",
+    "conditionSummary": "Strictly 0% when crew stamina > 20%; follows BL-044 curve (2%..25%) on pw-sensor-service or pw-cms-sensor-calibration completion."
+  },
+  "targetSelection": "COMPLETING_WORK_ORDER",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-rtu-cms",
+    "tier4SensorsAffected": [
+      "{uid}-vib-main"
+    ],
+    "nonSensorSignals": [
+      "Qualitative Follow-Up Tech Note (Zero-Point Calibration Omitted)"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SENS-206",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "POST-SERVICE UNCALIBRATED SENSOR ZERO-OFFSET SLIP",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-044"
+  ]
+}

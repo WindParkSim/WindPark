@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "direct-drive-6mw",
+  "displayName": "US Utility 6.0 MW Direct-Drive Synchronous",
+  "oemReferenceClass": "6.x MW Direct-Drive Gearless Class",
+  "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "ratedPowerMw": 6.0,
+  "rotorDiameterM": 158.0,
+  "hubHeightM": 110.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 12.0,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 7800000,
+  "baseAnnualOpexUsd": 210000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    { "windSpeedMps": 0.0, "powerMw": 0.0 },
+    { "windSpeedMps": 3.0, "powerMw": 0.12 },
+    { "windSpeedMps": 5.5, "powerMw": 0.95 },
+    { "windSpeedMps": 8.0, "powerMw": 2.75 },
+    { "windSpeedMps": 10.0, "powerMw": 4.85 },
+    { "windSpeedMps": 12.0, "powerMw": 6.0 },
+    { "windSpeedMps": 25.0, "powerMw": 6.0 },
+    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+  ]
+}

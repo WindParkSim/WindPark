@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "unauthorized-drone-flyover",
+  "displayName": "Unauthorized Hobbyist Drone Flyover Near Rotor Plane",
+  "description": "An increasingly common real-world utility wind annoyance: a hobbyist parked outside the highway fence flies a consumer quadcopter over the wind farm for aerial video\u2014tripping perimeter radar (fence--radar) and avian radar (site-avian-radar-01) without ever crossing the fence on foot! Usually the drone leaves after 15 minutes with zero harm (a quick pw-security-patrol sends them packing), though there's a rare 10% chance a reckless pilot clips a spinning blade tip (minor +\\$4k drone inspection check & SEC-210 pol...",
+  "category": "SECURITY_ACCESS",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 0.8,
+  "cooldownGameDays": 12,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.03,
+    "mapModifierKey": "trespassSecurityRisk",
+    "conditionSummary": "Clear daylight weekend/afternoon weather (windSpeedMps < 10); hobbyist flies consumer drone over perimeter near spinning blades."
+  },
+  "targetSelection": "PERIMETER_ZONE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "fence-west",
+    "tier3Controller": "pids-panel-west",
+    "tier4SensorsAffected": [
+      "fence-west-radar",
+      "site-avian-radar-01"
+    ],
+    "nonSensorSignals": [
+      "SEC-210 Field Sighting: Unauthorized Consumer Drone Circling Outer Turbine"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SEC-204",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "UNAUTHORIZED HOBBYIST DRONE FLYOVER NEAR ROTOR PLANE",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

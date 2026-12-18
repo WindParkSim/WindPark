@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "wildlife-fence-pids-false-trigger",
+  "displayName": "Wildlife / Deer Perimeter Fence PIDS Nuisance Trigger",
+  "description": "Already an iconic part of shipped BL-024: a deer, coyote, or grazing animal bumps a perimeter fibre-optic fence cable at dusk, firing a single isolated SEC-201 WARNING (with zero corroborating radar track or thermal camera intrusion!). Calling 911 Police blindly on an isolated nuisance alarm risks a municipal false-dispatch fine (AuthorityFineDialog), whereas checking sibling sensors\u2014or dispatching a free on-site pw-security-patrol when unsure\u2014keeps security sharp without wasting police resources!",
+  "category": "SECURITY_ACCESS",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 0.5,
+  "cooldownGameDays": 3,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.11,
+    "mapModifierKey": "wildlifeActivityRisk",
+    "conditionSummary": "Deer, elk, coyote, or tumbleweed brushes against West or East fibre-optic fence PIDS without radar/camera corroboration."
+  },
+  "targetSelection": "PERIMETER_ZONE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "fence-west",
+    "tier3Controller": "pids-panel-west",
+    "tier4SensorsAffected": [
+      "fence-west-pids"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SEC-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "WILDLIFE / DEER PERIMETER FENCE PIDS NUISANCE TRIGGER",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

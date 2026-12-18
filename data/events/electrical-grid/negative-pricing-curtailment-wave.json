@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "negative-pricing-curtailment-wave",
+  "displayName": "ISO Oversupply & Negative Wholesale Pricing Wave",
+  "description": "Regional midday solar saturation (Nevada/California) or windy low-demand nights (Nebraska) drive wholesale Locational Marginal Pricing (LMP) sharply negative (-\\$15 to -\\$42/MWh) for 4\u20138 simulated hours. Exporting raw wind into a negative-price grid loses money every minute\u2014turning this event into a lucrative reward for attentive operators who absorb surplus MW into their BESS (at negative cost!) or curtail/schedule proactive maintenance & yaw untwist cycles during the free downtime window!",
+  "category": "ELECTRICAL_GRID",
+  "structure": "ONE_SHOT",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 2.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 14,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "ISO_REGIONAL_OVERSUPPLY",
+      "baseDailyProbability": 0.045,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "High regional renewable generation / low midday or overnight grid load triggers negative LMP pricing."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nevada-mojave-desert": 1.9,
+    "california-coastal-basin": 1.75,
+    "nebraska-great-plains": 1.35,
+    "virginia-atlantic-offshore": 0.7
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'negative-pricing-curtailment-wave': ISO Oversupply & Negative Wholesale Pricing Wave."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "MKT-201",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "ISO OVERSUPPLY & NEGATIVE WHOLESALE PRICING WAVE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Live net export MW vs. BESS charge rate on WP_SYS_GRID_BESS_CARD and Financial Ledger.",
+    "MKT-201 ISO Negative Wholesale Price Advisory in Operational Log & top-bar price readout.",
+    "None (pure grid market feed)."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main",
+      "bess-01"
+    ],
+    "tier3Controllers": [
+      "sub-ied-poi",
+      "bess-plc-pcs"
+    ],
+    "tier4Sensors": [
+      "sub-poi-sync",
+      "bess-pcs-ac-v"
+    ],
+    "nonSensorOperationalSignals": [
+      "MKT-201 ISO Negative LMP Alert (-$15 to -$40/MWh)",
+      "ISO Economic Curtailment Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-045"
+  ]
+}

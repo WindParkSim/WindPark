@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "wildfire-regional-smoke-plume",
+  "displayName": "Regional Wildfire Heavy Smoke Plume",
+  "description": "An off-site regional wildfire 40 miles upwind blankets the wind park in dense ash and PM2.5 smoke for 12\u201324 hours (BL-032). There is no direct flame threat on site (so dispatching Fire Department trucks is unnecessary and risks a false-alarm strike!), but heavy soot clogs unfiltered nacelle, converter, BESS, and substation cooling intakes (+20\u201335% \u0394P) and elevates outdoor crew fatigue unless operators switch on HVAC Smoke Recirculation (SMOKE_RECIRC) in SitePoliciesWindow!",
+  "category": "ENVIRONMENTAL_HAZARDS",
+  "structure": "ONE_SHOT",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "california-coastal-basin",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "nebraska-great-plains",
+    "michigan-upper-peninsula",
+    "nevada-mojave-desert"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 3.0,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 25,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "OFFSITE_REGIONAL_FIRE_SMOKE",
+      "baseDailyProbability": 0.025,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Dry summer/autumn window (Day 170..310) when an off-site regional fire drifts heavy ash/PM2.5 smoke across the park."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "POST_SITE_WILDFIRE_SMOKE",
+      "baseDailyProbability": 0.6,
+      "mapModifierKey": "wildfireRisk",
+      "conditionSummary": "Chained from dry-santa-ana-wind-event or residual smoke from brush-wildfire-front."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.3,
+    "colorado-front-range": 1.45,
+    "utah-redrock-canyon": 1.0,
+    "nebraska-great-plains": 0.8,
+    "nevada-mojave-desert": 0.65,
+    "michigan-upper-peninsula": 0.6
+  },
+  "chainsFrom": [
+    "dry-santa-ana-wind-event",
+    "brush-wildfire-front"
+  ],
+  "chainsTo": [
+    "substation-xfmr-cooling-dga-creep"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'wildfire-regional-smoke-plume': Regional Wildfire Heavy Smoke Plume."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "BL-032",
+    "severity": "WARNING",
+    "scadaAlarmText": "REGIONAL WILDFIRE HEAVY SMOKE PLUME",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-intake-dp & sub-intake-dp trend upward (COOL-201); nacelle temps stay normal (confirming no real nacelle fire!).",
+    "WX-209 Regional Wildfire Smoke & Ash Advisory (clearly notes off-site regional source\u2014no on-site flames).",
+    "Thick orange haze and falling white ash across the yard; no fire on property\u2014recommend closing fresh-air intake dampers until wind shifts."
+  ],
+  "inspectionClueTemplates": [
+    "Thick orange haze and falling white ash across the yard; no fire on property\u2014recommend closing fresh-air intake dampers until wind shifts."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "CIVIL_REPAIR",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "t-XXX",
+      "substation-main",
+      "bess-01"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "{uid}-io-nacelle-env",
+      "sub-rtu-xfmr",
+      "bess-rtu-safety"
+    ],
+    "tier4Sensors": [
+      "{uid}-intake-dp",
+      "sub-intake-dp",
+      "{uid}-smoke-01",
+      "bess-hvac-temp"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-209 Regional Wildfire Air Quality / Heavy Smoke Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-032",
+    "BL-040"
+  ]
+}

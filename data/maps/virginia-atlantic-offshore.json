@@ -1,0 +1,810 @@
+{
+  "schemaVersion": "0.3.0",
+  "mapId": "virginia-atlantic-offshore",
+  "displayName": "Virginia - Atlantic Offshore Wind Array",
+  "description": "Trade gravel roads and perimeter fences for open Atlantic waters off the coast of Virginia. Strong, steady ocean winds drive massive direct-drive offshore turbines linked by subsea export cables to an offshore substation platform. Coordinate crew transfer vessels, helicopters, and jack-up ships around wave-height access windows while navigating salt corrosion, Atlantic nor'easters, subsea cable hazards, and wayward vessels drifting into your exclusion zone.",
+  "usState": "Virginia",
+  "regionCode": "US_VIRGINIA_ATLANTIC_OFFSHORE",
+  "biome": "OFFSHORE_MARINE",
+  "siteAccessMode": "OFFSHORE",
+  "difficulty": "EXTREME",
+  "startingArchetype": "STARTER_CAREER",
+  "defaultSeed": 77108,
+  "simulatedMinutesPerTick": 1,
+  "startingCashUsd": 5500000.0,
+  "startingTurbineCount": 4,
+  "maxPads": 32,
+  "maxFeeders": 4,
+  "geometryType": "OFFSHORE_LEASE_BLOCK",
+  "siteModifiers": {
+    "prevailingWindDeg": 215,
+    "terrainRoughnessClass": "OPEN_OCEAN",
+    "foundationType": "OFFSHORE_MONOPILE",
+    "foundationCapexMultiplier": 2.1,
+    "soilResistivityRisk": "LOW",
+    "wildlifeCurtailmentEnabled": true
+  },
+  "environmentProfile": {
+    "climateZone": "OFFSHORE_MARINE",
+    "latitudeDeg": 36.9,
+    "elevationM": 0,
+    "prevailingWindDeg": 215,
+    "meanWindSpeedMps": 10.4,
+    "turbulenceIntensityRatio": 0.09,
+    "baselineAmbientTempC": 14.5,
+    "seasonalTempAmplitudeC": 11.5,
+    "vegetationFuelDensity": 0.0,
+    "marineSaltExposure": 0.95,
+    "coastalTsunamiRisk": 0.14
+  },
+  "economyProfile": {
+    "turbineBuildCapexMultiplier": 1.85,
+    "foundationCapexMultiplier": 2.1,
+    "crewHiringCostMultiplier": 1.55,
+    "crewPayrollMultiplier": 1.6,
+    "contractorDispatchMultiplier": 1.75,
+    "heavyLiftCostMultiplier": 2.2,
+    "baseWholesalePriceUsdPerMwh": 82.0,
+    "peakEveningPriceMultiplier": 1.6,
+    "electricityPricePattern": "OFFSHORE_CAPACITY"
+  },
+  "marketProfile": {
+    "ppaShareRatio": 0.75,
+    "ppaPriceUsdPerMwh": 76.0,
+    "monthlyDemandGrowthPct": 2.5,
+    "basePeakDemandMw": 44.0,
+    "transmissionLineCapMw": 310.0,
+    "poiRampRateLimitMwPerMin": 16.0,
+    "seasonalDemandMultipliers": {
+      "springFall": 0.92,
+      "summer": 1.24,
+      "winter": 1.18
+    },
+    "hourlyDemandWeights": [
+      0.54,
+      0.5,
+      0.48,
+      0.49,
+      0.54,
+      0.66,
+      0.84,
+      0.98,
+      1.02,
+      1.0,
+      1.0,
+      1.02,
+      1.04,
+      1.06,
+      1.1,
+      1.16,
+      1.24,
+      1.3,
+      1.28,
+      1.2,
+      1.08,
+      0.94,
+      0.76,
+      0.62
+    ],
+    "hourlyPriceOffsetsUsdPerMwh": [
+      -64.0,
+      -78.0,
+      -86.0,
+      -84.0,
+      -64.0,
+      -24.0,
+      4.0,
+      18.0,
+      16.0,
+      10.0,
+      12.0,
+      14.0,
+      18.0,
+      22.0,
+      28.0,
+      36.0,
+      46.0,
+      52.0,
+      48.0,
+      36.0,
+      20.0,
+      4.0,
+      -18.0,
+      -40.0
+    ],
+    "baseloadMix": {
+      "nuclear": 1.6,
+      "hydro": 0.5,
+      "coalGas": 1.3
+    }
+  },
+  "availableTurbineModels": [
+    "direct-drive-6mw",
+    "offshore-direct-drive-10mw"
+  ],
+  "startingBessConfig": {
+    "ratedPowerMw": 6.0,
+    "capacityMwh": 16.0,
+    "initialSocPct": 60.0,
+    "initialSohPct": 99.5,
+    "useCaseProfile": "CURTAILMENT_CAPTURE"
+  },
+  "modifierProfile": {
+    "wildfireRisk": 0.0,
+    "icingRisk": 0.05,
+    "heatWaveRisk": 0.3,
+    "dustFoulingRisk": 0.0,
+    "severeStormRisk": 1.45,
+    "windShearTurbulenceRisk": 0.75,
+    "flashFloodRisk": 0.0,
+    "seismicRisk": 0.15,
+    "marineCorrosionRisk": 2.5,
+    "hurricaneNoreasterRisk": 2.4,
+    "wildlifeActivityRisk": 1.25,
+    "communityScrutinyRisk": 0.85,
+    "trespassSecurityRisk": 0.7,
+    "utilityPspsRisk": 0.2,
+    "legacyAgingWearRisk": 1.0
+  },
+  "turbinePlacements": [
+    {
+      "turbineId": "TUR-001",
+      "modelId": "direct-drive-6mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 0.0
+      }
+    },
+    {
+      "turbineId": "TUR-002",
+      "modelId": "direct-drive-6mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 920.0,
+        "yM": 80.0
+      }
+    },
+    {
+      "turbineId": "TUR-003",
+      "modelId": "offshore-direct-drive-10mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 1840.0,
+        "yM": 160.0
+      }
+    },
+    {
+      "turbineId": "TUR-004",
+      "modelId": "offshore-direct-drive-10mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 2760.0,
+        "yM": 240.0
+      }
+    }
+  ],
+  "expansionPads": [
+    {
+      "padIndex": 5,
+      "turbineId": "TUR-005",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 3680.0,
+        "yM": 320.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-003",
+        "TUR-004"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-001",
+        "TUR-003"
+      ]
+    },
+    {
+      "padIndex": 6,
+      "turbineId": "TUR-006",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 4600.0,
+        "yM": 400.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-004",
+        "TUR-005"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-002",
+        "TUR-004"
+      ]
+    },
+    {
+      "padIndex": 7,
+      "turbineId": "TUR-007",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 5520.0,
+        "yM": 480.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-005",
+        "TUR-006"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-003",
+        "TUR-005"
+      ]
+    },
+    {
+      "padIndex": 8,
+      "turbineId": "TUR-008",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 6440.0,
+        "yM": 560.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-006",
+        "TUR-007"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-004",
+        "TUR-006"
+      ]
+    },
+    {
+      "padIndex": 9,
+      "turbineId": "TUR-009",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 380.0,
+        "yM": 1150.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-007",
+        "TUR-008"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-005",
+        "TUR-007"
+      ]
+    },
+    {
+      "padIndex": 10,
+      "turbineId": "TUR-010",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 1300.0,
+        "yM": 1230.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-008",
+        "TUR-009"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-006",
+        "TUR-008"
+      ]
+    },
+    {
+      "padIndex": 11,
+      "turbineId": "TUR-011",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 2220.0,
+        "yM": 1310.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-009",
+        "TUR-010"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-007",
+        "TUR-009"
+      ]
+    },
+    {
+      "padIndex": 12,
+      "turbineId": "TUR-012",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 3140.0,
+        "yM": 1390.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-010",
+        "TUR-011"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-008",
+        "TUR-010"
+      ]
+    },
+    {
+      "padIndex": 13,
+      "turbineId": "TUR-013",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 4060.0,
+        "yM": 1470.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-011",
+        "TUR-012"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-009",
+        "TUR-011"
+      ]
+    },
+    {
+      "padIndex": 14,
+      "turbineId": "TUR-014",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 4980.0,
+        "yM": 1550.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-012",
+        "TUR-013"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-010",
+        "TUR-012"
+      ]
+    },
+    {
+      "padIndex": 15,
+      "turbineId": "TUR-015",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 5900.0,
+        "yM": 1630.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-013",
+        "TUR-014"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-011",
+        "TUR-013"
+      ]
+    },
+    {
+      "padIndex": 16,
+      "turbineId": "TUR-016",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 6820.0,
+        "yM": 1710.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-014",
+        "TUR-015"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-012",
+        "TUR-014"
+      ]
+    },
+    {
+      "padIndex": 17,
+      "turbineId": "TUR-017",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 0.0,
+        "yM": 2300.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-015",
+        "TUR-016"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-013",
+        "TUR-015"
+      ]
+    },
+    {
+      "padIndex": 18,
+      "turbineId": "TUR-018",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 920.0,
+        "yM": 2380.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-016",
+        "TUR-017"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-014",
+        "TUR-016"
+      ]
+    },
+    {
+      "padIndex": 19,
+      "turbineId": "TUR-019",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1840.0,
+        "yM": 2460.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-017",
+        "TUR-018"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-015",
+        "TUR-017"
+      ]
+    },
+    {
+      "padIndex": 20,
+      "turbineId": "TUR-020",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 2760.0,
+        "yM": 2540.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-018",
+        "TUR-019"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-016",
+        "TUR-018"
+      ]
+    },
+    {
+      "padIndex": 21,
+      "turbineId": "TUR-021",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 3680.0,
+        "yM": 2620.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-019",
+        "TUR-020"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-017",
+        "TUR-019"
+      ]
+    },
+    {
+      "padIndex": 22,
+      "turbineId": "TUR-022",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 4600.0,
+        "yM": 2700.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-020",
+        "TUR-021"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-018",
+        "TUR-020"
+      ]
+    },
+    {
+      "padIndex": 23,
+      "turbineId": "TUR-023",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 5520.0,
+        "yM": 2780.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-021",
+        "TUR-022"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-019",
+        "TUR-021"
+      ]
+    },
+    {
+      "padIndex": 24,
+      "turbineId": "TUR-024",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 6440.0,
+        "yM": 2860.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-022",
+        "TUR-023"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-020",
+        "TUR-022"
+      ]
+    },
+    {
+      "padIndex": 25,
+      "turbineId": "TUR-025",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 380.0,
+        "yM": 3450.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-023",
+        "TUR-024"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-021",
+        "TUR-023"
+      ]
+    },
+    {
+      "padIndex": 26,
+      "turbineId": "TUR-026",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1300.0,
+        "yM": 3530.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-024",
+        "TUR-025"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-022",
+        "TUR-024"
+      ]
+    },
+    {
+      "padIndex": 27,
+      "turbineId": "TUR-027",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2220.0,
+        "yM": 3610.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-025",
+        "TUR-026"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-023",
+        "TUR-025"
+      ]
+    },
+    {
+      "padIndex": 28,
+      "turbineId": "TUR-028",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 3140.0,
+        "yM": 3690.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-026",
+        "TUR-027"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-024",
+        "TUR-026"
+      ]
+    },
+    {
+      "padIndex": 29,
+      "turbineId": "TUR-029",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 4060.0,
+        "yM": 3770.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-027",
+        "TUR-028"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-025",
+        "TUR-027"
+      ]
+    },
+    {
+      "padIndex": 30,
+      "turbineId": "TUR-030",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 4980.0,
+        "yM": 3850.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-028",
+        "TUR-029"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-026",
+        "TUR-028"
+      ]
+    },
+    {
+      "padIndex": 31,
+      "turbineId": "TUR-031",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 5900.0,
+        "yM": 3930.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-029",
+        "TUR-030"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-027",
+        "TUR-029"
+      ]
+    },
+    {
+      "padIndex": 32,
+      "turbineId": "TUR-032",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 6820.0,
+        "yM": 4010.0
+      },
+      "substationTierRequired": 3,
+      "adjacentLotoUnitIds": [
+        "TUR-030",
+        "TUR-031"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-028",
+        "TUR-030"
+      ]
+    }
+  ],
+  "bessExpansionSlots": [
+    {
+      "slotIndex": 1,
+      "rackId": "BES-101",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 99.5
+    },
+    {
+      "slotIndex": 2,
+      "rackId": "BES-102",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 99.3
+    },
+    {
+      "slotIndex": 3,
+      "rackId": "BES-103",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 99.1
+    },
+    {
+      "slotIndex": 4,
+      "rackId": "BES-104",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 98.9
+    },
+    {
+      "slotIndex": 5,
+      "rackId": "BES-105",
+      "requiredSubstationTier": 2,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 6,
+      "rackId": "BES-106",
+      "requiredSubstationTier": 2,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 7,
+      "rackId": "BES-107",
+      "requiredSubstationTier": 3,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 8,
+      "rackId": "BES-108",
+      "requiredSubstationTier": 3,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 9,
+      "rackId": "BES-109",
+      "requiredSubstationTier": 4,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 10,
+      "rackId": "BES-110",
+      "requiredSubstationTier": 4,
+      "nominalPowerMw": 1.5,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 960000.0,
+      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    }
+  ],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-045",
+    "BL-047"
+  ]
+}

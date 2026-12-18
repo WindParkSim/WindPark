@@ -1,0 +1,164 @@
+<Window x:Class="WindPark.UI.ControlRoomHelpWindow"
+        x:Name="WP_HELP_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Control-Room Operator Handbook and Quick Reference"
+        Width="860"
+        Height="720"
+        MinWidth="680"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-HELP-WINDOW] In-Game Control-Room Quick Reference &amp; Operator Handbook (Remembers Size Per Session)">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border x:Name="WP_HELP_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-HELP-HEADER] Operator Handbook Title Banner">
+            <StackPanel>
+                <TextBlock Text="CONTROL-ROOM QUICK REFERENCE AND OPERATOR HANDBOOK" FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="Essential operating procedures, safety interlocks, alarm triage, power markets, fleet policies, and keyboard shortcuts" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+            <StackPanel>
+                <!-- 1. KEYBOARD SHORTCUTS -->
+                <Border x:Name="WP_HELP_SHORTCUTS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-SHORTCUTS-CARD] Keyboard Shortcuts Reference">
+                    <StackPanel>
+                        <TextBlock Text="1. KEYBOARD SHORTCUTS AND CONSOLE NAVIGATION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="20">
+                            • Spacebar: Pause or resume the console.<LineBreak />
+                            • 1 / 2 / 3 / 4: Switch time speed between 1X, 10X, 50X, and 100X (drops automatically to 1X on warning or higher alarms).<LineBreak />
+                            • Ctrl + D: Open the Dispatch Console.<LineBreak />
+                            • Ctrl + S: Save your active career slot immediately (autosave intervals are configurable under MENU then Settings...).<LineBreak />
+                            • F9: Silence the active alarm horn without clearing alarms (new alarms will still sound).<LineBreak />
+                            • Ctrl + M: Mute or restore alarm audio while managing an active incident.<LineBreak />
+                            • F1: Open this Control-Room Operator Handbook.<LineBreak />
+                            • Double-Click Any Row: Open detailed diagnostics in Turbine Matrix, Sensors, Watchlist, Work Orders, or Financial Ledger.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. LOCK-OUT / TAG-OUT (LOTO) -->
+                <Border x:Name="WP_HELP_LOTO_CARD" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{StaticResource ScadaWarningBrush}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-LOTO-CARD] Lock-Out / Tag-Out Safety Procedures">
+                    <StackPanel>
+                        <TextBlock Text="2. LOCK-OUT / TAG-OUT (LOTO) AND EQUIPMENT ISOLATION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            Lock-Out / Tag-Out (LOTO) is a safety procedure that ensures hazardous electrical and mechanical equipment is de-energized and placed behind a safety control before technicians begin maintenance. High-voltage and mechanical work orders put staff at potential risk of injury. Placing the target asset in LOTO allows crews to enter the work zone safely.<LineBreak /><LineBreak />
+                            How to Apply LOTO to a Turbine:<LineBreak />
+                            1. Open the target unit's Turbine Detail dialog and activate the Spin-Down / Park command to bring the turbine to a safe stop.<LineBreak />
+                            2. Open the switchgear controls (BESS &amp; Switchyard) or use the turbine's local isolation control once stopped. Isolate the electrical path feeding that unit.<LineBreak />
+                            3. Engage LOTO Lock on the isolated asset. The console displays a pending lock state while the physical interlock completes. Be sure to wait and verify LOTO status before proceeding.<LineBreak />
+                            4. Dispatch your maintenance crew. Crews will wait at the gate if the required LOTO interlock is not active when they arrive.<LineBreak /><LineBreak />
+                            Electrical Assets (Battery Yard, Collector Feeders, 138 kV Switchyard): Open BESS &amp; Switchyard (Breakers &amp; LOTO) on the right rail. Open the target breaker, confirm isolated status, and engage LOTO Lock.<LineBreak /><LineBreak />
+                            Important: Never remove a LOTO lock while a crew is actively working inside the equipment. Re-energizing live equipment with technicians on-site can cause severe injuries, fires, equipment damage, and major regulatory penalties. Wait until the work order finishes and the crew clears the site in the Operational Log before removing LOTO and returning the unit to service.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. SCADA ALARMS AND 4-TIER HIERARCHY -->
+                <Border x:Name="WP_HELP_SCADA_HIERARCHY_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-SCADA-HIERARCHY-CARD] Four-Tier SCADA Hierarchy &amp; Alarm Triage Guide">
+                    <StackPanel>
+                        <TextBlock Text="3. UNDERSTANDING SCADA ALARMS AND SENSOR COMMS LOSS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            Every physical measurement in WindPark flows through a four-tier management chain: 1) Your overall Facility (the entire wind farm itself). 2) The specific Asset or Location (such as Turbine 03 or the battery storage yard). 3) A tracked Operational Technology (OT) Controller such as a Programmable Logic Controller (PLC), Remote Terminal Unit (RTU), or I/O module. 4) And finally, the individual physical sensor (such as a bearing temperature probe or anemometer).<LineBreak /><LineBreak />
+                            Because sensors depend on their parent controller to report data back to the control room, a single controller fault can look like a much bigger problem at first glance. If a turbine's Nacelle PLC loses communication, every sensor wired to that PLC will simultaneously drop into "COMMS LOSS".<LineBreak /><LineBreak />
+                            • Look for commonalities and think through relationships. Check for a shared controller before dispatching repairs. If five sensors on the same turbine go into COMMS LOSS at once, the sensors themselves are probably fine. The issue might be the PLC or I/O module upstream.<LineBreak />
+                            • Inspect the controller first. Click the alarm to open the affected unit, check the controller's health badge, and try a remote PLC Reboot.<LineBreak />
+                            • Remember that operational events are separate. Not every alert comes from a sensor. Crew reports, utility grid dispatches, weather advisories, and safety interlocks appear as operational events and cannot be silenced like faulty sensor alarms.<LineBreak />
+                            • Be aware of physical proximity and connections. PLCs and RTUs rarely fail just on their own. Repeated failures tell a story, and it is up to the operator to gather information that will help them correctly diagnose a system-wide problem.<LineBreak /><LineBreak />
+                            Tip: Active alarms stay bold until you click them to inspect them. Clicking an alarm marks it as seen so you can track your triage progress without clearing the underlying fault. Historical alarms are always available in the Alarms History tab.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. POWER MARKETS, CURTAILMENT & BESS -->
+                <Border x:Name="WP_HELP_MARKETS_BESS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-MARKETS-BESS-CARD] Grid Demand, Power Markets, Curtailment &amp; BESS Guide">
+                    <StackPanel>
+                        <TextBlock Text="4. MANAGING GRID DEMAND, POWER MARKETS, AND BATTERY STORAGE" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            WindPark models realistic daily and seasonal power markets. Consumer demand rises and falls across a 24-hour cycle, and wholesale electricity prices shift along with it. Your station earns revenue only for power actually delivered and consumed from your wind turbines and Battery Energy Storage System (BESS). When consumer demand exceeds what your wind farm can produce, the external utility grid supplies the difference so homes and businesses stay powered, though your station misses out on those peak-demand earnings.<LineBreak /><LineBreak />
+                            • Watch the 24-hour demand and price forecast. Check upcoming load curves and wholesale pricing in the Grid Market &amp; Forecast tab before making fleet-wide changes or assigning work tickets to crews. Planning ahead helps you schedule maintenance during calm winds or low-price periods.<LineBreak />
+                            • Use the BESS to bridge shifts in the natural wind pattern and demand. Charge your battery racks during low-price off-peak hours or when excess generation would otherwise go unused. Discharge stored power during high-value peak windows, use Auto mode for automatic plant balancing, and rely on Blk-Start (Black-Start) controls if a regional transmission failure knocks the external grid offline.<LineBreak />
+                            • Respond thoughtfully to grid curtailment and negative pricing. During oversupply or transmission congestion, the utility may cap your export limit at the Point of Interconnection (POI), or spot prices may dip below zero. Running uncurtailed into negative prices costs money and adds mechanical wear to your turbines for no return. Consider feathering, derating, or parking units until conditions improve.<LineBreak /><LineBreak />
+                            Tip: Excess energy that cannot be exported to the grid or stored in a full BESS generates zero revenue. Review your Lost-MWh breakdown in the Financial Ledger (accessible by clicking your cash balance in the top bar) to spot patterns where better storage timing or curtailment could protect your margins.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 5. WAKE CONES, FLEET POLICIES & SEASONAL OPERATIONS -->
+                <Border x:Name="WP_HELP_FEATHER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-FEATHER-CARD] Wake Cones, Prop Feathering &amp; Seasonal Policies Guide">
+                    <StackPanel>
+                        <TextBlock Text="5. AERODYNAMICS, FLEET POLICIES, AND SEASONAL OPERATIONS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            • Account for wind exposure and wake shadows. Leading-edge turbines receive cleaner wind and produce more power, but experience higher mechanical wear and oil consumption than wake-shielded downstream units. Watch wake cones on the Site Overview map when tuning output.<LineBreak />
+                            • Balance yield against wear, wake depth, and noise. Aggressive Over-Boost maximizes output while increasing wear, acoustic noise, and wake turbulence downstream. Conservative Low-Demand and High-Wind Load Shed reduce stress and noise without placing units into a derated fault posture.<LineBreak />
+                            • Manage fleet-wide environmental policies centrally. Open Fleet Policies &amp; Feathering... on the right rail to save custom feathering profiles and toggle winter blade heaters, ice-throw exclusion rules, smoke or dust recirculation, wildlife smart curtailment, and shadow flicker controls. Per-unit overrides remain available inside each Turbine Detail dialog.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 6. CMMS DISPATCH, CREW STAMINA & EXPANSION -->
+                <Border x:Name="WP_HELP_DISPATCH_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-DISPATCH-CARD] CMMS Dispatch Tiers, Stamina, Workforce &amp; Expansion Guide">
+                    <StackPanel>
+                        <TextBlock Text="6. CMMS DISPATCH, CREW STAMINA, AND STATION EXPANSION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            Open the Computerized Maintenance Management System (CMMS) Dispatch Console (Open Dispatch Console... or Ctrl + D) to assign work across four tiers: Plant-Wide, Asset or Unit, Tracked OT Controller, or Physical Sensor. Select a qualified responder team, job action, and response tier before confirming.<LineBreak /><LineBreak />
+                            • Plan ahead to control maintenance costs. Schedule tier (3 to 10 days out) provides the lowest rates with sliding lead-time discounts and free cancellation before mobilization. Normal tier (4 to 48 hours) balances response speed and cost, with a 10% mobilization fee if canceled during staging. Emergency tier mobilizes immediately at premium cost, can preempt an active plant crew with an abort penalty, and rapidly drains stamina.<LineBreak />
+                            • Protect crew stamina and schedule rest proactively. Open Crew Status Report... on the right rail to track live stamina. Pushing exhausted crews below 20% stamina increases the risk of service mistakes and equipment damage. Order proactive 24-hour Mandatory Crew Rest for faster recovery, or crews will enter automatic rest once stamina falls below 10%.<LineBreak />
+                            • Expand generation, storage, and workforce capacity. Open Farm Expansion... to commission new turbines, add modular BESS capacity, and upgrade substation tiers (which also expands your maximum on-site crew limit). Track major parts, heavy cranes, and offshore jack-up vessels in Logistics &amp; Cranes..., and monitor multi-phase capital tickets in the Work Orders tab.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 7. SENSORS, CUSTOM ALERTS & WATCHLIST -->
+                <Border x:Name="WP_HELP_SENSORS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-HELP-SENSORS-CARD] SCADA Sensors, Reboots, USR-* Custom Alerts &amp; Watchlist">
+                    <StackPanel>
+                        <TextBlock Text="7. SENSORS, CUSTOM ALERTS, AND WATCHLIST" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            • Filter and inspect plant instrumentation. Open the Sensors tab to filter instruments by category, location, component, fault state, or watch status. Double-click any sensor to inspect its live reading, polling latency, service dates, trend sparkline, and alert history.<LineBreak />
+                            • Distinguish communication glitches from hardware wear. A remote Sensor Reboot can clear transient communication timeouts, while physically degraded or uncalibrated sensors require a field inspection or replacement work order.<LineBreak />
+                            • Build custom alerts and pin critical instruments. Create custom threshold rules (USR-1, USR-2, and beyond) inside any Sensor Detail window and manage all rules centrally via ALERTS MGT... on the alarms rail. Pin key sensors to track them side by side in the Watchlist tab.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 8. EMERGENCY SERVICES (911 / USCG) -->
+                <Border x:Name="WP_HELP_911_CARD" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{StaticResource ScadaCriticalBrush}" Padding="11"
+                        debug:DebugTag.Info="[WP-HELP-911-CARD] Emergency Services 911 &amp; Municipal False-Dispatch Rules">
+                    <StackPanel>
+                        <TextBlock Text="8. EMERGENCY SERVICES (POLICE, FIRE, EMS, SAR, AND COAST GUARD)" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,6" />
+                        <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
+                            • Request public emergency responders without hesitation during real incidents. Dispatching local or regional Police, Fire, Emergency Medical Services (EMS), Search and Rescue (SAR), or United States Coast Guard (USCG) marine support carries no dispatch fee for genuine emergencies such as fires, worker rescues, perimeter breaches, or maritime hazards.<LineBreak />
+                            • Avoid repeated false alarms. Standing down an emergency unit is free, but repeated needless dispatches within a rolling 30-day window result in significant municipal authority fines.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="Tip: Open the Financial Ledger (accessible by clicking your cash balance in the top bar) anytime to review 60-day revenue, operating costs, and Lost-MWh trends." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="1" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+                    debug:DebugTag.Info="[WP-HELP-CLOSE-BTN] Close Control-Room Quick Reference Window" />
+        </Grid>
+    </Grid>
+</Window>

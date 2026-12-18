@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "converter-igbt-gate-transient",
+  "displayName": "Power Converter IGBT Gate-Driver Transient Trip",
+  "description": "Insulated-Gate Bipolar Transistors (IGBTs) inside the turbine's back-to-back AC/DC\u2013DC/AC power converter are among the most sensitive high-power electronics on site. A passing grid voltage dip or hot afternoon cabinet temperature can trigger a fast protective IGBT gate-driver trip (CONV-301)\u2014usually cleared cleanly with a remote Reboot PLC + Restart Unit, though ~25% of trips indicate a genuinely degraded IGBT module needing pw-converter-electrical-repair!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.1,
+  "cooldownGameDays": 5,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.06,
+    "mapModifierKey": "heatWaveRisk",
+    "conditionSummary": "Grid harmonic blip or high converter cabinet temp trips IGBT gate-driver over-current protection."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-converter",
+    "tier4SensorsAffected": [
+      "{uid}-conv-temp",
+      "{uid}-dc-link-v"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "CONV-301",
+  "surfaceAlarmSeverity": "CRITICAL",
+  "surfaceAlarmText": "POWER CONVERTER IGBT GATE-DRIVER TRANSIENT TRIP",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

@@ -1,0 +1,647 @@
+{
+  "schemaVersion": "0.3.0",
+  "mapId": "utah-redrock-canyon",
+  "displayName": "Utah - Redrock Wind Canyon",
+  "description": "Carved through dramatic red-rock mesas, this narrow Utah sandstone canyon funnels prevailing winds into a high-energy corridor. Fast channeled air delivers strong output across a compact footprint, but tight canyon walls stack turbine wakes tightly, flash floods threaten the sole canyon floor haul road, and scenic overlooks occasionally draw curious trespassers toward your perimeter.",
+  "usState": "Utah",
+  "regionCode": "US_UTAH_REDROCK_CANYON",
+  "biome": "WIND_CANYON",
+  "siteAccessMode": "ONSHORE",
+  "difficulty": "CHALLENGE",
+  "startingArchetype": "STARTER_CAREER",
+  "defaultSeed": 73291,
+  "simulatedMinutesPerTick": 1,
+  "startingCashUsd": 2900000.0,
+  "startingTurbineCount": 4,
+  "maxPads": 24,
+  "maxFeeders": 4,
+  "geometryType": "TRAPEZOIDAL_CANYON",
+  "siteModifiers": {
+    "prevailingWindDeg": 255,
+    "terrainRoughnessClass": "CANYON_GAP",
+    "foundationType": "ROCK_ANCHORED",
+    "foundationCapexMultiplier": 1.28,
+    "soilResistivityRisk": "HIGH",
+    "wildlifeCurtailmentEnabled": true
+  },
+  "environmentProfile": {
+    "climateZone": "HIGH_DESERT_CANYON",
+    "latitudeDeg": 38.5,
+    "elevationM": 1450,
+    "prevailingWindDeg": 255,
+    "meanWindSpeedMps": 9.4,
+    "turbulenceIntensityRatio": 0.21,
+    "baselineAmbientTempC": 15.5,
+    "seasonalTempAmplitudeC": 18.5,
+    "vegetationFuelDensity": 0.24,
+    "marineSaltExposure": 0.0,
+    "coastalTsunamiRisk": 0.0
+  },
+  "economyProfile": {
+    "turbineBuildCapexMultiplier": 1.18,
+    "foundationCapexMultiplier": 1.28,
+    "crewHiringCostMultiplier": 1.08,
+    "crewPayrollMultiplier": 1.05,
+    "contractorDispatchMultiplier": 1.25,
+    "heavyLiftCostMultiplier": 1.3,
+    "baseWholesalePriceUsdPerMwh": 54.0,
+    "peakEveningPriceMultiplier": 1.65,
+    "electricityPricePattern": "SOLAR_DUCK_CURVE"
+  },
+  "marketProfile": {
+    "ppaShareRatio": 0.55,
+    "ppaPriceUsdPerMwh": 47.0,
+    "monthlyDemandGrowthPct": 1.9,
+    "basePeakDemandMw": 18.0,
+    "transmissionLineCapMw": 96.0,
+    "poiRampRateLimitMwPerMin": 7.0,
+    "seasonalDemandMultipliers": {
+      "springFall": 0.92,
+      "summer": 1.24,
+      "winter": 1.06
+    },
+    "hourlyDemandWeights": [
+      0.48,
+      0.44,
+      0.42,
+      0.43,
+      0.48,
+      0.6,
+      0.76,
+      0.88,
+      0.86,
+      0.74,
+      0.62,
+      0.56,
+      0.54,
+      0.58,
+      0.68,
+      0.84,
+      1.04,
+      1.2,
+      1.26,
+      1.18,
+      1.04,
+      0.86,
+      0.68,
+      0.54
+    ],
+    "hourlyPriceOffsetsUsdPerMwh": [
+      -32.0,
+      -40.0,
+      -44.0,
+      -42.0,
+      -30.0,
+      -10.0,
+      6.0,
+      12.0,
+      4.0,
+      -22.0,
+      -52.0,
+      -60.0,
+      -60.0,
+      -54.0,
+      -34.0,
+      -2.0,
+      24.0,
+      44.0,
+      50.0,
+      40.0,
+      22.0,
+      4.0,
+      -12.0,
+      -24.0
+    ],
+    "baseloadMix": {
+      "nuclear": 0.2,
+      "hydro": 1.4,
+      "coalGas": 1.3
+    }
+  },
+  "availableTurbineModels": [
+    "high-wind-class1-4p2mw",
+    "desert-high-temp-4mw",
+    "geared-dfig-3mw"
+  ],
+  "startingBessConfig": {
+    "ratedPowerMw": 5.0,
+    "capacityMwh": 20.0,
+    "initialSocPct": 55.0,
+    "initialSohPct": 99.0,
+    "useCaseProfile": "CURTAILMENT_CAPTURE"
+  },
+  "modifierProfile": {
+    "wildfireRisk": 0.35,
+    "icingRisk": 0.45,
+    "heatWaveRisk": 1.35,
+    "dustFoulingRisk": 1.55,
+    "severeStormRisk": 1.05,
+    "windShearTurbulenceRisk": 2.0,
+    "flashFloodRisk": 2.35,
+    "seismicRisk": 0.45,
+    "marineCorrosionRisk": 0.0,
+    "hurricaneNoreasterRisk": 0.0,
+    "wildlifeActivityRisk": 0.65,
+    "communityScrutinyRisk": 0.55,
+    "trespassSecurityRisk": 1.1,
+    "utilityPspsRisk": 0.45,
+    "legacyAgingWearRisk": 1.05
+  },
+  "turbinePlacements": [
+    {
+      "turbineId": "TUR-001",
+      "modelId": "high-wind-class1-4p2mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 0.0
+      }
+    },
+    {
+      "turbineId": "TUR-002",
+      "modelId": "high-wind-class1-4p2mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 360.0
+      }
+    },
+    {
+      "turbineId": "TUR-003",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 720.0
+      }
+    },
+    {
+      "turbineId": "TUR-004",
+      "modelId": "geared-dfig-3mw",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 1080.0
+      }
+    }
+  ],
+  "expansionPads": [
+    {
+      "padIndex": 5,
+      "turbineId": "TUR-005",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 1440.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-003",
+        "TUR-004"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-001",
+        "TUR-003"
+      ]
+    },
+    {
+      "padIndex": 6,
+      "turbineId": "TUR-006",
+      "feederId": "FDR-001",
+      "position": {
+        "xM": 0.0,
+        "yM": 1800.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-004",
+        "TUR-005"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-002",
+        "TUR-004"
+      ]
+    },
+    {
+      "padIndex": 7,
+      "turbineId": "TUR-007",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 155.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-005",
+        "TUR-006"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-003",
+        "TUR-005"
+      ]
+    },
+    {
+      "padIndex": 8,
+      "turbineId": "TUR-008",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 453.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-006",
+        "TUR-007"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-004",
+        "TUR-006"
+      ]
+    },
+    {
+      "padIndex": 9,
+      "turbineId": "TUR-009",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 751.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-007",
+        "TUR-008"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-005",
+        "TUR-007"
+      ]
+    },
+    {
+      "padIndex": 10,
+      "turbineId": "TUR-010",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 1049.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-008",
+        "TUR-009"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-006",
+        "TUR-008"
+      ]
+    },
+    {
+      "padIndex": 11,
+      "turbineId": "TUR-011",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 1347.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-009",
+        "TUR-010"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-007",
+        "TUR-009"
+      ]
+    },
+    {
+      "padIndex": 12,
+      "turbineId": "TUR-012",
+      "feederId": "FDR-002",
+      "position": {
+        "xM": 580.0,
+        "yM": 1645.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-010",
+        "TUR-011"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-008",
+        "TUR-010"
+      ]
+    },
+    {
+      "padIndex": 13,
+      "turbineId": "TUR-013",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1160.0,
+        "yM": 310.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-011",
+        "TUR-012"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-009",
+        "TUR-011"
+      ]
+    },
+    {
+      "padIndex": 14,
+      "turbineId": "TUR-014",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1160.0,
+        "yM": 605.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-012",
+        "TUR-013"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-010",
+        "TUR-012"
+      ]
+    },
+    {
+      "padIndex": 15,
+      "turbineId": "TUR-015",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1160.0,
+        "yM": 900.0
+      },
+      "substationTierRequired": 1,
+      "adjacentLotoUnitIds": [
+        "TUR-013",
+        "TUR-014"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-011",
+        "TUR-013"
+      ]
+    },
+    {
+      "padIndex": 16,
+      "turbineId": "TUR-016",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1160.0,
+        "yM": 1195.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-014",
+        "TUR-015"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-012",
+        "TUR-014"
+      ]
+    },
+    {
+      "padIndex": 17,
+      "turbineId": "TUR-017",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1160.0,
+        "yM": 1490.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-015",
+        "TUR-016"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-013",
+        "TUR-015"
+      ]
+    },
+    {
+      "padIndex": 18,
+      "turbineId": "TUR-018",
+      "feederId": "FDR-003",
+      "position": {
+        "xM": 1740.0,
+        "yM": 465.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-016",
+        "TUR-017"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-014",
+        "TUR-016"
+      ]
+    },
+    {
+      "padIndex": 19,
+      "turbineId": "TUR-019",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1740.0,
+        "yM": 755.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-017",
+        "TUR-018"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-015",
+        "TUR-017"
+      ]
+    },
+    {
+      "padIndex": 20,
+      "turbineId": "TUR-020",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1740.0,
+        "yM": 1045.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-018",
+        "TUR-019"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-016",
+        "TUR-018"
+      ]
+    },
+    {
+      "padIndex": 21,
+      "turbineId": "TUR-021",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 1740.0,
+        "yM": 1335.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-019",
+        "TUR-020"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-017",
+        "TUR-019"
+      ]
+    },
+    {
+      "padIndex": 22,
+      "turbineId": "TUR-022",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2320.0,
+        "yM": 620.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-020",
+        "TUR-021"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-018",
+        "TUR-020"
+      ]
+    },
+    {
+      "padIndex": 23,
+      "turbineId": "TUR-023",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2320.0,
+        "yM": 900.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-021",
+        "TUR-022"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-019",
+        "TUR-021"
+      ]
+    },
+    {
+      "padIndex": 24,
+      "turbineId": "TUR-024",
+      "feederId": "FDR-004",
+      "position": {
+        "xM": 2320.0,
+        "yM": 1180.0
+      },
+      "substationTierRequired": 2,
+      "adjacentLotoUnitIds": [
+        "TUR-022",
+        "TUR-023"
+      ],
+      "craneCorridorUnitIds": [
+        "TUR-020",
+        "TUR-022"
+      ]
+    }
+  ],
+  "bessExpansionSlots": [
+    {
+      "slotIndex": 1,
+      "rackId": "BES-101",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 99.0
+    },
+    {
+      "slotIndex": 2,
+      "rackId": "BES-102",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 98.8
+    },
+    {
+      "slotIndex": 3,
+      "rackId": "BES-103",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 98.6
+    },
+    {
+      "slotIndex": 4,
+      "rackId": "BES-104",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 98.4
+    },
+    {
+      "slotIndex": 5,
+      "rackId": "BES-105",
+      "requiredSubstationTier": 1,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": true,
+      "initialCellHealthPct": 98.2
+    },
+    {
+      "slotIndex": 6,
+      "rackId": "BES-106",
+      "requiredSubstationTier": 2,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 7,
+      "rackId": "BES-107",
+      "requiredSubstationTier": 3,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    },
+    {
+      "slotIndex": 8,
+      "rackId": "BES-108",
+      "requiredSubstationTier": 4,
+      "nominalPowerMw": 1.0,
+      "nominalCapacityKwh": 4000.0,
+      "baseCapexUsd": 760000.0,
+      "rackSpecLabel": "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "isStarterRack": false,
+      "initialCellHealthPct": 100.0
+    }
+  ],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-008",
+    "BL-030",
+    "BL-032",
+    "BL-041"
+  ]
+}

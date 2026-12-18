@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/common/units-and-ids.schema.json",
+  "title": "WindPark Common Units, Identifiers & Shared Primitives",
+  "description": "Canonical shared primitives, physical/financial units, identifiers, and severity/engine enums referenced across all WindPark schemas.",
+  "$defs": {
+    "SchemaVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic version string (MAJOR.MINOR.PATCH)."
+    },
+    "EntityId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$",
+      "description": "Canonical entity identifier using standardized industrial XXX-000 asset/location prefixes (e.g., TUR-001, FDR-001, BES-001, SUB-001, FNC-001) and AAA-BBBB-XXX-000-001 dispatch IDs."
+    },
+    "TickIndex": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonically increasing simulation tick number."
+    },
+    "EngineId": {
+      "type": "string",
+      "enum": [
+        "WEATHER_SITE",
+        "TURBINE_SUBSYSTEMS",
+        "PLANT_BESS_GRID",
+        "WORK_FLEET_EMERGENCY",
+        "CHAOS_ENGINE"
+      ],
+      "description": "Canonical identifier of one of the five discrete simulation engines."
+    },
+    "AlarmSeverity": {
+      "type": "string",
+      "enum": [
+        "INFO",
+        "ADVISORY",
+        "WARNING",
+        "CRITICAL",
+        "EMERGENCY"
+      ],
+      "description": "SCADA alarm priority level."
+    },
+    "CriticalityTier": {
+      "type": "string",
+      "enum": [
+        "TIER_0_KERNEL_CRITICAL",
+        "TIER_1_ENGINE_SUPERVISED",
+        "TIER_2_SUBSYSTEM_SUPERVISED"
+      ],
+      "description": "Failure isolation tier: only TIER_0_KERNEL_CRITICAL may terminate the simulation; TIER_1 and TIER_2 trip into SCADA subsystem faults."
+    },
+    "SupervisionHealthState": {
+      "type": "string",
+      "enum": [
+        "ONLINE",
+        "DEGRADED",
+        "WATCHDOG_FAULT",
+        "COMMS_LOSS",
+        "ISOLATED_RESTARTING"
+      ],
+      "description": "Runtime supervision state of an independently threaded engine or subsystem module."
+    },
+    "Percentage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Percentage value bounded to [0, 100]."
+    },
+    "NormalizedRatio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Normalized ratio bounded to [0, 1]."
+    },
+    "CompassDegrees": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360,
+      "description": "Compass heading or azimuth in degrees [0, 360]."
+    },
+    "SignedDegrees": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180,
+      "description": "Relative angular offset in degrees [-180, 180]."
+    },
+    "NonNegativeNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "DecibelsA": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 140,
+      "description": "A-weighted acoustic sound pressure / sound power level in decibels (dBA)."
+    },
+    "UsdAmount": {
+      "type": "number",
+      "description": "Monetary value in US Dollars (positive for credit/cost magnitude as specified by field)."
+    },
+    "Point2D": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["xM", "yM"],
+      "properties": {
+        "xM": {
+          "type": "number",
+          "description": "East-West site coordinate in meters."
+        },
+        "yM": {
+          "type": "number",
+          "description": "North-South site coordinate in meters."
+        }
+      }
+    }
+  }
+}

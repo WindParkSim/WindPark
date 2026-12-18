@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "utility-psps-blackout",
+  "displayName": "Utility Public Safety Power Shutoff (PSPS) Blackout",
+  "description": "To prevent wildfire ignition along regional 138 kV transmission corridors, the utility issues an advance PSPS warning and subsequently de-energizes the external transmission tie for 8\u201324 simulated hours (BL-005). Unlike a sudden blackout, operators get a 2\u20136 hour warning window to pre-charge the BESS, verify diesel fuel, park turbines gracefully (protecting any units with weak pitch backups), and then survive islanded station auxiliary power before syncing back onto the grid via Sequential Ramp-In.",
+  "category": "ELECTRICAL_GRID",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "california-coastal-basin",
+    "colorado-front-range",
+    "nevada-mojave-desert",
+    "utah-redrock-canyon"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.5,
+  "zoneScope": "substation-main",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 30,
+  "triggers": [
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "RED_FLAG_PSPS_ORDER",
+      "baseDailyProbability": 0.55,
+      "mapModifierKey": "utilityPspsRisk",
+      "conditionSummary": "Active dry-santa-ana-wind-event or extreme wildfire weather triggers utility 138 kV de-energization."
+    },
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "HIGH_WIND_FIRE_CORRIDOR",
+      "baseDailyProbability": 0.015,
+      "mapModifierKey": "utilityPspsRisk",
+      "conditionSummary": "Dry high-wind fire-weather corridor (ambientTempC >= 24, windSpeedMps >= 14, dry fuel)."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.6,
+    "colorado-front-range": 0.85,
+    "nevada-mojave-desert": 0.7,
+    "utah-redrock-canyon": 0.45
+  },
+  "chainsFrom": [
+    "dry-santa-ana-wind-event",
+    "extreme-heat-dome"
+  ],
+  "chainsTo": [
+    "pitch-backup-overspeed-crisis"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'utility-psps-blackout': Utility Public Safety Power Shutoff (PSPS) Blackout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "BL-005",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "UTILITY PUBLIC SAFETY POWER SHUTOFF (PSPS) BLACKOUT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "sub-poi-sync drops to 0 kV (GRID-401); sub-dc-bus-125v discharges if Aux Bus isn't switched; sub-diesel-fuel ticks down when diesel runs; bess-pcs-ac-v tracks islanded aux supply.",
+    "Utility PSPS Advance Warning (GRID-201) and All-Clear Restoration Notice (GRID-102).",
+    "Substation checks confirm dead incoming 138 kV line and steady backup generator exhaust/BESS islanding hum."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main",
+      "bess-01",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "sub-ied-poi",
+      "sub-rtu-aux",
+      "bess-plc-pcs",
+      "bess-plc-bms"
+    ],
+    "tier4Sensors": [
+      "sub-poi-sync",
+      "sub-dc-bus-125v",
+      "sub-diesel-fuel",
+      "bess-pcs-ac-v"
+    ],
+    "nonSensorOperationalSignals": [
+      "GRID-201 Utility PSPS Advance Notice",
+      "GRID-401 138 kV Utility Transmission De-Energized"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-031"
+  ]
+}

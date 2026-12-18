@@ -1,0 +1,171 @@
+<Window x:Class="WindPark.UI.CrewResourceStatusWindow"
+        x:Name="WP_CREW_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Crew &amp; Emergency Resource Status Report"
+        Width="960"
+        Height="700"
+        MinWidth="820"
+        MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-CREW-WINDOW] Crew &amp; Emergency Resource Status Report Window">
+    <Window.Resources>
+        <DataTemplate x:Key="CrewStatusCardTemplate">
+            <Border Background="{Binding CardBackgroundBrush}"
+                    BorderBrush="{Binding CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="9"
+                    Margin="0,0,0,7"
+                    debug:DebugTag.Info="[WP-CREW-CARD] Individual Dispatchable Resource Status, Station ETA, Fatigue &amp; Assignment">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="128" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LEFT COLOR-CODED STATUS BADGE (MATCHES TURBINE DETAIL STYLE) -->
+                    <Border Grid.Column="0"
+                            Background="{Binding StatusBadgeBg}"
+                            BorderBrush="{Binding StatusBrush}"
+                            BorderThickness="1.5"
+                            CornerRadius="4"
+                            Padding="6,8"
+                            VerticalAlignment="Stretch">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding ResourceGroupLabel}" FontFamily="Consolas" FontSize="8.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,3" />
+                            <TextBlock Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- MIDDLE DETAILS -->
+                    <StackPanel Grid.Column="1" Margin="14,0,10,0" VerticalAlignment="Center" Opacity="{Binding CardDetailsOpacity}">
+                        <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding StationAndEtaDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding TaskSummaryDisplay}" FontSize="11.5" Foreground="{Binding StatusBrush}" TextWrapping="Wrap" Margin="0,0,0,3" />
+                        <TextBlock Visibility="{Binding RestCountdownVisibility}"
+                                   Text="{Binding RestCountdownDisplay}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   FontWeight="Bold"
+                                   Foreground="#CBD5E1"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,4"
+                                   debug:DebugTag.Info="[WP-CREW-REST-TIMER] Mandatory Crew Rest Remaining Countdown Timer" />
+                        <TextBlock Text="{Binding FatigueAndCooldownDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                        <ProgressBar Visibility="{Binding FatigueBarVisibility}"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding FatiguePct, Mode=OneWay}"
+                                     Height="7"
+                                     Margin="0,5,0,0"
+                                     Background="#080C12"
+                                     BorderBrush="#263445"
+                                     BorderThickness="1"
+                                     Foreground="{Binding StaminaBarBrush}" />
+                    </StackPanel>
+
+                    <!-- RIGHT ACTION COLUMN (PLANT FIELD CREWS ONLY: CREW REST BUTTON) -->
+                    <StackPanel Grid.Column="2"
+                                Visibility="{Binding CrewRestButtonVisibility}"
+                                VerticalAlignment="Center"
+                                Margin="6,0,2,0">
+                        <Button Content="{Binding CrewRestButtonLabel}"
+                                IsEnabled="{Binding CanOrderCrewRest}"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                MinWidth="106"
+                                Padding="10,6"
+                                Tag="{Binding}"
+                                Click="CrewRestButton_Click"
+                                debug:DebugTag.PlayerTip="Order mandatory 24-hour crew rest (unavailable for all tasks including emergencies; 5x faster fatigue recovery)"
+                                debug:DebugTag.Info="[WP-CREW-REST-BTN] Order Mandatory 24-Hour Crew Rest For This On-Site Plant Field Crew" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER CARD -->
+        <Border x:Name="WP_CREW_HEADER_CARD" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,10" Padding="12"
+                debug:DebugTag.Info="[WP-CREW-HEADER-CARD] Fleet Crew Availability, Workforce Expansion Controls &amp; Rolling 30-Day Emergency Summary">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="CREW &amp; EMERGENCY RESOURCE STATUS REPORT" FontSize="16" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                    <TextBlock Text="{Binding HeaderSummary}" FontFamily="Consolas" FontSize="12" Foreground="#F8FAFC" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding PlantCapacityNote}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding EmergencyFalseCallSummary}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <Button x:Name="WP_CREW_HIRE_BTN"
+                            Content="{Binding HireButtonLabel}"
+                            IsEnabled="{Binding CanHirePlantCrew}"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontWeight="SemiBold"
+                            Padding="12,6"
+                            Margin="0,0,0,6"
+                            Click="HireCrewButton_Click"
+                            debug:DebugTag.PlayerTip="Hire an additional on-site plant field crew ($35,000 onboarding + $145/hr recurring payroll)"
+                            debug:DebugTag.Info="[WP-CREW-HIRE-BTN] Hire Additional On-Site Plant Field Crew (Up To Max Capacity)" />
+                    <Button x:Name="WP_CREW_DISMISS_BTN"
+                            Content="Dismiss Idle Crew"
+                            IsEnabled="{Binding CanDismissPlantCrew}"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Padding="12,5"
+                            Click="DismissCrewButton_Click"
+                            debug:DebugTag.PlayerTip="Dismiss one idle extra plant crew to cut recurring shift payroll"
+                            debug:DebugTag.Info="[WP-CREW-DISMISS-BTN] Dismiss One Idle Extra On-Site Plant Field Crew" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- SCROLLABLE GROUPED CREW STATUS CARDS -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+            <StackPanel>
+                <TextBlock Text="PLANT WORKFORCE (ON-SITE FIELD CREWS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding PlantCrews}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" Margin="0,0,0,10" />
+
+                <TextBlock Text="EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)" FontSize="11.5" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding ExternalContractors}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" Margin="0,0,0,10" />
+
+                <TextBlock Text="LOCAL EMERGENCY SERVICES (POLICE / FIRE / EMS / SAR STATIONS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding LocalEmergencyUnits}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" Margin="0,0,0,10" />
+
+                <TextBlock Text="REMOTE EMERGENCY SERVICES (INFINITE REGIONAL MUTUAL AID)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding RemoteMutualAidUnits}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- FOOTER -->
+        <Border Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,10,0,0" Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding ActionStatusMessage}"
+                           FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                <Button x:Name="WP_CREW_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="18,6"
+                        debug:DebugTag.Info="[WP-CREW-CLOSE-BTN] Close Crew Resource Status Report Window" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,67 @@
+using WindPark.Adapters.CommandRouter;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+
+namespace WindPark.Adapters.Session;
+
+/// <summary>
+/// UI-facing session seam. WindPark.UI interacts exclusively with this interface,
+/// receiving Chaos-firewalled ScadaSnapshots and submitting typed CommandEnvelopes.
+/// </summary>
+public interface ISimulationSessionHost : IAsyncDisposable
+{
+    string MapTitle { get; }
+    string MapId { get; }
+    string? CustomPlantName => null;
+    string EffectivePlantName => string.IsNullOrWhiteSpace(CustomPlantName) ? MapTitle : CustomPlantName!;
+    bool AutosaveEnabled => true;
+    int AutosaveIntervalHours => 6;
+    bool AutosaveOnExit => true;
+    string? ActiveSaveSlotId { get; }
+    bool DebugUiEnabled { get; }
+    ScadaSnapshot CurrentSnapshot { get; }
+    int SpeedMultiplier { get; }
+    bool IsPaused { get; }
+
+    event Action<ScadaSnapshot>? SnapshotUpdated;
+    event Action<EventEnvelope>? SpeedAutoResetTo1x;
+    event Action? WatchedSensorsChanged;
+    event Action? UserAlarmRulesChanged;
+    event Action? SilencedSensorAlertsChanged;
+    event Action<string>? SessionSaved;
+    event Action<string>? PlantNameChanged { add { } remove { } }
+
+    void SetCustomPlantName(string? customName) { }
+    void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit) { }
+
+    CommandValidationResult SubmitCommand(CommandEnvelope command);
+    bool SaveNow(string? overrideSlotId = null);
+    IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId);
+    SensorAlertHistorySummary GetSensorAlertHistory(string sensorId);
+    bool IsSensorWatched(string sensorId);
+    void SetSensorWatched(string sensorId, bool watched);
+    IReadOnlySet<string> GetWatchedSensorIds();
+    bool IsTurbineComponentWatched(string turbineId, string componentKey);
+    void SetTurbineComponentWatched(string turbineId, string componentKey, string displayName, bool watched);
+    IReadOnlyList<WatchlistEntry> GetWatchlistEntries();
+    bool RemoveWatchlistEntry(string entryId);
+    IReadOnlyList<UserSensorAlarmRule> GetUserAlarmRules(string? sensorId = null);
+    UserSensorAlarmRule AddUserAlarmRule(string sensorId, SensorAlarmComparisonOp comparisonOp, double thresholdValue, AlarmSeverity severity, string? customLabel = null);
+    bool UpdateUserAlarmRule(string ruleId, SensorAlarmComparisonOp comparisonOp, double thresholdValue, AlarmSeverity severity, string? customLabel, bool enabled);
+    bool DeleteUserAlarmRule(string ruleId);
+    (int CopiedCount, int SkippedExistingCount, int TotalSimilarSensors, string AlarmCode) CopyUserAlarmRuleToSimilarSensors(string ruleId);
+    bool IsOemSensorAlertSilenced(string sensorId, string alarmCode);
+    bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced);
+    IReadOnlySet<string> GetSilencedOemSensorAlertKeys();
+    IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger();
+    double GetLedgerCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
+    double GetLedgerOpeningCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
+    void SetSpeedMultiplier(int multiplier);
+    void SetPaused(bool paused);
+    void Start();
+    Task<ScadaSnapshot> StepOnceAsync(CancellationToken cancellationToken = default);
+    Task<ScadaSnapshot> DebugJumpTicksAsync(int tickCount, CancellationToken cancellationToken = default);
+    DebugHiddenDiagnosticsSnapshot? GetDebugHiddenDiagnostics();
+    string? ExportDebugDiagnosticDump(string? outputDirectory = null);
+}

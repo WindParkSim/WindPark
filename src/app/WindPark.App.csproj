@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WindPark.App</RootNamespace>
+    <AssemblyName>WindPark.App</AssemblyName>
+    <Product>WindPark</Product>
+    <Company>WindPark</Company>
+    <Description>Standalone Windows 11 Industrial SCADA Wind-Farm Management Simulation</Description>
+    <Version>0.5.0-playtest</Version>
+    <AssemblyVersion>0.5.0.0</AssemblyVersion>
+    <FileVersion>0.5.0.0</FileVersion>
+  </PropertyGroup>
+  <!-- Thin Composition Root wiring concrete engines into ISimulationSessionHost for WindPark.UI. -->
+  <ItemGroup>
+    <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\core\WindPark.Core.csproj" />
+    <ProjectReference Include="..\adapters\WindPark.Adapters.csproj" />
+    <ProjectReference Include="..\engines\weather-site\WindPark.Engines.WeatherSite.csproj" />
+    <ProjectReference Include="..\engines\turbine-subsystems\WindPark.Engines.TurbineSubsystems.csproj" />
+    <ProjectReference Include="..\engines\plant-bess-grid\WindPark.Engines.PlantBessGrid.csproj" />
+    <ProjectReference Include="..\engines\work-fleet-emergency\WindPark.Engines.WorkFleetEmergency.csproj" />
+    <ProjectReference Include="..\engines\chaos-engine\WindPark.Engines.Chaos.csproj" />
+    <ProjectReference Include="..\ui\WindPark.UI.csproj" />
+  </ItemGroup>
+</Project>

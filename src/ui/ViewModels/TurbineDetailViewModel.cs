@@ -1,0 +1,1387 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed record TurbineComponentDetailRow(
+    string ComponentKey,
+    string ComponentName,
+    string ControllerModuleId,
+    string ControllerBadgeText,
+    Brush ControllerHealthBrush,
+    Brush ControllerBadgeBackground,
+    WorkOrderSubsystem TargetSubsystem,
+    string StatusLabel,
+    Brush StatusBrush,
+    Brush StatusBadgeBackground,
+    Brush CardBorderBrush,
+    string SensorReadingsDisplay,
+    string ExpectedWearDisplay,
+    string LastServiceDisplay,
+    string ServiceActionLabel,
+    RelayCommand ViewSensorsCommand,
+    RelayCommand InspectCommand,
+    RelayCommand ServiceCommand);
+
+/// <summary>
+/// Live SCADA ViewModel for the Detailed Turbine Inspection Window ("View Details").
+/// Displays all sensor readings, last service &amp; compliance dates, expected wear levels,
+/// leading-edge exposure, gearbox oil reservoir health, 30-day Routine Compliance ordering
+/// (including +20% early and +50% emergency safety), and inline Inspect / Service Crew buttons.
+/// </summary>
+public sealed class TurbineDetailViewModel : ObservableBase
+{
+    private const double RoutineBaseCostUsd = 1_800.0;
+    private const double RoutineEarlyCostUsd = 2_160.0;
+    private const double EmergencySafetyCostUsd = 2_700.0;
+
+    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush NominalBgBrush = Freeze(Color.FromRgb(12, 42, 44));
+    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
+    private static readonly Brush WarningBgBrush = Freeze(Color.FromRgb(54, 42, 12));
+    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
+    private static readonly Brush CriticalBgBrush = Freeze(Color.FromRgb(74, 17, 29));
+    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush InfoBgBrush = Freeze(Color.FromRgb(15, 41, 66));
+    private static readonly Brush ActiveGreenBrush = Freeze(Color.FromRgb(34, 197, 94));
+    private static readonly Brush NeutralBorderBrush = Freeze(Color.FromRgb(42, 57, 74));
+    private static readonly Brush DefaultCardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
+    private static readonly Brush LotoSurfaceBgBrush = Freeze(Color.FromRgb(64, 72, 84));
+    private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
+
+    private readonly ISimulationSessionHost _session;
+    private int _commandSeq;
+    private string _turbineId;
+
+    private string _windowTitle = "Turbine Inspection";
+    private string _headerTitle = "TURBINE DETAIL";
+    private string _headerSubtitle = string.Empty;
+    private string _stateLabel = "ONLINE";
+    private Brush _stateBrush = NominalBrush;
+    private string _windExposureTitle = "LEADING EDGE";
+    private string _windExposureNote = string.Empty;
+    private Brush _windExposureBrush = WarningBrush;
+    private string _activeCommandBadge = "NOMINAL";
+    private string _activeCommandStatusText = "Generating power normally. Breaker closed, interlocks clear.";
+    private Brush _activeCommandBrush = NominalBrush;
+    private Brush _activeCommandBadgeBg = NominalBgBrush;
+    private string _unitControlBadgeText = "READY";
+    private Brush _unitControlBadgeBrush = NominalBrush;
+    private Brush _unitControlBadgeBg = NominalBgBrush;
+    private string _lastOverallServiceDisplay = "Day 1 06:00";
+    private string _lastComplianceHeaderDisplay = "Day 0 (Due Day 30)";
+    private string _oilReservoirTitle = "GEARBOX OIL RESERVOIR";
+    private double _oilLevelPct = 90.0;
+    private string _oilLevelText = "90.0%";
+    private string _oilSensorSummary = string.Empty;
+    private string _oilStatusText = "NOMINAL";
+    private Brush _oilBrush = NominalBrush;
+    private Brush _oilBadgeBackground = NominalBgBrush;
+
+    private string _complianceStatusText = "COMPLIANT";
+    private Brush _complianceBrush = NominalBrush;
+    private Brush _complianceBadgeBackground = NominalBgBrush;
+    private string _complianceDatesSummary = string.Empty;
+    private string _complianceGateSummary = string.Empty;
+    private string _routineOrderButtonText = "Order Early ($2,160 +20%)";
+    private bool _canOrderEarlyCompliance = true;
+    private PitchFeatherAlgorithm _selectedPitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL;
+    private PitchFeatherAlgorithm? _pendingPitchAlgorithm;
+
+    private sealed record PendingUnitAction(
+        string BadgeText,
+        string StatusText,
+        long IssuedTick,
+        bool? TargetLoto = null,
+        double? TargetDeratePct = null,
+        bool IsEmergencyStop = false);
+
+    private PendingUnitAction? _pendingUnitAction;
+    private bool _isFeatheringTransitioning;
+    private string _featherActuationStatusText = "ACTIVE: Balanced Nominal (OEM Default)";
+    private Brush _featherActuationBrush = ActiveGreenBrush;
+    private bool _suppressPitchDispatch;
+    private string _featherBadgeText = "NOMINAL";
+    private Brush _featherBrush = NominalBrush;
+    private Brush _featherBadgeBackground = NominalBgBrush;
+    private string _featherSummaryText = string.Empty;
+    private bool _controlsUnlocked = true;
+    private Brush _headerBackgroundBrush = DefaultCardBgBrush;
+    private Brush _headerBorderBrush = NeutralBorderBrush;
+    private string _lotoButtonLabel = "Engage LOTO";
+    private bool _canToggleLoto;
+    private BladeHeaterMode? _pendingHeaterMode;
+    private string _bladeHeaterStatusText = "Blade Heaters: AUTO (OFF, 0 kW) • Blade Ice: 0.0%";
+    private Brush _bladeHeaterStatusBrush = NominalBrush;
+    private Brush _heaterAutoBorder = ActiveGreenBrush;
+    private Brush _heaterOnBorder = NeutralBorderBrush;
+    private Brush _heaterOffBorder = NeutralBorderBrush;
+    private HvacRecirculationMode? _pendingHvacMode;
+    private string _hvacStatusText = "Nacelle HVAC: FRESH_AIR • Intake Fouling: 0% (60 Pa)";
+    private Brush _hvacStatusBrush = NominalBrush;
+    private Brush _hvacFreshBorder = ActiveGreenBrush;
+    private Brush _hvacRecircBorder = NeutralBorderBrush;
+    private double? _pendingYawOffsetDeg;
+    private string _yawStatusText = "Yaw Wake Steering: 0°  •  Cable Twist: 0.00 turns";
+    private Brush _yawStatusBrush = NominalBrush;
+
+    private string _hazardBannerText = string.Empty;
+    private Visibility _hazardBannerVisibility = Visibility.Collapsed;
+    private string _dispatchStatus = "Click Inspect or Service Crew beside any component to dispatch technicians.";
+
+    public TurbineDetailViewModel(ISimulationSessionHost session, string turbineId)
+    {
+        _session = session;
+        _turbineId = turbineId;
+
+        ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
+            WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
+            isUrgent: OilLevelPct <= 15.0 || HazardBannerVisibility == Visibility.Visible));
+        InspectOilCommand = new RelayCommand(_ => DispatchComponentInspection(WorkOrderSubsystem.DRIVETRAIN_GEARBOX));
+        OrderRoutineComplianceCommand = new RelayCommand(
+            _ => DispatchRoutineCompliance(emergencySafety: false),
+            _ => CanOrderEarlyCompliance);
+        OrderEmergencySafetyCommand = new RelayCommand(_ => DispatchRoutineCompliance(emergencySafety: true));
+        DerateCommand = new RelayCommand(p =>
+        {
+            if (p is string raw && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct))
+            {
+                DispatchDirectUnitCommand(CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string>
+                {
+                    ["derateCapPct"] = pct.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                }, $"Set derate cap to {pct:F0}% on {_turbineId}.");
+            }
+        }, _ => ControlsUnlocked);
+        ParkCommand = new RelayCommand(_ =>
+            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_turbineId}."));
+        ToggleLotoCommand = new RelayCommand(_ => ExecuteToggleLoto(), _ => CanToggleLoto);
+        RestartCommand = new RelayCommand(_ =>
+            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>(), $"Restart command issued for {_turbineId}."),
+            _ => ControlsUnlocked);
+        RebootPlcCommand = new RelayCommand(_ =>
+            DispatchDirectUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_turbineId}."),
+            _ => ControlsUnlocked);
+        UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop());
+        SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
+        SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
+        SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
+        YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
+
+        ApplySnapshot(session.CurrentSnapshot);
+    }
+
+    public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
+    public Func<string, bool>? ConfirmRemoveLoto { get; set; }
+    public Action<DispatchPrepopulateRequest>? OpenDispatchDialogRequested { get; set; }
+    public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
+    public IReadOnlyList<PitchAlgorithmSpec> AvailablePitchAlgorithms => PitchAlgorithmCatalog.All;
+
+    public string TurbineId => _turbineId;
+    public ObservableCollection<TurbineComponentDetailRow> Components { get; } = new();
+    public RelayCommand ServiceOilCommand { get; }
+    public RelayCommand InspectOilCommand { get; }
+    public RelayCommand OrderRoutineComplianceCommand { get; }
+    public RelayCommand OrderEmergencySafetyCommand { get; }
+    public RelayCommand DerateCommand { get; }
+    public RelayCommand ParkCommand { get; }
+    public RelayCommand ToggleLotoCommand { get; }
+    public RelayCommand RestartCommand { get; }
+    public RelayCommand RebootPlcCommand { get; }
+    public RelayCommand UnitEmergencyStopCommand { get; }
+    public RelayCommand SetBladeHeaterModeCommand { get; }
+    public RelayCommand SetHvacModeCommand { get; }
+    public RelayCommand SetYawOffsetCommand { get; }
+    public RelayCommand YawUntwistCommand { get; }
+
+    public string YawStatusText { get => _yawStatusText; private set => SetProperty(ref _yawStatusText, value); }
+    public Brush YawStatusBrush { get => _yawStatusBrush; private set => SetProperty(ref _yawStatusBrush, value); }
+
+    public string BladeHeaterStatusText { get => _bladeHeaterStatusText; private set => SetProperty(ref _bladeHeaterStatusText, value); }
+    public Brush BladeHeaterStatusBrush { get => _bladeHeaterStatusBrush; private set => SetProperty(ref _bladeHeaterStatusBrush, value); }
+    public Brush HeaterAutoBorder { get => _heaterAutoBorder; private set => SetProperty(ref _heaterAutoBorder, value); }
+    public Brush HeaterOnBorder { get => _heaterOnBorder; private set => SetProperty(ref _heaterOnBorder, value); }
+    public Brush HeaterOffBorder { get => _heaterOffBorder; private set => SetProperty(ref _heaterOffBorder, value); }
+    public ScadaButtonVisualState HeaterAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState HeaterOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState HeaterOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public string HvacStatusText { get => _hvacStatusText; private set => SetProperty(ref _hvacStatusText, value); }
+    public Brush HvacStatusBrush { get => _hvacStatusBrush; private set => SetProperty(ref _hvacStatusBrush, value); }
+    public Brush HvacFreshBorder { get => _hvacFreshBorder; private set => SetProperty(ref _hvacFreshBorder, value); }
+    public Brush HvacRecircBorder { get => _hvacRecircBorder; private set => SetProperty(ref _hvacRecircBorder, value); }
+    public ScadaButtonVisualState HvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState HvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState Derate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState Derate100VisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState YawM15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState YawM10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState YawZeroVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState YawP10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState YawP15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState YawUntwistVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public Brush UnitActionsCardBorderBrush { get; private set; } = NeutralBorderBrush;
+    public Brush FeatherCardBorderBrush { get; private set; } = NeutralBorderBrush;
+    public Brush ComplianceCardBorderBrush { get; private set; } = NeutralBorderBrush;
+
+    public string WindowTitle { get => _windowTitle; private set => SetProperty(ref _windowTitle, value); }
+    public string HeaderTitle { get => _headerTitle; private set => SetProperty(ref _headerTitle, value); }
+    public string HeaderSubtitle { get => _headerSubtitle; private set => SetProperty(ref _headerSubtitle, value); }
+    public string StateLabel { get => _stateLabel; private set => SetProperty(ref _stateLabel, value); }
+    public Brush StateBrush { get => _stateBrush; private set => SetProperty(ref _stateBrush, value); }
+    public string WindExposureTitle { get => _windExposureTitle; private set => SetProperty(ref _windExposureTitle, value); }
+    public string WindExposureNote { get => _windExposureNote; private set => SetProperty(ref _windExposureNote, value); }
+    public Brush WindExposureBrush { get => _windExposureBrush; private set => SetProperty(ref _windExposureBrush, value); }
+    public string ActiveCommandBadge { get => _activeCommandBadge; private set => SetProperty(ref _activeCommandBadge, value); }
+    public string ActiveCommandStatusText { get => _activeCommandStatusText; private set => SetProperty(ref _activeCommandStatusText, value); }
+    public Brush ActiveCommandBrush { get => _activeCommandBrush; private set => SetProperty(ref _activeCommandBrush, value); }
+    public Brush ActiveCommandBadgeBg { get => _activeCommandBadgeBg; private set => SetProperty(ref _activeCommandBadgeBg, value); }
+    public string UnitControlBadgeText { get => _unitControlBadgeText; private set => SetProperty(ref _unitControlBadgeText, value); }
+    public Brush UnitControlBadgeBrush { get => _unitControlBadgeBrush; private set => SetProperty(ref _unitControlBadgeBrush, value); }
+    public Brush UnitControlBadgeBg { get => _unitControlBadgeBg; private set => SetProperty(ref _unitControlBadgeBg, value); }
+    public string LastOverallServiceDisplay { get => _lastOverallServiceDisplay; private set => SetProperty(ref _lastOverallServiceDisplay, value); }
+    public string LastComplianceHeaderDisplay { get => _lastComplianceHeaderDisplay; private set => SetProperty(ref _lastComplianceHeaderDisplay, value); }
+    public string OilReservoirTitle { get => _oilReservoirTitle; private set => SetProperty(ref _oilReservoirTitle, value); }
+    public double OilLevelPct { get => _oilLevelPct; private set => SetProperty(ref _oilLevelPct, value); }
+    public string OilLevelText { get => _oilLevelText; private set => SetProperty(ref _oilLevelText, value); }
+    public string OilSensorSummary { get => _oilSensorSummary; private set => SetProperty(ref _oilSensorSummary, value); }
+    public string OilStatusText { get => _oilStatusText; private set => SetProperty(ref _oilStatusText, value); }
+    public Brush OilBrush { get => _oilBrush; private set => SetProperty(ref _oilBrush, value); }
+    public Brush OilBadgeBackground { get => _oilBadgeBackground; private set => SetProperty(ref _oilBadgeBackground, value); }
+    public string ComplianceStatusText { get => _complianceStatusText; private set => SetProperty(ref _complianceStatusText, value); }
+    public Brush ComplianceBrush { get => _complianceBrush; private set => SetProperty(ref _complianceBrush, value); }
+    public Brush ComplianceBadgeBackground { get => _complianceBadgeBackground; private set => SetProperty(ref _complianceBadgeBackground, value); }
+    public string ComplianceDatesSummary { get => _complianceDatesSummary; private set => SetProperty(ref _complianceDatesSummary, value); }
+    public string ComplianceGateSummary { get => _complianceGateSummary; private set => SetProperty(ref _complianceGateSummary, value); }
+    public string RoutineOrderButtonText { get => _routineOrderButtonText; private set => SetProperty(ref _routineOrderButtonText, value); }
+    public bool CanOrderEarlyCompliance
+    {
+        get => _canOrderEarlyCompliance;
+        private set
+        {
+            if (SetProperty(ref _canOrderEarlyCompliance, value))
+            {
+                OrderRoutineComplianceCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public string HazardBannerText { get => _hazardBannerText; private set => SetProperty(ref _hazardBannerText, value); }
+    public Visibility HazardBannerVisibility { get => _hazardBannerVisibility; private set => SetProperty(ref _hazardBannerVisibility, value); }
+    public string DispatchStatus { get => _dispatchStatus; private set => SetProperty(ref _dispatchStatus, value); }
+    public string FeatherBadgeText { get => _featherBadgeText; private set => SetProperty(ref _featherBadgeText, value); }
+    public Brush FeatherBrush { get => _featherBrush; private set => SetProperty(ref _featherBrush, value); }
+    public Brush FeatherBadgeBackground { get => _featherBadgeBackground; private set => SetProperty(ref _featherBadgeBackground, value); }
+    public string FeatherSummaryText { get => _featherSummaryText; private set => SetProperty(ref _featherSummaryText, value); }
+    public bool IsFeatheringTransitioning { get => _isFeatheringTransitioning; private set => SetProperty(ref _isFeatheringTransitioning, value); }
+    public string FeatherActuationStatusText { get => _featherActuationStatusText; private set => SetProperty(ref _featherActuationStatusText, value); }
+    public Brush FeatherActuationBrush { get => _featherActuationBrush; private set => SetProperty(ref _featherActuationBrush, value); }
+    public Brush HeaderBackgroundBrush { get => _headerBackgroundBrush; private set => SetProperty(ref _headerBackgroundBrush, value); }
+    public Brush HeaderBorderBrush { get => _headerBorderBrush; private set => SetProperty(ref _headerBorderBrush, value); }
+    public string LotoButtonLabel { get => _lotoButtonLabel; private set => SetProperty(ref _lotoButtonLabel, value); }
+    public bool CanToggleLoto
+    {
+        get => _canToggleLoto;
+        private set
+        {
+            if (SetProperty(ref _canToggleLoto, value))
+            {
+                ToggleLotoCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public bool ControlsUnlocked
+    {
+        get => _controlsUnlocked;
+        private set
+        {
+            if (SetProperty(ref _controlsUnlocked, value))
+            {
+                DerateCommand.RaiseCanExecuteChanged();
+                RestartCommand.RaiseCanExecuteChanged();
+                RebootPlcCommand.RaiseCanExecuteChanged();
+                SetYawOffsetCommand.RaiseCanExecuteChanged();
+                YawUntwistCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public PitchAlgorithmSpec SelectedPitchAlgorithmSpec
+    {
+        get => PitchAlgorithmCatalog.Get(_selectedPitchAlgorithm);
+        set
+        {
+            if (value is null || value.Algorithm == _selectedPitchAlgorithm) return;
+            _selectedPitchAlgorithm = value.Algorithm;
+            OnPropertyChanged();
+            if (!_suppressPitchDispatch)
+            {
+                _pendingPitchAlgorithm = value.Algorithm;
+                IsFeatheringTransitioning = true;
+                FeatherActuationStatusText = $"SLEWING HYDRAULICS → {value.DisplayName}...";
+                FeatherActuationBrush = InfoBrush;
+                FeatherSummaryText = $"{value.OperationalSummary}  (Wake Width {value.WakeWidthScale:F2}x, Depth {value.WakeDepthScale:F2}x)";
+                DispatchDirectUnitCommand(
+                    CommandType.SET_TURBINE_PITCH_ALGORITHM,
+                    new Dictionary<string, string> { ["algorithm"] = value.Algorithm.ToString() },
+                    $"Ordered {_turbineId} prop feathering change → '{value.DisplayName}' (slewing hydraulics).");
+
+                // Immediately update status banner to reflect the feathering change before the next simulation tick arrives!
+                var unit = _session.CurrentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);
+                if (unit is not null)
+                {
+                    double localWind = _session.CurrentSnapshot.WeatherSite.TurbineWindSamples.TryGetValue(unit.TurbineId, out var s)
+                        ? s.EffectiveWindSpeedMps
+                        : _session.CurrentSnapshot.WeatherSite.FreeStreamWindSpeedMps;
+                    ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWind, _pendingPitchAlgorithm));
+                }
+            }
+        }
+    }
+
+    public void SwitchTurbine(string turbineId, ScadaSnapshot snapshot)
+    {
+        _turbineId = turbineId;
+        _pendingPitchAlgorithm = null;
+        _pendingUnitAction = null;
+        ApplySnapshot(snapshot);
+    }
+
+    public void ApplySnapshot(ScadaSnapshot snapshot)
+    {
+        var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);
+        if (unit is null) return;
+
+        var tel = unit.SafeTelemetry;
+        int currentDay = Math.Max(1, snapshot.WeatherSite.DayNumber);
+        double wakePct = snapshot.WeatherSite.TurbineWindSamples.TryGetValue(unit.TurbineId, out var sample)
+            ? sample.WakeDeficitRatio * 100.0
+            : 0.0;
+        double localWindMps = sample?.EffectiveWindSpeedMps ?? snapshot.WeatherSite.FreeStreamWindSpeedMps;
+        double localTiPct = (sample?.LocalTurbulenceRatio ?? 0.09) * 100.0;
+
+        bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+        string archLabel = isDirectDrive ? "Direct-Drive Synchronous" : "Geared DFIG";
+
+        bool isLoto = unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        bool isParkedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
+            && (unit.ParkedByOperator
+                || !unit.BreakerClosed
+                || unit.EmergencyStopLockout
+                || unit.CatastrophicFailure
+                || unit.NacelleFireActive
+                || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
+                    or TurbineOperationalState.FAULT_TRIP
+                    or TurbineOperationalState.STANDBY
+                    or TurbineOperationalState.HIGH_WIND_WARN);
+
+        // Reconcile pending unit supervisory action once the engine snapshot reflects the transition or target state.
+        if (_pendingUnitAction is not null)
+        {
+            bool confirmed = unit.TransitionPhase != TurbineTransitionPhase.NONE
+                || (_pendingUnitAction.TargetLoto.HasValue && unit.LotoLocked == _pendingUnitAction.TargetLoto.Value)
+                || (_pendingUnitAction.TargetDeratePct.HasValue && (Math.Abs(unit.DerateCapPct - _pendingUnitAction.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue))
+                || (_pendingUnitAction.IsEmergencyStop && unit.EmergencyStopLockout)
+                || snapshot.Tick >= _pendingUnitAction.IssuedTick + 3;
+
+            if (confirmed)
+            {
+                _pendingUnitAction = null;
+            }
+        }
+
+        WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} Detailed Telemetry & Maintenance";
+        HeaderTitle = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // {unit.ModelId}";
+        HeaderSubtitle = $"{archLabel} • Feeder {unit.FeederId} • Output {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW • Acoustic {tel.AcousticNoiseDba:F1} dBA • Overall Health {unit.OverallHealthPct:F1}% • Wear Rate {unit.WearRateMultiplier:F2}x";
+        StateLabel = isLoto
+            ? "LOTO (LOCKED OUT)"
+            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
+                ? _pendingUnitAction.BadgeText
+                : unit.OperationalState.ToString());
+        StateBrush = isLoto
+            ? LotoBorderBrush
+            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
+                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush)
+                : ScadaMainViewModel.GetStateBrush(unit.OperationalState));
+        HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
+        HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
+        if (_pendingUnitAction?.TargetLoto is bool targetLoto)
+        {
+            LotoButtonLabel = targetLoto ? "Engaging LOTO..." : "Removing LOTO...";
+            CanToggleLoto = false;
+        }
+        else
+        {
+            LotoButtonLabel = isLoto ? "Remove LOTO" : "Engage LOTO";
+            CanToggleLoto = isLoto || isParkedForLoto;
+        }
+
+        int lastMin = Math.Clamp(unit.LastServiceMinuteOfDay, 0, 1439);
+        LastOverallServiceDisplay = $"Day {unit.LastServiceDay} {lastMin / 60:D2}:{lastMin % 60:D2} ({Math.Max(0, currentDay - unit.LastServiceDay)}d ago)";
+
+        string lastCompLabel = unit.LastComplianceInspectionDay == 0
+            ? "Pre-Commissioning (Day 0)"
+            : $"Day {unit.LastComplianceInspectionDay}";
+        LastComplianceHeaderDisplay = $"{lastCompLabel} • Due Day {unit.NextComplianceDueDay}";
+
+        (WindExposureTitle, WindExposureNote, WindExposureBrush) = unit.WindExposureTier switch
+        {
+            WindExposureTier.LEADING_EDGE => (
+                "LEADING EDGE",
+                $"Unobstructed free-stream wind ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Elevated aerodynamic wear (~1.22x).",
+                WarningBrush),
+            WindExposureTier.MID_ARRAY => (
+                "MID-ARRAY",
+                $"Moderate wake shelter ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Standard aerodynamic wear (~1.04x).",
+                InfoBrush),
+            _ => (
+                "TRAILING WAKE",
+                $"Shielded by upstream rotors ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Slightly lower baseline wear (~0.88x).",
+                NominalBrush)
+        };
+
+        // Clear local optimistic pending selection once the engine has either accepted it or finished slewing!
+        if (_pendingPitchAlgorithm.HasValue && unit.PitchAlgorithm == _pendingPitchAlgorithm.Value && !unit.TargetPitchAlgorithm.HasValue)
+        {
+            _pendingPitchAlgorithm = null;
+        }
+        else if (unit.TargetPitchAlgorithm.HasValue)
+        {
+            _pendingPitchAlgorithm = unit.TargetPitchAlgorithm.Value;
+        }
+
+        // Live Operational Status & Active Command Execution Banner (shared with WP-DETAIL-STATUS-BAR)
+        if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        {
+            ActiveCommandBadge = _pendingUnitAction.BadgeText;
+            ActiveCommandStatusText = _pendingUnitAction.StatusText;
+            ActiveCommandBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
+            ActiveCommandBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+        }
+        else
+        {
+            ApplyStatusBanner(TurbineStatusFormatter.Evaluate(unit, localWindMps, _pendingPitchAlgorithm));
+        }
+
+        // Unit Supervisory Controls left status badge
+        if (unit.EmergencyStopLockout)
+        {
+            UnitControlBadgeText = "E-STOP LOCK";
+            UnitControlBadgeBrush = CriticalBrush;
+            UnitControlBadgeBg = CriticalBgBrush;
+        }
+        else if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        {
+            UnitControlBadgeText = _pendingUnitAction.IsEmergencyStop ? "E-STOP ORDERED" : "COMMANDED";
+            UnitControlBadgeBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
+            UnitControlBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+        }
+        else if (isLoto)
+        {
+            UnitControlBadgeText = "LOTO LOCKED";
+            UnitControlBadgeBrush = LotoBorderBrush;
+            UnitControlBadgeBg = LotoSurfaceBgBrush;
+        }
+        else if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
+        {
+            UnitControlBadgeText = "IN TRANSITION";
+            UnitControlBadgeBrush = InfoBrush;
+            UnitControlBadgeBg = InfoBgBrush;
+        }
+        else
+        {
+            UnitControlBadgeText = "READY";
+            UnitControlBadgeBrush = NominalBrush;
+            UnitControlBadgeBg = NominalBgBrush;
+        }
+        // Exception-only outer card border for Unit Supervisory Commands
+        UnitActionsCardBorderBrush = unit.EmergencyStopLockout
+            ? CriticalBrush
+            : (isLoto ? LotoBorderBrush : NeutralBorderBrush);
+        OnPropertyChanged(nameof(UnitActionsCardBorderBrush));
+
+        double effDerate = _pendingUnitAction?.TargetDeratePct ?? unit.DerateCapPct;
+        bool derateExec = _pendingUnitAction?.TargetDeratePct is double pd && Math.Abs(pd - unit.DerateCapPct) >= 0.5;
+        Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0 ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        Derate100VisualState = effDerate >= 99.0 ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(Derate70VisualState));
+        OnPropertyChanged(nameof(Derate100VisualState));
+
+        // Prominent Oil Reservoir Header Card
+        OilReservoirTitle = isDirectDrive
+            ? "MAIN BEARING LUBRICATION RESERVOIR (DIRECT-DRIVE)"
+            : "GEARBOX OIL RESERVOIR & LUBRICATION LOOP";
+        OilLevelPct = Math.Clamp(tel.GearboxOilLevelPct, 0.0, 100.0);
+        OilLevelText = $"{OilLevelPct:F1}%";
+
+        // Update Prop Feathering & Emergency-Stop / LOTO Lockout controls.
+        ControlsUnlocked = !unit.EmergencyStopLockout && !isLoto;
+        PitchFeatherAlgorithm displayedAlgo = unit.TargetPitchAlgorithm
+            ?? _pendingPitchAlgorithm
+            ?? unit.PitchAlgorithm;
+        bool isActuating = unit.TargetPitchAlgorithm.HasValue
+            || (_pendingPitchAlgorithm.HasValue && _pendingPitchAlgorithm.Value != unit.PitchAlgorithm);
+
+        var algoSpec = PitchAlgorithmCatalog.Get(displayedAlgo);
+        _suppressPitchDispatch = true;
+        if (_selectedPitchAlgorithm != displayedAlgo)
+        {
+            _selectedPitchAlgorithm = displayedAlgo;
+            OnPropertyChanged(nameof(SelectedPitchAlgorithmSpec));
+        }
+        _suppressPitchDispatch = false;
+
+        IsFeatheringTransitioning = isActuating && !unit.EmergencyStopLockout && !isLoto;
+        if (unit.EmergencyStopLockout)
+        {
+            FeatherBadgeText = "LOCKED OUT";
+            FeatherBrush = CriticalBrush;
+            FeatherBadgeBackground = CriticalBgBrush;
+            FeatherActuationStatusText = "LOCKED OUT: Controls disabled until inspection and repair complete.";
+            FeatherActuationBrush = CriticalBrush;
+            string inspState = unit.EmergencyInspectionCompleted ? "DONE" : "REQUIRED";
+            string repState = unit.EmergencyRepairCompleted ? "DONE" : "REQUIRED";
+            FeatherSummaryText = $"EMERGENCY-STOP CONTROL LOCKOUT ACTIVE | Inspection: {inspState} • Brake/Drivetrain Repair: {repState}.";
+        }
+        else if (IsFeatheringTransitioning)
+        {
+            FeatherBadgeText = "SLEWING";
+            FeatherBrush = NominalBrush;
+            FeatherBadgeBackground = NominalBgBrush;
+            string eta = unit.PitchAlgorithmTransitionTicks > 0 ? $" (~{unit.PitchAlgorithmTransitionTicks} min)" : string.Empty;
+            FeatherActuationStatusText = $"IMPLEMENTING: {algoSpec.DisplayName}{eta}";
+            FeatherActuationBrush = NominalBrush;
+            FeatherSummaryText = $"{algoSpec.OperationalSummary}  (Wake Width {algoSpec.WakeWidthScale:F2}x, Depth {algoSpec.WakeDepthScale:F2}x)";
+        }
+        else
+        {
+            FeatherBadgeText = algoSpec.ShortBadge;
+            (FeatherBrush, FeatherBadgeBackground) = unit.PitchAlgorithm switch
+            {
+                PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => (WarningBrush, WarningBgBrush),
+                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => (InfoBrush, InfoBgBrush),
+                _ => (NominalBrush, NominalBgBrush)
+            };
+            FeatherActuationStatusText = $"ACTIVE: {algoSpec.DisplayName}";
+            FeatherActuationBrush = NominalBrush;
+            FeatherSummaryText = $"{algoSpec.OperationalSummary}  (Wake Width {algoSpec.WakeWidthScale:F2}x, Depth {algoSpec.WakeDepthScale:F2}x)";
+        }
+        // Exception-only outer card border for Feathering card
+        FeatherCardBorderBrush = unit.EmergencyStopLockout
+            ? CriticalBrush
+            : (isLoto ? LotoBorderBrush : NeutralBorderBrush);
+        OnPropertyChanged(nameof(FeatherCardBorderBrush));
+
+        if (unit.NacelleFireActive)
+        {
+            OilStatusText = "NACELLE FIRE";
+            OilBrush = CriticalBrush;
+            OilBadgeBackground = CriticalBgBrush;
+            HazardBannerText = "EMERGENCY: NACELLE / GEARBOX FIRE ACTIVE | Unit locked out.";
+            HazardBannerVisibility = Visibility.Visible;
+        }
+        else if (unit.EmergencyStopLockout)
+        {
+            OilStatusText = OilLevelPct <= 15.0 ? "CRITICAL OIL" : (OilLevelPct <= 30.0 ? "LOW OIL" : "NOMINAL");
+            OilBrush = OilLevelPct <= 15.0 ? CriticalBrush : (OilLevelPct <= 30.0 ? WarningBrush : NominalBrush);
+            OilBadgeBackground = ResolveBadgeBackground(OilBrush);
+            string inspState = unit.EmergencyInspectionCompleted ? "DONE" : "PENDING";
+            string repState = unit.EmergencyRepairCompleted ? "DONE" : "PENDING";
+            HazardBannerText = $"EMERGENCY STOP LOCKOUT ACTIVE | Safety Inspection: {inspState} • Mechanical Brake/Drivetrain Repair: {repState}.";
+            HazardBannerVisibility = Visibility.Visible;
+        }
+        else if (unit.CatastrophicFailure)
+        {
+            OilStatusText = "SEIZURE";
+            OilBrush = CriticalBrush;
+            OilBadgeBackground = CriticalBgBrush;
+            HazardBannerText = "EMERGENCY: CATASTROPHIC DRIVETRAIN SEIZURE | Lubrication oil exhausted, unit offline.";
+            HazardBannerVisibility = Visibility.Visible;
+        }
+        else if (OilLevelPct <= 15.0)
+        {
+            OilStatusText = "CRITICAL OIL";
+            OilBrush = CriticalBrush;
+            OilBadgeBackground = CriticalBgBrush;
+            HazardBannerText = $"CRITICAL OIL LEVEL ({OilLevelPct:F1}%) | Severe bearing friction and thermal rise active.";
+            HazardBannerVisibility = Visibility.Visible;
+        }
+        else if (OilLevelPct <= 30.0)
+        {
+            OilStatusText = "LOW OIL";
+            OilBrush = WarningBrush;
+            OilBadgeBackground = WarningBgBrush;
+            HazardBannerText = $"LOW OIL WARNING ({OilLevelPct:F1}%) | Approaching critical lubrication threshold (15%).";
+            HazardBannerVisibility = Visibility.Visible;
+        }
+        else
+        {
+            OilStatusText = "NOMINAL";
+            OilBrush = NominalBrush;
+            OilBadgeBackground = NominalBgBrush;
+            HazardBannerText = string.Empty;
+            HazardBannerVisibility = Visibility.Collapsed;
+        }
+
+        OilSensorSummary =
+            $"Sump Temp: {tel.GearboxOilTempC:F1} °C  •  Pressure: {tel.GearboxOilPressureBar:F2} bar  •  CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s  •  " +
+            $"Last Oil Service: {FormatServiceDay(tel.GearboxLastServiceDay, currentDay)}";
+
+        if (_pendingHeaterMode.HasValue && unit.BladeHeaterMode == _pendingHeaterMode.Value)
+        {
+            _pendingHeaterMode = null;
+        }
+        BladeHeaterMode shownHeater = _pendingHeaterMode ?? unit.BladeHeaterMode;
+        string heaterStateTxt = _pendingHeaterMode.HasValue
+            ? $"SWITCHING → {_pendingHeaterMode.Value}..."
+            : $"{unit.BladeHeaterMode} ({(tel.HeatersActive ? $"ON, {unit.BladeHeaterDrawMw * 1000.0:F0} kW" : "OFF, 0 kW")})";
+        BladeHeaterStatusText = $"Blade Heaters: {heaterStateTxt}  •  Blade Ice Accretion: {unit.BladeIceAccumulationPct:F1}%";
+        BladeHeaterStatusBrush = unit.BladeIceAccumulationPct >= 45.0 ? CriticalBrush
+            : (unit.BladeIceAccumulationPct >= 20.0 ? WarningBrush : (tel.HeatersActive ? InfoBrush : NominalBrush));
+        bool heaterExec = _pendingHeaterMode.HasValue && _pendingHeaterMode.Value != unit.BladeHeaterMode;
+        HeaterAutoBorder = shownHeater == BladeHeaterMode.AUTO ? NominalBrush : NeutralBorderBrush;
+        HeaterOnBorder = shownHeater == BladeHeaterMode.MANUAL_ON ? NominalBrush : NeutralBorderBrush;
+        HeaterOffBorder = shownHeater == BladeHeaterMode.OFF ? NominalBrush : NeutralBorderBrush;
+        HeaterAutoVisualState = shownHeater == BladeHeaterMode.AUTO ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HeaterOnVisualState = shownHeater == BladeHeaterMode.MANUAL_ON ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HeaterOffVisualState = shownHeater == BladeHeaterMode.OFF ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(HeaterAutoVisualState));
+        OnPropertyChanged(nameof(HeaterOnVisualState));
+        OnPropertyChanged(nameof(HeaterOffVisualState));
+
+        if (_pendingHvacMode.HasValue && unit.HvacRecirculationMode == _pendingHvacMode.Value)
+        {
+            _pendingHvacMode = null;
+        }
+        HvacRecirculationMode shownHvac = _pendingHvacMode ?? unit.HvacRecirculationMode;
+        bool hvacExec = _pendingHvacMode.HasValue && _pendingHvacMode.Value != unit.HvacRecirculationMode;
+        string hvacLabel = _pendingHvacMode.HasValue ? $"SWITCHING → {_pendingHvacMode.Value}..." : unit.HvacRecirculationMode.ToString();
+        HvacStatusText = $"Nacelle HVAC: {hvacLabel}  •  Filter Fouling: {unit.IntakeFilterFoulingPct:F0}% ({tel.IntakeFilterDeltaPPa:F0} Pa){(unit.ThermalDerateActive ? "  •  THERMAL DERATE" : string.Empty)}";
+        HvacStatusBrush = unit.ThermalDerateActive ? CriticalBrush
+            : (unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : (shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? InfoBrush : NominalBrush));
+        HvacFreshBorder = shownHvac == HvacRecirculationMode.FRESH_AIR ? NominalBrush : NeutralBorderBrush;
+        HvacRecircBorder = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? NominalBrush : NeutralBorderBrush;
+        HvacFreshVisualState = shownHvac == HvacRecirculationMode.FRESH_AIR ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HvacRecircVisualState = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(HvacFreshVisualState));
+        OnPropertyChanged(nameof(HvacRecircVisualState));
+
+        if (_pendingYawOffsetDeg.HasValue && Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue)
+        {
+            _pendingYawOffsetDeg = null;
+        }
+        double shownYaw = unit.TargetWakeSteeringOffsetDeg ?? _pendingYawOffsetDeg ?? unit.WakeSteeringOffsetDeg;
+        bool yawSlewing = unit.TargetWakeSteeringOffsetDeg.HasValue || (_pendingYawOffsetDeg.HasValue && Math.Abs(_pendingYawOffsetDeg.Value - unit.WakeSteeringOffsetDeg) >= 0.2);
+        ScadaButtonVisualState yawActiveState = yawSlewing ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected;
+        YawM15VisualState = Math.Abs(shownYaw - (-15.0)) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
+        YawM10VisualState = Math.Abs(shownYaw - (-10.0)) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
+        YawZeroVisualState = Math.Abs(shownYaw) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
+        YawP10VisualState = Math.Abs(shownYaw - 10.0) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
+        YawP15VisualState = Math.Abs(shownYaw - 15.0) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
+        YawUntwistVisualState = unit.YawUntwistTicksRemaining > 0 ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(YawM15VisualState));
+        OnPropertyChanged(nameof(YawM10VisualState));
+        OnPropertyChanged(nameof(YawZeroVisualState));
+        OnPropertyChanged(nameof(YawP10VisualState));
+        OnPropertyChanged(nameof(YawP15VisualState));
+        OnPropertyChanged(nameof(YawUntwistVisualState));
+
+        string yawSlewNote = yawSlewing
+            ? $" (SLEWING → {shownYaw:+0;-0;0}°)"
+            : string.Empty;
+        string untwistNote = unit.YawUntwistTicksRemaining > 0
+            ? $"  •  UNTWISTING ({unit.YawUntwistTicksRemaining}m left)"
+            : (unit.YawTwistHangFault ? "  •  TWIST HANG FAULT" : string.Empty);
+        YawStatusText = $"Yaw Wake Steering: {unit.WakeSteeringOffsetDeg:+0;-0;0}°{yawSlewNote}  •  Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns{untwistNote}";
+        YawStatusBrush = unit.YawTwistHangFault ? CriticalBrush
+            : (unit.YawUntwistTicksRemaining > 0 || Math.Abs(tel.CableTwistTurns) >= 2.2 ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
+
+        // 30-Day Routine Compliance & Safety Inspection Card
+        bool isEarlyWindow = unit.ComplianceRequestRaisedDay is null && currentDay < unit.NextComplianceDueDay;
+        CanOrderEarlyCompliance = isEarlyWindow;
+        int daysUntilDue = unit.NextComplianceDueDay - currentDay;
+        bool isParked = unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER;
+        bool clearWx = snapshot.WeatherSite.PrecipitationMmph < 1.0 && snapshot.WeatherSite.FreeStreamWindSpeedMps < 14.0;
+        string kindText = unit.PendingComplianceKind switch
+        {
+            RoutineInspectionKind.SAFETY_INSPECTION => "Safety Inspection",
+            RoutineInspectionKind.GROUNDS_INSPECTION => "Grounds Inspection",
+            _ => "Compliance Inspection"
+        };
+
+        if (unit.ComplianceFineLeviedForCycle)
+        {
+            ComplianceStatusText = "FINE LEVIED";
+            ComplianceBrush = CriticalBrush;
+            ComplianceBadgeBackground = CriticalBgBrush;
+            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  OVERDUE (Raised Day {unit.ComplianceRequestRaisedDay})  •  $15,000 Fine Levied";
+            ComplianceGateSummary = "Unit operated past 7-day compliance grace window. Requires parked unit in clear weather with no WARNING/CRITICAL alerts.";
+        }
+        else if (unit.ComplianceRequestRaisedDay is int raisedDay)
+        {
+            int deadlineDay = raisedDay + 7;
+            int graceRemaining = Math.Max(0, deadlineDay - currentDay);
+            ComplianceStatusText = isParked ? "PARKED / READY" : "PARK TO INSPECT";
+            ComplianceBrush = isParked ? InfoBrush : WarningBrush;
+            ComplianceBadgeBackground = isParked ? InfoBgBrush : WarningBgBrush;
+            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  Requested: {kindText} (Day {raisedDay})  •  Grace Deadline: Day {deadlineDay} ({graceRemaining}d left)";
+            ComplianceGateSummary = isParked
+                ? (clearWx
+                    ? "Turbine parked in clear weather. Routine inspection queued pending clear WARNING/CRITICAL alert state."
+                    : "Turbine parked. Waiting for inclement weather to clear before routine inspection begins.")
+                : "Safe & park turbine in clear weather with no WARNING/CRITICAL alerts. No fine if parked before due & kept offline until inspected.";
+        }
+        else if (daysUntilDue <= 5)
+        {
+            ComplianceStatusText = "DUE SOON";
+            ComplianceBrush = InfoBrush;
+            ComplianceBadgeBackground = InfoBgBrush;
+            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  Next 30-Day Compliance Due: Day {unit.NextComplianceDueDay} (in {Math.Max(0, daysUntilDue)}d)";
+            ComplianceGateSummary = "On-site crew handles routine inspection ($1,800) once due & parked in clear weather, or order early (+20% surcharge).";
+        }
+        else
+        {
+            ComplianceStatusText = "COMPLIANT";
+            ComplianceBrush = NominalBrush;
+            ComplianceBadgeBackground = NominalBgBrush;
+            ComplianceDatesSummary = $"Last Compliance: {lastCompLabel}  •  Next 30-Day Compliance Due: Day {unit.NextComplianceDueDay} (in {daysUntilDue}d)";
+            ComplianceGateSummary = "Certified under 30-day routine compliance window. Clear weather & zero WARNING/CRITICAL alerts required during inspection.";
+        }
+        // Exception-only outer card border for Compliance card: neutral slate unless overdue/fine or warning
+        ComplianceCardBorderBrush = (ComplianceBrush == CriticalBrush || ComplianceBrush == WarningBrush)
+            ? ComplianceBrush
+            : NeutralBorderBrush;
+        OnPropertyChanged(nameof(ComplianceCardBorderBrush));
+
+        RoutineOrderButtonText = isEarlyWindow
+            ? $"Order Early (${RoutineEarlyCostUsd:N0} +20%)"
+            : $"Order Early (Normal Window Active)";
+
+        // Build all 8 tracked PLC / RTU / I/O module rows and sync in place to prevent scroll flicker.
+        var nextComponents = new List<TurbineComponentDetailRow>(8);
+
+        // 1. Drivetrain & Lube I/O Module
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "drivetrain",
+            subsystem: WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
+            statusLabel: OilStatusText,
+            statusBrush: OilBrush,
+            sensors: $"Oil Level: {tel.GearboxOilLevelPct:F1}%  |  Sump Temp: {tel.GearboxOilTempC:F1} °C  |  Pressure: {tel.GearboxOilPressureBar:F2} bar  |  Vibration: {tel.GearboxVibrationMmS:F2} mm/s",
+            wearPct: tel.GearboxWearPct,
+            wearContext: unit.WindExposureTier == WindExposureTier.LEADING_EDGE ? "Leading-Edge Load" : "Standard Load",
+            lastServiceDay: tel.GearboxLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: unit.CatastrophicFailure || unit.NacelleFireActive ? "Emergency Overhaul" : (OilLevelPct <= 30.0 ? "Service Oil Now" : "Service Oil"),
+            urgent: unit.CatastrophicFailure || unit.NacelleFireActive || OilLevelPct <= 15.0));
+
+        // 2. Hub Pitch PLC (BL-027: raw LeadingEdgeErosionPct hidden until External Contractor Drone Inspection!)
+        double displayedLeePct = unit.InspectedLeadingEdgeErosionPct ?? 0.0;
+        var (rotorStatus, rotorBrush) = unit.BladeDelaminationDetected
+            ? ("DELAMINATION", CriticalBrush)
+            : (unit.InspectedLeadingEdgeErosionPct >= 35.0
+                ? ("EROSION WARN", WarningBrush)
+                : ("NOMINAL", NominalBrush));
+        string leeDisplay = unit.InspectedLeadingEdgeErosionPct.HasValue
+            ? $"Last Drone LEE: {unit.InspectedLeadingEdgeErosionPct.Value:F1}% (Day {unit.LastBladeDroneInspectionDay ?? 1}){(unit.LepCoatingActive ? " [LEP]" : "")}"
+            : "Blade LEE: Uninspected (Order Drone Survey)";
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "rotor",
+            subsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
+            statusLabel: rotorStatus,
+            statusBrush: rotorBrush,
+            sensors: $"Rotor: {tel.RotorRpm:F2} RPM  |  Pitch: {tel.PitchAngleDeg:F1}° (Resv {tel.PitchReservePct:F0}%)  |  Acoustic: {tel.AcousticNoiseDba:F1} dBA  |  {leeDisplay}",
+            wearPct: displayedLeePct,
+            wearContext: unit.InspectedLeadingEdgeErosionPct.HasValue ? "Drone-Measured LEE" : "Uninspected (Drone Needed)",
+            lastServiceDay: tel.RotorLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: "Service Pitch",
+            urgent: unit.BladeDelaminationDetected));
+
+        // 3. Generator & Stator I/O Module
+        var (genStatus, genBrush) = tel.StatorWindingTempC >= 105.0
+            ? ("OVER-TEMP", CriticalBrush)
+            : (tel.GeneratorWearPct >= 40.0 ? ("HIGH WEAR", WarningBrush) : ("NOMINAL", NominalBrush));
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "generator",
+            subsystem: WorkOrderSubsystem.GENERATOR_STATOR,
+            statusLabel: genStatus,
+            statusBrush: genBrush,
+            sensors: $"Generator: {tel.GeneratorRpm:F0} RPM  |  Stator Temp: {tel.StatorWindingTempC:F1} °C  |  Bearing Temp: {tel.MainBearingTempC:F1} °C  |  Cooling Flow: {tel.CoolingFlowPct:F0}%",
+            wearPct: tel.GeneratorWearPct,
+            wearContext: "Thermal & Bearing",
+            lastServiceDay: tel.GeneratorLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: "Service Generator",
+            urgent: tel.StatorWindingTempC >= 105.0));
+
+        // 4. High-Speed Brake Safety I/O
+        var (brkStatus, brkBrush) = tel.BrakePadWearPct >= 65.0
+            ? ("PADS WORN", WarningBrush)
+            : (tel.HoldingBrakeEngaged ? ("ENGAGED", InfoBrush) : ("NOMINAL", NominalBrush));
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "braking",
+            subsystem: WorkOrderSubsystem.BRAKING_SPEED,
+            statusLabel: brkStatus,
+            statusBrush: brkBrush,
+            sensors: $"Holding Brake: {(tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED")}  |  Disc Temp: {tel.BrakeDiscTempC:F1} °C  |  Pad Wear: {tel.BrakePadWearPct:F1}%",
+            wearPct: tel.BrakePadWearPct,
+            wearContext: "Friction Pads",
+            lastServiceDay: tel.BrakeLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: "Service Brakes",
+            urgent: tel.BrakePadWearPct >= 80.0));
+
+        // 5. Yaw & Tower Safety PLC
+        var (yawStatus, yawBrush) = unit.NacelleFireActive || tel.SmokeDetected
+            ? ("FIRE / SMOKE", CriticalBrush)
+            : (Math.Abs(tel.CableTwistTurns) >= 2.2 ? ("CABLE TWIST", WarningBrush) : ("NOMINAL", NominalBrush));
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "yaw",
+            subsystem: WorkOrderSubsystem.YAW_TOWER_NACELLE,
+            statusLabel: yawStatus,
+            statusBrush: yawBrush,
+            sensors: $"Yaw: {tel.YawAngleDeg:F0}° (Err {tel.YawErrorDeg:+0.0;-0.0;0.0}°)  |  Twist: {tel.CableTwistTurns:F2} turns  |  Tower Vib: {tel.TowerVibrationMmS:F2} mm/s  |  Smoke: {(tel.SmokeDetected ? "DETECTED" : "CLEAR")}",
+            wearPct: tel.YawWearPct,
+            wearContext: "Yaw Ring & Pinions",
+            lastServiceDay: tel.YawLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: unit.NacelleFireActive ? "Fire / Nacelle Crew" : "Service Yaw",
+            urgent: unit.NacelleFireActive || tel.SmokeDetected));
+
+        // 6. Nacelle Enclosure & Env I/O (weather seal integrity is a hidden property uncovered only by inspection!)
+        var pacs = unit.SafeSecurityPacs;
+        bool pacsCritical = pacs.SecurityStatus is SecuritySensorStatus.DOOR_FORCED or SecuritySensorStatus.TAMPER;
+        bool pacsWarning = pacs.SecurityStatus is SecuritySensorStatus.DOOR_HELD_OPEN or SecuritySensorStatus.MOTION_ALERT;
+        string pacsBadge = pacs.SecurityStatus switch
+        {
+            SecuritySensorStatus.ACCESS_GRANTED => "CREW ACCESS",
+            SecuritySensorStatus.DOOR_HELD_OPEN => "DOOR HELD OPEN",
+            SecuritySensorStatus.DOOR_FORCED => "DOOR FORCED",
+            SecuritySensorStatus.TAMPER => "HATCH TAMPER",
+            SecuritySensorStatus.MOTION_ALERT => "MOTION ALERT",
+            SecuritySensorStatus.COMMS_LOSS => "COMMS LOSS",
+            _ => "ARMED"
+        };
+        bool sealIssueDiscovered = unit.InspectedSealIntegrityPct.HasValue && unit.InspectedSealIntegrityPct.Value < 75.0;
+        string structureReading = sealIssueDiscovered
+            ? $"Inspection Report: Weather Seal Compromised ({unit.InspectedSealIntegrityPct!.Value:F0}%)"
+            : (unit.InspectedSealIntegrityPct.HasValue
+                ? "Enclosure Inspection: Passed (No ingress defects)"
+                : "Enclosure Status: Nominal (Not recently inspected)");
+        var (structureStatus, structureBrush) = pacsCritical
+            ? ("SEC BREACH", CriticalBrush)
+            : (pacsWarning
+                ? ("DOOR / PIR", WarningBrush)
+                : (unit.NacelleMoistureAlert
+                    ? ("MOISTURE", WarningBrush)
+                    : (tel.NacelleAmbientTempC >= 45.0 ? ("HIGH TEMP", WarningBrush) : (sealIssueDiscovered ? ("DEFECT FOUND", WarningBrush) : ("NOMINAL", NominalBrush)))));
+        double displayedStructureWear = sealIssueDiscovered
+            ? Math.Clamp(100.0 - unit.InspectedSealIntegrityPct!.Value, 0.0, 100.0)
+            : 0.0;
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "seal",
+            subsystem: WorkOrderSubsystem.NACELLE_HOUSING_SEAL,
+            statusLabel: structureStatus,
+            statusBrush: structureBrush,
+            sensors: $"{structureReading}  |  Bay Temp: {tel.NacelleAmbientTempC:F1} °C  |  Moisture: {(unit.NacelleMoistureAlert ? "WET ALERT" : "DRY")}  |  PACS (Door/Hatch/PIR): {pacsBadge}",
+            wearPct: displayedStructureWear,
+            wearContext: sealIssueDiscovered ? "Inspected Enclosure Defect" : "Enclosure, Thermal & PACS",
+            lastServiceDay: tel.SealLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: sealIssueDiscovered ? "Reseal Structure" : "Service Enclosure",
+            urgent: pacsCritical || pacsWarning || unit.NacelleMoistureAlert || sealIssueDiscovered || tel.NacelleAmbientTempC >= 45.0));
+
+        // 7. Main Turbine & Converter PLC
+        var (convStatus, convBrush) = unit.GroundFaultAlarm || !unit.PlcHeartbeatOk
+            ? ("ELEC FAULT", CriticalBrush)
+            : ("NOMINAL", NominalBrush);
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "converter",
+            subsystem: WorkOrderSubsystem.CONVERTER_ELECTRICAL,
+            statusLabel: convStatus,
+            statusBrush: convBrush,
+            sensors: $"Converter: {tel.ConverterTempC:F1} °C  |  Transformer: {tel.TransformerTempC:F1} °C  |  Breaker: {(unit.BreakerClosed ? "CLOSED" : "OPEN")}  |  Ground Fault: {(unit.GroundFaultAlarm ? "TRIPPED" : "CLEAR")}  |  PLC: {(unit.PlcHeartbeatOk ? "OK" : "LOSS")}",
+            wearPct: tel.ConverterWearPct,
+            wearContext: "IGBT & Relays",
+            lastServiceDay: tel.ConverterLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: unit.GroundFaultAlarm ? "Repair Electrical" : "Service Cabinet",
+            urgent: unit.GroundFaultAlarm || !unit.PlcHeartbeatOk));
+
+        // 8. CMS & Ancillary RTU
+        var (cmsStatus, cmsBrush) = !tel.LpsIntact
+            ? ("LPS FAULT", WarningBrush)
+            : (unit.InspectionBoostTicksRemaining > 0 ? ("BOOST ON", InfoBrush) : ("NOMINAL", NominalBrush));
+        nextComponents.Add(BuildRow(
+            snapshot: snapshot,
+            unit: unit,
+            key: "cms",
+            subsystem: WorkOrderSubsystem.CMS_ANCILLARY,
+            statusLabel: cmsStatus,
+            statusBrush: cmsBrush,
+            sensors: $"LPS Continuity: {(tel.LpsIntact ? "INTACT" : "CHECK")}  |  Heaters: {(tel.HeatersActive ? "ON" : "OFF")}  |  Longevity Boost: {unit.InspectionBoostTicksRemaining} min",
+            wearPct: Math.Clamp(100.0 - unit.OverallHealthPct, 0.0, 100.0),
+            wearContext: "Overall Fleet Health",
+            lastServiceDay: tel.CmsLastServiceDay,
+            currentDay: currentDay,
+            serviceLabel: "Calibrate CMS",
+            urgent: !tel.LpsIntact));
+
+        SyncComponentsInPlace(nextComponents);
+    }
+
+    private void SyncComponentsInPlace(IReadOnlyList<TurbineComponentDetailRow> next)
+    {
+        for (int i = 0; i < next.Count; i++)
+        {
+            if (i < Components.Count)
+            {
+                Components[i] = next[i];
+            }
+            else
+            {
+                Components.Add(next[i]);
+            }
+        }
+        while (Components.Count > next.Count)
+        {
+            Components.RemoveAt(Components.Count - 1);
+        }
+    }
+
+    private void ApplyStatusBanner(TurbineStatusBannerState banner)
+    {
+        ActiveCommandBadge = banner.BadgeText;
+        ActiveCommandStatusText = banner.StatusText;
+        ActiveCommandBrush = banner.AccentBrush;
+        ActiveCommandBadgeBg = banner.BadgeBackgroundBrush;
+    }
+
+    private TurbineComponentDetailRow BuildRow(
+        ScadaSnapshot snapshot,
+        TurbineUnitState unit,
+        string key,
+        WorkOrderSubsystem subsystem,
+        string statusLabel,
+        Brush statusBrush,
+        string sensors,
+        double wearPct,
+        string wearContext,
+        int lastServiceDay,
+        int currentDay,
+        string serviceLabel,
+        bool urgent)
+    {
+        var ctrlDef = ControllerModuleCatalog.ResolveForTurbineComponent(unit.TurbineId, key, unit.Archetype);
+        var ctrlHealth = ScadaSensorStatusBuilder.ResolveControllerHealth(snapshot, ctrlDef);
+        (Brush ctrlBrush, Brush ctrlBg) = ctrlHealth switch
+        {
+            SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS => (CriticalBrush, CriticalBgBrush),
+            SupervisionHealthState.DEGRADED => (WarningBrush, WarningBgBrush),
+            _ => (NominalBrush, NominalBgBrush)
+        };
+        string ctrlBadgeText = $"{ctrlDef.ControllerModuleId} • {ctrlHealth}";
+
+        string wearGrade = wearPct >= 65.0 ? "HIGH" : (wearPct >= 30.0 ? "MODERATE" : "LOW");
+        string wearText = wearContext == "Inspect to Assess"
+            ? "Expected Wear: Uninspected"
+            : $"Expected Wear: {wearPct:F1}% ({wearGrade}: {wearContext})";
+
+        Brush badgeBg = ResolveBadgeBackground(statusBrush);
+        Brush border = statusBrush == CriticalBrush
+            ? CriticalBrush
+            : (statusBrush == WarningBrush ? WarningBrush : NeutralBorderBrush);
+
+        string capturedKey = key;
+        string capturedName = ctrlDef.DisplayName;
+
+        return new TurbineComponentDetailRow(
+            ComponentKey: key,
+            ComponentName: ctrlDef.DisplayName,
+            ControllerModuleId: ctrlDef.ControllerModuleId,
+            ControllerBadgeText: ctrlBadgeText,
+            ControllerHealthBrush: ctrlBrush,
+            ControllerBadgeBackground: ctrlBg,
+            TargetSubsystem: subsystem,
+            StatusLabel: statusLabel,
+            StatusBrush: statusBrush,
+            StatusBadgeBackground: badgeBg,
+            CardBorderBrush: border,
+            SensorReadingsDisplay: sensors,
+            ExpectedWearDisplay: wearText,
+            LastServiceDisplay: $"Last Service: {FormatServiceDay(lastServiceDay, currentDay)}",
+            ServiceActionLabel: serviceLabel,
+            ViewSensorsCommand: new RelayCommand(_ =>
+            {
+                OpenFilteredSensorsRequested?.Invoke(new SensorFilterNavigationRequest(
+                    HostEntityId: _turbineId,
+                    ComponentKey: capturedKey));
+                DispatchStatus = $"Opened Sensors tab filtered to {_turbineId}: {capturedName}.";
+            }),
+            InspectCommand: new RelayCommand(_ => DispatchComponentInspection(subsystem)),
+            ServiceCommand: new RelayCommand(_ => DispatchComponentService(subsystem, urgent)));
+    }
+
+    private static Brush ResolveBadgeBackground(Brush statusBrush)
+    {
+        if (ReferenceEquals(statusBrush, CriticalBrush)) return CriticalBgBrush;
+        if (ReferenceEquals(statusBrush, WarningBrush)) return WarningBgBrush;
+        if (ReferenceEquals(statusBrush, InfoBrush)) return InfoBgBrush;
+        return NominalBgBrush;
+    }
+
+    private void DispatchDirectUnitCommand(CommandType type, Dictionary<string, string> payload, string okMessage)
+    {
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-unit-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: type,
+            Payload: payload));
+
+        if (res.IsValid)
+        {
+            PendingUnitAction? pending = type switch
+            {
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new("SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
+                CommandType.COMMAND_TURBINE_RESTART => new("RESTART ORDERED", "Command queued: Restart and grid sync sent. Awaiting brake release.", snap.Tick),
+                CommandType.ENGAGE_TURBINE_LOTO => new("LOCKING LOTO", "Command queued: Engage LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
+                CommandType.REMOVE_TURBINE_LOTO => new("REMOVING LOTO", "Command queued: Remove LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
+                CommandType.REBOOT_TURBINE_CONTROLLER => new("REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
+                CommandType.EMERGENCY_STOP_TURBINE => new("E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
+                CommandType.SET_TURBINE_DERATE_CAP when payload.TryGetValue("derateCapPct", out string? raw)
+                    && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct)
+                    => new($"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.", snap.Tick, TargetDeratePct: pct),
+                _ => null
+            };
+
+            if (pending is not null)
+            {
+                _pendingUnitAction = pending;
+                ApplySnapshot(snap);
+            }
+        }
+
+        DispatchStatus = res.IsValid ? okMessage : (res.RejectionReason ?? "Command rejected.");
+    }
+
+    private void ExecuteToggleLoto()
+    {
+        var unit = _session.CurrentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);
+        if (unit is null) return;
+
+        if (!unit.LotoLocked)
+        {
+            DispatchDirectUnitCommand(
+                CommandType.ENGAGE_TURBINE_LOTO,
+                new Dictionary<string, string>(),
+                $"Lock-Out / Tag-Out (LOTO) engaged on {_turbineId}.");
+            return;
+        }
+
+        if (ConfirmRemoveLoto is not null && !ConfirmRemoveLoto(_turbineId))
+        {
+            DispatchStatus = $"LOTO removal on {_turbineId} cancelled.";
+            return;
+        }
+
+        DispatchDirectUnitCommand(
+            CommandType.REMOVE_TURBINE_LOTO,
+            new Dictionary<string, string>(),
+            $"Lock-Out / Tag-Out (LOTO) removed from {_turbineId}.");
+    }
+
+    private void ExecuteUnitEmergencyStop()
+    {
+        double windMps = _session.CurrentSnapshot.WeatherSite.FreeStreamWindSpeedMps;
+        if (ConfirmUnitEmergencyStop is not null && !ConfirmUnitEmergencyStop(_turbineId, windMps))
+        {
+            DispatchStatus = $"Unit Emergency Stop on {_turbineId} cancelled.";
+            return;
+        }
+
+        DispatchDirectUnitCommand(
+            CommandType.EMERGENCY_STOP_TURBINE,
+            new Dictionary<string, string>(),
+            $"Command queued: Unit Emergency Stop sent to {_turbineId}.");
+    }
+
+    private void DispatchRoutineCompliance(bool emergencySafety)
+    {
+        if (OpenDispatchDialogRequested is not null)
+        {
+            OpenDispatchDialogRequested(new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: emergencySafety ? "pw-emergency-safety-inspection" : "pw-routine-compliance",
+                LocationId: _turbineId,
+                Priority: emergencySafety ? DispatchPriority.EMERGENCY : DispatchPriority.SCHEDULE,
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+            DispatchStatus = $"Opened Dispatch Console for {(emergencySafety ? "Emergency Safety" : "Routine Compliance")} inspection on {_turbineId}.";
+            return;
+        }
+
+        var workType = emergencySafety ? WorkOrderType.EMERGENCY_SAFETY_INSPECTION : WorkOrderType.ROUTINE_COMPLIANCE;
+        var mode = emergencySafety ? WorkSchedulingMode.EMERGENCY_EXPEDITED : WorkSchedulingMode.PLANNED_WINDOW;
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-comp-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.CREATE_WORK_ORDER,
+            Payload: new Dictionary<string, string>
+            {
+                ["targetSubsystem"] = nameof(WorkOrderSubsystem.YAW_TOWER_NACELLE),
+                ["workType"] = workType.ToString(),
+                ["schedulingMode"] = mode.ToString()
+            }));
+
+        DispatchStatus = res.IsValid
+            ? (emergencySafety
+                ? $"Ordered Emergency Safety Inspection on {_turbineId} (${EmergencySafetyCostUsd:N0}, +50%). Safe & park turbine during clear weather to begin."
+                : $"Ordered Routine Compliance Inspection on {_turbineId} ({RoutineOrderButtonText}). Safe & park turbine during clear weather to begin.")
+            : (res.RejectionReason ?? "Compliance inspection order rejected.");
+    }
+
+    private void DispatchComponentInspection(WorkOrderSubsystem subsystem)
+    {
+        if (OpenDispatchDialogRequested is not null)
+        {
+            OpenDispatchDialogRequested(new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: "pw-nacelle-inspection",
+                LocationId: _turbineId,
+                Priority: DispatchPriority.SCHEDULE,
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
+                OperatorNotes: $"Target focus: {subsystem}"));
+            DispatchStatus = $"Opened Dispatch Console (Scheduled) to inspect {subsystem} on {_turbineId}.";
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-insp-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.BOOK_INSPECTION_SERVICE,
+            Payload: new Dictionary<string, string>
+            {
+                ["targetSubsystem"] = subsystem.ToString(),
+                ["workType"] = nameof(WorkOrderType.LONGEVITY_INSPECTION),
+                ["schedulingMode"] = nameof(WorkSchedulingMode.PLANNED_WINDOW)
+            }));
+
+        DispatchStatus = res.IsValid
+            ? $"Dispatched inspection crew to {_turbineId} ({subsystem}). Report & longevity boost will arrive on completion."
+            : (res.RejectionReason ?? "Inspection dispatch rejected.");
+    }
+
+    private void DispatchComponentService(WorkOrderSubsystem subsystem, bool isUrgent)
+    {
+        var unit = _session.CurrentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);
+        bool majorOverhaul = unit is not null && (unit.CatastrophicFailure || unit.NacelleFireActive) && subsystem == WorkOrderSubsystem.DRIVETRAIN_GEARBOX;
+
+        if (OpenDispatchDialogRequested is not null)
+        {
+            string templateId = majorOverhaul
+                ? "ec-major-drivetrain-overhaul"
+                : subsystem switch
+                {
+                    WorkOrderSubsystem.DRIVETRAIN_GEARBOX => "pw-gearbox-oil-service",
+                    WorkOrderSubsystem.ROTOR_BLADES_PITCH => "pw-rotor-blade-service",
+                    WorkOrderSubsystem.GENERATOR_STATOR => "pw-generator-service",
+                    WorkOrderSubsystem.BRAKING_SPEED => "pw-brake-service",
+                    WorkOrderSubsystem.YAW_TOWER_NACELLE => "pw-yaw-nacelle-service",
+                    WorkOrderSubsystem.NACELLE_HOUSING_SEAL => "pw-nacelle-seal-repair",
+                    WorkOrderSubsystem.CONVERTER_ELECTRICAL => "pw-converter-electrical-repair",
+                    WorkOrderSubsystem.CMS_ANCILLARY => "pw-cms-sensor-calibration",
+                    _ => "pw-yaw-nacelle-service"
+                };
+
+            var resource = majorOverhaul ? DispatchResourceType.EXTERNAL_CONTRACTOR : DispatchResourceType.PLANT_WORKFORCE;
+            var priority = (isUrgent || majorOverhaul) ? DispatchPriority.EMERGENCY : DispatchPriority.SCHEDULE;
+
+            OpenDispatchDialogRequested(new DispatchPrepopulateRequest(
+                ResourceType: resource,
+                TemplateId: templateId,
+                LocationId: _turbineId,
+                Priority: priority,
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+            DispatchStatus = $"Opened Dispatch Console for {subsystem} on {_turbineId} ({priority}).";
+            return;
+        }
+
+        WorkOrderType workType = majorOverhaul
+            ? WorkOrderType.MAJOR_COMPONENT_SWAP
+            : (isUrgent ? WorkOrderType.CORRECTIVE : WorkOrderType.PREVENTIVE);
+
+        WorkSchedulingMode mode = isUrgent
+            ? WorkSchedulingMode.EMERGENCY_EXPEDITED
+            : WorkSchedulingMode.PLANNED_WINDOW;
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-svc-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.CREATE_WORK_ORDER,
+            Payload: new Dictionary<string, string>
+            {
+                ["targetSubsystem"] = subsystem.ToString(),
+                ["workType"] = workType.ToString(),
+                ["schedulingMode"] = mode.ToString()
+            }));
+
+        DispatchStatus = res.IsValid
+            ? $"Dispatched {workType} crew ({mode}) for {subsystem} on {_turbineId}."
+            : (res.RejectionReason ?? "Service crew dispatch rejected.");
+    }
+
+    private void SetBladeHeaterMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<BladeHeaterMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-heat-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_BLADE_HEATER_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingHeaterMode = parsed;
+            DispatchStatus = $"[{_turbineId}] Blade Heater mode → {parsed} queued.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "Blade heater command rejected.";
+        }
+    }
+
+    private void SetHvacMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacRecirculationMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-hvac-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_HVAC_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingHvacMode = parsed;
+            DispatchStatus = $"[{_turbineId}] Nacelle HVAC mode → {parsed} queued.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "HVAC mode command rejected.";
+        }
+    }
+
+    private void SetYawOffset(string? rawDeg)
+    {
+        if (string.IsNullOrWhiteSpace(rawDeg)
+            || !double.TryParse(rawDeg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double deg))
+        {
+            return;
+        }
+
+        double clamped = Math.Clamp(deg, -15.0, 15.0);
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-yaw-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_WAKE_STEERING_OFFSET,
+            Payload: new Dictionary<string, string>
+            {
+                ["offsetDeg"] = clamped.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+            }));
+
+        if (res.IsValid)
+        {
+            _pendingYawOffsetDeg = clamped;
+            DispatchStatus = $"[{_turbineId}] Yaw wake-steering offset → {clamped:+0;-0;0}° queued.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "Yaw offset command rejected.";
+        }
+    }
+
+    private void ExecuteYawUntwist()
+    {
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-untwist-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.COMMAND_YAW_UNTWIST,
+            Payload: new Dictionary<string, string>()));
+
+        DispatchStatus = res.IsValid
+            ? $"[{_turbineId}] Down-tower cable untwist cycle commanded (~15 min)."
+            : (res.RejectionReason ?? "Yaw untwist command rejected.");
+        if (res.IsValid)
+        {
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+    }
+
+    private static string FormatServiceDay(int lastDay, int currentDay)
+    {
+        int daysAgo = Math.Max(0, currentDay - lastDay);
+        return daysAgo == 0 ? $"Day {lastDay} (Today)" : $"Day {lastDay} ({daysAgo}d ago)";
+    }
+
+    private static SolidColorBrush Freeze(Color color)
+    {
+        var b = new SolidColorBrush(color);
+        b.Freeze();
+        return b;
+    }
+}

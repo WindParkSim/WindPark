@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/dispatch-catalog.schema.json",
+  "title": "WindPark Modular Dispatch Catalog Preset Schema",
+  "description": "Data-driven catalog of site locations (non-turbine electrical assets, grounds, facilities), dispatch order templates, starter workforce roster, external contractors, local emergency stations, and remote emergency mutual aid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "catalogId",
+    "maxHireablePlantCrews",
+    "locations",
+    "dispatchTypes",
+    "initialCrewRoster"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "catalogId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "maxHireablePlantCrews": { "type": "integer", "minimum": 1, "maximum": 24 },
+    "locations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "locationId",
+          "displayName",
+          "category",
+          "compassSector",
+          "relativeOrientationNote",
+          "requiresLoto",
+          "lotoScope"
+        ],
+        "properties": {
+          "locationId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string", "minLength": 2 },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TURBINE",
+              "ELECTRICAL_SYSTEM",
+              "GROUNDS_INFRASTRUCTURE",
+              "PERIMETER_SECURITY",
+              "MONITORING_STATION",
+              "ADMIN_BUILDING"
+            ]
+          },
+          "compassSector": { "type": "string", "minLength": 1 },
+          "relativeOrientationNote": { "type": "string", "minLength": 4 },
+          "requiresLoto": { "type": "boolean" },
+          "lotoScope": { "type": "string", "enum": ["NONE", "TURBINE", "ELECTRICAL_ASSET"] }
+        }
+      }
+    },
+    "dispatchTypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "templateId",
+          "displayName",
+          "resourceType",
+          "emergencyAgency",
+          "emergencyRole",
+          "mappedWorkType",
+          "mappedSubsystem",
+          "allowedLocationCategories",
+          "requiresLoto",
+          "baseCostUsd",
+          "normalPlanningHoursMin",
+          "normalPlanningHoursMax",
+          "emergencyStagingMin",
+          "workDurationTicks",
+          "description"
+        ],
+        "properties": {
+          "templateId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string", "minLength": 2 },
+          "resourceType": {
+            "type": "string",
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"]
+          },
+          "emergencyAgency": {
+            "type": "string",
+            "enum": ["NONE", "POLICE", "FIRE", "EMS", "SAR"]
+          },
+          "emergencyRole": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "POLICE_SQUAD",
+              "POLICE_K9",
+              "POLICE_INVESTIGATIVE",
+              "FIRE_WILDFIRE_TRUCK",
+              "FIRE_PUMPER_TRUCK",
+              "FIRE_LADDER_COMPANY",
+              "FIRE_HIGH_RISE_AERIAL",
+              "EMS_AMBULANCE",
+              "SAR_HIGH_ANGLE_HARNESS",
+              "SAR_AERIAL_HELICOPTER"
+            ]
+          },
+          "mappedWorkType": {
+            "type": "string",
+            "enum": [
+              "PREVENTIVE",
+              "CORRECTIVE",
+              "MAJOR_COMPONENT_SWAP",
+              "LONGEVITY_INSPECTION",
+              "ROUTINE_COMPLIANCE",
+              "EMERGENCY_SAFETY_INSPECTION",
+              "EMERGENCY_RESCUE_RESPONSE",
+              "CIVIL_REPAIR"
+            ]
+          },
+          "mappedSubsystem": {
+            "type": "string",
+            "enum": [
+              "ROTOR_BLADES_PITCH",
+              "DRIVETRAIN_GEARBOX",
+              "GENERATOR_STATOR",
+              "BRAKING_SPEED",
+              "YAW_TOWER_NACELLE",
+              "NACELLE_HOUSING_SEAL",
+              "CONVERTER_ELECTRICAL",
+              "CMS_ANCILLARY",
+              "MV_FEEDER_SUBSTATION",
+              "BESS_PCS",
+              "CIVIL_ROAD_PAD"
+            ]
+          },
+          "allowedLocationCategories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "TURBINE",
+                "ELECTRICAL_SYSTEM",
+                "GROUNDS_INFRASTRUCTURE",
+                "PERIMETER_SECURITY",
+                "MONITORING_STATION",
+                "ADMIN_BUILDING"
+              ]
+            }
+          },
+          "requiresLoto": { "type": "boolean" },
+          "baseCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "normalPlanningHoursMin": { "type": "integer", "minimum": 0, "maximum": 48 },
+          "normalPlanningHoursMax": { "type": "integer", "minimum": 0, "maximum": 48 },
+          "emergencyStagingMin": { "type": "integer", "minimum": 5, "maximum": 90 },
+          "workDurationTicks": { "type": "integer", "minimum": 1, "maximum": 240 },
+          "description": { "type": "string", "minLength": 4 },
+          "workOrderGroup": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "description": "Logical UI category grouping for the dispatch template."
+          },
+          "allowedTiers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["PLANT_WIDE", "ASSET_LOCATION", "CONTROLLER_SUBSYSTEM", "SENSOR"]
+            },
+            "description": "4-Tier OT/SCADA target scopes where this dispatch job is selectable (BL-051)."
+          },
+          "responderGroup": {
+            "type": "string",
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "SURVEY_DIAGNOSTICS", "COMPLIANCE_SAFETY", "EMERGENCY_SERVICES"],
+            "description": "CMMS Responder Team grouping displayed in Step 2 of the Dispatch Console (mapped onto resourceType crew pool)."
+          },
+          "jobActionType": {
+            "type": "string",
+            "enum": ["INSP", "ANLZ", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
+            "description": "Standardized real-world CMMS job action verb displayed in Step 3."
+          },
+          "allowedControllerKeys": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2 },
+            "description": "Optional list of Tier-3 ControllerModuleCatalog componentKey values (e.g. pitch, gearbox, substation-xfmr) when targeting Tier 3."
+          },
+          "plantWideChildTemplateId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional child work order template spawned per unit/zone when a Tier-1 Plant-Wide Master ticket is dispatched."
+          },
+          "plantWideChildScope": {
+            "oneOf": [
+              { "type": "string", "enum": ["ALL_TURBINES", "PERIMETER_ZONES", "ALL_ASSETS"] },
+              { "type": "null" }
+            ],
+            "description": "Which site units/zones are expanded into linked child tickets under a Tier-1 Plant-Wide Master Work Order."
+          },
+          "workOrderTypeCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "3-letter standardized Work Order Type prefix (e.g., SEC, INS, SEN, MNT, GRD, HMC, ELC, CIV, POL, FIR, EMS, SAR)."
+          },
+          "workOrderRoleCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{4}$",
+            "description": "4-letter standardized Work Order Role code used after the 3-letter type prefix (e.g., PTRL, SNTY, TEST, GEAR, SQUD)."
+          },
+          "nonRecallable": {
+            "type": "boolean",
+            "description": "If true (e.g., 3-hour Security Sentry), this order cannot be recalled/cancelled once active and must run through completion."
+          }
+        }
+      }
+    },
+    "initialCrewRoster": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "crewId",
+          "displayName",
+          "resourceType",
+          "emergencyAgency",
+          "emergencyRole",
+          "homeStation",
+          "baseEtaMin",
+          "isRemoteMutualAid",
+          "weatherWindLimitMps"
+        ],
+        "properties": {
+          "crewId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string", "minLength": 2 },
+          "resourceType": {
+            "type": "string",
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"]
+          },
+          "emergencyAgency": {
+            "type": "string",
+            "enum": ["NONE", "POLICE", "FIRE", "EMS", "SAR"]
+          },
+          "emergencyRole": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "POLICE_SQUAD",
+              "POLICE_K9",
+              "POLICE_INVESTIGATIVE",
+              "FIRE_WILDFIRE_TRUCK",
+              "FIRE_PUMPER_TRUCK",
+              "FIRE_LADDER_COMPANY",
+              "FIRE_HIGH_RISE_AERIAL",
+              "EMS_AMBULANCE",
+              "SAR_HIGH_ANGLE_HARNESS",
+              "SAR_AERIAL_HELICOPTER"
+            ]
+          },
+          "homeStation": { "type": "string", "minLength": 2 },
+          "baseEtaMin": { "type": "integer", "minimum": 1, "maximum": 240 },
+          "isRemoteMutualAid": { "type": "boolean" },
+          "weatherWindLimitMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+        }
+      }
+    }
+  }
+}

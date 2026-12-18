@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "generator-brush-slip-ring-arc",
+  "displayName": "DFIG Generator Carbon-Brush & Slip-Ring Arc Warning",
+  "description": "Doubly-Fed Induction Generators (GEARED_DFIG / LEGACY_GEARED) rely on carbon brushes riding copper rotor slip rings (a real-world operational difference versus brushless Permanent-Magnet Direct-Drive turbines!). When brushes wear thin or dust fouls the brush box, {uid}-shaft-gnd-curr (BL-040 Phase 3) flags abnormal electrical bearing current\u2014which quietly pits generator bearings (fluting) if ignored, or is solved cleanly by pw-generator-service!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 9,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.04,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Worn rotor carbon brushes on a Geared DFIG generator raise electrical bearing-current / slip-ring arcing alerts."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-generator",
+    "tier4SensorsAffected": [
+      "{uid}-shaft-gnd-curr",
+      "{uid}-gen-stator-temp"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "GEN-204",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "DFIG GENERATOR CARBON-BRUSH & SLIP-RING ARC WARNING",
+  "escalationChainsTo": [],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

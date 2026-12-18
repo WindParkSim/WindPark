@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/plant-bess-grid.schema.json",
+  "title": "WindPark Plant, Balance of Plant, BESS & Grid Engine State Schema",
+  "description": "Owned by PLANT_BESS_GRID engine. Models plant posture, PPC/EMS/BMS/PCS controls, MV collector/substation, auxiliary black-start bus, and POI/PCC financial settlement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "plantPosture",
+    "ppc",
+    "bess",
+    "auxiliaryBus",
+    "feeders",
+    "gridPoi",
+    "financials"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "plantPosture": {
+      "type": "string",
+      "enum": [
+        "NORMAL_AUTO_DISPATCH",
+        "STORM_HIGH_WIND_SAFE_MODE",
+        "CURTAILMENT_GRID_HOLD",
+        "EMERGENCY_PLANT_TRIP"
+      ]
+    },
+    "ppc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activePowerLimitMw", "rampRateLimitMwPerMin", "powerFactorTarget", "curtailmentOrderMw", "sequentialRampInActive"],
+      "properties": {
+        "activePowerLimitMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "rampRateLimitMwPerMin": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "powerFactorTarget": { "type": "number", "minimum": 0.8, "maximum": 1.0 },
+        "curtailmentOrderMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "sequentialRampInActive": { "type": "boolean" },
+        "manualPoiCapMw": { "type": ["number", "null"], "minimum": 0 },
+        "economicCurtailmentEnabled": { "type": "boolean" },
+        "economicCurtailmentFloorUsdPerMwh": { "type": "number" },
+        "activeCurtailmentCause": {
+          "type": "string",
+          "enum": ["NONE", "AGC_GRID_ORDER", "TRANSMISSION_CONGESTION", "ECONOMIC_FLOOR", "MANUAL_POI_CAP"]
+        },
+        "rampRateViolationCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "bess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bessId", "pcsMode", "socPct", "sohPct", "capacityMwh", "maxPowerMw", "netPowerMw", "rackTempC", "coolingActive", "isolated"],
+      "properties": {
+        "bessId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "pcsMode": {
+          "type": "string",
+          "enum": ["IDLE", "CHARGE_CURTAILMENT", "CHARGE_ARBITRAGE", "DISCHARGE_FIRM", "DISCHARGE_ARBITRAGE", "AUTO_PLANT_BALANCE", "ISLANDED_BLACK_START", "FAULT_ISOLATED"]
+        },
+        "autoBalanceSubState": {
+          "type": "string",
+          "enum": ["IDLE", "CHARGING", "DISCHARGING", "INHIBITED"]
+        },
+        "socPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "sohPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "capacityMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "maxPowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "netPowerMw": { "type": "number", "description": "Positive = discharging to collector/POI; negative = charging." },
+        "rackTempC": { "type": "number" },
+        "coolingActive": { "type": "boolean" },
+        "isolated": { "type": "boolean" },
+        "lotoLocked": { "type": "boolean" },
+        "autoArbitrageEnabled": { "type": "boolean" },
+        "chargeBelowUsdPerMwh": { "type": "number" },
+        "dischargeAboveUsdPerMwh": { "type": "number" },
+        "reserveSocFloorPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "hvacFaulted": { "type": "boolean" },
+        "thermalLockoutActive": { "type": "boolean" },
+        "offGasDetected": { "type": "boolean" },
+        "roundTripEfficiencyRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "containerCount": { "type": "integer", "minimum": 0 },
+        "unitEnergyMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "footprintAcres": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "systemCapacityKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Sum of all active BESS rack usable capacities (kWh), reflecting up to 20% cell-health fade." },
+        "systemStoredEnergyKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Sum of stored energy across all active BESS racks (kWh)." },
+        "systemChargeCurrentA": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Total DC charge current across all active BESS racks (A)." },
+        "systemDischargeCurrentA": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Total DC discharge current across all active BESS racks (A)." },
+        "systemAvgTempC": { "type": "number", "description": "Average temperature across all commissioned BESS racks (°C)." },
+        "systemAvgVoltageV": { "type": "number", "minimum": 0, "description": "Average DC bus voltage across all commissioned BESS racks (V)." },
+        "useCaseProfile": {
+          "type": "string",
+          "enum": ["RAMP_STABILIZATION", "CURTAILMENT_CAPTURE", "DIURNAL_ARBITRAGE", "HYBRID_FULL_FIRM"]
+        }
+      }
+    },
+    "auxiliaryBus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activeSource", "stationLoadKw", "dieselFuelReservePct", "dieselRunning", "upsChargePct"],
+      "properties": {
+        "activeSource": {
+          "type": "string",
+          "enum": ["GRID_STATION_SERVICE", "BACKUP_DIESEL_GENERATOR", "BESS_ISLANDED_PCS", "UPS_BATTERY", "DE_ENERGIZED"]
+        },
+        "stationLoadKw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "dieselFuelReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "dieselRunning": { "type": "boolean" },
+        "upsChargePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+      }
+    },
+    "feeders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["feederId", "breakerClosed", "loadMw", "faulted", "mainTransformerTempC"],
+        "properties": {
+          "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "breakerClosed": { "type": "boolean" },
+          "loadMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "faulted": { "type": "boolean" },
+          "lotoLocked": { "type": "boolean" },
+          "mainTransformerTempC": { "type": "number" }
+        }
+      }
+    },
+    "gridPoi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["connected", "pspsShutdownActive", "exportMw", "spotPriceUsdPerMwh", "ppaPriceUsdPerMwh", "ppaShareRatio", "gridFrequencyHz"],
+      "properties": {
+        "connected": { "type": "boolean" },
+        "pspsShutdownActive": { "type": "boolean" },
+        "exportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "importMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Reverse-flow grid power imported at the POI to charge BESS during arbitrage." },
+        "gridDemandMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "spotPriceUsdPerMwh": { "type": "number", "description": "May be negative during grid congestion." },
+        "ppaPriceUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "ppaShareRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "gridFrequencyHz": { "type": "number", "minimum": 45, "maximum": 65 },
+        "substationTier": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "externalGridFeedMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "maxExportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "transmissionCongestionCapMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "seasonPreset": { "type": "string", "enum": ["SPRING_FALL", "SUMMER", "WINTER"] }
+      }
+    },
+    "financials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cashBalanceUsd",
+        "tickRevenueUsd",
+        "tickOpexUsd",
+        "tickPenaltyUsd",
+        "lostMwhByWindDeficit",
+        "lostMwhByCurtailment",
+        "lostMwhByFaultDerate",
+        "lostMwhByMaintenanceLoto"
+      ],
+      "properties": {
+        "cashBalanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+        "tickRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+        "tickOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "tickBaseAndPayrollOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Fixed base plant O&M, extra crew shift payroll, and positive-LMP BESS grid-import energy charge settled on this tick." },
+        "tickMaintenanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Work order completion, staging cancellation, parts expedite, and crane standby maintenance costs settled on this tick." },
+        "tickCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Capital construction and expansion outlays settled on this tick (Substation Tier upgrades, new Turbine construction, BESS yard expansion blocks, and Plant Crew onboarding CapEx)." },
+        "tickGridImportCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount", "description": "Spot-price settlement for BESS grid import (positive = cost paid to grid; negative = revenue earned during negative spot pricing)." },
+        "tickPenaltyUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "tickCashAdjustmentUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount", "description": "Non-operating cash recoveries or manual debug balance adjustments settled on this tick so ledger balance reconciles 1:1 with cashBalanceUsd." },
+        "lostMwhByWindDeficit": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByCurtailment": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByFaultDerate": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByMaintenanceLoto": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByAgcCurtailment": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByTransmissionCongestion": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "lostMwhByEconomicCurtailment": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "spilledExcessMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bessCapturedCurtailmentMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+      }
+    },
+    "sensorHealth": {
+      "type": "array",
+      "description": "Persistent health, lifespan, soft-glitch, reboot, and hardware fault records for POI revenue/frequency and BESS BMS telemetry sensors.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sensorId", "hostEntityId", "category", "displayName", "healthPct", "expectedLifespanDays", "lastServicedDay", "softGlitchActive", "hardwareFaultActive", "rebootTicksRemaining"],
+        "properties": {
+          "sensorId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "hostEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "componentKey": { "type": "string", "description": "Canonical equipment component/subsystem key linking this sensor to its equipment detail row (e.g., bess-bank, bess-racks, bess-pcs, bess-safety, substation-xfmr, substation-poi, mv-feeder, station-aux)." },
+          "controllerModuleId": { "type": "string", "description": "Canonical tracked PLC, RTU, IED, or I/O module identifier hosting this sensor (e.g., bess-plc-bms, bess-io-rack-1, sub-rtu-xfmr, sub-ied-poi, feeder-a-ied)." },
+          "category": { "type": "string" },
+          "displayName": { "type": "string" },
+          "healthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Hidden internal physical sensor health (0-100%); never exposed directly to operator SCADA views." },
+          "expectedLifespanDays": { "type": "integer", "minimum": 1, "description": "Hidden internal expected lifespan in game days." },
+          "lastServicedDay": { "type": "integer", "minimum": 1 },
+          "recommendedServiceIntervalDays": { "type": "integer", "minimum": 1, "description": "OEM recommended preventive calibration/service interval in game days shown to operators." },
+          "softGlitchActive": { "type": "boolean" },
+          "hardwareFaultActive": { "type": "boolean" },
+          "rebootTicksRemaining": { "type": "integer", "minimum": 0 },
+          "isCriticalControlSensor": { "type": "boolean" },
+          "highMechanicalStrain": { "type": "boolean", "description": "Hidden mechanical strain classification; visible only in -debug-ui mode." }
+        }
+      }
+    },
+    "bessSubstationTelemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Expanded IEC 61400-25 BESS Bank/4-Rack, PCS, Substation XFMR/DGA/SF6, Synchroscope, Feeder, 125V DC, Diesel & PTP telemetry (BL-040 Phase 1).",
+      "properties": {
+        "bessBankDcVoltageV": { "type": "number", "minimum": 0 },
+        "bessBankDcCurrentA": { "type": "number" },
+        "bessPcsIgbtTempC": { "type": "number" },
+        "bessPcsPowerFactor": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bessOffGasPpm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bessHvacTempC": { "type": "number" },
+        "bessInsulationMohm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bessRacks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rackId", "minCellMv", "maxCellMv", "deltaCellMv", "minTempC", "maxTempC"],
+            "properties": {
+              "rackId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "slotIndex": { "type": "integer", "minimum": 1, "maximum": 32 },
+              "minCellMv": { "type": "number", "minimum": 0 },
+              "maxCellMv": { "type": "number", "minimum": 0 },
+              "deltaCellMv": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "minTempC": { "type": "number" },
+              "maxTempC": { "type": "number" },
+              "rackVoltageV": { "type": "number", "minimum": 0 },
+              "rackTempC": { "type": "number" },
+              "restingBaselineTempC": { "type": "number" },
+              "nominalPowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "nominalCapacityKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "effectiveCapacityKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "storedEnergyKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "rackSocPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "chargeCurrentA": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "dischargeCurrentA": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "dcAcInverterTempC": { "type": "number" },
+              "acDcChargerTempC": { "type": "number" },
+              "cellHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "equivalentChargeCycles": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "coolantFlowPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "isEolIsolated": { "type": "boolean" },
+              "initialCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+            }
+          }
+        },
+        "mainXfmrTopOilTempC": { "type": "number" },
+        "mainXfmrDgaH2Ppm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "mainXfmrBuchholzNormal": { "type": "boolean" },
+        "mainXfmrCoolingFoulingPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "mainXfmrThermalDerateActive": { "type": "boolean" },
+        "poiBreakerSf6PressureBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "poiSyncDeltaHz": { "type": "number" },
+        "poiPowerFactor": { "type": "number", "minimum": 0, "maximum": 1 },
+        "stationDcBusVoltageV": { "type": "number", "minimum": 0 },
+        "dieselFuelReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "ptpSyncOffsetNs": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "substationSecurityStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "bessSecurityStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "substationThermalCamStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "substationThermalCamMaxTempC": { "type": "number" },
+        "bessThermalCamStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "bessThermalCamMaxTempC": { "type": "number" },
+        "substationOtIdsStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "bessOtIdsStatus": {
+          "type": "string",
+          "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        }
+      }
+    }
+  }
+}

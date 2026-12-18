@@ -1,0 +1,169 @@
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Rng;
+using WindPark.Core.Store;
+using WindPark.Core.Supervision;
+
+namespace WindPark.Core.Orchestrator;
+
+public sealed record TickExecutionReport(
+    long Tick,
+    SimulationWorldState WorldState,
+    IReadOnlyList<EventEnvelope> EmittedEvents,
+    IReadOnlyList<SubsystemSupervisionRecord> SupervisionRecords);
+
+/// <summary>
+/// Deterministic 4-stage simulation orchestrator executing the 5 discrete engines
+/// inside independent supervised worker threads with virtual-clock simulated latency.
+/// </summary>
+public sealed class SimulationOrchestrator : IAsyncDisposable
+{
+    private static readonly EngineId[] FixedExecutionOrder =
+    [
+        EngineId.WEATHER_SITE,
+        EngineId.CHAOS_ENGINE,
+        EngineId.TURBINE_SUBSYSTEMS,
+        EngineId.WORK_FLEET_EMERGENCY,
+        EngineId.PLANT_BESS_GRID
+    ];
+
+    private readonly ulong _masterSeed;
+    private readonly int _simulatedMinutesPerTick;
+    private readonly CanonicalStateStore _store;
+    private readonly Dictionary<EngineId, SupervisedWorkerHost<EngineTickInput, EngineTickOutput>> _hosts = new();
+    private readonly LatencyDelayQueue<EngineTickOutput> _latencyQueue = new();
+    private readonly Queue<CommandEnvelope> _commandQueue = new();
+    private readonly List<EventEnvelope> _previousTickEvents = new();
+    private int _disposed;
+
+    public SimulationOrchestrator(
+        ulong masterSeed,
+        int simulatedMinutesPerTick,
+        SimulationWorldState initialState,
+        IEnumerable<ISimulationEngine> engines,
+        bool enforceWallClockWatchdog = true)
+    {
+        _masterSeed = masterSeed;
+        _simulatedMinutesPerTick = simulatedMinutesPerTick;
+        _store = new CanonicalStateStore(initialState);
+
+        foreach (var engine in engines)
+        {
+            if (_hosts.ContainsKey(engine.EngineId))
+            {
+                throw new InvalidOperationException($"Duplicate engine registration for {engine.EngineId}.");
+            }
+
+            _hosts[engine.EngineId] = new SupervisedWorkerHost<EngineTickInput, EngineTickOutput>(
+                moduleId: engine.ModuleId,
+                ownerEngine: engine.EngineId,
+                criticalityTier: engine.CriticalityTier,
+                simulatedLatencyTicks: engine.SimulatedLatencyTicks,
+                watchdogTimeout: engine.WatchdogTimeout,
+                executor: engine.ExecuteTickAsync,
+                enforceWallClockWatchdog: enforceWallClockWatchdog);
+        }
+    }
+
+    public ulong MasterSeed => _masterSeed;
+    public int SimulatedMinutesPerTick => _simulatedMinutesPerTick;
+    public SimulationWorldState CurrentState => _store.Snapshot;
+
+    public void EnqueueCommand(CommandEnvelope command)
+    {
+        if (command.TargetEngine == EngineId.CHAOS_ENGINE)
+        {
+            throw new InvalidOperationException("CHAOS_ENGINE cannot receive operator or automation commands.");
+        }
+
+        _commandQueue.Enqueue(command);
+    }
+
+    public async Task<TickExecutionReport> StepTickAsync(CancellationToken cancellationToken = default)
+    {
+        long nextTick = _store.Snapshot.Tick + 1;
+        _store.Commit(s => s with { Tick = nextTick });
+
+        // Stage 2: Drain queued commands for this tick.
+        var tickCommands = new List<CommandEnvelope>();
+        while (_commandQueue.Count > 0)
+        {
+            tickCommands.Add(_commandQueue.Dequeue());
+        }
+
+        var tickEvents = new List<EventEnvelope>();
+        var supervisionRecords = new List<SubsystemSupervisionRecord>();
+
+        // Stage 3: Execute engines in deterministic order on their dedicated supervised worker threads.
+        foreach (var engineId in FixedExecutionOrder)
+        {
+            if (!_hosts.TryGetValue(engineId, out var host))
+            {
+                continue;
+            }
+
+            var scopedCommands = tickCommands.Where(c => c.TargetEngine == engineId).ToList();
+            var rng = new DeterministicRng(_masterSeed, host.ModuleId, nextTick);
+            var input = new EngineTickInput(
+                Tick: nextTick,
+                SimulatedMinutesPerTick: _simulatedMinutesPerTick,
+                ReadOnlyWorld: _store.Snapshot,
+                Commands: scopedCommands,
+                IncomingEvents: _previousTickEvents.Concat(tickEvents).ToList(),
+                Rng: rng);
+
+            var result = await host.DispatchAsync(nextTick, input, cancellationToken).ConfigureAwait(false);
+            supervisionRecords.Add(result.SupervisionRecord);
+
+            if (result.FaultEvent is not null)
+            {
+                tickEvents.Add(result.FaultEvent);
+            }
+
+            if (result.Succeeded && result.Output is not null)
+            {
+                if (result.Output.ChildSupervisionRecords is not null)
+                {
+                    supervisionRecords.AddRange(result.Output.ChildSupervisionRecords);
+                }
+
+                long deliverAt = Math.Max(nextTick, result.Output.DeliverAtTick);
+                _latencyQueue.Enqueue(deliverAt, $"{(int)engineId:D2}-{result.Output.ModuleId}", result.Output);
+            }
+
+            // Apply all outputs whose virtual-clock simulated latency has elapsed by nextTick.
+            foreach (var readyOutput in _latencyQueue.DrainReady(nextTick))
+            {
+                if (readyOutput.StatePatch is not null)
+                {
+                    _store.Commit(readyOutput.StatePatch);
+                }
+
+                tickEvents.AddRange(readyOutput.EmittedEvents);
+            }
+        }
+
+        _previousTickEvents.Clear();
+        _previousTickEvents.AddRange(tickEvents);
+
+        return new TickExecutionReport(
+            Tick: nextTick,
+            WorldState: _store.Snapshot,
+            EmittedEvents: tickEvents,
+            SupervisionRecords: supervisionRecords);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        foreach (var host in _hosts.Values)
+        {
+            await host.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+}

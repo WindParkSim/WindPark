@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "desert-high-temp-4mw",
+  "displayName": "High-Ambient 4.0 MW Desert Cooling Full-Converter",
+  "oemReferenceClass": "4.0 MW Arid High-Temperature Thermal-Hardened Class",
+  "archetype": "GEARED_FULL_CONVERTER",
+  "ratedPowerMw": 4.0,
+  "rotorDiameterM": 142.0,
+  "hubHeightM": 100.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 5100000,
+  "baseAnnualOpexUsd": 148000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    { "windSpeedMps": 0.0, "powerMw": 0.0 },
+    { "windSpeedMps": 3.0, "powerMw": 0.08 },
+    { "windSpeedMps": 5.0, "powerMw": 0.62 },
+    { "windSpeedMps": 7.0, "powerMw": 1.65 },
+    { "windSpeedMps": 9.0, "powerMw": 3.05 },
+    { "windSpeedMps": 11.5, "powerMw": 4.0 },
+    { "windSpeedMps": 25.0, "powerMw": 4.0 },
+    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+  ]
+}

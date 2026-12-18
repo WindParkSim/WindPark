@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "gearbox-lube-filter-bypass-clog",
+  "displayName": "Gearbox Inline Lube Filter High-\u0394P Bypass Warning",
+  "description": "Before a gearbox ever fails catastrophically, its inline fine-micron oil filter loads up with varnish/sludge and trips the High Filter \u0394P Bypass Warning (GEAR-203, BL-040 Phase 3). The turbine keeps running on the unfiltered bypass valve\u2014meaning an operator who schedules an affordable pw-gearbox-oil-service (\\$6.5k) during the next lull keeps bearings pristine, while ignoring bypass mode accelerates gearbox wear 2.5\u00d7!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 8,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.045,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Fine metallic wear sludge plugs the primary gearbox lube filter on a geared turbine, tripping high differential pressure."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-drivetrain",
+    "tier4SensorsAffected": [
+      "{uid}-lube-filt-dp",
+      "{uid}-gbx-temp"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "GEAR-203",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "GEARBOX INLINE LUBE FILTER HIGH-\u0394P BYPASS WARNING",
+  "escalationChainsTo": [],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

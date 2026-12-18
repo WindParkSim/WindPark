@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "lost-mountain-hiker",
+  "displayName": "Lost / Hypothermic Mountain Hiker",
+  "description": "Colorado's signature human-rescue event (colorado-front-range): a hiker gets disoriented off the adjacent Front Range national-forest trailhead during sudden mountain fog, dusk, or snow squalls and crosses the West Trailhead fence seeking shelter near a turbine base or the O&M building! Initially it fires a perimeter fence-west-pids / radar breach that could look like an intruder\u2014until a pw-security-patrol sighting, om-door-pacs knocking, or County SAR bulletin reveals a lost, hypothermic hiker who needs Search & Rescue (es-sar-harness / es-sar-helicopter) and/or es-ems-...",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "colorado-front-range"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 4.0,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "TRAILHEAD_FOG_OR_STORM_STRAY",
+      "baseDailyProbability": 0.022,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Low visibility, cold twilight, or storm conditions (precip > 0.5 mm/h or ambientTempC <= 6 C) near Colorado trailhead fence."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "BLIZZARD_STRAY_HIKER",
+      "baseDailyProbability": 0.25,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Chained during lake-effect-blizzard-lockdown on Colorado Front Range."
+    }
+  ],
+  "mapWeightOverrides": {
+    "colorado-front-range": 1.4
+  },
+  "chainsFrom": [
+    "lake-effect-blizzard-lockdown"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'lost-mountain-hiker': Lost / Hypothermic Mountain Hiker."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "SEC-201",
+    "severity": "WARNING",
+    "scadaAlarmText": "LOST / HYPOTHERMIC MOUNTAIN HIKER",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "fence-west-pids (SEC-201), slow erratic radar track on fence-west-radar, optional {uid}-base-door repeated handle pulls without forced entry.",
+    "SAR-201 County Search & Rescue Missing Hiker Bulletin; SEC-210 crew visual confirmation (Spotted shivering hiker in orange shell jacket huddled against TUR-003 windward base\u2014not an intruder, requesting EMS/SAR immediatel",
+    "On-site crew brought lost hiker blankets and escorted them inside ADM-001 heated bay to await paramedics."
+  ],
+  "inspectionClueTemplates": [
+    "Overdue hiker reported near Front Range West Trailhead",
+    "Spotted shivering hiker in orange shell jacket huddled against TUR-003 windward base\u2014not an intruder, requesting EMS/SAR immediately!",
+    "On-site crew brought lost hiker blankets and escorted them inside ADM-001 heated bay to await paramedics."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-west",
+      "gate-south",
+      "om-building",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "pids-panel-west",
+      "pacs-panel-gates",
+      "pacs-panel-om",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "fence-west-pids",
+      "fence-west-radar",
+      "om-door-pacs",
+      "{uid}-base-door"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Field Sighting: Disoriented Civilian in Hiking Gear Seeking Shelter",
+      "SAR-201 County Search & Rescue Missing Hiker Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

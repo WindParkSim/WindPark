@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "wayward-hunter-false-alarm",
+  "displayName": "Wayward Forest Hunter (Mistaken Armed-Assailant Scare)",
+  "description": "Michigan's unforgettable Upper Peninsula regional event (michigan-upper-peninsula): during autumn deer-hunting season, a lost local hunter carrying a slung hunting rifle in camouflage wanders right along (or briefly hops over) the forested East/South timberline perimeter tracking a deer. An on-site field staff member spots the camouflage and rifle from a distance and radios in an alarming SEC-210 report mistaking them for an armed assailant! This creates a super tense, ultra-realistic security dilemma\u2014looking almost identical to a BL-024 Armed Assault scare\u2014where sending...",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "michigan-upper-peninsula"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 4.5,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 60,
+  "triggers": [
+    {
+      "triggerKind": "TIME_SEASONAL",
+      "sourceTag": "AUTUMN_HUNTING_SEASON_STRAY",
+      "baseDailyProbability": 0.032,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Autumn Upper Peninsula hunting season (Day 265..340, daylight hours 06:00..18:00) near East/South timber perimeter."
+    }
+  ],
+  "mapWeightOverrides": {
+    "michigan-upper-peninsula": 1.5
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'wayward-hunter-false-alarm': Wayward Forest Hunter (Mistaken Armed-Assailant Scare)."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "SEC-210",
+    "severity": "WARNING",
+    "scadaAlarmText": "WAYWARD FOREST HUNTER (MISTAKEN ARMED-ASSAILANT SCARE)",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Brief fence-east-pids (SEC-201) + fence-east-radar tracking near forested edge (stays near fence rather than charging ADM-001 or SUB-001\u2014subtle clue distinguishing stray hunter from an actual BL-024 Armed Assault!).",
+    "Urgent SEC-210 field staff armed-sighting alert \u2192 POL-102 relieved Police clarification upon resolution.",
+    "Tech who called it in confirmed through binoculars afterward that the individual was wearing blaze-orange cap trim under a hood and following deer tracks\u2014good call having Police verify safely."
+  ],
+  "inspectionClueTemplates": [
+    "URGENT: Field tech spotted armed individual in full camo with long rifle near East Timber Fence! Crew retreating to ADM-001!",
+    "Suspect confirmed to be a licensed local deer hunter who strayed across unmarked timber property line; escorted peacefully back to public state forest. Zero threat to facility.",
+    "Tech who called it in confirmed through binoculars afterward that the individual was wearing blaze-orange cap trim under a hood and following deer tracks\u2014good call having Police verify safely."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-east",
+      "fence-west",
+      "gate-south"
+    ],
+    "tier3Controllers": [
+      "pids-panel-east",
+      "pids-panel-west",
+      "pacs-panel-gates"
+    ],
+    "tier4Sensors": [
+      "fence-east-pids",
+      "fence-east-radar",
+      "fence-west-pids"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Staff Report: Armed Individual in Camo Spotted Near Timber Perimeter",
+      "POL-102 Police All-Clear: Licensed Deer Hunter Escorted Back to Public Land"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

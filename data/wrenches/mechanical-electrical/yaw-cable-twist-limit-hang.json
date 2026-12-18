@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "yaw-cable-twist-limit-hang",
+  "displayName": "Down-Tower Yaw Cable-Twist Limit Switch Hang",
+  "description": "When wind direction rotates over several days, heavy down-tower power cables coil inside the tower (BL-030). Normally the PLC pauses generation for ~15 minutes to unwind cleanly (YAW_CABLE_UNTWIST). Occasionally a sticky mechanical twist-counter cam hangs mid-untwist, leaving the turbine stuck offline in YAW_UNTWIST_FAULT until the operator issues Untwist Now (COMMAND_YAW_UNTWIST) / Reboot Yaw PLC or dispatches pw-yaw-nacelle-service!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.0,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "EQUIPMENT_STATE",
+    "baseDailyProbability": 0.05,
+    "mapModifierKey": "windShearTurbulenceRisk",
+    "conditionSummary": "Turbine hits +/- 2.5 cable-twist turns during shifting wind and limit switch hangs during automatic untwist cycle (BL-030)."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-yaw",
+    "tier4SensorsAffected": [
+      "{uid}-yaw-twist"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "YAW-301",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "DOWN-TOWER YAW CABLE-TWIST LIMIT SWITCH HANG",
+  "escalationChainsTo": [
+    "yaw-brake-drag-heat-cascade"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-030"
+  ]
+}

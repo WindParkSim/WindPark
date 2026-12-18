@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/map.schema.json",
+  "title": "WindPark Playable Map Preset Schema",
+  "description": "Validates US-state playable Map presets under data/maps/, defining site geometry, pre-engineered build-out patterns, economy/equipment availability, starting fleet archetype, and Event/Wrench probability modifiers (BL-046).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "mapId",
+    "displayName",
+    "description",
+    "usState",
+    "regionCode",
+    "biome",
+    "siteAccessMode",
+    "difficulty",
+    "startingArchetype",
+    "defaultSeed",
+    "simulatedMinutesPerTick",
+    "startingCashUsd",
+    "startingTurbineCount",
+    "maxPads",
+    "maxFeeders",
+    "geometryType",
+    "siteModifiers",
+    "environmentProfile",
+    "economyProfile",
+    "availableTurbineModels",
+    "startingBessConfig",
+    "modifierProfile",
+    "turbinePlacements",
+    "expansionPads",
+    "engineReadiness",
+    "backlogDependencies"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "mapId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+    "description": { "type": "string", "minLength": 10, "maxLength": 700 },
+    "usState": { "type": "string", "minLength": 2, "maxLength": 40 },
+    "regionCode": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+    "biome": {
+      "type": "string",
+      "enum": [
+        "TEMPERATE_PLAINS",
+        "ARID_DESERT",
+        "ALPINE_MOUNTAIN",
+        "WIND_CANYON",
+        "NORTHERN_SUBARCTIC",
+        "COASTAL_BASIN",
+        "OFFSHORE_MARINE"
+      ]
+    },
+    "siteAccessMode": {
+      "type": "string",
+      "enum": ["ONSHORE", "OFFSHORE"]
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["TUTORIAL", "STANDARD", "CHALLENGE", "EXTREME"]
+    },
+    "startingArchetype": {
+      "type": "string",
+      "enum": ["STARTER_CAREER", "FROM_SCRATCH", "AGED_LEGACY_FARM"]
+    },
+    "defaultSeed": { "type": "integer", "minimum": 0 },
+    "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
+    "startingCashUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+    "startingTurbineCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+    "maxPads": { "type": "integer", "minimum": 1, "maximum": 64 },
+    "maxFeeders": { "type": "integer", "minimum": 1, "maximum": 12 },
+    "geometryType": {
+      "type": "string",
+      "enum": [
+        "RECTANGULAR_GRID",
+        "TRAPEZOIDAL_CANYON",
+        "TIERED_RIDGELINE",
+        "LAKESHORE_PENINSULA",
+        "COASTAL_CONTOUR",
+        "OFFSHORE_LEASE_BLOCK"
+      ]
+    },
+    "siteModifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prevailingWindDeg",
+        "terrainRoughnessClass",
+        "foundationType",
+        "foundationCapexMultiplier",
+        "soilResistivityRisk",
+        "wildlifeCurtailmentEnabled"
+      ],
+      "properties": {
+        "prevailingWindDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "terrainRoughnessClass": {
+          "type": "string",
+          "enum": ["FLAT_PLAINS", "ROLLING_HILLS", "COASTAL_RIDGE", "COMPLEX_FOREST", "ALPINE_CREST", "CANYON_GAP", "OPEN_OCEAN"]
+        },
+        "foundationType": {
+          "type": "string",
+          "enum": ["GRAVITY_BASE", "PILED_CAISSON", "ROCK_ANCHORED", "OFFSHORE_MONOPILE"]
+        },
+        "foundationCapexMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "soilResistivityRisk": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH"] },
+        "wildlifeCurtailmentEnabled": { "type": "boolean" }
+      }
+    },
+    "environmentProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "climateZone",
+        "latitudeDeg",
+        "elevationM",
+        "prevailingWindDeg",
+        "meanWindSpeedMps",
+        "turbulenceIntensityRatio",
+        "baselineAmbientTempC",
+        "seasonalTempAmplitudeC",
+        "vegetationFuelDensity",
+        "marineSaltExposure",
+        "coastalTsunamiRisk"
+      ],
+      "properties": {
+        "climateZone": {
+          "type": "string",
+          "enum": [
+            "TEMPERATE_PLAINS",
+            "ARID_DESERT",
+            "ALPINE_MOUNTAIN",
+            "HIGH_DESERT_CANYON",
+            "NORTHERN_SUBARCTIC",
+            "COASTAL_MEDITERRANEAN",
+            "OFFSHORE_MARINE"
+          ]
+        },
+        "latitudeDeg": { "type": "number", "minimum": -90, "maximum": 90 },
+        "elevationM": { "type": "number", "minimum": 0, "maximum": 4500 },
+        "prevailingWindDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "meanWindSpeedMps": { "type": "number", "minimum": 2, "maximum": 20 },
+        "turbulenceIntensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "baselineAmbientTempC": { "type": "number", "minimum": -25, "maximum": 45 },
+        "seasonalTempAmplitudeC": { "type": "number", "minimum": 0, "maximum": 45 },
+        "vegetationFuelDensity": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "marineSaltExposure": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "coastalTsunamiRisk": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" }
+      }
+    },
+    "economyProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turbineBuildCapexMultiplier",
+        "foundationCapexMultiplier",
+        "crewHiringCostMultiplier",
+        "crewPayrollMultiplier",
+        "contractorDispatchMultiplier",
+        "heavyLiftCostMultiplier",
+        "baseWholesalePriceUsdPerMwh",
+        "peakEveningPriceMultiplier",
+        "electricityPricePattern"
+      ],
+      "properties": {
+        "turbineBuildCapexMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "foundationCapexMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "crewHiringCostMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "crewPayrollMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "contractorDispatchMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "heavyLiftCostMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.5 },
+        "baseWholesalePriceUsdPerMwh": { "type": "number", "minimum": 10, "maximum": 250 },
+        "peakEveningPriceMultiplier": { "type": "number", "minimum": 1.0, "maximum": 4.0 },
+        "electricityPricePattern": {
+          "type": "string",
+          "enum": ["BALANCED_DIURNAL", "SOLAR_DUCK_CURVE", "WINTER_PEAK", "COASTAL_CONGESTION", "OFFSHORE_CAPACITY"]
+        }
+      }
+    },
+    "marketProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Regional RTO/ISO diurnal/seasonal electricity demand, PPA/spot split, multi-month demand growth, transmission cap, and baseload generation mix (BL-047 / BL-048).",
+      "required": [
+        "ppaShareRatio",
+        "ppaPriceUsdPerMwh",
+        "monthlyDemandGrowthPct",
+        "basePeakDemandMw",
+        "transmissionLineCapMw",
+        "poiRampRateLimitMwPerMin",
+        "seasonalDemandMultipliers",
+        "hourlyDemandWeights",
+        "hourlyPriceOffsetsUsdPerMwh",
+        "baseloadMix"
+      ],
+      "properties": {
+        "ppaShareRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+        "ppaPriceUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "monthlyDemandGrowthPct": { "type": "number", "minimum": 0, "maximum": 10 },
+        "basePeakDemandMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "transmissionLineCapMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "poiRampRateLimitMwPerMin": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "seasonalDemandMultipliers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["springFall", "summer", "winter"],
+          "properties": {
+            "springFall": { "type": "number", "minimum": 0.5, "maximum": 2.0 },
+            "summer": { "type": "number", "minimum": 0.5, "maximum": 2.0 },
+            "winter": { "type": "number", "minimum": 0.5, "maximum": 2.0 }
+          }
+        },
+        "hourlyDemandWeights": {
+          "type": "array",
+          "minItems": 24,
+          "maxItems": 24,
+          "items": { "type": "number", "minimum": 0.1, "maximum": 2.0 }
+        },
+        "hourlyPriceOffsetsUsdPerMwh": {
+          "type": "array",
+          "minItems": 24,
+          "maxItems": 24,
+          "items": { "type": "number", "minimum": -100, "maximum": 250 }
+        },
+        "baseloadMix": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["nuclear", "hydro", "coalGas"],
+          "properties": {
+            "nuclear": { "type": "number", "minimum": 0, "maximum": 3 },
+            "hydro": { "type": "number", "minimum": 0, "maximum": 3 },
+            "coalGas": { "type": "number", "minimum": 0, "maximum": 3 }
+          }
+        }
+      }
+    },
+    "availableTurbineModels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+    },
+    "startingBessConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ratedPowerMw", "capacityMwh", "initialSocPct", "initialSohPct", "useCaseProfile"],
+      "properties": {
+        "ratedPowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "capacityMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "initialSocPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "initialSohPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "useCaseProfile": {
+          "type": "string",
+          "enum": ["CURTAILMENT_CAPTURE", "GRID_STABILITY", "ENERGY_ARBITRAGE", "LEGACY_BACKUP"]
+        }
+      }
+    },
+    "modifierProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wildfireRisk",
+        "icingRisk",
+        "heatWaveRisk",
+        "dustFoulingRisk",
+        "severeStormRisk",
+        "windShearTurbulenceRisk",
+        "flashFloodRisk",
+        "seismicRisk",
+        "marineCorrosionRisk",
+        "hurricaneNoreasterRisk",
+        "wildlifeActivityRisk",
+        "communityScrutinyRisk",
+        "trespassSecurityRisk",
+        "utilityPspsRisk",
+        "legacyAgingWearRisk"
+      ],
+      "properties": {
+        "wildfireRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "icingRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "heatWaveRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "dustFoulingRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "severeStormRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "windShearTurbulenceRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "flashFloodRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "seismicRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "marineCorrosionRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "hurricaneNoreasterRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "wildlifeActivityRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "communityScrutinyRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "trespassSecurityRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "utilityPspsRisk": { "type": "number", "minimum": 0, "maximum": 5 },
+        "legacyAgingWearRisk": { "type": "number", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "turbinePlacements": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turbineId", "modelId", "feederId", "position"],
+        "properties": {
+          "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "position": { "$ref": "../common/units-and-ids.schema.json#/$defs/Point2D" },
+          "initialConditionOverrides": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Optional pre-aged wear/hours overrides used by AGED_LEGACY_FARM maps (e.g., California Coastal Basin).",
+            "properties": {
+              "operatingHours": { "type": "number", "minimum": 0 },
+              "gearboxOilLevelPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "gearboxWearPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "housingSealIntegrityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "leadingEdgeErosionPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+              "overallHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+            }
+          }
+        }
+      }
+    },
+    "expansionPads": {
+      "type": "array",
+      "minItems": 0,
+      "description": "Ordered pre-engineered turbine build-out sequence (BL-041) hidden until constructed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["padIndex", "turbineId", "feederId", "position", "substationTierRequired", "adjacentLotoUnitIds", "craneCorridorUnitIds"],
+        "properties": {
+          "padIndex": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "position": { "$ref": "../common/units-and-ids.schema.json#/$defs/Point2D" },
+          "substationTierRequired": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "adjacentLotoUnitIds": {
+            "type": "array",
+            "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+          },
+          "craneCorridorUnitIds": {
+            "type": "array",
+            "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+          }
+        }
+      }
+    },
+    "bessExpansionSlots": {
+      "type": "array",
+      "minItems": 0,
+      "description": "Ordered map-specific pre-defined BESS rack build-out slots (BES-101..BES-1XX). Each rack integrates LFP cells, a DC/AC inverter, and an AC/DC charge controller.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slotIndex",
+          "rackId",
+          "requiredSubstationTier",
+          "nominalPowerMw",
+          "nominalCapacityKwh",
+          "baseCapexUsd",
+          "rackSpecLabel",
+          "isStarterRack",
+          "initialCellHealthPct"
+        ],
+        "properties": {
+          "slotIndex": { "type": "integer", "minimum": 1, "maximum": 32 },
+          "rackId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "requiredSubstationTier": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "nominalPowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "nominalCapacityKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "baseCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "rackSpecLabel": { "type": "string", "minLength": 2 },
+          "isStarterRack": { "type": "boolean" },
+          "initialCellHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+        }
+      }
+    },
+    "engineReadiness": {
+      "type": "string",
+      "enum": ["SHIPPED_READY", "PARTIAL_SHIPPED", "PLANNED_GATE"]
+    },
+    "backlogDependencies": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^BL-[0-9]{3}$" }
+    }
+  }
+}

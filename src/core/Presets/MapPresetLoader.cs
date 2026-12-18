@@ -1,0 +1,491 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+
+namespace WindPark.Core.Presets;
+
+/// <summary>
+/// Loads declarative JSON presets from data/turbines/, data/maps/, data/events/**, and data/wrenches/**
+/// into strongly typed contracts and builds an initial SimulationWorldState (BL-046).
+/// </summary>
+public static class MapPresetLoader
+{
+    public const string DefaultMapId = "nebraska-great-plains";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static LoadedMapBundle LoadMap(string dataRootPath, string mapId)
+    {
+        if (!Directory.Exists(dataRootPath))
+        {
+            throw new DirectoryNotFoundException($"WindPark data directory not found: '{dataRootPath}'.");
+        }
+
+        var turbines = new Dictionary<string, TurbineModelPreset>(StringComparer.Ordinal);
+        string turbinesDir = Path.Combine(dataRootPath, "turbines");
+        foreach (string file in Directory.GetFiles(turbinesDir, "*.json").OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            var preset = Deserialize<TurbineModelPreset>(file);
+            turbines[preset.ModelId] = preset;
+        }
+
+        var events = DiscoverAllEvents(dataRootPath)
+            .ToDictionary(static e => e.EventId, StringComparer.Ordinal);
+        var wrenches = DiscoverAllWrenches(dataRootPath)
+            .ToDictionary(static w => w.WrenchId, StringComparer.Ordinal);
+
+        var map = FindMapById(dataRootPath, mapId);
+
+        foreach (var placement in map.TurbinePlacements)
+        {
+            if (!turbines.ContainsKey(placement.ModelId))
+            {
+                throw new InvalidOperationException($"Map '{mapId}' references unknown turbine model '{placement.ModelId}'.");
+            }
+        }
+
+        return new LoadedMapBundle(map, turbines, events, wrenches);
+    }
+
+    public static IReadOnlyList<MapPreset> DiscoverAllMaps(string dataRootPath)
+    {
+        string mapsDir = Path.Combine(dataRootPath, "maps");
+        if (!Directory.Exists(mapsDir))
+        {
+            return Array.Empty<MapPreset>();
+        }
+
+        var discovered = new List<MapPreset>();
+        foreach (string file in Directory.GetFiles(mapsDir, "*.json", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            discovered.Add(Deserialize<MapPreset>(file));
+        }
+
+        return discovered
+            .OrderBy(static m => string.Equals(m.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(static m => m.Difficulty, StringComparer.Ordinal)
+            .ThenBy(static m => m.DisplayName, StringComparer.Ordinal)
+            .ToList();
+    }
+
+    public static IReadOnlyList<EventDefinition> DiscoverAllEvents(string dataRootPath)
+    {
+        string eventsDir = Path.Combine(dataRootPath, "events");
+        if (!Directory.Exists(eventsDir))
+        {
+            return Array.Empty<EventDefinition>();
+        }
+
+        var discovered = new List<EventDefinition>();
+        foreach (string file in Directory.GetFiles(eventsDir, "*.json", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            discovered.Add(Deserialize<EventDefinition>(file));
+        }
+
+        return discovered;
+    }
+
+    public static IReadOnlyList<WrenchDefinition> DiscoverAllWrenches(string dataRootPath)
+    {
+        string wrenchesDir = Path.Combine(dataRootPath, "wrenches");
+        if (!Directory.Exists(wrenchesDir))
+        {
+            return Array.Empty<WrenchDefinition>();
+        }
+
+        var discovered = new List<WrenchDefinition>();
+        foreach (string file in Directory.GetFiles(wrenchesDir, "*.json", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            discovered.Add(Deserialize<WrenchDefinition>(file));
+        }
+
+        return discovered;
+    }
+
+    private static MapPreset FindMapById(string dataRootPath, string mapId)
+    {
+        string mapsDir = Path.Combine(dataRootPath, "maps");
+        if (!Directory.Exists(mapsDir))
+        {
+            throw new DirectoryNotFoundException($"WindPark maps directory not found: '{mapsDir}'.");
+        }
+
+        string directPath = Path.Combine(mapsDir, $"{mapId}.json");
+        if (File.Exists(directPath))
+        {
+            return Deserialize<MapPreset>(directPath);
+        }
+
+        foreach (string file in Directory.GetFiles(mapsDir, "*.json", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            var candidate = Deserialize<MapPreset>(file);
+            if (string.Equals(candidate.MapId, mapId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Path.GetFileNameWithoutExtension(file), mapId, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException($"Map preset '{mapId}' not found anywhere under '{mapsDir}'.");
+    }
+
+    public static SimulationWorldState CreateInitialWorld(
+        LoadedMapBundle bundle,
+        double? initialWindSpeedMps = null,
+        double initialPrecipitationMmph = 0.0)
+    {
+        var map = bundle.Map;
+        double startWind = initialWindSpeedMps ?? Math.Max(6.5, map.EnvironmentProfile.MeanWindSpeedMps);
+        bool hasRainSealEvent = bundle.Events.ContainsKey("rain-nacelle-seal-ground-fault");
+
+        var turbines = new List<TurbineUnitState>(map.TurbinePlacements.Count);
+        for (int i = 0; i < map.TurbinePlacements.Count; i++)
+        {
+            var placement = map.TurbinePlacements[i];
+            var model = bundle.TurbineModels[placement.ModelId];
+            var ov = placement.InitialConditionOverrides;
+
+            double initialSealPct = ov?.HousingSealIntegrityPct
+                ?? ((i == 0 && hasRainSealEvent) ? 64.0 : 96.0);
+            double initialOilPct = ov?.GearboxOilLevelPct ?? (i switch
+            {
+                0 => 84.0,
+                1 => 91.0,
+                2 => 76.0,
+                3 => 95.0,
+                4 => 92.0,
+                _ => 96.0
+            });
+            double initialGearWear = ov?.GearboxWearPct
+                ?? Math.Round((100.0 - initialOilPct) * 0.45 + 4.0, 1);
+            double initialLeePct = ov?.LeadingEdgeErosionPct ?? (4.0 + (i * 1.4));
+            double overallHealth = ov?.OverallHealthPct
+                ?? Math.Round(100.0 - (initialGearWear * 0.25), 2);
+
+            var initialTelemetry = new TurbineComponentTelemetry(
+                RotorRpm: model.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 9.8 : 12.1,
+                PitchAngleDeg: 2.0,
+                LeadingEdgeErosionPct: initialLeePct,
+                RotorLastServiceDay: 1,
+                GearboxOilLevelPct: initialOilPct,
+                GearboxOilTempC: 56.0 + (i % 6 * 0.8),
+                GearboxOilPressureBar: 3.2,
+                GearboxVibrationMmS: 1.2 + (i % 6 * 0.08),
+                GearboxWearPct: initialGearWear,
+                GearboxLastServiceDay: 1,
+                GeneratorRpm: model.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 9.8 : 1490.0,
+                StatorWindingTempC: 66.0 + (i % 6 * 0.7),
+                MainBearingTempC: 50.0 + (i % 6 * 0.6),
+                CoolingFlowPct: 97.0,
+                GeneratorWearPct: 5.5 + (i % 6 * 0.9),
+                GeneratorLastServiceDay: 1,
+                HoldingBrakeEngaged: false,
+                BrakePadWearPct: 8.5 + (i % 6 * 1.1),
+                BrakeDiscTempC: 32.0,
+                BrakeLastServiceDay: 1,
+                YawAngleDeg: map.SiteModifiers.PrevailingWindDeg,
+                YawErrorDeg: 0.6,
+                CableTwistTurns: ((i % 6) - 2) * 0.15,
+                TowerVibrationMmS: 0.85,
+                YawWearPct: 5.0 + (i % 6 * 0.6),
+                YawLastServiceDay: 1,
+                SealLastServiceDay: 1,
+                SmokeDetected: false,
+                FireSuppressionArmed: true,
+                ConverterTempC: 47.0 + (i % 6 * 0.5),
+                TransformerTempC: 53.0 + (i % 6 * 0.6),
+                ConverterWearPct: 4.5 + (i % 6 * 0.7),
+                ConverterLastServiceDay: 1,
+                NacelleAmbientTempC: Math.Max(15.0, map.EnvironmentProfile.BaselineAmbientTempC + 8.0),
+                NacelleHumidityPct: 46.0,
+                HeatersActive: false,
+                LpsIntact: true,
+                CmsLastServiceDay: 1);
+
+            turbines.Add(new TurbineUnitState(
+                TurbineId: placement.TurbineId,
+                ModelId: placement.ModelId,
+                Archetype: model.Archetype,
+                FeederId: placement.FeederId,
+                Position: placement.Position,
+                OperationalState: TurbineOperationalState.NOMINAL,
+                ActivePowerMw: 0.0,
+                DerateCapPct: 100.0,
+                LotoLocked: false,
+                BreakerClosed: true,
+                HousingSealIntegrityPct: initialSealPct,
+                GroundFaultAlarm: false,
+                PlcHeartbeatOk: true,
+                NacelleMoistureAlert: false,
+                ParkedByOperator: false,
+                InspectedSealIntegrityPct: null,
+                InspectionBoostTicksRemaining: 0,
+                RotorDiameterM: model.RotorDiameterM,
+                RatedPowerMw: model.RatedPowerMw,
+                OverallHealthPct: overallHealth,
+                WearRateMultiplier: map.ModifierProfile.LegacyAgingWearRisk,
+                WindExposureTier: WindExposureTier.LEADING_EDGE,
+                CatastrophicFailure: false,
+                NacelleFireActive: false,
+                LastServiceDay: 1,
+                LastServiceMinuteOfDay: 360,
+                Telemetry: initialTelemetry,
+                LastComplianceInspectionDay: (i % 6) == 5 ? 1 : 0,
+                NextComplianceDueDay: Math.Min(31, 5 + ((i % 6) * 5))));
+        }
+
+        var siteAccessMode = Enum.TryParse<SiteAccessMode>(map.SiteAccessMode, ignoreCase: true, out var parsedAccessMode)
+            ? parsedAccessMode
+            : SiteAccessMode.ONSHORE;
+
+        // Compute elevation-adjusted standard air density (e.g., ~0.94 kg/m^3 at 2,650 m Colorado ridge).
+        double elevationAirDensity = Math.Round(
+            Math.Clamp(1.225 * Math.Exp(-Math.Max(0.0, map.EnvironmentProfile.ElevationM) / 8500.0), 0.85, 1.35),
+            3);
+
+        var (initHumidityPct, initCloudPct) = map.Biome.ToUpperInvariant() switch
+        {
+            "ARID_DESERT" => (22.0, 12.0),
+            "WIND_CANYON" => (30.0, 18.0),
+            "ALPINE_MOUNTAIN" => (42.0, 32.0),
+            "COASTAL_BASIN" => (66.0, 36.0),
+            "OFFSHORE_MARINE" => (76.0, 42.0),
+            "NORTHERN_SUBARCTIC" => (64.0, 48.0),
+            _ => (50.0, 26.0)
+        };
+
+        var weather = new WeatherSiteState(
+            SchemaVersion: "0.1.0",
+            Tick: 0,
+            FreeStreamWindSpeedMps: startWind,
+            GustWindSpeedMps: startWind + 1.5,
+            WindDirectionDeg: map.SiteModifiers.PrevailingWindDeg,
+            AirDensityKgM3: elevationAirDensity,
+            AmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
+            PrecipitationMmph: initialPrecipitationMmph,
+            CraneMobilizationAllowed: true,
+            RoadTransitMultiplier: 1.0,
+            TurbineWindSamples: new Dictionary<string, TurbineWindSample>(),
+            WeatherSensors: null,
+            DayNumber: 1,
+            MinuteOfDay: 360,
+            PrevailingWindCorridorDeg: map.SiteModifiers.PrevailingWindDeg,
+            SiteAccessMode: siteAccessMode,
+            RelativeHumidityPct: initHumidityPct,
+            CloudCoverPct: initCloudPct,
+            MapId: map.MapId);
+
+        var fleet = new TurbineFleetState("0.1.0", 0, turbines);
+
+        bool isFromScratch = string.Equals(map.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
+        bool isAgedLegacy = string.Equals(map.StartingArchetype, "AGED_LEGACY_FARM", StringComparison.OrdinalIgnoreCase);
+        int initialSubstationTier = isFromScratch ? 0 : (isAgedLegacy ? 3 : 1);
+        int initialMaxPlantCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(initialSubstationTier, map.MaxPads);
+
+        var dispatchCatalog = DispatchCatalog.LoadDefault();
+        var rawRoster = DispatchCatalog.CreateInitialCrewRoster(dispatchCatalog);
+        IReadOnlyList<CrewUnitState> initialRoster = isFromScratch
+            ? rawRoster.Where(static c => c.ResourceType != DispatchResourceType.PLANT_WORKFORCE).ToList()
+            : rawRoster;
+        int starterPlantCrews = initialRoster.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
+
+        var initialAssets = isFromScratch
+            ? new List<ElectricalAssetState>()
+            : DispatchPricingPolicy.CreateDefaultElectricalAssets().ToList();
+        if (!isFromScratch)
+        {
+            foreach (string feederId in turbines.Select(static t => t.FeederId).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!initialAssets.Any(a => string.Equals(a.AssetId, feederId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    initialAssets.Add(new ElectricalAssetState(
+                        AssetId: feederId,
+                        DisplayName: $"MV Collector Feeder {feederId} (34.5 kV)",
+                        VoltageClass: "34.5 kV AC",
+                        LinkedFeederOrScope: feederId));
+                }
+            }
+        }
+
+        var market = map.SafeMarketProfile;
+
+        double startBessPowerMw;
+        double startBessCapMwh;
+        double startBessSocPct;
+        double startBessSohPct;
+        List<BessRackTelemetry> initialRacks;
+
+        var starterSlots = isFromScratch
+            ? new List<BessExpansionSlotPreset>()
+            : map.SafeBessExpansionSlots.Where(static s => s.IsStarterRack).OrderBy(static s => s.SlotIndex).ToList();
+
+        if (isFromScratch)
+        {
+            initialRacks = new List<BessRackTelemetry>();
+            startBessPowerMw = 0.0;
+            startBessCapMwh = 0.0;
+            startBessSocPct = 0.0;
+            startBessSohPct = 100.0;
+        }
+        else if (starterSlots.Count > 0)
+        {
+            double initSoc = Math.Clamp(map.StartingBessConfig.InitialSocPct, 0.0, 100.0);
+            double baseTemp = Math.Clamp(map.EnvironmentProfile.BaselineAmbientTempC + 10.5, 19.0, 29.0);
+            initialRacks = new List<BessRackTelemetry>(starterSlots.Count);
+            foreach (var slot in starterSlots)
+            {
+                double effKwh = BessRackTelemetry.ComputeEffectiveCapacityKwh(slot.NominalCapacityKwh, slot.InitialCellHealthPct);
+                double storedKwh = Math.Round(effKwh * (initSoc / 100.0), 1);
+                double eqCycles = Math.Round((100.0 - Math.Clamp(slot.InitialCellHealthPct, 0.0, 100.0)) / 100.0 * BessRackTelemetry.FullLifeThermalCycles, 1);
+                double capex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(slot, map);
+                double rackTemp = Math.Round(baseTemp + ((slot.SlotIndex % 3) * 0.4), 1);
+                double rackVolt = Math.Round(1260.0 + (initSoc * 1.15), 1);
+                initialRacks.Add(new BessRackTelemetry(
+                    RackId: slot.RackId,
+                    MinCellMv: Math.Round(3240.0 + (initSoc * 0.9), 1),
+                    MaxCellMv: Math.Round(3250.0 + (initSoc * 0.9) + ((100.0 - slot.InitialCellHealthPct) * 0.25), 1),
+                    DeltaCellMv: Math.Round(10.0 + ((100.0 - slot.InitialCellHealthPct) * 0.25), 1),
+                    MinTempC: Math.Round(rackTemp - 1.2, 1),
+                    MaxTempC: Math.Round(rackTemp + 1.2, 1),
+                    SlotIndex: slot.SlotIndex,
+                    NominalPowerMw: slot.NominalPowerMw,
+                    NominalCapacityKwh: slot.NominalCapacityKwh,
+                    EffectiveCapacityKwh: effKwh,
+                    StoredEnergyKwh: storedKwh,
+                    RackSocPct: initSoc,
+                    RackVoltageV: rackVolt,
+                    RackTempC: rackTemp,
+                    RestingBaselineTempC: Math.Round(baseTemp, 1),
+                    ChargeCurrentA: 0.0,
+                    DischargeCurrentA: 0.0,
+                    DcAcInverterTempC: Math.Round(baseTemp + 8.0, 1),
+                    AcDcChargerTempC: Math.Round(baseTemp + 7.0, 1),
+                    CellHealthPct: slot.InitialCellHealthPct,
+                    EquivalentChargeCycles: eqCycles,
+                    CoolantFlowPct: 100.0,
+                    IsEolIsolated: slot.InitialCellHealthPct <= 0.0,
+                    InitialCapexUsd: capex,
+                    CellHealthWarnRaised: slot.InitialCellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct,
+                    CellHealthEolRaised: slot.InitialCellHealthPct <= 0.0));
+            }
+
+            startBessPowerMw = Math.Round(initialRacks.Sum(static r => r.NominalPowerMw), 2);
+            double totalEffKwh = initialRacks.Sum(static r => r.EffectiveCapacityKwh);
+            startBessCapMwh = Math.Round(totalEffKwh / 1000.0, 2);
+            startBessSocPct = initSoc;
+            startBessSohPct = Math.Round(initialRacks.Average(static r => r.CellHealthPct), 2);
+        }
+        else
+        {
+            initialRacks = PlantBessSubstationTelemetry.DefaultRacks.ToList();
+            startBessPowerMw = Math.Max(0.0, map.StartingBessConfig.RatedPowerMw);
+            startBessCapMwh = Math.Max(0.0, map.StartingBessConfig.CapacityMwh);
+            startBessSocPct = startBessCapMwh <= 0.01 ? 0.0 : map.StartingBessConfig.InitialSocPct;
+            startBessSohPct = map.StartingBessConfig.InitialSohPct;
+        }
+
+        double initSysCapKwh = Math.Round(initialRacks.Sum(static r => r.EffectiveCapacityKwh), 1);
+        double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
+        double initSysAvgTempC = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackTempC), 1) : 22.0;
+        double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
+        var initialSubTel = PlantBessSubstationTelemetry.Default with
+        {
+            BessRacks = initialRacks,
+            BessBankDcVoltageV = initSysAvgVoltV,
+            BessBankDcCurrentA = 0.0
+        };
+
+        var plant = new PlantBessGridState(
+            SchemaVersion: "0.1.0",
+            Tick: 0,
+            PlantPosture: PlantPosture.NORMAL_AUTO_DISPATCH,
+            AuxBusSource: AuxBusSource.GRID_STATION_SERVICE,
+            BessPcsMode: BessPcsMode.IDLE,
+            BessSocPct: startBessSocPct,
+            BessSohPct: startBessSohPct,
+            PoiExportMw: 0.0,
+            SpotPriceUsdPerMwh: map.EconomyProfile.BaseWholesalePriceUsdPerMwh,
+            CashBalanceUsd: map.StartingCashUsd,
+            TickRevenueUsd: 0.0,
+            TickOpexUsd: 0.0,
+            ElectricalAssets: initialAssets,
+            BessSubstationTelemetry: initialSubTel,
+            BessRatedPowerMw: startBessPowerMw,
+            BessCapacityMwh: startBessCapMwh,
+            EmsArbitrageRules: BessEmsRules.Default,
+            SubstationTier: initialSubstationTier,
+            MaxExportMw: market.TransmissionLineCapMw,
+            EffectivePoiCapMw: market.TransmissionLineCapMw,
+            BessContainerCount: initialRacks.Count,
+            BessUnitEnergyMwh: initialRacks.Count > 0 ? Math.Round(initialRacks[0].NominalCapacityKwh / 1000.0, 2) : BessSizingCatalog.DefaultUnitEnergyMwh,
+            BessFootprintAcres: BessSizingCatalog.ComputeFootprintAcres(startBessPowerMw, startBessCapMwh),
+            BessUseCaseProfile: BessSizingCatalog.ClassifyUseCase(startBessPowerMw, startBessCapMwh),
+            TransmissionCongestionCapMw: market.TransmissionLineCapMw,
+            PpaShareRatio: market.PpaShareRatio,
+            PpaPriceUsdPerMwh: market.PpaPriceUsdPerMwh,
+            PoiRampRateLimitMwPerMin: market.PoiRampRateLimitMwPerMin,
+            SystemCapacityKwh: initSysCapKwh,
+            SystemStoredEnergyKwh: initSysStoredKwh,
+            SystemChargeCurrentA: 0.0,
+            SystemDischargeCurrentA: 0.0,
+            SystemAvgTempC: initSysAvgTempC,
+            SystemAvgVoltageV: initSysAvgVoltV);
+
+        var work = new WorkEmergencyState(
+            SchemaVersion: "0.1.0",
+            Tick: 0,
+            CrewFatiguePct: 94.0,
+            AvailableCrewSlots: starterPlantCrews,
+            ActiveWorkOrderCount: 0,
+            ActiveEmergencyDispatchCount: 0,
+            WorkOrders: Array.Empty<WorkOrderRecord>(),
+            CrewRoster: initialRoster,
+            MaxHireablePlantCrews: initialMaxPlantCrews);
+
+        var chaos = new ChaosInternalState(
+            SchemaVersion: "0.3.0",
+            Tick: 0,
+            VisibilityClassification: "INTERNAL_ONLY",
+            CalmStreakTicks: 0,
+            CurrentStressScore: 0.0,
+            MaxAllowedStressScore: 10.0,
+            CooldownTicksRemaining: 0,
+            ActiveHiddenRootCauseIds: Array.Empty<string>(),
+            ActiveHiddenRootCauses: Array.Empty<ActiveHiddenRootCause>(),
+            HiddenProperties: Array.Empty<HiddenPropertyRecord>(),
+            PublicSentimentScore: 100.0,
+            EventTrackers: Array.Empty<EventRuntimeTracker>(),
+            WrenchHistory: Array.Empty<WrenchHistoryRecord>());
+
+        return new SimulationWorldState(0, weather, fleet, plant, work, chaos);
+    }
+
+    public static string LocateDataDirectory(string? startDirectory = null)
+    {
+        var dir = new DirectoryInfo(startDirectory ?? AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            string candidate = Path.Combine(dir.FullName, "data");
+            if (Directory.Exists(candidate) && Directory.Exists(Path.Combine(candidate, "maps")))
+            {
+                return candidate;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Unable to locate WindPark 'data/maps' directory from application base path.");
+    }
+
+    private static T Deserialize<T>(string filePath)
+    {
+        string json = File.ReadAllText(filePath);
+        return JsonSerializer.Deserialize<T>(json, JsonOptions)
+            ?? throw new InvalidOperationException($"Failed to deserialize preset file '{filePath}'.");
+    }
+}

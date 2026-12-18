@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>WindPark.Tests</RootNamespace>
+    <AssemblyName>WindPark.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="WindPark.UI.Tests\**" />
+    <EmbeddedResource Remove="WindPark.UI.Tests\**" />
+    <None Remove="WindPark.UI.Tests\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\src\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\src\core\WindPark.Core.csproj" />
+    <ProjectReference Include="..\src\adapters\WindPark.Adapters.csproj" />
+    <ProjectReference Include="..\src\engines\weather-site\WindPark.Engines.WeatherSite.csproj" />
+    <ProjectReference Include="..\src\engines\turbine-subsystems\WindPark.Engines.TurbineSubsystems.csproj" />
+    <ProjectReference Include="..\src\engines\plant-bess-grid\WindPark.Engines.PlantBessGrid.csproj" />
+    <ProjectReference Include="..\src\engines\work-fleet-emergency\WindPark.Engines.WorkFleetEmergency.csproj" />
+    <ProjectReference Include="..\src\engines\chaos-engine\WindPark.Engines.Chaos.csproj" />
+  </ItemGroup>
+</Project>

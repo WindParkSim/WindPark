@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "fatigued-crew-door-held-open",
+  "displayName": "Fatigued Crew Door / Gate Held Open (PACS Tamper)",
+  "description": "Shipped in BL-024: when a tired Plant Field Crew finishes a job at ADM-001, GAT-001, or a turbine tower base (t-XXX), they accidentally leave the access door ajar (DOOR_HELD_OPEN). SCADA fires a clear SEC-205 warning right after their SEC-102 authorized departure timestamp\u2014signaling that it's a tired-crew latch slip (requiring a quick free pw-security-patrol to re-latch, NOT a 911 Police call!), though leaving the door wide open overnight invites real trespassers or copper thieves!",
+  "category": "SECURITY_ACCESS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.6,
+  "cooldownGameDays": 5,
+  "trigger": {
+    "triggerKind": "CREW_FATIGUE_ROLL",
+    "baseDailyProbability": 0.14,
+    "mapModifierKey": "NONE",
+    "conditionSummary": "Tired field crew (stamina <= 35%) completing a job forgets to latch a turbine tower door, gate, or ADM-001 door cleanly (BL-024)."
+  },
+  "targetSelection": "COMPLETING_WORK_ORDER",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-nacelle-env",
+    "tier4SensorsAffected": [
+      "{uid}-base-door"
+    ],
+    "nonSensorSignals": [
+      "SEC-102 Authorized Crew Departure \u2014 Door Held Open Alert"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "SEC-205",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "FATIGUED CREW DOOR / GATE HELD OPEN (PACS TAMPER)",
+  "escalationChainsTo": [
+    "copper-theft-collector-raid",
+    "urban-explorer-trespass"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

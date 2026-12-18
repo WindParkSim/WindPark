@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "haboob-dust-storm",
+  "displayName": "Haboob Desert Dust Storm",
+  "description": "A towering wall of desert silt and sand sweeps across Nevada's mesa or Utah's canyon over 60\u2013120 minutes, rapidly clogging turbine nacelle/converter intake filters (+25\u201345% fouling), substation radiator banks, and BESS HVAC intakes while triggering perimeter radar clutter and accelerating blade leading-edge sand abrasion. Operators who quickly engage HVAC Smoke/Dust Recirculation (BL-032) cut filter fouling by 70% and avoid subsequent thermal derates!",
+  "category": "WEATHER_CLIMATE",
+  "structure": "ONE_SHOT",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "nevada-mojave-desert",
+    "utah-redrock-canyon"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "colorado-front-range",
+    "michigan-upper-peninsula",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 3.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 20,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "CONVECTIVE_DUST_WALL",
+      "baseDailyProbability": 0.035,
+      "mapModifierKey": "dustFoulingRisk",
+      "conditionSummary": "Warm dry desert outflow (Day 120..290, ambientTempC >= 22 C, dry soil)."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nevada-mojave-desert": 2.3,
+    "utah-redrock-canyon": 1.55
+  },
+  "chainsFrom": [
+    "localized-gust-front"
+  ],
+  "chainsTo": [
+    "substation-xfmr-cooling-dga-creep",
+    "bess-thermal-runaway-cascade"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'haboob-dust-storm': Haboob Desert Dust Storm."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "BL-032",
+    "severity": "WARNING",
+    "scadaAlarmText": "HABOOB DESERT DUST STORM",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "{uid}-intake-dp & sub-intake-dp climb rapidly (COOL-201 High Intake Filter \u0394P); perimeter radar fires nuisance WARNING alerts; site-wind-anem-01 spikes.",
+    "WX-208 Dust Storm Advisory (15\u201330 minutes advance notice).",
+    "Post-storm techs pull packed red/tan silt cakes from nacelle pre-filters and wipe down optical cameras."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "t-XXX",
+      "substation-main",
+      "bess-01",
+      "fence-west"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "{uid}-io-nacelle-env",
+      "sub-rtu-xfmr",
+      "bess-rtu-safety",
+      "pids-panel-west"
+    ],
+    "tier4Sensors": [
+      "{uid}-intake-dp",
+      "sub-intake-dp",
+      "bess-hvac-temp",
+      "fence-west-radar",
+      "site-wind-anem-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-208 Severe Dust Storm / Haboob Warning"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-032",
+    "BL-040"
+  ]
+}

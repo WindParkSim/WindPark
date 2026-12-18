@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "brief-hail-squall",
+  "displayName": "Brief Convective Hail Squall",
+  "description": "Because wind turbine blade tips travel at 70\u201390 m/s (160\u2013200 mph), even a 15-minute pea-to-marble hail squall acts like an industrial sandblaster against fiberglass leading edges (BL-027)! Operators who quickly slow tip speeds (switching to Conservative Low-Demand or briefly parking units for 15 minutes) cut hail leading-edge erosion by 85%\u2014whereas spinning full-blast at Aggressive Over-Boost strips gelcoat and can seed blade-delamination-propagation!",
+  "category": "WEATHER_PULSES",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula"
+  ],
+  "stressWeight": 1.2,
+  "cooldownGameDays": 12,
+  "trigger": {
+    "triggerKind": "WEATHER_CONDITION",
+    "baseDailyProbability": 0.03,
+    "mapModifierKey": "severeStormRisk",
+    "conditionSummary": "Spring/summer convective hail shower (10\u201325 min) hammering spinning blade tips."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "met-mast-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-precip-01",
+      "{uid}-blade-strain"
+    ],
+    "nonSensorSignals": [
+      "WX-202 Hail Squall Detected \u2014 Severe Leading-Edge Tip Abrasion Risk"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "WX-202",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "BRIEF CONVECTIVE HAIL SQUALL",
+  "escalationChainsTo": [
+    "blade-delamination-propagation"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-027"
+  ]
+}

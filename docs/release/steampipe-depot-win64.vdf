@@ -1,0 +1,20 @@
+"DepotBuildConfig"
+{
+    // Replace with your Steamworks Windows x64 DepotID
+    "DepotID" "481"
+
+    // Include the entire unpacked self-contained WindPark-win-x64/ folder recursively.
+    // Multi-file PublishSingleFile=false layout maximizes SteamPipe binary delta-patching efficiency.
+    "FileMapping"
+    {
+        "LocalPath" "*"
+        "DepotPath" "."
+        "recursive" "1"
+    }
+
+    // Exclude debug symbols, local runtime logs, and any stray user saves
+    "FileExclusion" "*.pdb"
+    "FileExclusion" "*.log"
+    "FileExclusion" "*.dmp"
+    "FileExclusion" "saves/*"
+}

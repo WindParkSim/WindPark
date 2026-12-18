@@ -1,0 +1,1450 @@
+using System.Globalization;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Supervision;
+
+namespace WindPark.Engines.WeatherSite;
+
+/// <summary>
+/// Deterministic physical security (PIDS, PACS, Surveillance Radar, Buried Seismic, Biometric, Glass Break)
+/// and Admin SCADA OT-IDS coordinator owned by <see cref="WeatherSiteEngine"/> (BL-024).
+/// Communicates with peer engines exclusively via canonical state snapshots and typed Event Bus messages.
+/// </summary>
+internal static class SiteSecurityCoordinator
+{
+    private static readonly string[] AllSiteSecuritySensorIds =
+    [
+        "FNC-001-PIDS",
+        "FNC-001-RADAR",
+        "FNC-001-SEISMIC",
+        "FNC-002-PIDS",
+        "FNC-002-RADAR",
+        "FNC-002-SEISMIC",
+        "GAT-001-PACS",
+        "GAT-002-PACS",
+        "ADM-001-PACS",
+        "ADM-001-BIOM",
+        "ADM-001-GLASS",
+        "ADM-001-OT-IDS"
+    ];
+
+    public static SiteSecurityState EvaluateTick(
+        WeatherSiteState prevWeather,
+        EngineTickInput input,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        double nextGustMps,
+        int nextMinuteOfDay,
+        List<EventEnvelope> emitted)
+    {
+        var prevSec = prevWeather.SafeSiteSecurity;
+        bool isOffshore = prevWeather.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        var rng = input.Rng.DeriveSubstream("site-security");
+
+        var zoneStatuses = new Dictionary<string, SecuritySensorStatus>(StringComparer.OrdinalIgnoreCase);
+        foreach (string sid in AllSiteSecuritySensorIds)
+        {
+            if (isOffshore && IsOnshorePerimeterSensor(sid))
+            {
+                zoneStatuses[sid] = SecuritySensorStatus.BYPASSED;
+                continue;
+            }
+
+            if (sensorHealthById.TryGetValue(sid, out var hr) && (hr.HardwareFaultActive || hr.SoftGlitchActive || hr.RebootTicksRemaining > 0))
+            {
+                zoneStatuses[sid] = SecuritySensorStatus.COMMS_LOSS;
+                continue;
+            }
+
+            zoneStatuses[sid] = sid.EndsWith("-OT-IDS", StringComparison.OrdinalIgnoreCase)
+                ? SecuritySensorStatus.SECURE
+                : SecuritySensorStatus.ARMED;
+        }
+
+        var incidents = prevSec.ActiveIncidents.ToList();
+        int nuisanceTicks = Math.Max(0, prevSec.ActiveNuisanceTicksRemaining - 1);
+        string? nuisanceSensorId = nuisanceTicks > 0 ? prevSec.ActiveNuisanceSensorId : null;
+        int totalResolved = prevSec.TotalIntrusionsResolved;
+        int totalForensics = prevSec.TotalForensicRecoveries;
+
+        string defaultTurbineTarget = input.ReadOnlyWorld.TurbineFleet.Turbines.FirstOrDefault()?.TurbineId ?? "SUB-001";
+
+        // Active non-recallable Security Sentry posts deter ALL intruders at their guarded locations!
+        var activeSentryLocations = (input.ReadOnlyWorld.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
+            .Where(static o => o.Status == WorkOrderStatus.IN_PROGRESS
+                && string.Equals(o.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+            .Select(static o => o.TargetEntityId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // 0. Handle armed intruder encounters reported by field security workers -> immediate Facility Security Lockdown!
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.EventType == "INTERNAL_WORKER_ARMED_INTRUDER"
+            && e.Tick == input.Tick - 1))
+        {
+            string zone = ev.TargetEntityId ?? "plant-site";
+            bool alreadyLockedDown = incidents.Any(i => i.Unresolved && i.ShelterInPlaceActive);
+            if (!alreadyLockedDown)
+            {
+                incidents.Add(new ActiveSecurityIncident(
+                    IncidentId: $"sec-lockdown-{zone}-t{input.Tick}",
+                    ZoneId: zone,
+                    TargetEntityId: zone,
+                    Stage: SecurityIncidentStage.ACTIVE_EMERGENCY,
+                    StartedAtTick: input.Tick,
+                    ElapsedTicks: 0,
+                    Unresolved: true,
+                    ResolvedOutcome: SecurityIncidentOutcome.ARMED_ASSAULT,
+                    ShelterInPlaceActive: true,
+                    ForensicEvidencePending: true));
+            }
+        }
+
+        // 1. Handle DEBUG_SECURITY_OVERRIDE commands (-debug-ui playtesting & deterministic tests)
+        foreach (var cmd in input.Commands.Where(static c => c.CommandType == CommandType.DEBUG_SECURITY_OVERRIDE))
+        {
+            if (!cmd.Payload.TryGetValue("action", out string? rawAction) || string.IsNullOrWhiteSpace(rawAction))
+            {
+                continue;
+            }
+
+            string action = rawAction.Trim().ToUpperInvariant();
+            string zoneId = cmd.Payload.TryGetValue("zoneId", out var z) && !string.IsNullOrWhiteSpace(z) ? z.Trim() : "FNC-001";
+            string targetId = cmd.Payload.TryGetValue("targetEntityId", out var tgt) && !string.IsNullOrWhiteSpace(tgt) ? tgt.Trim() : defaultTurbineTarget;
+
+            switch (action)
+            {
+                case "INJECT_NUISANCE":
+                    if (!isOffshore)
+                    {
+                        string sensId = zoneId.Equals("FNC-002", StringComparison.OrdinalIgnoreCase) ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                        string code = sensId == "FNC-002-PIDS" ? "SEC-202" : "SEC-201";
+                        string host = sensId == "FNC-002-PIDS" ? "FNC-002" : "FNC-001";
+                        nuisanceTicks = 6;
+                        nuisanceSensorId = sensId;
+                        EmitSensorSecurityEvent(emitted, input.Tick, host, sensId, code, AlarmSeverity.WARNING,
+                            "PERIMETER_PIDS_NUISANCE",
+                            $"{host}: Perimeter PIDS vibration alert ({sensId}). Gust or wildlife signature.");
+                    }
+                    break;
+
+                case "TRIGGER_INTRUSION":
+                    {
+                        SecurityIncidentOutcome forcedOutcome = SecurityIncidentOutcome.NONE;
+                        if (cmd.Payload.TryGetValue("forcedOutcome", out var rawOut)
+                            && Enum.TryParse<SecurityIncidentOutcome>(rawOut, ignoreCase: true, out var parsedOut))
+                        {
+                            forcedOutcome = parsedOut;
+                        }
+                        StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
+                            emitted, sensorHealthById, isOffshore, rng, forcedOutcome: forcedOutcome);
+                    }
+                    break;
+
+                case "TRIGGER_TUNNELING":
+                    StartIncident(incidents, zoneId is "FNC-002" ? "FNC-002" : "FNC-001", targetId,
+                        SecurityIncidentStage.PROBE, input.Tick, emitted, sensorHealthById, isOffshore, rng,
+                        tunnelingAttempt: true);
+                    break;
+
+                case "TRIGGER_CYBER_LATERAL":
+                    StartIncident(incidents, "ADM-001", targetId, SecurityIncidentStage.TRESPASS, input.Tick,
+                        emitted, sensorHealthById, isOffshore, rng, cyberLateralAttempt: true);
+                    break;
+
+                case "TRIGGER_PROTEST":
+                    if (!isOffshore)
+                    {
+                        incidents.Add(new ActiveSecurityIncident(
+                            IncidentId: $"sec-protest-t{input.Tick}",
+                            ZoneId: "GAT-001",
+                            TargetEntityId: "GAT-001",
+                            Stage: SecurityIncidentStage.PROTEST,
+                            StartedAtTick: input.Tick,
+                            ElapsedTicks: 0,
+                            Unresolved: true));
+                        EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
+                            "GATE_PROTEST_DETECTED",
+                            "[GAT-001] South Entry Gate PACS & checkpoint alert: demonstrators gathered at highway gate. Dispatch Police Squad for safe access.");
+                    }
+                    break;
+
+                case "TRIGGER_ADMIN_BREACH":
+                    HandleAdminHqIntrusionAttempt(incidents, input.Tick, sensorHealthById, rng, emitted);
+                    break;
+
+                case "TRIGGER_ARMED_ASSAULT":
+                    {
+                        var assault = new ActiveSecurityIncident(
+                            IncidentId: $"sec-assault-t{input.Tick}",
+                            ZoneId: zoneId,
+                            TargetEntityId: targetId,
+                            Stage: SecurityIncidentStage.ACTIVE_EMERGENCY,
+                            StartedAtTick: input.Tick,
+                            ElapsedTicks: 0,
+                            Unresolved: true,
+                            ResolvedOutcome: SecurityIncidentOutcome.ARMED_ASSAULT,
+                            ShelterInPlaceActive: true,
+                            ForensicEvidencePending: true);
+                        incidents.Add(assault);
+                        EmitOperationalSecurityEvent(emitted, input.Tick, zoneId, "SEC-902", AlarmSeverity.EMERGENCY,
+                            "SECURITY_ARMED_ASSAULT_LOCKDOWN",
+                            $"{zoneId}: Facility Security Lockdown activated. Armed intruder reported. All field crews ordered to shelter-in-place.");
+                    }
+                    break;
+
+                case "CLEAR_ALL":
+                    incidents.Clear();
+                    nuisanceTicks = 0;
+                    nuisanceSensorId = null;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"sec-cleared-dbg-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: "plant-site",
+                        EventType: "POLICE_SECURITY_CLEARED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                        AlarmCode: null,
+                        Summary: "All active security incidents cleared (Debug Override)."));
+                    break;
+            }
+        }
+
+        // 2. Handle INTERNAL_SECURITY_INCIDENT_TRIGGER emitted by ChaosEngine (INTERNAL_BUS_ONLY)
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.EventType == "INTERNAL_SECURITY_INCIDENT_TRIGGER"
+            && e.Tick == input.Tick - 1))
+        {
+            string eventId = ev.Metadata is not null && ev.Metadata.TryGetValue("eventId", out var eid) ? eid : string.Empty;
+            string zoneId = ev.Metadata is not null && ev.Metadata.TryGetValue("zoneId", out var z) ? z : "FNC-001";
+            string targetId = ev.Metadata is not null && ev.Metadata.TryGetValue("targetEntityId", out var t) ? t : defaultTurbineTarget;
+            string trigSrc = ev.Metadata is not null && ev.Metadata.TryGetValue("triggerSource", out var s) ? s : "ARSON_TRESPASS";
+
+            bool isProtestEvent = string.Equals(eventId, "community-protest-escalation", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(trigSrc, "LOW_PUBLIC_SENTIMENT", StringComparison.OrdinalIgnoreCase) && zoneId == "GAT-001");
+            bool isSailboatEvent = string.Equals(eventId, "wayward-sailboat-exclusion-breach", StringComparison.OrdinalIgnoreCase);
+
+            // Allow onshore O&M port gate protests (GAT-001) and offshore sailboat exclusion breaches (SUB-001) on OFFSHORE maps!
+            if (isOffshore && !isProtestEvent && !isSailboatEvent && zoneId is "FNC-001" or "FNC-002" or "GAT-001" or "GAT-002")
+            {
+                continue;
+            }
+
+            // Active sentry deters incoming intruders at guarded zone/target and guarantees sighting!
+            if (!isSailboatEvent && (activeSentryLocations.Contains(zoneId) || activeSentryLocations.Contains(targetId)))
+            {
+                string guarded = activeSentryLocations.Contains(zoneId) ? zoneId : targetId;
+                EmitOperationalSecurityEvent(emitted, input.Tick, guarded, "SEC-210", AlarmSeverity.WARNING,
+                    "SENTRY_INTRUDER_DETERRED",
+                    $"{guarded}: Active sentry sighted unauthorized individual(s) approaching {guarded}. Trespasser retreated.");
+                continue;
+            }
+
+            if (string.Equals(eventId, "wayward-hunter-false-alarm", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!incidents.Any(i => i.Unresolved && i.IncidentId.StartsWith("sec-hunter-", StringComparison.OrdinalIgnoreCase)))
+                {
+                    incidents.Add(new ActiveSecurityIncident(
+                        IncidentId: $"sec-hunter-t{input.Tick}",
+                        ZoneId: "FNC-002",
+                        TargetEntityId: "FNC-002",
+                        Stage: SecurityIncidentStage.TRESPASS,
+                        StartedAtTick: input.Tick,
+                        ElapsedTicks: 0,
+                        Unresolved: true,
+                        ShelterInPlaceActive: true));
+                    zoneStatuses["FNC-002-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", "FNC-002-PIDS", "SEC-201", AlarmSeverity.WARNING,
+                        "PERIMETER_PIDS_BREACH",
+                        "[FNC-002] East Timber Perimeter PIDS & Radar detected individual moving along forested property line.");
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-210", AlarmSeverity.CRITICAL,
+                        "STAFF_ARMED_SIGHTING_REPORT",
+                        "FNC-002: Field crew sighted individual in camouflage carrying rifle near East Timber Fence. Outdoor crews retreating to ADM-001.");
+                }
+            }
+            else if (string.Equals(eventId, "lost-mountain-hiker", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!incidents.Any(i => i.Unresolved && i.IncidentId.StartsWith("sec-hiker-", StringComparison.OrdinalIgnoreCase)))
+                {
+                    incidents.Add(new ActiveSecurityIncident(
+                        IncidentId: $"sec-hiker-t{input.Tick}",
+                        ZoneId: "FNC-001",
+                        TargetEntityId: targetId,
+                        Stage: SecurityIncidentStage.TRESPASS,
+                        StartedAtTick: input.Tick,
+                        ElapsedTicks: 0,
+                        Unresolved: true,
+                        RequiresEms: true));
+                    zoneStatuses["FNC-001-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-001", "FNC-001-PIDS", "SEC-201", AlarmSeverity.WARNING,
+                        "PERIMETER_PIDS_BREACH",
+                        "[FNC-001] West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.");
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SAR-201", AlarmSeverity.WARNING,
+                        "COUNTY_SAR_HIKER_ADVISORY",
+                        "FNC-001: County SAR bulletin: overdue hiker reported near Front Range West Trailhead in cold/low-visibility weather.");
+                }
+            }
+            else if (isSailboatEvent)
+            {
+                if (!incidents.Any(i => i.Unresolved && i.IncidentId.StartsWith("sec-sailboat-", StringComparison.OrdinalIgnoreCase)))
+                {
+                    incidents.Add(new ActiveSecurityIncident(
+                        IncidentId: $"sec-sailboat-t{input.Tick}",
+                        ZoneId: "SUB-001",
+                        TargetEntityId: targetId,
+                        Stage: SecurityIncidentStage.TRESPASS,
+                        StartedAtTick: input.Tick,
+                        ElapsedTicks: 0,
+                        Unresolved: true));
+                    EmitOperationalSecurityEvent(emitted, input.Tick, targetId, "MAR-205", AlarmSeverity.WARNING,
+                        "OFFSHORE_SAILBOAT_EXCLUSION_BREACH",
+                        $"{targetId}: Offshore Marine Radar/AIS alert: recreational sailboat inside 500 m turbine safety exclusion zone.");
+                }
+            }
+            else if (string.Equals(eventId, "urban-explorer-trespass", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!incidents.Any(i => i.Unresolved && i.IncidentId.StartsWith("sec-urbex-", StringComparison.OrdinalIgnoreCase)))
+                {
+                    incidents.Add(new ActiveSecurityIncident(
+                        IncidentId: $"sec-urbex-t{input.Tick}",
+                        ZoneId: zoneId,
+                        TargetEntityId: targetId,
+                        Stage: SecurityIncidentStage.TRESPASS,
+                        StartedAtTick: input.Tick,
+                        ElapsedTicks: 0,
+                        Unresolved: true));
+                    string pidsSensor = zoneId == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                    zoneStatuses[pidsSensor] = SecuritySensorStatus.MOTION_ALERT;
+                    EmitSensorSecurityEvent(emitted, input.Tick, zoneId, pidsSensor, "SEC-201", AlarmSeverity.WARNING,
+                        "PERIMETER_PIDS_BREACH",
+                        $"[{zoneId}] Perimeter PIDS & Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.");
+                    EmitOperationalSecurityEvent(emitted, input.Tick, targetId, "SEC-210", AlarmSeverity.WARNING,
+                        "URBAN_EXPLORER_SIGHTING",
+                        $"{targetId}: Field observation: unauthorized individual with camera/tripod sighted near {targetId} tower pad.");
+                }
+            }
+            else if (isProtestEvent)
+            {
+                if (!incidents.Any(i => i.Unresolved && i.Stage == SecurityIncidentStage.PROTEST))
+                {
+                    incidents.Add(new ActiveSecurityIncident(
+                        IncidentId: $"sec-protest-t{input.Tick}",
+                        ZoneId: "GAT-001",
+                        TargetEntityId: "GAT-001",
+                        Stage: SecurityIncidentStage.PROTEST,
+                        StartedAtTick: input.Tick,
+                        ElapsedTicks: 0,
+                        Unresolved: true));
+                    string gateLabel = isOffshore ? "Onshore O&M Port Terminal Gate" : "South Entry Gate";
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "GAT-001", "SEC-210", AlarmSeverity.WARNING,
+                        "GATE_PROTEST_DETECTED",
+                        $"GAT-001: Field report: organized demonstrators gathered outside {gateLabel}. Contractor staging slowed.");
+                }
+            }
+            else if (zoneId == "ADM-001")
+            {
+                HandleAdminHqIntrusionAttempt(incidents, input.Tick, sensorHealthById, rng, emitted);
+            }
+            else
+            {
+                bool tunneling = (zoneId is "FNC-001" or "FNC-002") && rng.NextUnitDouble() < 0.22;
+                bool cyber = rng.NextUnitDouble() < 0.14;
+                StartIncident(incidents, zoneId, targetId, SecurityIncidentStage.PROBE, input.Tick,
+                    emitted, sensorHealthById, isOffshore, rng, tunnelingAttempt: tunneling, cyberLateralAttempt: cyber);
+            }
+        }
+
+        // 2B. Handle INTERNAL_WRENCH_EFFECT security nuisances (benign wildlife/wind PIDS pings).
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.EventType == "INTERNAL_WRENCH_EFFECT"
+            && e.Tick == input.Tick - 1
+            && e.Metadata is not null
+            && e.Metadata.TryGetValue("category", out var cat)
+            && string.Equals(cat, "SECURITY_ACCESS_NUISANCES", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!isOffshore && nuisanceTicks <= 0)
+            {
+                string nZone = rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002";
+                string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                nuisanceTicks = 25;
+                nuisanceSensorId = nSensor;
+                zoneStatuses[nSensor] = SecuritySensorStatus.MOTION_ALERT;
+                string txt = ev.Metadata!.TryGetValue("alarmText", out var at) && !string.IsNullOrWhiteSpace(at)
+                    ? at
+                    : "Single-zone perimeter PIDS nuisance vibration detected (probable wildlife or wind gust).";
+                EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, "SEC-201", AlarmSeverity.WARNING,
+                    "PERIMETER_NUISANCE_ALERT",
+                    $"[{nZone}] {txt}");
+            }
+        }
+
+        // 3. Handle authorized crew PACS access at site gates & Admin HQ
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.EventType == "CREW_PACS_ACCESS"
+            && e.Tick == input.Tick - 1))
+        {
+            string? target = ev.TargetEntityId;
+            if (string.IsNullOrWhiteSpace(target)) continue;
+            bool doorHeldOpen = ev.Metadata is not null
+                && ev.Metadata.TryGetValue("doorHeldOpen", out var ho)
+                && string.Equals(ho, "true", StringComparison.OrdinalIgnoreCase);
+
+            if (target.Equals("GAT-001", StringComparison.OrdinalIgnoreCase) && !isOffshore)
+            {
+                zoneStatuses["GAT-001-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                if (doorHeldOpen)
+                {
+                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
+                        "PACS_DOOR_HELD_OPEN",
+                        "[GAT-001] South Entry Gate left unlatched / held open following fatigued crew transit.");
+                }
+            }
+            else if (target.Equals("GAT-002", StringComparison.OrdinalIgnoreCase) && !isOffshore)
+            {
+                zoneStatuses["GAT-002-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                if (doorHeldOpen)
+                {
+                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-002", "GAT-002-PACS", "SEC-204", AlarmSeverity.WARNING,
+                        "PACS_DOOR_HELD_OPEN",
+                        "[GAT-002] North Service Gate left unlatched / held open following fatigued crew transit.");
+                }
+            }
+            else if (target.Equals("ADM-001", StringComparison.OrdinalIgnoreCase))
+            {
+                zoneStatuses["ADM-001-PACS"] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
+                if (doorHeldOpen)
+                {
+                    EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", "ADM-001-PACS", "SEC-205", AlarmSeverity.WARNING,
+                        "PACS_DOOR_HELD_OPEN",
+                        "[ADM-001] Admin HQ exterior door left propped / held open after shift transit.");
+                }
+            }
+        }
+
+        // 4. Handle Emergency Services resolution (POLICE_SQUAD, POLICE_K9, POLICE_INVESTIGATIVE, EMS, FIRE)
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.EventType == "EMERGENCY_RESCUE_COMPLETED"
+            && e.Tick == input.Tick - 1
+            && e.Metadata is not null))
+        {
+            ev.Metadata!.TryGetValue("emergencyAgency", out var agency);
+            ev.Metadata!.TryGetValue("emergencyRole", out var role);
+
+            if (string.Equals(agency, nameof(EmergencyAgencyType.POLICE), StringComparison.OrdinalIgnoreCase))
+            {
+                bool isInvestigative = string.Equals(role, nameof(EmergencyUnitRole.POLICE_INVESTIGATIVE), StringComparison.OrdinalIgnoreCase);
+                bool isK9 = string.Equals(role, nameof(EmergencyUnitRole.POLICE_K9), StringComparison.OrdinalIgnoreCase);
+
+                if (isInvestigative)
+                {
+                    double totalRecovered = 0.0;
+                    for (int i = 0; i < incidents.Count; i++)
+                    {
+                        var inc = incidents[i];
+                        if (inc.ForensicEvidencePending)
+                        {
+                            double recovery = Math.Round(inc.EstimatedLossUsd * 0.50, 2);
+                            totalRecovered += recovery;
+                            incidents[i] = inc with { ForensicEvidencePending = false };
+                            totalForensics++;
+                        }
+                    }
+
+                    if (totalRecovered > 0.0)
+                    {
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"sec-forensic-rec-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.WEATHER_SITE,
+                            TargetEntityId: ev.TargetEntityId ?? "plant-site",
+                            EventType: "SECURITY_FORENSIC_RECOVERY",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                            AlarmCode: null,
+                            Summary: $"Forensic recovery credit (${totalRecovered:N0}).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["recoveryUsd"] = totalRecovered.ToString(CultureInfo.InvariantCulture)
+                            }));
+                    }
+
+                    EmitOperationalSecurityEvent(emitted, input.Tick, ev.TargetEntityId ?? "plant-site", "POL-201", AlarmSeverity.ADVISORY,
+                        "POLICE_FORENSIC_REPORT",
+                        totalRecovered > 0.0
+                            ? $"{ev.TargetEntityId ?? "SITE"}: Police Investigative Unit completed site forensics (tool marks, PACS/OT-IDS logs). Recovery credit applied (+${totalRecovered:N0})."
+                            : $"[{ev.TargetEntityId ?? "plant-site"}] Police Investigative Unit documented scene evidence and lateral tamper clues for incident ledger.");
+                }
+                else
+                {
+                    bool clearedAny = false;
+                    bool clearedHunter = false;
+                    bool clearedSailboat = false;
+                    for (int i = 0; i < incidents.Count; i++)
+                    {
+                        var inc = incidents[i];
+                        if (!inc.Unresolved) continue;
+                        if (inc.RequiresEms || inc.RequiresFire)
+                        {
+                            // Police secures perimeter while EMS/Fire finish life-safety work.
+                            incidents[i] = inc with { ShelterInPlaceActive = false };
+                            clearedAny = true;
+                            continue;
+                        }
+
+                        if (inc.IncidentId.StartsWith("sec-hunter-", StringComparison.OrdinalIgnoreCase)) clearedHunter = true;
+                        if (inc.IncidentId.StartsWith("sec-sailboat-", StringComparison.OrdinalIgnoreCase)) clearedSailboat = true;
+
+                        incidents[i] = inc with
+                        {
+                            Stage = SecurityIncidentStage.RESOLVED,
+                            Unresolved = false,
+                            ShelterInPlaceActive = false
+                        };
+                        totalResolved++;
+                        clearedAny = true;
+                    }
+
+                    if (clearedAny)
+                    {
+                        string roleCode = clearedSailboat ? "USCG-102" : (clearedHunter || isK9 ? "POL-102" : "POL-101");
+                        string roleText = clearedHunter
+                            ? "Police All-Clear: Individual confirmed to be a licensed local deer hunter who strayed across unmarked timber line; escorted peacefully back to public state forest. Precautionary shelter-in-place lifted."
+                            : (clearedSailboat
+                                ? "US Coast Guard Patrol made safe contact with wayward sailboat and escorted vessel clear of the 500m offshore turbine exclusion zone."
+                                : (isK9
+                                    ? "Police K9 Unit tracked and apprehended fleeing intruder(s) across obscured field terrain. Perimeter secure."
+                                    : "Police Squad cleared active security incident, dispersed unauthorized personnel, and lifted site security lockdown."));
+                        EmitOperationalSecurityEvent(emitted, input.Tick, ev.TargetEntityId ?? "plant-site", roleCode, AlarmSeverity.INFO,
+                            "POLICE_INCIDENT_RESOLVED",
+                            $"[{ev.TargetEntityId ?? "plant-site"}] {roleText}");
+
+                        if (clearedHunter)
+                        {
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"sent-hunter-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WEATHER_SITE,
+                                TargetEntityId: "plant-site",
+                                EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "Courteous hunter de-escalation goodwill (+2).",
+                                Metadata: new Dictionary<string, string> { ["delta"] = "2.0" }));
+                        }
+
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"pol-clr-bus-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.WEATHER_SITE,
+                            TargetEntityId: ev.TargetEntityId ?? "plant-site",
+                            EventType: "POLICE_SECURITY_CLEARED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                            AlarmCode: null,
+                            Summary: "Police cleared security incident across site."));
+                    }
+                }
+            }
+            else if (string.Equals(agency, nameof(EmergencyAgencyType.EMS), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(agency, nameof(EmergencyAgencyType.SAR), StringComparison.OrdinalIgnoreCase))
+            {
+                for (int i = 0; i < incidents.Count; i++)
+                {
+                    bool isHiker = incidents[i].IncidentId.StartsWith("sec-hiker-", StringComparison.OrdinalIgnoreCase);
+                    bool isSailboat = incidents[i].IncidentId.StartsWith("sec-sailboat-", StringComparison.OrdinalIgnoreCase);
+                    if (incidents[i].Unresolved && (incidents[i].RequiresEms || isHiker || isSailboat))
+                    {
+                        bool stillNeedsFire = incidents[i].RequiresFire;
+                        incidents[i] = incidents[i] with
+                        {
+                            RequiresEms = false,
+                            Unresolved = stillNeedsFire,
+                            Stage = stillNeedsFire ? incidents[i].Stage : SecurityIncidentStage.RESOLVED
+                        };
+                        if (!stillNeedsFire)
+                        {
+                            totalResolved++;
+                            if (isHiker)
+                            {
+                                EmitOperationalSecurityEvent(emitted, input.Tick, incidents[i].TargetEntityId ?? "FNC-001", "SAR-102", AlarmSeverity.INFO,
+                                    "LOST_HIKER_RESCUED",
+                                    "FNC-001: County SAR / EMS rescued lost Front Range hiker. Scene cleared.");
+                                emitted.Add(new EventEnvelope(
+                                    EventId: $"sent-hiker-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.WEATHER_SITE,
+                                    TargetEntityId: "plant-site",
+                                    EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                    AlarmCode: null,
+                                    Summary: "Lost hiker rescue community goodwill (+10).",
+                                    Metadata: new Dictionary<string, string> { ["delta"] = "10.0" }));
+                            }
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"ems-sec-clr-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WEATHER_SITE,
+                                TargetEntityId: incidents[i].TargetEntityId ?? incidents[i].ZoneId,
+                                EventType: "POLICE_SECURITY_CLEARED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "EMS/SAR completed rescue and lifted security lockout."));
+                        }
+                    }
+                }
+            }
+            else if (string.Equals(agency, nameof(EmergencyAgencyType.FIRE), StringComparison.OrdinalIgnoreCase))
+            {
+                for (int i = 0; i < incidents.Count; i++)
+                {
+                    if (incidents[i].Unresolved && incidents[i].RequiresFire)
+                    {
+                        bool stillNeedsEms = incidents[i].RequiresEms;
+                        incidents[i] = incidents[i] with
+                        {
+                            RequiresFire = false,
+                            Unresolved = stillNeedsEms,
+                            Stage = stillNeedsEms ? incidents[i].Stage : SecurityIncidentStage.RESOLVED
+                        };
+                        if (!stillNeedsEms)
+                        {
+                            totalResolved++;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. Advance unresolved real security incidents through PROBE -> TRESPASS -> 9-Outcome Escalation
+        for (int i = 0; i < incidents.Count; i++)
+        {
+            var inc = incidents[i];
+            if (!inc.Unresolved) continue;
+
+            // Active Sentry deters non-emergency intruders at the guarded location (preventing sabotage/vandalism escalation!)
+            bool sentryGuarding = activeSentryLocations.Contains(inc.ZoneId)
+                || (!string.IsNullOrWhiteSpace(inc.TargetEntityId) && activeSentryLocations.Contains(inc.TargetEntityId!));
+            if (sentryGuarding && inc.Stage is SecurityIncidentStage.PROBE or SecurityIncidentStage.TRESPASS or SecurityIncidentStage.PROTEST)
+            {
+                if (inc.ResolvedOutcome == SecurityIncidentOutcome.ARMED_ASSAULT)
+                {
+                    incidents[i] = inc with
+                    {
+                        Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
+                        ShelterInPlaceActive = true,
+                        ElapsedTicks = inc.ElapsedTicks + 1
+                    };
+                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-902", AlarmSeverity.CRITICAL,
+                        "SECURITY_ARMED_ASSAULT_LOCKDOWN",
+                        $"{inc.ZoneId}: Facility Security Lockdown activated. Active sentry encountered armed intruder at {inc.ZoneId}.");
+                    continue;
+                }
+
+                incidents[i] = inc with
+                {
+                    Stage = SecurityIncidentStage.RESOLVED,
+                    Unresolved = false,
+                    ResolvedOutcome = SecurityIncidentOutcome.SIMPLE_TRESPASS,
+                    ElapsedTicks = inc.ElapsedTicks + 1
+                };
+                totalResolved++;
+                EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-210", AlarmSeverity.WARNING,
+                    "SENTRY_INTRUDER_DETERRED",
+                    $"[{inc.ZoneId}] ACTIVE SENTRY SIGHTING: Guarding crew spotted and deterred intruder at {inc.ZoneId} before damage could occur. Perimeter cleared.");
+                continue;
+            }
+
+            int elapsed = inc.ElapsedTicks + 1;
+            var stage = inc.Stage;
+
+            // Custom regional non-violent / marine / protest incident progressions:
+            if (inc.IncidentId.StartsWith("sec-hunter-", StringComparison.OrdinalIgnoreCase))
+            {
+                if (elapsed >= 90)
+                {
+                    incidents[i] = inc with { Stage = SecurityIncidentStage.RESOLVED, Unresolved = false, ShelterInPlaceActive = false, ElapsedTicks = elapsed };
+                    totalResolved++;
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-102", AlarmSeverity.INFO,
+                        "HUNTER_DEPARTED_PERIMETER",
+                        "[FNC-002] Perimeter sweep confirmed camo individual wandered back onto public forest land. Precautionary shelter-in-place lifted.");
+                }
+                else
+                {
+                    incidents[i] = inc with { ElapsedTicks = elapsed };
+                }
+                continue;
+            }
+            if (inc.IncidentId.StartsWith("sec-hiker-", StringComparison.OrdinalIgnoreCase))
+            {
+                if (elapsed == 40)
+                {
+                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.TargetEntityId ?? "FNC-001", "EMS-305", AlarmSeverity.CRITICAL,
+                        "LOST_HIKER_EXPOSURE_EMERGENCY",
+                        $"FNC-001: Lost mountain hiker in hypothermic distress near {inc.TargetEntityId ?? "West Trailhead"}.");
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"sent-hiker-neg-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: "plant-site",
+                        EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                        AlarmCode: null,
+                        Summary: "Delayed hiker rescue sentiment penalty (-12).",
+                        Metadata: new Dictionary<string, string> { ["delta"] = "-12.0" }));
+                }
+                incidents[i] = inc with { ElapsedTicks = elapsed };
+                continue;
+            }
+            if (inc.IncidentId.StartsWith("sec-sailboat-", StringComparison.OrdinalIgnoreCase))
+            {
+                if (elapsed == 35)
+                {
+                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.TargetEntityId ?? "SUB-001", "MAR-302", AlarmSeverity.WARNING,
+                        "SAILBOAT_EXCLUSION_ESCALATION",
+                        $"{inc.TargetEntityId ?? "SUB-001"}: Wayward sailboat remains inside offshore turbine array near subsea collector cable.");
+                }
+                incidents[i] = inc with { ElapsedTicks = elapsed };
+                continue;
+            }
+            if (stage == SecurityIncidentStage.PROTEST)
+            {
+                if (elapsed == 12)
+                {
+                    EmitOperationalSecurityEvent(emitted, input.Tick, "GAT-001", "OPS-301", AlarmSeverity.WARNING,
+                        "PROTEST_GATE_BLOCKADE",
+                        "GAT-001: Protest Phase 2: demonstrators escalated to driveway blockade. Contractor access disrupted, perimeter fence probing detected.");
+                    if (!isOffshore && !incidents.Any(x => x.Unresolved && x.Stage == SecurityIncidentStage.PROBE))
+                    {
+                        StartIncident(incidents, "FNC-001", defaultTurbineTarget, SecurityIncidentStage.PROBE, input.Tick,
+                            emitted, sensorHealthById, isOffshore, rng);
+                    }
+                }
+                else if (elapsed == 24)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"protest-fine-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: "GAT-001",
+                        EventType: "PROTEST_REGULATORY_FINE",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "OPS-401",
+                        Summary: "GAT-001: Protest Phase 3: unresolved community blockade triggered county compliance fine ($12,000).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "County Regulatory & Community Operations Notice",
+                            ["costUsd"] = "12000"
+                        }));
+                }
+                incidents[i] = inc with { ElapsedTicks = elapsed };
+                continue;
+            }
+
+            // Stage transition: PROBE -> TRESPASS at tick 5
+            if (stage == SecurityIncidentStage.PROBE && elapsed >= 5)
+            {
+                stage = SecurityIncidentStage.TRESPASS;
+                EmitEscalationBreachAlarm(inc, input.Tick, sensorHealthById, isOffshore, emitted);
+            }
+            // Stage transition: TRESPASS -> SABOTAGE_RISK / 9-Outcome Resolution at tick 12 if Police did not intervene
+            else if (stage == SecurityIncidentStage.TRESPASS && elapsed >= 12)
+            {
+                inc = ResolveUnaddressedIntrusionOutcome(inc, input.Tick, sensorHealthById, rng, emitted);
+                incidents[i] = inc with { ElapsedTicks = elapsed };
+                continue;
+            }
+
+            incidents[i] = inc with { ElapsedTicks = elapsed, Stage = stage };
+        }
+
+        // 6. Natural low-frequency benign perimeter PIDS nuisance WARNINGs (wind-rattled fence or nocturnal wildlife)
+        bool anyUnresolvedIncident = incidents.Any(static i => i.Unresolved);
+        double hourOfDay = nextMinuteOfDay / 60.0;
+        bool isNocturnal = hourOfDay >= 21.0 || hourOfDay < 5.0;
+        bool isGusty = nextGustMps >= 13.0;
+        if (!isOffshore && !anyUnresolvedIncident && nuisanceTicks == 0 && input.Tick > 90 && (isGusty || isNocturnal))
+        {
+            double dailyNuisanceRate = isGusty ? 0.35 : 0.18;
+            double perTickProb = dailyNuisanceRate * (Math.Max(1, input.SimulatedMinutesPerTick) / 1440.0);
+            if (rng.NextUnitDouble() < perTickProb)
+            {
+                bool east = rng.NextUnitDouble() >= 0.5;
+                string sid = east ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                if (IsSensorOnline(sensorHealthById, sid))
+                {
+                    string host = east ? "FNC-002" : "FNC-001";
+                    string code = east ? "SEC-202" : "SEC-201";
+                    string causeHint = isGusty
+                        ? $"wind gusts ({nextGustMps:F1} m/s) rattling perimeter mesh"
+                        : "possible nocturnal wildlife movement along boundary";
+                    nuisanceTicks = 6;
+                    nuisanceSensorId = sid;
+                    EmitSensorSecurityEvent(emitted, input.Tick, host, sid, code, AlarmSeverity.WARNING,
+                        "PERIMETER_PIDS_NUISANCE",
+                        $"{host}: Perimeter PIDS vibration alert ({sid}): {causeHint}.");
+                }
+            }
+        }
+
+        // 7. Project live statuses onto zoneStatuses map
+        if (nuisanceTicks > 0 && !string.IsNullOrWhiteSpace(nuisanceSensorId)
+            && zoneStatuses.TryGetValue(nuisanceSensorId, out var currentNuisanceState)
+            && currentNuisanceState is SecuritySensorStatus.ARMED or SecuritySensorStatus.SECURE)
+        {
+            zoneStatuses[nuisanceSensorId] = SecuritySensorStatus.MOTION_ALERT;
+        }
+
+        foreach (var inc in incidents.Where(static i => i.Unresolved))
+        {
+            ApplyIncidentToZoneStatuses(inc, zoneStatuses);
+        }
+
+        // Keep incident history bounded (preserve all unresolved + incidents with pending forensics + last 8 resolved)
+        if (incidents.Count > 16)
+        {
+            incidents = incidents
+                .OrderByDescending(static i => i.Unresolved || i.ForensicEvidencePending)
+                .ThenByDescending(static i => i.StartedAtTick)
+                .Take(16)
+                .ToList();
+        }
+
+        bool shelterInPlace = incidents.Any(static i => i.Unresolved && i.ShelterInPlaceActive);
+
+        return new SiteSecurityState(
+            ZoneStatuses: zoneStatuses,
+            ActiveIncidents: incidents,
+            ShelterInPlaceActive: shelterInPlace,
+            ActiveNuisanceTicksRemaining: nuisanceTicks,
+            ActiveNuisanceSensorId: nuisanceSensorId,
+            TotalIntrusionsResolved: totalResolved,
+            TotalForensicRecoveries: totalForensics);
+    }
+
+    private static void StartIncident(
+        List<ActiveSecurityIncident> incidents,
+        string zoneId,
+        string targetId,
+        SecurityIncidentStage initialStage,
+        long tick,
+        List<EventEnvelope> emitted,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        bool isOffshore,
+        ISeededRng rng,
+        bool tunnelingAttempt = false,
+        bool cyberLateralAttempt = false,
+        SecurityIncidentOutcome forcedOutcome = SecurityIncidentOutcome.NONE)
+    {
+        if (isOffshore && zoneId is "FNC-001" or "FNC-002" or "GAT-001" or "GAT-002")
+        {
+            return;
+        }
+
+        var incident = new ActiveSecurityIncident(
+            IncidentId: $"sec-inc-{zoneId}-t{tick}",
+            ZoneId: zoneId,
+            TargetEntityId: targetId,
+            Stage: initialStage,
+            StartedAtTick: tick,
+            ElapsedTicks: 0,
+            Unresolved: true,
+            ResolvedOutcome: forcedOutcome,
+            CyberLateralAttempt: cyberLateralAttempt,
+            TunnelingAttempt: tunnelingAttempt);
+        incidents.Add(incident);
+
+        if (cyberLateralAttempt)
+        {
+            if (IsSensorOnline(sensorHealthById, "ADM-001-OT-IDS"))
+            {
+                EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-OT-IDS", "CYB-201", AlarmSeverity.WARNING,
+                    "OT_LATERAL_NETWORK_SCAN",
+                    "ADM-001: Admin SCADA Core OT-IDS detected anomalous lateral Modbus/IEC-61850 scan from onsite field OT segment.");
+            }
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-sec-cyber-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: "SUB-001",
+                EventType: "INTERNAL_SECURITY_TARGET_IMPACT",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Lateral OT cybersecurity probe targeting substation & BESS VLANs.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["impactKind"] = "CYBER_LATERAL_SCAN",
+                    ["zoneId"] = zoneId
+                }));
+            return;
+        }
+
+        // Terrain vs. foot-traffic detection probability calculation:
+        // South/North gates & Admin HQ have high foot traffic (~90% baseline detection).
+        // West/East fences are obscured by terrain (~40% PIDS alone, +32% Radar, +24% Seismic = ~96% combined).
+        if (zoneId is "FNC-001" or "FNC-002")
+        {
+            string prefix = zoneId;
+            bool pidsOk = IsSensorOnline(sensorHealthById, $"{prefix}-pids");
+            bool radarOk = IsSensorOnline(sensorHealthById, $"{prefix}-radar");
+            bool seismicOk = IsSensorOnline(sensorHealthById, $"{prefix}-seismic");
+
+            if (tunnelingAttempt)
+            {
+                if (seismicOk)
+                {
+                    string code = prefix == "FNC-001" ? "SEC-215" : "SEC-216";
+                    EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-seismic", code, AlarmSeverity.WARNING,
+                        "PERIMETER_SEISMIC_TUNNELING_ALERT",
+                        $"{zoneId}: Buried seismic geophone array detected rhythmic digging/tunneling vibrations beneath perimeter fence.");
+                }
+                return;
+            }
+
+            if (radarOk)
+            {
+                string code = prefix == "FNC-001" ? "SEC-213" : "SEC-214";
+                EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-radar", code, AlarmSeverity.WARNING,
+                    "PERIMETER_RADAR_TRACK",
+                    $"[{zoneId}] Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.");
+            }
+            if (pidsOk && rng.NextUnitDouble() < (radarOk ? 0.90 : 0.45))
+            {
+                string code = prefix == "FNC-001" ? "SEC-201" : "SEC-202";
+                EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-pids", code, AlarmSeverity.WARNING,
+                    "PERIMETER_PIDS_MOTION",
+                    $"[{zoneId}] Perimeter fibre-optic PIDS detected sustained fence contact along {zoneId}.");
+            }
+        }
+        else if (zoneId is "GAT-001" or "GAT-002")
+        {
+            string sid = $"{zoneId}-pacs";
+            string code = zoneId == "GAT-001" ? "SEC-203" : "SEC-204";
+            if (IsSensorOnline(sensorHealthById, sid))
+            {
+                EmitSensorSecurityEvent(emitted, tick, zoneId, sid, code, AlarmSeverity.WARNING,
+                    "GATE_PACS_ANOMALY",
+                    $"[{zoneId}] High-traffic boundary gate PACS reported invalid badge / forced-latch probe.");
+            }
+        }
+    }
+
+    private static void HandleAdminHqIntrusionAttempt(
+        List<ActiveSecurityIncident> incidents,
+        long tick,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        ISeededRng rng,
+        List<EventEnvelope> emitted)
+    {
+        bool biometricOnline = IsSensorOnline(sensorHealthById, "ADM-001-BIOM");
+        bool glassOnline = IsSensorOnline(sensorHealthById, "ADM-001-GLASS");
+        bool pacsOnline = IsSensorOnline(sensorHealthById, "ADM-001-PACS");
+
+        if (biometricOnline && rng.NextUnitDouble() < 0.94)
+        {
+            // Biometric access reader makes unauthorized door entry extremely challenging (~94% blocked)!
+            EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-BIOM", "SEC-217", AlarmSeverity.WARNING,
+                "ADMIN_BIOMETRIC_REJECTED",
+                "ADM-001: Biometric access reader rejected unauthorized entry attempt. Door remained locked.");
+
+            // Small chance intruder escalates to smashing a window instead (caught by acoustic glass-break array)
+            if (rng.NextUnitDouble() < 0.35)
+            {
+                incidents.Add(new ActiveSecurityIncident(
+                    IncidentId: $"sec-admin-glass-t{tick}",
+                    ZoneId: "ADM-001",
+                    TargetEntityId: "ADM-001",
+                    Stage: SecurityIncidentStage.TRESPASS,
+                    StartedAtTick: tick,
+                    ElapsedTicks: 5,
+                    Unresolved: true));
+                if (glassOnline)
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-GLASS", "SEC-418", AlarmSeverity.CRITICAL,
+                        "ADMIN_GLASS_BREAK_BREACH",
+                        "ADM-001: Acoustic glass-break array triggered. Exterior window breach detected.");
+                }
+            }
+            return;
+        }
+
+        // Biometric sensor offline/faulted (or rare bypass) — door forced!
+        incidents.Add(new ActiveSecurityIncident(
+            IncidentId: $"sec-admin-breach-t{tick}",
+            ZoneId: "ADM-001",
+            TargetEntityId: "ADM-001",
+            Stage: SecurityIncidentStage.TRESPASS,
+            StartedAtTick: tick,
+            ElapsedTicks: 5,
+            Unresolved: true));
+
+        if (pacsOnline)
+        {
+            EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-PACS", "SEC-405", AlarmSeverity.CRITICAL,
+                "ADMIN_DOOR_FORCED",
+                biometricOnline
+                    ? "ADM-001: Admin HQ exterior door forced open."
+                    : "ADM-001: Admin HQ door breached while biometric access reader offline.");
+        }
+    }
+
+    private static void EmitEscalationBreachAlarm(
+        ActiveSecurityIncident inc,
+        long tick,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        bool isOffshore,
+        List<EventEnvelope> emitted)
+    {
+        if (isOffshore && inc.ZoneId is "FNC-001" or "FNC-002" or "GAT-001" or "GAT-002")
+        {
+            return;
+        }
+
+        if (inc.TunnelingAttempt)
+        {
+            string sid = inc.ZoneId == "FNC-002" ? "FNC-002-SEISMIC" : "FNC-001-SEISMIC";
+            string code = inc.ZoneId == "FNC-002" ? "SEC-416" : "SEC-415";
+            if (IsSensorOnline(sensorHealthById, sid))
+            {
+                EmitSensorSecurityEvent(emitted, tick, inc.ZoneId, sid, code, AlarmSeverity.CRITICAL,
+                    "PERIMETER_TUNNELING_BREACH",
+                    $"{inc.ZoneId}: Buried seismic array confirmed sub-grade tunneling breach under {inc.ZoneId}. Intruder inside perimeter.");
+            }
+            return;
+        }
+
+        switch (inc.ZoneId.ToUpperInvariant())
+        {
+            case "FNC-001":
+                if (IsSensorOnline(sensorHealthById, "FNC-001-PIDS"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", "FNC-001-PIDS", "SEC-401", AlarmSeverity.CRITICAL,
+                        "PERIMETER_FENCE_BREACH",
+                        "FNC-001: West Perimeter Fence PIDS cut/physical breach detected.");
+                }
+                else if (IsSensorOnline(sensorHealthById, "FNC-001-RADAR"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", "FNC-001-RADAR", "SEC-413", AlarmSeverity.CRITICAL,
+                        "PERIMETER_RADAR_BREACH",
+                        "FNC-001: West Perimeter Radar tracked intruder crossing interior boundary.");
+                }
+                break;
+
+            case "FNC-002":
+                if (IsSensorOnline(sensorHealthById, "FNC-002-PIDS"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", "FNC-002-PIDS", "SEC-402", AlarmSeverity.CRITICAL,
+                        "PERIMETER_FENCE_BREACH",
+                        "FNC-002: East Perimeter Fence PIDS cut/physical breach detected.");
+                }
+                else if (IsSensorOnline(sensorHealthById, "FNC-002-RADAR"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", "FNC-002-RADAR", "SEC-414", AlarmSeverity.CRITICAL,
+                        "PERIMETER_RADAR_BREACH",
+                        "FNC-002: East Perimeter Radar tracked intruder crossing interior boundary.");
+                }
+                break;
+
+            case "GAT-001":
+                if (IsSensorOnline(sensorHealthById, "GAT-001-PACS"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "GAT-001", "GAT-001-PACS", "SEC-403", AlarmSeverity.CRITICAL,
+                        "GATE_FORCED_BREACH",
+                        "GAT-001: South Entry Gate forced open. Unauthorized entry detected.");
+                }
+                break;
+
+            case "GAT-002":
+                if (IsSensorOnline(sensorHealthById, "GAT-002-PACS"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "GAT-002", "GAT-002-PACS", "SEC-404", AlarmSeverity.CRITICAL,
+                        "GATE_FORCED_BREACH",
+                        "GAT-002: North Service Gate forced open. Unauthorized entry near Feeder B.");
+                }
+                break;
+
+            case "ADM-001":
+                if (IsSensorOnline(sensorHealthById, "ADM-001-PACS"))
+                {
+                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-PACS", "SEC-405", AlarmSeverity.CRITICAL,
+                        "ADMIN_DOOR_FORCED",
+                        "ADM-001: Admin HQ forced entry / interior motion detected.");
+                }
+                break;
+        }
+    }
+
+    private static ActiveSecurityIncident ResolveUnaddressedIntrusionOutcome(
+        ActiveSecurityIncident inc,
+        long tick,
+        IReadOnlyDictionary<string, SensorHealthRecord> sensorHealthById,
+        ISeededRng rng,
+        List<EventEnvelope> emitted)
+    {
+        SecurityIncidentOutcome outcome = inc.ResolvedOutcome != SecurityIncidentOutcome.NONE
+            ? inc.ResolvedOutcome
+            : (inc.CyberLateralAttempt ? SecurityIncidentOutcome.SABOTAGE_SUBTERFUGE : RollWeightedOutcome(rng.NextUnitDouble()));
+
+        string targetId = inc.TargetEntityId ?? inc.ZoneId;
+
+        switch (outcome)
+        {
+            case SecurityIncidentOutcome.SIMPLE_TRESPASS:
+                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-103", AlarmSeverity.INFO,
+                    "SECURITY_SIMPLE_TRESPASS_CLEARED",
+                    $"[{inc.ZoneId}] Trespasser departed site without equipment damage (curiosity / urban explorer). Perimeter sensors returned to ARMED.");
+                return inc with
+                {
+                    Stage = SecurityIncidentStage.RESOLVED,
+                    Unresolved = false,
+                    ResolvedOutcome = outcome
+                };
+
+            case SecurityIncidentOutcome.PUBLIC_SENTIMENT_LEAK:
+                emitted.Add(new EventEnvelope(
+                    EventId: $"sec-sent-leak-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: inc.ZoneId,
+                    EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                    AlarmCode: null,
+                    Summary: "Intruder published avian/bat strike footage online (-22 public sentiment).",
+                    Metadata: new Dictionary<string, string> { ["delta"] = "-22.0" }));
+                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-209", AlarmSeverity.WARNING,
+                    "SECURITY_PUBLIC_SENTIMENT_IMPACT",
+                    $"{inc.ZoneId}: Unintercepted trespasser photographed avian/bat strikes and published media online.");
+                return inc with
+                {
+                    Stage = SecurityIncidentStage.RESOLVED,
+                    Unresolved = false,
+                    ResolvedOutcome = outcome,
+                    ForensicEvidencePending = true
+                };
+
+            case SecurityIncidentOutcome.DEFACEMENT_GRAFFITI:
+                {
+                    const double cleanupUsd = 2_500.0;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"sec-graf-sent-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.WEATHER_SITE,
+                        TargetEntityId: targetId,
+                        EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                        AlarmCode: null,
+                        Summary: "Graffiti defacement (-5 public sentiment).",
+                        Metadata: new Dictionary<string, string> { ["delta"] = "-5.0" }));
+                    EmitFinancialLoss(emitted, tick, targetId, cleanupUsd, "DEFACEMENT_GRAFFITI");
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-209", AlarmSeverity.WARNING,
+                        "SECURITY_DEFACEMENT_GRAFFITI",
+                        $"[{targetId}] Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost). Dispatch Police Investigative for documentation.");
+                    return inc with
+                    {
+                        Stage = SecurityIncidentStage.RESOLVED,
+                        Unresolved = false,
+                        ResolvedOutcome = outcome,
+                        ForensicEvidencePending = true,
+                        EstimatedLossUsd = cleanupUsd
+                    };
+                }
+
+            case SecurityIncidentOutcome.THEFT:
+                {
+                    double lossUsd = Math.Round(10_000.0 + (rng.NextUnitDouble() * 9_000.0), 0);
+                    EmitFinancialLoss(emitted, tick, targetId, lossUsd, "THEFT");
+                    EmitTargetImpact(emitted, tick, targetId, "THEFT_TRIP", inc.ZoneId);
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-409", AlarmSeverity.CRITICAL,
+                        "SECURITY_THEFT_LOSS",
+                        $"{targetId}: Copper and equipment theft (${lossUsd:N0} loss). Grounding/feeder cabling cut.");
+                    return inc with
+                    {
+                        Stage = SecurityIncidentStage.RESOLVED,
+                        Unresolved = false,
+                        ResolvedOutcome = outcome,
+                        ForensicEvidencePending = true,
+                        EstimatedLossUsd = lossUsd
+                    };
+                }
+
+            case SecurityIncidentOutcome.VANDALISM:
+                {
+                    double lossUsd = Math.Round(12_000.0 + (rng.NextUnitDouble() * 13_000.0), 0);
+                    EmitFinancialLoss(emitted, tick, targetId, lossUsd, "VANDALISM");
+                    EmitTargetImpact(emitted, tick, targetId, "VANDALISM_TRIP", inc.ZoneId);
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-409", AlarmSeverity.CRITICAL,
+                        "SECURITY_VANDALISM_DAMAGE",
+                        $"{targetId}: Vandalism damage (${lossUsd:N0} loss). Control enclosure damaged, {targetId} tripped offline.");
+                    return inc with
+                    {
+                        Stage = SecurityIncidentStage.RESOLVED,
+                        Unresolved = false,
+                        ResolvedOutcome = outcome,
+                        ForensicEvidencePending = true,
+                        EstimatedLossUsd = lossUsd
+                    };
+                }
+
+            case SecurityIncidentOutcome.SABOTAGE_SUBTERFUGE:
+                {
+                    double lossUsd = Math.Round(14_000.0 + (rng.NextUnitDouble() * 10_000.0), 0);
+                    EmitFinancialLoss(emitted, tick, targetId, lossUsd, "SABOTAGE_SUBTERFUGE");
+                    EmitTargetImpact(emitted, tick, targetId, "SABOTAGE_SUBTERFUGE", inc.ZoneId);
+                    if (IsSensorOnline(sensorHealthById, "ADM-001-OT-IDS"))
+                    {
+                        EmitSensorSecurityEvent(emitted, tick, "ADM-001", "ADM-001-OT-IDS", "CYB-401", AlarmSeverity.CRITICAL,
+                            "OT_CYBER_SABOTAGE_INTRUSION",
+                            $"{targetId}: OT-IDS detected unauthorized lateral OT sabotage command from field device targeting {targetId}.");
+                    }
+                    return inc with
+                    {
+                        Stage = SecurityIncidentStage.RESOLVED,
+                        Unresolved = false,
+                        ResolvedOutcome = outcome,
+                        ForensicEvidencePending = true,
+                        EstimatedLossUsd = lossUsd
+                    };
+                }
+
+            case SecurityIncidentOutcome.INTRUDER_INJURY:
+                EmitTargetImpact(emitted, tick, targetId, "SAFETY_LOCKOUT", inc.ZoneId);
+                EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-901", AlarmSeverity.EMERGENCY,
+                    "SECURITY_INTRUDER_INJURY_EMERGENCY",
+                    $"{targetId}: Life-safety emergency: trespasser fall/electrocution injury on {targetId}. Asset locked out.");
+                return inc with
+                {
+                    Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
+                    Unresolved = true,
+                    ResolvedOutcome = outcome,
+                    RequiresEms = true,
+                    ForensicEvidencePending = true
+                };
+
+            case SecurityIncidentOutcome.ARSON:
+                {
+                    double lossUsd = 22_000.0;
+                    EmitFinancialLoss(emitted, tick, targetId, lossUsd, "ARSON");
+                    EmitTargetImpact(emitted, tick, targetId, "ARSON_FIRE", inc.ZoneId);
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-901", AlarmSeverity.EMERGENCY,
+                        "SECURITY_ARSON_EMERGENCY",
+                        $"{targetId}: Arson fire detected at {targetId}.");
+                    return inc with
+                    {
+                        Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
+                        Unresolved = true,
+                        ResolvedOutcome = outcome,
+                        RequiresFire = true,
+                        ForensicEvidencePending = true,
+                        EstimatedLossUsd = lossUsd
+                    };
+                }
+
+            case SecurityIncidentOutcome.ARMED_ASSAULT:
+            default:
+                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-902", AlarmSeverity.EMERGENCY,
+                    "SECURITY_ARMED_ASSAULT_LOCKDOWN",
+                    $"{inc.ZoneId}: Armed intruder on site. Facility shelter-in-place order active for all field crews.");
+                return inc with
+                {
+                    Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
+                    Unresolved = true,
+                    ResolvedOutcome = SecurityIncidentOutcome.ARMED_ASSAULT,
+                    ShelterInPlaceActive = true,
+                    ForensicEvidencePending = true
+                };
+        }
+    }
+
+    public static SecurityIncidentOutcome RollWeightedOutcome(double roll01) => roll01 switch
+    {
+        < 0.38 => SecurityIncidentOutcome.SIMPLE_TRESPASS,
+        < 0.54 => SecurityIncidentOutcome.PUBLIC_SENTIMENT_LEAK,
+        < 0.67 => SecurityIncidentOutcome.DEFACEMENT_GRAFFITI,
+        < 0.79 => SecurityIncidentOutcome.THEFT,
+        < 0.89 => SecurityIncidentOutcome.VANDALISM,
+        < 0.95 => SecurityIncidentOutcome.SABOTAGE_SUBTERFUGE,
+        < 0.98 => SecurityIncidentOutcome.INTRUDER_INJURY,
+        < 0.995 => SecurityIncidentOutcome.ARSON,
+        _ => SecurityIncidentOutcome.ARMED_ASSAULT
+    };
+
+    private static void ApplyIncidentToZoneStatuses(
+        ActiveSecurityIncident inc,
+        Dictionary<string, SecuritySensorStatus> zoneStatuses)
+    {
+        SecuritySensorStatus elevated = inc.Stage switch
+        {
+            SecurityIncidentStage.PROBE or SecurityIncidentStage.PROTEST => SecuritySensorStatus.MOTION_ALERT,
+            SecurityIncidentStage.TRESPASS or SecurityIncidentStage.SABOTAGE_RISK or SecurityIncidentStage.ACTIVE_EMERGENCY
+                => inc.ZoneId is "GAT-001" or "GAT-002" or "ADM-001"
+                    ? SecuritySensorStatus.DOOR_FORCED
+                    : SecuritySensorStatus.TAMPER,
+            _ => SecuritySensorStatus.ARMED
+        };
+
+        if (inc.CyberLateralAttempt)
+        {
+            SetIfOnline(zoneStatuses, "ADM-001-OT-IDS",
+                inc.Stage == SecurityIncidentStage.PROBE ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.TAMPER);
+            return;
+        }
+
+        switch (inc.ZoneId.ToUpperInvariant())
+        {
+            case "FNC-001":
+                if (inc.TunnelingAttempt)
+                {
+                    SetIfOnline(zoneStatuses, "FNC-001-SEISMIC", elevated);
+                }
+                else
+                {
+                    SetIfOnline(zoneStatuses, "FNC-001-PIDS", elevated);
+                    SetIfOnline(zoneStatuses, "FNC-001-RADAR", elevated);
+                }
+                break;
+
+            case "FNC-002":
+                if (inc.TunnelingAttempt)
+                {
+                    SetIfOnline(zoneStatuses, "FNC-002-SEISMIC", elevated);
+                }
+                else
+                {
+                    SetIfOnline(zoneStatuses, "FNC-002-PIDS", elevated);
+                    SetIfOnline(zoneStatuses, "FNC-002-RADAR", elevated);
+                }
+                break;
+
+            case "GAT-001":
+                SetIfOnline(zoneStatuses, "GAT-001-PACS", elevated);
+                break;
+
+            case "GAT-002":
+                SetIfOnline(zoneStatuses, "GAT-002-PACS", elevated);
+                break;
+
+            case "ADM-001":
+                SetIfOnline(zoneStatuses, "ADM-001-PACS", elevated);
+                if (inc.IncidentId.Contains("glass", StringComparison.OrdinalIgnoreCase))
+                {
+                    SetIfOnline(zoneStatuses, "ADM-001-GLASS", SecuritySensorStatus.TAMPER);
+                }
+                break;
+        }
+    }
+
+    private static void SetIfOnline(
+        Dictionary<string, SecuritySensorStatus> map,
+        string sensorId,
+        SecuritySensorStatus status)
+    {
+        if (map.TryGetValue(sensorId, out var cur) && cur is not (SecuritySensorStatus.COMMS_LOSS or SecuritySensorStatus.BYPASSED))
+        {
+            map[sensorId] = status;
+        }
+    }
+
+    private static bool IsOnshorePerimeterSensor(string sensorId) =>
+        sensorId.StartsWith("FNC-", StringComparison.OrdinalIgnoreCase)
+        || sensorId.StartsWith("GAT-", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSensorOnline(IReadOnlyDictionary<string, SensorHealthRecord> map, string sensorId) =>
+        !map.TryGetValue(sensorId, out var hr)
+        || (!hr.HardwareFaultActive && !hr.SoftGlitchActive && hr.RebootTicksRemaining == 0);
+
+    private static void EmitSensorSecurityEvent(
+        List<EventEnvelope> emitted,
+        long tick,
+        string hostEntityId,
+        string sensorId,
+        string alarmCode,
+        AlarmSeverity severity,
+        string eventType,
+        string summary)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"sec-{sensorId}-{alarmCode.ToLowerInvariant()}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: hostEntityId,
+            EventType: eventType,
+            Severity: severity,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: alarmCode,
+            Summary: summary,
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = $"Site Security PIDS/PACS ({sensorId})",
+                ["sensorId"] = sensorId
+            }));
+    }
+
+    private static void EmitOperationalSecurityEvent(
+        List<EventEnvelope> emitted,
+        long tick,
+        string targetEntityId,
+        string alarmCode,
+        AlarmSeverity severity,
+        string eventType,
+        string summary)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"sec-op-{alarmCode.ToLowerInvariant()}-t{tick}-{emitted.Count}",
+            Tick: tick,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: targetEntityId,
+            EventType: eventType,
+            Severity: severity,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: alarmCode,
+            Summary: summary,
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Site Security Operations & Emergency Dispatch"
+            }));
+    }
+
+    private static void EmitFinancialLoss(List<EventEnvelope> emitted, long tick, string targetId, double lossUsd, string cause)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"sec-loss-{cause.ToLowerInvariant()}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: targetId,
+            EventType: "SECURITY_FINANCIAL_LOSS",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"Security incident financial loss (${lossUsd:N0}) from {cause}.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["costUsd"] = lossUsd.ToString(CultureInfo.InvariantCulture),
+                ["cause"] = cause
+            }));
+    }
+
+    private static void EmitTargetImpact(List<EventEnvelope> emitted, long tick, string targetId, string impactKind, string zoneId)
+    {
+        emitted.Add(new EventEnvelope(
+            EventId: $"sec-impact-{impactKind.ToLowerInvariant()}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: targetId,
+            EventType: "INTERNAL_SECURITY_TARGET_IMPACT",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"Security impact ({impactKind}) on {targetId}.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["impactKind"] = impactKind,
+                ["zoneId"] = zoneId
+            }));
+    }
+}

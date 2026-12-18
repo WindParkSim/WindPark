@@ -1,0 +1,129 @@
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI;
+
+public partial class CrewResourceStatusWindow : Window
+{
+    private readonly ISimulationSessionHost _session;
+    private readonly CrewResourceStatusViewModel _viewModel;
+
+    public CrewResourceStatusWindow(ISimulationSessionHost session)
+    {
+        InitializeComponent();
+        DialogSizeMemory.Attach(this, "CrewResourceStatusWindow");
+        _session = session;
+        _viewModel = new CrewResourceStatusViewModel(session.CurrentSnapshot);
+        DataContext = _viewModel;
+
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+    }
+
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
+    {
+        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
+    }
+
+    private void HireCrewButton_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = new ConfirmActionDialog(
+            title: "CONFIRM PLANT CREW HIRE",
+            targetLine: "ONBOARD PLANT FIELD CREW",
+            impactSummary: "Add 1 on-site Plant Field Crew. Onboarding cost: $35,000. Recurring shift payroll: +$145/hr.",
+            isHighRisk: false)
+        {
+            Owner = this
+        };
+
+        if (confirm.ShowDialog() != true) return;
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"hire-crew-{_session.CurrentSnapshot.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: null,
+            CommandType: CommandType.HIRE_PLANT_CREW,
+            Payload: new Dictionary<string, string>()));
+        _viewModel.ActionStatusMessage = res.IsValid
+            ? "Command queued: Plant Field Crew hire ($35,000)."
+            : (res.RejectionReason ?? "Hiring command rejected.");
+    }
+
+    private void DismissCrewButton_Click(object sender, RoutedEventArgs e)
+    {
+        var confirm = new ConfirmActionDialog(
+            title: "CONFIRM PLANT CREW DISMISSAL",
+            targetLine: "REDUCE ON-SITE PLANT WORKFORCE BY 1 CREW",
+            impactSummary: "Dismiss 1 idle extra Plant Field Crew. Reduce recurring shift payroll by $145/hr.",
+            isHighRisk: true)
+        {
+            Owner = this
+        };
+
+        if (confirm.ShowDialog() != true) return;
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"dism-crew-{_session.CurrentSnapshot.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: null,
+            CommandType: CommandType.DISMISS_PLANT_CREW,
+            Payload: new Dictionary<string, string>()));
+        _viewModel.ActionStatusMessage = res.IsValid
+            ? "Command queued: Idle extra Plant Field Crew dismissal."
+            : (res.RejectionReason ?? "Dismissal command rejected.");
+    }
+
+    private void CrewRestButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: CrewResourceCardItem card } || !card.CanOrderCrewRest)
+        {
+            return;
+        }
+
+        var confirm = new ConfirmActionDialog(
+            title: "CONFIRM MANDATORY 24-HOUR CREW REST",
+            targetLine: $"{card.DisplayName.ToUpperInvariant()}  ->  24-HOUR MANDATORY CREW REST",
+            impactSummary: $"Place {card.DisplayName} off duty for 24 hours. Crew unavailable for all dispatches, including emergencies. Stamina recovery rate: 5x.",
+            isHighRisk: true)
+        {
+            Owner = this
+        };
+
+        if (confirm.ShowDialog() != true)
+        {
+            _viewModel.ActionStatusMessage = $"Cancelled mandatory 24-hour crew rest order for {card.DisplayName}.";
+            return;
+        }
+
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"rest-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: card.CrewId,
+            CommandType: CommandType.ORDER_CREW_REST,
+            Payload: new Dictionary<string, string> { ["crewId"] = card.CrewId }));
+
+        if (res.IsValid)
+        {
+            _viewModel.MarkCrewRestOrdered(card.CrewId, snap);
+            _viewModel.ActionStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {card.DisplayName}.";
+        }
+        else
+        {
+            _viewModel.ActionStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
+        }
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+}

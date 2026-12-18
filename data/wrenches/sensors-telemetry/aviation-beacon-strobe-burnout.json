@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "aviation-beacon-strobe-burnout",
+  "displayName": "FAA Nacelle Aviation Obstruction Strobe Burnout",
+  "description": "Every tall turbine carries synchronized red/white aviation obstruction strobes ({uid}-avia-lgt, BL-033). When a strobe module burns out, generation is 100% unaffected\u2014but federal aviation rules start a strict 48-hour repair grace clock! Serviced within 48 hours via pw-sensor-service, it's zero penalty; ignored past 48 hours, it triggers an automatic regulatory aviation fine (\\$8,500) and flags the park during faa-compliance-audit-sweep!",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.6,
+  "cooldownGameDays": 10,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.04,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Nacelle red/white LED obstruction beacon burns out (natural ~300-day lifespan or lightning surge)."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-nacelle-env",
+    "tier4SensorsAffected": [
+      "{uid}-avia-lgt"
+    ],
+    "nonSensorSignals": [
+      "48-Hour FAA/USCG Lighting Repair Grace Window"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": true,
+  "surfaceAlarmCode": "AVIA-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "FAA NACELLE AVIATION OBSTRUCTION STROBE BURNOUT",
+  "escalationChainsTo": [
+    "faa-compliance-audit-sweep"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-033"
+  ]
+}

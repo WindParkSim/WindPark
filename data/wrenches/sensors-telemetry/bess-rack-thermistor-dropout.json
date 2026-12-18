@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "bess-rack-thermistor-dropout",
+  "displayName": "BESS Rack Cell-Temperature Thermistor Dropout",
+  "description": "One of the four containerized LFP BESS rack I/O thermistor channels (bess-rack-1..4-temp) drops out or reports a stale constant value (BL-040 Phase 1). While a single-rack thermistor reboot often restores telemetry, running high-C arbitrage cycles with a blind rack temperature probe risks missing real cell overheating!",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.1,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.05,
+    "mapModifierKey": "heatWaveRisk",
+    "conditionSummary": "One of the 4 BESS rack thermistor buses drops signal or reads flatline during thermal cycling."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "bess-01",
+    "tier3Controller": "bess-io-rack-1..4",
+    "tier4SensorsAffected": [
+      "bess-rack-1..4-temp"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "BESS-204",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "BESS RACK CELL-TEMPERATURE THERMISTOR DROPOUT",
+  "escalationChainsTo": [
+    "bess-thermal-runaway-cascade"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-040"
+  ]
+}

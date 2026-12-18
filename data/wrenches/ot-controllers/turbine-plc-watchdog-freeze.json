@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "turbine-plc-watchdog-freeze",
+  "displayName": "Turbine Main PLC Watchdog Freeze",
+  "description": "An industrial PLC inside a wind turbine freezes its real-time scan cycle and trips its hardware watchdog (SupervisionHealthState.WATCHDOG_FAULT). The turbine safely coasts to a fail-safe FAULTED stop and every Tier-4 sensor wired to that PLC immediately cascades to COMMS_LOSS in SCADA. Usually a remote Reboot PLC clears the hang cleanly\u2014unless a failing power-supply board requires physical pw-converter-electrical-repair!",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.4,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.045,
+    "mapModifierKey": "legacyAgingWearRisk",
+    "conditionSummary": "Firmware memory leak or transient EMI halts a turbine's Pitch or Converter PLC watchdog timer."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-converter",
+    "tier4SensorsAffected": [
+      "ALL_CHILD_SENSORS_COMMS_LOSS"
+    ],
+    "nonSensorSignals": [
+      "SYS-301 Tier-3 PLC Watchdog Fault"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SYS-301",
+  "surfaceAlarmSeverity": "CRITICAL",
+  "surfaceAlarmText": "TURBINE MAIN PLC WATCHDOG FREEZE",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

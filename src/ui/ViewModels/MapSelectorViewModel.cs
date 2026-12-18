@@ -1,0 +1,129 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.Adapters.Catalog;
+using WindPark.Contracts.Presets;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed record MapCardItem(
+    string MapId,
+    string DisplayName,
+    string UsState,
+    string BiomeBadge,
+    string AccessModeBadge,
+    string DifficultyBadge,
+    string ArchetypeBadge,
+    string GeometrySummary,
+    string StartingFleetSummary,
+    string EconomySummary,
+    string Description,
+    Brush AccentBrush,
+    Brush BadgeBgBrush,
+    MapPreset Preset);
+
+/// <summary>
+/// Headless-testable ViewModel for MapSelectorDialog (BL-008 / BL-046).
+/// Presents all discovered US-state Maps from data/maps/ with biome, geometry,
+/// ONSHORE/OFFSHORE mode, starting fleet archetype, economy multipliers, and cash.
+/// </summary>
+public sealed class MapSelectorViewModel : ObservableBase
+{
+    private static readonly Brush StandardBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush StandardBg = Freeze(Color.FromRgb(12, 42, 44));
+    private static readonly Brush ChallengeBrush = Freeze(Color.FromRgb(251, 191, 36));
+    private static readonly Brush ChallengeBg = Freeze(Color.FromRgb(48, 36, 12));
+    private static readonly Brush ExtremeBrush = Freeze(Color.FromRgb(248, 113, 113));
+    private static readonly Brush ExtremeBg = Freeze(Color.FromRgb(54, 18, 22));
+    private static readonly Brush OffshoreBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush OffshoreBg = Freeze(Color.FromRgb(14, 38, 62));
+
+    private MapCardItem? _selectedMap;
+
+    public MapSelectorViewModel(IEnumerable<MapPreset>? maps = null)
+    {
+        var discovered = (maps ?? MapCatalogAdapter.DiscoverAvailableMaps()).ToList();
+        foreach (var m in discovered)
+        {
+            var (accent, bg) = ResolveAccent(m);
+            string archetypeLabel = m.StartingArchetype switch
+            {
+                "FROM_SCRATCH" => "0 UNITS • FROM SCRATCH",
+                "AGED_LEGACY_FARM" => $"{m.StartingTurbineCount} UNITS • AGED LEGACY FARM",
+                _ => $"{m.StartingTurbineCount} STARTER UNITS"
+            };
+            string geomLabel = m.GeometryType.Replace('_', ' ');
+            string biomeLabel = m.Biome.Replace('_', ' ');
+
+            Maps.Add(new MapCardItem(
+                MapId: m.MapId,
+                DisplayName: m.DisplayName,
+                UsState: m.UsState.ToUpperInvariant(),
+                BiomeBadge: biomeLabel,
+                AccessModeBadge: m.SiteAccessMode,
+                DifficultyBadge: m.Difficulty,
+                ArchetypeBadge: archetypeLabel,
+                GeometrySummary: $"Layout: {geomLabel}  •  Max Capacity: {m.MaxPads} Pads / {m.MaxFeeders} Feeders  •  Elev: {m.EnvironmentProfile.ElevationM:F0} m",
+                StartingFleetSummary: $"Starting Cash: ${m.StartingCashUsd:N0}  •  BESS: {m.StartingBessConfig.RatedPowerMw:F0} MW / {m.StartingBessConfig.CapacityMwh:F0} MWh ({m.StartingBessConfig.InitialSohPct:F1}% SoH)",
+                EconomySummary: $"Build CapEx: {m.EconomyProfile.TurbineBuildCapexMultiplier:F2}x  •  Labor: {m.EconomyProfile.CrewPayrollMultiplier:F2}x  •  Base LMP: ${m.EconomyProfile.BaseWholesalePriceUsdPerMwh:F0}/MWh ({m.EconomyProfile.PeakEveningPriceMultiplier:F2}x peak)",
+                Description: m.Description,
+                AccentBrush: accent,
+                BadgeBgBrush: bg,
+                Preset: m));
+        }
+
+        SelectedMap = Maps.FirstOrDefault();
+    }
+
+    public ObservableCollection<MapCardItem> Maps { get; } = new();
+
+    public MapCardItem? SelectedMap
+    {
+        get => _selectedMap;
+        set
+        {
+            if (SetProperty(ref _selectedMap, value))
+            {
+                OnPropertyChanged(nameof(CanStartCareer));
+                OnPropertyChanged(nameof(SelectedFooterSummary));
+            }
+        }
+    }
+
+    public bool CanStartCareer => SelectedMap is not null;
+
+    public string HeaderSubtitle =>
+        $"Choose one of {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
+
+    public string SelectedFooterSummary => SelectedMap is null
+        ? "Select a US-state Map above to begin."
+        : $"Selected: {SelectedMap.DisplayName}  •  {SelectedMap.ArchetypeBadge}  •  Fresh random world seed generated on launch.";
+
+    public ulong GenerateFreshWorldSeed()
+    {
+        // Deterministic-safe non-zero random career seed for new games (BL-008).
+        return (ulong)Random.Shared.Next(10_000, 999_999);
+    }
+
+    private static (Brush Accent, Brush Bg) ResolveAccent(MapPreset m)
+    {
+        if (string.Equals(m.SiteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return (OffshoreBrush, OffshoreBg);
+        }
+
+        return m.Difficulty.ToUpperInvariant() switch
+        {
+            "EXTREME" => (ExtremeBrush, ExtremeBg),
+            "CHALLENGE" => (ChallengeBrush, ChallengeBg),
+            _ => (StandardBrush, StandardBg)
+        };
+    }
+
+    private static SolidColorBrush Freeze(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+}

@@ -1,0 +1,96 @@
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+/// <summary>
+/// BL-051 headless UI tests verifying the 4-Tier Hierarchy-First CMMS Dispatch Console:
+/// Tier 1 (Plant-Wide Master+Child) -> Tier 2 (Asset/Location) -> Tier 3 (OT Controller) -> Tier 4 (Sensor),
+/// dynamic Responder Team filtering, standardized Job Action filtering, and contextual prepopulation.
+/// </summary>
+public sealed class CmmsDispatchConsoleViewModelTests
+{
+    private static SimulationSessionHost CreateSession(string mapId, ulong seed)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(seed, 1, world, [], enforceWallClockWatchdog: false);
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+    }
+
+    [Fact]
+    public async Task DispatchOrderViewModel_CascadesFourTiers_FiltersRespondersAndJobActions_AndBuildsTaggedCommands()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 950511UL);
+        var vm = new DispatchOrderViewModel(session);
+
+        // 1. Tier 1 (Plant-Wide): exposes Plant-Wide Master templates (Security Sweep, Wildlife/Grounds Survey, Compliance Sweep, FAA Audit, Fleet Drone Survey)
+        vm.SelectTargetTierCommand.Execute("PLANT_WIDE");
+        Assert.Equal(DispatchTargetTier.PLANT_WIDE, vm.SelectedTargetTier);
+        Assert.True(vm.CanSelectPlantCrew);
+        Assert.True(vm.CanSelectSurvey);
+        Assert.True(vm.CanSelectCompliance);
+        Assert.False(vm.CanSelectEmergency);
+
+        vm.SelectResponderGroupCommand.Execute("COMPLIANCE_SAFETY");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-compliance-sweep");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-faa-beacon-audit");
+
+        vm.SelectedTemplate = vm.AvailableTemplates.First(t => t.TemplateId == "pw-fleet-compliance-sweep");
+        var pwCmd = vm.BuildDispatchCommand();
+        Assert.NotNull(pwCmd);
+        Assert.Equal("SITE-WIDE", pwCmd!.TargetEntityId);
+        Assert.Equal("PLANT_WIDE", pwCmd.Payload["targetTier"]);
+        Assert.Equal("COMPLIANCE_SAFETY", pwCmd.Payload["responderGroup"]);
+        Assert.Equal("COMP", pwCmd.Payload["jobActionType"]);
+
+        // 2. Tier 3 (Controller / Subsystem): selecting TUR-001 -> Hub Pitch PLC filters directly to Pitch Hydraulics service!
+        vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
+        vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
+        var pitchCtrl = vm.AvailableControllers.First(c => c.ComponentKey == "rotor");
+        vm.SelectedController = pitchCtrl;
+        vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-rotor-blade-service");
+        Assert.DoesNotContain(vm.AvailableTemplates, t => t.TemplateId == "pw-gearbox-oil-service");
+
+        var ctrlCmd = vm.BuildDispatchCommand();
+        Assert.NotNull(ctrlCmd);
+        Assert.Equal("TUR-001", ctrlCmd!.TargetEntityId);
+        Assert.Equal("CONTROLLER_SUBSYSTEM", ctrlCmd.Payload["targetTier"]);
+        Assert.Equal(pitchCtrl.ControllerModuleId, ctrlCmd.Payload["targetControllerModuleId"]);
+
+        // 3. Tier 4 (Sensor): prepopulating from a specific sensor selects Tier 4, host unit & exact sensor automatically!
+        string beaconSensorId = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot)
+            .First(s => s.SensorId.EndsWith("-AVIA-LGT", StringComparison.OrdinalIgnoreCase))
+            .SensorId;
+        var sensorVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            TemplateId: "pw-sensor-service",
+            TargetSensorId: beaconSensorId));
+
+        Assert.Equal(DispatchTargetTier.SENSOR, sensorVm.SelectedTargetTier);
+        Assert.NotNull(sensorVm.SelectedSensor);
+        Assert.Equal(beaconSensorId, sensorVm.SelectedSensor!.SensorId);
+
+        var sensCmd = sensorVm.BuildDispatchCommand();
+        Assert.NotNull(sensCmd);
+        Assert.Equal("SENSOR", sensCmd!.Payload["targetTier"]);
+        Assert.Equal(beaconSensorId, sensCmd.Payload["targetSensorId"]);
+        Assert.False(string.IsNullOrWhiteSpace(sensCmd.Payload["targetControllerModuleId"]));
+
+        // 4. Emergency 911 shortcut selects Tier 2 + Emergency Services locked to EMERGENCY priority
+        var emgVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
+            LocationId: "SUB-001"));
+        Assert.Equal(DispatchTargetTier.ASSET_LOCATION, emgVm.SelectedTargetTier);
+        Assert.Equal(DispatchResponderGroup.EMERGENCY_SERVICES, emgVm.SelectedResponderGroup);
+        Assert.Equal(DispatchPriority.EMERGENCY, emgVm.SelectedPriority);
+        Assert.False(emgVm.CanSelectNonEmergencyPriority);
+    }
+}

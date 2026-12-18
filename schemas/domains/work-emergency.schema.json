@@ -1,0 +1,452 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/work-emergency.schema.json",
+  "title": "WindPark Work, Fleet, Maintenance & Emergency Engine State Schema",
+  "description": "Owned by WORK_FLEET_EMERGENCY engine. Models high-leverage work scheduling, LOTO/weather gates, fatigue, cranes/spares, external specialists, inspections, and EMS/Fire/Police dispatch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "workforce",
+    "fleetAndSpares",
+    "workOrders",
+    "activeSpecialists",
+    "emergencyDispatches"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "workforce": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["crewFatiguePct", "activeShift", "availableCrewSlots", "totalCrewSlots", "rushedErrorRiskRatio"],
+      "properties": {
+        "crewFatiguePct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Fleet average Crew Stamina / Rest percentage (100 = fully rested, 0 = exhausted; migrated automatically from legacy <=0.2.0 inverted fatigue saves)."
+        },
+        "activeShift": { "type": "string", "enum": ["DAY_SHIFT", "SWING_SHIFT", "ON_CALL_STANDBY", "STORM_HOLD"] },
+        "availableCrewSlots": { "type": "integer", "minimum": 0 },
+        "totalCrewSlots": { "type": "integer", "minimum": 1 },
+        "rushedErrorRiskRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" }
+      }
+    },
+    "fleetAndSpares": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["serviceVehiclesAvailable", "heavyCraneBooked", "heavyCraneWindLimitMps", "sparePartsInventory"],
+      "properties": {
+        "serviceVehiclesAvailable": { "type": "integer", "minimum": 0 },
+        "heavyCraneBooked": { "type": "boolean" },
+        "heavyCraneWindLimitMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "sparePartsInventory": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Map of partSku (e.g., blade_set, gearbox_unit, pitch_actuator, nacelle_seal_kit) -> quantity on site."
+        }
+      }
+    },
+    "workOrders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workOrderId",
+          "targetEntityId",
+          "targetSubsystem",
+          "workType",
+          "schedulingMode",
+          "status",
+          "requiresLoto",
+          "requiresHeavyCrane",
+          "requiresSpecialist",
+          "remainingWorkTicks",
+          "estimatedCostUsd"
+        ],
+        "properties": {
+          "workOrderId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetSubsystem": {
+            "type": "string",
+            "enum": [
+              "ROTOR_BLADES_PITCH",
+              "DRIVETRAIN_GEARBOX",
+              "GENERATOR_STATOR",
+              "BRAKING_SPEED",
+              "YAW_TOWER_NACELLE",
+              "NACELLE_HOUSING_SEAL",
+              "CONVERTER_ELECTRICAL",
+              "CMS_ANCILLARY",
+              "MV_FEEDER_SUBSTATION",
+              "BESS_PCS",
+              "CIVIL_ROAD_PAD"
+            ]
+          },
+          "workType": {
+            "type": "string",
+            "enum": [
+              "PREVENTIVE",
+              "CORRECTIVE",
+              "MAJOR_COMPONENT_SWAP",
+              "LONGEVITY_INSPECTION",
+              "ROUTINE_COMPLIANCE",
+              "EMERGENCY_SAFETY_INSPECTION",
+              "EMERGENCY_RESCUE_RESPONSE",
+              "CIVIL_REPAIR"
+            ]
+          },
+          "schedulingMode": {
+            "type": "string",
+            "enum": ["PLANNED_WINDOW", "SCHEDULED_OFFLINE_WINDOW", "EMERGENCY_EXPEDITED"]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "EN_ROUTE_STAGING",
+              "QUEUED",
+              "WAITING_OFFLINE_WINDOW",
+              "WAITING_WEATHER_GATE",
+              "WAITING_PARTS_OR_CRANE",
+              "LOTO_ISOLATION",
+              "IN_PROGRESS",
+              "COMPLETED",
+              "CANCELLED",
+              "ABORTED_FAILED"
+            ]
+          },
+          "resourceType": {
+            "type": "string",
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"]
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["SCHEDULE", "NORMAL", "EMERGENCY"]
+          },
+          "assignedCrewId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ]
+          },
+          "assignedUnitCallsign": {
+            "oneOf": [
+              { "type": "string", "pattern": "^[A-Z]{2,3}-[0-9]{2}$" },
+              { "type": "null" }
+            ],
+            "description": "Short standardized dispatched unit callsign (PLT-01, EXT-01, CPX-01, PD-01, FD-01, EMS-01, SAR-01); null until a unit is assigned to execute."
+          },
+          "createdAtTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "arrivalSequence": { "type": "integer", "minimum": 0 },
+          "requiresLoto": { "type": "boolean" },
+          "requiresHeavyCrane": { "type": "boolean" },
+          "requiresSpecialist": { "type": "boolean" },
+          "scheduledStartTick": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+              { "type": "null" }
+            ]
+          },
+          "remainingWorkTicks": { "type": "integer", "minimum": 0 },
+          "estimatedCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "targetSensorId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional specific SCADA sensor ID targeted for diagnostic inspection or hardware replacement."
+          },
+          "cancellationFeeUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "expeditedFreight": { "type": "boolean" },
+          "majorComponentName": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ]
+          },
+          "targetTier": {
+            "type": "string",
+            "enum": ["PLANT_WIDE", "ASSET_LOCATION", "CONTROLLER_SUBSYSTEM", "SENSOR"],
+            "description": "4-Tier OT/SCADA target scope for CMMS ticketing (BL-051)."
+          },
+          "targetControllerModuleId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional tracked Tier-3 OT Controller ID targeted by this ticket."
+          },
+          "responderGroup": {
+            "type": "string",
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "SURVEY_DIAGNOSTICS", "COMPLIANCE_SAFETY", "EMERGENCY_SERVICES"],
+            "description": "CMMS Responder role grouping displayed in the Dispatch Console (mapped onto the 3 underlying crew pools)."
+          },
+          "jobActionType": {
+            "type": "string",
+            "enum": ["INSP", "ANLZ", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
+            "description": "Standardized real-world CMMS job action verb."
+          },
+          "isMasterWorkOrder": {
+            "type": "boolean",
+            "description": "True for live-updating Master Work Orders (BL-050 Capital Expansion projects and BL-051 Tier-1 Plant-Wide sweeps)."
+          },
+          "isCapitalExpansion": {
+            "type": "boolean",
+            "description": "True for BL-050 Capital Expansion Master & Per-Phase Work Orders (locks priority selector, pre-tie-in cancellation policy)."
+          },
+          "parentWorkOrderId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional Master Work Order ID linking per-phase or per-unit child tickets."
+          },
+          "expansionProjectId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional ActiveConstructionProject or ActiveSubstationUpgrade project identifier."
+          },
+          "phaseIndex": {
+            "oneOf": [
+              { "type": "integer", "minimum": 1 },
+              { "type": "null" }
+            ]
+          },
+          "phaseTotalCount": {
+            "oneOf": [
+              { "type": "integer", "minimum": 1 },
+              { "type": "null" }
+            ]
+          },
+          "gateBlockedReason": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Explicit LOTO, crane, or weather gate blocker surfaced in the Work Orders list and Detail dialog."
+          }
+        }
+      }
+    },
+    "activeSpecialists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["contractId", "specialty", "arrivalTick", "contractCostUsd"],
+        "properties": {
+          "contractId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "specialty": {
+            "type": "string",
+            "enum": ["DRIVETRAIN_ENGINEER", "BLADE_COMPOSITE_TECH", "HV_SUBSTATION_SPECIALIST", "CMS_DRONE_INSPECTOR"]
+          },
+          "arrivalTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "contractCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+        }
+      }
+    },
+    "emergencyDispatches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dispatchId", "serviceType", "targetEntityId", "status", "etaTicks", "harnessRescueRequired"],
+        "properties": {
+          "dispatchId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "serviceType": { "type": "string", "enum": ["EMS_MEDICAL", "FIRE_DEPARTMENT", "POLICE_SECURITY", "SAR_RESCUE"] },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "status": { "type": "string", "enum": ["EN_ROUTE", "ON_SCENE", "RESOLVED"] },
+          "etaTicks": { "type": "integer", "minimum": 0 },
+          "harnessRescueRequired": { "type": "boolean" }
+        }
+      }
+    },
+    "crewRoster": {
+      "type": "array",
+      "description": "Discrete dispatchable workforce, external contractors, local emergency stations, and infinite remote mutual aid.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["crewId", "displayName", "resourceType", "status", "fatiguePct", "cooldownTicksRemaining"],
+        "properties": {
+          "crewId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string" },
+          "resourceType": { "type": "string", "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"] },
+          "status": { "type": "string", "enum": ["NOMINAL", "WORKING", "EMERGENCY", "UNAVAILABLE", "FATIGUED", "CREW_REST"] },
+          "fatiguePct": {
+            "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+            "description": "Crew Stamina / Rest percentage (100 = fully rested, 0 = exhausted). Plant field crews recover +50% over 5 days on standby and +50% over 24h (5x) during CREW_REST (auto-triggered < 10% on job completion). External contractors recover automatically at 2.5x standby (+50% over 2 days) and auto-enter 12h CREW_REST at <= 10% stamina with 10x recovery (+50% over 12h)."
+          },
+          "cooldownTicksRemaining": { "type": "integer", "minimum": 0 },
+          "homeStation": { "type": "string" },
+          "baseEtaMin": { "type": "integer", "minimum": 1 },
+          "isRemoteMutualAid": { "type": "boolean" }
+        }
+      }
+    },
+    "falseEmergencyDispatchCount30d": { "type": "integer", "minimum": 0 },
+    "partsShipments": {
+      "type": "array",
+      "description": "In-transit and delivered major capital component shipments triggered automatically by major-component swaps (BL-011).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shipmentId",
+          "workOrderId",
+          "targetEntityId",
+          "componentName",
+          "deliveryTicksRemaining",
+          "initialDeliveryTicks",
+          "expedited",
+          "expediteFeeUsd",
+          "arrived"
+        ],
+        "properties": {
+          "shipmentId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "workOrderId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "componentName": { "type": "string" },
+          "deliveryTicksRemaining": { "type": "integer", "minimum": 0 },
+          "initialDeliveryTicks": { "type": "integer", "minimum": 0 },
+          "expedited": { "type": "boolean" },
+          "expediteFeeUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "arrived": { "type": "boolean" }
+        }
+      }
+    },
+    "craneBookings": {
+      "type": "array",
+      "description": "Heavy crane (onshore) or Jack-Up Vessel (offshore) mobilization, weather-standby fee tracking, and lift reservations shared by major swaps (BL-011) and Phased Construction (BL-041).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bookingId",
+          "workOrderId",
+          "targetEntityId",
+          "assetLabel",
+          "status",
+          "mobilizationTicksRemaining",
+          "dailyStandbyRateUsd",
+          "accruedStandbyFeesUsd",
+          "isOffshoreJackUp"
+        ],
+        "properties": {
+          "bookingId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "workOrderId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "assetLabel": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["MOBILIZING", "READY", "WEATHER_STANDBY", "LIFTING", "RELEASED"]
+          },
+          "mobilizationTicksRemaining": { "type": "integer", "minimum": 0 },
+          "dailyStandbyRateUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "accruedStandbyFeesUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "isOffshoreJackUp": { "type": "boolean" }
+        }
+      }
+    },
+    "activeConstructionProject": {
+      "description": "Active 4-stage Phased Construction turbine build-out project consuming the active Map's next pre-engineered expansion pad (BL-041).",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "projectId",
+            "padIndex",
+            "turbineId",
+            "modelId",
+            "feederId",
+            "stage",
+            "stageTicksRemaining",
+            "capexUsd"
+          ],
+          "properties": {
+            "projectId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "padIndex": { "type": "integer", "minimum": 1 },
+            "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "modelId": { "type": "string" },
+            "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "stage": {
+              "type": "string",
+              "enum": ["FOUNDATION_STAGING", "CRANE_TRANSIT", "TOWER_ERECTION", "ELECTRICAL_TIE_IN", "COMMISSIONED"]
+            },
+            "stageTicksRemaining": { "type": "integer", "minimum": 0 },
+            "requiredAdjacentLotoUnitIds": {
+              "type": "array",
+              "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+            },
+            "requiredCorridorShutdownUnitIds": {
+              "type": "array",
+              "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+            },
+            "requiresFullFarmOutage": { "type": "boolean" },
+            "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "gateBlockedReason": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "activeSubstationUpgrade": {
+      "description": "Active Substation / POI Transformer Tier upgrade unlocking larger fleet pads and MaxHireablePlantCrews caps 6->10->16 (BL-041).",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["upgradeId", "targetTier", "capexUsd", "ticksRemaining", "requiresFullSubstationLoto"],
+          "properties": {
+            "upgradeId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "targetTier": { "type": "integer", "minimum": 1, "maximum": 4 },
+            "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "ticksRemaining": { "type": "integer", "minimum": 0 },
+            "requiresFullSubstationLoto": { "type": "boolean" },
+            "gateBlockedReason": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "activeBessConstructionProject": {
+      "description": "Active 3-day (4,320 ticks) External Contractor BESS Rack construction Master Work Order gated by all existing racks <= 45% SoC and BES-001 Isolation + LOTO.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "projectId",
+            "targetRackId",
+            "slotIndex",
+            "nominalPowerMw",
+            "nominalCapacityKwh",
+            "capexUsd",
+            "ticksRemaining",
+            "totalTicks"
+          ],
+          "properties": {
+            "projectId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "targetRackId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "slotIndex": { "type": "integer", "minimum": 1, "maximum": 32 },
+            "nominalPowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "nominalCapacityKwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "ticksRemaining": { "type": "integer", "minimum": 0 },
+            "totalTicks": { "type": "integer", "minimum": 1 },
+            "rackSpecLabel": { "type": "string" },
+            "socGateCleared": { "type": "boolean" },
+            "lotoGateCleared": { "type": "boolean" },
+            "gateBlockedReason": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    }
+  }
+}

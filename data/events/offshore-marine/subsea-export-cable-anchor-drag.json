@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "subsea-export-cable-anchor-drag",
+  "displayName": "Subsea Collector / Export Cable Anchor Drag Fault",
+  "description": "One of the highest-stakes real-world offshore wind failures: a commercial ship drifting off shipping lanes drags its anchor across a buried 66 kV subsea collector string (FDR-00X), damaging cable armoring and insulation. Distributed Temperature Sensing (sub-cable-dts-temp) and Feeder IED ground-fault relays detect the fault\u2014requiring immediate Electrical LOTO isolation of the affected subsea feeder, US Coast Guard maritime investigation (which recovers ~50% of the steep cable-repair vessel cost from the vessel's maritime insurer!), and scheduling a specialized Subsea Cab...",
+  "category": "OFFSHORE_MARINE",
+  "structure": "MULTI_PHASED",
+  "scope": "OFFSHORE_ONLY",
+  "eligibleMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "stressWeight": 6.0,
+  "zoneScope": "offshore-cable",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 120,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "COMMERCIAL_VESSEL_ANCHOR_DRAG",
+      "baseDailyProbability": 0.007,
+      "mapModifierKey": "marineCorrosionRisk",
+      "conditionSummary": "Passing cargo vessel drags anchor across an offshore 66 kV subsea collector string or export cable corridor."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "UNRESOLVED_VESSEL_INTRUSION",
+      "baseDailyProbability": 0.15,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "Rare escalation if wayward maritime traffic drops anchor inside the turbine array."
+    }
+  ],
+  "mapWeightOverrides": {
+    "virginia-atlantic-offshore": 1.5
+  },
+  "chainsFrom": [
+    "wayward-sailboat-exclusion-breach"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'subsea-export-cable-anchor-drag': Subsea Collector / Export Cable Anchor Drag Fault."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "CABL-201",
+    "severity": "WARNING",
+    "scadaAlarmText": "SUBSEA COLLECTOR / EXPORT CABLE ANCHOR DRAG FAULT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "sub-cable-dts-temp localized fiber hotspot (CABL-201), feeder-X-fault ground-fault passage trip (CABL-401).",
+    "USCG AIS vessel-track notice & maritime insurance recovery credit upon Coast Guard investigation.",
+    "Subsea ROV survey confirmed deep anchor-fluke gouge 1.8 km south of Offshore Substation Platform along Feeder A trench; jointing barge mobilized."
+  ],
+  "inspectionClueTemplates": [
+    "Subsea ROV survey confirmed deep anchor-fluke gouge 1.8 km south of Offshore Substation Platform along Feeder A trench; jointing barge mobilized."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "feeder-a..d",
+      "offshore-platform"
+    ],
+    "tier3Controllers": [
+      "feeder-a-ied",
+      "sub-ied-poi",
+      "sub-rtu-xfmr"
+    ],
+    "tier4Sensors": [
+      "feeder-a-fault",
+      "sub-cable-dts-temp",
+      "sub-poi-sync"
+    ],
+    "nonSensorOperationalSignals": [
+      "MAR-401 Subsea Cable Insulation / Fault Passage Trip",
+      "USCG Maritime Liability Investigation Report"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

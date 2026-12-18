@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "regional-grid-blackout",
+  "displayName": "Unplanned Regional Transmission Blackout",
+  "description": "With zero advance warning, the regional 138 kV transmission line suffers an external fault and drops dead while the wind farm is actively generating at full load. Every spinning turbine immediately executes an emergency loss-of-grid feathering trip (instantly exposing any unit whose PITCH-201 emergency backup battery/accumulator warning was ignored!), while the operator must rapidly stabilize station auxiliary power on BESS/Diesel before the 125 V UPS drains.",
+  "category": "ELECTRICAL_GRID",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 6.0,
+  "zoneScope": "substation-main",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 60,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "EXTERNAL_TRANSMISSION_FAULT",
+      "baseDailyProbability": 0.006,
+      "mapModifierKey": "severeStormRisk",
+      "conditionSummary": "Rare regional transmission line trip / ISO load-shedding blackout."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "STORM_OR_ICE_LINE_FAULT",
+      "baseDailyProbability": 0.14,
+      "mapModifierKey": "severeStormRisk",
+      "conditionSummary": "Chained from active derecho-squall-line, freezing-rain-ice-storm, or atlantic-noreaster-cyclone."
+    }
+  ],
+  "mapWeightOverrides": {},
+  "chainsFrom": [
+    "derecho-squall-line",
+    "freezing-rain-ice-storm",
+    "atlantic-noreaster-cyclone"
+  ],
+  "chainsTo": [
+    "pitch-backup-overspeed-crisis"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'regional-grid-blackout': Unplanned Regional Transmission Blackout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "PITCH-201",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "UNPLANNED REGIONAL TRANSMISSION BLACKOUT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "sub-poi-sync drops to 0 Hz / 0 kV (GRID-402), sub-dc-bus-125v begins discharging (AUX-301 Station On Battery UPS), simultaneous turbine LOSS_OF_GRID trips.",
+    "ISO Emergency Outage Bulletin & Restoration Clear notice.",
+    "Control-room transfer switch click and emergency lighting kick-in logged in Operational Log."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main",
+      "bess-01",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "sub-ied-poi",
+      "sub-rtu-aux",
+      "bess-plc-pcs",
+      "{uid}-plc-pitch"
+    ],
+    "tier4Sensors": [
+      "sub-poi-sync",
+      "sub-dc-bus-125v",
+      "sub-diesel-fuel",
+      "{uid}-pitch-backup-v"
+    ],
+    "nonSensorOperationalSignals": [
+      "GRID-402 Unplanned Regional Transmission Loss: POI Tripped"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-031"
+  ]
+}

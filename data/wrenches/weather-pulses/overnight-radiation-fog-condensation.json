@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "overnight-radiation-fog-condensation",
+  "displayName": "Overnight Radiation Fog & Nacelle Condensation",
+  "description": "Calm, clear nights cool below dew point, blanketing coastal valleys (California), lakeshores (Michigan), and plains (Nebraska) in thick morning fog for 3\u20136 hours. Visibility holds ground aerial drones (ec-blade-drone-inspect) and rescue helicopters briefly, cold fog below 0\u00b0C seeds subtle rime frost on blades (BL-026), and warm electrical cabinets with dead anti-condensation heaters log brief moisture advisories!",
+  "category": "WEATHER_PULSES",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "michigan-upper-peninsula",
+    "california-coastal-basin",
+    "colorado-front-range"
+  ],
+  "stressWeight": 0.7,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "WEATHER_CONDITION",
+    "baseDailyProbability": 0.06,
+    "mapModifierKey": "NONE",
+    "conditionSummary": "Calm overnight cooling (01:00..07:00, windSpeedMps < 6) creates dense radiation fog & nacelle dew condensation."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "met-mast-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-temp-01",
+      "{uid}-mois-01"
+    ],
+    "nonSensorSignals": [
+      "WX-106 Dense Fog \u2014 Drone & Helicopter Visibility Hold"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "WX-106",
+  "surfaceAlarmSeverity": "INFO",
+  "surfaceAlarmText": "OVERNIGHT RADIATION FOG & NACELLE CONDENSATION",
+  "escalationChainsTo": [
+    "rime-icing-rotor-imbalance"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-026",
+    "BL-027"
+  ]
+}

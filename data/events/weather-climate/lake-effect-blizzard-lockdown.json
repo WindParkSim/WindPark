@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "lake-effect-blizzard-lockdown",
+  "displayName": "Multi-Day Blizzard & Snowdrift Access Lockdown",
+  "description": "Intense Great Lakes lake-effect snowbands (Michigan) or alpine upslope blizzards (Colorado) bury county access roads under 3\u20136 ft drifts for 24\u201360 simulated hours. External contractors, heavy cranes, and routine municipal highway vehicles are completely blocked outside the gate\u2014leaving only on-site Plant Field Crews (managing limited stamina) and remote SCADA controls to keep the farm generating through high winter electricity prices.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "MULTI_PHASED",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "michigan-upper-peninsula",
+    "colorado-front-range"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "utah-redrock-canyon",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.0,
+  "zoneScope": "main-haul-road",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 35,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "WINTER_BLIZZARD_BAND",
+      "baseDailyProbability": 0.028,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Deep winter (Day 320..75, ambientTempC <= -4 C) with strong NW/W wind >= 14 m/s."
+    }
+  ],
+  "mapWeightOverrides": {
+    "michigan-upper-peninsula": 2.2,
+    "colorado-front-range": 1.6
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "lost-mountain-hiker",
+    "rime-icing-rotor-imbalance"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'lake-effect-blizzard-lockdown': Multi-Day Blizzard & Snowdrift Access Lockdown."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "WX-302",
+    "severity": "WARNING",
+    "scadaAlarmText": "MULTI-DAY BLIZZARD & SNOWDRIFT ACCESS LOCKDOWN",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-precip-01 heavy frozen precip, site-temp-01 -18\u00b0C to -6\u00b0C, site-wind-anem-01 gusting 16\u201323 m/s, possible windblown radar clutter on perimeter PIDS.",
+    "WX-302 Blizzard & County Highway Closure notice in Operational Log.",
+    "On-site crews report zero visibility past 20 meters and waist-deep drifts at South Gate."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "gate-south",
+      "culvert-south"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "pacs-panel-gates",
+      "culvert-south-rtu"
+    ],
+    "tier4Sensors": [
+      "site-wind-anem-01",
+      "site-precip-01",
+      "site-temp-01",
+      "gate-south-pacs"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-302 Winter Blizzard Road Closure Advisory",
+      "County Highway Snow-Closure Notice"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-026",
+    "BL-011"
+  ]
+}

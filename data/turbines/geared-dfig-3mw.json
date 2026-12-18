@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "geared-dfig-3mw",
+  "displayName": "US Onshore 3.0 MW Geared DFIG",
+  "oemReferenceClass": "3.x MW Onshore Geared DFIG Class",
+  "archetype": "GEARED_DFIG",
+  "ratedPowerMw": 3.0,
+  "rotorDiameterM": 127.0,
+  "hubHeightM": 89.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 3900000,
+  "baseAnnualOpexUsd": 125000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    { "windSpeedMps": 0.0, "powerMw": 0.0 },
+    { "windSpeedMps": 3.0, "powerMw": 0.05 },
+    { "windSpeedMps": 5.0, "powerMw": 0.42 },
+    { "windSpeedMps": 7.0, "powerMw": 1.18 },
+    { "windSpeedMps": 9.0, "powerMw": 2.25 },
+    { "windSpeedMps": 11.5, "powerMw": 3.0 },
+    { "windSpeedMps": 25.0, "powerMw": 3.0 },
+    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "substation-sf6-breaker-leak",
+  "displayName": "138 kV Main Breaker SF\u2086 Dielectric Gas Leak",
+  "description": "The main 138 kV POI circuit breaker uses pressurized Sulfur Hexafluoride (SF\u2086) gas to quench high-voltage arcs safely. A slow seal leak gradually bleeds tank pressure (6.2 bar \u2192 5.3 bar \u2192 4.6 bar). If the operator notices the steady downward trend on sub-sf6-press-01 and schedules a planned low-wind HV service outage, it's a clean seal recharge. Ignoring it lets pressure drop below Stage-2 lockout\u2014locking the 138 kV breaker permanently in its current state (refusing to trip or close!) and triggering an environmental EPA greenhouse-gas leak fine!",
+  "category": "ELECTRICAL_GRID",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 4.5,
+  "zoneScope": "substation-main",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 90,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "BREAKER_SEAL_MICRO_LEAK",
+      "baseDailyProbability": 0.008,
+      "mapModifierKey": "legacyAgingWearRisk",
+      "conditionSummary": "Slow gasket/seal wear on 138 kV SF6 circuit breaker tank (amplified by age and cold contraction)."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 1.85,
+    "michigan-upper-peninsula": 1.35,
+    "virginia-atlantic-offshore": 1.3
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'substation-sf6-breaker-leak': 138 kV Main Breaker SF\u2086 Dielectric Gas Leak."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "SUB-205",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "138 KV MAIN BREAKER SF\u2086 DIELECTRIC GAS LEAK",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "sub-sf6-press-01 (bar) trends steadily downward (SUB-205 WARNING \u2192 SUB-405 CRITICAL).",
+    "EPA/Environmental SF\u2086 fugitive-emission fine notice if allowed to reach Phase 3.",
+    "HV technician traced a hairline O-ring seep on Phase-B breaker interrupter tank using ultrasonic sniffer; seal replaced and tank recharged to 6.2 bar."
+  ],
+  "inspectionClueTemplates": [
+    "HV technician traced a hairline O-ring seep on Phase-B breaker interrupter tank using ultrasonic sniffer; seal replaced and tank recharged to 6.2 bar."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main"
+    ],
+    "tier3Controllers": [
+      "sub-ied-poi",
+      "sub-rtu-xfmr"
+    ],
+    "tier4Sensors": [
+      "sub-sf6-press-01"
+    ],
+    "nonSensorOperationalSignals": [
+      "EPA Greenhouse Gas Leak Reporting Notice (if ignored into lockout)"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-040"
+  ]
+}

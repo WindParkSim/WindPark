@@ -1,0 +1,187 @@
+using System.Windows.Media;
+using WindPark.Contracts.Domains;
+
+namespace WindPark.UI.Helpers;
+
+public sealed record TurbineStatusBannerState(
+    string BadgeText,
+    string StatusText,
+    Brush AccentBrush,
+    Brush BadgeBackgroundBrush,
+    bool IsFeatheringTransition = false);
+
+/// <summary>
+/// Shared formatter producing identical, unambiguous live operational status &amp; active command
+/// readouts for both WP-DETAIL-STATUS-BAR (MainWindow) and WP-TDET-STATUS-BAR (TurbineDetailWindow).
+/// </summary>
+public static class TurbineStatusFormatter
+{
+    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush NominalBgBrush = Freeze(Color.FromRgb(12, 42, 44));
+    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
+    private static readonly Brush WarningBgBrush = Freeze(Color.FromRgb(54, 42, 12));
+    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
+    private static readonly Brush CriticalBgBrush = Freeze(Color.FromRgb(74, 17, 29));
+    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush InfoBgBrush = Freeze(Color.FromRgb(15, 41, 66));
+    private static readonly Brush LotoSurfaceBgBrush = Freeze(Color.FromRgb(64, 72, 84));
+    private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
+
+    public static TurbineStatusBannerState Evaluate(
+        TurbineUnitState unit,
+        double localWindMps,
+        PitchFeatherAlgorithm? pendingUiAlgorithm = null)
+    {
+        var tel = unit.SafeTelemetry;
+        bool isLoto = unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+
+        PitchFeatherAlgorithm? changingToAlgo = unit.TargetPitchAlgorithm
+            ?? (pendingUiAlgorithm.HasValue && pendingUiAlgorithm.Value != unit.PitchAlgorithm ? pendingUiAlgorithm : null);
+
+        string pendingSuffix = string.Empty;
+        if (unit.TargetDerateCapPct.HasValue)
+        {
+            pendingSuffix += $"  •  Derate ramping → {unit.TargetDerateCapPct.Value:F0}%";
+        }
+
+        if (unit.NacelleFireActive)
+        {
+            return new(
+                "FIRE ACTIVE",
+                "Nacelle fire active. Breaker open, holding brake locked.",
+                CriticalBrush,
+                CriticalBgBrush);
+        }
+
+        if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
+        {
+            int rem = Math.Max(1, unit.TransitionTicksRemaining);
+            var (badge, text) = unit.TransitionPhase switch
+            {
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => (
+                    "SPIN-DOWN PARK",
+                    $"Spin-down active. Feathering blades to stop (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => (
+                    "BREAKER TRIP",
+                    "Spin-down active. Generator at 0.0 MW, opening MV unit breaker."),
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => (
+                    "ENGAGING BRAKE",
+                    "Rotor stopped. Engaging mechanical holding brake."),
+                TurbineTransitionPhase.STARTING_BRAKE_RELEASE => (
+                    "STARTING UP",
+                    $"Startup active. Releasing mechanical brake and pitching out of feather (~{rem} min)."),
+                TurbineTransitionPhase.STARTING_GRID_SYNC => (
+                    "GRID SYNC",
+                    $"Accelerating rotor ({tel.RotorRpm:F1} RPM). Synchronizing phase with {unit.FeederId} breaker."),
+                TurbineTransitionPhase.PLC_REBOOTING => (
+                    "PLC REBOOTING",
+                    $"Turbine PLC cycling and running relay self-test (~{rem} min)."),
+                _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
+            };
+            return new(badge, text, InfoBrush, InfoBgBrush);
+        }
+
+        if (unit.EmergencyStopLockout)
+        {
+            string insp = unit.EmergencyInspectionCompleted ? "DONE" : "REQUIRED";
+            string rep = unit.EmergencyRepairCompleted ? "DONE" : "REQUIRED";
+            return new(
+                "E-STOP LOCKOUT",
+                $"Unit locked out by Emergency Stop. Inspection: {insp}  •  Mechanical Repair: {rep}.",
+                CriticalBrush,
+                CriticalBgBrush);
+        }
+
+        if (isLoto)
+        {
+            return new(
+                "LOTO LOCKED",
+                "LOTO engaged. Breaker open, holding brake set.",
+                LotoBorderBrush,
+                LotoSurfaceBgBrush);
+        }
+
+        if (unit.CatastrophicFailure || unit.GroundFaultAlarm || unit.OperationalState == TurbineOperationalState.FAULT_TRIP)
+        {
+            string cause = unit.CatastrophicFailure
+                ? "Catastrophic drivetrain seizure. Unit offline."
+                : (unit.GroundFaultAlarm
+                    ? "Electrical ground-fault protection trip. Breaker open."
+                    : "Protection fault trip active.");
+            return new("FAULT TRIP", cause, CriticalBrush, CriticalBgBrush);
+        }
+
+        if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)
+        {
+            return new(
+                "PARKED / SAFE",
+                "Unit parked. Breaker open, holding brake engaged.",
+                InfoBrush,
+                InfoBgBrush);
+        }
+
+        // Highlight active prop feathering algorithm transition right in the status bar!
+        if (changingToAlgo.HasValue)
+        {
+            var spec = PitchAlgorithmCatalog.Get(changingToAlgo.Value);
+            string eta = unit.PitchAlgorithmTransitionTicks > 0
+                ? $" (~{unit.PitchAlgorithmTransitionTicks} min)"
+                : " (uploading to pitch PLC...)";
+            return new(
+                "FEATHERING CHANGE",
+                $"Feathering program switching to {spec.DisplayName}. Slewing pitch hydraulics{eta}.{pendingSuffix}",
+                InfoBrush,
+                InfoBgBrush,
+                IsFeatheringTransition: true);
+        }
+
+        if (unit.OperationalState == TurbineOperationalState.HIGH_WIND_WARN)
+        {
+            return new(
+                "HIGH WIND CUTOUT",
+                $"High-wind cutout active ({localWindMps:F1} m/s). Blades feathered.",
+                CriticalBrush,
+                CriticalBgBrush);
+        }
+
+        if (unit.OperationalState == TurbineOperationalState.CURTAILMENT)
+        {
+            return new(
+                "CURTAILED",
+                $"Grid curtailment hold active. Output capped at {unit.ActivePowerMw:F2} MW.{pendingSuffix}",
+                WarningBrush,
+                WarningBgBrush);
+        }
+
+        if (unit.OperationalState == TurbineOperationalState.DERATED)
+        {
+            return new(
+                $"DERATED {unit.DerateCapPct:F0}%",
+                $"Operator output cap active ({unit.DerateCapPct:F0}%). Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW.{pendingSuffix}",
+                WarningBrush,
+                WarningBgBrush);
+        }
+
+        if (unit.OperationalState == TurbineOperationalState.STANDBY)
+        {
+            return new(
+                "STANDBY",
+                $"Wind below cut-in ({localWindMps:F1} m/s). Unit armed.",
+                InfoBrush,
+                InfoBgBrush);
+        }
+
+        return new(
+            unit.OperationalState == TurbineOperationalState.POWER_MAX ? "POWER MAX" : "NOMINAL",
+            $"Generating {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW ({tel.RotorRpm:F1} RPM, Pitch {tel.PitchAngleDeg:F1}°). Breaker closed, interlocks clear.{pendingSuffix}",
+            NominalBrush,
+            NominalBgBrush);
+    }
+
+    private static SolidColorBrush Freeze(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+}

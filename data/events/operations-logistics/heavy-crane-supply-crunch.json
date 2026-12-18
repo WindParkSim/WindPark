@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "heavy-crane-supply-crunch",
+  "displayName": "Regional Heavy-Crane & Major-Component Supply Crunch",
+  "description": "For 10\u201318 simulated days, regional storm recovery or neighboring wind construction creates a tight heavy-crane (or offshore Jack-Up Vessel) & major-component shortage (BL-011). Routine consumables and Plant Workforce crews remain unaffected, but major component shipments (Main Gearbox, Composite Blade, Generator Stator, Transformer Bushing) and crane/vessel mobilizations experience 1.8\u00d7 lead times and +40% expedite & standby rates\u2014rewarding operators who keep preventive maintenance tight, derate stressed units to avoid catastrophic failures, and hold non-urgent BL-041 co...",
+  "category": "OPERATIONS_LOGISTICS",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 3.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 120,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "REGIONAL_CONSTRUCTION_BOOM",
+      "baseDailyProbability": 0.008,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "Regional utility build-out or port bottleneck tightens heavy-crane / Jack-Up Vessel and major spare-part lead times."
+    }
+  ],
+  "mapWeightOverrides": {
+    "virginia-atlantic-offshore": 1.4,
+    "california-coastal-basin": 1.25,
+    "nevada-mojave-desert": 1.15
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CMS_ANCILLARY",
+    "internalSummary": "Event 'heavy-crane-supply-crunch': Regional Heavy-Crane & Major-Component Supply Crunch."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CMS_ANCILLARY",
+    "alarmCode": "BL-011",
+    "severity": "WARNING",
+    "scadaAlarmText": "REGIONAL HEAVY-CRANE & MAJOR-COMPONENT SUPPLY CRUNCH",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "None (purely logistical/economic market state).",
+    "LOG-201 Supply Chain Advisory & LOG-102 Normalization Notice in Operational Log & LogisticsStatusWindow (BL-011).",
+    "OEM regional depot reports 3-week backlog on 600-ton crawler cranes due to storm repowering across neighboring counties."
+  ],
+  "inspectionClueTemplates": [
+    "OEM regional depot reports 3-week backlog on 600-ton crawler cranes due to storm repowering across neighboring counties."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CMS_ANCILLARY",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "om-building"
+    ],
+    "tier3Controllers": [],
+    "tier4Sensors": [],
+    "nonSensorOperationalSignals": [
+      "LOG-201 Supply Chain Advisory: Regional Heavy Crane / Vessel Backlog Active",
+      "LOG-102 Supply Lead Times Normalized"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

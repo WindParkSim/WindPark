@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "marine-fog-swell-spike",
+  "displayName": "Atlantic Marine Sea-Fog & Groundswell Spike",
+  "description": "The signature everyday marine wrinkle of virginia-atlantic-offshore: even on a sunny day with perfect 10 m/s turbine winds, a distant Atlantic low sends 2.0\u20132.6 m groundswells rolling through the lease block for 6\u201314 hours\u2014temporarily suspending Crew Transfer Vessel (CTV) boat landings and putting Jack-Up Vessels on weather standby while turbines keep happily cranking out full 10 MW power!",
+  "category": "WEATHER_PULSES",
+  "scope": "OFFSHORE_ONLY",
+  "eligibleMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 1.1,
+  "cooldownGameDays": 4,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.09,
+    "mapModifierKey": "hurricaneNoreasterRisk",
+    "conditionSummary": "Distant offshore swell pushes wave height to 1.9\u20132.6 m alongside coastal sea fog for 6\u201314 hours while winds stay nominal."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "metocean-buoy-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-wave-hs-01",
+      "site-wind-anem-01"
+    ],
+    "nonSensorSignals": [
+      "MAR-201 Groundswell > 1.8m & Marine Fog \u2014 CTV Transfers Suspended"
+    ]
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "MAR-201",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "ATLANTIC MARINE SEA-FOG & GROUNDSWELL SPIKE",
+  "escalationChainsTo": [
+    "atlantic-noreaster-cyclone"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

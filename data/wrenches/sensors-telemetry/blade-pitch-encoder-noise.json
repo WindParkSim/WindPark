@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "blade-pitch-encoder-noise",
+  "displayName": "Single-Blade Pitch Angle Encoder Jitter",
+  "description": "Slip-ring vibration inside the spinning rotor hub introduces intermittent \u00b12.5\u00b0 noise into Blade 1/2/3's pitch angle encoder (BL-040 Phase 3). Because the pitch PLC monitors inter-blade asymmetry tightly (BL-031), encoder jitter can trigger false pitch-asymmetry warnings or nuisance soft trips\u2014testing whether the operator cleans it via a quick sensor/PLC reboot or dispatches pw-sensor-service when noise recurs.",
+  "category": "SENSORS_TELEMETRY",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.9,
+  "cooldownGameDays": 4,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.06,
+    "mapModifierKey": "windShearTurbulenceRisk",
+    "conditionSummary": "High-vibration hub slip-ring noise creates spurious +/- 2.5 deg jitter on one blade's pitch angle encoder."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-pitch",
+    "tier4SensorsAffected": [
+      "{uid}-pitch-enc"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SENS-205",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "SINGLE-BLADE PITCH ANGLE ENCODER JITTER",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-031",
+    "BL-040"
+  ]
+}

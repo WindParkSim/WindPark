@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "freezing-rain-ice-storm",
+  "displayName": "Freezing Rain & Heavy Glaze Ice Storm",
+  "description": "Supercooled freezing rain coats turbine blades, unheated anemometers, access roads, and substation busbars in heavy glaze ice (BL-026). Operators must decide how aggressively to run electro-thermal blade heaters (burning real auxiliary MW), when to park unheated units for controlled de-icing, and whether to enforce an Ice-Throw Safety Exclusion Zone before dispatching any field crews near spinning iced rotors.",
+  "category": "WEATHER_CLIMATE",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "michigan-upper-peninsula",
+    "colorado-front-range",
+    "nebraska-great-plains",
+    "utah-redrock-canyon"
+  ],
+  "excludedMaps": [
+    "nevada-mojave-desert",
+    "california-coastal-basin",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 25,
+  "triggers": [
+    {
+      "triggerKind": "WEATHER_CONDITION",
+      "sourceTag": "FREEZING_PRECIP_BAND",
+      "baseDailyProbability": 0.03,
+      "mapModifierKey": "icingRisk",
+      "conditionSummary": "Cold season (ambientTempC between -8 and +1 C) with active moisture front."
+    }
+  ],
+  "mapWeightOverrides": {
+    "michigan-upper-peninsula": 2.5,
+    "colorado-front-range": 1.75,
+    "nebraska-great-plains": 0.85,
+    "utah-redrock-canyon": 0.45
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "rime-icing-rotor-imbalance",
+    "regional-grid-blackout"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "WEATHER_SITE",
+    "internalSummary": "Event 'freezing-rain-ice-storm': Freezing Rain & Heavy Glaze Ice Storm."
+  },
+  "surfaceSymptom": {
+    "subsystem": "WEATHER_SITE",
+    "alarmCode": "BL-026",
+    "severity": "WARNING",
+    "scadaAlarmText": "FREEZING RAIN & HEAVY GLAZE ICE STORM",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "site-ice-det-01 triggers ICE-201 / ICE-301; {uid}-anem-01 freezes flat on unheated units; {uid}-vib-main spikes on asymmetric ice load; station aux power rises when heaters engage.",
+    "WX-205 Freezing Rain Advisory; SCADA safety banner noting high ice-throw radius.",
+    "Field techs report heavy glaze on access gates and audible ice chunks hitting tower bases during thaw."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "WEATHER_SITE",
+    "requiredWorkType": "OPERATIONAL_MITIGATION",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "met-mast-01",
+      "t-XXX",
+      "substation-main"
+    ],
+    "tier3Controllers": [
+      "met-rtu-01",
+      "{uid}-io-nacelle-env",
+      "{uid}-rtu-cms"
+    ],
+    "tier4Sensors": [
+      "site-ice-det-01",
+      "site-temp-01",
+      "{uid}-anem-01",
+      "{uid}-vib-main"
+    ],
+    "nonSensorOperationalSignals": [
+      "WX-205 Freezing Rain & Ice-Throw Warning",
+      "OSHA Ice-Throw Safety Advisory"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-026"
+  ]
+}

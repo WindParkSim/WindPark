@@ -1,0 +1,412 @@
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using WindPark.Contracts.Common;
+using WindPark.UI.Audio;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+public sealed class ScadaAudioTests
+{
+    private sealed record PlayRecord(ScadaAudioPlaybackSlot Slot, string FilePath, double Volume01);
+
+    private sealed class RecordingAudioBackend : IScadaAudioBackend
+    {
+        public List<PlayRecord> Plays { get; } = new();
+        public List<ScadaAudioPlaybackSlot> Stops { get; } = new();
+        public int StopAllCount { get; private set; }
+
+        public void Play(ScadaAudioPlaybackSlot slot, string wavFilePath, double volume01)
+        {
+            Plays.Add(new PlayRecord(slot, wavFilePath, volume01));
+        }
+
+        public void Stop(ScadaAudioPlaybackSlot slot)
+        {
+            Stops.Add(slot);
+        }
+
+        public void StopAll()
+        {
+            StopAllCount++;
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private static string CreateTempDir()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"windpark-audio-test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private static EventEnvelope MakeAlarm(string eventId, string alarmCode, AlarmSeverity severity, string eventType = "TEST_EVENT") =>
+        new(
+            EventId: eventId,
+            Tick: 100,
+            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: "TUR-001",
+            EventType: eventType,
+            Severity: severity,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: alarmCode,
+            Summary: $"Test alarm {alarmCode}");
+
+    [Fact]
+    public void Synthesizer_ProducesValidDistinctDeterministicPcmWavBuffers_ForAll11Sounds()
+    {
+        Assert.Equal(11, ScadaAudioCatalog.All.Count);
+
+        var hashes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var def in ScadaAudioCatalog.All)
+        {
+            byte[] wav1 = ScadaPcmToneSynthesizer.SynthesizeWavBytes(def.SoundId);
+            byte[] wav2 = ScadaPcmToneSynthesizer.SynthesizeWavBytes(def.SoundId);
+
+            // Deterministic synthesis
+            Assert.Equal(wav1, wav2);
+
+            // Valid RIFF WAVE PCM 16-bit mono 44.1 kHz header
+            Assert.True(wav1.Length > 440, $"WAV buffer for {def.Key} too small.");
+            Assert.Equal("RIFF", Encoding.ASCII.GetString(wav1, 0, 4));
+            Assert.Equal("WAVE", Encoding.ASCII.GetString(wav1, 8, 4));
+            Assert.Equal("fmt ", Encoding.ASCII.GetString(wav1, 12, 4));
+            Assert.Equal((short)1, BitConverter.ToInt16(wav1, 20)); // PCM
+            Assert.Equal((short)1, BitConverter.ToInt16(wav1, 22)); // Mono
+            Assert.Equal(44100, BitConverter.ToInt32(wav1, 24));    // 44.1 kHz
+            Assert.Equal((short)16, BitConverter.ToInt16(wav1, 34)); // 16-bit
+            Assert.Equal("data", Encoding.ASCII.GetString(wav1, 36, 4));
+
+            int dataBytes = BitConverter.ToInt32(wav1, 40);
+            Assert.Equal(wav1.Length - 44, dataBytes);
+
+            // Non-silent audio payload
+            short peak = 0;
+            for (int offset = 44; offset + 1 < wav1.Length; offset += 2)
+            {
+                short sample = BitConverter.ToInt16(wav1, offset);
+                int abs = sample == short.MinValue ? short.MaxValue : Math.Abs((int)sample);
+                if (abs > peak) peak = (short)abs;
+            }
+            Assert.True(peak > 10000, $"Peak sample for {def.Key} unexpectedly quiet ({peak}).");
+
+            string hash = Convert.ToHexString(SHA256.HashData(wav1));
+            Assert.True(hashes.Add(hash), $"Sound {def.Key} produced a duplicate waveform hash.");
+        }
+    }
+
+    [Fact]
+    public void AssetResolver_Enforces3TierPriority_ValidatesWavUploads_AndSupportsRevertAndExport()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            string userDir = Path.Combine(root, "user-audio");
+            string packDir = Path.Combine(root, "pack-audio");
+            string cacheDir = Path.Combine(root, "audio-cache");
+            string exportDir = Path.Combine(root, "exported");
+
+            var resolver = new ScadaAudioAssetResolver(userDir, packDir, cacheDir);
+
+            // Tier 3: Built-in synth cache fallback
+            var tier3 = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
+            Assert.Equal(ScadaAudioSourceKind.BUILTIN_SYNTH, tier3.SourceKind);
+            Assert.True(File.Exists(tier3.FilePath));
+
+            // Tier 2: Distributed pack override takes priority over built-in synth
+            Directory.CreateDirectory(packDir);
+            byte[] validWav = ScadaPcmToneSynthesizer.SynthesizeWavBytes(ScadaAudioSoundId.INFO_ADVISORY);
+            string packFirePath = Path.Combine(packDir, "fire_emergency.wav");
+            File.WriteAllBytes(packFirePath, validWav);
+
+            var tier2 = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
+            Assert.Equal(ScadaAudioSourceKind.PACK_WAV, tier2.SourceKind);
+            Assert.Equal(packFirePath, tier2.FilePath);
+
+            // Invalid upload rejected without creating Tier 1 override
+            string fakeFile = Path.Combine(root, "not-a-wav.wav");
+            File.WriteAllText(fakeFile, "THIS IS NOT A RIFF WAVE FILE CONTENT LONGER THAN 44 BYTES.......");
+            Assert.False(resolver.TryInstallUserWav(ScadaAudioSoundId.FIRE_EMERGENCY, fakeFile, out string err));
+            Assert.Contains("RIFF WAVE", err, StringComparison.OrdinalIgnoreCase);
+
+            // Tier 1: Valid user upload overrides Tier 2 pack WAV
+            string uploadSrc = Path.Combine(root, "my-custom-fire.wav");
+            File.WriteAllBytes(uploadSrc, ScadaPcmToneSynthesizer.SynthesizeWavBytes(ScadaAudioSoundId.WARNING_ALARM));
+            Assert.True(resolver.TryInstallUserWav(ScadaAudioSoundId.FIRE_EMERGENCY, uploadSrc, out _));
+
+            var tier1 = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
+            Assert.Equal(ScadaAudioSourceKind.USER_WAV, tier1.SourceKind);
+            Assert.StartsWith(userDir, tier1.FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Revert removes Tier 1 and cleanly falls back to Tier 2 pack WAV
+            Assert.True(resolver.RemoveUserWav(ScadaAudioSoundId.FIRE_EMERGENCY, out _));
+            var afterRevert = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
+            Assert.Equal(ScadaAudioSourceKind.PACK_WAV, afterRevert.SourceKind);
+
+            // Export built-in WAVs writes all 11 valid files
+            int exported = resolver.ExportBuiltInWavs(exportDir);
+            Assert.Equal(11, exported);
+            foreach (var def in ScadaAudioCatalog.All)
+            {
+                string exportedFile = Path.Combine(exportDir, def.WavFileName);
+                Assert.True(File.Exists(exportedFile));
+                Assert.True(ScadaPcmToneSynthesizer.TryValidateWavFile(exportedFile, out _));
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AlarmClassifier_MapsAllMajorEmergenciesSecurityWeatherCriticalWarningAndInfoAccurately()
+    {
+        Assert.Equal(
+            (ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e1", "SEC-902", AlarmSeverity.EMERGENCY, "SECURITY_ARMED_INTRUDER_LOCKDOWN"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.FIRE_EMERGENCY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e2", "FIRE-901", AlarmSeverity.EMERGENCY, "TURBINE_NACELLE_FIRE"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.FIRE_EMERGENCY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e3", "FIRE-904", AlarmSeverity.EMERGENCY))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.EMS_LIFE_SAFETY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4", "EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.HV_BREAKER_TRIP, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e5", "GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.HV_BREAKER_TRIP, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e6", "ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.SECURITY_INTRUSION, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e7", "SEC-408", AlarmSeverity.CRITICAL, "TURBINE_DOOR_FORCED_TAMPER"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.SECURITY_INTRUSION, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e8", "CYB-402", AlarmSeverity.CRITICAL, "SUBSTATION_OT_CYBER_INTRUSION"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.SECURITY_INTRUSION, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e9", "SEC-206", AlarmSeverity.WARNING))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e10", "WX-403", AlarmSeverity.CRITICAL, "EXTREME_FLOODING_ALERT"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.CRITICAL_ALARM, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e11", "GEAR-401", AlarmSeverity.CRITICAL))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.WARNING_ALARM, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e12", "GEAR-201", AlarmSeverity.WARNING))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.INFO_ADVISORY, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e13", "MAINT-101", AlarmSeverity.INFO))));
+
+        static (ScadaAudioSoundId, bool) ToTuple(AlarmAudioClassification c) => (c.SoundId, c.RepeatsWhenActive);
+    }
+
+    [Fact]
+    public void Annunciator_StartsPreExistingSaveAlarmsSilenced_PreemptsHigherPriority_AndStepsDownOnAck()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+
+            // 1. Initial snapshot on save resume has an existing FIRE alarm -> starts horn-silenced (no blaring on load!)
+            var oldFire = MakeAlarm("old-fire", "FIRE-901", AlarmSeverity.EMERGENCY);
+            svc.ProcessSnapshotAlarms([oldFire]);
+            Assert.Empty(backend.Plays);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+
+            // 2. New WARNING arrives -> plays warning_alarm
+            var warn = MakeAlarm("w-1", "GEAR-201", AlarmSeverity.WARNING);
+            svc.ProcessSnapshotAlarms([warn, oldFire]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("warning_alarm.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 3. 200ms later, new FIRE-902 (P9) + GEAR-401 (P7) arrive together -> P9 preempts warning and wins!
+            now = now.AddMilliseconds(200);
+            var newFire = MakeAlarm("fire-2", "FIRE-902", AlarmSeverity.EMERGENCY);
+            var critGear = MakeAlarm("gear-crit", "GEAR-401", AlarmSeverity.CRITICAL);
+            svc.ProcessSnapshotAlarms([newFire, critGear, warn, oldFire]);
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.EndsWith("fire_emergency.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+
+            // 4. Lower-priority INFO arriving during active P9 fire horn does NOT interrupt Channel A!
+            now = now.AddMilliseconds(300);
+            var info = MakeAlarm("info-1", "MAINT-101", AlarmSeverity.INFO);
+            svc.ProcessSnapshotAlarms([info, newFire, critGear, warn, oldFire]);
+            Assert.Equal(2, backend.Plays.Count);
+
+            // 5. Acknowledge ONLY the P9 fire -> annunciator steps down cleanly to remaining P7 GEAR-401 horn!
+            now = now.AddSeconds(1);
+            svc.NotifyAlarmsAcknowledged(["fire-2"]);
+            svc.ProcessSnapshotAlarms([info, critGear, warn, oldFire]);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+            Assert.Contains("Critical Equipment", svc.ActiveHornDisplayName, StringComparison.OrdinalIgnoreCase);
+
+            // Advance past P7 repeat cadence (4.5s) -> P7 critical_alarm pulses cleanly on Channel A!
+            now = now.AddSeconds(5);
+            svc.EvaluateRepeatingCadence();
+            var channelAPlays = backend.Plays.Where(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR).ToList();
+            Assert.Equal(3, channelAPlays.Count);
+            Assert.EndsWith("critical_alarm.wav", channelAPlays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Annunciator_SilenceReRingsOnNewAlarm_AndIncidentMuteHoldsChannelAOnlyThenResumes()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]); // Init empty session
+
+            // New Fire alarm rings
+            var fire = MakeAlarm("f1", "FIRE-901", AlarmSeverity.EMERGENCY);
+            svc.ProcessSnapshotAlarms([fire]);
+            Assert.Single(backend.Plays, p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+
+            // SILENCE HORN -> stops f1 repeats (plays ACK click on Channel B)
+            svc.SilenceActiveHorns();
+            Assert.False(svc.HasActiveUnsilencedHorn);
+            Assert.Single(backend.Plays, p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_B_TACTILE);
+
+            now = now.AddSeconds(10);
+            svc.EvaluateRepeatingCadence();
+            Assert.Single(backend.Plays, p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+
+            // Brand-new HV Breaker Trip arrives -> re-rings immediately!
+            var trip = MakeAlarm("g1", "GRID-401", AlarmSeverity.CRITICAL);
+            svc.ProcessSnapshotAlarms([trip, fire]);
+            Assert.Equal(2, backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR));
+            Assert.True(svc.HasActiveUnsilencedHorn);
+
+            // Engage manual MUTE ALARMS (Ctrl+M) -> holds Channel A even on new P10 Lockdown, while Channel B stays active!
+            svc.SetIncidentMuted(true);
+            Assert.True(svc.IsIncidentMuted);
+
+            now = now.AddSeconds(2);
+            var lockdown = MakeAlarm("sec-lock", "SEC-902", AlarmSeverity.EMERGENCY, "SECURITY_ARMED_INTRUDER_LOCKDOWN");
+            svc.ProcessSnapshotAlarms([lockdown, trip, fire]);
+            now = now.AddSeconds(10);
+            svc.EvaluateRepeatingCadence();
+            Assert.Equal(2, backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR));
+
+            // Channel B tactile breaker switch click still plays while Channel A is muted!
+            svc.PlayBreakerSwitchCue();
+            Assert.Equal(2, backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_B_TACTILE));
+            Assert.EndsWith("ui_breaker_switch.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Re-establish audible warnings -> active unsilenced P10 Lockdown horn immediately resumes!
+            svc.SetIncidentMuted(false);
+            Assert.False(svc.IsIncidentMuted);
+            var channelAPlays = backend.Plays.Where(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR).ToList();
+            Assert.Equal(3, channelAPlays.Count);
+            Assert.EndsWith("lockdown_armed_threat.wav", channelAPlays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UserSettingsStore_AndSettingsViewModel_PersistPerSoundEnableVolumeAndResetDefaults()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            string settingsPath = Path.Combine(root, "user-settings.json");
+            var store = new UserSettingsStore(settingsPath);
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+            var backend = new RecordingAudioBackend();
+
+            using (var svc = new ScadaAudioService(store, resolver, backend, enableDispatcherTimer: false))
+            {
+                var settingsVm = new SettingsViewModel(svc);
+                Assert.Equal(3, settingsVm.Sections.Count);
+                Assert.Equal("audio", settingsVm.Sections[0].SectionId);
+                Assert.Equal(9, settingsVm.AudioSection.AlarmSounds.Count);
+                Assert.Equal(2, settingsVm.AudioSection.TactileSounds.Count);
+
+                settingsVm.AudioSection.MasterVolumePct = 50;
+                var infoRow = settingsVm.AudioSection.AlarmSounds.Single(r => r.SoundId == ScadaAudioSoundId.INFO_ADVISORY);
+                infoRow.Enabled = false;
+
+                var fireRow = settingsVm.AudioSection.AlarmSounds.Single(r => r.SoundId == ScadaAudioSoundId.FIRE_EMERGENCY);
+                fireRow.VolumePct = 80;
+                settingsVm.AudioSection.PreviewRow(fireRow);
+
+                // Preview volume = 50% master * 80% fire = 0.40
+                Assert.Single(backend.Plays);
+                Assert.Equal(ScadaAudioPlaybackSlot.PREVIEW, backend.Plays[0].Slot);
+                Assert.InRange(backend.Plays[0].Volume01, 0.39, 0.41);
+            }
+
+            // Reload fresh store and verify persistence
+            var reloaded = store.Load();
+            Assert.Equal(50, reloaded.Audio.MasterVolumePct);
+            Assert.False(reloaded.Audio.GetSoundSetting(ScadaAudioSoundId.INFO_ADVISORY).Enabled);
+            Assert.Equal(80, reloaded.Audio.GetSoundSetting(ScadaAudioSoundId.FIRE_EMERGENCY).VolumePct);
+
+            // Disabled info_advisory does not play, while enabled warning_alarm still plays!
+            var backend2 = new RecordingAudioBackend();
+            using var svc2 = new ScadaAudioService(store, resolver, backend2, enableDispatcherTimer: false);
+            svc2.ProcessSnapshotAlarms([]);
+            svc2.ProcessSnapshotAlarms([MakeAlarm("i1", "MAINT-101", AlarmSeverity.INFO)]);
+            Assert.Empty(backend2.Plays);
+
+            svc2.ProcessSnapshotAlarms([MakeAlarm("w1", "GEAR-201", AlarmSeverity.WARNING)]);
+            Assert.Single(backend2.Plays);
+            Assert.EndsWith("warning_alarm.wav", backend2.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

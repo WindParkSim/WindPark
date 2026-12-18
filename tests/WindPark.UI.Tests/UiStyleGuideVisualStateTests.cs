@@ -1,0 +1,109 @@
+using System.Windows.Media;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.Theme;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+/// <summary>
+/// Verifies key ui-style-guide invariants across WindPark's ViewModels:
+/// 1) Uniform Teal selection for all choices (including Pause), Red solely for 911 / USCG,
+/// 2) Command-to-confirmation Executing -> Selected visual-state lifecycle,
+/// 3) Two-button ENABLE/DISABLE controls for delayed operational toggles,
+/// 4) Exception-only outer card borders (neutral dark slate when nominal).
+/// </summary>
+public sealed class UiStyleGuideVisualStateTests
+{
+    private static SimulationSessionHost CreateSession(string mapId, ulong seed)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(seed, 1, world, [], enforceWallClockWatchdog: false);
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+    }
+
+    [Fact]
+    public async Task SpeedPause_AndBessModes_FollowUnifiedTealSelectionAndExecutionLifecycle()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 960101UL);
+        var vm = new ScadaMainViewModel(session);
+
+        // Initial 1X speed selected; Pause uses the exact same Selected visual state & Teal border when active
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.Speed1xVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.SpeedPauseVisualState);
+
+        vm.SetSpeedCommand.Execute("0");
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.SpeedPauseVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.Speed1xVisualState);
+        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.SpeedPauseBorderBrush).Color);
+
+        // BESS mode switches from Selected -> Executing immediately on click, then Selected on confirming tick
+        vm.SetBessModeCommand.Execute("CHARGE_ARBITRAGE");
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.BessChargeVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.BessIdleVisualState);
+    }
+
+    [Fact]
+    public async Task DispatchConsole_UsesTealForAllChoicesExceptRedForEmergencyServices_AndExceptionOnlyPreviewBorder()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 960102UL);
+        var vm = new DispatchOrderViewModel(session);
+
+        // Routine dispatch: Tier 3 Controller + Plant Crew + Normal Priority all use Teal Selected, Preview border stays neutral
+        vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.TierControllerVisualState);
+        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.TierControllerBorder).Color);
+
+        vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
+        vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.ContractorResourceVisualState);
+        Assert.Equal(Color.FromRgb(45, 212, 191), ((SolidColorBrush)vm.ContractorResourceBorder).Color);
+
+        vm.SelectPriorityCommand.Execute("NORMAL");
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.NormalPriorityVisualState);
+        Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)vm.PreviewCardBorderBrush).Color);
+
+        // Emergency Services (911 / USCG) is the sole Red choice exception & elevates Preview border
+        var emgVm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
+            LocationId: "SUB-001"));
+        Assert.Equal(ScadaButtonVisualState.EmergencySelected, emgVm.EmergencyResourceVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, emgVm.EmergencyPriorityVisualState);
+        Assert.Equal(Color.FromRgb(244, 63, 94), ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
+    }
+
+    [Fact]
+    public async Task BessConsole_TwoButtonToggles_AndExceptionOnlySwitchyardRowBorders()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 960103UL);
+        var vm = new BessGridControlViewModel(session);
+
+        // Nominal ENERGIZED feeder row uses quiet neutral outer border (#263445)
+        var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ENERGIZED", sub.StatusBadge);
+        Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)sub.RowBorderBrush).Color);
+        Assert.Equal(ScadaButtonVisualState.Normal, sub.BreakerButtonVisualState);
+
+        // Two-button ENABLE / DISABLE controls enter Executing immediately on click
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.AutoArbitrageDisableVisualState);
+        vm.SetAutoArbitrageEnabledCommand.Execute("true");
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.AutoArbitrageEnableVisualState);
+
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.EconCurtailDisableVisualState);
+        vm.SetEconomicCurtailmentEnabledCommand.Execute("true");
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.EconCurtailEnableVisualState);
+
+        // Aux Bus 3-way selector transitions from Selected -> Executing on transfer
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.AuxGridVisualState);
+        vm.SetAuxBusSourceCommand.Execute("BACKUP_DIESEL_GENERATOR");
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.AuxDieselVisualState);
+    }
+}

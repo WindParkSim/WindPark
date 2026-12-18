@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "high-wind-class1-4p2mw",
+  "displayName": "IEC Class IA 4.2 MW High-Turbulence Ridge Turbine",
+  "oemReferenceClass": "4.2 MW IEC Class IA Reinforced Mountain/Canyon Class",
+  "archetype": "GEARED_FULL_CONVERTER",
+  "ratedPowerMw": 4.2,
+  "rotorDiameterM": 126.0,
+  "hubHeightM": 88.0,
+  "cutInWindSpeedMps": 3.5,
+  "ratedWindSpeedMps": 12.5,
+  "cutOutWindSpeedMps": 28.0,
+  "reCutInWindSpeedMps": 22.0,
+  "capexUsd": 5450000,
+  "baseAnnualOpexUsd": 156000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    { "windSpeedMps": 0.0, "powerMw": 0.0 },
+    { "windSpeedMps": 3.5, "powerMw": 0.07 },
+    { "windSpeedMps": 6.0, "powerMw": 0.65 },
+    { "windSpeedMps": 8.0, "powerMw": 1.60 },
+    { "windSpeedMps": 10.0, "powerMw": 2.95 },
+    { "windSpeedMps": 12.5, "powerMw": 4.2 },
+    { "windSpeedMps": 28.0, "powerMw": 4.2 },
+    { "windSpeedMps": 28.1, "powerMw": 0.0 }
+  ]
+}

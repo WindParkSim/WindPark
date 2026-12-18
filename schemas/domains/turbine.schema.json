@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/turbine.schema.json",
+  "title": "WindPark Turbine & Subsystem Engine State Schema",
+  "description": "Owned by TURBINE_SUBSYSTEMS engine. Covers operational states, archetypes, power output, and discrete pluggable subsystem telemetry/health.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tick", "turbines"],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "turbines": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/TurbineUnit" }
+    }
+  },
+  "$defs": {
+    "OperationalState": {
+      "type": "string",
+      "enum": [
+        "STANDBY",
+        "NOMINAL",
+        "POWER_MAX",
+        "PITCH_TO_FEATHER",
+        "HIGH_WIND_WARN",
+        "DERATED",
+        "CURTAILMENT",
+        "YAW_CABLE_UNTWIST",
+        "FAULT_TRIP",
+        "LOTO_MAINTENANCE"
+      ]
+    },
+    "DrivetrainArchetype": {
+      "type": "string",
+      "enum": ["GEARED_DFIG", "GEARED_FULL_CONVERTER", "DIRECT_DRIVE_SYNCHRONOUS"]
+    },
+    "WindExposureTier": {
+      "type": "string",
+      "enum": ["LEADING_EDGE", "MID_ARRAY", "TRAILING_WAKE"],
+      "description": "Aerodynamic wind exposure tier derived from upstream wake deficit; leading-edge turbines absorb higher cyclic load and wear slightly faster than wake-shielded trailing-edge units."
+    },
+    "RoutineInspectionKind": {
+      "type": "string",
+      "enum": ["COMPLIANCE_INSPECTION", "SAFETY_INSPECTION", "GROUNDS_INSPECTION"],
+      "description": "Type of 30-day routine compliance inspection performed by on-site crews once the turbine is safely parked in clear weather."
+    },
+    "PitchFeatherAlgorithm": {
+      "type": "string",
+      "enum": [
+        "BALANCED_NOMINAL",
+        "WAKE_SHADOW_RECOVERY",
+        "LEADING_LOW_WIND_BOOST",
+        "HIGH_WIND_LOAD_SHED",
+        "AGGRESSIVE_MAX_OUTPUT",
+        "CONSERVATIVE_LOW_WEAR",
+        "NOISE_SUPPRESSION_TIP_TURBULENCE"
+      ],
+      "description": "Selectable blade pitch / feathering control algorithm trading power capture, downstream wake size/depth, and mechanical component wear."
+    },
+    "TurbineTransitionPhase": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "SPINNING_DOWN_PITCH",
+        "SPINNING_DOWN_BREAKER",
+        "SPINNING_DOWN_BRAKE",
+        "STARTING_BRAKE_RELEASE",
+        "STARTING_GRID_SYNC",
+        "PLC_REBOOTING"
+      ],
+      "description": "Physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, or PLC reboots."
+    },
+    "SubsystemHealth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["healthPct", "wearRateMultiplier", "activeFaultCodes", "inspectionBoostTicksRemaining"],
+      "properties": {
+        "healthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "wearRateMultiplier": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "expectedWearPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "lastServiceDay": { "type": "integer", "minimum": 0 },
+        "activeFaultCodes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,4}$" }
+        },
+        "inspectionBoostTicksRemaining": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "TurbineUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "turbineId",
+        "modelId",
+        "archetype",
+        "feederId",
+        "position",
+        "operationalState",
+        "activePowerMw",
+        "reactivePowerMvar",
+        "derateCapPct",
+        "wakeSteeringOffsetDeg",
+        "lotoLocked",
+        "breakerClosed",
+        "subsystems"
+      ],
+      "properties": {
+        "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "archetype": { "$ref": "#/$defs/DrivetrainArchetype" },
+        "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "position": { "$ref": "../common/units-and-ids.schema.json#/$defs/Point2D" },
+        "operationalState": { "$ref": "#/$defs/OperationalState" },
+        "activePowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "reactivePowerMvar": { "type": "number" },
+        "derateCapPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "wakeSteeringOffsetDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
+        "targetWakeSteeringOffsetDeg": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
+            { "type": "null" }
+          ]
+        },
+        "yawUntwistTicksRemaining": { "type": "integer", "minimum": 0 },
+        "lotoLocked": { "type": "boolean" },
+        "breakerClosed": { "type": "boolean" },
+        "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },
+        "catastrophicFailure": { "type": "boolean" },
+        "nacelleFireActive": { "type": "boolean" },
+        "lastServiceDay": { "type": "integer", "minimum": 0 },
+        "lastServiceMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "lastComplianceInspectionDay": { "type": "integer", "minimum": 0 },
+        "nextComplianceDueDay": { "type": "integer", "minimum": 1 },
+        "complianceRequestRaisedDay": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "pendingComplianceKind": {
+          "oneOf": [
+            { "$ref": "#/$defs/RoutineInspectionKind" },
+            { "type": "null" }
+          ]
+        },
+        "operatedWithoutCompliance": { "type": "boolean" },
+        "complianceFineLeviedForCycle": { "type": "boolean" },
+        "pitchAlgorithm": { "$ref": "#/$defs/PitchFeatherAlgorithm" },
+        "bladeHeaterMode": {
+          "type": "string",
+          "enum": ["AUTO", "MANUAL_ON", "OFF"]
+        },
+        "bladeHeaterDrawMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "inspectedLeadingEdgeErosionPct": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+            { "type": "null" }
+          ]
+        },
+        "lastBladeDroneInspectionDay": {
+          "oneOf": [
+            { "type": "integer", "minimum": 1 },
+            { "type": "null" }
+          ]
+        },
+        "lepCoatingActive": { "type": "boolean" },
+        "bladeDelaminationDetected": { "type": "boolean" },
+        "pitchTripCount": { "type": "integer", "minimum": 0 },
+        "pitchLockoutActive": { "type": "boolean" },
+        "hvacRecirculationMode": {
+          "type": "string",
+          "enum": ["FRESH_AIR", "SMOKE_RECIRC"]
+        },
+        "intakeFilterFoulingPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "thermalDerateActive": { "type": "boolean" },
+        "lastLpsCheckDay": { "type": "integer", "minimum": 0 },
+        "aviationBeaconFaultTick": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+            { "type": "null" }
+          ]
+        },
+        "aviationBeaconFineLevied": { "type": "boolean" },
+        "emergencyStopLockout": { "type": "boolean" },
+        "emergencyInspectionCompleted": { "type": "boolean" },
+        "emergencyRepairCompleted": { "type": "boolean" },
+        "transitionPhase": { "$ref": "#/$defs/TurbineTransitionPhase" },
+        "transitionTicksRemaining": { "type": "integer", "minimum": 0 },
+        "acousticNoiseDba": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/DecibelsA",
+          "description": "Live A-weighted acoustic noise emission (dBA) scaled by rotor RPM, wind speed, leading-edge erosion, vibration, and prop feathering algorithm."
+        },
+        "securityPacs": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Combined 4-input turbine PACS state wired to {uid}-io-nacelle-env ({uid}-door-pacs): Tower Base Door BMS, Nacelle Hatch Tamper, Tower Ladder Motion, and Nacelle Motion (BL-024).",
+          "properties": {
+            "securityStatus": {
+              "type": "string",
+              "enum": [
+                "SECURE",
+                "ARMED",
+                "ACCESS_GRANTED",
+                "MOTION_ALERT",
+                "DOOR_FORCED",
+                "DOOR_HELD_OPEN",
+                "TAMPER",
+                "BYPASSED",
+                "COMMS_LOSS"
+              ]
+            },
+            "towerBaseDoorOpen": { "type": "boolean" },
+            "nacelleHatchTamper": { "type": "boolean" },
+            "towerLadderMotion": { "type": "boolean" },
+            "nacelleMotion": { "type": "boolean" },
+            "intrusionLockoutActive": { "type": "boolean" }
+          }
+        },
+        "subsystems": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rotorBladesPitch",
+            "generatorStator",
+            "brakingSpeed",
+            "yawTowerNacelle",
+            "converterElectrical",
+            "cmsAncillary"
+          ],
+          "properties": {
+            "rotorBladesPitch": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "rotorRpm", "pitchAngleDeg", "pitchBackupReady", "leadingEdgeErosionPct"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "rotorRpm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "pitchAngleDeg": { "type": "number", "minimum": -5, "maximum": 95 },
+                "pitchBackupReady": { "type": "boolean" },
+                "leadingEdgeErosionPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "bladePitchDeltaDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "pitchReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "bladeRootStrainUe": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+              }
+            },
+            "drivetrainGearbox": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["health", "oilSumpTempC", "oilPressureBar", "oilLevelPct", "oilDebrisIndex", "cmsVibrationMmS"],
+                  "properties": {
+                    "health": { "$ref": "#/$defs/SubsystemHealth" },
+                    "oilSumpTempC": { "type": "number" },
+                    "oilPressureBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                    "oilLevelPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                    "oilDebrisIndex": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                    "lubeFilterDeltaPBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                    "cmsVibrationMmS": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+                  }
+                }
+              ],
+              "description": "Null for DIRECT_DRIVE_SYNCHRONOUS archetypes."
+            },
+            "generatorStator": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "statorWindingTempC", "bearingTempC", "coolingFlowPct", "generatorRpm", "cmsVibrationMmS"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "statorWindingTempC": { "type": "number" },
+                "statorPhaseDeltaC": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "bearingTempC": { "type": "number" },
+                "genBearingDeTempC": { "type": "number" },
+                "genBearingNdeTempC": { "type": "number" },
+                "coolingFlowPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "generatorRpm": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "cmsVibrationMmS": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+              }
+            },
+            "brakingSpeed": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "holdingBrakeEngaged", "brakePadWearPct", "brakeDiscTempC"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "holdingBrakeEngaged": { "type": "boolean" },
+                "brakePadWearPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "brakeDiscTempC": { "type": "number" }
+              }
+            },
+            "yawTowerNacelle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "yawAngleDeg", "yawErrorDeg", "cableTwistTurns", "towerVibrationMmS", "smokeDetected", "fireSuppressionArmed", "housingSealIntegrityPct"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "yawAngleDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+                "yawErrorDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
+                "cableTwistTurns": { "type": "number", "minimum": -3.5, "maximum": 3.5 },
+                "towerVibrationMmS": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "smokeDetected": { "type": "boolean" },
+                "fireSuppressionArmed": { "type": "boolean" },
+                "housingSealIntegrityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+                "intakeFilterDeltaPPa": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+              }
+            },
+            "converterElectrical": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "converterTempC", "transformerTempC", "groundFaultAlarm", "plcHeartbeatOk"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "converterTempC": { "type": "number" },
+                "converterCoolantTempC": { "type": "number" },
+                "dcLinkVoltageV": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "gridSyncDeltaHz": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+                "powerFactor": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+                "transformerTempC": { "type": "number" },
+                "groundFaultAlarm": { "type": "boolean" },
+                "plcHeartbeatOk": { "type": "boolean" }
+              }
+            },
+            "cmsAncillary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["health", "heatersActive", "lpsIntact", "nacelleMoistureAlert"],
+              "properties": {
+                "health": { "$ref": "#/$defs/SubsystemHealth" },
+                "heatersActive": { "type": "boolean" },
+                "lpsIntact": { "type": "boolean" },
+                "lightningStrikeCount": { "type": "integer", "minimum": 0 },
+                "nacelleMoistureAlert": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "sensors": {
+          "type": "array",
+          "description": "Persistent health, lifespan, soft-glitch, reboot, and hardware fault records for this turbine's SCADA sensors.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sensorId", "hostEntityId", "category", "displayName", "healthPct", "expectedLifespanDays", "lastServicedDay", "softGlitchActive", "hardwareFaultActive", "rebootTicksRemaining"],
+            "properties": {
+              "sensorId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "hostEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "componentKey": { "type": "string", "description": "Canonical equipment component/subsystem key linking this sensor to its equipment detail row (e.g., drivetrain, rotor, generator, braking, yaw, seal, converter, cms)." },
+              "controllerModuleId": { "type": "string", "description": "Canonical tracked PLC, RTU, IED, or I/O module identifier hosting this sensor (e.g., t-001-plc-pitch, t-001-io-drivetrain, t-001-io-nacelle-env)." },
+              "category": { "type": "string" },
+              "displayName": { "type": "string" },
+              "healthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Hidden internal physical sensor health (0-100%); never exposed directly to operator SCADA views." },
+              "expectedLifespanDays": { "type": "integer", "minimum": 1, "description": "Hidden internal expected lifespan in game days." },
+              "lastServicedDay": { "type": "integer", "minimum": 1 },
+              "recommendedServiceIntervalDays": { "type": "integer", "minimum": 1, "description": "OEM recommended preventive calibration/service interval in game days shown to operators." },
+              "softGlitchActive": { "type": "boolean" },
+              "hardwareFaultActive": { "type": "boolean" },
+              "rebootTicksRemaining": { "type": "integer", "minimum": 0 },
+              "isCriticalControlSensor": { "type": "boolean" },
+              "highMechanicalStrain": { "type": "boolean", "description": "Hidden mechanical strain classification; visible only in -debug-ui mode." }
+            }
+          }
+        }
+      }
+    }
+  }
+}

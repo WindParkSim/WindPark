@@ -1,0 +1,820 @@
+using System.Text.Json.Serialization;
+
+namespace WindPark.Contracts.Domains;
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DispatchResourceType
+{
+    PLANT_WORKFORCE,
+    EXTERNAL_CONTRACTOR,
+    EMERGENCY_SERVICES
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DispatchTargetTier
+{
+    PLANT_WIDE,
+    ASSET_LOCATION,
+    CONTROLLER_SUBSYSTEM,
+    SENSOR
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DispatchResponderGroup
+{
+    PLANT_WORKFORCE,
+    EXTERNAL_CONTRACTOR,
+    SURVEY_DIAGNOSTICS,
+    COMPLIANCE_SAFETY,
+    EMERGENCY_SERVICES
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DispatchJobActionType
+{
+    INSP,
+    ANLZ,
+    COMP,
+    TEST,
+    CALB,
+    SERV,
+    REPR,
+    OVHL,
+    PTRL,
+    EMRG
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum PlantWideChildScope
+{
+    ALL_TURBINES,
+    PERIMETER_ZONES,
+    ALL_ASSETS
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum DispatchPriority
+{
+    SCHEDULE,
+    NORMAL,
+    EMERGENCY
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum CrewOperationalStatus
+{
+    NOMINAL,
+    WORKING,
+    EMERGENCY,
+    UNAVAILABLE,
+    FATIGUED,
+    CREW_REST
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum EmergencyAgencyType
+{
+    NONE,
+    POLICE,
+    FIRE,
+    EMS,
+    SAR
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum EmergencyUnitRole
+{
+    NONE,
+    POLICE_SQUAD,
+    POLICE_K9,
+    POLICE_INVESTIGATIVE,
+    FIRE_WILDFIRE_TRUCK,
+    FIRE_PUMPER_TRUCK,
+    FIRE_LADDER_COMPANY,
+    FIRE_HIGH_RISE_AERIAL,
+    EMS_AMBULANCE,
+    SAR_HIGH_ANGLE_HARNESS,
+    SAR_AERIAL_HELICOPTER
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum SiteLocationCategory
+{
+    TURBINE,
+    ELECTRICAL_SYSTEM,
+    GROUNDS_INFRASTRUCTURE,
+    PERIMETER_SECURITY,
+    MONITORING_STATION,
+    ADMIN_BUILDING
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum LotoScope
+{
+    NONE,
+    TURBINE,
+    ELECTRICAL_ASSET
+}
+
+public sealed record SiteLocationDefinition(
+    string LocationId,
+    string DisplayName,
+    SiteLocationCategory Category,
+    string CompassSector,
+    string RelativeOrientationNote,
+    bool RequiresLoto,
+    LotoScope LotoScope)
+{
+    /// <summary>
+    /// Standardized dropdown label prefixed with [{XXX-000}] for natural alphabetical grouping.
+    /// </summary>
+    public string CodedDisplayName => $"[{LocationId}] {DisplayName}";
+}
+
+public sealed record DispatchOrderTemplate(
+    string TemplateId,
+    string DisplayName,
+    DispatchResourceType ResourceType,
+    EmergencyAgencyType EmergencyAgency,
+    EmergencyUnitRole EmergencyRole,
+    WorkOrderType MappedWorkType,
+    WorkOrderSubsystem MappedSubsystem,
+    IReadOnlyList<SiteLocationCategory> AllowedLocationCategories,
+    bool RequiresLoto,
+    double BaseCostUsd,
+    int NormalPlanningHoursMin,
+    int NormalPlanningHoursMax,
+    int EmergencyStagingMin,
+    int WorkDurationTicks,
+    string Description,
+    string? WorkOrderGroup = null,
+    bool NonRecallable = false,
+    string? WorkOrderTypeCode = null,
+    string? WorkOrderRoleCode = null,
+    IReadOnlyList<DispatchTargetTier>? AllowedTiers = null,
+    DispatchResponderGroup? ResponderGroup = null,
+    DispatchJobActionType? JobActionType = null,
+    IReadOnlyList<string>? AllowedControllerKeys = null,
+    string? PlantWideChildTemplateId = null,
+    PlantWideChildScope? PlantWideChildScope = null)
+{
+    public IReadOnlyList<DispatchTargetTier> EffectiveAllowedTiers
+    {
+        get
+        {
+            if (AllowedTiers is { Count: > 0 }) return AllowedTiers;
+            if (TemplateId.Equals("pw-sensor-service", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase))
+            {
+                return [DispatchTargetTier.ASSET_LOCATION, DispatchTargetTier.CONTROLLER_SUBSYSTEM, DispatchTargetTier.SENSOR];
+            }
+            if (TemplateId.Equals("pw-cms-sensor-calibration", StringComparison.OrdinalIgnoreCase))
+            {
+                return [DispatchTargetTier.ASSET_LOCATION, DispatchTargetTier.CONTROLLER_SUBSYSTEM, DispatchTargetTier.SENSOR];
+            }
+            if (MappedSubsystem is WorkOrderSubsystem.ROTOR_BLADES_PITCH
+                or WorkOrderSubsystem.DRIVETRAIN_GEARBOX
+                or WorkOrderSubsystem.GENERATOR_STATOR
+                or WorkOrderSubsystem.BRAKING_SPEED
+                or WorkOrderSubsystem.YAW_TOWER_NACELLE
+                or WorkOrderSubsystem.NACELLE_HOUSING_SEAL
+                or WorkOrderSubsystem.CONVERTER_ELECTRICAL
+                or WorkOrderSubsystem.MV_FEEDER_SUBSTATION
+                or WorkOrderSubsystem.BESS_PCS)
+            {
+                return ResourceType == DispatchResourceType.EMERGENCY_SERVICES
+                    ? [DispatchTargetTier.ASSET_LOCATION]
+                    : [DispatchTargetTier.ASSET_LOCATION, DispatchTargetTier.CONTROLLER_SUBSYSTEM];
+            }
+            return [DispatchTargetTier.ASSET_LOCATION];
+        }
+    }
+
+    public DispatchResponderGroup EffectiveResponderGroup
+    {
+        get
+        {
+            if (ResponderGroup.HasValue) return ResponderGroup.Value;
+            if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return DispatchResponderGroup.EMERGENCY_SERVICES;
+            if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-nacelle-inspection", StringComparison.OrdinalIgnoreCase))
+            {
+                return DispatchResponderGroup.SURVEY_DIAGNOSTICS;
+            }
+            if (MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
+            {
+                return DispatchResponderGroup.COMPLIANCE_SAFETY;
+            }
+            return ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
+                ? DispatchResponderGroup.EXTERNAL_CONTRACTOR
+                : DispatchResponderGroup.PLANT_WORKFORCE;
+        }
+    }
+
+    public DispatchJobActionType EffectiveJobActionType
+    {
+        get
+        {
+            if (JobActionType.HasValue) return JobActionType.Value;
+            if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return DispatchJobActionType.EMRG;
+            if (TemplateId.StartsWith("pw-security-patrol", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.StartsWith("pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+            {
+                return DispatchJobActionType.PTRL;
+            }
+            if (TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.TEST;
+            if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.ANLZ;
+            if (TemplateId.Equals("pw-cms-sensor-calibration", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.CALB;
+            return MappedWorkType switch
+            {
+                WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION => DispatchJobActionType.COMP,
+                WorkOrderType.LONGEVITY_INSPECTION => DispatchJobActionType.INSP,
+                WorkOrderType.MAJOR_COMPONENT_SWAP => DispatchJobActionType.OVHL,
+                WorkOrderType.PREVENTIVE => DispatchJobActionType.SERV,
+                _ => DispatchJobActionType.REPR
+            };
+        }
+    }
+
+    public IReadOnlyList<string> EffectiveAllowedControllerKeys
+    {
+        get
+        {
+            if (AllowedControllerKeys is { Count: > 0 }) return AllowedControllerKeys;
+            return MappedSubsystem switch
+            {
+                WorkOrderSubsystem.ROTOR_BLADES_PITCH => ["rotor", "pitch"],
+                WorkOrderSubsystem.DRIVETRAIN_GEARBOX => ["drivetrain", "gearbox"],
+                WorkOrderSubsystem.GENERATOR_STATOR => ["generator"],
+                WorkOrderSubsystem.BRAKING_SPEED => ["braking"],
+                WorkOrderSubsystem.YAW_TOWER_NACELLE => ["yaw"],
+                WorkOrderSubsystem.NACELLE_HOUSING_SEAL => ["seal"],
+                WorkOrderSubsystem.CONVERTER_ELECTRICAL => ["converter"],
+                WorkOrderSubsystem.CMS_ANCILLARY => ["cms", "site-wind", "site-roads", "perimeter-pids", "site-gates", "admin-security", "ot-cybersecurity"],
+                WorkOrderSubsystem.MV_FEEDER_SUBSTATION => ["substation-xfmr", "substation-poi", "station-aux", "mv-feeder", "ot-cybersecurity"],
+                WorkOrderSubsystem.BESS_PCS => ["bess-bank", "bess-racks", "bess-pcs", "bess-safety"],
+                _ => Array.Empty<string>()
+            };
+        }
+    }
+
+    public static string FormatActionLabel(DispatchJobActionType action) => action switch
+    {
+        DispatchJobActionType.INSP => "Inspect & Report",
+        DispatchJobActionType.ANLZ => "Analyze & Report",
+        DispatchJobActionType.COMP => "Compliance Inspection",
+        DispatchJobActionType.TEST => "Test & Verify",
+        DispatchJobActionType.CALB => "Calibrate / Tune",
+        DispatchJobActionType.SERV => "Service & Preventive Maint.",
+        DispatchJobActionType.REPR => "Repair / Replace",
+        DispatchJobActionType.OVHL => "Major Overhaul / Heavy Lift",
+        DispatchJobActionType.PTRL => "Patrol / Area Sentry",
+        DispatchJobActionType.EMRG => "Emergency Response / Rescue",
+        _ => action.ToString()
+    };
+
+    public static string FormatResponderGroupLabel(DispatchResponderGroup group) => group switch
+    {
+        DispatchResponderGroup.PLANT_WORKFORCE => "On-Site Plant Field Crew",
+        DispatchResponderGroup.EXTERNAL_CONTRACTOR => "Specialist Contractor",
+        DispatchResponderGroup.SURVEY_DIAGNOSTICS => "Survey & Diagnostics Team",
+        DispatchResponderGroup.COMPLIANCE_SAFETY => "Compliance & Safety Audit Team",
+        DispatchResponderGroup.EMERGENCY_SERVICES => "Emergency Services (911 / USCG)",
+        _ => group.ToString()
+    };
+
+    public static string FormatTierLabel(DispatchTargetTier tier) => tier switch
+    {
+        DispatchTargetTier.PLANT_WIDE => "Tier 1 — Plant-Wide (Facility)",
+        DispatchTargetTier.ASSET_LOCATION => "Tier 2 — Asset / Unit / Location",
+        DispatchTargetTier.CONTROLLER_SUBSYSTEM => "Tier 3 — Subsystem / OT Controller",
+        DispatchTargetTier.SENSOR => "Tier 4 — Physical Sensor",
+        _ => tier.ToString()
+    };
+    public string EffectiveWorkOrderTypeCode
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(WorkOrderTypeCode)) return WorkOrderTypeCode.Trim().ToUpperInvariant();
+            return EffectiveWorkOrderGroup.ToLowerInvariant() switch
+            {
+                "security & patrol" => "SEC",
+                "inspections & compliance" => "INS",
+                "sensors & diagnostics" => "SEN",
+                "turbine maintenance & repair" => "MNT",
+                "grounds & facilities" => "GRD",
+                "heavy mechanical & crane" => "HMC",
+                "electrical & bess specialists" => "ELC",
+                "civil & grounds" => "CIV",
+                "police" => "POL",
+                "fire department" => "FIR",
+                "ems / medical" => "EMS",
+                "search & rescue" => "SAR",
+                _ => "GEN"
+            };
+        }
+    }
+
+    public string EffectiveWorkOrderRoleCode
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(WorkOrderRoleCode)) return WorkOrderRoleCode.Trim().ToUpperInvariant();
+            return TemplateId.ToLowerInvariant() switch
+            {
+                "pw-security-patrol" => "PTRL",
+                "pw-security-sentry" => "SNTY",
+                "pw-security-test-inspection" => "TEST",
+                "pw-nacelle-inspection" => "NACL",
+                "pw-routine-compliance" => "COMP",
+                "pw-emergency-safety-inspection" => "SAFE",
+                "pw-sensor-service" => "DIAG",
+                "pw-cms-sensor-calibration" => "CMSL",
+                "pw-gearbox-oil-service" => "GEAR",
+                "pw-rotor-blade-service" => "ROTR",
+                "pw-generator-service" => "GENR",
+                "pw-brake-service" => "BRAK",
+                "pw-yaw-nacelle-service" => "YAWN",
+                "pw-nacelle-seal-repair" => "SEAL",
+                "pw-converter-electrical-repair" => "CONV",
+                "pw-grounds-facility-check" => "FCLY",
+                "ec-major-drivetrain-overhaul" => "DRVT",
+                "ec-hv-electrical-contractor" => "HVSW",
+                "ec-bess-oem-service" => "BESS",
+                "ec-bess-rack-cell-refresh" => "RFRH",
+                "ec-civil-culvert-earthworks" => "ROAD",
+                "es-police-squad" => "SQUD",
+                "es-police-k9" => "KNIN",
+                "es-police-investigative" => "INVS",
+                "es-fire-wildfire" => "BRSH",
+                "es-fire-pumper" => "PUMP",
+                "es-fire-ladder" => "LADR",
+                "es-fire-aerial" => "AERI",
+                "es-ems-ambulance" => "AMBL",
+                "es-sar-harness" => "HARN",
+                "es-sar-helicopter" => "HELI",
+                _ => "TASK"
+            };
+        }
+    }
+
+    /// <summary>
+    /// Standardized dropdown label prefixed with [{TYPE}-{ROLE}] for natural alphabetical grouping.
+    /// </summary>
+    public string CodedDisplayName => $"[{EffectiveWorkOrderTypeCode}-{EffectiveWorkOrderRoleCode}] {DisplayName}";
+    public string EffectiveWorkOrderGroup
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(WorkOrderGroup)) return WorkOrderGroup;
+            if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+            {
+                return EmergencyAgency switch
+                {
+                    EmergencyAgencyType.POLICE => "Police",
+                    EmergencyAgencyType.FIRE => "Fire Department",
+                    EmergencyAgencyType.EMS => "EMS / Medical",
+                    EmergencyAgencyType.SAR => "Search & Rescue",
+                    _ => "Emergency Services"
+                };
+            }
+            if (ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR)
+            {
+                return MappedSubsystem switch
+                {
+                    WorkOrderSubsystem.MV_FEEDER_SUBSTATION or WorkOrderSubsystem.BESS_PCS => "Electrical & BESS Specialists",
+                    WorkOrderSubsystem.CIVIL_ROAD_PAD => "Civil & Grounds",
+                    _ => "Heavy Mechanical & Crane"
+                };
+            }
+            if (TemplateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Security & Patrol";
+            }
+            return MappedWorkType switch
+            {
+                WorkOrderType.LONGEVITY_INSPECTION or WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION => "Inspections & Compliance",
+                WorkOrderType.CIVIL_REPAIR => "Grounds & Facilities",
+                _ => MappedSubsystem == WorkOrderSubsystem.CMS_ANCILLARY ? "Sensors & Diagnostics" : "Turbine Maintenance & Repair"
+            };
+        }
+    }
+}
+
+public sealed record CrewUnitDefinition(
+    string CrewId,
+    string DisplayName,
+    DispatchResourceType ResourceType,
+    EmergencyAgencyType EmergencyAgency,
+    EmergencyUnitRole EmergencyRole,
+    string HomeStation,
+    int BaseEtaMin,
+    bool IsRemoteMutualAid,
+    double WeatherWindLimitMps);
+
+public sealed record DispatchCatalogPreset(
+    string SchemaVersion,
+    string CatalogId,
+    int MaxHireablePlantCrews,
+    IReadOnlyList<SiteLocationDefinition> Locations,
+    IReadOnlyList<DispatchOrderTemplate> DispatchTypes,
+    IReadOnlyList<CrewUnitDefinition> InitialCrewRoster);
+
+public sealed record CrewUnitState(
+    string CrewId,
+    string DisplayName,
+    DispatchResourceType ResourceType,
+    EmergencyAgencyType EmergencyAgency,
+    EmergencyUnitRole EmergencyRole,
+    string HomeStation,
+    int BaseEtaMin,
+    bool IsRemoteMutualAid,
+    double WeatherWindLimitMps,
+    CrewOperationalStatus Status = CrewOperationalStatus.NOMINAL,
+    double FatiguePct = 0.0,
+    int CooldownTicksRemaining = 0,
+    string? AssignedWorkOrderId = null,
+    string? AssignedLocationId = null,
+    string? CurrentTaskSummary = null,
+    int ActiveConcurrentRemoteCount = 0);
+
+public sealed record AuthorityFineNotice(
+    string NoticeId,
+    long Tick,
+    int DayNumber,
+    string AgencyName,
+    string DispatchedLocationId,
+    int OffenseNumberIn30Days,
+    double FineAmountUsd,
+    string Message);
+
+public sealed record ElectricalAssetState(
+    string AssetId,
+    string DisplayName,
+    string VoltageClass,
+    string LinkedFeederOrScope,
+    bool BreakerClosed = true,
+    bool LotoLocked = false,
+    bool Faulted = false,
+    bool FireActive = false,
+    bool EmergencyLockout = false);
+
+/// <summary>
+/// Pricing &amp; timing policy helpers shared between engine scheduling and the UI Dispatch preview.
+/// </summary>
+public static class DispatchPricingPolicy
+{
+    public const int MinScheduledLeadDays = 3;
+    public const int MaxScheduledLeadDays = 10;
+    public const int MaxExtraDiscountLeadDays = 7;
+    public const double MaxExtraLeadDiscountPct = 0.10;
+    public const double ScheduleCostMultiplier = 0.80;
+    public const double NormalCostMultiplier = 1.15;
+    public const double EmergencyCostMultiplier = 1.85;
+    public const double StagingCancellationFeeRatio = 0.10;
+    public const double AbortedWorkPenaltyRatio = 0.40;
+    public const double MinAbortedWorkPenaltyUsd = 875.0;
+
+    public const int RemoteBaseEtaMin = 45;
+    public const int RemoteEscalationPerUnitMin = 18;
+
+    /// <summary>
+    /// On-site Plant Workforce NORMAL dispatch speed boost based on crew stamina:
+    /// &gt; 98% stamina = +0.5x (50% faster / 0.50x response time),
+    /// &gt; 90% stamina = +0.4x (40% faster / 0.60x response time),
+    /// &gt; 80% stamina = +0.3x (30% faster / 0.70x response time),
+    /// &lt;= 80% stamina = 0.0 (baseline response time).
+    /// </summary>
+    public static double ComputePlantCrewNormalSpeedBoost(double staminaPct)
+    {
+        if (staminaPct > 98.0) return 0.50;
+        if (staminaPct > 90.0) return 0.40;
+        if (staminaPct > 80.0) return 0.30;
+        return 0.0;
+    }
+
+    /// <summary>
+    /// Response-time multiplier corresponding to <see cref="ComputePlantCrewNormalSpeedBoost"/> (e.g. 0.70, 0.60, 0.50).
+    /// </summary>
+    public static double ComputePlantCrewNormalTimeMultiplier(double staminaPct) =>
+        Math.Round(1.0 - ComputePlantCrewNormalSpeedBoost(staminaPct), 2);
+
+    /// <summary>
+    /// Additional lead-time discount stacked on top of the scheduled rate:
+    /// 3 days = 0%, scaling linearly (+2.5%/day) up to 10% additional discount at 7–10 days.
+    /// </summary>
+    public static double ComputeLeadTimeAdditionalDiscountPct(int scheduledLeadDays)
+    {
+        int clamped = Math.Clamp(scheduledLeadDays, MinScheduledLeadDays, MaxScheduledLeadDays);
+        if (clamped <= MinScheduledLeadDays) return 0.0;
+        if (clamped >= MaxExtraDiscountLeadDays) return MaxExtraLeadDiscountPct;
+
+        double span = MaxExtraDiscountLeadDays - MinScheduledLeadDays; // 4 days (3 -> 7)
+        return Math.Round(((clamped - MinScheduledLeadDays) / span) * MaxExtraLeadDiscountPct, 4);
+    }
+
+    public static double ComputeEstimatedCostUsd(
+        DispatchOrderTemplate template,
+        DispatchPriority priority,
+        int scheduledLeadDays = MinScheduledLeadDays)
+    {
+        if (template.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            return 0.0;
+        }
+
+        double mult = priority switch
+        {
+            DispatchPriority.SCHEDULE => ScheduleCostMultiplier * (1.0 - ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+            DispatchPriority.EMERGENCY => EmergencyCostMultiplier,
+            _ => NormalCostMultiplier
+        };
+
+        return Math.Round(template.BaseCostUsd * mult, 2);
+    }
+
+    public static double ComputeCancellationFeeUsd(WorkOrderRecord wo)
+    {
+        if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            return 0.0;
+        }
+
+        return wo.Status == WorkOrderStatus.EN_ROUTE_STAGING
+            ? Math.Round(wo.EstimatedCostUsd * StagingCancellationFeeRatio, 2)
+            : 0.0;
+    }
+
+    public static bool IsWorkOrderNotYetStarted(WorkOrderStatus status) =>
+        status is WorkOrderStatus.SCHEDULED
+            or WorkOrderStatus.EN_ROUTE_STAGING
+            or WorkOrderStatus.QUEUED
+            or WorkOrderStatus.WAITING_OFFLINE_WINDOW
+            or WorkOrderStatus.WAITING_WEATHER_GATE
+            or WorkOrderStatus.WAITING_PARTS_OR_CRANE;
+
+    public static double ComputeAbortedWorkPenaltyUsd(double interruptedOrderCostUsd) =>
+        Math.Round(Math.Max(MinAbortedWorkPenaltyUsd, interruptedOrderCostUsd * AbortedWorkPenaltyRatio), 2);
+
+    public static int ComputeRemoteMutualAidEtaMin(int activeRemoteCount, double roadMultiplier = 1.0) =>
+        Math.Max(15, (int)Math.Round((RemoteBaseEtaMin + (RemoteEscalationPerUnitMin * Math.Max(0, activeRemoteCount))) * Math.Max(1.0, roadMultiplier)));
+
+    /// <summary>
+    /// Resolves the standardized short 2–3 letter SCADA resource prefix for a work order:
+    /// PLT (Plant Workforce), EXT (External Contractor), CPX (Capital Expansion),
+    /// PD (Police), FD (Fire), EMS (Medical), SAR (Search &amp; Rescue).
+    /// </summary>
+    public static string ResolveResourcePrefix(WorkOrderRecord wo)
+    {
+        if (wo.IsCapitalExpansion)
+        {
+            return "CPX";
+        }
+
+        if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            return wo.EmergencyAgency switch
+            {
+                EmergencyAgencyType.POLICE => "PD",
+                EmergencyAgencyType.FIRE => "FD",
+                EmergencyAgencyType.EMS => "EMS",
+                EmergencyAgencyType.SAR => "SAR",
+                _ => "911"
+            };
+        }
+
+        return wo.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? "EXT" : "PLT";
+    }
+
+    /// <summary>
+    /// Allocates the next sequential two-digit dispatched unit callsign (e.g., PD-01, PD-02, SAR-01, PLT-01, EXT-01)
+    /// across currently active (non-terminal) work orders for that prefix so the first unit assigned to an incident
+    /// is always -01 regardless of specific vehicle/squad subtype.
+    /// </summary>
+    public static string AllocateNextUnitCallsign(WorkOrderRecord wo, IReadOnlyList<WorkOrderRecord> existingOrders)
+    {
+        string prefix = ResolveResourcePrefix(wo);
+        string tag = prefix + "-";
+        int maxActive = 0;
+
+        foreach (var existing in existingOrders)
+        {
+            if (existing.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+            {
+                continue;
+            }
+            if (string.Equals(existing.WorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (string.IsNullOrWhiteSpace(existing.AssignedUnitCallsign)
+                || !existing.AssignedUnitCallsign.StartsWith(tag, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (int.TryParse(existing.AssignedUnitCallsign[tag.Length..], out int num) && num > maxActive)
+            {
+                maxActive = num;
+            }
+        }
+
+        return $"{prefix}-{maxActive + 1:D2}";
+    }
+
+    public static IReadOnlyList<ElectricalAssetState> CreateDefaultElectricalAssets() =>
+    [
+        new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks"),
+        new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
+        new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"),
+        new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker")
+    ];
+}
+
+/// <summary>
+/// Data-driven supply-chain lead time, expedite freight, and Heavy Crane / Offshore Jack-Up Vessel mobilization specs (BL-011 / BL-041).
+/// Routine consumables and sensors remain seamlessly auto-stocked in the background.
+/// </summary>
+public sealed record MajorComponentLogisticsSpec(
+    string ComponentName,
+    int NormalDeliveryMinutes,
+    double ExpediteFeeUsd,
+    bool RequiresHeavyCrane,
+    int CraneMobilizationMinutes,
+    double DailyStandbyRateUsd,
+    string CraneAssetLabel)
+{
+    public int ExpeditedDeliveryMinutes => Math.Max(60, NormalDeliveryMinutes / 2);
+}
+
+public static class MajorComponentLogisticsCatalog
+{
+    public const int OnshoreCraneMobilizationMin = 720;     // 12 hours
+    public const int OffshoreJackUpMobilizationMin = 1440;  // 24 hours
+    public const double OnshoreDailyStandbyUsd = 9_500.0;
+    public const double OffshoreDailyStandbyUsd = 38_000.0;
+
+    public static MajorComponentLogisticsSpec? ResolveForOrder(
+        string? templateId,
+        WorkOrderType workType,
+        WorkOrderSubsystem subsystem,
+        SiteAccessMode siteAccessMode,
+        bool explicitHeavyCrane = false)
+    {
+        if (string.Equals(templateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+        {
+            // External BESS specialist crew brings replacement LFP cell modules directly on arrival.
+            return null;
+        }
+
+        bool isMajorTemplate = string.Equals(templateId, "ec-major-drivetrain-overhaul", StringComparison.OrdinalIgnoreCase);
+        bool isMajor = isMajorTemplate || workType == WorkOrderType.MAJOR_COMPONENT_SWAP || explicitHeavyCrane;
+        if (!isMajor) return null;
+
+        bool offshore = siteAccessMode == SiteAccessMode.OFFSHORE;
+        int craneMobMin = offshore ? OffshoreJackUpMobilizationMin : OnshoreCraneMobilizationMin;
+        double standbyRate = offshore ? OffshoreDailyStandbyUsd : OnshoreDailyStandbyUsd;
+        string craneLabel = offshore ? "Offshore WTIV Jack-Up Vessel" : "600-Ton Heavy Crawler Crane";
+
+        return subsystem switch
+        {
+            WorkOrderSubsystem.ROTOR_BLADES_PITCH => new MajorComponentLogisticsSpec(
+                "Composite Rotor Blade Assembly", 2160, 14_000.0, true, craneMobMin, standbyRate, craneLabel),
+            WorkOrderSubsystem.GENERATOR_STATOR => new MajorComponentLogisticsSpec(
+                "Generator Stator Core", 2520, 16_000.0, true, craneMobMin, standbyRate, craneLabel),
+            WorkOrderSubsystem.MV_FEEDER_SUBSTATION => new MajorComponentLogisticsSpec(
+                "138kV Main Transformer Bushing", 1800, 12_000.0, true, craneMobMin, standbyRate, craneLabel),
+            WorkOrderSubsystem.BESS_PCS => new MajorComponentLogisticsSpec(
+                "BESS PCS Power Module", 1440, 9_500.0, false, 0, 0.0, string.Empty),
+            _ => new MajorComponentLogisticsSpec(
+                "Main Gearbox & Drivetrain Assembly", 2880, 18_500.0, true, craneMobMin, standbyRate, craneLabel)
+        };
+    }
+
+    public static MajorComponentLogisticsSpec CreateConstructionCraneSpec(SiteAccessMode siteAccessMode, double craneRateMultiplier = 1.0)
+    {
+        bool offshore = siteAccessMode == SiteAccessMode.OFFSHORE;
+        int craneMobMin = offshore ? OffshoreJackUpMobilizationMin : OnshoreCraneMobilizationMin;
+        double standbyRate = Math.Round((offshore ? OffshoreDailyStandbyUsd : OnshoreDailyStandbyUsd) * Math.Max(0.5, craneRateMultiplier), 2);
+        string craneLabel = offshore ? "Offshore WTIV Jack-Up Vessel" : "600-Ton Heavy Crawler Crane";
+        return new MajorComponentLogisticsSpec(
+            "Wind Turbine Tower, Nacelle & Rotor Kit",
+            NormalDeliveryMinutes: 0,
+            ExpediteFeeUsd: 0.0,
+            RequiresHeavyCrane: true,
+            CraneMobilizationMinutes: craneMobMin,
+            DailyStandbyRateUsd: standbyRate,
+            CraneAssetLabel: craneLabel);
+    }
+}
+
+/// <summary>
+/// Shared pricing &amp; map-scaled 4-tier Substation capacity rules for BL-041 Plant Construction &amp; Expansion.
+/// Baselines match the Nebraska 48-pad map (1.00x) and scale proportionally with each map's MaxPads
+/// and EconomyProfile CapEx multipliers (with Tier 0 greenfield support on FROM_SCRATCH maps).
+/// </summary>
+public static class ExpansionPricingPolicy
+{
+    public const int MaxSubstationTier = 4;
+    public const double BaselineMaxPads = 48.0;
+
+    public static double ComputeMapSizeScale(int mapMaxPads) =>
+        Math.Clamp(Math.Max(1, mapMaxPads) / BaselineMaxPads, 0.25, 1.50);
+
+    public static double ComputeTurbineCapexUsd(WindPark.Contracts.Presets.TurbineModelPreset model, WindPark.Contracts.Presets.MapPreset map) =>
+        Math.Round(model.CapexUsd
+            * Math.Max(0.5, map.EconomyProfile.TurbineBuildCapexMultiplier)
+            * Math.Max(0.5, map.EconomyProfile.FoundationCapexMultiplier), 0);
+
+    public static double ComputeBessBlockCapexUsd(BessExpansionBlockSpec spec, double turbineBuildCapexMultiplier = 1.0) =>
+        Math.Round(spec.CapExUsd * Math.Clamp(turbineBuildCapexMultiplier, 0.75, 2.25), 0);
+
+    public static double ComputeBessRackCapexUsd(WindPark.Contracts.Presets.BessExpansionSlotPreset slot, WindPark.Contracts.Presets.MapPreset map) =>
+        Math.Round(slot.BaseCapexUsd * Math.Clamp(map.EconomyProfile.TurbineBuildCapexMultiplier, 0.75, 2.25), 0);
+
+    public static double ComputeBessRackCellRefreshCostUsd(double initialRackCapexUsd) =>
+        Math.Round(Math.Max(50_000.0, initialRackCapexUsd * 0.50), 0);
+
+    public static double ComputeSubstationUpgradeCapexUsd(int targetTier, WindPark.Contracts.Presets.MapPreset map)
+    {
+        double baseCost = targetTier switch
+        {
+            1 => 600_000.0,
+            2 => 1_000_000.0,
+            3 => 2_200_000.0,
+            4 => 4_500_000.0,
+            _ => 0.0
+        };
+        if (baseCost <= 0.0) return 0.0;
+        double sizeScale = ComputeMapSizeScale(map.MaxPads);
+        double scaled = baseCost * sizeScale * Math.Max(0.5, map.EconomyProfile.FoundationCapexMultiplier);
+        return Math.Round(scaled / 5_000.0, MidpointRounding.AwayFromZero) * 5_000.0;
+    }
+
+    public static int GetMaxHireablePlantCrewsForTier(int substationTier, int mapMaxPads = 48)
+    {
+        if (substationTier <= 0) return 0;
+        double scale = ComputeMapSizeScale(mapMaxPads);
+        return substationTier switch
+        {
+            1 => Math.Max(2, (int)Math.Round(5.0 * scale, MidpointRounding.AwayFromZero)),
+            2 => Math.Max(3, (int)Math.Round(10.0 * scale, MidpointRounding.AwayFromZero)),
+            3 => Math.Max(4, (int)Math.Round(15.0 * scale, MidpointRounding.AwayFromZero)),
+            _ => Math.Max(6, (int)Math.Round(25.0 * scale, MidpointRounding.AwayFromZero))
+        };
+    }
+
+    public static int GetMaxTurbinesForTier(int substationTier, int mapMaxPads = 48, int? startingTurbineCount = null)
+    {
+        if (substationTier <= 0) return 0;
+        int maxPads = Math.Max(1, mapMaxPads);
+        if (substationTier >= MaxSubstationTier) return maxPads;
+
+        double scale = ComputeMapSizeScale(maxPads);
+        int baseLimit = substationTier switch
+        {
+            1 => Math.Max(1, (int)Math.Round(10.0 * scale, MidpointRounding.AwayFromZero)),
+            2 => Math.Max(2, (int)Math.Round(20.0 * scale, MidpointRounding.AwayFromZero)),
+            _ => Math.Max(3, (int)Math.Round(30.0 * scale, MidpointRounding.AwayFromZero))
+        };
+
+        int capped = Math.Min(maxPads, baseLimit);
+        // Aged legacy farms (e.g., California with 18 starter units on a 24-pad map) start at Tier 3 covering their existing fleet.
+        if (substationTier == 3 && startingTurbineCount.HasValue && startingTurbineCount.Value > capped)
+        {
+            return Math.Min(maxPads, startingTurbineCount.Value);
+        }
+
+        return capped;
+    }
+
+    public static (double MaxPowerMw, double MaxEnergyMwh, int MaxContainers) GetMaxBessCeilingsForTier(int substationTier, int mapMaxPads = 48)
+    {
+        if (substationTier <= 0) return (0.0, 0.0, 0);
+        double scale = ComputeMapSizeScale(mapMaxPads);
+        var (basePower, baseEnergy) = Math.Clamp(substationTier, 1, MaxSubstationTier) switch
+        {
+            1 => (6.0, 20.0),
+            2 => (10.0, 30.0),
+            3 => (15.0, 40.0),
+            _ => (25.0, 60.0)
+        };
+
+        double scaledPower = Math.Max(4.0, Math.Round(basePower * scale, MidpointRounding.AwayFromZero));
+        double scaledEnergy = Math.Max(4.0, Math.Round((baseEnergy * scale) / 2.0, MidpointRounding.AwayFromZero) * 2.0);
+        int maxContainers = (int)Math.Ceiling(scaledEnergy / 2.0);
+        return (scaledPower, scaledEnergy, maxContainers);
+    }
+
+    public static int ResolveRequiredSubstationTierForPad(int padIndex, int mapMaxPads, int? startingTurbineCount = null)
+    {
+        for (int tier = 1; tier <= MaxSubstationTier; tier++)
+        {
+            if (padIndex <= GetMaxTurbinesForTier(tier, mapMaxPads, startingTurbineCount))
+            {
+                return tier;
+            }
+        }
+        return MaxSubstationTier;
+    }
+}

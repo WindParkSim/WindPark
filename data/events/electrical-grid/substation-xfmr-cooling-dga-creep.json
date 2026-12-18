@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "substation-xfmr-cooling-dga-creep",
+  "displayName": "Substation Transformer Cooling Fouling & DGA Creep",
+  "description": "Migrated and upgraded from existing BL-006 rule substation-xfmr-cooling-dga-creep: silent radiator fin fouling or a stalled cooling fan stage on the main 138 kV step-up transformer causes afternoon top-oil temperature and online Dissolved Gas Analysis (DGA H\u2082/C\u2082H\u2082 ppm) to creep higher during peak wind export. Watchful operators catch the subtle thermal trend early via Sensors sparklines, derate export or charge BESS during afternoon peaks, and dispatch service before a forced 138 kV plant-wide blackout trip!",
+  "category": "ELECTRICAL_GRID",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 5.0,
+  "zoneScope": "substation-main",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 60,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "RADIATOR_FAN_FOULING",
+      "baseDailyProbability": 0.012,
+      "mapModifierKey": "heatWaveRisk",
+      "conditionSummary": "Sustained high export load (>= 70% rated substation capacity) with gradual radiator/fan degradation."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "POST_DUST_OR_HEAT_CREEP",
+      "baseDailyProbability": 0.18,
+      "mapModifierKey": "dustFoulingRisk",
+      "conditionSummary": "Triggered following haboob-dust-storm, extreme-heat-dome, or unserviced wildfire-regional-smoke-plume."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nevada-mojave-desert": 1.8,
+    "california-coastal-basin": 1.55
+  },
+  "chainsFrom": [
+    "haboob-dust-storm",
+    "extreme-heat-dome",
+    "wildfire-regional-smoke-plume"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Radiator fan seizure and cooling fin fouling drive afternoon 138 kV transformer oil temperature & DGA creep."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "XFMR-201",
+    "severity": "WARNING",
+    "scadaAlarmText": "138 KV MAIN TRANSFORMER TOP-OIL & DGA ELEVATED",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "sub-xfmr-oil-temp & sub-xfmr-winding-temp trend upward on 64-point sparklines; sub-xfmr-dga shows elevated dissolved hydrogen/acetylene (XFMR-201); Phase 3 trips sub-xfmr-buchholz (XFMR-401).",
+    "None (purely authentic sensor & field-crew deduction).",
+    "Substation inspection found Bank-2 cooling fan contactor seized and radiator fins packed with airborne debris; oil sample confirms thermal hot-spot stress."
+  ],
+  "inspectionClueTemplates": [
+    "Substation inspection found Bank-2 cooling fan contactor seized and radiator fins packed with airborne debris; oil sample confirms thermal hot-spot stress."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main"
+    ],
+    "tier3Controllers": [
+      "sub-rtu-xfmr",
+      "sub-ied-poi"
+    ],
+    "tier4Sensors": [
+      "sub-xfmr-oil-temp",
+      "sub-xfmr-winding-temp",
+      "sub-xfmr-dga",
+      "sub-xfmr-buchholz"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative HV Contractor Inspection Clue"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006",
+    "BL-032"
+  ],
+  "triggerConditions": {
+    "minAmbientTempC": 16.0
+  }
+}

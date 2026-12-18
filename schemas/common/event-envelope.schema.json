@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/common/event-envelope.schema.json",
+  "title": "WindPark Simulation Event & Alarm Envelope",
+  "description": "Typed domain event emitted onto the central Event Bus. Player-facing visibility is controlled explicitly via visibility.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "tick",
+    "sourceEngine",
+    "eventType",
+    "severity",
+    "visibility",
+    "summary"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "./units-and-ids.schema.json#/$defs/EntityId"
+    },
+    "tick": {
+      "$ref": "./units-and-ids.schema.json#/$defs/TickIndex"
+    },
+    "sourceEngine": {
+      "$ref": "./units-and-ids.schema.json#/$defs/EngineId"
+    },
+    "targetEntityId": {
+      "oneOf": [
+        { "$ref": "./units-and-ids.schema.json#/$defs/EntityId" },
+        { "type": "null" }
+      ]
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
+      "description": "SCREAMING_SNAKE_CASE event discriminator (e.g., TURBINE_FAULT_TRIP, RAIN_HAZARD_ACTIVE, WORK_ORDER_COMPLETED)."
+    },
+    "severity": {
+      "$ref": "./units-and-ids.schema.json#/$defs/AlarmSeverity"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": ["PLAYER_SCADA", "INTERNAL_BUS_ONLY", "DEV_DIAGNOSTIC_ONLY"],
+      "description": "Controls whether snapshot-projector may surface this event to SCADA UI. CHAOS_ENGINE events MUST NEVER use PLAYER_SCADA directly."
+    },
+    "alarmCode": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,4}$" },
+        { "type": "null" }
+      ],
+      "description": "Optional industrial SCADA alarm code (e.g., ELEC-402, GBX-201)."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Structured domain payload for downstream engines or SCADA audit logs."
+    }
+  }
+}

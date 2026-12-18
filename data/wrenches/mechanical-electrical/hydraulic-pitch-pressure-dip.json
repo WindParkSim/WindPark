@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "hydraulic-pitch-pressure-dip",
+  "displayName": "Pitch Hydraulic Pressure Dip & Accumulator Seep",
+  "description": "Based on real NREL/ONYX wind reliability statistics (BL-031), pitch actuator pressure dips are the single most common everyday nuisance fault in utility wind farms. Early dips clear cleanly with a remote Restart Unit / Reboot PLC\u2014but each unserviced recurrence chips away at hidden pitchSealSeepageRate and emergency backup reserve (PITCH-201), eventually escalating into a hard PITCH-401 safety feather lockout or pitch-backup-overspeed-crisis if a blackout hits!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.2,
+  "cooldownGameDays": 4,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.08,
+    "mapModifierKey": "windShearTurbulenceRisk",
+    "conditionSummary": "Industry #1 highest-frequency turbine fault (BL-031): transient hydraulic pitch pressure dip under heavy gust cycling or Aggressive Over-Boost."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-plc-pitch",
+    "tier4SensorsAffected": [
+      "{uid}-pitch-backup-v",
+      "{uid}-pitch-enc"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "PITCH-201",
+  "surfaceAlarmSeverity": "CRITICAL",
+  "surfaceAlarmText": "PITCH HYDRAULIC PRESSURE DIP & ACCUMULATOR SEEP",
+  "escalationChainsTo": [
+    "pitch-backup-overspeed-crisis"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-031"
+  ]
+}

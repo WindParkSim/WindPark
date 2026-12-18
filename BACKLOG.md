@@ -1,0 +1,456 @@
+# WindPark — Product Backlog & Roadmap
+
+This file is the canonical roadmap and backlog for **WindPark**. Every Antigravity agent session reads this file before planning or implementing work so new designs align cleanly with upcoming features, updates statuses upon completion, populates missing Effort & Technical Notes, and keeps items sorted in canonical order.
+
+### Priority Legend & Visual Indicators
+- 🟣 **`[MVP]`** — Required for the first complete standalone WindPark release
+- 🔴 **`[CRITICAL]`** — Blocker, severe bug, or urgent architectural/gameplay fix
+- 🟠 **`[HIGH]`** — Major upcoming gameplay or operational pillar
+- 🔵 **`[MEDIUM]`** — Standard planned feature or enhancement *(default)*
+- ⚪ **`[LOW]`** — Nice-to-have polish, QoL, or optional tooling
+- ✅ **`[COMPLETE]`** — Shipped & verified milestone
+
+### How to Add or Edit Items Manually
+Add a new card anywhere under `## Planned` using the template below (at minimum provide a **Title** and **Details** — Priority defaults to `Medium`, and Antigravity will assign the next `BL-XXX` ID, apply the priority marker, analyze **Approximate Effort**, populate **Technical Notes**, and re-sort on the next session):
+
+```markdown
+### 🔵 [MEDIUM] [BL-XXX] Short Descriptive Title
+- **Status:** Planned
+- **Priority:** Medium
+- **Approximate Effort:** TBD
+- **Details:** What the feature, tweak, or bug fix should do for the player.
+- **Technical Notes:** *(Populated by Antigravity)*
+```
+
+**Canonical Sorting Order:**
+1. **Status:** `In-progress` → `Planned` → `Complete`
+2. **Priority:** `MVP` → `Critical` → `High` → `Medium` *(default)* → `Low`
+
+*(Once `## Complete` exceeds 25 items, older completed items are archived to `docs/BACKLOG_ARCHIVE.md`.)*
+
+---
+
+## 🗺️ Cross-Feature Synergies, Resolved Architecture & Recommended Build Order
+
+Before implementing any planned item, align with these cross-cutting invariants and synergies across the roadmap:
+
+### Core Architectural Synergies
+1. **Shared Climate, Biome & 365-Day Seasonal Backbone (`BL-023` → `BL-008`, `BL-026`, `BL-028`, `BL-032`, `BL-033`):** `BL-023` Phase 2 establishes the canonical site environment contract (`climateZone`, `latitudeDeg`, `vegetationFuelDensity`, `marineSaltExposure`, `coastalTsunamiRisk`, `seasonalTempAmplitudeC`, `siteAccessMode`), which directly powers winter icing (`BL-026`), seasonal bird/bat windows (`BL-028`), heat-wave air density (`BL-032`), sunrise/sunset shadow flicker (`BL-033`), and the 4 launch scenarios (`BL-008`).
+2. **Unified Hidden Community Relations (`BL-025` + `BL-028` + `BL-033` → `BL-023` → `BL-024` + `BL-006`):** Shipped acoustic noise (`BL-025`), uncurtailed wildlife strikes (`BL-028`), and excess shadow flicker (`BL-033`) all erode one `INTERNAL_ONLY` global `publicSentimentScore` inside `ChaosInternalState` (`BL-023`), organically increasing protest, gate-interference, trespass, and sabotage risk detected via `BL-024` PIDS/PACS sensors and resolved by `BL-018`/`BL-006` Police/K9/Investigative dispatches.
+3. **Sensor Instrumentation Backbone (`BL-040` → 7 Domain Features + `BL-041` Scale):** `BL-040` Phase 1's multi-criteria `WP-TAB-SENSORS` filter bar is a prerequisite for `BL-041`'s 48-turbine scale (~1,600+ sensors), while `BL-040` Phases 1–3 provide the live sensors consumed by `BL-005` (BESS racks/off-gas), `BL-006`/`BL-032` (substation DGA & intake ΔP), `BL-027` (blade root strain), `BL-029` (LPS counter), `BL-030` (yaw twist/drive), and `BL-031` (per-blade pitch & backup reserve).
+4. **Heavy-Lift, Blade Failure & Blackout Compound Chains:** Neglected blade erosion (`BL-027`) and uninspected lightning-compromised LPS (`BL-029`) both funnel into `BL-011` heavy-crane blade swaps; `BL-041` construction cranes share `BL-011`'s `CraneBookingRecord` & `LogisticsStatusWindow`; `BL-041` full-farm electrical tie-in shutdowns synergize with `BL-005` BESS Islanded Aux Bus & Sequential Ramp-In; and `BL-005` utility blackouts trigger real rotor overspeed risk on ignored `BL-031` low pitch-backup warnings.
+5. **Realistic Diurnal/Seasonal Power Markets, External Grid Feed & Curtailment (`BL-047` → `BL-048` → `BL-049` + `BL-005`/`BL-042`/`BL-045`):** Replaces unlimited green-energy demand with map-specific 24-hour seasonal demand & wholesale price curves (including negative overnight pricing), multi-month demand growth, an external utility grid feed serving unmet consumer load (so wind-farm earnings depend strictly on power delivered & consumed from the wind farm + BESS, while excess generation beyond demand/BESS becomes wasted/spilled generation that wears turbines for zero benefit), 3-cause POI `maxExportMW` curtailment (AGC, Transmission Congestion, Economic Floor), PPC pitch-to-feather smooth derating & ramp-rate caps, grid-controller demand-cycle SCADA alarms & conventional baseload outage Events (hydro/nuclear/coal/gas), and a non-cluttering 24-hour Forecast & Maintenance Window Hinting dashboard.
+6. **Save-Schema Forward Compatibility (`BL-001`):** Every feature adding persistent state MUST supply backward-compatible defaults in `SaveGameMigrator.cs` (`0.2.0` → `0.4.0+`) so existing player careers upgrade cleanly.
+
+### Resolved Cross-Feature Architecture Decisions
+- **Onshore vs. Offshore Site Modes (`BL-008`, `BL-011`, `BL-018`, `BL-024`, `BL-033`):** Parameterize `dispatch-catalog.json` with `siteAccessMode` (`ONSHORE` | `OFFSHORE`). Offshore scenarios swap onshore roads/fences/trucks/cranes for Offshore Substation Platform, CTV/Helicopter wave-height access gates, Jack-Up Vessel, and Coast Guard / Marine SAR / Fireboat, while automatically disabling onshore-only hazards (wildfire, perimeter fence trespass, shadow flicker).
+- **Clean Pitch vs. Blade-Surface Service Split (`BL-018`, `BL-027`, `BL-031`):** Plant Workforce `pw-rotor-blade-service` handles **Pitch Hydraulics, Accumulators, Backup Batteries & Hub Actuators (`BL-031`) ONLY**; external blade-surface erosion/delamination belongs exclusively to External Contractor **Drone Inspection** + **Rope-Access Composite/LEP Repair (`BL-027`)** (and Heavy-Crane/Jack-Up Blade Swap via `BL-011`).
+- **48-Turbine / 8-Feeder Scale & Crew Caps (`BL-004`, `BL-005`, `BL-041`):** Scale `MaxHireablePlantCrews` with Substation Upgrade Tiers (**6 → 10 → 16** crews at Tier 1 / Tier 2 [16+ units] / Tier 3 [32+ units]). Keep only **POI + BESS** quick breakers inside `WP_DETAIL_CARD` while placing all dynamic MV Feeders (`feeder-a`..`feeder-h`) inside `BessGridControlWindow` (`BL-005`) and `WP_TAB_PLANT_ISOLATION`.
+- **Consolidated Fleet Policies Dialog (`BL-026`, `BL-028`, `BL-032`, `BL-033`):** Per user direction, consolidate all fleet-wide operating & environmental policies—Prop Feathering profiles, Blade Heaters, Ice-Throw Exclusion, HVAC Smoke/Dust Recirculation, Wildlife Smart Curtailment, and Shadow Flicker—inside the unified **`GlobalFeatheringWindow`** (*"Global Turbine Fleet Policies & Feathering"*), with per-turbine controls in `TurbineDetailWindow`, keeping the right drawer uncluttered.
+- **0-Turbine "From Scratch" UX (`BL-008`, `BL-041`, `BL-046`):** When a Map starts with 0 turbines (such as **Nevada — Mojave High Desert**), `WP_DETAIL_CARD` displays a clean *"No Turbines Commissioned Yet — Open Farm Expansion..."* placeholder card and waives fixed starter crew payroll until Turbine #1 is ordered.
+- **Canonical `Map / Event / Wrench` Taxonomy & Markdown-First Catalog (`BL-046`):** Retire the overloaded word `Scenario` via a clean-break refactor (no legacy save migration needed) into three crisp contracts: **Map** (`data/maps/`, `schemas/presets/map.schema.json` — 7 real US-state environments with custom terrain geometry, physical connections, pre-engineered build-out patterns, cost/equipment profiles, and probability modifiers), **Event** (`data/events/`, `schemas/presets/event.schema.json` — 38 one-shot or multi-phased structured challenges with explicit triggers, cross-chains, and map modifiers), and **Wrench** (`data/wrenches/`, `schemas/presets/wrench.schema.json` — 34 random ambient Chaos Engine disruptions obeying the 4-tier OT/SCADA hierarchy and Chaos Visibility Firewall). Every Map, Event, and Wrench is authored first as a human-editable Markdown spec with YAML frontmatter under `docs/catalog/{maps,events,wrenches}/` before JSON/code generation.
+- **Farm-Only Settlement & External Grid Feed (`BL-047` / `BL-048` / `BL-049`):** Consumers receive supplemental power from an **external utility grid feed** when wind + BESS output falls short (preventing artificial consumer blackouts during calm winds while costing the wind farm lost peak-demand revenue); wind-farm earnings strictly settle ONLY MWh delivered and consumed from the wind farm + BESS (split by PPA vs. spot market, including negative-price charges when generating uncurtailed into negative spot prices). Excess generation above demand/POI ceiling charges the BESS (`SoC < 100%`) or is spilled/wasted for zero revenue while still accruing mechanical turbine wear. All map-specific seasonal demand/price curves and baseload-plant outage capacity-request Events MUST be authored first in `docs/catalog/maps/*.md` and `docs/catalog/events/electrical-grid/*.md` so changes remain durable and generator-reproducible.
+
+### Recommended Autonomous Implementation Order
+- **Wave 1 (Foundations & Diagnostics) — ✅ COMPLETE:** `BL-039` (Debug Toolbox — `c0f08f5`) → `BL-040` Phase 1 (Scalable Sensors Filter Bar + BESS/Substation Sensors — `ad3b7a4`) → `BL-023` (Biome/Seasonal Engine & Recursive Scenario/Chaos Director — `f023e61`).
+- **Wave 2 (Core Grid, Logistics & Expansion) — ✅ COMPLETE:** ✅ `BL-046` (Map/Event/Wrench Markdown Catalog & Clean-Break Refactor) → ✅ `BL-008` (7 US-State Maps, ONSHORE/OFFSHORE Mode & Map Selector) → ✅ `BL-005` (BESS Arbitrage, Black-Start & Dynamic Feeder Switchyard) → ✅ `BL-011` (Major-Parts & Heavy Crane Logistics) → ✅ `BL-041` (Phased Construction Expansion).
+- **Wave 3A (Dynamic Power Markets, Curtailment & Grid Capacity Events) — ✅ COMPLETE:** ✅ `BL-047` (Diurnal/Seasonal Demand & Price Curves, External Grid Feed, 3-Cause POI Curtailment, PPC Smooth Derating/Ramp Caps & Expanded Settlement) → ✅ `BL-048` (Grid Controller Demand-Cycle SCADA Alarms & Baseload Plant Outage Capacity-Request Events in `docs/catalog/`) → ✅ `BL-049` (24-Hour Demand/Price/Export Forecast Chart, Curtailment Controls & Maintenance Window Hinting) → ✅ `BL-045` (Modular BESS Capacity Scaling) & ✅ `BL-042` (`AUTO_PLANT_BALANCE` BESS Mode).
+- **Wave 3B (Instrumentation & Mechanical/Environmental Depth) — ✅ COMPLETE:** ✅ `BL-040` Phases 2–3 (Converter/Generator/CMS Sensors) → ✅ `BL-026` (Blade Icing + Unified Fleet Policies in `GlobalFeatheringWindow`) → ✅ `BL-027` (Blade LEE/Drone/Rope-Access) → ✅ `BL-031` (Pitch Actuator Reliability) → ✅ `BL-032` (Thermal/Cooling/Smoke) → ✅ `BL-029` (Lightning/LPS) → ✅ `BL-030` (Yaw Untwist & Wake Steering) → ✅ `BL-028` (Wildlife & `publicSentimentScore`) → ✅ `BL-006` (Wave 1 Multi-Layered Chaos Chains tying everything together).
+- **Wave 4 (Polish, Verification & Release) — ✅ COMPLETE:** ✅ `BL-033` (Shadow Flicker & FAA Beacons) → ✅ `BL-044` (Low-Stamina Failure Curve) → ✅ `BL-043` (Settings Console) → ✅ `BL-013` (Automated UI ViewModel Tests) → ✅ `BL-003` (SteamPipe-Ready Packaged Release Tooling & Templates).
+
+---
+
+## 🔄 In-progress
+
+*(No partially completed items.)*
+
+---
+
+## 📋 Planned
+
+### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Replace generic wind dynamics with distinct, data-driven realistic wind patterns tailored to each of the 7 playable US-state maps so every region has an authentic operational feel and strategic identity:
+  - **Nebraska (`nebraska-great-plains`):** Very stable, predictable wind speed and direction ideal for beginners learning SCADA operations.
+  - **California (`california-coastal-basin`):** Diurnal coastal circulation featuring afternoon onshore breezes transitioning into overnight offshore drainage winds.
+  - **Nevada (`nevada-mojave-desert`):** Gusty, turbulent desert winds interspersed with occasional lulls and dead-air calms.
+  - **Michigan (`michigan-upper-peninsula`):** Extended, sustained, steady Great Lakes gales testing long-duration high-wind operations and curtailment/wear management.
+  - **Virginia (`virginia-atlantic-offshore`):** Optimized, high-capacity marine windflows paired with optimized offshore turbine placement, balanced by higher offshore operating costs.
+  - **Utah (`utah-redrock-canyon`):** Prevailing down-canyon drainage winds punctuated by occasional monsoon storms that reverse wind flow back up the canyon.
+  - **Colorado (`colorado-front-range`):** Frequently variable wind speed and shifting directions requiring regular operator adjustments (prop feathering, yaw wake steering, and BESS balancing).
+- **Technical Notes:** Author a data-driven `windRegimeProfile` contract in `schemas/presets/map.schema.json` and `schemas/domains/weather-site.schema.json` (updating paired `.agents/skills/schema-tick-save/SKILL.md` and `.agents/skills/schema-weather-site/SKILL.md` first). Author all 7 map wind profiles in `docs/catalog/maps/*.md` (plus Virginia offshore OpEx/placement balance verification) and regenerate `data/maps/*.json` via `tools/catalog-generator/generate_presets.py`. Wire regime parameters through `MapPresetLoader.cs` into `WeatherSiteState` and `WeatherSiteEngine.cs` using strictly seeded `WEATHER_SITE` PRNG substreams (diurnal onshore/offshore directional cycles, desert lull/dead-air and sustained-gale persistence states, monsoon canyon-reversal triggers, and directional variability), keep `PlantBessGridEngine` 24-hour `Forecast24h` wind projections regime-aware, supply backward-compatible defaults in `SaveGameMigrator.cs`, and add deterministic headless regression tests across all 7 maps under `tests/`.
+
+<br>
+<br>
+
+---
+---
+
+> [!NOTE]
+> ### ✅ COMPLETED & SHIPPED MILESTONES BELOW
+> Everything below this divider has already been **implemented, verified, and committed**. Older completed items are archived to `docs/BACKLOG_ARCHIVE.md` once this list exceeds 25 entries.
+
+---
+
+## ✅ Complete
+
+### ✅ `[BL-051]` 4-Tier Hierarchy-First CMMS Ticketing & Dispatch Console Redesign
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Rebuilt the Dispatch Console (`DispatchOrderWindow` / `DispatchOrderViewModel`) and `data/dispatch/dispatch-catalog.json` around an authentic 4-tier hierarchy-first utility CMMS ticketing flow aligned 1:1 with WindPark's **Rigid 4-Tier OT/SCADA Asset-to-Sensor Hierarchy**: (1) **Target Scope & Asset Hierarchy** (`Tier 1: Plant-Wide` → `Tier 2: Asset / Unit` → `Tier 3: Tracked OT Controller` with live `ControllerModuleCatalog` health badges → `Tier 4: Physical Sensor` with live status badges), (2) **Qualified Responder Team** (`On-Site Plant Field Crew`, `Specialist Contractor`, `Survey & Diagnostics Team`, `Compliance & Safety Audit Team`, `Emergency Services (911 / USCG)` mapped cleanly onto the existing 3 underlying crew pools), (3) **Standardized CMMS Job Action** (`INSP`, `ANLZ`, `COMP`, `TEST`, `CALB`, `SERV`, `REPR`, `OVHL`, `PTRL`, `EMRG`), and (4) **Tier-1 Plant-Wide Master + Child Expansion** (`pw-site-security-sweep`, `pw-site-grounds-wildlife-survey`, `pw-fleet-compliance-sweep`, `pw-fleet-faa-beacon-audit`, `ec-fleet-drone-blade-survey`) expanding automatically into 1 live-updating Master ticket plus linked per-unit / per-zone child tickets with cascading cancellation.
+- **Technical Notes:** Extended `schemas/domains/work-emergency.schema.json`, `schemas/presets/dispatch-catalog.schema.json`, `.agents/skills/schema-work-emergency/SKILL.md` (`0.13.0`), `DispatchContracts.cs`, `DomainStates.cs`, `WorkFleetEmergencyEngine.cs`, `DispatchOrderViewModel.cs`, and `DispatchOrderWindow.xaml`. Verified by `validate.py`, `ExpansionWorkOrdersTests` (`153/153` core tests), `CmmsDispatchConsoleViewModelTests` (`31/31` UI tests), and Release build `0w/0e`.
+
+### ✅ `[BL-050]` Capital Expansion Master & Per-Phase Work Orders in SCADA Work Orders List
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Wired **Turbine Construction** (`ORDER_NEW_TURBINE`) and **Substation Tier Upgrades** (`ORDER_SUBSTATION_UPGRADE`) in `WorkFleetEmergencyEngine` to automatically spawn a live-updating **Master Capital Work Order** plus linked **per-phase child Work Orders** (4 construction phases `P1..P4` for turbine builds; 2 phases `P1..P2` for `SUB-001` Substation Upgrades) directly in the main SCADA Work Orders list (`★ [MASTER]` / `↳` hierarchy with live `GATE:` blocker callouts). Enforced locked capital priority, surfaced exact LOTO/crane/weather gate blockers in `WorkOrderDetailWindow`, and added pre-Electrical-Tie-In project cancellation with 10% demobilization fee, child cascade, and heavy-crane release.
+- **Technical Notes:** Implemented on the shared `0.13.0` CMMS Work Order schema across `WorkFleetEmergencyEngine.cs`, `ScadaMainViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified by `ExpansionWorkOrdersTests` (`153/153` core tests), `31/31` UI tests, `validate.py`, and Release build `0w/0e`.
+
+### ✅ `[BL-003]` Packaged Standalone Windows 11 Playtest & Steam-Ready Release Tooling
+- **Status:** Complete
+- **Priority:** 🟣 **MVP**
+- **Approximate Effort:** Medium
+- **Details:** Delivered the SteamPipe-aligned Windows 11 release packaging toolchain stamped at default version `0.5.0-playtest` (`src/app/WindPark.App.csproj`, `tools/publish-release.ps1`, `.gitignore` `dist/` exclusion, `docs/release/steampipe-app-build.vdf`, `docs/release/steampipe-depot-win64.vdf`, and `docs/release/RELEASE_PLAYBOOK.md`). `tools/publish-release.ps1` runs schema/preset validation, both xUnit test suites, self-contained multi-file `win-x64` publish (`PublishSingleFile=false`, zero `.pdb`), recursive `data/` bundling, `Launch-Debug-UI.cmd` & `Playtest-QuickStart.txt` generation, optional Authenticode code signing (`-CertThumbprint` / `-PfxPath`), portable `.zip` + SHA-256 packaging, and optional `-SmokeTest` / `-DryRun` verification.
+- **Technical Notes:** Per operator preference, `tools/publish-release.ps1` and `docs/release/` SteamPipe templates were authored and dry-run verified (`-Version "0.5.0-playtest" -DryRun`) without publishing into `dist/` yet; run `.\tools\publish-release.ps1` whenever ready to cut `dist/WindPark-win-x64/` and `dist/WindPark-v0.5.0-playtest-win-x64.zip`. Verified by dry-run execution, `validate.py`, 149/149 `WindPark.Tests`, 28/28 `WindPark.UI.Tests`, and Release build 0w/0e.
+
+### ✅ `[BL-013]` Automated UI ViewModel & Dialog State Unit Tests
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Details:** Expanded headless xUnit UI ViewModel coverage (`tests/WindPark.UI.Tests/` — 28 tests across 9 test files) to cover every major shipped and Wave 1–4 SCADA dialog without requiring an interactive desktop session: `GlobalFeatheringViewModel` (consolidated fleet policies, profiles, offshore shadow-flicker disable), `TurbineDetailViewModel` (direct heater/HVAC/yaw/untwist/derate controls, LOTO gating & immediate pending feedback), `GameMenuViewModel` (5-slot save management, custom plant names & deletion), `CrewResourceStatusViewModel` (hire/dismiss gating & immediate pending 24h Crew Rest feedback), `SensorDetailViewModel` & `AlertsManagementViewModel` (watch, reboot guard, OEM silence allow-list & `USR-*` CRUD), `WorkOrderDetailViewModel` (priority pricing, lead-days clamping, freight expedite & cancel commands), alongside `DispatchOrderViewModel`, `BessGridControlViewModel`, `FarmExpansionViewModel`, `FinancialReportViewModel`, `LogisticsStatusViewModel`, `MapSelectorViewModel`, `SettingsViewModel`, and `ScadaAudioService`.
+- **Technical Notes:** Added `tests/WindPark.UI.Tests/ComprehensiveDialogViewModelTests.cs` (strictly honoring `src/ui/` architectural separation with zero cross-engine imports). Verified by 28/28 `WindPark.UI.Tests`, 149/149 `WindPark.Tests`, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-043]` Expanded Settings Console (Rename Plant, Configurable Autosave & Operator Preferences)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Expanded the modular `SettingsWindow` console with two new sections alongside Audio & Alerts: **Plant & Career** (`PlantSettingsSection` / `PlantSettingsViewModel` — live plant renaming propagating into the SCADA console header, Operational Log, and `GameMenuWindow` save-slot cards, persisted as `CustomPlantName` in `SaveGameDocument`) and **Autosave & Persistence** (`AutosaveSettingsSection` / `AutosaveSettingsViewModel` — periodic autosave toggle, `3h / 6h / 12h / 24h` interval selector, save-on-exit toggle, and Save Now trigger persisted in `user-settings.json` and wired live into `SimulationSessionHost.ConfigureAutosave`).
+- **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` + `.agents/skills/schema-tick-save/SKILL.md` (`0.10.0`), `SaveGameModels.cs`, `SaveSlotRepository.cs`, `ISimulationSessionHost.cs`, `SimulationSessionHost.cs`, `UserSettingsModels.cs`, `SettingsViewModel.cs`, `SettingsWindow.xaml(.cs)`, `GameMenuWindow.xaml.cs`, `ScadaMainViewModel.cs`, `MainWindow.xaml.cs`, and `App.xaml.cs`. Verified by `SettingsConsoleViewModelTests` (22/22 UI tests), 149/149 core tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-044]` Low-Stamina Crew Task Failure & Equipment Damage Risk Curve
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Implemented the exact canonical low-stamina task failure & accidental equipment damage risk curve identically for both **Plant Field Crews** and **External Contractors** (`0%` above `20%` stamina; `2%` at `20%` → `4%` at `10%` → `10%` at `5%` → `12%` at `4%` → `15%` at `3%` → `18%` at `2%` → `20%` at `1%` → `25%` at `0%`) evaluated deterministically via `WORK_FLEET_EMERGENCY` seeded PRNG substreams: failed rolls abort work orders (`ABORTED_FAILED`) as either an incomplete dispatch (`WO-301`, `WORK_ORDER_FAILED_FATIGUE`) or accidental equipment damage (`WO-302`, `CREW_FATIGUE_EQUIPMENT_DAMAGE` → `-10%` turbine health & `+12%` wear in `TurbineSubsystemsEngine`), paired seamlessly with `BL-006`'s fatigued latent maintenance defects.
+- **Technical Notes:** Added `WorkFleetEmergencyEngine.ComputeLowStaminaFailureProbability`, wired `INTERNAL_FATIGUE_EQUIPMENT_DAMAGE` into `TurbineSubsystemsEngine.cs`, and verified via `Wave4LowStaminaFailureCurveTests` (149/149 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-033]` Shadow Flicker Envelopes & Synchronized FAA Aviation Obstruction Lighting Compliance
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Implemented onshore clear-sky sunrise/sunset shadow flicker envelopes (strictly disabled on `OFFSHORE` maps), optional **Auto Shadow-Flicker Curtailment** inside the consolidated `GlobalFeatheringWindow`, annual 30-hour residential permit allowance with `FLICK-301` (`\$12,000` fine + `PublicSentimentScore` erosion), 4-tier tracked FAA/ICAO Aviation Obstruction Beacon sensors (`{uid}-AVIA-LGT` under `{uid}-RTU-CMS`, 31 sensors/turbine) with `AVIA-201` burnout warning and **48-hour FAA repair grace window** (`AVIA-401` `\$20,000` fine if overdue), and promoted `aviation-beacon-strobe-burnout.md` & `faa-compliance-audit-sweep.md` to `SHIPPED_READY` achieving **100% live catalog readiness (41/41 Events & 34/34 Wrenches)**!
+- **Technical Notes:** Updated `schemas/domains/weather-site.schema.json`, `schemas/domains/turbine.schema.json` + paired skills, `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave4ShadowFlickerAndFaaBeaconsTests` (146/146 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-006]` Expanded Chaos Engine Multi-Layered Diagnostic Scenarios (Wave 1 Chains & Catalog Promotion)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Completed all 6 Wave-1 multi-layered hidden diagnostic chains and site crises integrated with the deterministic Chaos Engine & strict Chaos Visibility Firewall: (1) Yaw Brake Drag & Heat Cascade (`yaw-brake-drag-heat-cascade`), (2) Substation Transformer Cooling & DGA Creep (`substation-xfmr-cooling-dga-creep` via `BL-032`), (3) Multi-Trigger Wildfire Front (`brush-wildfire-front`, `FIRE-405`, 730-day regrowth cooldown, and Fire/SAR `HasQualifyingEmergency` qualification cleanly separated from off-site smoke plumes), (4) Perimeter Intrusion & Sabotage (`BL-024` + `community-protest-escalation`), (5) Cold-Mist Asymmetric Rime-Icing Rotor Imbalance (`rime-icing-rotor-imbalance`, deceptive `VIB-401` with nominal oil debris), and (6) Fatigued-Crew Latent Maintenance Defects (`0%` risk for rested crews `> 20%` stamina; exact `2%..25%` curve for `<= 20%` stamina seeding `IMPROPER_TORQUE_ALIGNMENT` / `INCOMPLETE_SEAL` manifesting at `>= 75%` load via `VIB-302`) plus non-spoiling qualitative field crew diagnostic observations (`INSP-105`), utility blackout / PSPS event wiring (`GRID-401`/`PSPS-401`), and catalog promotion bringing **41/41 Events** and **33/34 Wrenches** live (`SHIPPED_READY` / active; leaving only `aviation-beacon-strobe-burnout` for Wave 4 `BL-033`).
+- **Technical Notes:** Updated `DomainStates.cs`, `WeatherSiteEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `ChaosEngine.cs`, and promoted 6 remaining Phase-C2 catalog Markdowns/JSON presets. Verified by `Wave3ChaosMultiLayeredChainsTests` (144/144 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-028]` Wildlife & Avian/Bat Smart Curtailment (Raptor Radar, Raised Cut-In Speed & Hidden Public Sentiment)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented Avian/Raptor Surveillance Radar (`MET-001-AVIAN-RDR`, `WILD-201`) and Ultrasonic Acoustic Bat Detector (`MET-001-BAT-DET`, `WILD-202`) linked to `MET-001-RTU` with 100% 4-tier OT/SCADA parity, seasonal/diurnal migration & warm-evening bat activity windows, Manual vs. Automated Wildlife Smart Curtailment (`SET_CURTAILMENT_MODE`: `MANUAL | AUTO_SMART`) inside the consolidated `GlobalFeatheringWindow`, realistic fail-open curtailment whenever the avian radar or bat detector is faulted, strictly `INTERNAL_ONLY` latent wildlife strike accumulation & delayed grounds carcass discovery (`WILD-301` USFWS fine settled in `PlantBessGridEngine` + sharp `PublicSentimentScore` erosion chaining into community protests), and promoted `migratory-raptor-peak-window.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.10.0`), `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave3WildlifeCurtailmentAndSentimentTests` (139/139 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-030]` Yaw System Mechanics: Down-Tower Cable-Twist Untwist Cycles & Yaw-Offset Wake Steering
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented automatic & proactive down-tower cable untwist cycles (`YAW_CABLE_UNTWIST`, `COMMAND_YAW_UNTWIST`, `YAW-103`/`YAW-104`, plus `yaw-cable-twist-limit-hang` wrench `YAW-301` recovery), per-turbine intentional yaw-offset wake steering (`-15°..+15°`, `SET_WAKE_STEERING_OFFSET`) with realistic nacelle slewing, $\cos^2\theta$ upstream output trade-off & cyclic wear scaling, shared Jimenez lateral wake-cone deflection (`WakeConeGeometry.ComputeSteeredWakeBasis`) used 1:1 by both `WeatherSiteEngine` wake physics and 2D SCADA map wake rendering (`MainWindow.xaml.cs`), per-turbine yaw steering + `Untwist Now` controls in `TurbineDetailWindow`, per-turbine yaw offset selectors & custom profile persistence (`TurbineYawOffsetsDeg`) in `GlobalFeatheringWindow` / `FeatheringProfileStore`, and promoted `yaw-cable-twist-limit-hang.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.20.0`), `WakeConeGeometry.cs`, `FeatheringProfileStore.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `MainWindow.xaml.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3YawUntwistAndWakeSteeringTests` (138/138 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-029]` Lightning Strike Events, Blade LPS Receptor Health & Grounding Resistance Inspections
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented deterministic convective thunderstorm & lightning-wrench direct strike mechanics: visible strike counting on `{uid}-LPS-CNT` (`{uid}-RTU-CMS`), hidden Blade LPS receptor/down-conductor integrity (`LpsReceptorIntegrityPct`), tiered strike outcomes (`LPS-101` intact shunt → `LPS-201` degraded converter surge trip → `LPS-401` / `FIRE-901` compromised shattered composite blade tip with subsurface delamination & 20% fire risk), automatic LPS continuity verification & refurbishment (`LPS-102`) during 30-day Routine Compliance & `pw-cms-sensor-calibration`, and promoted `atlantic-noreaster-cyclone.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.19.0`), `DomainStates.cs`, and `TurbineSubsystemsEngine.cs`. Verified by `Wave3LightningAndLpsTests` (136/136 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-032]` Thermal & Cooling Loop Management (Heat-Wave Derating, Smoke-Clogged Intakes & Transformer Oil Alerts)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented air-density aerodynamic scaling under heat waves (`AirDensityKgM3 / 1.225`), wildfire smoke plume (`WX-209`) & haboob dust storm (`WX-208`) intake filter fouling (`IntakeFilterFoulingPct`, `IntakeFilterDeltaPPa`, `COOL-201`), per-turbine & fleet-wide **HVAC Smoke/Dust Recirculation** (`SET_TURBINE_HVAC_MODE`: `FRESH_AIR` vs. `SMOKE_RECIRC` cutting particulate clogging by `-80%` at `+6.5°C` internal offset), progressive turbine cooling protection (`THERM-201` warning → automatic PLC soft thermal derating → `THERM-401` over-temp trip & winding wear), main 138 kV substation transformer radiator fouling / DGA H₂ escalation (`XFMR-201`/`XFMR-202` → thermal derate → `XFMR-401` trip), dispatchable `pw-cooling-filter-service` & `pw-substation-cooling`, UI controls inside the consolidated `GlobalFeatheringWindow` and `TurbineDetailWindow`, and promoted `wildfire-regional-smoke-plume.md` & `haboob-dust-storm.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json`, `schemas/domains/weather-site.schema.json`, `schemas/domains/plant-bess-grid.schema.json` + all 4 paired skills, `data/dispatch/dispatch-catalog.json`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3ThermalCoolingAndSmokeTests` (135/135 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-031]` Pitch Hydraulic & Electric Actuator Reliability (High-Frequency Faults, Accumulator Pre-Charge & Asymmetry)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented realistic blade pitch hydraulic/electric actuator reliability and overspeed safety mechanics: early `hydraulic-pitch-pressure-dip` faults trip units (`FAULT_TRIP`, `PITCH-201` on `{uid}-PLC-PTCH` / `{uid}-PITCH-RESV`) and allow remote restart while degrading accumulator reserve, blade pitch asymmetry, and seal seepage; repeated trips (`>= 3`), critically low reserve (`<= 50–55%`), or blade asymmetry (`>= 3.0°`) escalate into a hard `PITCH-401` safety lockout blocking remote restart/breaker close until physical `pw-rotor-blade-service` (Park + LOTO) restores `100%` reserve and resets lockout; ignored low pitch backup reserve (`<= 60%`) during a utility blackout or high-wind cut-out (`>= 25 m/s`) triggers **`ROTOR-501`** uncontrolled rotor overspeed emergency (`CatastrophicFailure`, heavy gearbox wear jump), while healthy units ride through cleanly. Promoted `pitch-backup-overspeed-crisis.md`, `hydraulic-pitch-pressure-dip.md`, and `blade-pitch-encoder-noise.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.17.0`), `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, and 3 catalog presets. Verified by `Wave3PitchReliabilityAndOverspeedTests` (133/133 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-027]` Blade Longevity: Leading-Edge Erosion (LEE), Composite Delamination & Drone/Rope-Access Repairs
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Moved exact live `LeadingEdgeErosionPct` and subsurface composite delamination behind `InspectedLeadingEdgeErosionPct` + `LastBladeDroneInspectionDay` in SCADA/UI readouts (`TurbineDetailViewModel`, `ScadaSensorStatusBuilder`) until an External Contractor **Drone Optical/Thermal Blade Inspection** (`ec-blade-drone-inspect`, dry & `< 10 m/s`, Parked, No LOTO) reveals measured LEE % and thermal delamination (`BLD-105`/`BLD-205`). Coupled severe erosion (`> 35%`) to aerodynamic AEP drag (`-2%` to `-12%`) and blade-root strain (`+420 µε` under delamination), added **Rope-Access Blade Composite & LEP Tape Repair** (`ec-blade-rope-access-repair`, dry & `< 8 m/s`, Park + LOTO, `-45%` future erosion via LEP coating) and **Heavy-Crane / WTIV Blade Swap** (`ec-heavy-crane-blade-swap`), cleanly partitioned Plant Workforce `pw-rotor-blade-service` to Pitch Hydraulics/Accumulators/Hub Actuators ONLY, and promoted `blade-delamination-propagation.md` & `brief-hail-squall.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.16.0`), `data/dispatch/dispatch-catalog.json`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineDetailViewModel.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3BladeErosionAndDroneRepairTests` (131/131 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-026]` Blade Icing, Electro-Thermal Anti-Icing/De-Icing & Ice-Throw Safety Exclusion Zones
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Implemented freezing-precipitation blade ice accretion (`BladeIceAccumulationPct`), aerodynamic drag loss, rotor mass-imbalance vibration & blade-root strain spikes, `ICE-201`/`ICE-401` alarms (`{uid}-PLC-PTCH`), per-turbine & fleet-wide electro-thermal blade heater controls (`AUTO` / `MANUAL_ON` / `OFF`, `120 kW` aux draw, in-flight melt for light ice `<= 35%`, rapid parked de-icing for heavy ice `> 35%`), and operator-enforced site-wide Ice-Throw Safety Exclusion Zones (`ENFORCE_EXCLUSION_LOCKOUT`, `ICE-102` from `MET-001-RTU`, holding non-emergency crews clear of spinning/iced rotors). Exposed per-turbine Blade Heater controls inside `TurbineDetailWindow` and unified fleet-wide Blade Heaters + Ice-Throw Exclusion + Prop Feathering inside `GlobalFeatheringWindow` (`"Fleet Policies & Feathering..."`), and promoted `freezing-rain-ice-storm.md` & `lake-effect-blizzard-lockdown.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json` + paired skills (`schema-common` `0.21.0`, `schema-turbine` `0.15.0`), `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`, and `TurbineDetailWindow.xaml` / `TurbineDetailViewModel.cs`. Verified by `Wave3BladeIcingTests` (130/130 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-040]` Expanded Real-World Utility SCADA Sensor Suite (Phases 1–3 Complete)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Completed all 3 phases of WindPark's IEC 61400-25 utility SCADA sensor suite: Phase 1 (`ad3b7a4`, 20 BESS Bank/4-Rack & Substation sensors + scalable `WP-TAB-SENSORS` filter bar) plus Phases 2 & 3 (12 new per-turbine sensors raising each unit to 30 tracked sensors: `-CONV-DC`, `-CONV-AC`, `-CONV-COOL`, `-PAD-XFMR`, `-GEN-PHASES`, `-GEN-BRG-DE`, `-OIL-DEBRIS`, `-PITCH-ASYM`, `-PITCH-RESV`, `-BLD-STRAIN`, `-LPS-CNT`, `-AIR-FILT`), all 100% linked to the 8 tracked Tier-3 turbine controllers with automatic legacy save backfilling via `EnsureAllTurbineSensors`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.14.0`), `TurbineComponentTelemetry`, `SensorCatalog`, `TurbineSubsystemsEngine.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3ExpandedTurbineSensorsTests` (128/128 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-042]` BESS PCS Automatic Plant-Demand Mode (`AUTO_PLANT_BALANCE`)
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Added `AUTO_PLANT_BALANCE` PCS mode with live `AutoBalanceSubState` (`CHARGING`, `IDLE`, `DISCHARGING`, `INHIBITED`): automatically charges on excess generation (`< 95%` SoC), holds `IDLE` standby at `>= 95%` SoC, discharges into demand deficits when the full `BES-001` → `SUB-001` electrical path and tracked BMS/PCS/POI controllers are healthy, and immediately inhibits cycling if any breaker, LOTO, fault, thermal lockout, blackout, or controller fault interrupts continuity. Exposed via `[WP-SYS-BESS-AUTO]` in `MainWindow.xaml` (with immediate UI feedback and dynamic rated-MW labels) and `[WP-BESS-AUTO-BALANCE-BTN]` in `BessGridControlWindow`.
+- **Technical Notes:** Updated `PlantBessGridEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml`, and `BessGridControlViewModel.cs`. Verified by `Wave3AutoPlantBalanceBessTests` (127/127 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-045]` Realistic Wind-Paired BESS Rebalance & Modular Containerized Capacity Scaling
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added modular containerized LFP BESS expansion (`EXPAND_BESS_BLOCK`: `+2 MW PCS Skid`, `+4 MWh LFP Container`, `+4 MW / 16 MWh Turnkey 4-Hr Block`), Substation Tier yard ceilings (`Tier 1: 10 MW/40 MWh`, `Tier 2: 25 MW/100 MWh`, `Tier 3: 80 MW/320 MWh`), live acreage footprint & use-case classification (`RAMP_STABILIZATION`, `CURTAILMENT_CAPTURE`, `DIURNAL_ARBITRAGE`, `HYBRID_FULL_FIRM`), stored-MWh preservation & capacity-weighted SoH refresh on commissioning (`BESS-108` / `BESS-203` from `BES-001-PLC-BMS`), and the **`WP_BESS_EXPANSION_CARD`** modular expansion controls inside `BessGridControlWindow`.
+- **Technical Notes:** Updated `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-plant-bess-grid` `0.12.0`, `schema-common` `0.20.0`), `BessSizingCatalog` in `DomainStates.cs`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, and `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`. Verified by `Wave3ModularBessTests` (126/126 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-049]` 24-Hour Grid Demand, Price & Export Forecast Dashboard, Curtailment Controls & Maintenance Window Hinting
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added the 3rd central tab **`Grid Market & Forecast`** (`WP_MAP_TAB_MARKET_FORECAST`) inside `MainWindow` with vector `GridForecastChartRenderer` plotting 24-hour Demand MW, Wind Available MW, dashed POI `maxExportMW` ceiling, Wholesale Spot `$/MWh` (shading negative-price bands red and optimal off-peak maintenance windows green), live POI export marker, and projected BESS `SoC %` strip—without adding right-drawer clutter. Added `WP_BESS_CURTAILMENT_CARD` (Economic Curtailment toggle + Floor `$/MWh` + Manual POI Cap MW + Clear Cap with immediate ViewModel pending feedback) inside `BessGridControlWindow`, inline Maintenance Window Hinting (`WP_DISP_MAINT_HINT_BOX`) inside `DispatchOrderWindow`, and the expanded 6-bucket Lost-MWh + BESS Captured vs. Spilled excess breakdown inside `FinancialReportWindow`.
+- **Technical Notes:** Implemented `GridForecastChartRenderer.cs`, `MainWindow.xaml(.cs)`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`, `DispatchOrderWindow.xaml` / `DispatchOrderViewModel.cs`, and `FinancialReportWindow.xaml` / `FinancialReportViewModel.cs`. Verified by `MarketForecastAndCurtailmentViewModelTests` (21/21 UI tests), 124/124 core tests, `validate.py`, and Release build 0w/0e.
+
+### ✅ `[BL-048]` Grid Controller Demand-Cycle SCADA Alarms & Baseload Plant Outage Capacity-Request Events
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Authored 3 durable regional baseload outage capacity-request Event Markdowns (`nuclear-baseload-scram-capacity-call.md`, `hydro-spillway-maintenance-capacity-call.md`, `thermal-peaker-forced-outage-surge.md`) + promoted `negative-pricing-curtailment-wave.md` to `SHIPPED_READY` (41 Events total, 90 validated data presets with 1:1 `docs/catalog/` parity) weighted by US-state nuclear/hydro/coal-gas generation mixes. Wired `ChaosEngine` → `INTERNAL_EVENT_EFFECT` → `PlantBessGridEngine` to lift grid demand & spot LMP and emit `GRID-209` (`ADVISORY`) / `GRID-113` (`INFO`) from `SUB-001-IED-POI`, plus edge-triggered Grid Controller transition alarms (`GRID-110` trough/negative-price entry, `GRID-111` peak ramp, `GRID-206`/`GRID-112` AGC engaged/cleared, `GRID-207` transmission congestion) strictly adhering to the 4-tier OT/SCADA hierarchy with zero per-tick alarm spam.
+- **Technical Notes:** Updated `docs/catalog/events/electrical-grid/`, regenerated `data/events/electrical-grid/`, updated `PlantBessGridEngine.cs`, and verified via `validate.py`, `Wave3GridAlarmsAndBaseloadEventsTests` (124/124 core tests), 19/19 UI tests, and Release build 0w/0e.
+
+### ✅ `[BL-047]` Realistic Diurnal/Seasonal Power Demand, External Grid Feed, POI Curtailment, PPC Ramp Control & Expanded Settlement
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Replaced unlimited green-energy demand with regional RTO/ISO 24-hour seasonal demand & wholesale spot price curves (Spring/Fall, Summer, Winter; including overnight negative pricing) persisted durably in all 7 `docs/catalog/maps/*.md` files, multi-month secular demand growth, an External Utility Grid Feed keeping consumers `NOMINAL_STEADY` on the Plant & Grid mimic diagram during calm wind while strictly settling farm-only PPA + Spot revenue (including negative-price exposure), 3-cause POI `maxExportMW` curtailment (`AGC_GRID_ORDER`, `TRANSMISSION_CONGESTION`, `ECONOMIC_FLOOR`, plus `MANUAL_POI_CAP`), PPC smooth pitch-to-feather spinning derating, POI ramp-rate clamping & `GRID-208` penalties, BESS curtailment capture & DoD/C-rate/thermal SoH degradation, 24-hour `Forecast24h` projection, and zero-double-count 6-bucket Lost-MWh attribution (`Wind Deficit`, `Grid Curtailment (AGC)`, `Transmission Congestion`, `Economic Curtailment`, `Faults/Derates`, `Maintenance/LOTO`).
+- **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-tick-save`, `schema-plant-bess-grid`, `schema-common`), all 7 `docs/catalog/maps/*.md`, `tools/catalog-generator/generate_presets.py`, `PlantBessGridEngine.cs`, `TurbineSubsystemsEngine.cs`, `ConsumerGridPowerEvaluator.cs`, `PlantGridDiagramRenderer.cs`, and `FinancialLedgerStore.cs`. Verified by `validate.py`, `Wave3MarketDemandCurtailmentTests` (122/122 core tests), 19/19 UI tests, and Release build 0w/0e.
+
+### ✅ `[BL-014]` Core 5-Engine Deterministic Kernel, 4-Stage Loop & Chaos Visibility Firewall
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Built the contract-first JSON Schema suite (`15` schemas, `7` domain skills, zero-dependency `validate.py`), 4-stage deterministic `SimulationOrchestrator`, isolated per-engine seeded PRNG substreams, supervised multi-threaded `ISubsystemModule` watchdogs, and strict Chaos Visibility Firewall.
+- **Technical Notes:** Implemented across `schemas/`, `src/contracts/`, `src/core/`, `src/engines/`, `src/adapters/`, and verified by `ChaosFirewallContractTests`, `SimulatedLatencyAndDeterminismTests`, and `SubsystemFaultIsolationTests`.
+
+### ✅ `[BL-015]` Industrial Windows 11 WPF SCADA Console, 2D Site Map, Wake Cones & Consumer Grid Mimic
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Delivered the dark-theme Windows 11 SCADA console with 2D interactive turbine site map, wind compass, wake cones, color-banded wind/export historian chart, Weather Sensors tab, Plant & Consumer Grid Mimic Diagram (steady lights / flickering brownouts / dark outages), and optional `--debug-tags` mode.
+- **Technical Notes:** Implemented in `src/ui/` (`MainWindow.xaml`, `SiteMapRenderer.cs`, `PlantGridDiagramRenderer.cs`, `Theme/ScadaTheme.xaml`) and `src/app/`.
+
+### ✅ `[BL-016]` Realistic Physical Delays, Operational Log, Tiered Alarms & Alarms History
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** Medium
+- **Details:** Added realistic multi-stage physical spin-down, breaker trip, brake engagement, grid resync, PLC reboot, and posture transitions; vertical left-hand severity-coded SCADA Alarms rail with sensor attribution; two-line Alarms History cards with reactivation; 1X auto-slowdown on WARNING+; and chronological Operational Log with manual `+` operator notes.
+- **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `SimulationSessionHost.cs`, and `MainWindow.xaml` (`PhysicalDelaysAndOperationalLogTests`, `WeatherAlarmsAndHistoryTests`).
+
+### ✅ `[BL-017]` Operator-Controlled Turbine & Electrical Asset LOTO With Realistic Breach Emergencies
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Implemented two-step isolation & Lock-Out / Tag-Out (LOTO) for both turbines and electrical assets (`bess-01`, `feeder-a`, `feeder-b`, `substation-main`) with grey `[LOTO]` styling, neutral removal confirmations, and realistic subsystem-specific emergencies (`FIRE-903`, `FIRE-904`, `EMS-902`–`911`, injuries, fines, auto-rescue) when LOTO is carelessly removed during active work.
+- **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `WorkFleetEmergencyEngine.cs`, `PlantGridDiagramRenderer.cs`, and `MainWindow.xaml` (`WP_TAB_PLANT_ISOLATION`, verified in `LotoSafetyAndBreachConsequencesTests`).
+
+### ✅ `[BL-018]` Modular Workforce, Contractor & Emergency Services (911) Dispatch With Fatigue & Authority Fines
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Delivered data-driven modular dispatch (`data/dispatch/dispatch-catalog.json`) across Plant Workforce, External Contractors, 12 local Police/Fire/EMS/SAR station units, and infinite scaling Remote Emergency Services; Schedule/Normal/Emergency tiers; crew fatigue lockouts & emergency preemption; Crew Resource Status Report; and rolling 30-day municipal false-dispatch fines with blocking `AuthorityFineDialog`.
+- **Technical Notes:** Implemented in `DispatchContracts.cs`, `DispatchCatalog.cs`, `WorkFleetEmergencyEngine.cs`, `DispatchOrderWindow.xaml`, `CrewResourceStatusWindow.xaml`, and `AuthorityFineDialog.xaml` (`ModularDispatchSystemTests`).
+
+### ✅ `[BL-001]` Versioned Save/Load & Automatic Autosave System
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Implemented versioned local save slots (`slot-1`..`slot-5`) under `%LOCALAPPDATA%\WindPark\saves\` using atomic temp-file writes, forward schema migration (`0.1.0` → `0.2.0`), full 5-engine world persistence (including firewalled `ChaosInternalState` & `HiddenProperties`), bounded session buffers (historian, active/acknowledged alarms, operational log, custom `USR-*` rules, Watchlist, 64-point sensor histories, per-sensor alert counts), automatic periodic autosave (every 6 simulated hours), and automatic exit flush on clean shutdown.
+- **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` & `.agents/skills/schema-tick-save/SKILL.md`; implemented `src/persistence/` (`SaveGameModels.cs`, `SaveGameMigrator.cs`, `SaveGameSerializer.cs`, `SaveSlotRepository.cs`) and wired into `SimulationSessionHost.cs` (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-002]` Main Game Menu & 5-Slot Save Manager
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** Medium
+- **Details:** Built the dedicated 5-slot **Main Game Menu** (`GameMenuWindow`) shown at application launch and accessible anytime via the top-bar `MENU` button (plus instant `SAVE` button). Displays scenario title, Day/Time, cash balance, fleet availability, and last-saved timestamp for all 5 slots, supports resuming existing slots, starting new careers in blank slots, hot-switching slots mid-session, and confirmed deletion via `ConfirmActionDialog`.
+- **Technical Notes:** Implemented `GameMenuWindow.xaml`, `GameMenuWindow.xaml.cs`, `GameMenuViewModel.cs` (with `DialogSizeMemory` and `[WP-MENU-...]` debug tags), and wired startup/slot-switching lifecycle into `src/app/App.xaml.cs` and `MainWindow.xaml`.
+
+### ✅ `[BL-023]` Expanded Scenario Library, Reorganized `data/scenarios/` Folder & Living Chaos Integration
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Reorganized `data/scenarios/` (`starter/`, `regional/`, `challenges/`, `events/`) and `data/chaos-catalog/` (`electrical/`, `mechanical/`, `environmental/`, `security/`) with recursive discovery preserving backward compatibility for `plains-baseline-starter`; added `scenarioMode` (`CURATED | ENDLESS_RANDOM | CHAOS_GUIDED`), `siteAccessMode` (`ONSHORE | OFFSHORE`), and full site biome `environmentProfile` (`climateZone`, `latitudeDeg`, `vegetationFuelDensity`, `marineSaltExposure`, `coastalTsunamiRisk`, `seasonalTempAmplitudeC`, `baselineAmbientTempC`); added `INTERNAL_ONLY` `publicSentimentScore` and `ScenarioRuntimeTracker` cooldowns (including multi-trigger `sector-north-wildfire-front` with 730-day vegetation regrowth lockout) and organic fleet-scaled Chaos tempo (6→48 turbines).
+- **Technical Notes:** Updated `schemas/presets/scenario.schema.json`, `schemas/presets/chaos-rule.schema.json`, `schemas/domains/chaos-engine.schema.json`, paired skills, and `tools/schema-validator/validate.py` (`15` presets validated + extended Chaos Firewall tokens); implemented recursive `ScenarioPresetLoader.DiscoverAllScenarios`, upgraded `ChaosEngine.cs`, and verified via `Wave1LivingChaosTests` (`f023e61`).
+
+### ✅ `[BL-019]` Prop Feathering Algorithms, Custom Fleet Profiles & Unified Wake Geometry
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Added six per-turbine blade pitch/feathering algorithms with live wake-cone depth/width scaling (including 2-turbine depth for Aggressive Over-Boost), saveable custom fleet profiles (`GlobalFeatheringWindow`), renamed states (`NOMINAL`, `POWER_MAX`, `STANDBY`, `HIGH_WIND_WARN`), and Unit/Plant Emergency Stops with 5% high-wind nacelle fire risk and dual inspection+repair lockout.
+- **Technical Notes:** Implemented in `WakeConeGeometry.cs`, `PitchAlgorithmCatalog`, `FeatheringProfileStore.cs`, `TurbineSubsystemsEngine.cs`, and `GlobalFeatheringWindow.xaml` (`PropFeatheringAndEmergencyLockoutTests`, `WakeGeometryAndTurbineStatesTests`).
+
+### ✅ `[BL-020]` Progressive Turbine Wear, Gearbox Oil Neglect & 30-Day Routine Compliance
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Added leading-edge vs. trailing-wake wear rates, multi-week gearbox/bearing oil depletion escalating to Low/Critical/Catastrophic/Fire, Turbine Details window with component service buttons, and 30-day clear-weather routine compliance inspections with early-order (+20%), emergency-safety (+50%), and overdue fine mechanics.
+- **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, and `TurbineDetailWindow.xaml` (`TurbineWearAndGearboxOilTests`, `RoutineMaintenanceComplianceTests`).
+
+### ✅ `[BL-021]` Work Order Management, 3–10d Sliding Discounts, Persistent Sensor Health/History & Universal 4-Grid Double-Click
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Added 3–10 day sliding scheduled discounts (up to -10% extra at 7+ days), session dialog size memory, full `[WP-...]` debug tag audit, `WorkOrderDetailWindow` (details, priority changes, free/10%-fee cancellation & free 911 stand-down), engine-owned persistent SCADA sensor health/lifespans/glitches/reboots/replacements, compact 64-point `SensorHistoryStore`, `SensorDetailWindow`, and mandatory double-click across all four DataGrids.
+- **Technical Notes:** Implemented in `SensorHealthContracts.cs`, `SensorHistoryStore.cs`, `DialogSizeMemory.cs`, `WorkOrderDetailWindow.xaml`, `SensorDetailWindow.xaml`, and all 4 engines (`WorkOrderManagementAndSensorHealthTests`, 66/66 tests passing).
+
+### ✅ `[BL-004]` Workforce Expansion, Crew Hiring & Shift Scaling
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Operators can now hire additional on-site plant field crews (Alpha through Foxtrot up to `MaxHireablePlantCrews = 6`) from `CrewResourceStatusWindow` (`\$35,000` onboarding + `+\$145/hr` recurring shift payroll) to run concurrent maintenance/LOTO jobs and rotate fatigue, as well as dismiss idle extra crews to trim OpEx (preserving at least 1 starter crew).
+- **Technical Notes:** Added `HIRE_PLANT_CREW` & `DISMISS_PLANT_CREW` to `command-envelope.schema.json`, `.agents/skills/schema-common/SKILL.md`, `UnitsAndIds.cs`, `WorkFleetEmergencyEngine.cs`, payroll settlement in `PlantBessGridEngine.cs`, and confirmed hire/dismiss controls in `CrewResourceStatusWindow.xaml` (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-007]` Financial Ledger, P&L Statements & Lost-MWh Attribution Report
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Clicking the live Cash Balance KPI in the SCADA top bar opens the **Financial Ledger & P&L Report** (`FinancialReportWindow`) showing 60-day cumulative revenue, OpEx & maintenance spend, penalties & fines, net P&L, visual Lost-MWh attribution bars (Curtailment, Fault/Derate, Maintenance/LOTO) with opportunity-cost estimate, and a 60-day daily ledger grid persisted cleanly across save/load.
+- **Technical Notes:** Added `DailyFinancialSummary` in `DomainStates.cs`, bounded `FinancialLedgerStore.cs` wired into `SimulationSessionHost` & `SaveSessionBuffers`, and `FinancialReportWindow.xaml` + `FinancialReportViewModel.cs` with `DialogSizeMemory` and `[WP-FIN-...]` debug tags (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-039]` Expanded Debug Controls & Simulation Diagnostics Toolbox (`-debug-ui` Only)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Upgraded `DebugControlsWindow` (strictly gated behind `-debug-ui`) into a 5-tab diagnostics & playtest toolbox (`Weather & Time`, `Turbines & Sensors`, `Workforce & Dispatch`, `Grid, BESS & Economy`, `Hidden Chaos Inspector`) featuring deterministic Time Jump (`+1h / +1d / +7d`), per-sensor glitch/degrade/fail/heal injection, instant work-order completion & crew fatigue/injury resets, cash/BESS/138kV blackout overrides, read-only hidden Chaos/property/sensor/tracker inspection, and one-click `Export Diagnostic Dump (.json)` to `%LOCALAPPDATA%\WindPark\diagnostics\`.
+- **Technical Notes:** Added `CommandIssuer.DEBUG_TOOLS` and `DEBUG_SET_SENSOR_STATE` / `DEBUG_WORKFORCE_OVERRIDE` / `DEBUG_GRID_ECONOMY_OVERRIDE` to `schemas/common/command-envelope.schema.json` + `schema-common`; implemented `-debug-ui`-gated host diagnostics in `DebugDiagnosticsModels.cs` / `SimulationSessionHost.cs`, `DebugControlsViewModel.cs`, and `DebugControlsWindow.xaml` while keeping `ScadaSnapshot` 100% Chaos-firewalled (`Wave1DiagnosticsAndSensorsTests`, `c0f08f5`).
+
+### ✅ `[BL-046]` Map / Event / Wrench Taxonomy, Markdown Spec Catalog (7 Maps · 38 Events · 34 Wrenches) & Clean-Break Refactor
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Unified WindPark's world, challenge, and Chaos disruption architecture under three unambiguous pillars—**Map**, **Event**, and **Wrench**—with a complete human-editable Markdown specification catalog under `docs/catalog/` (YAML frontmatter + standardized sections), deterministic JSON generator (`tools/catalog-generator/generate_presets.py`), 5 new OEM turbine models (`data/turbines/`), and a clean-break refactor of `schemas/`, `.agents/skills/`, `data/`, `src/`, `tests/`, and save format `0.4.0`:
+  - **7 US-State Maps (`data/maps/`):** Nebraska (Great Plains, Rectangular Grid, 6 Starter → 48 Pads), Nevada (Mojave Desert, Rectangular Grid, **0-Unit From Scratch** → 42 Pads), Colorado (Front Range Mountain, Tiered Switchback Ridge, 4 Starter → 30 Pads), Utah (Redrock Canyon, Trapezoidal/Triangular Funnel, 4 Starter → 24 Pads), Michigan (Upper Peninsula, Lakeshore Peninsula, 6 Starter → 36 Pads), California (Coastal Basin, **18-Unit Aged Legacy Farm** → 24 Max), and Virginia (Atlantic Offshore, Marine Lease Block, 4 Offshore Starter → 32 Pads).
+  - **38 Events (`data/events/**`) & 34 Wrenches (`data/wrenches/**`):** Spanning Weather & Climate, Electrical & Grid, Mechanical & Structural, Environmental Hazards, Security & Community (including NE/UT/CA urban explorer trespass, CO lost mountain hiker, MI hunter mistaken-identity scare, VA wayward sailboat exclusion breach, and universal low-sentiment community protest escalation), Operations & Logistics, Offshore Marine, Sensors & Telemetry, Tier-3 OT Controllers, Mechanical/Electrical Glitches, Weather Pulses, Security/Access Nuisances, and Crew/Ops Friction.
+- **Technical Notes:** Replaced `scenario.schema.json` & `chaos-rule.schema.json` with `map.schema.json`, `event.schema.json`, and `wrench.schema.json`; updated `chaos-engine.schema.json` (`eventTrackers`, `wrenchHistory`), `save-game.schema.json` (`0.4.0` `mapId`/`mapTitle`), paired skills, and `validate.py` (enforcing 1:1 `docs/catalog/` ↔ `data/` parity & Chaos Visibility Firewall); refactored C# contracts, `MapPresetLoader`, `ChaosEngine`, `Persistence`, `SessionHost`, `Headless`, `App`, and `UI`. Verified with `16 schemas, 7 skills, 87 presets` + `119/119` xUnit tests green (`WindPark.Tests` 104/104 + `WindPark.UI.Tests` 15/15).
+
+### ✅ `[BL-024]` Industrial Security Sensor Class (PIDS, PACS, Radar, Buried Seismic, Thermal Cameras, Biometric/Glass Break, Lateral OT-IDS & Field Security Reports)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Delivered the full `"Security"` sensor class strictly obeying `.agents/rules/ot-scada-hierarchy.md` (Facility → Asset/Location → Tracked OT Controller → Sensor) with 22 physical security/OT-IDS sensors on the 6-turbine starter park (64 at 48-unit scale): terrain-obscured West/East fence fibre **PIDS + Perimeter Surveillance Radar + Buried Seismic Tunneling Arrays** (`pids-panel-west`, `pids-panel-east`), high foot-traffic South/North Entry Gate PACS (`pacs-panel-gates`), Admin HQ Door/Motion PACS + **Biometric Access Reader** (~95% unauthorized entry block while online) + **Acoustic Glass-Break Array** (`pacs-panel-om`), dual-purpose **HV Switchyard & BESS Motion + Radiometric Thermal Cameras** (`sub-thermal-cam` / `bess-thermal-cam`, firing both `SEC-211/411`/`SEC-212/412` and independent backup `THRM-201/401`/`THRM-202/402`), **Lateral OT-IDS Cybersecurity Probes** (`ot-ids-admin-core` on `ot-sec-gateway`; `ot-ids-substation-bus` & `ot-ids-bess-bus` on `sub-ot-ids`), and 1 combined 4-input turbine PACS (`{uid}-door-pacs` on `{uid}-io-nacelle-env`). Implemented benign wind/wildlife `WARNING` nuisances (1X slowdown, per-sensor silence, Police false-dispatch stakes), the 9-outcome weighted intrusion spectrum (*Simple Trespass, Public Sentiment Leak, Defacement/Graffiti, Theft, Vandalism, Sabotage/Subterfuge, Intruder Injury [EMS+Police], Arson [Fire+Police], Armed Assault [Shelter-In-Place+Police]*), distinct `POLICE_SQUAD`/`POLICE_K9`/`POLICE_INVESTIGATIVE` (~50% forensic recovery + `POL-201`) roles, authorized crew `SEC-101/102`, fatigued `DOOR_HELD_OPEN`, non-sensor `SEC-210` Field Personnel Security Observations, `OFFSHORE` mode gating, and `-debug-ui` Security Injection controls.
+- **Technical Notes:** Updated `weather-site.schema.json`, `turbine.schema.json`, `plant-bess-grid.schema.json`, `command-envelope.schema.json`, `dispatch-catalog.schema.json` + paired skills, `dispatch-catalog.json` (adding `workOrderGroup` + Plant Workforce `pw-security-patrol`, non-recallable 3-hour `pw-security-sentry`, and `pw-security-test-inspection`), `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs` (with Tier-3 controller-down `COMMS_LOSS` cascading), `SensorAlertHistoryStore.cs`, `SiteSecurityCoordinator.cs`, all 5 engines (zero cross-engine imports), `TurbineDetailViewModel.cs`, `DispatchOrderWindow.xaml` / `DispatchOrderViewModel.cs` (`Work Order Type` grouping in `WP-DISP-ORDER-CARD`), `WorkOrderDetailViewModel.cs`, and `DebugControlsWindow.xaml` / `DebugControlsViewModel.cs`. Verified by `SecuritySensorsAndPoliceDispatchTests` and `Wave1DiagnosticsAndSensorsTests` (93/93 xUnit tests green).
+
+### ✅ `[BL-041]` Expandable Wind Farm Build-Out (0/6 Starter → Up to 48 Pre-Engineered Pads & Phased Construction)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Delivered full multi-year wind farm expansion consuming every US-state Map's pre-engineered `expansionPads[]` (including **Nevada 0-Unit From Scratch** commissioning Turbine #1 cleanly): single-unit OEM model ordering with Map-adjusted CapEx (`ORDER_NEW_TURBINE`), 4-stage Phased Construction (`FOUNDATION_STAGING` adjacent LOTO gate → `CRANE_TRANSIT` haul-corridor shutdown gate → `TOWER_ERECTION` shared `BL-011` Heavy Crane / Offshore Jack-Up wind-gated lift → `ELECTRICAL_TIE_IN` full-farm electrical outage gate → `TURBINE_COMMISSIONED` dynamic turbine + full `SensorCatalog` registration + automatic dynamic `FDR-003..FDR-008` provisioning), **Substation Tier Upgrades** (`ORDER_SUBSTATION_UPGRADE` Tier 1→2→3 scaling `MaxHireablePlantCrews` **6 → 10 → 16** with Alpha–Papa crew designations), resizable `FarmExpansionWindow` (`"Farm Expansion..."` in Global Commands), scalable 2D `WP-MAP-CANVAS` navigation (auto-fit on new units, mouse-wheel zoom `50%–400%`, drag-to-pan, `Reset View`, and **Wake Cones toggle `All / Selected / Off`**), and dynamic multi-feeder / multi-column `PlantGridDiagramRenderer`.
+- **Technical Notes:** Extended `command-envelope.schema.json` (`ORDER_NEW_TURBINE`, `ORDER_SUBSTATION_UPGRADE`), `work-emergency.schema.json` (`activeConstructionProject`, `activeSubstationUpgrade`), paired skills (`schema-common` `0.18.0`, `schema-work-emergency` `0.12.0`), `ExpansionPricingPolicy`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `App.xaml.cs`, `FarmExpansionWindow.xaml(.cs)`, `FarmExpansionViewModel.cs`, `MainWindow.xaml(.cs)`, and `PlantGridDiagramRenderer.cs`. Verified via `Wave2FarmExpansionTests` & `FarmExpansionViewModelTests` (133/133 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
+
+### ✅ `[BL-005]` Hands-On BESS Energy Arbitrage, Thermal/SoH Safety, Black-Start Recovery & Dynamic Feeder Switchyard
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Delivered the full utility BESS & Switchyard operational console (`BessGridControlWindow`, launched via `"BESS & Switchyard..."` in `WP_SYS_GRID_BESS_CARD`): Map-sized BESS capacity & 89% round-trip PCS efficiency, configurable EMS Auto-Arbitrage (`chargeBelowUsdPerMwh`, `dischargeAboveUsdPerMwh`, `reserveSocFloorPct`), rack thermal / C-rate SoH aging & HVAC-fault escalation (`BESS-301` thermal lockout → `BESS-401` off-gas → `FIRE-402` fire), 138 kV utility blackout Aux Bus switching (`UPS_BATTERY` with ATS auto-diesel start, `BACKUP_DIESEL_GENERATOR` fuel burn, `BESS_ISLANDED_PCS` black-start), 10-tick Sequential Ramp-In (`START_SEQUENTIAL_RAMP_IN`), dynamic multi-feeder (`FDR-001..FDR-008`) breaker/LOTO management, and full 4-tier OT/SCADA `COMPONENTS DETAIL, PLCs, RTUs` rows with filtered `Sensors` navigation.
+- **Technical Notes:** Extended `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` (`SET_BESS_EMS_RULES`), paired skills (`schema-plant-bess-grid` `0.10.0`, `schema-common` `0.17.0`), `PlantBessGridState` / `BessEmsRules`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, `BessGridControlWindow.xaml(.cs)`, and `BessGridControlViewModel.cs` (with `DialogSizeMemory`, `[WP-BESS-...]` debug tags, and immediate UI pending feedback). Verified via `Wave2BessBlackStartTests` & `BessGridControlViewModelTests` (127/127 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
+
+### ✅ `[BL-011]` Major-Component Supply-Chain Lead Times & Heavy Crane / Offshore Jack-Up Vessel Logistics
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Delivered on-demand supply-chain tracking for major capital components (`Main Gearbox`, `Composite Blade`, `Generator Stator`, `138kV Transformer Bushing`, `BESS PCS Power Module`) and shared heavy-lift mobilization (`600-Ton Heavy Crawler Crane` onshore / `Offshore WTIV Jack-Up Vessel` offshore): major swaps automatically enter `WAITING_PARTS_OR_CRANE` until parts arrive and the crane is mobilized in a safe wind window, support upfront or in-transit **Expedited Freight** (`EXPEDITE_WORK_ORDER`, cutting ETA 50% and settling expedite fees via `PlantBessGridEngine` & `FinancialLedgerStore`), and accrue daily **weather-standby fees** (`$9,500/day` onshore, `$38,000/day` offshore) with `LOG-101/102/103/104/201` advisories whenever high winds pause lifting. Built resizable `LogisticsStatusWindow` (`"Logistics & Cranes..."` button in `MainWindow.xaml`) plus inline ETA & Expedite controls in `DispatchOrderWindow` and `WorkOrderDetailWindow`.
+- **Technical Notes:** Extended `schemas/domains/work-emergency.schema.json` + `.agents/skills/schema-work-emergency/SKILL.md` (`0.11.0`), added `PartsShipmentRecord` / `CraneBookingRecord` / `MajorComponentLogisticsCatalog`, wired `WorkFleetEmergencyEngine.cs`, `PlantBessGridEngine.cs`, `FinancialLedgerStore.cs`, `LogisticsStatusWindow.xaml(.cs)`, `LogisticsStatusViewModel.cs`, `DispatchOrderViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified via `Wave2LogisticsAndCraneTests` & `LogisticsStatusViewModelTests` (130/130 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
+
+### ✅ `[BL-008]` 7 US-State Map Selector Menu, `ONSHORE`/`OFFSHORE` Site Modes, Map Economy & 0-Unit / Aged Farm UX
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Built the resizable `MapSelectorDialog` (`DialogSizeMemory`, `[WP-MAPSEL-...]` debug tags) wired into `GameMenuWindow` blank-slot career creation, discovering all 7 US-state Maps via `MapCatalogAdapter` (Starter Careers, 0-Unit Nevada From Scratch, 18-Unit California Aged Legacy Farm, and Virginia Atlantic Offshore) with fresh random world seeds; added `ONSHORE`/`OFFSHORE` dispatch location & agency substitution (Offshore Substation Platform, Metocean Buoy, Onshore O&M Port, US Coast Guard, Marine Fireboat, Offshore Jack-Up Vessel), Map economy wholesale pricing patterns (`SOLAR_DUCK_CURVE`, `COASTAL_CONGESTION`, `WINTER_PEAK`, `OFFSHORE_CAPACITY`, `BALANCED_DIURNAL`) & `CrewPayrollMultiplier`, 0-turbine starter payroll waiver, and the clean `"No Turbines Commissioned Yet"` placeholder card in `WP_DETAIL_CARD`.
+- **Technical Notes:** Implemented `MapCatalogAdapter.cs`, `DispatchCatalog` `SiteAccessMode` helpers, `PlantBessGridEngine.ComputeMapSpotPriceUsdPerMwh` + 0-unit payroll waiver, `MapSelectorDialog.xaml` + `MapSelectorViewModel.cs`, and `MainWindow.xaml` / `ScadaMainViewModel.cs` empty-fleet handling; verified via `Wave2MapSelectorAndModesTests` & `MapSelectorViewModelTests` (123/123 xUnit tests green).
+
+### ✅ `[BL-037]` Dedicated Plant-Wide Sensors Tab, Hidden Sensor Health/Strain, Service Intervals & Per-Sensor Alert History
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Moved `WP-SCADA-SENSORS-GRID` into a dedicated `Sensors` tab (`WP-TAB-SENSORS`) in `WP-TABS-CARD` with `Category`, `Location`, `Sensor`, `Status`, and interactive `Watched` columns; confined polling latency strictly to `SensorDetailWindow`; hid raw sensor health % and mechanical strain (`WP-SENSOR-STRAIN-BADGE` visible only with `-debug-ui`) in favor of `Last Service Date` and `Recommended Next Service` intervals; and added a cumulative counter + scrollable per-sensor SCADA Alerts History panel inside `SensorDetailWindow`.
+- **Technical Notes:** Updated domain schemas (`turbine.schema.json`, `plant-bess-grid.schema.json`, `weather-site.schema.json`) and paired skills; implemented `SensorAlertHistoryStore.cs` (Chaos-firewalled, bounded at 50 recent alerts + running total), `Watched` tracking on `SimulationSessionHost`, and updated `MainWindow.xaml`, `SensorDetailWindow.xaml`, and `SensorDetailViewModel.cs` (`WorkOrderManagementAndSensorHealthTests`).
+
+### ✅ `[BL-025]` Per-Turbine Acoustic Noise Property (`acousticNoiseDba`)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Added live per-turbine A-weighted acoustic noise emission (dBA) scaling deterministically with rotor RPM, local wind speed, blade leading-edge erosion, drivetrain vibration, direct-drive vs. geared architecture, and active prop feathering algorithm (*Aggressive Over-Boost* loudest, *Conservative Low-Demand* & *High-Wind Load Shed* quietest, parked units dropping to ambient floor), surfaced live in `TurbineDetailWindow`.
+- **Technical Notes:** Added `DecibelsA` (`_dba`) to `units-and-ids.schema.json`, `acousticNoiseDba` to `turbine.schema.json` + paired skills, `TurbineComponentTelemetry.AcousticNoiseDba`, `TurbineSubsystemsEngine.ComputeAcousticNoiseDba`, and `TurbineDetailViewModel` (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-022]` Hidden Equipment & Sensor Scenario Properties + Nacelle Structure Refactor
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Details:** Implemented extensible typed `INTERNAL_ONLY` hidden scenario properties (`BOOL_FLAG`, `HEALTH_PCT`, `COUNTDOWN_TIMER`, `RATE_MODIFIER`) inside `ChaosInternalState` covering all plant assets and sensors, ticking countdowns deterministically and syncing hidden nacelle weather-seal integrity without ever exposing them in `ScadaSnapshot`. Refactored Turbine Details and Main SCADA telemetry from *"Nacelle Housing & Weather Seal"* to *"Nacelle Structure"*, hiding seal integrity until uncovered by crew inspection.
+- **Technical Notes:** Updated `schemas/domains/chaos-engine.schema.json` and `.agents/skills/schema-chaos-engine/SKILL.md`; added `HiddenPropertyKind` & `HiddenPropertyRecord` in `DomainStates.cs`, advancement & helper APIs in `ChaosEngine.cs`, UI refactor in `TurbineDetailViewModel.cs` / `ScadaMainViewModel.cs` / `MainWindow.xaml`, and Chaos Firewall test in `AutonomousRoadmapTests`.
+
+### ✅ `[BL-035]` User-Customized Per-Sensor SCADA Alarms (`USR-1`, `USR-2`, ...)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Operators can create custom threshold alarms (`>=` / `<=`, `INFO` / `WARNING` / `CRITICAL`, optional label) directly inside `SensorDetailWindow` for any tracked SCADA sensor. Triggered rules fire sequentially as `USR-1`, `USR-2`, ... into the SCADA Alarms rail, Per-Sensor Alert History, and Operational Log, honor hysteresis latching to prevent spam, and trigger 1X auto-slowdown on `WARNING+`.
+- **Technical Notes:** Added `SensorAlarmComparisonOp` & `UserSensorAlarmRule` in `SensorHealthContracts.cs`, `UserSensorAlarmStore.cs` evaluated inside `SimulationSessionHost.StepOnceAsync`, and `WP_SENSDET_USRALM_CARD` in `SensorDetailWindow.xaml` (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-036]` Central Alerts Management Screen (`AlertsManagementWindow`)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Added an **ALERTS MGT...** console accessible from the SCADA Alarms rail showing every user-defined `USR-*` alarm across the plant in a DataGrid, with inline threshold/severity/label editing, enable/disable toggling, deletion, `DialogSizeMemory`, and double-click navigation straight to the target sensor's diagnostics dialog.
+- **Technical Notes:** Implemented `AlertsManagementWindow.xaml`, `AlertsManagementWindow.xaml.cs`, and `AlertsManagementViewModel.cs` with full `[WP-ALRMGMT-...]` debug tags.
+
+### ✅ `[BL-038]` Operator Sensor & Component Watchlist Tab (`WP-TAB-WATCHLIST`) With Pinning From Sensor & Turbine Details
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added the dedicated **Watchlist** tab (`WP-TAB-WATCHLIST`) inside `WP-TABS-CARD` displaying all operator-pinned sensors and turbine components with live readings, status colors, alert counts, inline removal, and double-click navigation to `SensorDetailWindow` or `TurbineDetailWindow`. Added `☆`/`★` pin toggles on every component row in `TurbineDetailWindow`, unified with `WP-TAB-SENSORS` and `SensorDetailWindow`.
+- **Technical Notes:** Added `WatchlistEntryKind` & `WatchlistEntry` in `SensorHealthContracts.cs`, unified watchlist tracking in `SimulationSessionHost.cs`, `WP_WATCHLIST_GRID` in `MainWindow.xaml` / `ScadaMainViewModel.cs`, and `WP-TDET-COMP-WATCH-BTN` in `TurbineDetailWindow.xaml` (`AutonomousRoadmapTests`).
+
+### ✅ `[BL-009]` In-Game Control-Room Quick Reference & Operator Handbook
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Added a subtle `?` button (`WP_TOP_HELP_BTN`, also bound to `F1`) in the top bar opening `ControlRoomHelpWindow`, a structured Control-Room Quick Reference summarizing keyboard shortcuts, LOTO safety procedures, wake cones & feathering tradeoffs, 3–10d sliding dispatch discounts & crew hiring, SCADA sensors / custom `USR-*` alerts / Watchlist, and 911 municipal fine rules.
+- **Technical Notes:** Implemented `ControlRoomHelpWindow.xaml` & `ControlRoomHelpWindow.xaml.cs` with `DialogSizeMemory`, thin dark vertical scrollbar, and `[WP-HELP-...]` debug tags.
+
+### ✅ `[BL-010]` Optional SCADA Audio Cues, Alarm Annunciator & Extensible Settings Console
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Shipped a 2-channel ISA-18.2 SCADA Alarm Annunciator (monophonic strict-priority Channel A preventing overlapping sirens + independent Channel B mechanical breaker/ACK cues) with **11 distinct procedural 44.1 kHz PCM tones** (Plant Lockdown Klaxon, NFPA 72 Temporal-3 Fire Horn, EMS/LOTO Rescue Yelp, HV Breaker Trip + Relay Buzz, Security/OT-IDS Electronic Growl, Severe Weather Dual-Tone Swell, Critical Equipment Hi/Lo, Warning Long Tone, Info Simple Electronic Bell, Breaker Switch Clunk, and ACK Click). Added Alarms-rail `SILENCE` (`F9`, silences current horns while re-ringing on new alarms) and `MUTE ALARMS` / `AUDIO: MUTED` (`Ctrl+M`, holds Channel A alarms during severe incidents while keeping tactile clicks and resuming active horns when re-established), save-load horn-silenced startup, and an extensible **`SettingsWindow`** launched from **`Settings...`** in `GameMenuWindow` with per-sound **Preview**, **Volume**, **Enable/Disable**, **`Upload WAV...` / `Revert`**, **`Export Built-In WAVs`**, and **`Open Custom Audio Folder`** backed by a distribution-safe 3-tier `.wav` layout (`%LOCALAPPDATA%\WindPark\audio\` → `data/audio/` + `README.txt` → synthesized cache).
+- **Technical Notes:** Implemented strictly inside `src/ui/` (`src/ui/Audio/*`, `src/ui/Settings/AudioSettingsSection.xaml(.cs)`, `src/ui/SettingsWindow.xaml(.cs)`, `SettingsViewModel.cs`, `AudioSettingsViewModel.cs`, `GameMenuWindow`, `MainWindow`, `ScadaMainViewModel`, `ControlRoomHelpWindow`) and `src/app/App.xaml.cs` with zero engine/core audio coupling; persisted in multi-section `%LOCALAPPDATA%\WindPark\user-settings.json` ready for `BL-043`. Verified by 6 new unit tests in `tests/WindPark.UI.Tests/ScadaAudioTests.cs` + 99/99 `WindPark.Tests` (105/105 total green, 0 warnings/0 errors).
+
+### ✅ `[BL-012]` Keyboard Shortcuts, Grid Search & Alarm/Log Filtering
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Added safe power-user shortcuts (`Space` pause/resume, `1`–`4` for `1X`/`10X`/`50X`/`100X`, `Ctrl+D` Dispatch Console, `Ctrl+S` Save Now, `F1` Handbook — safely ignored while typing in text inputs) plus live `ICollectionView` search/filter bars across the Sensors, Operational Log, Work Orders, and Alarms History tabs.
+- **Technical Notes:** Implemented `MainWindow_PreviewKeyDown` in `MainWindow.xaml.cs` and `ICollectionView` filters (`ScadaSensorsView`, `OperationalLogView`, `WorkOrdersView`, `AcknowledgedAlarmsView`) in `ScadaMainViewModel.cs` with `[WP-...-FILTER-BOX]` debug tags.
+
+### ✅ `[BL-034]` Polish `README.md` Feature Highlights With Action-Oriented Player Tone
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Rewrote `README.md` feature highlights into an action-oriented *"What You Do in WindPark"* player tone emphasizing player agency across SCADA control, aerodynamics, LOTO safety, workforce scaling, sensors/Watchlist, financials, and career saves, while preserving the SCADA screenshot, playtest instructions (`-debug-ui`), GitHub Issues CTA, and `ARCHITECTURE.md` link.
+- **Technical Notes:** Documentation update in `README.md` reflecting all shipped features through `BL-001`, `BL-002`, `BL-004`, `BL-007`, `BL-009`, `BL-012`, `BL-022`, `BL-025`, `BL-035`, `BL-036`, `BL-037`, and `BL-038`.

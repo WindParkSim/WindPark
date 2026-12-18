@@ -1,0 +1,1285 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using WindPark.Adapters.Presets;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Persistence;
+using WindPark.UI.Audio;
+using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI;
+
+public partial class MainWindow : Window
+{
+    private readonly ISimulationSessionHost _session;
+    private readonly SaveSlotRepository? _saveRepository;
+    private readonly Action<GameMenuSelection>? _onMenuSelectionRequested;
+    private readonly ScadaAudioService _audioService;
+    private readonly bool _ownsAudioService;
+    private readonly ScadaMainViewModel _viewModel;
+    private readonly PlantGridDiagramRenderer _plantDiagramRenderer = new();
+    private readonly GridForecastChartRenderer _marketForecastRenderer = new();
+    private readonly FeatheringProfileStore _featheringProfileStore = new();
+    private readonly DispatcherTimer _diagramAnimationTimer;
+    private ScadaSnapshot _latestSnapshot;
+    private readonly bool _debugUiEnabled;
+    private TurbineDetailWindow? _detailWindow;
+    private GlobalFeatheringWindow? _globalFeatheringWindow;
+    private BessGridControlWindow? _bessGridControlWindow;
+    private LogisticsStatusWindow? _logisticsStatusWindow;
+    private FarmExpansionWindow? _farmExpansionWindow;
+    private CrewResourceStatusWindow? _crewStatusWindow;
+    private DebugControlsWindow? _debugControlsWindow;
+    private AlertsManagementWindow? _alertsManagementWindow;
+    private FinancialReportWindow? _financialReportWindow;
+    private ControlRoomHelpWindow? _helpWindow;
+    private string? _lastShownAuthorityFineId;
+    private bool _authorityFineDialogOpen;
+    private string? _lastMapClickedTurbineId;
+    private DateTime _lastMapClickUtc = DateTime.MinValue;
+    private double _mapZoom = 1.0;
+    private double _mapPanX;
+    private double _mapPanY;
+    private bool _isPanningMap;
+    private Point _lastPanPoint;
+    private int _lastRenderedTurbineCount = -1;
+    private int _wakeConeMode; // 0 = All, 1 = Selected Only, 2 = Off
+
+    public MainWindow(
+        ISimulationSessionHost session,
+        bool enableDebugTags = false,
+        SaveSlotRepository? saveRepository = null,
+        Action<GameMenuSelection>? onMenuSelectionRequested = null,
+        ScadaAudioService? audioService = null)
+    {
+        // Set debug tag mode BEFORE InitializeComponent so every control and lazy TabItem initializes cleanly.
+        DebugTag.SetEnabled(enableDebugTags);
+
+        InitializeComponent();
+        _session = session;
+        _saveRepository = saveRepository;
+        _onMenuSelectionRequested = onMenuSelectionRequested;
+        _ownsAudioService = audioService is null;
+        _audioService = audioService ?? new ScadaAudioService();
+        _debugUiEnabled = enableDebugTags;
+        _viewModel = new ScadaMainViewModel(session, enableDebugTags, _audioService);
+        _viewModel.ConfirmGlobalPostureChange = ConfirmGlobalPostureTransition;
+        _viewModel.ConfirmUnitEmergencyStop = ConfirmUnitEmergencyStop;
+        _viewModel.ConfirmPlantEmergencyStop = ConfirmPlantEmergencyStop;
+        _viewModel.ConfirmRemoveLoto = ConfirmLotoRemoval;
+        _viewModel.ConfirmRemoveElectricalLoto = ConfirmLotoRemoval;
+        _viewModel.OpenTurbineDetailRequested = OpenTurbineDetailWindow;
+        _latestSnapshot = session.CurrentSnapshot;
+        DataContext = _viewModel;
+
+        if (enableDebugTags)
+        {
+            Title = "WindPark SCADA - Industrial Operations Console [DEBUG UI]";
+            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
+            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
+            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
+            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
+            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
+        }
+
+        _diagramAnimationTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(125)
+        };
+        _diagramAnimationTimer.Tick += (_, _) =>
+        {
+            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
+            {
+                _plantDiagramRenderer.AdvanceAnimation(_latestSnapshot);
+                DrawPlantDiagram();
+            }
+        };
+
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.SpeedAutoResetTo1x += OnSpeedAutoResetTo1x;
+        _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
+        _session.SessionSaved += OnSessionSaved;
+        _viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
+            {
+                DrawSiteWakeMap();
+                DrawPlantDiagram();
+                _detailWindow?.FocusTurbine(_viewModel.SelectedTurbineId);
+            }
+        };
+        Loaded += (_, _) => RedrawVisuals();
+        Closed += (_, _) =>
+        {
+            _diagramAnimationTimer.Stop();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.SpeedAutoResetTo1x -= OnSpeedAutoResetTo1x;
+            _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
+            _session.SessionSaved -= OnSessionSaved;
+            _session.SaveNow();
+            _detailWindow?.Close();
+            _globalFeatheringWindow?.Close();
+            _crewStatusWindow?.Close();
+            _debugControlsWindow?.Close();
+            _alertsManagementWindow?.Close();
+            _financialReportWindow?.Close();
+            _helpWindow?.Close();
+            _viewModel.DetachAudioHandlers();
+            _audioService.StopPreview();
+            if (_ownsAudioService)
+            {
+                _audioService.Dispose();
+            }
+        };
+    }
+
+    private void OnSessionSaved(string slotId)
+    {
+        Dispatcher.BeginInvoke(() => _viewModel.SetStatusMessage($"Session saved cleanly to {slotId.ToUpperInvariant()} (T+{_latestSnapshot.Tick:D4})."));
+    }
+
+    private void SaveNowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_session.SaveNow())
+        {
+            _viewModel.SetStatusMessage("No active save slot bound to this session.");
+        }
+    }
+
+    private void OpenGameMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_saveRepository is null)
+        {
+            _viewModel.SetStatusMessage("Save repository unavailable in standalone preview mode.");
+            return;
+        }
+
+        _session.SaveNow();
+        var menu = new GameMenuWindow(_saveRepository, _session.ActiveSaveSlotId, isStartupLaunch: false, audioService: _audioService, activeSession: _session)
+        {
+            Owner = this
+        };
+        if (menu.ShowDialog() == true)
+        {
+            var sel = menu.Result;
+            if (sel.Action is GameMenuAction.RESUME_SLOT or GameMenuAction.NEW_GAME_IN_SLOT or GameMenuAction.EXIT_APP)
+            {
+                _onMenuSelectionRequested?.Invoke(sel);
+            }
+        }
+    }
+
+    private void OnWatchedSensorsChanged()
+    {
+        Dispatcher.BeginInvoke(() => _viewModel.RefreshScadaSensors(_latestSnapshot));
+    }
+
+    private void OnSpeedAutoResetTo1x(WindPark.Contracts.Common.EventEnvelope triggerAlarm)
+    {
+        Dispatcher.BeginInvoke(() => _viewModel.NotifySpeedAutoResetTo1x(triggerAlarm));
+    }
+
+    private bool ConfirmGlobalPostureTransition(
+        WindPark.Contracts.Domains.PlantPosture currentPosture,
+        WindPark.Contracts.Domains.PlantPosture requestedPosture)
+    {
+        var (summary, highRisk) = requestedPosture switch
+        {
+            WindPark.Contracts.Domains.PlantPosture.NORMAL_AUTO_DISPATCH => (
+                "Resume automatic wind tracking and normal grid export across all healthy turbines with closed breakers.",
+                false),
+            WindPark.Contracts.Domains.PlantPosture.CURTAILMENT_GRID_HOLD => (
+                "Cap fleet active power output to 25% of available generation. Apply plant-wide curtailment hold.",
+                true),
+            WindPark.Contracts.Domains.PlantPosture.STORM_HIGH_WIND_SAFE_MODE => (
+                "Feather all turbine blades into storm safe mode. Drop fleet export to 0.0 MW until normal dispatch resumes.",
+                true),
+            WindPark.Contracts.Domains.PlantPosture.EMERGENCY_PLANT_TRIP => (
+                "Open 138 kV POI breaker. Trip all turbines offline (0.0 MW export). Disconnect all grid exports.",
+                true),
+            _ => (
+                $"Change global plant posture from {currentPosture} to {requestedPosture}.",
+                true)
+        };
+
+        var dialog = new ConfirmActionDialog(
+            title: "CONFIRM GLOBAL POSTURE CHANGE",
+            targetLine: $"{currentPosture}  →  {requestedPosture}",
+            impactSummary: summary,
+            isHighRisk: highRisk)
+        {
+            Owner = this
+        };
+
+        bool proceed = dialog.ShowDialog() == true;
+        if (!proceed)
+        {
+            // Ensure WPF ComboBox cleanly reverts its displayed selection to the active posture.
+            Dispatcher.BeginInvoke(() => WP_TOP_POSTURE_COMBO.SelectedItem = currentPosture);
+        }
+
+        return proceed;
+    }
+
+    private bool ConfirmUnitEmergencyStop(string turbineId, double currentWindMps)
+    {
+        string windRisk = currentWindMps >= 14.0
+            ? $"Site wind: {currentWindMps:F1} m/s. High-wind brake fire risk active (>= 14.0 m/s)."
+            : $"Site wind: {currentWindMps:F1} m/s.";
+
+        var dialog = new ConfirmActionDialog(
+            title: "CONFIRM UNIT EMERGENCY STOP",
+            targetLine: $"UNIT EMERGENCY STOP  ->  {turbineId.ToUpperInvariant()}",
+            impactSummary:
+                $"Engage mechanical holding brake on {turbineId}. Open unit breaker. Lock out unit until safety inspection and mechanical repair complete. {windRisk}",
+            isHighRisk: true)
+        {
+            Owner = this
+        };
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private bool ConfirmPlantEmergencyStop(int turbineCount, double currentWindMps)
+    {
+        string windRisk = currentWindMps >= 14.0
+            ? $"Site wind: {currentWindMps:F1} m/s. High-wind brake fire risk active across all units (>= 14.0 m/s)."
+            : $"Site wind: {currentWindMps:F1} m/s.";
+
+        var dialog = new ConfirmActionDialog(
+            title: "CONFIRM PLANT EMERGENCY STOP",
+            targetLine: $"PLANT EMERGENCY STOP  ->  ALL {turbineCount} TURBINES",
+            impactSummary:
+                $"Engage mechanical emergency brakes across all {turbineCount} turbines. Open all unit breakers (0.0 MW export). Lock out all units until individual inspection and repair complete. {windRisk}",
+            isHighRisk: true)
+        {
+            Owner = this
+        };
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private bool ConfirmLotoRemoval(string turbineId)
+    {
+        // Deliberately neutral confirmation with no spoiler warnings about active crews or outcomes.
+        var dialog = new ConfirmActionDialog(
+            title: "CONFIRM LOTO REMOVAL",
+            targetLine: $"REMOVE LOTO  ->  {turbineId.ToUpperInvariant()}",
+            impactSummary: $"Remove LOTO isolation on {turbineId}. Return unit to operational control.",
+            isHighRisk: false)
+        {
+            Owner = this
+        };
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private void OpenDispatchConsoleButton_Click(object sender, RoutedEventArgs e)
+    {
+        OpenDispatchConsole(new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            LocationId: _viewModel.SelectedTurbineId,
+            Priority: DispatchPriority.SCHEDULE));
+    }
+
+    private void OpenEmergencyDispatchButton_Click(object sender, RoutedEventArgs e)
+    {
+        OpenDispatchConsole(new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
+            LocationId: _viewModel.SelectedTurbineId,
+            Priority: DispatchPriority.EMERGENCY));
+    }
+
+    private void OpenDispatchConsole(DispatchPrepopulateRequest prepopulate)
+    {
+        var dialog = new DispatchOrderWindow(_session, prepopulate)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true && dialog.BuiltCommand is not null)
+        {
+            _viewModel.SubmitBuiltDispatchCommand(dialog.BuiltCommand);
+        }
+    }
+
+    private void CrewStatusReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_crewStatusWindow is not null && _crewStatusWindow.IsLoaded)
+        {
+            _crewStatusWindow.Activate();
+            return;
+        }
+
+        _crewStatusWindow = new CrewResourceStatusWindow(_session)
+        {
+            Owner = this
+        };
+        _crewStatusWindow.Closed += (_, _) => _crewStatusWindow = null;
+        _crewStatusWindow.Show();
+    }
+
+    private void WorkOrdersGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_WORKORDERS_GRID.SelectedItem is not WorkOrderRowItem row) return;
+        var dialog = new WorkOrderDetailWindow(_session, row.WorkOrderId)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        {
+            _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void ScadaSensorsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Ignore double-clicks on the inline Watched toggle button so rapid toggling doesn't open the dialog.
+        for (DependencyObject? cur = e.OriginalSource as DependencyObject; cur is not null; cur = VisualTreeHelper.GetParent(cur))
+        {
+            if (cur is Button) return;
+        }
+
+        if (WP_SCADA_SENSORS_GRID.SelectedItem is not ScadaSensorRowItem row) return;
+        OpenSensorDetailDialog(row.SensorId);
+    }
+
+    private void WatchlistGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        for (DependencyObject? cur = e.OriginalSource as DependencyObject; cur is not null; cur = VisualTreeHelper.GetParent(cur))
+        {
+            if (cur is Button) return;
+        }
+
+        if (WP_WATCHLIST_GRID.SelectedItem is not WatchlistRowItem row) return;
+        if (row.Kind == WatchlistEntryKind.SENSOR)
+        {
+            OpenSensorDetailDialog(row.TargetId);
+        }
+        else
+        {
+            _viewModel.SelectTurbineById(row.HostEntityId);
+            ViewDetailsButton_Click(sender, e);
+        }
+    }
+
+    private void TurbineMatrixGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_MATRIX_GRID.SelectedItem is not TurbineRowItem row) return;
+        _viewModel.SelectTurbineById(row.TurbineId);
+        ViewDetailsButton_Click(sender, e);
+    }
+
+    private void OpenSensorDetailDialog(string sensorId)
+    {
+        var dialog = new SensorDetailWindow(_session, sensorId, _debugUiEnabled)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        {
+            _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void OpenBessGridControlButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bessGridControlWindow is not null && _bessGridControlWindow.IsLoaded)
+        {
+            _bessGridControlWindow.Activate();
+            return;
+        }
+
+        _bessGridControlWindow = new BessGridControlWindow(_session, OpenFilteredSensors)
+        {
+            Owner = this
+        };
+        _bessGridControlWindow.Closed += (_, _) => _bessGridControlWindow = null;
+        _bessGridControlWindow.Show();
+    }
+
+    private void GlobalFeatheringButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_globalFeatheringWindow is not null && _globalFeatheringWindow.IsLoaded)
+        {
+            _globalFeatheringWindow.Activate();
+            return;
+        }
+
+        _globalFeatheringWindow = new GlobalFeatheringWindow(_session, _featheringProfileStore)
+        {
+            Owner = this
+        };
+        _globalFeatheringWindow.Closed += (_, _) => _globalFeatheringWindow = null;
+        _globalFeatheringWindow.Show();
+    }
+
+    private void AddLogNoteButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new AddLogNoteWindow(_latestSnapshot.TurbineFleet.Turbines, _viewModel.SelectedTurbineId)
+        {
+            Owner = this
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            _viewModel.AddOperationalLogNote(dialog.SelectedTargetId, dialog.NoteText);
+        }
+    }
+
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
+    {
+        _latestSnapshot = snapshot;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _viewModel.ApplySnapshot(snapshot);
+            RedrawVisuals();
+            CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
+        });
+    }
+
+    private void CheckAndShowAuthorityFineDialog(AuthorityFineNotice? notice)
+    {
+        if (notice is null || _authorityFineDialogOpen || notice.NoticeId == _lastShownAuthorityFineId)
+        {
+            return;
+        }
+
+        _lastShownAuthorityFineId = notice.NoticeId;
+        _authorityFineDialogOpen = true;
+        try
+        {
+            var dialog = new AuthorityFineDialog(notice) { Owner = this };
+            dialog.ShowDialog();
+            _viewModel.AcknowledgeAuthorityFine(notice.NoticeId);
+        }
+        finally
+        {
+            _authorityFineDialogOpen = false;
+        }
+    }
+
+    private void DebugTooltipsToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (WP_FOOTER_DEBUG_TOGGLE is null) return;
+        bool enabled = WP_FOOTER_DEBUG_TOGGLE.IsChecked == true;
+        DebugTag.SetEnabled(enabled);
+        RedrawVisuals();
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Never intercept shortcuts while typing inside any TextBox or editing a ComboBox.
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox)
+        {
+            return;
+        }
+
+        if (e.Key == Key.F1)
+        {
+            OpenHelpHandbookButton_Click(sender, e);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F9)
+        {
+            _viewModel.SilenceAlarmsCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (e.Key == Key.D)
+            {
+                OpenDispatchConsoleButton_Click(sender, e);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.S)
+            {
+                SaveNowButton_Click(sender, e);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.M)
+            {
+                _viewModel.ToggleAudioMuteCommand.Execute(null);
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Space:
+                if (Keyboard.FocusedElement is not Button and not CheckBox and not ComboBox)
+                {
+                    _viewModel.TogglePauseResume();
+                    e.Handled = true;
+                }
+                break;
+            case Key.D1:
+            case Key.NumPad1:
+                _viewModel.SetSpeedCommand.Execute("1");
+                e.Handled = true;
+                break;
+            case Key.D2:
+            case Key.NumPad2:
+                _viewModel.SetSpeedCommand.Execute("10");
+                e.Handled = true;
+                break;
+            case Key.D3:
+            case Key.NumPad3:
+                _viewModel.SetSpeedCommand.Execute("50");
+                e.Handled = true;
+                break;
+            case Key.D4:
+            case Key.NumPad4:
+                _viewModel.SetSpeedCommand.Execute("100");
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OpenHelpHandbookButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_helpWindow is not null && _helpWindow.IsLoaded)
+        {
+            _helpWindow.Activate();
+            return;
+        }
+
+        _helpWindow = new ControlRoomHelpWindow { Owner = this };
+        _helpWindow.Closed += (_, _) => _helpWindow = null;
+        _helpWindow.Show();
+    }
+
+    private void OpenLogisticsStatusButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_logisticsStatusWindow is not null && _logisticsStatusWindow.IsLoaded)
+        {
+            _logisticsStatusWindow.Activate();
+            return;
+        }
+
+        _logisticsStatusWindow = new LogisticsStatusWindow(_session)
+        {
+            Owner = this
+        };
+        _logisticsStatusWindow.Closed += (_, _) => _logisticsStatusWindow = null;
+        _logisticsStatusWindow.Show();
+    }
+
+    private void OpenFarmExpansionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_farmExpansionWindow is not null && _farmExpansionWindow.IsLoaded)
+        {
+            _farmExpansionWindow.Activate();
+            return;
+        }
+
+        _farmExpansionWindow = new FarmExpansionWindow(_session)
+        {
+            Owner = this
+        };
+        _farmExpansionWindow.Closed += (_, _) => _farmExpansionWindow = null;
+        _farmExpansionWindow.Show();
+    }
+
+    private void CycleWakeConeModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = (_wakeConeMode + 1) % 3;
+        WP_MAP_WAKE_TOGGLE.Content = _wakeConeMode switch
+        {
+            1 => "Wakes: Selected",
+            2 => "Wakes: Off",
+            _ => "Wakes: All"
+        };
+        DrawSiteWakeMap();
+    }
+
+    private void ResetMapViewButton_Click(object sender, RoutedEventArgs e)
+    {
+        _mapZoom = 1.0;
+        _mapPanX = 0.0;
+        _mapPanY = 0.0;
+        WP_MAP_RESET_VIEW.Content = "Reset View (100%)";
+        DrawSiteWakeMap();
+    }
+
+    private void SiteWakeCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+        _mapZoom = Math.Clamp(_mapZoom * factor, 0.5, 4.0);
+        WP_MAP_RESET_VIEW.Content = $"Reset View ({_mapZoom * 100.0:F0}%)";
+        DrawSiteWakeMap();
+        e.Handled = true;
+    }
+
+    private void SiteWakeCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, SiteWakeCanvas))
+        {
+            _isPanningMap = true;
+            _lastPanPoint = e.GetPosition(SiteWakeCanvas);
+            SiteWakeCanvas.CaptureMouse();
+        }
+    }
+
+    private void SiteWakeCanvas_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanningMap) return;
+        Point cur = e.GetPosition(SiteWakeCanvas);
+        _mapPanX += cur.X - _lastPanPoint.X;
+        _mapPanY += cur.Y - _lastPanPoint.Y;
+        _lastPanPoint = cur;
+        DrawSiteWakeMap();
+    }
+
+    private void SiteWakeCanvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_isPanningMap)
+        {
+            _isPanningMap = false;
+            SiteWakeCanvas.ReleaseMouseCapture();
+        }
+    }
+
+    private void OpenFinancialReportButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_financialReportWindow is not null && _financialReportWindow.IsLoaded)
+        {
+            _financialReportWindow.Activate();
+            return;
+        }
+
+        _financialReportWindow = new FinancialReportWindow(_session)
+        {
+            Owner = this
+        };
+        _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
+        _financialReportWindow.Show();
+    }
+
+    private void OpenAlertsManagementButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_alertsManagementWindow is not null && _alertsManagementWindow.IsLoaded)
+        {
+            _alertsManagementWindow.Activate();
+            return;
+        }
+
+        _alertsManagementWindow = new AlertsManagementWindow(_session, _debugUiEnabled)
+        {
+            Owner = this
+        };
+        _alertsManagementWindow.Closed += (_, _) => _alertsManagementWindow = null;
+        _alertsManagementWindow.Show();
+    }
+
+    private void OpenDebugControlsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_debugUiEnabled)
+        {
+            return;
+        }
+
+        if (_debugControlsWindow is not null && _debugControlsWindow.IsLoaded)
+        {
+            _debugControlsWindow.Activate();
+            return;
+        }
+
+        _debugControlsWindow = new DebugControlsWindow(_session, _viewModel)
+        {
+            Owner = this
+        };
+        _debugControlsWindow.Closed += (_, _) => _debugControlsWindow = null;
+        _debugControlsWindow.Show();
+    }
+
+    private void ViewDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        OpenTurbineDetailWindow(_viewModel.SelectedTurbineId);
+    }
+
+    private void OpenTurbineDetailWindow(string turbineId)
+    {
+        if (string.IsNullOrWhiteSpace(turbineId)) return;
+
+        if (_detailWindow is not null && _detailWindow.IsLoaded)
+        {
+            _detailWindow.FocusTurbine(turbineId);
+            _detailWindow.Activate();
+            return;
+        }
+
+        _detailWindow = new TurbineDetailWindow(_session, turbineId)
+        {
+            Owner = this
+        };
+        _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
+        _detailWindow.Closed += (_, _) => _detailWindow = null;
+        _detailWindow.Show();
+    }
+
+    private void HandleMapTurbineClick(string turbineId, MouseButtonEventArgs e)
+    {
+        var now = DateTime.UtcNow;
+        bool isDoubleClick = e.ClickCount >= 2
+            || (string.Equals(_lastMapClickedTurbineId, turbineId, StringComparison.OrdinalIgnoreCase)
+                && (now - _lastMapClickUtc).TotalMilliseconds <= 500.0);
+
+        _viewModel.SelectTurbineById(turbineId);
+        DrawSiteWakeMap();
+
+        if (isDoubleClick)
+        {
+            _lastMapClickedTurbineId = null;
+            _lastMapClickUtc = DateTime.MinValue;
+            OpenTurbineDetailWindow(turbineId);
+        }
+        else
+        {
+            _lastMapClickedTurbineId = turbineId;
+            _lastMapClickUtc = now;
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>
+    /// Reusable navigation entry point for TurbineDetailWindow and all future equipment detail dialogs
+    /// (BESS, Substation, Feeder, Weather Station). Opens WP-TAB-SENSORS filtered specifically to the
+    /// requested unit/equipment and component item.
+    /// </summary>
+    public void OpenFilteredSensors(SensorFilterNavigationRequest request, Window? sourceDialog = null)
+    {
+        _viewModel.ApplyEquipmentSensorFilter(request);
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
+
+        if (WP_SCADA_SENSORS_GRID.Items.Count > 0)
+        {
+            WP_SCADA_SENSORS_GRID.ScrollIntoView(WP_SCADA_SENSORS_GRID.Items[0]);
+        }
+
+        // If the source equipment dialog sits over the central tabs panel (typical single-monitor layout),
+        // close it so the filtered WP-TAB-SENSORS grid is immediately visible; leave it open if positioned side-by-side.
+        if (sourceDialog is not null && sourceDialog.IsLoaded && OverlapsTabsPanel(sourceDialog))
+        {
+            sourceDialog.Close();
+        }
+
+        Activate();
+    }
+
+    private bool OverlapsTabsPanel(Window dialog)
+    {
+        try
+        {
+            if (WP_TABS_CARD.ActualWidth <= 0 || WP_TABS_CARD.ActualHeight <= 0)
+            {
+                return true;
+            }
+
+            Point tabsTopLeft = WP_TABS_CARD.PointToScreen(new Point(0, 0));
+            Point tabsBottomRight = WP_TABS_CARD.PointToScreen(new Point(WP_TABS_CARD.ActualWidth, WP_TABS_CARD.ActualHeight));
+            var tabsRect = new Rect(tabsTopLeft, tabsBottomRight);
+
+            Point dlgTopLeft = dialog.PointToScreen(new Point(0, 0));
+            Point dlgBottomRight = dialog.PointToScreen(new Point(dialog.ActualWidth, dialog.ActualHeight));
+            var dlgRect = new Rect(dlgTopLeft, dlgBottomRight);
+
+            return tabsRect.IntersectsWith(dlgRect);
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private void SiteWakeCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSiteWakeMap();
+    private void HistorianSparkCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawHistorianSparkline();
+    private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPlantDiagram();
+    private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
+
+    private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, WP_MAP_TABS_CONTROL)) return;
+
+        if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
+        {
+            _diagramAnimationTimer.Start();
+            Dispatcher.BeginInvoke(DrawPlantDiagram);
+        }
+        else
+        {
+            _diagramAnimationTimer.Stop();
+            if (WP_MAP_TAB_OVERVIEW.IsSelected || WP_MAP_TAB_MARKET_FORECAST.IsSelected)
+            {
+                Dispatcher.BeginInvoke(RedrawVisuals);
+            }
+        }
+    }
+
+    private void RedrawVisuals()
+    {
+        DrawSiteWakeMap();
+        DrawHistorianSparkline();
+        DrawPlantDiagram();
+        DrawMarketForecast();
+    }
+
+    private void DrawMarketForecast()
+    {
+        if (WP_MAP_TAB_MARKET_FORECAST is null || !WP_MAP_TAB_MARKET_FORECAST.IsSelected) return;
+        _marketForecastRenderer.Render(MarketForecastCanvas, _latestSnapshot);
+    }
+
+    private void DrawPlantDiagram()
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
+        _plantDiagramRenderer.Render(
+            PlantDiagramCanvas,
+            _latestSnapshot,
+            _viewModel.SelectedTurbineId,
+            id => _viewModel.SelectTurbineById(id));
+    }
+
+    private void DrawSiteWakeMap()
+    {
+        double w = SiteWakeCanvas.ActualWidth;
+        double h = SiteWakeCanvas.ActualHeight;
+        if (w < 40 || h < 40) return;
+
+        SiteWakeCanvas.Children.Clear();
+        var turbines = _latestSnapshot.TurbineFleet.Turbines;
+        if (turbines.Count != _lastRenderedTurbineCount)
+        {
+            _lastRenderedTurbineCount = turbines.Count;
+            _mapZoom = 1.0;
+            _mapPanX = 0.0;
+            _mapPanY = 0.0;
+            if (WP_MAP_RESET_VIEW is not null)
+            {
+                WP_MAP_RESET_VIEW.Content = "Reset View (100%)";
+            }
+        }
+        if (turbines.Count == 0)
+        {
+            var emptyText = new TextBlock
+            {
+                Text = "0 Turbines Commissioned. Open Farm Expansion to build Pad #1.",
+                Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold
+            };
+            Canvas.SetLeft(emptyText, Math.Max(16, (w - 460) * 0.5));
+            Canvas.SetTop(emptyText, Math.Max(16, (h - 20) * 0.5));
+            SiteWakeCanvas.Children.Add(emptyText);
+            return;
+        }
+
+        double minX = turbines.Min(t => t.Position.XM) - 250;
+        double maxX = turbines.Max(t => t.Position.XM) + 250;
+        double minY = turbines.Min(t => t.Position.YM) - 250;
+        double maxY = turbines.Max(t => t.Position.YM) + 250;
+        double spanX = Math.Max(1.0, maxX - minX);
+        double spanY = Math.Max(1.0, maxY - minY);
+
+        double pad = 34.0;
+        double baseScale = Math.Min((w - 2 * pad) / spanX, (h - 2 * pad) / spanY);
+        double scale = baseScale * _mapZoom;
+        double offsetX = (w - (spanX * scale)) / 2.0 + _mapPanX;
+        double offsetY = (h - (spanY * scale)) / 2.0 - _mapPanY;
+
+        Point ToScreen(double xm, double ym) => new(
+            offsetX + ((xm - minX) * scale),
+            h - (offsetY + ((ym - minY) * scale)));
+
+        // Subtle grid lines.
+        var gridBrush = new SolidColorBrush(Color.FromArgb(30, 148, 163, 184));
+        for (int i = 1; i < 6; i++)
+        {
+            SiteWakeCanvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = gridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            SiteWakeCanvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = gridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+        }
+
+        // Draw MV feeder collector lines.
+        foreach (var group in turbines.GroupBy(t => t.FeederId))
+        {
+            var ordered = group.OrderBy(t => t.Position.XM).ToList();
+            for (int i = 1; i < ordered.Count; i++)
+            {
+                var p1 = ToScreen(ordered[i - 1].Position.XM, ordered[i - 1].Position.YM);
+                var p2 = ToScreen(ordered[i].Position.XM, ordered[i].Position.YM);
+                var feederLine = new Line
+                {
+                    X1 = p1.X,
+                    Y1 = p1.Y,
+                    X2 = p2.X,
+                    Y2 = p2.Y,
+                    Stroke = new SolidColorBrush(Color.FromArgb(120, 56, 189, 248)),
+                    StrokeThickness = 2.0,
+                    StrokeDashArray = [4, 3]
+                };
+                DebugTag.ApplyDynamicTooltip(
+                    feederLine,
+                    $"WP-MAP-FEEDER-{group.Key}-{i}",
+                    $"MV Collector Segment ({group.Key}: {ordered[i - 1].TurbineId} -> {ordered[i].TurbineId})",
+                    showPlayerTipWhenNormal: false);
+                SiteWakeCanvas.Children.Add(feederLine);
+            }
+        }
+
+        // Meteorological wind downstream vector in screen coordinates (Y inverted).
+        double rad = _latestSnapshot.WeatherSite.WindDirectionDeg * (Math.PI / 180.0);
+        double downX = -Math.Sin(rad);
+        double downYScreen = Math.Cos(rad);
+        double perpX = -downYScreen;
+        double perpY = downX;
+
+        // Draw dynamic wake cones for spinning turbines using the exact shared WakeConeGeometry contract!
+        if (_wakeConeMode != 2)
+        foreach (var t in turbines)
+        {
+            if (_wakeConeMode == 1 && !string.Equals(t.TurbineId, _viewModel.SelectedTurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!WakeConeGeometry.ProducesWake(t) || t.ActivePowerMw <= 0.01) continue;
+            var spec = PitchAlgorithmCatalog.Get(t.PitchAlgorithm);
+            var cone = WakeConeGeometry.ComputeCone(t);
+            var (sDownX, sDownYScreen, sPerpX, sPerpY) = WakeConeGeometry.ComputeSteeredWakeBasis(
+                t.WakeSteeringOffsetDeg,
+                downX,
+                downYScreen,
+                perpX,
+                perpY);
+            var origin = ToScreen(t.Position.XM, t.Position.YM);
+            double coneLenPx = cone.LengthM * scale;
+            double halfStart = Math.Max(4.0, cone.StartHalfWidthM * scale);
+            double halfEnd = Math.Max(halfStart, cone.EndHalfWidthM * scale);
+
+            byte fillAlpha = (byte)Math.Clamp((int)Math.Round(45.0 * spec.WakeDepthScale), 28, 105);
+            byte strokeAlpha = (byte)Math.Clamp((int)Math.Round(88.0 * spec.WakeDepthScale), 58, 180);
+            Color baseWakeColor = t.PitchAlgorithm switch
+            {
+                PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => Color.FromRgb(245, 158, 11), // Deep amber wake (up to 2 turbines)
+                PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR or PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED or PitchFeatherAlgorithm.NOISE_SUPPRESSION_TIP_TURBULENCE => Color.FromRgb(56, 189, 248), // Sleek cyan wake
+                _ => Color.FromRgb(45, 212, 191) // Nominal teal wake
+            };
+
+            var poly = new Polygon
+            {
+                Fill = new SolidColorBrush(Color.FromArgb(fillAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B)),
+                Stroke = new SolidColorBrush(Color.FromArgb(strokeAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B)),
+                StrokeThickness = t.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.6 : 1.0,
+                Points =
+                [
+                    new Point(origin.X + sPerpX * halfStart, origin.Y + sPerpY * halfStart),
+                    new Point(origin.X + sDownX * coneLenPx + sPerpX * halfEnd, origin.Y + sDownYScreen * coneLenPx + sPerpY * halfEnd),
+                    new Point(origin.X + sDownX * coneLenPx - sPerpX * halfEnd, origin.Y + sDownYScreen * coneLenPx - sPerpY * halfEnd),
+                    new Point(origin.X - sPerpX * halfStart, origin.Y - sPerpY * halfStart)
+                ]
+            };
+            string yawNote = Math.Abs(t.WakeSteeringOffsetDeg) >= 0.5
+                ? $" • Yaw Steering {t.WakeSteeringOffsetDeg:+0.#;-0.#}°"
+                : string.Empty;
+            DebugTag.ApplyDynamicTooltip(
+                poly,
+                $"WP-MAP-WAKE-{t.TurbineId}",
+                $"Downstream Wake Cone for {t.TurbineId} [{spec.DisplayName}]: Reach {cone.LengthM:F0} m ({spec.WakeRangeScale:F2}x), Width {spec.WakeWidthScale:F2}x, Depth {spec.WakeDepthScale:F2}x{yawNote} (Wind {_latestSnapshot.WeatherSite.WindDirectionDeg:F0}°)",
+                showPlayerTipWhenNormal: true);
+            SiteWakeCanvas.Children.Add(poly);
+        }
+
+        // Draw clickable turbine nodes (units in LOTO use a clear grey backing card/halo and [LOTO] label).
+        foreach (var t in turbines)
+        {
+            var pt = ToScreen(t.Position.XM, t.Position.YM);
+            bool selected = t.TurbineId == _viewModel.SelectedTurbineId;
+            bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+            double radius = selected ? 11.0 : 8.5;
+
+            if (isLoto)
+            {
+                var lotoBackdrop = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(215, 71, 80, 94)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(12),
+                    Width = 114,
+                    Height = 24,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(lotoBackdrop, pt.X - radius - 4);
+                Canvas.SetTop(lotoBackdrop, pt.Y - 12);
+                SiteWakeCanvas.Children.Add(lotoBackdrop);
+            }
+
+            var node = new Ellipse
+            {
+                Width = radius * 2,
+                Height = radius * 2,
+                Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
+                Stroke = selected ? Brushes.White : (isLoto ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : Brushes.Black),
+                StrokeThickness = selected ? 2.5 : (isLoto ? 1.6 : 1.0),
+                Cursor = Cursors.Hand
+            };
+            DebugTag.ApplyDynamicTooltip(
+                node,
+                $"WP-MAP-NODE-{t.TurbineId}",
+                $"Turbine {t.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : t.OperationalState.ToString())}): {t.ActivePowerMw:F2} MW | Feeder: {t.FeederId}",
+                showPlayerTipWhenNormal: true);
+
+            string capturedId = t.TurbineId;
+            node.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
+
+            Canvas.SetLeft(node, pt.X - radius);
+            Canvas.SetTop(node, pt.Y - radius);
+            SiteWakeCanvas.Children.Add(node);
+
+            var label = new TextBlock
+            {
+                Text = isLoto ? $"{t.TurbineId} [LOTO]" : $"{t.TurbineId}  {t.ActivePowerMw:F1}MW",
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 10.5,
+                FontWeight = isLoto ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = isLoto ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : Brushes.White,
+                Cursor = Cursors.Hand
+            };
+            label.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
+            DebugTag.ApplyDynamicTooltip(
+                label,
+                $"WP-MAP-LABEL-{t.TurbineId}",
+                $"Map Telemetry Label for {t.TurbineId}",
+                showPlayerTipWhenNormal: false);
+            Canvas.SetLeft(label, pt.X + radius + 4);
+            Canvas.SetTop(label, pt.Y - 8);
+            SiteWakeCanvas.Children.Add(label);
+        }
+
+        // Draw wind compass with directional arrowhead + live average wind speed & direction readout underneath.
+        double cx = w - 58;
+        double cy = 36;
+        double avgWindMps = _latestSnapshot.WeatherSite.TurbineWindSamples.Count > 0
+            ? _latestSnapshot.WeatherSite.TurbineWindSamples.Values.Average(s => s.EffectiveWindSpeedMps)
+            : _latestSnapshot.WeatherSite.FreeStreamWindSpeedMps;
+        double windDirDeg = _latestSnapshot.WeatherSite.WindDirectionDeg;
+        string cardinal = ToCardinalDirection(windDirDeg);
+
+        var compassRing = new Ellipse
+        {
+            Width = 48,
+            Height = 48,
+            Fill = new SolidColorBrush(Color.FromArgb(145, 15, 23, 42)),
+            Stroke = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+            StrokeThickness = 1.4
+        };
+        DebugTag.ApplyDynamicTooltip(
+            compassRing,
+            "WP-MAP-COMPASS",
+            $"Wind Flow Direction: From {windDirDeg:F0}° ({cardinal}) | Free-Stream {_latestSnapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s | Fleet Avg {avgWindMps:F1} m/s",
+            showPlayerTipWhenNormal: true);
+        Canvas.SetLeft(compassRing, cx - 24);
+        Canvas.SetTop(compassRing, cy - 24);
+        SiteWakeCanvas.Children.Add(compassRing);
+
+        // Subtle North reference marker at top of compass ring
+        var northMark = new TextBlock
+        {
+            Text = "N",
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 8.5,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+            IsHitTestVisible = false
+        };
+        Canvas.SetLeft(northMark, cx - 3);
+        Canvas.SetTop(northMark, cy - 23);
+        SiteWakeCanvas.Children.Add(northMark);
+
+        // Wind direction shaft + filled arrowhead pointing in the direction the wind blows
+        var arrowBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11));
+        double tailX = cx - (downX * 14);
+        double tailY = cy - (downYScreen * 14);
+        double tipX = cx + (downX * 16);
+        double tipY = cy + (downYScreen * 16);
+        double headBaseX = cx + (downX * 7);
+        double headBaseY = cy + (downYScreen * 7);
+
+        SiteWakeCanvas.Children.Add(new Line
+        {
+            X1 = tailX,
+            Y1 = tailY,
+            X2 = headBaseX,
+            Y2 = headBaseY,
+            Stroke = arrowBrush,
+            StrokeThickness = 2.6,
+            IsHitTestVisible = false
+        });
+        SiteWakeCanvas.Children.Add(new Polygon
+        {
+            Fill = arrowBrush,
+            Points =
+            [
+                new Point(tipX, tipY),
+                new Point(headBaseX + (perpX * 5.5), headBaseY + (perpY * 5.5)),
+                new Point(headBaseX - (perpX * 5.5), headBaseY - (perpY * 5.5))
+            ],
+            IsHitTestVisible = false
+        });
+
+        // Live average wind speed & direction readout directly beneath WP-MAP-COMPASS
+        var compassReadout = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(190, 12, 19, 28)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(51, 65, 85)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(3),
+            Padding = new Thickness(6, 2, 6, 2),
+            Child = new TextBlock
+            {
+                Text = $"{avgWindMps:F1} m/s • {windDirDeg:F0}° {cardinal}",
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 10,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(248, 250, 252))
+            }
+        };
+        DebugTag.ApplyDynamicTooltip(
+            compassReadout,
+            "WP-MAP-COMPASS-READOUT",
+            $"Average Fleet Wind Speed ({avgWindMps:F1} m/s) & Wind Direction ({windDirDeg:F0}° {cardinal})",
+            showPlayerTipWhenNormal: true);
+        compassReadout.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(compassReadout, Math.Max(4, cx - (compassReadout.DesiredSize.Width * 0.5)));
+        Canvas.SetTop(compassReadout, cy + 28);
+        SiteWakeCanvas.Children.Add(compassReadout);
+    }
+
+    private static string ToCardinalDirection(double deg)
+    {
+        string[] dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+        int idx = (int)Math.Round(((deg % 360.0 + 360.0) % 360.0) / 22.5) % 16;
+        return dirs[idx];
+    }
+
+    private void DrawHistorianSparkline()
+    {
+        double w = HistorianSparkCanvas.ActualWidth;
+        double h = HistorianSparkCanvas.ActualHeight;
+        if (w < 40 || h < 16) return;
+
+        HistorianSparkCanvas.Children.Clear();
+        var samples = _latestSnapshot.RecentHistorian;
+
+        double maxWind = samples is { Count: > 0 }
+            ? Math.Max(28.0, samples.Max(s => s.FreeStreamWindSpeedMps) * 1.10)
+            : 28.0;
+
+        // Draw muted horizontal wind-speed operating bands behind the sparklines:
+        // Blue = Low/Dead Wind (< 3 m/s cut-in), Green = Nominal (3-14 m/s),
+        // Yellow = Upper Power / Caution (14-22 m/s), Red = Critical / Cut-Out (>= 22 m/s).
+        double WindToY(double windMps) => h - (Math.Clamp(windMps / maxWind, 0.0, 1.0) * h);
+
+        void DrawWindBand(double lowMps, double highMps, Color fill, Color borderTop, string debugId, string tip)
+        {
+            double yTop = WindToY(highMps);
+            double yBottom = WindToY(lowMps);
+            double bandH = Math.Max(0.0, yBottom - yTop);
+            if (bandH <= 0.5) return;
+
+            var rect = new Rectangle
+            {
+                Width = w,
+                Height = bandH,
+                Fill = new SolidColorBrush(fill)
+            };
+            DebugTag.ApplyDynamicTooltip(rect, debugId, tip, showPlayerTipWhenNormal: true);
+            Canvas.SetLeft(rect, 0);
+            Canvas.SetTop(rect, yTop);
+            HistorianSparkCanvas.Children.Add(rect);
+
+            if (lowMps > 0.0)
+            {
+                HistorianSparkCanvas.Children.Add(new Line
+                {
+                    X1 = 0,
+                    Y1 = yBottom,
+                    X2 = w,
+                    Y2 = yBottom,
+                    Stroke = new SolidColorBrush(borderTop),
+                    StrokeThickness = 0.8,
+                    IsHitTestVisible = false
+                });
+            }
+        }
+
+        DrawWindBand(
+            0.0, 3.0,
+            Color.FromArgb(56, 56, 189, 248),
+            Color.FromArgb(70, 56, 189, 248),
+            "WP-HIST-BAND-LOW",
+            "Low Wind Band (0 to 3 m/s: below turbine cut-in)");
+        DrawWindBand(
+            3.0, 14.0,
+            Color.FromArgb(42, 34, 197, 94),
+            Color.FromArgb(68, 34, 197, 94),
+            "WP-HIST-BAND-NOMINAL",
+            "Nominal Wind Band (3 to 14 m/s: standard generation)");
+        DrawWindBand(
+            14.0, 22.0,
+            Color.FromArgb(46, 234, 179, 8),
+            Color.FromArgb(76, 234, 179, 8),
+            "WP-HIST-BAND-UPPER",
+            "Upper Wind Band (14 to 22 m/s: elevated wear)");
+        DrawWindBand(
+            22.0, maxWind,
+            Color.FromArgb(56, 239, 68, 68),
+            Color.FromArgb(84, 239, 68, 68),
+            "WP-HIST-BAND-CRITICAL",
+            "Critical Wind Band (22+ m/s: severe gale and cut-out regime)");
+
+        if (samples is null || samples.Count < 2) return;
+
+        double maxMw = Math.Max(10.0, samples.Max(s => s.PoiExportMw) * 1.15);
+
+        var mwLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(45, 212, 191)), StrokeThickness = 2.0 };
+        var windLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(245, 158, 11)), StrokeThickness = 1.7 };
+
+        DebugTag.ApplyDynamicTooltip(mwLine, "WP-HIST-LINE-MW", "Historian Series: Total POI Export Power (MW)", showPlayerTipWhenNormal: false);
+        DebugTag.ApplyDynamicTooltip(windLine, "WP-HIST-LINE-WIND", "Historian Series: Free-Stream Wind Speed (m/s)", showPlayerTipWhenNormal: false);
+
+        for (int i = 0; i < samples.Count; i++)
+        {
+            double x = (i / (double)(samples.Count - 1)) * w;
+            double yMw = h - (Math.Clamp(samples[i].PoiExportMw / maxMw, 0.0, 1.0) * h);
+            double yWind = WindToY(samples[i].FreeStreamWindSpeedMps);
+            mwLine.Points.Add(new Point(x, yMw));
+            windLine.Points.Add(new Point(x, yWind));
+        }
+
+        HistorianSparkCanvas.Children.Add(windLine);
+        HistorianSparkCanvas.Children.Add(mwLine);
+    }
+}

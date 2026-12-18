@@ -1,0 +1,473 @@
+<Window x:Class="WindPark.UI.TurbineDetailWindow"
+        x:Name="WP_TDET_WINDOW"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        xmlns:theme="clr-namespace:WindPark.UI.Theme"
+        Title="{Binding WindowTitle}"
+        Height="700"
+        Width="1040"
+        MinHeight="580"
+        MinWidth="880"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-TDET-WINDOW] Detailed Turbine Control, Operational Status, Telemetry &amp; Maintenance Window (Remembers Size Per Session)">
+    <Grid x:Name="WP_TDET_ROOT" Margin="12"
+          debug:DebugTag.Info="[WP-TDET-ROOT] Detailed Turbine Telemetry &amp; Maintenance Window Root Grid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER CARD (TURNS GREY WHEN UNIT IS IN LOTO) -->
+        <Border x:Name="WP_TDET_HEADER" Grid.Row="0" Background="{Binding HeaderBackgroundBrush}" BorderBrush="{Binding HeaderBorderBrush}" BorderThickness="1.5" CornerRadius="4" Margin="0,0,0,8" Padding="12"
+                debug:DebugTag.Info="[WP-TDET-HEADER] Turbine Identity, Wind Exposure &amp; Live Operational/Command Status Banner">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_TDET_TITLE" Text="{Binding HeaderTitle}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" TextTrimming="CharacterEllipsis"
+                                   debug:DebugTag.Info="[WP-TDET-TITLE] Inspected Turbine ID &amp; Model" />
+                        <TextBlock x:Name="WP_TDET_SUBTITLE" Text="{Binding HeaderSubtitle}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   debug:DebugTag.Info="[WP-TDET-SUBTITLE] Archetype, Feeder, Output, Overall Health &amp; Wear Multiplier" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border Background="#0E151E" BorderBrush="{Binding StateBrush}" BorderThickness="1.5" CornerRadius="4" Padding="10,4" HorizontalAlignment="Right">
+                            <TextBlock x:Name="WP_TDET_STATE" Text="{Binding StateLabel}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding StateBrush}"
+                                       debug:DebugTag.Info="[WP-TDET-STATE] Current Turbine Operational State" />
+                        </Border>
+                        <TextBlock x:Name="WP_TDET_LAST_SERVICE" Text="{Binding LastOverallServiceDisplay, StringFormat=Last Service: {0}}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,4,0,0" HorizontalAlignment="Right"
+                                   debug:DebugTag.Info="[WP-TDET-LAST-SERVICE] Timestamp of Most Recent Maintenance Service" />
+                        <TextBlock x:Name="WP_TDET_LAST_COMPLIANCE" Text="{Binding LastComplianceHeaderDisplay, StringFormat=Last Compliance: {0}}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,2,0,0" HorizontalAlignment="Right"
+                                   debug:DebugTag.Info="[WP-TDET-LAST-COMPLIANCE] Last 30-Day Routine Compliance Inspection Date &amp; Next Due Day" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- WIND EXPOSURE / LEADING-EDGE WEAR CALLOUT -->
+                <Border x:Name="WP_TDET_EXPOSURE_BAR" Grid.Row="1" Background="#0E151E" BorderBrush="{Binding WindExposureBrush}" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,6"
+                        debug:DebugTag.Info="[WP-TDET-EXPOSURE-BAR] Aerodynamic Wind Exposure Tier (Leading Edge vs. Trailing Wake) &amp; Wear Impact">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="134" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="#162130" BorderBrush="{Binding WindExposureBrush}" BorderThickness="1" CornerRadius="3" Padding="6,3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding WindExposureTitle}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding WindExposureBrush}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding WindExposureNote}" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                </Border>
+
+                <!-- LIVE OPERATIONAL STATUS & ACTIVE COMMAND EXECUTION BANNER (DIRECTLY UNDER EXPOSURE BAR) -->
+                <Border x:Name="WP_TDET_STATUS_BAR" Grid.Row="2" Background="#0E151E" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1.2" CornerRadius="3" Padding="8,6"
+                        debug:DebugTag.Info="[WP-TDET-STATUS-BAR] Live Turbine Operational Status &amp; Active Command Execution (Spin-Down, Startup, LOTO, PLC Reboot, Ramp, Lockout)">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="134" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="{Binding ActiveCommandBadgeBg}" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="6,3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ActiveCommandBadge}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding ActiveCommandBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding ActiveCommandStatusText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- CRITICAL HAZARD / FIRE / OIL / LOCKOUT BANNER (COLLAPSED WHEN NOMINAL) -->
+        <Border x:Name="WP_TDET_HAZARD_BANNER"
+                Grid.Row="1"
+                Visibility="{Binding HazardBannerVisibility}"
+                Background="#4A111D"
+                BorderBrush="{Binding OilBrush}"
+                BorderThickness="1.5"
+                CornerRadius="4"
+                Padding="10,7"
+                Margin="0,0,0,8"
+                debug:DebugTag.Info="[WP-TDET-HAZARD-BANNER] Active Lubrication Warning, Critical Alert, Emergency Lockout, Seizure, or Fire Banner">
+            <TextBlock Text="{Binding HazardBannerText}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- UNIT SUPERVISORY COMMANDS CARD (Exception-only outer border) -->
+        <Border x:Name="WP_TDET_UNIT_ACTIONS_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding UnitActionsCardBorderBrush}" Margin="0,0,0,8" Padding="10"
+                debug:DebugTag.Info="[WP-TDET-UNIT-ACTIONS-CARD] Direct Individual Turbine Supervisory Commands (Derate, Spin-Down/Park, LOTO, Restart, PLC Reboot &amp; Unit Emergency)">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="134" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="WP_TDET_UNIT_CTRL_STATUS"
+                        Grid.Column="0"
+                        Background="{Binding UnitControlBadgeBg}"
+                        BorderBrush="{Binding UnitControlBadgeBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="4"
+                        Padding="8,8"
+                        VerticalAlignment="Stretch"
+                        debug:DebugTag.Info="[WP-TDET-UNIT-CTRL-STATUS] Current Supervisory Control Readiness Badge">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="UNIT CONTROLS" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding UnitControlBadgeText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding UnitControlBadgeBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="UNIT SUPERVISORY COMMANDS" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,6" />
+                    <WrapPanel>
+                        <Button x:Name="WP_TDET_ACT_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding Derate70VisualState}" Command="{Binding DerateCommand}" CommandParameter="70" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-TDET-ACT-DERATE-70] Cap This Turbine Output At 70% Rated Power" />
+                        <Button x:Name="WP_TDET_ACT_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding Derate100VisualState}" Command="{Binding DerateCommand}" CommandParameter="100" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-TDET-ACT-DERATE-100] Remove Derate Cap (Restore 100% Rated Limit)" />
+                        <Button x:Name="WP_TDET_ACT_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" Command="{Binding ParkCommand}" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-TDET-ACT-PARK] Command Staged Aerodynamic Pitch-to-Feather Spin-Down &amp; Park" />
+                        <Button x:Name="WP_TDET_LOTO_BTN" Content="{Binding LotoButtonLabel}" Style="{StaticResource ScadaButtonStyle}" Command="{Binding ToggleLotoCommand}" IsEnabled="{Binding CanToggleLoto}" FontWeight="SemiBold" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.PlayerTip="Engage LOTO on parked unit or remove LOTO (confirmation required)."
+                                debug:DebugTag.Info="[WP-TDET-LOTO-BTN] Engage or Remove Lock-Out / Tag-Out (LOTO) on Inspected Turbine" />
+                        <Button x:Name="WP_TDET_ACT_RESTART" Content="Restart Unit" Style="{StaticResource ScadaButtonStyle}" Command="{Binding RestartCommand}" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-TDET-ACT-RESTART] Clear Operator Park State &amp; Resume Staged Grid Resync" />
+                        <Button x:Name="WP_TDET_ACT_REBOOT_PLC" Content="Reboot PLC" Style="{StaticResource ScadaButtonStyle}" Command="{Binding RebootPlcCommand}" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-TDET-ACT-REBOOT-PLC] Reboot Local Turbine PLC &amp; Reset Latched Protection Trip" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <Button x:Name="WP_TDET_UNIT_EMERGENCY_BTN"
+                        Grid.Column="2"
+                        Content="UNIT EMERGENCY"
+                        Style="{StaticResource ScadaDangerButtonStyle}"
+                        Command="{Binding UnitEmergencyStopCommand}"
+                        VerticalAlignment="Center"
+                        MinWidth="150"
+                        Padding="14,10"
+                        FontWeight="Bold"
+                        debug:DebugTag.PlayerTip="Execute emergency mechanical stop on this turbine (confirmation required)."
+                        debug:DebugTag.Info="[WP-TDET-UNIT-EMERGENCY-BTN] Individual Turbine Emergency Stop (Requires Confirmation)" />
+            </Grid>
+        </Border>
+
+        <!-- PROP FEATHERING ALGORITHM CARD (Exception-only outer border) -->
+        <Border x:Name="WP_TDET_FEATHER_CARD" Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding FeatherCardBorderBrush}" Margin="0,0,0,8" Padding="10"
+                debug:DebugTag.Info="[WP-TDET-FEATHER-CARD] Individual Prop Feathering Algorithm Selector &amp; Wake Impact">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="134" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Background="{Binding FeatherBadgeBackground}"
+                        BorderBrush="{Binding FeatherBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="4"
+                        Padding="8,8"
+                        VerticalAlignment="Stretch"
+                        debug:DebugTag.Info="[WP-TDET-FEATHER-STATUS-BOX] Active Feathering Algorithm Badge or Emergency Lockout Status">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="FEATHERING" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding FeatherBadgeText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding FeatherBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="14,0,4,0" VerticalAlignment="Center">
+                    <Grid Margin="0,0,0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="PROP FEATHERING ALGORITHM:" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                        <ComboBox x:Name="WP_TDET_FEATHER_COMBO"
+                                  Grid.Column="2"
+                                  ItemsSource="{Binding AvailablePitchAlgorithms}"
+                                  SelectedItem="{Binding SelectedPitchAlgorithmSpec}"
+                                  DisplayMemberPath="DisplayName"
+                                  IsEnabled="{Binding ControlsUnlocked}"
+                                  debug:DebugTag.PlayerTip="Select prop feathering algorithm for this turbine."
+                                  debug:DebugTag.Info="[WP-TDET-FEATHER-COMBO] Per-Turbine Prop Feathering Algorithm Selector" />
+                    </Grid>
+                    <TextBlock x:Name="WP_TDET_FEATHER_ACTUATION"
+                               Text="{Binding FeatherActuationStatusText}"
+                               FontFamily="Consolas"
+                               FontSize="11.5"
+                               FontWeight="Bold"
+                               Foreground="{Binding FeatherActuationBrush}"
+                               Margin="0,0,0,3"
+                               debug:DebugTag.Info="[WP-TDET-FEATHER-ACTUATION] Live Hydraulic Actuation Indicator (Slow-Flashing Teal While Changing; Solid Teal Once Active)">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsFeatheringTransitioning}" Value="True">
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard x:Name="FeatherBlinkStoryboard">
+                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.32" Duration="0:0:0.85" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <StopStoryboard BeginStoryboardName="FeatherBlinkStoryboard" />
+                                        </DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding FeatherSummaryText}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="WP_TDET_HEATER_STATUS" Grid.Column="0" Text="{Binding BladeHeaterStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BladeHeaterStatusBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   debug:DebugTag.Info="[WP-TDET-HEATER-STATUS] Live Per-Turbine Electro-Thermal Blade Heater Status &amp; Ice Accretion (%)" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="WP_TDET_HEATER_AUTO_BTN" Content="Heater: Auto" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="AUTO" theme:ScadaControlState.VisualState="{Binding HeaterAutoVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"
+                                    debug:DebugTag.Info="[WP-TDET-HEATER-AUTO-BTN] Set This Turbine Blade Heater To Automatic Thermostat Mode" />
+                            <Button x:Name="WP_TDET_HEATER_ON_BTN" Content="Manual On" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="MANUAL_ON" theme:ScadaControlState.VisualState="{Binding HeaterOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"
+                                    debug:DebugTag.Info="[WP-TDET-HEATER-ON-BTN] Force This Turbine Blade Heater ON (120 kW Aux Draw)" />
+                            <Button x:Name="WP_TDET_HEATER_OFF_BTN" Content="Off" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="OFF" theme:ScadaControlState.VisualState="{Binding HeaterOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3"
+                                    debug:DebugTag.Info="[WP-TDET-HEATER-OFF-BTN] Turn Off This Turbine Blade Heater" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="WP_TDET_HVAC_STATUS" Grid.Column="0" Text="{Binding HvacStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding HvacStatusBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   debug:DebugTag.Info="[WP-TDET-HVAC-STATUS] Live Per-Turbine Nacelle HVAC Intake Mode &amp; Filter Fouling Status" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="WP_TDET_HVAC_FRESH_BTN" Content="HVAC: Fresh Air" Command="{Binding SetHvacModeCommand}" CommandParameter="FRESH_AIR" theme:ScadaControlState.VisualState="{Binding HvacFreshVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3" Margin="0,0,4,0"
+                                    debug:DebugTag.Info="[WP-TDET-HVAC-FRESH-BTN] Set This Turbine Nacelle HVAC To Fresh Air Mode" />
+                            <Button x:Name="WP_TDET_HVAC_RECIRC_BTN" Content="Smoke Recirc" Command="{Binding SetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" theme:ScadaControlState.VisualState="{Binding HvacRecircVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,3"
+                                    debug:DebugTag.Info="[WP-TDET-HVAC-RECIRC-BTN] Set This Turbine Nacelle HVAC To Smoke/Dust Recirculation Mode" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,5,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="WP_TDET_YAW_STATUS" Grid.Column="0" Text="{Binding YawStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding YawStatusBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   debug:DebugTag.Info="[WP-TDET-YAW-STATUS] Live Yaw Wake-Steering Offset &amp; Down-Tower Cable Twist Turns" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="WP_TDET_YAW_M15_BTN" Content="-15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-15" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawM15VisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-M15-BTN] Steer Downstream Wake Left (-15° Yaw Offset)" />
+                            <Button x:Name="WP_TDET_YAW_M10_BTN" Content="-10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="-10" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawM10VisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-M10-BTN] Steer Downstream Wake Left (-10° Yaw Offset)" />
+                            <Button x:Name="WP_TDET_YAW_ZERO_BTN" Content="0°" Command="{Binding SetYawOffsetCommand}" CommandParameter="0" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawZeroVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-ZERO-BTN] Align Nacelle Straight Into Wind (0° Yaw Offset)" />
+                            <Button x:Name="WP_TDET_YAW_P10_BTN" Content="+10°" Command="{Binding SetYawOffsetCommand}" CommandParameter="10" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawP10VisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,3,0"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-P10-BTN] Steer Downstream Wake Right (+10° Yaw Offset)" />
+                            <Button x:Name="WP_TDET_YAW_P15_BTN" Content="+15°" Command="{Binding SetYawOffsetCommand}" CommandParameter="15" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawP15VisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10" Padding="6,3" Margin="0,0,8,0"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-P15-BTN] Steer Downstream Wake Right (+15° Yaw Offset)" />
+                            <Button x:Name="WP_TDET_YAW_UNTWIST_BTN" Content="Untwist Now" Command="{Binding YawUntwistCommand}" IsEnabled="{Binding ControlsUnlocked}" theme:ScadaControlState.VisualState="{Binding YawUntwistVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="8,3"
+                                    debug:DebugTag.Info="[WP-TDET-YAW-UNTWIST-BTN] Proactively Run Down-Tower Cable Untwist Cycle (~15 min)" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 30-DAY ROUTINE COMPLIANCE & SAFETY INSPECTION CARD (Exception-only outer border) -->
+        <Border x:Name="WP_TDET_COMPLIANCE_CARD" Grid.Row="4" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding ComplianceCardBorderBrush}" Margin="0,0,0,8" Padding="10"
+                debug:DebugTag.Info="[WP-TDET-COMPLIANCE-CARD] 30-Day Routine Maintenance, Safety &amp; Compliance Inspection Schedule &amp; Ordering Panel">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="134" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="WP_TDET_COMPLIANCE_STATUS_BOX"
+                        Grid.Column="0"
+                        Background="{Binding ComplianceBadgeBackground}"
+                        BorderBrush="{Binding ComplianceBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="4"
+                        Padding="8,8"
+                        VerticalAlignment="Stretch"
+                        debug:DebugTag.Info="[WP-TDET-COMPLIANCE-STATUS-BOX] Color-Coded 30-Day Compliance Status Badge">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="COMPLIANCE" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding ComplianceStatusText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding ComplianceBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="30-DAY ROUTINE COMPLIANCE, SAFETY &amp; GROUNDS INSPECTION" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,3" />
+                    <TextBlock Text="{Binding ComplianceDatesSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                    <TextBlock Text="{Binding ComplianceGateSummary}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <Button x:Name="WP_TDET_ROUTINE_INSPECT_BTN"
+                            Content="{Binding RoutineOrderButtonText}"
+                            IsEnabled="{Binding CanOrderEarlyCompliance}"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Command="{Binding OrderRoutineComplianceCommand}"
+                            FontWeight="SemiBold"
+                            MinWidth="195"
+                            Padding="10,5"
+                            Margin="0,0,0,5"
+                            debug:DebugTag.PlayerTip="Order early compliance inspection (+20% surcharge)."
+                            debug:DebugTag.Info="[WP-TDET-ROUTINE-INSPECT-BTN] Order Early Routine Compliance Inspection (+20%; Disabled Once Normal Inspection Window Is Reached)" />
+                    <Button x:Name="WP_TDET_EMERGENCY_SAFETY_BTN"
+                            Content="Emergency Safety ($2,700 +50%)"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            Command="{Binding OrderEmergencySafetyCommand}"
+                            MinWidth="195"
+                            Padding="10,5"
+                            debug:DebugTag.PlayerTip="Order expedited emergency safety inspection (+50% cost)."
+                            debug:DebugTag.Info="[WP-TDET-EMERGENCY-SAFETY-BTN] Order Emergency Safety Inspection (+50% Cost Over Routine)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- COMPONENTS DETAIL, PLCs, RTUs — TRACKED CONTROLLERS, TELEMETRY, WEAR & DISPATCH ACTIONS -->
+        <Border x:Name="WP_TDET_COMPONENTS_CARD" Grid.Row="5" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
+                debug:DebugTag.Info="[WP-TDET-COMPONENTS-CARD] Components Detail, Tracked PLCs, RTUs &amp; I/O Modules With Live Telemetry, Wear Levels &amp; Crew Dispatch Controls">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                    <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="Tracked turbine PLCs, RTUs, and I/O modules. Select Sensors to filter the Sensors tab, or Inspect / Service to open Dispatch." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <ItemsControl x:Name="WP_TDET_COMPONENTS_LIST" ItemsSource="{Binding Components}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource ScadaPanelAltBrush}"
+                                        BorderBrush="{Binding CardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="8"
+                                        Margin="0,0,0,7"
+                                        debug:DebugTag.Info="[WP-TDET-COMP-ROW] Component Sensor Telemetry, Wear Level, Last Service Date &amp; Maintenance Crew Buttons">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="126" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- LEFT COLOR-CODED STATUS BOX -->
+                                        <Border Grid.Column="0"
+                                                Background="{Binding StatusBadgeBackground}"
+                                                BorderBrush="{Binding StatusBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="4"
+                                                Padding="6,6"
+                                                VerticalAlignment="Stretch"
+                                                debug:DebugTag.Info="[WP-TDET-COMP-STATUS-BOX] Color-Coded Component Health &amp; Status Badge">
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock Text="STATUS" FontFamily="Consolas" FontSize="9" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,2" />
+                                                <TextBlock Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- CENTER TRACKED PLC/RTU/I/O MODULE HEADER, TELEMETRY, WEAR & LAST SERVICE -->
+                                        <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding ComponentName}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <Border Grid.Column="2"
+                                                        Background="{Binding ControllerBadgeBackground}"
+                                                        BorderBrush="{Binding ControllerHealthBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="3"
+                                                        Padding="7,2"
+                                                        VerticalAlignment="Center"
+                                                        debug:DebugTag.Info="[WP-TDET-COMP-CTRL-BADGE] Tracked PLC/RTU/I/O Module Hardware ID &amp; Live Supervision State">
+                                                    <TextBlock Text="{Binding ControllerBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding ControllerHealthBrush}" />
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding SensorReadingsDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <Grid Margin="0,2,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="16" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding ExpectedWearDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{Binding StatusBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Text="{Binding LastServiceDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <!-- RIGHT SENSORS, INSPECT & SERVICE BUTTONS -->
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Sensors"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    Command="{Binding ViewSensorsCommand}"
+                                                    Padding="10,6"
+                                                    Margin="0,0,6,0"
+                                                    debug:DebugTag.PlayerTip="Open the SCADA Sensors tab filtered to sensors for this turbine and component"
+                                                    debug:DebugTag.Info="[WP-TDET-COMP-SENSORS-BTN] Open Sensors Tab Filtered To Sensors For This Unit &amp; Component" />
+                                            <Button Content="Inspect"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    Command="{Binding InspectCommand}"
+                                                    Padding="10,6"
+                                                    Margin="0,0,6,0"
+                                                    debug:DebugTag.PlayerTip="Send crew to inspect this component"
+                                                    debug:DebugTag.Info="[WP-TDET-COMP-INSPECT-BTN] Send Maintenance Crew to Inspect Component" />
+                                            <Button Content="{Binding ServiceActionLabel}"
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    Command="{Binding ServiceCommand}"
+                                                    FontWeight="SemiBold"
+                                                    MinWidth="126"
+                                                    Padding="10,6"
+                                                    debug:DebugTag.PlayerTip="Send maintenance crew to service or repair this component"
+                                                    debug:DebugTag.Info="[WP-TDET-COMP-SERVICE-BTN] Send Maintenance Crew to Service / Repair Component" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- FOOTER STATUS & CLOSE BUTTON (SPACED GRID, ZERO CROWDING) -->
+        <Border x:Name="WP_TDET_FOOTER" Grid.Row="6" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="10,6"
+                debug:DebugTag.Info="[WP-TDET-FOOTER] Maintenance Crew Dispatch Confirmation &amp; Window Close Controls">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding DispatchStatus}" FontSize="12" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button x:Name="WP_TDET_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="16,5"
+                        debug:DebugTag.Info="[WP-TDET-CLOSE-BTN] Close Detailed Turbine Inspection Window" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

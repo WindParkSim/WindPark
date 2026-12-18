@@ -1,0 +1,248 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace WindPark.UI.Audio;
+
+public sealed class PerSoundAudioSetting
+{
+    public bool Enabled { get; set; } = true;
+    public int VolumePct { get; set; } = 80;
+
+    public PerSoundAudioSetting Clone() => new()
+    {
+        Enabled = Enabled,
+        VolumePct = Math.Clamp(VolumePct, 0, 100)
+    };
+}
+
+public sealed class ScadaAudioSettings
+{
+    public bool MasterEnabled { get; set; } = true;
+    public int MasterVolumePct { get; set; } = 75;
+    public Dictionary<string, PerSoundAudioSetting> PerSound { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public static ScadaAudioSettings CreateDefault()
+    {
+        var settings = new ScadaAudioSettings
+        {
+            MasterEnabled = true,
+            MasterVolumePct = 75
+        };
+
+        foreach (var def in ScadaAudioCatalog.All)
+        {
+            settings.PerSound[def.Key] = new PerSoundAudioSetting
+            {
+                Enabled = true,
+                VolumePct = def.DefaultVolumePct
+            };
+        }
+
+        return settings;
+    }
+
+    public void EnsureAllSoundsPopulated()
+    {
+        MasterVolumePct = Math.Clamp(MasterVolumePct, 0, 100);
+        PerSound ??= new Dictionary<string, PerSoundAudioSetting>(StringComparer.OrdinalIgnoreCase);
+
+        // Normalize dictionary to case-insensitive comparer if deserialized with default comparer.
+        if (PerSound.Comparer != StringComparer.OrdinalIgnoreCase)
+        {
+            var normalized = new Dictionary<string, PerSoundAudioSetting>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in PerSound)
+            {
+                if (!string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null)
+                {
+                    normalized[kv.Key] = kv.Value.Clone();
+                }
+            }
+            PerSound = normalized;
+        }
+
+        foreach (var def in ScadaAudioCatalog.All)
+        {
+            if (!PerSound.TryGetValue(def.Key, out var entry) || entry is null)
+            {
+                PerSound[def.Key] = new PerSoundAudioSetting
+                {
+                    Enabled = true,
+                    VolumePct = def.DefaultVolumePct
+                };
+            }
+            else
+            {
+                entry.VolumePct = Math.Clamp(entry.VolumePct, 0, 100);
+            }
+        }
+    }
+
+    public PerSoundAudioSetting GetSoundSetting(ScadaAudioSoundId id)
+    {
+        EnsureAllSoundsPopulated();
+        var def = ScadaAudioCatalog.Get(id);
+        return PerSound[def.Key];
+    }
+
+    public bool IsSoundEffectivelyEnabled(ScadaAudioSoundId id)
+    {
+        if (!MasterEnabled || MasterVolumePct <= 0) return false;
+        var entry = GetSoundSetting(id);
+        return entry.Enabled && entry.VolumePct > 0;
+    }
+
+    public double ComputeEffectiveVolume01(ScadaAudioSoundId id, bool ignoreMasterEnable = false)
+    {
+        if (!ignoreMasterEnable && !MasterEnabled) return 0.0;
+        var entry = GetSoundSetting(id);
+        if (!ignoreMasterEnable && !entry.Enabled) return 0.0;
+        return Math.Clamp((MasterVolumePct / 100.0) * (entry.VolumePct / 100.0), 0.0, 1.0);
+    }
+
+    public ScadaAudioSettings Clone()
+    {
+        EnsureAllSoundsPopulated();
+        var copy = new ScadaAudioSettings
+        {
+            MasterEnabled = MasterEnabled,
+            MasterVolumePct = MasterVolumePct
+        };
+        foreach (var kv in PerSound)
+        {
+            copy.PerSound[kv.Key] = kv.Value.Clone();
+        }
+        return copy;
+    }
+}
+
+public sealed class AutosavePreferences
+{
+    public bool Enabled { get; set; } = true;
+    public int IntervalHours { get; set; } = 6;
+    public bool SaveOnExit { get; set; } = true;
+
+    public void EnsureDefaults()
+    {
+        IntervalHours = IntervalHours is 3 or 6 or 12 or 24 ? IntervalHours : Math.Clamp(IntervalHours, 1, 48);
+    }
+
+    public AutosavePreferences Clone()
+    {
+        EnsureDefaults();
+        return new AutosavePreferences
+        {
+            Enabled = Enabled,
+            IntervalHours = IntervalHours,
+            SaveOnExit = SaveOnExit
+        };
+    }
+}
+
+/// <summary>
+/// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
+/// Designed so future SettingsWindow pages (BL-043: Autosave, Plant & Career, Display) plug in as sibling sections.
+/// </summary>
+public sealed class UserSettingsDocument
+{
+    public const string CurrentSchemaVersion = "1.1.0";
+
+    public string SchemaVersion { get; set; } = CurrentSchemaVersion;
+    public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
+    public AutosavePreferences Autosave { get; set; } = new();
+
+    public void EnsureDefaults()
+    {
+        if (string.IsNullOrWhiteSpace(SchemaVersion))
+        {
+            SchemaVersion = CurrentSchemaVersion;
+        }
+        Audio ??= ScadaAudioSettings.CreateDefault();
+        Audio.EnsureAllSoundsPopulated();
+        Autosave ??= new AutosavePreferences();
+        Autosave.EnsureDefaults();
+    }
+
+    public UserSettingsDocument Clone()
+    {
+        EnsureDefaults();
+        return new UserSettingsDocument
+        {
+            SchemaVersion = SchemaVersion,
+            Audio = Audio.Clone(),
+            Autosave = Autosave.Clone()
+        };
+    }
+}
+
+public sealed class UserSettingsStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private readonly string _settingsFilePath;
+    private readonly object _ioLock = new();
+
+    public UserSettingsStore(string? settingsFilePath = null)
+    {
+        _settingsFilePath = string.IsNullOrWhiteSpace(settingsFilePath)
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WindPark",
+                "user-settings.json")
+            : settingsFilePath;
+    }
+
+    public string SettingsFilePath => _settingsFilePath;
+
+    public UserSettingsDocument Load()
+    {
+        lock (_ioLock)
+        {
+            try
+            {
+                if (File.Exists(_settingsFilePath))
+                {
+                    string json = File.ReadAllText(_settingsFilePath);
+                    var doc = JsonSerializer.Deserialize<UserSettingsDocument>(json, JsonOptions);
+                    if (doc is not null)
+                    {
+                        doc.EnsureDefaults();
+                        return doc;
+                    }
+                }
+            }
+            catch
+            {
+                // Corrupt or unreadable settings file safely falls back to defaults.
+            }
+
+            var defaults = new UserSettingsDocument();
+            defaults.EnsureDefaults();
+            return defaults;
+        }
+    }
+
+    public void Save(UserSettingsDocument document)
+    {
+        document.EnsureDefaults();
+        lock (_ioLock)
+        {
+            string? dir = Path.GetDirectoryName(_settingsFilePath);
+            if (!string.IsNullOrWhiteSpace(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            string tempPath = $"{_settingsFilePath}.{Guid.NewGuid():N}.tmp";
+            string json = JsonSerializer.Serialize(document, JsonOptions);
+            File.WriteAllText(tempPath, json);
+            File.Move(tempPath, _settingsFilePath, overwrite: true);
+        }
+    }
+}

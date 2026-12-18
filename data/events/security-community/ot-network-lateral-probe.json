@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "ot-network-lateral-probe",
+  "displayName": "Lateral OT/SCADA Network Cyber Intrusion Probe",
+  "description": "Leveraging the shipped BL-024 Lateral OT-IDS Cybersecurity Probes (ot-ids-admin-core on ot-sec-gateway, plus ot-ids-substation-bus & ot-ids-bess-bus on sub-ot-ids), an attacker probes the Admin O&M OT gateway and attempts to pivot laterally onto the 138 kV Substation and BESS SCADA buses. Catching the Phase 1 probe at Admin HQ and rebooting/servicing the OT gateway + dispatching es-police-investigative stops the attack cold\u2014whereas ignoring lateral alerts lets the attacker send rogue open-breaker commands or lock out Tier-3 controllers!",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 5.0,
+  "zoneScope": "om-building",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 75,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "EXTERNAL_OT_NETWORK_PROBE",
+      "baseDailyProbability": 0.008,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "External cyber/OT network reconnaissance probe targeting Admin OT Security Gateway."
+    },
+    {
+      "triggerKind": "SECURITY_GAP",
+      "sourceTag": "OM_PHYSICAL_USB_BREACH",
+      "baseDailyProbability": 0.25,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Elevated if Admin HQ Biometric Access Reader (om-biometric) is faulted/offline or an unstopped intruder enters ADM-001."
+    }
+  ],
+  "mapWeightOverrides": {},
+  "chainsFrom": [
+    "perimeter-intrusion-sabotage-chain"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'ot-network-lateral-probe': Lateral OT/SCADA Network Cyber Intrusion Probe."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "BL-024",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "LATERAL OT/SCADA NETWORK CYBER INTRUSION PROBE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Sequential alerts across ot-ids-admin-core (SEC-220) \u2192 ot-ids-substation-bus & ot-ids-bess-bus (SEC-420); Phase 3 triggers Tier-3 WATCHDOG_FAULT COMMS_LOSS cascades.",
+    "NERC-CIP incident reporting notice if Phase 3 reached; POL-201 cyber-investigative clearance on completion.",
+    "OT technician audited firewall logs at ADM-001: unauthorized IEC-61850 write frames originated from compromised contractor VPN tunnel; credentials revoked and bus isolated."
+  ],
+  "inspectionClueTemplates": [
+    "OT technician audited firewall logs at ADM-001: unauthorized IEC-61850 write frames originated from compromised contractor VPN tunnel; credentials revoked and bus isolated."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "om-building",
+      "substation-main",
+      "bess-01"
+    ],
+    "tier3Controllers": [
+      "ot-sec-gateway",
+      "sub-ot-ids",
+      "pacs-panel-om"
+    ],
+    "tier4Sensors": [
+      "ot-ids-admin-core",
+      "ot-ids-substation-bus",
+      "ot-ids-bess-bus",
+      "om-biometric"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-220 OT-IDS Lateral Movement Alert",
+      "POL-201 Cyber-Forensics Incident Report"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006"
+  ]
+}

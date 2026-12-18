@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/chaos-engine.schema.json",
+  "title": "WindPark Hidden Chaos Engine Internal State Schema",
+  "description": "INTERNAL_ONLY. Owned exclusively by CHAOS_ENGINE. MUST NEVER be projected into scada-snapshot.schema.json or rendered in player UI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "visibilityClassification",
+    "directorState",
+    "activeHiddenRootCauses",
+    "latentMaintenanceDefects"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "visibilityClassification": {
+      "const": "INTERNAL_ONLY",
+      "description": "Static marker verified by Chaos Visibility Firewall contract tests."
+    },
+    "directorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["calmStreakTicks", "currentStressScore", "maxAllowedStressScore", "cooldownTicksRemaining"],
+      "properties": {
+        "calmStreakTicks": { "type": "integer", "minimum": 0 },
+        "currentStressScore": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "maxAllowedStressScore": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "cooldownTicksRemaining": { "type": "integer", "minimum": 0 },
+        "publicSentimentScore": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY hidden community sentiment (0-100); eroded by chronic wildlife strikes, noise, or flicker, increasing protest/trespass/vandalism likelihood."
+        }
+      }
+    },
+    "activeHiddenRootCauses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instanceId",
+          "ruleTemplateId",
+          "targetEntityId",
+          "trueRootCauseSubsystem",
+          "manifestedSymptomSubsystem",
+          "manifestedAlarmCode",
+          "triggerConditionsMet",
+          "resolvedByWorkOrderId"
+        ],
+        "properties": {
+          "instanceId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "ruleTemplateId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "trueRootCauseSubsystem": { "type": "string", "minLength": 2 },
+          "manifestedSymptomSubsystem": { "type": "string", "minLength": 2 },
+          "manifestedAlarmCode": { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,4}$" },
+          "triggerConditionsMet": { "type": "boolean" },
+          "resolvedByWorkOrderId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "latentMaintenanceDefects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["defectId", "originWorkOrderId", "targetEntityId", "defectType", "surfaceUnderLoadRatio", "surfaced"],
+        "properties": {
+          "defectId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "originWorkOrderId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "defectType": {
+            "type": "string",
+            "enum": ["IMPROPER_TORQUE_ALIGNMENT", "UNCALIBRATED_SENSOR", "INCOMPLETE_SEAL", "LOTO_RESTART_GLITCH"]
+          },
+          "surfaceUnderLoadRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+          "surfaced": { "type": "boolean" }
+        }
+      }
+    },
+    "hiddenEquipmentProperties": {
+      "type": "array",
+      "description": "INTERNAL_ONLY typed hidden properties attached to any equipment or sensor (boolean flags, hidden health %, countdown timers, wear/drift rate modifiers) used by scenarios and Chaos rules without ever exposing them to operator SCADA views.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entityId", "propertyKey", "kind"],
+        "properties": {
+          "entityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "propertyKey": { "type": "string", "minLength": 2, "maxLength": 64 },
+          "kind": {
+            "type": "string",
+            "enum": ["BOOL_FLAG", "HEALTH_PCT", "COUNTDOWN_TIMER", "RATE_MODIFIER"]
+          },
+          "boolValue": { "type": "boolean" },
+          "numericValue": { "type": "number" },
+          "ticksRemaining": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "eventTrackers": {
+      "type": "array",
+      "description": "INTERNAL_ONLY per-event/per-zone runtime state trackers, trigger counts, long-horizon cooldowns (e.g., 730-day wildfire vegetation regrowth), and custom event flags (BL-046).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eventId", "zoneScope", "triggerCount", "cooldownTicksRemaining", "active"],
+        "properties": {
+          "eventId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "zoneScope": { "type": "string", "minLength": 2, "maxLength": 64 },
+          "triggerCount": { "type": "integer", "minimum": 0 },
+          "cooldownTicksRemaining": { "type": "integer", "minimum": 0 },
+          "lastTriggeredTick": { "type": "integer", "minimum": 0 },
+          "lastTriggerSource": { "type": "string" },
+          "active": { "type": "boolean" },
+          "flags": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        }
+      }
+    },
+    "wrenchHistory": {
+      "type": "array",
+      "description": "INTERNAL_ONLY bounded cooldown and trigger ledger for ambient Chaos Wrenches (BL-046).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["wrenchId", "targetEntityId", "triggerCount", "cooldownTicksRemaining", "lastTriggeredTick"],
+        "properties": {
+          "wrenchId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "targetEntityId": { "type": "string", "minLength": 2, "maxLength": 64 },
+          "triggerCount": { "type": "integer", "minimum": 0 },
+          "cooldownTicksRemaining": { "type": "integer", "minimum": 0 },
+          "lastTriggeredTick": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

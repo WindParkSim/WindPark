@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/runtime/scada-snapshot.schema.json",
+  "title": "WindPark Player-Safe SCADA UI Snapshot Schema",
+  "description": "Projected read-only snapshot emitted by src/adapters/snapshot-projector/ to the Windows 11 SCADA UI. Structurally enforces the Chaos Visibility Firewall (additionalProperties: false, zero hidden Chaos fields).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "weatherSite",
+    "turbineFleet",
+    "plantBessGrid",
+    "workEmergency",
+    "activeAlarms",
+    "systemHealth",
+    "plantKpis"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "weatherSite": { "$ref": "../domains/weather-site.schema.json" },
+    "turbineFleet": { "$ref": "../domains/turbine.schema.json" },
+    "plantBessGrid": { "$ref": "../domains/plant-bess-grid.schema.json" },
+    "workEmergency": { "$ref": "../domains/work-emergency.schema.json" },
+    "activeAlarms": {
+      "type": "array",
+      "items": { "$ref": "../common/event-envelope.schema.json" },
+      "description": "Only events where visibility == PLAYER_SCADA are permitted here."
+    },
+    "systemHealth": {
+      "type": "array",
+      "description": "Player-visible subsystem supervision statuses (WATCHDOG_FAULT, COMMS_LOSS, simulated latency). MUST NEVER include CHAOS_ENGINE entries.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "moduleId",
+          "ownerEngine",
+          "healthState",
+          "simulatedLatencyTicks",
+          "lastHeartbeatTick",
+          "consecutiveFaultCount"
+        ],
+        "properties": {
+          "moduleId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "ownerEngine": {
+            "type": "string",
+            "enum": [
+              "WEATHER_SITE",
+              "TURBINE_SUBSYSTEMS",
+              "PLANT_BESS_GRID",
+              "WORK_FLEET_EMERGENCY"
+            ]
+          },
+          "healthState": { "$ref": "../common/units-and-ids.schema.json#/$defs/SupervisionHealthState" },
+          "simulatedLatencyTicks": { "type": "integer", "minimum": 0, "maximum": 60 },
+          "lastHeartbeatTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "consecutiveFaultCount": { "type": "integer", "minimum": 0 },
+          "lastFaultSummary": {
+            "oneOf": [
+              { "type": "string", "maxLength": 240 },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "plantKpis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "totalOutputMw",
+        "plantAvailabilityPct",
+        "capacityFactorPct",
+        "activeAlarmCount",
+        "criticalAlarmCount"
+      ],
+      "properties": {
+        "totalOutputMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "plantAvailabilityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "capacityFactorPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "activeAlarmCount": { "type": "integer", "minimum": 0 },
+        "criticalAlarmCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "operationalLog": {
+      "type": "array",
+      "description": "Bounded operator audit trail of all dispatched commands, adjustments, work orders, physical completion milestones, and manual operator notes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entryId", "tick", "dayNumber", "minuteOfDay", "category", "actor", "targetEntityId", "summary"],
+        "properties": {
+          "entryId": { "type": "string", "minLength": 1 },
+          "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "dayNumber": { "type": "integer", "minimum": 1 },
+          "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+          "category": {
+            "type": "string",
+            "enum": ["COMMAND", "ADJUSTMENT", "WORK_ORDER", "PLANT_POSTURE", "EMERGENCY", "SYSTEM_MILESTONE", "OPERATOR_NOTE"]
+          },
+          "actor": { "type": "string" },
+          "targetEntityId": { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      }
+    }
+  }
+}

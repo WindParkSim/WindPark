@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "sudden-wind-direction-veer",
+  "displayName": "Frontal Wind-Direction Shift & Wake Re-Alignment",
+  "description": "A passing frontal boundary swings the wind compass 60\u00b0\u2013140\u00b0 over 20\u201340 minutes. Every turbine slews its nacelle simultaneously\u2014visibly swinging all wake cones across WP-MAP-CANVAS, adding real cable-twist turns (BL-030), temporarily invalidating directional yaw-offset wake-steering profiles, and testing yaw brake calipers for silent drag!",
+  "category": "WEATHER_PULSES",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.7,
+  "cooldownGameDays": 3,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.11,
+    "mapModifierKey": "windShearTurbulenceRisk",
+    "conditionSummary": "Passing weather trough swings wind direction 60\u2013140 degrees over 20\u201340 minutes."
+  },
+  "targetSelection": "SITE_WIDE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "met-mast-01",
+    "tier3Controller": "met-rtu-01",
+    "tier4SensorsAffected": [
+      "site-wind-dir-01",
+      "{uid}-yaw-twist"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": false,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": null,
+  "surfaceAlarmSeverity": null,
+  "surfaceAlarmText": null,
+  "escalationChainsTo": [
+    "yaw-brake-drag-heat-cascade"
+  ],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-030"
+  ]
+}

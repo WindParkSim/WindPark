@@ -1,0 +1,61 @@
+<UserControl x:Class="WindPark.UI.Settings.AutosaveSettingsSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:debug="clr-namespace:WindPark.UI.Debug">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,6,0">
+            <Border x:Name="WP_SETTINGS_AUTOSAVE_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
+                    debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-CARD] Configurable Periodic Autosave &amp; Exit-Flush Persistence Preferences">
+                <StackPanel>
+                    <TextBlock Text="AUTOSAVE &amp; CAREER PERSISTENCE" FontSize="13" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="Control automatic background save-slot flushing during simulation play and on clean exit."
+                               FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+                    <CheckBox x:Name="WP_SETTINGS_AUTOSAVE_ENABLED"
+                              Content="Enable periodic background autosave while simulation is running"
+                              IsChecked="{Binding AutosaveEnabled, Mode=TwoWay}"
+                              Foreground="#F8FAFC"
+                              FontSize="12"
+                              Margin="0,0,0,12"
+                              debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-ENABLED] Toggle Periodic Simulated-Time Autosave On Or Off" />
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="PERIODIC AUTOSAVE INTERVAL:" FontSize="11" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                        <ComboBox x:Name="WP_SETTINGS_AUTOSAVE_INTERVAL"
+                                  Grid.Column="1"
+                                  ItemsSource="{Binding AvailableIntervals}"
+                                  SelectedItem="{Binding SelectedInterval, Mode=TwoWay}"
+                                  DisplayMemberPath="Label"
+                                  IsEnabled="{Binding AutosaveEnabled}"
+                                  FontFamily="Consolas"
+                                  FontSize="12"
+                                  debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-INTERVAL] Select Periodic Autosave Cadence (3h / 6h / 12h / 24h Simulated Time)" />
+                    </Grid>
+
+                    <CheckBox x:Name="WP_SETTINGS_AUTOSAVE_EXIT"
+                              Content="Automatically save active career slot on clean exit or slot switch"
+                              IsChecked="{Binding SaveOnExit, Mode=TwoWay}"
+                              Foreground="#F8FAFC"
+                              FontSize="12"
+                              Margin="0,0,0,16"
+                              debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-EXIT] Toggle Automatic Save-On-Exit Flush" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="WP_SETTINGS_AUTOSAVE_NOW"
+                                Content="Save Active Career Slot Now"
+                                Command="{Binding SaveNowCommand}"
+                                IsEnabled="{Binding HasActiveSession}"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontWeight="SemiBold"
+                                Padding="12,6"
+                                debug:DebugTag.Info="[WP-SETTINGS-AUTOSAVE-NOW] Immediately Flush Active Career Slot To Disk" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "bess-bms-plc-heartbeat-jitter",
+  "displayName": "BESS BMS Master PLC Heartbeat Jitter & Auto-Idle",
+  "description": "High-voltage LFP BESS yards enforce strict sub-second heartbeat supervision between the Battery Management System (bess-plc-bms) and the Power Conversion System (bess-plc-pcs). When a noisy CAN-bus packet burst drops bess-plc-bms into DEGRADED / COMMS_LOSS, the PCS safely forces itself to IDLE (blocking AUTO_PLANT_BALANCE / arbitrage discharge per BL-042 safety rules) until the operator reboots the BMS controller!",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 1.3,
+  "cooldownGameDays": 8,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.04,
+    "mapModifierKey": "heatWaveRisk",
+    "conditionSummary": "CAN-bus packet jitter between BESS rack I/O and master BMS PLC forces precautionary PCS idle."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "bess-01",
+    "tier3Controller": "bess-plc-bms",
+    "tier4SensorsAffected": [
+      "ALL_CHILD_SENSORS_COMMS_LOSS"
+    ],
+    "nonSensorSignals": [
+      "SYS-206 BESS BMS PLC Heartbeat Timeout \u2014 PCS Forced Idle"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SYS-206",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "BESS BMS MASTER PLC HEARTBEAT JITTER & AUTO-IDLE",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-005",
+    "BL-042"
+  ]
+}

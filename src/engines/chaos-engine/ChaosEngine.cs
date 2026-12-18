@@ -1,0 +1,1410 @@
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Supervision;
+
+namespace WindPark.Engines.Chaos;
+
+/// <summary>
+/// Engine 5: Hidden Chaos Engine (INTERNAL_ONLY).
+/// Evaluates declarative Event definitions (data/events/**) and ambient Wrench definitions (data/wrenches/**)
+/// against the active US-state MapPreset (data/maps/*.json) using:
+/// - Map eligibility, ONSHORE/OFFSHORE scope, biome/fuel gates, and MapModifierProfile scaling,
+/// - Weighted multi-path probabilistic triggers via isolated seeded PRNG substreams,
+/// - Per-event/per-zone EventRuntimeTrackers with long-horizon cooldowns (e.g., 730-day wildfire vegetation regrowth),
+/// - Bounded ambient WrenchHistory cooldown tracking,
+/// - Organic fleet-scaled tempo (relaxed at 6 starter units, scaling naturally up to 48 units),
+/// - Delayed rainwater seepage for nacelle seal ground-fault diagnostics.
+/// Never emits PLAYER_SCADA events directly.
+/// </summary>
+public sealed class ChaosEngine : ISimulationEngine
+{
+    public const int TicksPerGameDay = 1440;
+    public const int MaxRetainedWrenchHistory = 128;
+
+    // Substantially dampen nuisance sensor/controller telemetry glitches so they feel occasional rather than spammy.
+    public const double NuisanceTelemetryWrenchRateScale = 0.15;
+    public const int NuisanceTelemetryMinCooldownDays = 14;
+    public const int NuisanceTelemetrySharedSpacingTicks = 2 * TicksPerGameDay;
+    public const int NuisanceTelemetryStartupGraceTicks = 480;
+
+    private readonly IReadOnlyList<EventDefinition> _events;
+    private readonly IReadOnlyList<WrenchDefinition> _wrenches;
+    private readonly Dictionary<string, string> _wrenchCategoryById;
+    private readonly string _mapId;
+    private readonly MapEnvironmentProfile _environment;
+    private readonly MapModifierProfile _modifiers;
+    private readonly string _siteAccessMode;
+    private readonly bool _includePlannedGate;
+
+    public string ModuleId => "engine-chaos-internal";
+    public EngineId EngineId => EngineId.CHAOS_ENGINE;
+    public CriticalityTier CriticalityTier => CriticalityTier.TIER_1_ENGINE_SUPERVISED;
+    public int SimulatedLatencyTicks { get; }
+    public TimeSpan WatchdogTimeout { get; }
+
+    public ChaosEngine(
+        int simulatedLatencyTicks = 0,
+        TimeSpan? watchdogTimeout = null,
+        IEnumerable<EventDefinition>? events = null,
+        IEnumerable<WrenchDefinition>? wrenches = null,
+        MapPreset? map = null,
+        MapEnvironmentProfile? environmentProfile = null,
+        MapModifierProfile? modifierProfile = null,
+        string? mapId = null,
+        string? siteAccessMode = null,
+        bool includePlannedGate = false)
+    {
+        SimulatedLatencyTicks = simulatedLatencyTicks;
+        WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(2);
+        _events = (events ?? CreateDefaultEvents()).ToList();
+        _wrenches = (wrenches ?? Array.Empty<WrenchDefinition>()).ToList();
+        _wrenchCategoryById = _wrenches.ToDictionary(w => w.WrenchId, w => w.Category, StringComparer.OrdinalIgnoreCase);
+        _mapId = map?.MapId ?? (string.IsNullOrWhiteSpace(mapId) ? "nebraska-great-plains" : mapId.Trim());
+        _environment = map?.EnvironmentProfile ?? environmentProfile ?? MapEnvironmentProfile.DefaultTemperatePlains;
+        _modifiers = map?.ModifierProfile ?? modifierProfile ?? MapModifierProfile.Default;
+        string rawAccess = map?.SiteAccessMode ?? siteAccessMode ?? "ONSHORE";
+        _siteAccessMode = string.IsNullOrWhiteSpace(rawAccess) ? "ONSHORE" : rawAccess.Trim().ToUpperInvariant();
+        _includePlannedGate = includePlannedGate;
+    }
+
+    /// <summary>
+    /// Computes the organic slow-burn incident rate multiplier based on active turbine count:
+    /// relaxed at 6 starter turbines (~0.70x), balanced at 16 (~1.12x), demanding at 48 (~2.45x).
+    /// </summary>
+    public static double ComputeFleetTempoScale(int turbineCount) =>
+        Math.Clamp(0.45 + (Math.Max(0, turbineCount) / 24.0), 0.55, 2.50);
+
+    /// <summary>
+    /// Verifies whether a declarative EventDefinition is eligible on the active MapPreset.
+    /// </summary>
+    public static bool IsEventEligible(
+        EventDefinition ev,
+        string mapId,
+        MapEnvironmentProfile env,
+        string siteAccessMode,
+        bool includePlannedGate = false)
+    {
+        if (!includePlannedGate && string.Equals(ev.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(ev.Scope, "ONSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "ONSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(ev.Scope, "OFFSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (ev.ExcludedMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        bool matchesAll = ev.EligibleMaps.Any(m => string.Equals(m, "ALL", StringComparison.OrdinalIgnoreCase));
+        if (!matchesAll && !ev.EligibleMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        // Physical fuel guard: brush wildfires cannot ignite on sparse desert / marine sites (< 0.20 fuel density).
+        if (string.Equals(ev.EventId, "brush-wildfire-front", StringComparison.OrdinalIgnoreCase)
+            && env.VegetationFuelDensity < 0.20)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public static bool IsEventEligible(EventDefinition ev, MapPreset map, bool includePlannedGate = false) =>
+        IsEventEligible(ev, map.MapId, map.EnvironmentProfile, map.SiteAccessMode, includePlannedGate);
+
+    /// <summary>
+    /// Verifies whether an ambient WrenchDefinition is eligible on the active MapPreset.
+    /// </summary>
+    public static bool IsWrenchEligible(
+        WrenchDefinition wrench,
+        string mapId,
+        string siteAccessMode,
+        bool includePlannedGate = false)
+    {
+        if (!includePlannedGate && string.Equals(wrench.EngineReadiness, "PLANNED_GATE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(wrench.Scope, "ONSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "ONSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(wrench.Scope, "OFFSHORE_ONLY", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(siteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        bool matchesAll = wrench.EligibleMaps.Any(m => string.Equals(m, "ALL", StringComparison.OrdinalIgnoreCase));
+        return matchesAll || wrench.EligibleMaps.Any(m => string.Equals(m, mapId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static bool IsWrenchEligible(WrenchDefinition wrench, MapPreset map, bool includePlannedGate = false) =>
+        IsWrenchEligible(wrench, map.MapId, map.SiteAccessMode, includePlannedGate);
+
+    public Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var prev = input.ReadOnlyWorld.ChaosInternal;
+        var emitted = new List<EventEnvelope>();
+        var activeRecords = (prev.ActiveHiddenRootCauses ?? Array.Empty<ActiveHiddenRootCause>()).ToList();
+        var activeIds = prev.ActiveHiddenRootCauseIds.ToList();
+        var hiddenProps = (prev.HiddenProperties ?? Array.Empty<HiddenPropertyRecord>()).ToList();
+        var trackers = (prev.EventTrackers ?? Array.Empty<EventRuntimeTracker>()).ToList();
+        var wrenchHistory = (prev.WrenchHistory ?? Array.Empty<WrenchHistoryRecord>()).ToList();
+        int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
+
+        // 0. Advance hidden COUNTDOWN_TIMER properties, mirror turbine seals, and decrement event/wrench cooldowns.
+        for (int i = 0; i < hiddenProps.Count; i++)
+        {
+            if (hiddenProps[i].Kind == HiddenPropertyKind.COUNTDOWN_TIMER && hiddenProps[i].TicksRemaining > 0)
+            {
+                hiddenProps[i] = hiddenProps[i] with { TicksRemaining = Math.Max(0, hiddenProps[i].TicksRemaining - stepMinutes) };
+            }
+        }
+        foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
+        {
+            UpsertHiddenProperty(
+                hiddenProps,
+                new HiddenPropertyRecord(
+                    EntityId: turbine.TurbineId,
+                    PropertyKey: "nacelle_weather_seal_integrity",
+                    Kind: HiddenPropertyKind.HEALTH_PCT,
+                    NumericValue: Math.Round(turbine.HousingSealIntegrityPct, 2)));
+        }
+        for (int i = 0; i < trackers.Count; i++)
+        {
+            if (trackers[i].CooldownTicksRemaining > 0)
+            {
+                trackers[i] = trackers[i] with
+                {
+                    CooldownTicksRemaining = Math.Max(0, trackers[i].CooldownTicksRemaining - stepMinutes)
+                };
+            }
+        }
+        for (int i = 0; i < wrenchHistory.Count; i++)
+        {
+            if (wrenchHistory[i].CooldownTicksRemaining > 0)
+            {
+                wrenchHistory[i] = wrenchHistory[i] with
+                {
+                    CooldownTicksRemaining = Math.Max(0, wrenchHistory[i].CooldownTicksRemaining - stepMinutes)
+                };
+            }
+        }
+
+        // 1. Handle completed work orders & PLC reboots.
+        foreach (var ev in input.IncomingEvents)
+        {
+            if (ev.TargetEntityId is null) continue;
+
+            if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("targetSubsystem", out string? repairedSubsystem))
+            {
+                var matchingEvents = activeRecords
+                    .Where(r => r.TargetEntityId == ev.TargetEntityId
+                        && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase))
+                    .Select(static r => r.RuleId)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                int removed = activeRecords.RemoveAll(r =>
+                    r.TargetEntityId == ev.TargetEntityId
+                    && string.Equals(r.RequiredWorkOrderSubsystem, repairedSubsystem, StringComparison.OrdinalIgnoreCase));
+
+                if (removed > 0)
+                {
+                    activeIds.RemoveAll(id => id.EndsWith($":{ev.TargetEntityId}", StringComparison.Ordinal));
+                    for (int ti = 0; ti < trackers.Count; ti++)
+                    {
+                        if (matchingEvents.Contains(trackers[ti].EventId))
+                        {
+                            trackers[ti] = trackers[ti] with { Active = false };
+                        }
+                    }
+
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"chaos-resolved-{ev.TargetEntityId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.CHAOS_ENGINE,
+                        TargetEntityId: ev.TargetEntityId,
+                        EventType: "CHAOS_ROOT_CAUSE_RESOLVED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.DEV_DIAGNOSTIC_ONLY,
+                        AlarmCode: null,
+                        Summary: $"[DEV_ONLY] Root cause resolved on {ev.TargetEntityId} by repairing {repairedSubsystem}."));
+                }
+                else if (string.Equals(repairedSubsystem, nameof(WorkOrderSubsystem.CONVERTER_ELECTRICAL), StringComparison.OrdinalIgnoreCase))
+                {
+                    ResetSeepageProgress(activeRecords, ev.TargetEntityId);
+                }
+
+                // BL-006 / BL-044: Fatigued-crew latent maintenance defect roller.
+                // Strictly 0% defect risk for rested crews (> 20% stamina); follows exact BL-044 curve (2% at 20% -> 25% at 0%)!
+                if (ev.Metadata.TryGetValue("crewStaminaPct", out var rawStamina)
+                    && double.TryParse(rawStamina, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double staminaPct)
+                    && staminaPct <= 20.0
+                    && ev.TargetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase)
+                    && (!ev.Metadata.TryGetValue("workType", out var defectWorkType)
+                        || defectWorkType is not ("LONGEVITY_INSPECTION" or "ROUTINE_COMPLIANCE" or "EMERGENCY_SAFETY_INSPECTION" or "EMERGENCY_RESCUE_RESPONSE")))
+                {
+                    double defectChance = ComputeFatiguedDefectProbability(staminaPct);
+                    double roll = input.Rng.DeriveSubstream($"chaos-fatigue-defect-{ev.TargetEntityId}-{ev.EventId}").NextUnitDouble();
+                    if (roll < defectChance)
+                    {
+                        string defectType = string.Equals(repairedSubsystem, nameof(WorkOrderSubsystem.NACELLE_HOUSING_SEAL), StringComparison.OrdinalIgnoreCase)
+                            ? "INCOMPLETE_SEAL"
+                            : "IMPROPER_TORQUE_ALIGNMENT";
+                        string defectKey = $"latent-defect:{defectType}:{ev.TargetEntityId}";
+                        if (!activeRecords.Any(r => string.Equals(r.InstanceId, defectKey, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            activeRecords.Add(new ActiveHiddenRootCause(
+                                InstanceId: defectKey,
+                                RuleId: defectType == "INCOMPLETE_SEAL" ? "incomplete-hatch-reseal" : "fatigued-torque-alignment-slip",
+                                TargetEntityId: ev.TargetEntityId,
+                                RequiredWorkOrderSubsystem: repairedSubsystem,
+                                SurfaceAlarmCode: "VIB-302",
+                                SurfaceAlarmText: "High-load coupling/alignment vibration trip",
+                                ClearedByControllerReboot: false,
+                                IngressProgress: 0.0));
+                            activeIds.Add(defectKey);
+                            UpsertHiddenProperty(hiddenProps, new HiddenPropertyRecord(
+                                EntityId: ev.TargetEntityId,
+                                PropertyKey: $"latent_defect_{defectType.ToLowerInvariant()}",
+                                Kind: HiddenPropertyKind.BOOL_FLAG,
+                                BoolValue: true));
+                        }
+                    }
+                }
+
+                // Emit qualitative, non-spoiling field crew inspection clues when an inspection completes on an asset with an active hidden root cause (BL-006).
+                if (ev.Metadata.TryGetValue("workType", out string? compWorkType)
+                    && (string.Equals(compWorkType, nameof(WorkOrderType.LONGEVITY_INSPECTION), StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(compWorkType, nameof(WorkOrderType.ROUTINE_COMPLIANCE), StringComparison.OrdinalIgnoreCase)))
+                {
+                    var activeCause = activeRecords.FirstOrDefault(r =>
+                        string.Equals(r.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(r.TargetEntityId, "site-wide", StringComparison.OrdinalIgnoreCase));
+                    if (activeCause is not null)
+                    {
+                        var evSpec = _events.FirstOrDefault(e => string.Equals(e.EventId, activeCause.RuleId, StringComparison.OrdinalIgnoreCase));
+                        IReadOnlyList<string>? pool = evSpec?.InspectionClueTemplates is { Count: > 0 }
+                            ? evSpec.InspectionClueTemplates
+                            : evSpec?.CorroboratingClues;
+                        if (pool is { Count: > 0 })
+                        {
+                            var clueRng = input.Rng.DeriveSubstream($"chaos-clue-{activeCause.RuleId}-{ev.TargetEntityId}");
+                            string chosenClue = pool[(int)(clueRng.NextUnitDouble() * pool.Count) % pool.Count];
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"int-clue-{ev.TargetEntityId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.CHAOS_ENGINE,
+                                TargetEntityId: ev.TargetEntityId,
+                                EventType: "INTERNAL_QUALITATIVE_CLUE",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "Qualitative field inspection clue handoff.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["clueText"] = chosenClue,
+                                    ["targetEntityId"] = ev.TargetEntityId
+                                }));
+                        }
+                        else if (activeCause.InstanceId.StartsWith("latent-defect:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string clueText = activeCause.RuleId == "incomplete-hatch-reseal"
+                                ? "Rear nacelle service hatch latches found half-engaged with pinched weatherstrip gasket."
+                                : "Laser alignment check revealed misaligned high-speed coupling shims and uneven bolt torque marks.";
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"int-clue-def-{ev.TargetEntityId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.CHAOS_ENGINE,
+                                TargetEntityId: ev.TargetEntityId,
+                                EventType: "INTERNAL_QUALITATIVE_CLUE",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "Qualitative field inspection clue handoff.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["clueText"] = clueText,
+                                    ["targetEntityId"] = ev.TargetEntityId
+                                }));
+                        }
+                    }
+                }
+            }
+            else if (ev.EventType == "TURBINE_CONTROLLER_REBOOTED")
+            {
+                ResetSeepageProgress(activeRecords, ev.TargetEntityId);
+            }
+        }
+
+        // Apply INTERNAL_PUBLIC_SENTIMENT_DELTA updates + organic sentiment drift from shipped acoustics, fires, and fines.
+        var weather = input.ReadOnlyWorld.WeatherSite;
+        var turbines = input.ReadOnlyWorld.TurbineFleet.Turbines;
+        var plant = input.ReadOnlyWorld.PlantBessGrid;
+        double daysElapsed = stepMinutes / (double)TicksPerGameDay;
+
+        double nextPublicSentiment = prev.PublicSentimentScore;
+        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "INTERNAL_PUBLIC_SENTIMENT_DELTA" && e.Tick == input.Tick))
+        {
+            if (ev.Metadata is not null
+                && ev.Metadata.TryGetValue("delta", out var rawDelta)
+                && double.TryParse(rawDelta, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double delta))
+            {
+                nextPublicSentiment = Math.Clamp(nextPublicSentiment + delta, 0.0, 100.0);
+            }
+        }
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.Tick == input.Tick - 1
+            && e.EventType is "COMPLIANCE_FINE_LEVIED" or "LOTO_BREACH_EMERGENCY" or "SHADOW_FLICKER_PERMIT_FINE"))
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.5 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+        }
+
+        bool isNighttime = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
+        int noisyNightUnits = isNighttime
+            ? turbines.Count(static t => t.ActivePowerMw > 0.1 && t.SafeTelemetry.AcousticNoiseDba >= 52.0)
+            : 0;
+        bool anyActiveFire = turbines.Any(static t => t.NacelleFireActive)
+            || (plant.ElectricalAssets?.Any(static a => a.FireActive) ?? false);
+        bool anyUnresolvedProtest = weather.SafeSiteSecurity.ActiveIncidents.Any(static i => i.Unresolved && i.Stage == SecurityIncidentStage.PROTEST);
+
+        if (noisyNightUnits > 0)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (noisyNightUnits * 0.65 * daysElapsed * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+        }
+        if (anyActiveFire)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.0 * daysElapsed * Math.Max(0.5, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+        }
+        if (noisyNightUnits == 0 && !anyActiveFire && !anyUnresolvedProtest && nextPublicSentiment < 100.0)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.5 * daysElapsed), 0.0, 100.0);
+        }
+
+        // BL-028: INTERNAL_ONLY wildlife strike accumulation & delayed grounds discovery (never announced instantly;
+        // zero strikes when curtailed or parked; delayed WILD-301 fine + sharp hidden PublicSentimentScore erosion!).
+        bool highWildlifeCorridor = weather.AvianFlockActivityRatio >= 0.55
+            || (weather.BatActivityRatio >= 0.55 && weather.FreeStreamWindSpeedMps < 6.5);
+        int exposedSpinningUnits = turbines.Count(static t =>
+            t.ActivePowerMw > 0.1
+            && t.OperationalState is not (TurbineOperationalState.CURTAILMENT
+                or TurbineOperationalState.PITCH_TO_FEATHER
+                or TurbineOperationalState.LOTO_MAINTENANCE
+                or TurbineOperationalState.FAULT_TRIP));
+
+        var strikeProp = hiddenProps.FirstOrDefault(static p =>
+            string.Equals(p.EntityId, "site-wide", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(p.PropertyKey, "undiscovered_wildlife_strikes", StringComparison.OrdinalIgnoreCase));
+        var discTimerProp = hiddenProps.FirstOrDefault(static p =>
+            string.Equals(p.EntityId, "site-wide", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(p.PropertyKey, "wildlife_discovery_timer", StringComparison.OrdinalIgnoreCase));
+
+        double pendingStrikes = strikeProp?.NumericValue ?? 0.0;
+        int discTimerTicks = discTimerProp?.TicksRemaining ?? 0;
+
+        if (highWildlifeCorridor)
+        {
+            if (exposedSpinningUnits > 0 && !weather.WildlifeCurtailmentActive)
+            {
+                double peakIntensity = Math.Max(weather.AvianFlockActivityRatio, weather.BatActivityRatio);
+                double strikeChance = Math.Clamp(0.015 * exposedSpinningUnits * peakIntensity * (stepMinutes / 5.0), 0.0, 0.45);
+                if (input.Rng.DeriveSubstream("chaos-wildlife-strike").NextUnitDouble() < strikeChance)
+                {
+                    pendingStrikes += 1.0;
+                    if (discTimerTicks <= 0)
+                    {
+                        discTimerTicks = 1440; // Discover realistically ~1 simulated day later during grounds check!
+                    }
+                }
+            }
+            else if (weather.WildlifeCurtailmentActive && nextPublicSentiment < 100.0)
+            {
+                nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.8 * daysElapsed), 0.0, 100.0);
+            }
+        }
+
+        bool groundsInspectionCompleted = input.IncomingEvents.Any(static e =>
+            e.EventType == "WORK_ORDER_COMPLETED"
+            && e.Metadata is not null
+            && e.Metadata.TryGetValue("workType", out var wt)
+            && (string.Equals(wt, nameof(WorkOrderType.ROUTINE_COMPLIANCE), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(wt, nameof(WorkOrderType.CIVIL_REPAIR), StringComparison.OrdinalIgnoreCase)));
+
+        if (pendingStrikes >= 1.0 && (discTimerTicks <= 0 || groundsInspectionCompleted))
+        {
+            int discoveredCount = Math.Max(1, (int)Math.Round(pendingStrikes));
+            double fineUsd = discoveredCount * 18000.0;
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (discoveredCount * 12.0 * Math.Max(0.5, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+            pendingStrikes = 0.0;
+            discTimerTicks = 0;
+
+            emitted.Add(new EventEnvelope(
+                EventId: $"wild-301-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.CHAOS_ENGINE,
+                TargetEntityId: "site-wide",
+                EventType: "WILDLIFE_PROTECTED_SPECIES_FINE",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WILD-301",
+                Summary: $"SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass(es) beneath active pads. USFWS regulatory fine levied (${fineUsd:N0}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Routine Grounds & USFWS Wildlife Compliance Audit",
+                    ["costUsd"] = fineUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
+                    ["discoveredStrikes"] = discoveredCount.ToString()
+                }));
+        }
+
+        UpsertHiddenProperty(hiddenProps, new HiddenPropertyRecord(
+            EntityId: "site-wide",
+            PropertyKey: "undiscovered_wildlife_strikes",
+            Kind: HiddenPropertyKind.RATE_MODIFIER,
+            NumericValue: pendingStrikes));
+        UpsertHiddenProperty(hiddenProps, new HiddenPropertyRecord(
+            EntityId: "site-wide",
+            PropertyKey: "wildlife_discovery_timer",
+            Kind: HiddenPropertyKind.COUNTDOWN_TIMER,
+            TicksRemaining: discTimerTicks));
+
+        // Clear resolved security/community Event trackers when Police stabilize security incidents.
+        foreach (var ev in input.IncomingEvents.Where(e => e.EventType == "POLICE_SECURITY_CLEARED" && e.Tick == input.Tick))
+        {
+            for (int r = activeRecords.Count - 1; r >= 0; r--)
+            {
+                if (IsSecurityEventId(activeRecords[r].RuleId))
+                {
+                    string removedEvent = activeRecords[r].RuleId;
+                    activeIds.Remove($"{removedEvent}:{activeRecords[r].TargetEntityId}");
+                    activeRecords.RemoveAt(r);
+                    for (int t = 0; t < trackers.Count; t++)
+                    {
+                        if (string.Equals(trackers[t].EventId, removedEvent, StringComparison.OrdinalIgnoreCase))
+                        {
+                            trackers[t] = trackers[t] with { Active = false };
+                        }
+                    }
+                }
+            }
+        }
+
+        // Manifest latent maintenance defects when target turbine crosses >= 75% rated load (BL-006).
+        for (int r = 0; r < activeRecords.Count; r++)
+        {
+            var rec = activeRecords[r];
+            if (!rec.InstanceId.StartsWith("latent-defect:", StringComparison.OrdinalIgnoreCase) || rec.IngressProgress >= 1.0)
+            {
+                continue;
+            }
+            var targetUnit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, rec.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+            if (targetUnit is null) continue;
+            double loadFrac = targetUnit.ActivePowerMw / Math.Max(0.1, targetUnit.RatedPowerMw);
+            if (loadFrac >= 0.75)
+            {
+                string defType = rec.RuleId == "incomplete-hatch-reseal" ? "INCOMPLETE_SEAL" : "IMPROPER_TORQUE_ALIGNMENT";
+                activeRecords[r] = rec with { IngressProgress = 1.0 };
+                emitted.Add(new EventEnvelope(
+                    EventId: $"int-latent-man-{targetUnit.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.CHAOS_ENGINE,
+                    TargetEntityId: targetUnit.TurbineId,
+                    EventType: "INTERNAL_EVENT_EFFECT",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                    AlarmCode: null,
+                    Summary: "Latent maintenance defect manifested under high load.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["eventId"] = "latent-defect-manifest",
+                        ["defectType"] = defType
+                    }));
+            }
+        }
+
+        // 2. Evaluate declarative Events (seepage events + map-weighted probabilistic events) & ambient Wrenches.
+        double fleetTempoScale = ComputeFleetTempoScale(turbines.Count);
+        double currentStress = activeRecords.Count * 3.5;
+        int nextCooldownTicks = Math.Max(0, prev.CooldownTicksRemaining - 1);
+
+        foreach (var evDef in _events)
+        {
+            if (!IsEventEligible(evDef, _mapId, _environment, _siteAccessMode, _includePlannedGate))
+            {
+                continue;
+            }
+
+            if (evDef.TriggerConditions?.MaxSealIntegrityPct is not null)
+            {
+                EvaluateSeepageEvent(
+                    evDef,
+                    input,
+                    weather,
+                    turbines,
+                    prev.MaxAllowedStressScore,
+                    currentStress,
+                    nextCooldownTicks,
+                    activeRecords,
+                    activeIds,
+                    trackers,
+                    emitted);
+                continue;
+            }
+
+            if (evDef.Triggers.Count > 0)
+            {
+                EvaluateProbabilisticEvent(
+                    evDef,
+                    input,
+                    weather,
+                    turbines,
+                    plant,
+                    nextPublicSentiment,
+                    fleetTempoScale,
+                    daysElapsed,
+                    prev.MaxAllowedStressScore,
+                    ref currentStress,
+                    nextCooldownTicks,
+                    activeRecords,
+                    activeIds,
+                    trackers,
+                    wrenchHistory,
+                    emitted);
+            }
+        }
+
+        foreach (var wrench in _wrenches)
+        {
+            if (!IsWrenchEligible(wrench, _mapId, _siteAccessMode, _includePlannedGate))
+            {
+                continue;
+            }
+
+            EvaluateAmbientWrench(
+                wrench,
+                input,
+                weather,
+                turbines,
+                fleetTempoScale,
+                daysElapsed,
+                prev.MaxAllowedStressScore,
+                ref currentStress,
+                nextCooldownTicks,
+                wrenchHistory,
+                emitted);
+        }
+
+        if (wrenchHistory.Count > MaxRetainedWrenchHistory)
+        {
+            wrenchHistory.RemoveRange(0, wrenchHistory.Count - MaxRetainedWrenchHistory);
+        }
+
+        double stressScore = Math.Min(prev.MaxAllowedStressScore, activeRecords.Count * 3.5);
+        var nextChaos = prev with
+        {
+            Tick = input.Tick,
+            CalmStreakTicks = emitted.Count > 0 ? 0 : prev.CalmStreakTicks + 1,
+            CurrentStressScore = stressScore,
+            CooldownTicksRemaining = nextCooldownTicks,
+            ActiveHiddenRootCauseIds = activeIds,
+            ActiveHiddenRootCauses = activeRecords,
+            HiddenProperties = hiddenProps,
+            PublicSentimentScore = Math.Round(nextPublicSentiment, 1),
+            EventTrackers = trackers,
+            WrenchHistory = wrenchHistory
+        };
+
+        return Task.FromResult(new EngineTickOutput(
+            ModuleId: ModuleId,
+            OwnerEngine: EngineId,
+            ProducedAtTick: input.Tick,
+            DeliverAtTick: input.Tick + SimulatedLatencyTicks,
+            StatePatch: world => world with { ChaosInternal = nextChaos },
+            EmittedEvents: emitted));
+    }
+
+    private void EvaluateProbabilisticEvent(
+        EventDefinition evDef,
+        EngineTickInput input,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        PlantBessGridState plant,
+        double publicSentimentScore,
+        double fleetTempoScale,
+        double daysElapsed,
+        double maxAllowedStress,
+        ref double currentStress,
+        int globalCooldownRemaining,
+        List<ActiveHiddenRootCause> activeRecords,
+        List<string> activeIds,
+        List<EventRuntimeTracker> trackers,
+        IReadOnlyList<WrenchHistoryRecord> wrenchHistory,
+        List<EventEnvelope> emitted)
+    {
+        string zoneScope = string.IsNullOrWhiteSpace(evDef.ZoneScope) ? "site-wide" : evDef.ZoneScope;
+        int trackerIdx = trackers.FindIndex(t =>
+            string.Equals(t.EventId, evDef.EventId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(t.ZoneScope, zoneScope, StringComparison.OrdinalIgnoreCase));
+
+        var tracker = trackerIdx >= 0
+            ? trackers[trackerIdx]
+            : new EventRuntimeTracker(evDef.EventId, zoneScope);
+
+        if (tracker.Active)
+        {
+            return;
+        }
+        if (string.Equals(evDef.RetriggerPolicy, "ONCE_PER_CAREER", StringComparison.OrdinalIgnoreCase) && tracker.TriggerCount >= 1)
+        {
+            return;
+        }
+        if (tracker.CooldownTicksRemaining > 0)
+        {
+            return;
+        }
+        if (globalCooldownRemaining > 0 || currentStress + evDef.StressWeight > maxAllowedStress + 2.0)
+        {
+            return;
+        }
+
+        if (evDef.TriggerConditions is { } cond)
+        {
+            if (cond.MinAmbientTempC.HasValue && weather.AmbientTempC < cond.MinAmbientTempC.Value) return;
+            if (cond.MaxAmbientTempC.HasValue && weather.AmbientTempC > cond.MaxAmbientTempC.Value) return;
+            if (cond.MinWindSpeedMps.HasValue && weather.FreeStreamWindSpeedMps < cond.MinWindSpeedMps.Value) return;
+            if (cond.MinPrecipitationMmph.HasValue && weather.PrecipitationMmph < cond.MinPrecipitationMmph.Value) return;
+        }
+
+        bool anyBurningNacelle = turbines.Any(static t => t.NacelleFireActive);
+        bool convectiveStorm = weather.PrecipitationMmph >= 8.0 && weather.FreeStreamWindSpeedMps >= 14.0;
+        bool freezingPrecip = weather.AmbientTempC <= 1.0 && weather.PrecipitationMmph >= 0.5;
+        bool highWind = weather.FreeStreamWindSpeedMps >= 14.0;
+        bool chainParentActive = evDef.ChainsFrom.Count > 0 && evDef.ChainsFrom.Any(parentId =>
+            trackers.Any(t => string.Equals(t.EventId, parentId, StringComparison.OrdinalIgnoreCase)
+                && (t.Active || (t.LastTriggeredTick > 0 && input.Tick - t.LastTriggeredTick <= TicksPerGameDay)))
+            || wrenchHistory.Any(w => string.Equals(w.WrenchId, parentId, StringComparison.OrdinalIgnoreCase)
+                && w.LastTriggeredTick > 0 && input.Tick - w.LastTriggeredTick <= TicksPerGameDay));
+
+        bool equipmentStressMet = evDef.EventId switch
+        {
+            "bess-thermal-runaway-cascade" => plant.BessHvacFaulted
+                || plant.BessRackTempC >= 36.0
+                || (weather.AmbientTempC >= 30.0 && plant.BessPcsMode != BessPcsMode.IDLE),
+            "legacy-gearbox-fatigue-cluster" => turbines.Count(static t =>
+                t.ModelId.Contains("legacy", StringComparison.OrdinalIgnoreCase)
+                && t.SafeTelemetry.GearboxWearPct >= 20.0) >= 3,
+            _ => turbines.Any(static t =>
+                t.OverallHealthPct < 65.0
+                || t.SafeTelemetry.GearboxOilLevelPct < 40.0
+                || t.SafeTelemetry.GearboxWearPct > 55.0)
+        };
+
+        double mapOverride = 1.0;
+        if (evDef.MapWeightOverrides is not null && evDef.MapWeightOverrides.TryGetValue(_mapId, out double ov))
+        {
+            mapOverride = ov;
+        }
+
+        var eventRng = input.Rng.DeriveSubstream($"chaos-event-{evDef.EventId}");
+        string? firedSource = null;
+
+        foreach (var trig in evDef.Triggers)
+        {
+            double modifierScale = _modifiers.ResolveMultiplier(trig.MapModifierKey) * mapOverride;
+            if (modifierScale <= 0.0)
+            {
+                continue;
+            }
+
+            double effectiveDailyProb = trig.SourceTag.ToUpperInvariant() switch
+            {
+                "BURNING_NACELLE" => anyBurningNacelle ? trig.BaseDailyProbability * 144.0 * modifierScale : 0.0,
+                "LIGHTNING_STRIKE" => convectiveStorm ? trig.BaseDailyProbability * 24.0 * modifierScale : 0.0,
+                "FREEZING_PRECIP_BAND" or "SUBZERO_FOG_RIME" => freezingPrecip ? trig.BaseDailyProbability * 8.0 * modifierScale : 0.0,
+                "LOW_PUBLIC_SENTIMENT" => publicSentimentScore < 45.0
+                    ? trig.BaseDailyProbability * (publicSentimentScore < 25.0 ? 3.0 : 1.0) * modifierScale
+                    : 0.0,
+                "ARSON_TRESPASS" => trig.BaseDailyProbability * (publicSentimentScore < 50.0 ? 3.0 : 1.0) * modifierScale,
+                "HIGH_WIND" => highWind ? trig.BaseDailyProbability * fleetTempoScale * modifierScale : 0.0,
+                _ when string.Equals(trig.TriggerKind, "EVENT_OR_WRENCH_CHAIN", StringComparison.OrdinalIgnoreCase) =>
+                    chainParentActive ? trig.BaseDailyProbability * 12.0 * modifierScale : 0.0,
+                _ when string.Equals(trig.TriggerKind, "EQUIPMENT_STATE", StringComparison.OrdinalIgnoreCase) =>
+                    equipmentStressMet ? trig.BaseDailyProbability * 10.0 * fleetTempoScale * modifierScale : 0.0,
+                _ => trig.BaseDailyProbability * fleetTempoScale * modifierScale
+            };
+
+            if (effectiveDailyProb <= 0.0)
+            {
+                continue;
+            }
+
+            // Continuous Poisson hazard rate conversion: P_tick = 1 - exp(-rate_per_day * daysElapsed).
+            double tickProb = Math.Clamp(1.0 - Math.Exp(-effectiveDailyProb * daysElapsed), 0.0, 0.9999);
+            if (eventRng.NextUnitDouble() < tickProb)
+            {
+                firedSource = trig.SourceTag;
+                break;
+            }
+        }
+
+        if (firedSource is null)
+        {
+            return;
+        }
+
+        string targetId = zoneScope == "turbine-unit" && turbines.Count > 0
+            ? turbines[(int)(eventRng.NextUnitDouble() * turbines.Count) % turbines.Count].TurbineId
+            : zoneScope;
+
+        string causeKey = $"{evDef.EventId}:{targetId}";
+        if (!activeIds.Contains(causeKey))
+        {
+            activeIds.Add(causeKey);
+            activeRecords.Add(new ActiveHiddenRootCause(
+                InstanceId: $"cause-{evDef.EventId}-{targetId}-t{input.Tick}",
+                RuleId: evDef.EventId,
+                TargetEntityId: targetId,
+                RequiredWorkOrderSubsystem: evDef.ResolutionCriteria.RequiredWorkOrderSubsystem,
+                SurfaceAlarmCode: evDef.SurfaceSymptom.AlarmCode,
+                SurfaceAlarmText: evDef.SurfaceSymptom.ScadaAlarmText,
+                ClearedByControllerReboot: evDef.SurfaceSymptom.ClearedByControllerReboot,
+                IngressProgress: 1.0));
+        }
+
+        int cooldownTicks = Math.Max(0, evDef.CooldownGameDays) * TicksPerGameDay;
+        var updatedTracker = tracker with
+        {
+            TriggerCount = tracker.TriggerCount + 1,
+            CooldownTicksRemaining = cooldownTicks,
+            LastTriggeredTick = input.Tick,
+            LastTriggerSource = firedSource,
+            Active = true,
+            Flags = new Dictionary<string, string>
+            {
+                ["lastTargetEntityId"] = targetId,
+                ["mapId"] = _mapId,
+                ["climateZone"] = _environment.ClimateZone
+            }
+        };
+
+        if (trackerIdx >= 0)
+        {
+            trackers[trackerIdx] = updatedTracker;
+        }
+        else
+        {
+            trackers.Add(updatedTracker);
+        }
+
+        currentStress += evDef.StressWeight;
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"chaos-event-{evDef.EventId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.CHAOS_ENGINE,
+            TargetEntityId: targetId,
+            EventType: "CHAOS_EVENT_TRIGGERED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.DEV_DIAGNOSTIC_ONLY,
+            AlarmCode: null,
+            Summary: $"[DEV_ONLY] Event '{evDef.EventId}' triggered via '{firedSource}' on '{targetId}' (map={_mapId}, cooldown={evDef.CooldownGameDays}d).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["eventId"] = evDef.EventId,
+                ["zoneScope"] = zoneScope,
+                ["triggerSource"] = firedSource,
+                ["cooldownGameDays"] = evDef.CooldownGameDays.ToString()
+            }));
+
+        if (IsSecurityEventId(evDef.EventId))
+        {
+            string chosenZone = evDef.EventId.ToLowerInvariant() switch
+            {
+                "community-protest-escalation" => "GAT-001",
+                "wayward-hunter-false-alarm" => "FNC-002",
+                "lost-mountain-hiker" => "FNC-001",
+                "wayward-sailboat-exclusion-breach" => "SUB-001",
+                "urban-explorer-trespass" => eventRng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002",
+                _ => string.Equals(firedSource, "LOW_PUBLIC_SENTIMENT", StringComparison.OrdinalIgnoreCase)
+                    ? "GAT-001"
+                    : new[] { "FNC-001", "FNC-002", "GAT-002", "GAT-001", "ADM-001" }[(int)(eventRng.NextUnitDouble() * 5) % 5]
+            };
+            string targetAsset = turbines.Count > 0
+                ? turbines[(int)(eventRng.NextUnitDouble() * turbines.Count) % turbines.Count].TurbineId
+                : "SUB-001";
+
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-sec-trig-{evDef.EventId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.CHAOS_ENGINE,
+                TargetEntityId: chosenZone,
+                EventType: "INTERNAL_SECURITY_INCIDENT_TRIGGER",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Internal security chain trigger.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["eventId"] = evDef.EventId,
+                    ["zoneId"] = chosenZone,
+                    ["targetEntityId"] = targetAsset,
+                    ["triggerSource"] = firedSource
+                }));
+        }
+        else if (TryBuildWeatherQueuePushForEvent(evDef, input.Tick, out var wxPushEnvelope))
+        {
+            emitted.Add(wxPushEnvelope!);
+        }
+        else
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-ev-eff-{evDef.EventId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.CHAOS_ENGINE,
+                TargetEntityId: targetId,
+                EventType: "INTERNAL_EVENT_EFFECT",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Internal event effect handoff.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["eventId"] = evDef.EventId,
+                    ["category"] = evDef.Category,
+                    ["targetEntityId"] = targetId,
+                    ["alarmCode"] = evDef.SurfaceSymptom.AlarmCode,
+                    ["alarmText"] = evDef.SurfaceSymptom.ScadaAlarmText,
+                    ["forcesTrip"] = evDef.SurfaceSymptom.ForcesTurbineTrip ? "true" : "false"
+                }));
+        }
+    }
+
+    private void EvaluateAmbientWrench(
+        WrenchDefinition wrench,
+        EngineTickInput input,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        double fleetTempoScale,
+        double daysElapsed,
+        double maxAllowedStress,
+        ref double currentStress,
+        int globalCooldownRemaining,
+        List<WrenchHistoryRecord> wrenchHistory,
+        List<EventEnvelope> emitted)
+    {
+        if (globalCooldownRemaining > 0 || currentStress + wrench.StressWeight > maxAllowedStress)
+        {
+            return;
+        }
+
+        if (string.Equals(wrench.Trigger.TriggerKind, "CREW_FATIGUE_ROLL", StringComparison.OrdinalIgnoreCase)
+            || wrench.Trigger.BaseDailyProbability <= 0.0)
+        {
+            return;
+        }
+
+        if (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.OrdinalIgnoreCase) && turbines.Count == 0)
+        {
+            return;
+        }
+
+        int existingIdx = wrenchHistory.FindIndex(h => string.Equals(h.WrenchId, wrench.WrenchId, StringComparison.OrdinalIgnoreCase));
+        if (existingIdx >= 0 && wrenchHistory[existingIdx].CooldownTicksRemaining > 0)
+        {
+            return;
+        }
+
+        double modifierScale = _modifiers.ResolveMultiplier(wrench.Trigger.MapModifierKey);
+        if (modifierScale <= 0.0)
+        {
+            return;
+        }
+
+        bool isNuisanceTelemetryWrench = IsNuisanceTelemetryWrenchCategory(wrench.Category);
+        bool isSyntheticBoostedTest = wrench.Trigger.BaseDailyProbability >= 100.0;
+        if (isNuisanceTelemetryWrench && !isSyntheticBoostedTest)
+        {
+            if (input.Tick < NuisanceTelemetryStartupGraceTicks)
+            {
+                return;
+            }
+
+            bool recentTelemetryWrench = wrenchHistory.Any(h =>
+                h.LastTriggeredTick > 0
+                && (input.Tick - h.LastTriggeredTick) < NuisanceTelemetrySharedSpacingTicks
+                && _wrenchCategoryById.TryGetValue(h.WrenchId, out var cat)
+                && IsNuisanceTelemetryWrenchCategory(cat));
+            if (recentTelemetryWrench)
+            {
+                return;
+            }
+        }
+
+        double nuisanceScale = isNuisanceTelemetryWrench ? NuisanceTelemetryWrenchRateScale : 1.0;
+        double effectiveDaily = Math.Max(0.0, wrench.Trigger.BaseDailyProbability * fleetTempoScale * modifierScale * nuisanceScale);
+        double tickProb = Math.Clamp(1.0 - Math.Exp(-effectiveDaily * daysElapsed), 0.0, 0.9999);
+        var wrenchRng = input.Rng.DeriveSubstream($"chaos-wrench-{wrench.WrenchId}");
+        if (wrenchRng.NextUnitDouble() >= tickProb)
+        {
+            return;
+        }
+
+        string targetId = wrench.TargetSelection == "RANDOM_ACTIVE_TURBINE" && turbines.Count > 0
+            ? turbines[(int)(wrenchRng.NextUnitDouble() * turbines.Count) % turbines.Count].TurbineId
+            : wrench.OtHierarchyMapping.Tier2HostTarget;
+
+        int effectiveCooldownDays = isNuisanceTelemetryWrench
+            ? Math.Max(NuisanceTelemetryMinCooldownDays, wrench.CooldownGameDays * 3)
+            : Math.Max(1, wrench.CooldownGameDays);
+        int cooldownTicks = effectiveCooldownDays * TicksPerGameDay;
+        if (existingIdx >= 0)
+        {
+            wrenchHistory[existingIdx] = wrenchHistory[existingIdx] with
+            {
+                TargetEntityId = targetId,
+                TriggerCount = wrenchHistory[existingIdx].TriggerCount + 1,
+                CooldownTicksRemaining = cooldownTicks,
+                LastTriggeredTick = input.Tick
+            };
+        }
+        else
+        {
+            wrenchHistory.Add(new WrenchHistoryRecord(
+                WrenchId: wrench.WrenchId,
+                TargetEntityId: targetId,
+                TriggerCount: 1,
+                CooldownTicksRemaining: cooldownTicks,
+                LastTriggeredTick: input.Tick));
+        }
+
+        currentStress += wrench.StressWeight;
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"chaos-wrench-{wrench.WrenchId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.CHAOS_ENGINE,
+            TargetEntityId: targetId,
+            EventType: "CHAOS_WRENCH_TRIGGERED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.DEV_DIAGNOSTIC_ONLY,
+            AlarmCode: null,
+            Summary: $"[DEV_ONLY] Wrench '{wrench.WrenchId}' fired on '{targetId}' (cooldown={wrench.CooldownGameDays}d).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["wrenchId"] = wrench.WrenchId,
+                ["category"] = wrench.Category,
+                ["targetEntityId"] = targetId
+            }));
+
+        string resolvedController = wrench.OtHierarchyMapping.Tier3Controller.Replace("{uid}", targetId, StringComparison.OrdinalIgnoreCase);
+        string resolvedSensors = string.Join(",", wrench.OtHierarchyMapping.Tier4SensorsAffected.Select(s => s.Replace("{uid}", targetId, StringComparison.OrdinalIgnoreCase)));
+
+        if (TryBuildWeatherQueuePushForWrench(wrench, input.Tick, out var wxWrenchPush))
+        {
+            emitted.Add(wxWrenchPush!);
+        }
+        else
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-wrench-eff-{wrench.WrenchId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.CHAOS_ENGINE,
+                TargetEntityId: targetId,
+                EventType: "INTERNAL_WRENCH_EFFECT",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Internal ambient wrench effect handoff.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["wrenchId"] = wrench.WrenchId,
+                    ["category"] = wrench.Category,
+                    ["targetEntityId"] = targetId,
+                    ["controllerModuleId"] = resolvedController,
+                    ["sensorIds"] = resolvedSensors,
+                    ["remoteResetClears"] = wrench.RemoteResetClears ? "true" : "false",
+                    ["alarmCode"] = wrench.SurfaceAlarmCode ?? "WRN-200",
+                    ["alarmText"] = wrench.SurfaceAlarmText ?? wrench.DisplayName
+                }));
+        }
+    }
+
+    private static bool TryBuildWeatherQueuePushForEvent(EventDefinition evDef, long tick, out EventEnvelope? envelope)
+    {
+        var spec = evDef.EventId.ToLowerInvariant() switch
+        {
+            "derecho-squall-line" => (Kind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM, Major: true, Lead: 4320L, Dur: 240L, Wind: 25.0, Gust: 33.0, Precip: 16.0, TempD: -4.0, Rh: 88.0, Cloud: 98.0),
+            "canyon-microburst-shear" => (Kind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM, Major: true, Lead: 4320L, Dur: 180L, Wind: 22.0, Gust: 31.0, Precip: 12.0, TempD: -3.5, Rh: 82.0, Cloud: 95.0),
+            "atlantic-noreaster-cyclone" => (Kind: NwsWeatherHazardKind.HURRICANE_NOR_EASTER, Major: true, Lead: 4320L, Dur: 420L, Wind: 27.0, Gust: 36.0, Precip: 22.0, TempD: -3.0, Rh: 96.0, Cloud: 100.0),
+            "freezing-rain-ice-storm" => (Kind: NwsWeatherHazardKind.WINTER_BLIZZARD_ICE, Major: true, Lead: 4320L, Dur: 300L, Wind: 18.5, Gust: 24.5, Precip: 6.5, TempD: -18.0, Rh: 92.0, Cloud: 98.0),
+            "lake-effect-blizzard-lockdown" => (Kind: NwsWeatherHazardKind.WINTER_BLIZZARD_ICE, Major: true, Lead: 4320L, Dur: 360L, Wind: 22.5, Gust: 29.0, Precip: 8.0, TempD: -20.0, Rh: 90.0, Cloud: 100.0),
+            "extreme-heat-dome" => (Kind: NwsWeatherHazardKind.EXCESSIVE_HEAT_WAVE, Major: true, Lead: 4320L, Dur: 480L, Wind: 8.5, Gust: 12.0, Precip: 0.0, TempD: 22.0, Rh: 15.0, Cloud: 10.0),
+            "haboob-dust-storm" => (Kind: NwsWeatherHazardKind.HABOOB_DUST_STORM, Major: true, Lead: 4320L, Dur: 180L, Wind: 20.0, Gust: 27.0, Precip: 0.0, TempD: 4.0, Rh: 14.0, Cloud: 68.0),
+            "canyon-flash-flood-washout" => (Kind: NwsWeatherHazardKind.FLASH_FLOOD, Major: true, Lead: 4320L, Dur: 210L, Wind: 16.5, Gust: 22.5, Precip: 23.0, TempD: -3.0, Rh: 95.0, Cloud: 98.0),
+            "dry-santa-ana-wind-event" => (Kind: NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, Major: true, Lead: 4320L, Dur: 300L, Wind: 19.5, Gust: 25.5, Precip: 0.0, TempD: 9.0, Rh: 11.0, Cloud: 18.0),
+            "wildfire-regional-smoke-plume" => (Kind: NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, Major: true, Lead: 4320L, Dur: 360L, Wind: 14.0, Gust: 19.0, Precip: 0.0, TempD: 6.0, Rh: 18.0, Cloud: 72.0),
+            "brush-wildfire-front" => (Kind: NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, Major: true, Lead: 4320L, Dur: 240L, Wind: 17.5, Gust: 23.5, Precip: 0.0, TempD: 10.0, Rh: 12.0, Cloud: 64.0),
+            _ => default
+        };
+
+        if (spec.Dur <= 0)
+        {
+            envelope = null;
+            return false;
+        }
+
+        envelope = BuildWeatherQueuePushEnvelope(
+            sourceId: evDef.EventId,
+            tick: tick,
+            kind: spec.Kind,
+            isMajor: spec.Major,
+            leadTicks: spec.Lead,
+            durationTicks: spec.Dur,
+            peakWindMps: spec.Wind,
+            peakGustMps: spec.Gust,
+            peakPrecipMmph: spec.Precip,
+            tempDeltaC: spec.TempD,
+            humidityPct: spec.Rh,
+            cloudCoverPct: spec.Cloud);
+        return true;
+    }
+
+    private static bool TryBuildWeatherQueuePushForWrench(WrenchDefinition wrench, long tick, out EventEnvelope? envelope)
+    {
+        if (!string.Equals(wrench.Category, "WEATHER_PULSES", StringComparison.OrdinalIgnoreCase))
+        {
+            envelope = null;
+            return false;
+        }
+
+        var spec = wrench.WrenchId.ToLowerInvariant() switch
+        {
+            "passing-convective-thunderstorm" => (Kind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM, Major: true, Lead: 4320L, Dur: 120L, Wind: 19.5, Gust: 26.5, Precip: 12.5, TempD: -3.0, Rh: 86.0, Cloud: 96.0),
+            "brief-hail-squall" => (Kind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM, Major: true, Lead: 4320L, Dur: 90L, Wind: 18.5, Gust: 25.0, Precip: 10.0, TempD: -4.0, Rh: 84.0, Cloud: 95.0),
+            "localized-gust-front" => (Kind: NwsWeatherHazardKind.HIGH_WIND_GALE, Major: true, Lead: 4320L, Dur: 90L, Wind: 21.0, Gust: 28.0, Precip: 1.5, TempD: -1.5, Rh: 65.0, Cloud: 80.0),
+            "sudden-wind-direction-veer" => (Kind: NwsWeatherHazardKind.HIGH_WIND_GALE, Major: false, Lead: 720L, Dur: 90L, Wind: 16.5, Gust: 21.5, Precip: 0.0, TempD: -1.0, Rh: 54.0, Cloud: 62.0),
+            "marine-fog-swell-spike" => (Kind: NwsWeatherHazardKind.RAIN_FRONT, Major: false, Lead: 720L, Dur: 150L, Wind: 14.5, Gust: 19.0, Precip: 3.0, TempD: -2.0, Rh: 94.0, Cloud: 92.0),
+            "overnight-radiation-fog-condensation" => (Kind: NwsWeatherHazardKind.RAIN_FRONT, Major: false, Lead: 720L, Dur: 150L, Wind: 7.5, Gust: 10.0, Precip: 0.5, TempD: -3.0, Rh: 96.0, Cloud: 88.0),
+            _ => (Kind: NwsWeatherHazardKind.RAIN_FRONT, Major: false, Lead: 720L, Dur: 90L, Wind: 14.0, Gust: 18.5, Precip: 4.0, TempD: -2.0, Rh: 80.0, Cloud: 82.0)
+        };
+
+        envelope = BuildWeatherQueuePushEnvelope(
+            sourceId: wrench.WrenchId,
+            tick: tick,
+            kind: spec.Kind,
+            isMajor: spec.Major,
+            leadTicks: spec.Lead,
+            durationTicks: spec.Dur,
+            peakWindMps: spec.Wind,
+            peakGustMps: spec.Gust,
+            peakPrecipMmph: spec.Precip,
+            tempDeltaC: spec.TempD,
+            humidityPct: spec.Rh,
+            cloudCoverPct: spec.Cloud);
+        return true;
+    }
+
+    private static EventEnvelope BuildWeatherQueuePushEnvelope(
+        string sourceId,
+        long tick,
+        NwsWeatherHazardKind kind,
+        bool isMajor,
+        long leadTicks,
+        long durationTicks,
+        double peakWindMps,
+        double peakGustMps,
+        double peakPrecipMmph,
+        double tempDeltaC,
+        double humidityPct,
+        double cloudCoverPct) =>
+        new(
+            EventId: $"int-wxq-push-{sourceId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.CHAOS_ENGINE,
+            TargetEntityId: "MET-001",
+            EventType: "INTERNAL_WEATHER_QUEUE_PUSH",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Internal Chaos weather event pushed onto hidden 7-day weather queue.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sourceId"] = sourceId,
+                ["hazardKind"] = kind.ToString(),
+                ["isMajorStorm"] = isMajor ? "true" : "false",
+                ["leadTicks"] = leadTicks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["durationTicks"] = durationTicks.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["peakWindMps"] = peakWindMps.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                ["peakGustMps"] = peakGustMps.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                ["peakPrecipMmph"] = peakPrecipMmph.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                ["tempDeltaC"] = tempDeltaC.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                ["humidityPct"] = humidityPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture),
+                ["cloudCoverPct"] = cloudCoverPct.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+            });
+
+    private static bool IsNuisanceTelemetryWrenchCategory(string? category) =>
+        string.Equals(category, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(category, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase);
+
+    private static void EvaluateSeepageEvent(
+        EventDefinition evDef,
+        EngineTickInput input,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        double maxAllowedStress,
+        double currentStress,
+        int globalCooldownRemaining,
+        List<ActiveHiddenRootCause> activeRecords,
+        List<string> activeIds,
+        List<EventRuntimeTracker> trackers,
+        List<EventEnvelope> emitted)
+    {
+        var cond = evDef.TriggerConditions!;
+        double minPrecip = cond.MinPrecipitationMmph ?? 0.0;
+        bool windMet = cond.MinWindSpeedMps is null || weather.FreeStreamWindSpeedMps >= cond.MinWindSpeedMps.Value;
+        bool precipMet = weather.PrecipitationMmph >= minPrecip;
+        int delayTicks = Math.Max(1, cond.IngressDelayTicks ?? 40);
+        double moistureSensorThreshold = cond.MoistureSensorThresholdMmph ?? 8.0;
+
+        foreach (var turbine in turbines)
+        {
+            int existingIdx = activeRecords.FindIndex(r => r.RuleId == evDef.EventId && r.TargetEntityId == turbine.TurbineId);
+
+            bool sealVulnerable = cond.MaxSealIntegrityPct is null
+                || turbine.HousingSealIntegrityPct <= cond.MaxSealIntegrityPct.Value;
+            if (!sealVulnerable)
+            {
+                if (existingIdx >= 0)
+                {
+                    activeRecords.RemoveAt(existingIdx);
+                    activeIds.RemoveAll(id => id == $"{evDef.EventId}:{turbine.TurbineId}");
+                }
+                continue;
+            }
+
+            if (!precipMet || !windMet)
+            {
+                if (existingIdx >= 0)
+                {
+                    var rec = activeRecords[existingIdx];
+                    double dried = Math.Max(0.0, Math.Round(rec.IngressProgress - 0.15, 4));
+                    activeRecords[existingIdx] = rec with { IngressProgress = dried };
+                }
+                continue;
+            }
+
+            if (turbine.LotoLocked)
+            {
+                continue;
+            }
+
+            if (existingIdx < 0)
+            {
+                if (currentStress >= maxAllowedStress || globalCooldownRemaining > 0)
+                {
+                    continue;
+                }
+
+                string causeKey = $"{evDef.EventId}:{turbine.TurbineId}";
+                activeIds.Add(causeKey);
+                activeRecords.Add(new ActiveHiddenRootCause(
+                    InstanceId: $"cause-{evDef.EventId}-{turbine.TurbineId}",
+                    RuleId: evDef.EventId,
+                    TargetEntityId: turbine.TurbineId,
+                    RequiredWorkOrderSubsystem: evDef.ResolutionCriteria.RequiredWorkOrderSubsystem,
+                    SurfaceAlarmCode: evDef.SurfaceSymptom.AlarmCode,
+                    SurfaceAlarmText: evDef.SurfaceSymptom.ScadaAlarmText,
+                    ClearedByControllerReboot: evDef.SurfaceSymptom.ClearedByControllerReboot,
+                    IngressProgress: 0.0));
+                existingIdx = activeRecords.Count - 1;
+            }
+
+            var currentCause = activeRecords[existingIdx];
+            double intensityBoost = weather.PrecipitationMmph > 3.5
+                ? Math.Clamp(weather.PrecipitationMmph / 3.5, 1.0, 2.4)
+                : 1.0;
+            double nextProgress = Math.Min(1.0, Math.Round(currentCause.IngressProgress + ((1.0 / delayTicks) * intensityBoost), 4));
+            activeRecords[existingIdx] = currentCause with { IngressProgress = nextProgress };
+
+            if (nextProgress >= 1.0 && !turbine.GroundFaultAlarm)
+            {
+                bool tripMoistureSensor = weather.PrecipitationMmph >= moistureSensorThreshold;
+
+                emitted.Add(new EventEnvelope(
+                    EventId: $"chaos-trigger-{turbine.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.CHAOS_ENGINE,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "INTERNAL_GROUND_FAULT_TRIGGER",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                    AlarmCode: null,
+                    Summary: "Internal cross-system trigger routed to converter-electrical.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["alarmCode"] = evDef.SurfaceSymptom.AlarmCode,
+                        ["scadaAlarmText"] = evDef.SurfaceSymptom.ScadaAlarmText,
+                        ["triggerMoistureSensor"] = tripMoistureSensor ? "true" : "false"
+                    }));
+
+                emitted.Add(new EventEnvelope(
+                    EventId: $"chaos-devtrace-{turbine.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.CHAOS_ENGINE,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "CHAOS_ROOT_CAUSE_ACTIVATED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.DEV_DIAGNOSTIC_ONLY,
+                    AlarmCode: null,
+                    Summary: $"[DEV_ONLY] Event {evDef.EventId} reached full seepage ({nextProgress:F2}) and manifested {evDef.SurfaceSymptom.AlarmCode} on {turbine.TurbineId} (moistureSensor={tripMoistureSensor})."));
+
+                UpsertTrackerOnSeepage(trackers, evDef.EventId, turbine.TurbineId, input.Tick);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Canonical BL-006 / BL-044 low-stamina failure &amp; latent-defect risk curve:
+    /// strictly 0% above 20% stamina; 2% at 20%, 4% at 10%, 10% at 5%, 12% at 4%, 15% at 3%, 18% at 2%, 20% at 1%, 25% at 0%.
+    /// </summary>
+    public static double ComputeFatiguedDefectProbability(double staminaPct)
+    {
+        if (staminaPct > 20.0) return 0.0;
+        double s = Math.Clamp(staminaPct, 0.0, 20.0);
+        if (s >= 10.0) return 0.04 - ((s - 10.0) / 10.0) * 0.02; // 10% -> 4%, 20% -> 2%
+        if (s >= 5.0) return 0.10 - ((s - 5.0) / 5.0) * 0.06;   // 5% -> 10%, 10% -> 4%
+        if (s >= 4.0) return 0.12 - (s - 4.0) * 0.02;           // 4% -> 12%, 5% -> 10%
+        if (s >= 3.0) return 0.15 - (s - 3.0) * 0.03;           // 3% -> 15%, 4% -> 12%
+        if (s >= 2.0) return 0.18 - (s - 2.0) * 0.03;           // 2% -> 18%, 3% -> 15%
+        if (s >= 1.0) return 0.20 - (s - 1.0) * 0.02;           // 1% -> 20%, 2% -> 18%
+        return 0.25 - s * 0.05;                                 // 0% -> 25%, 1% -> 20%
+    }
+
+    private static bool IsSecurityEventId(string eventId) =>
+        eventId.Contains("intrusion", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("security", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("trespass", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("protest", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("hiker", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("hunter", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("sailboat", StringComparison.OrdinalIgnoreCase)
+        || eventId.Contains("theft", StringComparison.OrdinalIgnoreCase);
+
+    private static void UpsertTrackerOnSeepage(List<EventRuntimeTracker> trackers, string eventId, string turbineId, long tick)
+    {
+        int idx = trackers.FindIndex(t =>
+            string.Equals(t.EventId, eventId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(t.ZoneScope, turbineId, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0)
+        {
+            trackers[idx] = trackers[idx] with
+            {
+                TriggerCount = trackers[idx].TriggerCount + 1,
+                LastTriggeredTick = tick,
+                LastTriggerSource = "RAIN_SEEPAGE",
+                Active = true
+            };
+        }
+        else
+        {
+            trackers.Add(new EventRuntimeTracker(
+                EventId: eventId,
+                ZoneScope: turbineId,
+                TriggerCount: 1,
+                CooldownTicksRemaining: 0,
+                LastTriggeredTick: tick,
+                LastTriggerSource: "RAIN_SEEPAGE",
+                Active: true));
+        }
+    }
+
+    public static HiddenPropertyRecord? GetHiddenProperty(
+        ChaosInternalState chaosState,
+        string entityId,
+        string propertyKey) =>
+        chaosState.HiddenProperties?.FirstOrDefault(p =>
+            string.Equals(p.EntityId, entityId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(p.PropertyKey, propertyKey, StringComparison.OrdinalIgnoreCase));
+
+    public static void UpsertHiddenProperty(List<HiddenPropertyRecord> list, HiddenPropertyRecord record)
+    {
+        int idx = list.FindIndex(p =>
+            string.Equals(p.EntityId, record.EntityId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(p.PropertyKey, record.PropertyKey, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0)
+        {
+            list[idx] = record;
+        }
+        else
+        {
+            list.Add(record);
+        }
+    }
+
+    private static void ResetSeepageProgress(List<ActiveHiddenRootCause> activeRecords, string targetEntityId)
+    {
+        for (int i = 0; i < activeRecords.Count; i++)
+        {
+            if (activeRecords[i].TargetEntityId == targetEntityId)
+            {
+                activeRecords[i] = activeRecords[i] with { IngressProgress = 0.0 };
+            }
+        }
+    }
+
+    private static IReadOnlyList<EventDefinition> CreateDefaultEvents() =>
+    [
+        new EventDefinition(
+            SchemaVersion: "0.3.0",
+            EventId: "rain-nacelle-seal-ground-fault",
+            DisplayName: "Rain-Correlated Nacelle Seal Ground Fault",
+            Description: "Degraded nacelle housing seal slowly leaks rainwater into electrical cabinet.",
+            Category: "MECHANICAL_STRUCTURAL",
+            Structure: "MULTI_PHASED",
+            Scope: "UNIVERSAL",
+            EligibleMaps: ["ALL"],
+            ExcludedMaps: [],
+            StressWeight: 3.5,
+            ZoneScope: "turbine-unit",
+            RetriggerPolicy: "COOLDOWN_RETRIGGER",
+            CooldownGameDays: 45,
+            Triggers:
+            [
+                new EventTriggerSpec("WEATHER_CONDITION", "RAIN_ON_DEGRADED_SEAL", 0.02, "marineCorrosionRisk", "Precipitation >= 1.0 mm/h on seal <= 72%.")
+            ],
+            ChainsFrom: [],
+            ChainsTo: [],
+            HiddenRootCause: new EventHiddenRootCause("NACELLE_HOUSING_SEAL", "Degraded nacelle housing seal slowly leaks rainwater into electrical cabinet."),
+            SurfaceSymptom: new EventSurfaceSymptom("CONVERTER_ELECTRICAL", "ELEC-402", AlarmSeverity.CRITICAL, "ELECTRICAL GROUND/INSULATION FAULT: PROTECTIVE TRIP", true, false),
+            CorroboratingClues: ["Fault recurs after sustained rain even after electrical resets; nacelle inspection reveals degraded seal."],
+            ResolutionCriteria: new EventResolutionCriteria("NACELLE_HOUSING_SEAL", "CORRECTIVE", true),
+            OtHierarchyMapping: new EventOtHierarchyMapping(["t-XXX"], ["{uid}-plc-converter", "{uid}-io-nacelle-env"], ["{uid}-conv-gnd", "{uid}-mois-01"], []),
+            EngineReadiness: "SHIPPED_READY",
+            BacklogDependencies: [],
+            TriggerConditions: new EventTriggerConditions(
+                MinPrecipitationMmph: 1.0,
+                MaxSealIntegrityPct: 72.0,
+                IngressDelayTicks: 40,
+                MoistureSensorThresholdMmph: 8.0))
+    ];
+}

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "cooling-fan-contactor-chatter",
+  "displayName": "Generator / Converter Cooling Fan Contactor Chatter",
+  "description": "One of a turbine's redundant cooling blowers drops out due to a chattering starter contactor, cutting cooling loop flow from 100% to 55% (BL-032/BL-040). In cool weather the unit barely notices\u2014but during a hot afternoon or high-wind full output, stator and converter temps climb steadily toward soft thermal derating unless the operator resets the relay or schedules pw-generator-service!",
+  "category": "MECHANICAL_ELECTRICAL",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.9,
+  "cooldownGameDays": 6,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.05,
+    "mapModifierKey": "heatWaveRisk",
+    "conditionSummary": "Worn auxiliary fan starter relay drops one of two redundant nacelle cooling fans."
+  },
+  "targetSelection": "RANDOM_ACTIVE_TURBINE",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "t-XXX",
+    "tier3Controller": "{uid}-io-generator",
+    "tier4SensorsAffected": [
+      "{uid}-cool-flow",
+      "{uid}-gen-stator-temp"
+    ],
+    "nonSensorSignals": []
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "COOL-202",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "GENERATOR / CONVERTER COOLING FAN CONTACTOR CHATTER",
+  "escalationChainsTo": [],
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-032",
+    "BL-040"
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/runtime/tick-contract.schema.json",
+  "title": "WindPark Simulation Tick Execution Contract",
+  "description": "Defines the deterministic 4-stage tick execution order, timestep metadata, and per-engine result envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "simulatedMinutesPerTick",
+    "speedMultiplier",
+    "stageOrder",
+    "engineExecutionOrder",
+    "dispatchedCommands",
+    "emittedEvents"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
+    "speedMultiplier": { "type": "number", "enum": [0, 1, 2, 5, 10, 30] },
+    "stageOrder": {
+      "type": "array",
+      "const": [
+        "STAGE_1_OBSERVE_TELEMETRY",
+        "STAGE_2_DECIDE_DISPATCH",
+        "STAGE_3_SIMULATE_PHYSICS_WEAR_SETTLEMENT",
+        "STAGE_4_REVIEW_ADAPT_METRICS"
+      ]
+    },
+    "engineExecutionOrder": {
+      "type": "array",
+      "const": [
+        "WEATHER_SITE",
+        "CHAOS_ENGINE",
+        "TURBINE_SUBSYSTEMS",
+        "WORK_FLEET_EMERGENCY",
+        "PLANT_BESS_GRID"
+      ],
+      "description": "Fixed deterministic order inside Stage 3 so weather and hidden fault conditions precede turbine physics, work orders, and grid settlement."
+    },
+    "dispatchedCommands": {
+      "type": "array",
+      "items": { "$ref": "../common/command-envelope.schema.json" }
+    },
+    "emittedEvents": {
+      "type": "array",
+      "items": { "$ref": "../common/event-envelope.schema.json" }
+    },
+    "subsystemSupervision": {
+      "type": "array",
+      "description": "Per-module health, simulated latency, and watchdog fault tracking for multi-threaded supervised execution.",
+      "items": { "$ref": "#/$defs/SubsystemSupervisionRecord" }
+    }
+  },
+  "$defs": {
+    "SubsystemSupervisionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "moduleId",
+        "ownerEngine",
+        "criticalityTier",
+        "healthState",
+        "simulatedLatencyTicks",
+        "lastHeartbeatTick",
+        "consecutiveFaultCount"
+      ],
+      "properties": {
+        "moduleId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "ownerEngine": { "$ref": "../common/units-and-ids.schema.json#/$defs/EngineId" },
+        "criticalityTier": { "$ref": "../common/units-and-ids.schema.json#/$defs/CriticalityTier" },
+        "healthState": { "$ref": "../common/units-and-ids.schema.json#/$defs/SupervisionHealthState" },
+        "simulatedLatencyTicks": { "type": "integer", "minimum": 0, "maximum": 60 },
+        "lastHeartbeatTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+        "consecutiveFaultCount": { "type": "integer", "minimum": 0 },
+        "lastFaultSummary": {
+          "oneOf": [
+            { "type": "string", "maxLength": 240 },
+            { "type": "null" }
+          ]
+        }
+      }
+    }
+  }
+}

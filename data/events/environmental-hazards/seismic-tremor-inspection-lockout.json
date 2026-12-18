@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "seismic-tremor-inspection-lockout",
+  "displayName": "Regional Seismic Tremor & Mandatory Structural Lockout",
+  "description": "With zero advance warning, a moderate M4.5\u2013M5.8 regional earthquake rolls through California, Nevada, or Utah. Buried perimeter seismic sensors (fence--seismic) and every turbine's tower accelerometer ({uid}-tower-accel) trip simultaneously\u2014locking out a subset (or all) of the fleet and substation relays under a mandatory post-seismic safety inspection hold (pw-emergency-safety-inspection / pw-grounds-facility-check). Operators must triage crew stamina across multiple simultaneous inspections (and check whether the Buchholz relay tripped the main transformer) to get the...",
+  "category": "ENVIRONMENTAL_HAZARDS",
+  "structure": "ONE_SHOT",
+  "scope": "MAP_SPECIFIC",
+  "eligibleMaps": [
+    "california-coastal-basin",
+    "nevada-mojave-desert",
+    "utah-redrock-canyon",
+    "colorado-front-range"
+  ],
+  "excludedMaps": [
+    "nebraska-great-plains",
+    "michigan-upper-peninsula",
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 4.5,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 120,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "REGIONAL_FAULT_SLIP",
+      "baseDailyProbability": 0.009,
+      "mapModifierKey": "seismicRisk",
+      "conditionSummary": "Unannounced M4.5\u2013M5.8 regional seismic tremor exceeding tower accelerometer trip thresholds."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 2.1,
+    "nevada-mojave-desert": 0.65,
+    "utah-redrock-canyon": 0.45,
+    "colorado-front-range": 0.25
+  },
+  "chainsFrom": [],
+  "chainsTo": [
+    "coastal-tsunami-advisory",
+    "regional-grid-blackout"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Event 'seismic-tremor-inspection-lockout': Regional Seismic Tremor & Mandatory Structural Lockout."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "SEIS-401",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "REGIONAL SEISMIC TREMOR & MANDATORY STRUCTURAL LOCKOUT",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Simultaneous spikes on fence-west-seismic, fence-east-seismic, and every {uid}-tower-accel (SEIS-401 CRITICAL); optional sub-xfmr-buchholz trip.",
+    "GEO-401 USGS Seismic Telemetry Bulletin confirming magnitude & epicenter (immediately clarifying that buried perimeter seismic triggers are an earthquake, NOT a tunneling intruder!).",
+    "Foundation anchor bolts, tower flanges, and nacelle yaw deck inspected post-tremor on TUR-007\u2014no structural cracking; unit cleared for resync."
+  ],
+  "inspectionClueTemplates": [
+    "Foundation anchor bolts, tower flanges, and nacelle yaw deck inspected post-tremor on TUR-007\u2014no structural cracking; unit cleared for resync."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "CIVIL_REPAIR",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "t-XXX",
+      "substation-main",
+      "fence-west",
+      "fence-east"
+    ],
+    "tier3Controllers": [
+      "{uid}-rtu-cms",
+      "sub-rtu-xfmr",
+      "pids-panel-west",
+      "pids-panel-east"
+    ],
+    "tier4Sensors": [
+      "{uid}-tower-accel",
+      "fence-west-seismic",
+      "fence-east-seismic",
+      "sub-xfmr-buchholz"
+    ],
+    "nonSensorOperationalSignals": [
+      "GEO-401 USGS M5.1 Regional Seismic Event: Mandatory Post-Quake Safety Lockout"
+    ]
+  },
+  "engineReadiness": "PARTIAL_SHIPPED",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}

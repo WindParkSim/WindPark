@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/event.schema.json",
+  "title": "WindPark Declarative Event Definition Schema",
+  "description": "Validates data-driven One-Shot and Multi-Phased operational Event presets under data/events/** (BL-046). Internal trigger/root-cause logic is strictly firewalled from player SCADA UI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "displayName",
+    "description",
+    "category",
+    "structure",
+    "scope",
+    "eligibleMaps",
+    "excludedMaps",
+    "stressWeight",
+    "zoneScope",
+    "retriggerPolicy",
+    "cooldownGameDays",
+    "triggers",
+    "chainsFrom",
+    "chainsTo",
+    "hiddenRootCause",
+    "surfaceSymptom",
+    "corroboratingClues",
+    "resolutionCriteria",
+    "otHierarchyMapping",
+    "engineReadiness",
+    "backlogDependencies"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "eventId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "displayName": { "type": "string", "minLength": 2, "maxLength": 140 },
+    "description": { "type": "string", "minLength": 10, "maxLength": 700 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "WEATHER_CLIMATE",
+        "ELECTRICAL_GRID",
+        "MECHANICAL_STRUCTURAL",
+        "ENVIRONMENTAL_HAZARDS",
+        "SECURITY_COMMUNITY",
+        "OPERATIONS_LOGISTICS",
+        "OFFSHORE_MARINE"
+      ]
+    },
+    "structure": {
+      "type": "string",
+      "enum": ["ONE_SHOT", "MULTI_PHASED"]
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["UNIVERSAL", "ONSHORE_ONLY", "OFFSHORE_ONLY", "MAP_SPECIFIC"]
+    },
+    "eligibleMaps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 2 }
+    },
+    "excludedMaps": {
+      "type": "array",
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+    },
+    "stressWeight": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+    "zoneScope": { "type": "string", "minLength": 2, "maxLength": 64 },
+    "retriggerPolicy": {
+      "type": "string",
+      "enum": ["ONCE_PER_CAREER", "COOLDOWN_RETRIGGER", "ALWAYS_ELIGIBLE"]
+    },
+    "cooldownGameDays": { "type": "integer", "minimum": 0, "maximum": 3650 },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["triggerKind", "sourceTag", "baseDailyProbability", "mapModifierKey", "conditionSummary"],
+        "properties": {
+          "triggerKind": {
+            "type": "string",
+            "enum": [
+              "RANDOM_AMBIENT",
+              "TIME_SEASONAL",
+              "WEATHER_CONDITION",
+              "EQUIPMENT_STATE",
+              "EVENT_OR_WRENCH_CHAIN",
+              "PUBLIC_SENTIMENT_THRESHOLD",
+              "CREW_FATIGUE_ROLL",
+              "SECURITY_GAP"
+            ]
+          },
+          "sourceTag": { "type": "string", "pattern": "^[A-Z0-9_]+$" },
+          "baseDailyProbability": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
+          "mapModifierKey": { "type": "string", "minLength": 2 },
+          "conditionSummary": { "type": "string", "minLength": 5 }
+        }
+      }
+    },
+    "mapWeightOverrides": {
+      "type": "object",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 5 }
+    },
+    "chainsFrom": {
+      "type": "array",
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+    },
+    "chainsTo": {
+      "type": "array",
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
+    },
+    "triggerConditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minPrecipitationMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "minWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "minAmbientTempC": { "type": "number" },
+        "maxAmbientTempC": { "type": "number" },
+        "maxSealIntegrityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "ingressDelayTicks": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "moistureSensorThresholdMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+      }
+    },
+    "hiddenRootCause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subsystem", "internalSummary"],
+      "properties": {
+        "subsystem": { "type": "string", "minLength": 2 },
+        "internalSummary": {
+          "type": "string",
+          "description": "INTERNAL_ONLY description for developer diagnostics; never rendered in player SCADA UI."
+        }
+      }
+    },
+    "surfaceSymptom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subsystem", "alarmCode", "severity", "scadaAlarmText", "forcesTurbineTrip", "clearedByControllerReboot"],
+      "properties": {
+        "subsystem": { "type": "string", "minLength": 2 },
+        "alarmCode": { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,4}$" },
+        "severity": { "$ref": "../common/units-and-ids.schema.json#/$defs/AlarmSeverity" },
+        "scadaAlarmText": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "forcesTurbineTrip": { "type": "boolean" },
+        "clearedByControllerReboot": { "type": "boolean" }
+      }
+    },
+    "corroboratingClues": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 5 }
+    },
+    "inspectionClueTemplates": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 5 }
+    },
+    "resolutionCriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiredWorkOrderSubsystem", "requiredWorkType", "inspectionRevealsRootCause"],
+      "properties": {
+        "requiredWorkOrderSubsystem": { "type": "string", "minLength": 2 },
+        "requiredWorkType": {
+          "type": "string",
+          "enum": ["PREVENTIVE", "CORRECTIVE", "MAJOR_COMPONENT_SWAP", "LONGEVITY_INSPECTION", "CIVIL_REPAIR", "EMERGENCY_RESCUE_RESPONSE", "OPERATIONAL_MITIGATION"]
+        },
+        "inspectionRevealsRootCause": { "type": "boolean" }
+      }
+    },
+    "otHierarchyMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier2HostTargets", "tier3Controllers", "tier4Sensors", "nonSensorOperationalSignals"],
+      "properties": {
+        "tier2HostTargets": { "type": "array", "items": { "type": "string" } },
+        "tier3Controllers": { "type": "array", "items": { "type": "string" } },
+        "tier4Sensors": { "type": "array", "items": { "type": "string" } },
+        "nonSensorOperationalSignals": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "engineReadiness": {
+      "type": "string",
+      "enum": ["SHIPPED_READY", "PARTIAL_SHIPPED", "PLANNED_GATE"]
+    },
+    "backlogDependencies": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^BL-[0-9]{3}$" }
+    }
+  }
+}

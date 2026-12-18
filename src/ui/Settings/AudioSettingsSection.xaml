@@ -1,0 +1,310 @@
+<UserControl x:Class="WindPark.UI.Settings.AudioSettingsSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:debug="clr-namespace:WindPark.UI.Debug"
+             Background="Transparent"
+             Foreground="{StaticResource ScadaTextBrush}">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SoundSettingRowTemplate">
+            <Border Background="{StaticResource ScadaPanelAltBrush}"
+                    BorderBrush="#263445"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="10,8"
+                    Margin="0,0,0,8"
+                    debug:DebugTag.Info="[WP-AUDIO-ROW-CARD] Per-Alert Sound Volume, Enable, Preview &amp; Custom WAV Override Card">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ROW 0: PRIORITY BADGE + SOUND TITLE + CADENCE + SOURCE BADGE -->
+                    <Grid Grid.Row="0" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0"
+                                Background="{Binding CategoryBgBrush}"
+                                BorderBrush="{Binding CategoryBrush}"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="6,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CategoryLabel}"
+                                       FontFamily="Consolas"
+                                       FontSize="10"
+                                       FontWeight="Bold"
+                                       Foreground="{Binding CategoryBrush}" />
+                        </Border>
+
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding DisplayName}"
+                                   FontSize="12.5"
+                                   FontWeight="Bold"
+                                   Foreground="#F8FAFC"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#0E151E" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,6,0">
+                                <TextBlock Text="{Binding CadenceBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                            </Border>
+                            <Border Background="#0E151E" BorderBrush="{Binding SourceBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2">
+                                <TextBlock Text="{Binding SourceBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SourceBadgeBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ROW 1: TRIGGERS, ACOUSTIC DESCRIPTION & CANONICAL WAV FILENAME -->
+                    <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding AcousticDescription}"
+                                   FontSize="11"
+                                   Foreground="{StaticResource ScadaTextBrush}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,2,0,0" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap">
+                            <Run Text="{Binding TriggersSummary, Mode=OneWay}" />
+                            <Run Text="  •  File: " />
+                            <Run Text="{Binding WavFileName, Mode=OneWay}" FontFamily="Consolas" Foreground="#94A3B8" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <!-- ROW 2: ENABLE CHECKBOX + VOLUME SLIDER + PREVIEW / UPLOAD WAV / REVERT -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <CheckBox Grid.Column="0"
+                                  Content="Enabled"
+                                  IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                  Foreground="{StaticResource ScadaTextBrush}"
+                                  FontSize="11.5"
+                                  FontWeight="SemiBold"
+                                  VerticalAlignment="Center"
+                                  VerticalContentAlignment="Center"
+                                  debug:DebugTag.Info="[WP-AUDIO-ROW-ENABLE] Enable or Disable This Specific Alert Sound Type" />
+
+                        <Grid Grid.Column="2" VerticalAlignment="Center" IsEnabled="{Binding IsSliderEnabled}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="40" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="58" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Vol" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                            <Slider Grid.Column="2"
+                                    Minimum="0"
+                                    Maximum="100"
+                                    TickFrequency="5"
+                                    IsSnapToTickEnabled="False"
+                                    Value="{Binding VolumePct, Mode=TwoWay}"
+                                    VerticalAlignment="Center"
+                                    debug:DebugTag.Info="[WP-AUDIO-ROW-VOL] Adjust Per-Alert Relative Volume (0-100%)" />
+                            <TextBlock Grid.Column="4"
+                                       Text="{Binding VolumeDisplay}"
+                                       FontFamily="Consolas"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       Foreground="#F8FAFC"
+                                       Typography.NumeralAlignment="Tabular"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="6"
+                                       Text="{Binding EffectiveVolumeDisplay}"
+                                       FontFamily="Consolas"
+                                       FontSize="10"
+                                       Foreground="{StaticResource ScadaMutedBrush}"
+                                       Typography.NumeralAlignment="Tabular"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="▶ Test"
+                                    Style="{StaticResource ScadaButtonStyle}"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Padding="10,4"
+                                    Margin="0,0,6,0"
+                                    Tag="{Binding}"
+                                    Click="PreviewSound_Click"
+                                    debug:DebugTag.Info="[WP-AUDIO-ROW-PREVIEW] Preview This Alert Sound At Effective Master x Alert Volume" />
+                            <Button Content="Upload WAV..."
+                                    Style="{StaticResource ScadaButtonStyle}"
+                                    FontSize="11"
+                                    Padding="9,4"
+                                    Tag="{Binding}"
+                                    Click="UploadWav_Click"
+                                    debug:DebugTag.Info="[WP-AUDIO-ROW-UPLOAD] Browse and Save Custom .wav Override Into %LOCALAPPDATA%\WindPark\audio" />
+                            <Button Content="Revert"
+                                    Visibility="{Binding RevertVisibility}"
+                                    Style="{StaticResource ScadaSoftDangerButtonStyle}"
+                                    FontSize="10.5"
+                                    Padding="8,4"
+                                    Margin="6,0,0,0"
+                                    Tag="{Binding}"
+                                    Click="RevertWav_Click"
+                                    debug:DebugTag.Info="[WP-AUDIO-ROW-REVERT] Remove Custom User WAV Override and Revert to Pack/Built-In Sound" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- MASTER AUDIO CONTROLS CARD -->
+        <Border x:Name="WP_AUDIO_MASTER_CARD"
+                Grid.Row="0"
+                Style="{StaticResource ScadaCardBorderStyle}"
+                Padding="12"
+                Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-AUDIO-MASTER-CARD] Master SCADA Audio Enable, Master Volume &amp; Custom WAV Management">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="46" />
+                    </Grid.ColumnDefinitions>
+
+                    <CheckBox x:Name="WP_AUDIO_MASTER_ENABLE"
+                              Grid.Column="0"
+                              Content="Enable SCADA Audio"
+                              IsChecked="{Binding MasterEnabled, Mode=TwoWay}"
+                              Foreground="#F8FAFC"
+                              FontSize="12.5"
+                              FontWeight="Bold"
+                              VerticalAlignment="Center"
+                              VerticalContentAlignment="Center"
+                              debug:DebugTag.Info="[WP-AUDIO-MASTER-ENABLE] Master Enable or Disable All WindPark SCADA Audio" />
+
+                    <Slider x:Name="WP_AUDIO_MASTER_VOL"
+                            Grid.Column="2"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="{Binding MasterVolumePct, Mode=TwoWay}"
+                            IsEnabled="{Binding MasterEnabled}"
+                            VerticalAlignment="Center"
+                            debug:DebugTag.Info="[WP-AUDIO-MASTER-VOL] Master SCADA Audio Volume Slider (0-100%)" />
+
+                    <TextBlock Grid.Column="4"
+                               Text="{Binding MasterVolumeDisplay}"
+                               FontFamily="Consolas"
+                               FontSize="12.5"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource ScadaNominalBrush}"
+                               Typography.NumeralAlignment="Tabular"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center" />
+                </Grid>
+
+                <TextBlock Text="{Binding AudioOverrideHint}"
+                           FontSize="10.5"
+                           Foreground="{StaticResource ScadaMutedBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,9" />
+
+                <WrapPanel Orientation="Horizontal">
+                    <Button x:Name="WP_AUDIO_OPEN_FOLDER_BTN"
+                            Content="Open Custom Audio Folder"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontSize="11"
+                            Padding="10,4"
+                            Margin="0,0,8,4"
+                            Click="OpenCustomAudioFolder_Click"
+                            debug:DebugTag.Info="[WP-AUDIO-OPEN-FOLDER-BTN] Open %LOCALAPPDATA%\WindPark\audio Folder in Windows Explorer" />
+                    <Button x:Name="WP_AUDIO_EXPORT_BTN"
+                            Content="Export Built-In WAVs"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontSize="11"
+                            Padding="10,4"
+                            Margin="0,0,8,4"
+                            Click="ExportBuiltInWavs_Click"
+                            debug:DebugTag.Info="[WP-AUDIO-EXPORT-BTN] Export All 11 Synthesized Default WAV Files For Reference or Editing" />
+                    <Button x:Name="WP_AUDIO_STOP_PREVIEW_BTN"
+                            Content="■ Stop Preview"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontSize="11"
+                            Padding="10,4"
+                            Margin="0,0,8,4"
+                            Click="StopPreview_Click"
+                            debug:DebugTag.Info="[WP-AUDIO-STOP-PREVIEW-BTN] Stop Any Currently Playing Preview Sound" />
+                    <Button x:Name="WP_AUDIO_RESET_BTN"
+                            Content="Reset Audio Defaults"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            FontSize="11"
+                            Padding="10,4"
+                            Margin="0,0,0,4"
+                            Click="ResetDefaults_Click"
+                            debug:DebugTag.Info="[WP-AUDIO-RESET-BTN] Reset Master and Per-Alert Volumes and Enable States to Defaults" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- PER-SOUND LIST WITH PERMANENT THIN DARK VERTICAL SCROLLBAR -->
+        <ScrollViewer x:Name="WP_AUDIO_SOUNDS_SCROLL"
+                      Grid.Row="1"
+                      VerticalScrollBarVisibility="Visible"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Padding="0,0,8,0"
+                      debug:DebugTag.Info="[WP-AUDIO-SOUNDS-SCROLL] Scrollable Per-Alert Sound Configuration List">
+            <StackPanel>
+                <StackPanel Margin="0,0,0,6">
+                    <TextBlock Text="CHANNEL A: MONOPHONIC PRIORITY ALARM ANNUNCIATOR (HIGHEST PRIORITY WINS)"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource ScadaWarningBrush}" />
+                    <TextBlock Text="Only one alarm tone plays at a time to prevent auditory masking. Higher priorities immediately preempt lower ones; SILENCE (F9) silences current horns while new alarms still ring; MUTE ALARMS (Ctrl+M) holds all Channel A alarms until re-established."
+                               FontSize="10.5"
+                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Margin="0,2,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ItemsControl x:Name="WP_AUDIO_ALARM_LIST"
+                              ItemsSource="{Binding AlarmSounds}"
+                              ItemTemplate="{StaticResource SoundSettingRowTemplate}"
+                              debug:DebugTag.Info="[WP-AUDIO-ALARM-LIST] Channel A Alarm and Emergency Alert Sound Settings" />
+
+                <StackPanel Margin="0,8,0,6">
+                    <TextBlock Text="CHANNEL B: CONTROL-ROOM TACTILE MECHANICAL CUES (INDEPENDENT ONE-SHOTS)"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource ScadaNominalBrush}" />
+                    <TextBlock Text="Short mechanical feedback clicks that remain crisp even while MUTE ALARMS (Ctrl+M) holds alarm horns."
+                               FontSize="10.5"
+                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Margin="0,2,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ItemsControl x:Name="WP_AUDIO_TACTILE_LIST"
+                              ItemsSource="{Binding TactileSounds}"
+                              ItemTemplate="{StaticResource SoundSettingRowTemplate}"
+                              debug:DebugTag.Info="[WP-AUDIO-TACTILE-LIST] Channel B Control-Room Mechanical Cue Settings" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

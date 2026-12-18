@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "thermal-peaker-forced-outage-surge",
+  "displayName": "Coal / Natural Gas Peaker Forced Outage Surge",
+  "description": "A regional coal unit suffers a forced boiler tube trip or a natural-gas combined-cycle peaker trips offline right before peak load, creating an acute 12-hour regional scarcity window (+15.0 MW local demand boost and 1.55\u00d7 wholesale LMP surge) announced via GRID-209.",
+  "category": "ELECTRICAL_GRID",
+  "structure": "ONE_SHOT",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 2.2,
+  "zoneScope": "site-wide",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 20,
+  "triggers": [
+    {
+      "triggerKind": "RANDOM_AMBIENT",
+      "sourceTag": "BASELOAD_THERMAL_OUTAGE",
+      "baseDailyProbability": 0.035,
+      "mapModifierKey": "NONE",
+      "conditionSummary": "Forced boiler tube leak or combined-cycle gas turbine trip triggers acute regional peak capacity demand surge."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nebraska-great-plains": 1.45,
+    "utah-redrock-canyon": 1.45,
+    "michigan-upper-peninsula": 1.35,
+    "colorado-front-range": 1.3,
+    "nevada-mojave-desert": 1.25,
+    "virginia-atlantic-offshore": 1.15,
+    "california-coastal-basin": 1.0
+  },
+  "chainsFrom": [],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'thermal-peaker-forced-outage-surge': Coal / Natural Gas Peaker Forced Outage Surge."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "GRID-209",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "COAL / NATURAL GAS PEAKER FORCED OUTAGE SURGE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "GRID-209 (ADVISORY) attributed to POI 138kV Protection & PPC Controller (SUB-001-IED-POI).",
+    "ISO Scarcity Dispatch notice in Operational Log."
+  ],
+  "inspectionClueTemplates": [],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "substation-main",
+      "bess-01"
+    ],
+    "tier3Controllers": [
+      "sub-ied-poi",
+      "bess-plc-pcs"
+    ],
+    "tier4Sensors": [
+      "sub-poi-sync",
+      "bess-pcs-ac-v"
+    ],
+    "nonSensorOperationalSignals": [
+      "\"GRID-209 ISO Acute Capacity Call: Thermal Peaker Trip (+15 MW demand",
+      "1.55x LMP)\""
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-047",
+    "BL-048"
+  ]
+}

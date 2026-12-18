@@ -1,0 +1,24 @@
+"AppBuild"
+{
+    // Replace with your Steamworks AppID before uploading via steamcmd.exe
+    "AppID" "480"
+    "Desc" "WindPark v0.5.0-playtest (Windows x64 self-contained)"
+
+    // Output directory for SteamPipe build logs & chunk cache (relative to this .vdf file)
+    "BuildOutput" "..\..\dist\steampipe-output"
+
+    // Root folder containing the unpacked self-contained win-x64 publish output
+    "ContentRoot" "..\..\dist\WindPark-win-x64"
+
+    // Set to 1 to test depot file mapping locally without uploading to Steam
+    "Preview" "1"
+
+    // Target Steamworks branch (e.g., "playtest", "beta", or "" for manual set-live)
+    "SetLive" ""
+
+    "Depots"
+    {
+        // Replace DepotID with your Windows x64 Depot ID from Steamworks Partner Portal
+        "481" "steampipe-depot-win64.vdf"
+    }
+}

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "bess-thermal-runaway-cascade",
+  "displayName": "BESS Rack HVAC Failure & Thermal Runaway Cascade",
+  "description": "One of the LFP BESS container's liquid-chiller / HVAC cooling loops degrades during heavy charge/discharge arbitrage cycling (BL-005). If the operator catches the early cell temperature delta on bess-rack-1..4 and commands the PCS to IDLE, opens the BESS breaker, and dispatches OEM service, the container cools safely. Pushing through thermal warnings escalates into BMS thermal lockout, H\u2082/CO off-gas venting, and a full BESS Container Fire requiring Fire Pumper dispatch (es-fire-pumper) and costly container replacement.",
+  "category": "ELECTRICAL_GRID",
+  "structure": "MULTI_PHASED",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "excludedMaps": [],
+  "stressWeight": 6.0,
+  "zoneScope": "bess-01",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 75,
+  "triggers": [
+    {
+      "triggerKind": "EQUIPMENT_STATE",
+      "sourceTag": "HIGH_CRATE_THERMAL_STRESS",
+      "baseDailyProbability": 0.015,
+      "mapModifierKey": "heatWaveRisk",
+      "conditionSummary": "BESS actively cycling at high C-rate during elevated ambient temp (>= 30 C) or fouled chiller."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "HEAT_DOME_OR_RACK_THERMISTOR",
+      "baseDailyProbability": 0.16,
+      "mapModifierKey": "heatWaveRisk",
+      "conditionSummary": "Chained from extreme-heat-dome, haboob-dust-storm, or ignored bess-rack-thermistor-dropout."
+    }
+  ],
+  "mapWeightOverrides": {
+    "nevada-mojave-desert": 2.0,
+    "california-coastal-basin": 1.7
+  },
+  "chainsFrom": [
+    "extreme-heat-dome",
+    "haboob-dust-storm",
+    "bess-rack-thermistor-dropout"
+  ],
+  "chainsTo": [],
+  "hiddenRootCause": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "internalSummary": "Event 'bess-thermal-runaway-cascade': BESS Rack HVAC Failure & Thermal Runaway Cascade."
+  },
+  "surfaceSymptom": {
+    "subsystem": "MV_FEEDER_SUBSTATION",
+    "alarmCode": "BL-005",
+    "severity": "EMERGENCY",
+    "scadaAlarmText": "BESS RACK HVAC FAILURE & THERMAL RUNAWAY CASCADE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "bess-rack-1..4-temp rises (BESS-201), bess-hvac-tmp high, bess-offgas-h2 & bess-offgas-co spike (BESS-401), backup bess-thermal-cam (THRM-202/THRM-402), Phase 3 FIRE-402.",
+    "BESS enclosure glycol circulation pump tripped on seized bearing; Rack 3 cell modules hot to IR gun\u2014shut down in time before venting."
+  ],
+  "inspectionClueTemplates": [
+    "BESS enclosure glycol circulation pump tripped on seized bearing; Rack 3 cell modules hot to IR gun\u2014shut down in time before venting."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "MV_FEEDER_SUBSTATION",
+    "requiredWorkType": "CORRECTIVE",
+    "inspectionRevealsRootCause": true
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "bess-01"
+    ],
+    "tier3Controllers": [
+      "bess-plc-bms",
+      "bess-io-rack-1..4",
+      "bess-plc-pcs",
+      "bess-rtu-safety"
+    ],
+    "tier4Sensors": [
+      "bess-hvac-tmp",
+      "bess-rack-1..4-temp",
+      "bess-offgas-h2",
+      "bess-offgas-co",
+      "bess-thermal-cam"
+    ],
+    "nonSensorOperationalSignals": [
+      "Qualitative BESS OEM Technician Finding"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": []
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "0.3.0",
+  "eventId": "perimeter-intrusion-sabotage-chain",
+  "displayName": "Coordinated Perimeter Intrusion & Switchgear Sabotage",
+  "description": "Migrated from shipped BL-024 / planned BL-006 rule perimeter-intrusion-sabotage-chain: unlike benign wildlife fence nudges (wildlife-fence-pids-false-trigger), a coordinated human intruder cuts through perimeter fencing, avoids entry gates, and advances toward SUB-001, BES-001, or a turbine tower base to vandalize or sabotage critical switchgear. Early multi-sensor correlation (Fibre PIDS + Radar + Thermal Camera or pw-security-patrol sighting) lets operators dispatch es-police-squad / es-police-k9 cleanly (zero false-alarm fine) before major asset damage occurs!",
+  "category": "SECURITY_COMMUNITY",
+  "structure": "MULTI_PHASED",
+  "scope": "ONSHORE_ONLY",
+  "eligibleMaps": [
+    "nebraska-great-plains",
+    "nevada-mojave-desert",
+    "colorado-front-range",
+    "utah-redrock-canyon",
+    "michigan-upper-peninsula",
+    "california-coastal-basin"
+  ],
+  "excludedMaps": [
+    "virginia-atlantic-offshore"
+  ],
+  "stressWeight": 5.5,
+  "zoneScope": "perimeter",
+  "retriggerPolicy": "COOLDOWN_RETRIGGER",
+  "cooldownGameDays": 45,
+  "triggers": [
+    {
+      "triggerKind": "SECURITY_GAP",
+      "sourceTag": "PERIMETER_INTRUSION_PROBE",
+      "baseDailyProbability": 0.01,
+      "mapModifierKey": "trespassSecurityRisk",
+      "conditionSummary": "Nighttime intrusion probe (strongly elevated if PIDS/cameras are degraded/silenced or publicSentimentScore < 55)."
+    },
+    {
+      "triggerKind": "EVENT_OR_WRENCH_CHAIN",
+      "sourceTag": "PROTEST_ESCALATION_SABOTAGE",
+      "baseDailyProbability": 0.3,
+      "mapModifierKey": "communityScrutinyRisk",
+      "conditionSummary": "Chained from unresolved community-protest-escalation."
+    }
+  ],
+  "mapWeightOverrides": {
+    "california-coastal-basin": 1.65,
+    "utah-redrock-canyon": 1.1,
+    "michigan-upper-peninsula": 0.9,
+    "nebraska-great-plains": 0.85,
+    "colorado-front-range": 0.8,
+    "nevada-mojave-desert": 0.6
+  },
+  "chainsFrom": [
+    "community-protest-escalation"
+  ],
+  "chainsTo": [
+    "brush-wildfire-front"
+  ],
+  "hiddenRootCause": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "internalSummary": "Coordinated perimeter breach advancing toward switchyard, BESS, or tower infrastructure."
+  },
+  "surfaceSymptom": {
+    "subsystem": "CIVIL_ROAD_PAD",
+    "alarmCode": "SEC-401",
+    "severity": "CRITICAL",
+    "scadaAlarmText": "CORRELATED PERIMETER BREACH: INTRUDER ADVANCING ON SITE",
+    "forcesTurbineTrip": false,
+    "clearedByControllerReboot": false
+  },
+  "corroboratingClues": [
+    "Correlated fence-west-pids + fence-west-radar (distinguishing real intruder from single-sensor wildlife clutter!), followed by sub-mot-cam (SEC-411) / bess-mot-cam (SEC-412) / {uid}-base-door.",
+    "SEC-210 Field Personnel Security Observation if a patrol spots the cut fence or suspect; POL-201 Police Investigative forensic recovery notice.",
+    "Security patrol discovered clean bolt-cutter snips along West Fence section 4 and fresh boot prints heading directly toward the 138 kV Switchyard."
+  ],
+  "inspectionClueTemplates": [
+    "Security patrol discovered clean bolt-cutter snips along West Fence section 4 and fresh boot prints heading directly toward the 138 kV Switchyard."
+  ],
+  "resolutionCriteria": {
+    "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",
+    "requiredWorkType": "EMERGENCY_RESCUE_RESPONSE",
+    "inspectionRevealsRootCause": false
+  },
+  "otHierarchyMapping": {
+    "tier2HostTargets": [
+      "fence-west",
+      "fence-east",
+      "gate-south",
+      "substation-main",
+      "bess-01",
+      "t-XXX"
+    ],
+    "tier3Controllers": [
+      "pids-panel-west",
+      "pids-panel-east",
+      "pacs-panel-gates",
+      "sub-rtu-aux",
+      "bess-rtu-safety",
+      "{uid}-io-nacelle-env"
+    ],
+    "tier4Sensors": [
+      "fence-west-pids",
+      "fence-west-radar",
+      "fence-west-seismic",
+      "sub-mot-cam",
+      "bess-mot-cam",
+      "{uid}-base-door"
+    ],
+    "nonSensorOperationalSignals": [
+      "SEC-210 Field Personnel Security Observation",
+      "POL-201 Police Forensic Recovery Report"
+    ]
+  },
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-006"
+  ]
+}

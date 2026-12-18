@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.3.0",
+  "wrenchId": "gps-ptp-time-sync-drift",
+  "displayName": "GPS / PTP Grandmaster Clock Holdover Drift",
+  "description": "Real utility wind farms rely on a GPS/IEEE-1588 PTP Grandmaster Clock (sub-gps-ptp-sync, shipped in BL-040 Phase 1) to timestamp Sequence-of-Events (SOE) fault logs and synchronize ANSI 25 synchroscopes across feeders. When an antenna glaze, storm interference, or oscillator glitch drops the clock into holdover (> 500 \u00b5s drift), generation continues normally, but SOE alarm correlation degrades and POI synchroscope accuracy warns until resynced!",
+  "category": "OT_CONTROLLERS",
+  "scope": "UNIVERSAL",
+  "eligibleMaps": [
+    "ALL"
+  ],
+  "stressWeight": 0.8,
+  "cooldownGameDays": 14,
+  "trigger": {
+    "triggerKind": "RANDOM_AMBIENT",
+    "baseDailyProbability": 0.025,
+    "mapModifierKey": "severeStormRisk",
+    "conditionSummary": "GPS antenna storm obstruction or oscillator drift drops plant PTP grandmaster clock into free-running holdover."
+  },
+  "targetSelection": "BESS_OR_SUBSTATION",
+  "otHierarchyMapping": {
+    "tier2HostTarget": "substation-main",
+    "tier3Controller": "sub-rtu-aux",
+    "tier4SensorsAffected": [
+      "sub-gps-ptp-sync"
+    ],
+    "nonSensorSignals": [
+      "SYS-208 Plant PTP Grandmaster Time-Sync Holdover"
+    ]
+  },
+  "remoteResetClears": true,
+  "requiresPhysicalDispatch": false,
+  "surfaceAlarmCode": "SYS-208",
+  "surfaceAlarmSeverity": "WARNING",
+  "surfaceAlarmText": "GPS / PTP GRANDMASTER CLOCK HOLDOVER DRIFT",
+  "escalationChainsTo": [],
+  "engineReadiness": "SHIPPED_READY",
+  "backlogDependencies": [
+    "BL-040"
+  ]
+}
