@@ -461,12 +461,31 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     return count
 
 
+def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) -> None:
+    backlog_path = REPO_ROOT / "BACKLOG.md"
+    if not backlog_path.exists():
+        return
+    text = backlog_path.read_text(encoding="utf-8")
+    m = re.search(r"^##\s+(?:✅\s+)?Complete\s*$", text, re.MULTILINE)
+    if not m:
+        errs.add("BACKLOG.md: missing '## ✅ Complete' section")
+        return
+    complete_body = text[m.end() :]
+    complete_cards = re.findall(r"^###\s+", complete_body, re.MULTILINE)
+    if len(complete_cards) > max_complete:
+        errs.add(
+            f"BACKLOG.md: '## ✅ Complete' has {len(complete_cards)} items (max {max_complete}). "
+            f"Run: uv run tools/backlog-pruner/prune_backlog.py"
+        )
+
+
 def main() -> int:
     errs = ValidationErrorList()
     schema_cache = validate_schemas(errs)
     validate_chaos_firewall(schema_cache, errs)
     skill_count = validate_skills(errs)
     preset_count = validate_presets(schema_cache, errs) if schema_cache else 0
+    validate_backlog_pruning(errs)
 
     if not errs.ok:
         print("WindPark validation FAILED:")
