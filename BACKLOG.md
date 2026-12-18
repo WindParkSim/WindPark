@@ -217,6 +217,18 @@ Before implementing any planned item, align with these cross-cutting invariants 
   - **Timing & Telemetry Harness (`src/core/orchestrator/SimulationOrchestrator.cs`, `src/headless/Program.cs`, `src/app/App.xaml.cs`):** Record optional per-engine `Stopwatch` timings and snapshot projection durations with near-zero overhead when `--stress-test` is disabled; in WPF UI mode, sample `CompositionTarget.Rendering` / `Dispatcher` frame delta alongside `Process.WorkingSet64` and `GC.GetTotalMemory(false)` / `GC.CollectionCount(0..2)` into gitignored `dist/stress-reports/`.
   - **Scale Invariant & Leak Checks:** Add an automated headless scale regression test under `tests/` verifying 48-turbine stress-world construction, 4-tier OT/SCADA 100% controller-to-sensor parity at max scale, bounded historian/alarm/wrench ring buffers over sustained ticks, and strict Chaos Visibility Firewall enforcement.
 
+### ⚪ [LOW] [BL-061] All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*
+> **⛔ HOLD — DO NOT IMPLEMENT WITHOUT EXPLICIT USER AUTHORIZATION:** Temporary low-priority backlog placeholder to be expanded and scoped later. Do **not** start or implement this item until the user explicitly requests it.
+- **Status:** Planned *(On Hold — Placeholder Awaiting Explicit Request)*
+- **Priority:** ⚪ Low
+- **Approximate Effort:** High *(Placeholder — Final scope & batching TBD)*
+- **Details:** Expand WindPark's playable map catalog from the core 8 US-state maps to a unique, region-authentic map for **all 50 US states plus Puerto Rico (51 total maps)**, and upgrade `MapSelectorDialog` so players can effortlessly browse and locate maps across a large catalog:
+  - **51 Unique State & Territory Maps (All 50 US States + Puerto Rico):** Author distinct terrain geometry, regional wind/climate regimes, local market/curtailment profiles, site access modes (onshore/offshore/island), turbine size eligibility, and regional Event/Wrench probability modifiers for each state and Puerto Rico *(detailed state-by-state design to be fleshed out later)*.
+  - **Scalable Map Selector & Search Bar:** Upgrade `MapSelectorDialog` / `MapSelectorViewModel` for 50+ map navigation with a live **Search box** (match by state name, abbreviation, region, or map title so players can immediately jump to their favorite state), plus clean filtering/grouping (e.g., difficulty, region, onshore/offshore) and smooth virtualized scrolling.
+- **Technical Notes:**
+  - **Placeholder Scope & Authoring Pipeline:** Follow the canonical Markdown-first workflow (`docs/catalog/maps/*.md` → `tools/catalog-generator/generate_presets.py` → `data/maps/*.json` validated against `schemas/presets/map.schema.json` by `tools/schema-validator/validate.py`). Wait until upstream map-level schema extensions (`BL-052` wind regimes, `BL-056` Chaos hold periods, `BL-060` turbine size/mega gates) stabilize before authoring the remaining 43 maps in structured regional batches.
+  - **Scalable Map Picker UI (`src/ui/MapSelectorDialog.xaml(.cs)`, `src/ui/ViewModels/MapSelectorViewModel.cs`):** Add instant case-insensitive search filtering (state name, postal code, title, biome/region), optional region/difficulty filter chips, clear-search reset, and keyboard-friendly virtualized list/card browsing while preserving `BL-059`'s beginner default highlight and `1280×720` layout compliance.
+
 <br>
 <br>
 
