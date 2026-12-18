@@ -132,6 +132,47 @@ Before implementing any planned item, align with these cross-cutting invariants 
   - **Chaos Engine Pacing (`src/engines/chaos-engine/ChaosEngine.cs`, `src/contracts/DomainStates.cs`):** Enforce `tick < chaosHoldDays * TicksPerGameDay` gating on autonomous Event and Wrench rolls inside `ChaosEngine` while allowing explicit debug command injections (`DEBUG_TRIGGER_EVENT` / `DEBUG_TRIGGER_WRENCH`) to bypass the hold. For maps with `dayOneTrigger.enabled`, deterministically pick a target tick within `[earliestHour, latestHour]` on Day 1 and select an eligible non-catastrophic Event or Wrench using the seeded `CHAOS_ENGINE` PRNG substream, tracking one-shot firing in `ChaosInternalState` (`INTERNAL_ONLY`, never projected to `ScadaSnapshot`).
   - **Save Compatibility & Tests:** Provide safe backward-compatible defaults in `SaveGameMigrator.cs` (`dayOneTriggerFired = true` for migrated saves past Day 1 so existing careers don't fire retroactively). Add deterministic headless tests in `tests/` verifying zero Chaos Events/Wrenches during Texas Days 1–7 and Virginia Days 1–3, zero hold on Nebraska, debug-trigger bypass during holds, guaranteed non-catastrophic Day-1 firing on California across multiple seeds, and zero UI/snapshot firewall leakage.
 
+### 🔵 [MEDIUM] [BL-060] Expanded Real-World Utility Turbine Catalog, Phased Turbine Repowering / Upgrade Dialog & Map-Specific Size / Mega-Class Gates
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Details:** Expand WindPark's buildable wind turbine catalog around popular real-world utility-scale OEM models (from compact early-growth starters up to Tier-4 mega-class machines), introduce phased **repowering / upgrading** of existing turbine pads, and enforce authentic map-specific terrain, access-mode, and substation-tier restrictions across all 8 US-state maps:
+  - **Expanded Real-World OEM Turbine Lineup (`0.85 MW` – `18.0 MW`):**
+    - **Compact Starter Onshore (Low-CAPEX growth ladder for early-stage or 0-turbine cash-constrained starts):**
+      - `Vestas V52-850 kW` (`0.85 MW`, 52m rotor, Geared DFIG, ~$1.1M) — ultra-compact starter for tight corridors and early cash flow.
+      - `GE 1.5sle` (`1.5 MW`, 82m rotor, Geared DFIG, ~$2.0M) — classic utility workhorse.
+      - `Vestas V110-2.2 MW` (`2.2 MW`, 110m rotor, Geared DFIG, ~$2.8M) — low-wind high-capacity-factor starter.
+    - **Mid-Utility Onshore (`3.0 MW` – `6.2 MW`):**
+      - `GE 3.0-127` (`3.0 MW`, 127m rotor, Geared DFIG) — baseline US onshore fleet standard.
+      - `Vestas V136-3.6 Cold-Climate` (`3.6 MW`, 136m rotor, Geared DFIG, heated-blade anti-icing).
+      - `Siemens Gamesa SG 4.0-142 Desert` (`4.0 MW`, 142m rotor, Geared Full-Converter, high-ambient thermal hardening).
+      - `Vestas V126-4.2 Class IA` (`4.2 MW`, 126m rotor, Geared Full-Converter, reinforced high-turbulence canyon/mountain class).
+      - `GE Cypress 6.1-158` (`6.1 MW`, 158m rotor, Direct-Drive / high-output utility onshore).
+    - **Onshore Mega-Construction Class (Requires Maximum Tier-4 Substation Buildout First — Texas & Nebraska Only):**
+      - `Vestas V172-7.5 MW` (`7.5 MW`, 172m rotor, Geared Full-Converter, Tier-4 Substation gated).
+      - `GE 9.0-185 Plains Mega` (`9.0 MW`, 185m rotor, Direct-Drive Synchronous, Tier-4 Substation gated, wider wake cone & heavy crane mobilization).
+    - **Exclusive Offshore Marine Ladder (Virginia Atlantic Offshore Only — Zero Onshore Models Permitted):**
+      - `Siemens Gamesa SG 6.0-154 Offshore` (`6.0 MW`, 154m rotor, Direct-Drive marine starter).
+      - `MHI Vestas V164-10.0 MW` (`10.0 MW`, 164m rotor, Geared Full-Converter offshore standard).
+      - `GE Haliade-X 15.0 MW` (`15.0 MW`, 220m+ rotor, Direct-Drive Offshore Mega-Class, Tier-4 Substation gated).
+      - `Siemens Gamesa SG 18-260 Offshore Mega` (`18.0 MW`, 260m rotor, Direct-Drive flagship Offshore Mega-Class, Tier-4 Substation gated).
+  - **Map-Specific Terrain, Size & Mega-Tier Restrictions:**
+    - **Utah (`utah-redrock-canyon`):** Narrow canyon corridor rotor-diameter cap (`<= 135m` max rotor / up to `Vestas V126-4.2 Class IA`; excludes wide-rotor `6.1 MW` and onshore mega units).
+    - **Colorado (`colorado-front-range`):** Mountainous ridge transport & high-turbulence cap (`<= 140m` max rotor / up to `Vestas V126-4.2 Class IA`; excludes oversized mega blades).
+    - **California, Michigan & Nevada:** Full onshore starter + biome-matched mid-utility lineup (up to `6.1 MW`; no mega-tier units).
+    - **Texas (`texas-high-plains`) & Nebraska (`nebraska-great-plains`):** Full onshore ladder plus **Onshore Mega-Class (`7.5 MW` & `9.0 MW`)** unlocked strictly upon completing **Substation Tier 4**.
+    - **Virginia (`virginia-atlantic-offshore`):** Exclusive **Offshore Ladder (`6.0 MW`, `10.0 MW`)** plus **Offshore Mega-Class (`15.0 MW`, `18.0 MW`)** unlocked strictly upon completing **Substation Tier 4**.
+  - **Dedicated `Repower / Upgrade Turbine...` Dialog & Phased Repowering Mechanics:**
+    - Launch a dedicated **`Repower / Upgrade Turbine...`** modal dialog (`TurbineUpgradeWindow`) from Card 3 (`WP_EXP_MODELS_CARD`) of `FarmExpansionWindow`, plus an optional quick-launch **`Repower / Upgrade...`** button in `TurbineDetailWindow` that pre-selects the inspected unit.
+    - Displays every commissioned unit side-by-side (current OEM model, rated MW, overall health %, calculated salvage/trade-in credit, eligible upgrade targets, net CAPEX, and any substation-tier or active-project lockouts).
+    - **Phased Repowering Project:** Runs as a real multi-stage construction project reusing the existing pad/feeder (`TUR-XXX`) with faster foundation reinforcement than greenfield, sharing the 1-active-turbine-construction slot (visible in `WP_EXP_ACTIVE_CARD` and CMMS Work Orders), requiring target-unit LOTO plus crane/jack-up vessel mobilization and adjacent safety gates.
+    - **Health-Scaled Salvage Credit (`20%–40%`):** Credits `20%–40%` of the retired turbine's baseline CAPEX (scaled by remaining `OverallHealthPct`) toward the new turbine's net CAPEX; upon commissioning, resets pad wear/age and cleanly migrates the unit's 4-tier OT/SCADA controllers and single-value physical sensors if drivetrain archetype changes (e.g., Geared DFIG → Direct-Drive Synchronous).
+- **Technical Notes:**
+  - **Contract-First Schemas & Data Presets (`schemas/presets/turbine-model.schema.json`, `schemas/presets/map.schema.json`, `data/turbines/*.json`, `docs/catalog/maps/*.md`):** Extend `turbine-model.schema.json` with declarative `siteAccessMode` (`ONSHORE` | `OFFSHORE`), `requiredSubstationTier` (`1..4`, default `1`), `sizeClass` (`COMPACT_STARTER` | `STANDARD_UTILITY` | `HEAVY_UTILITY` | `MEGA_CLASS`), and `repowerFoundationSpeedMultiplier` (keeping legacy model IDs alias-mapped in `SaveGameMigrator` / `MapCatalogAdapter` so existing saves load cleanly). Extend `map.schema.json` with `maxRotorDiameterM` and `allowMegaTurbines` metadata alongside explicit `availableTurbineModels` across all 8 `docs/catalog/maps/*.md` specs and regenerate `data/maps/*.json` via `tools/catalog-generator/generate_presets.py`.
+  - **Engine & Command Pipeline (`src/contracts/`, `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`, `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`):** Add typed `START_TURBINE_REPOWER` command (or `ProjectKind = NEW_PAD | REPOWER_EXISTING` on `ConstructionProjectRecord`), compute health-scaled salvage credit (`20%–40%`) deterministically via `ExpansionPricingPolicy`, enforce `requiredSubstationTier` (`Tier 4` for mega-class), `maxRotorDiameterM`, `siteAccessMode`, and target-unit LOTO gates inside the engine, and on commissioning swap the existing `TurbineUnitState`'s `ModelId`, `Archetype`, `RatedPowerMw`, `RotorDiameterM`, `HubHeightM`, power curve, and `SensorCatalog` / `ControllerModuleCatalog` entries while preserving 100% 4-tier OT/SCADA single-value sensor invariants and zero cross-engine imports.
+  - **UI & Style Guide (`src/ui/TurbineUpgradeWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineUpgradeViewModel.cs`, `FarmExpansionWindow.xaml(.cs)`, `TurbineDetailWindow.xaml(.cs)`):** Follow unified SCADA UI style rules (`ConfirmActionDialog` before committing repower CAPEX, `ToolTipService.ShowOnDisabled="True"` explaining Tier-4 Substation or rotor-limit gates, exception-only card borders, pinned bottom-right `CLOSE` footer at `1280×720`, immediate ViewModel pending feedback).
+  - **Verification & Tests:** Validate all new turbine/map presets via `uv run tools/schema-validator/validate.py`; add headless tests covering map size/offshore/Tier-4 mega-class gates, repowering LOTO & salvage-credit accounting, drivetrain archetype sensor/controller swap audit, save-game migration compatibility, and UI ViewModel tests for `TurbineUpgradeViewModel` and `FarmExpansionViewModel`.
+
 ---
 
 ### ⚪ [LOW] [BL-055] New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)
