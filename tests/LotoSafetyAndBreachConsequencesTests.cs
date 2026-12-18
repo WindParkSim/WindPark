@@ -346,4 +346,91 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         Assert.False(tur2AfterPlant.EmergencyStopLockout);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur2AfterPlant.OperationalState);
     }
+
+    [Fact]
+    public async Task Elec402_RequiresManualSpinDownBeforeLoto_WhileCatastrophicFireAndEStopAllowImmediateLoto()
+    {
+        var baseWorld = TestWorldFactory.Create(precipitationMmph: 0.0);
+        var elec402Unit = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            TurbineId = "TUR-001",
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            GroundFaultAlarm = true,
+            BreakerClosed = false,
+            ParkedByOperator = false,
+            LotoLocked = false,
+            CatastrophicFailure = false,
+            NacelleFireActive = false,
+            EmergencyStopLockout = false
+        };
+        var catastrophicUnit = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            TurbineId = "TUR-002",
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            BreakerClosed = false,
+            ParkedByOperator = false,
+            LotoLocked = false,
+            CatastrophicFailure = true
+        };
+        var fireUnit = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            TurbineId = "TUR-003",
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            BreakerClosed = false,
+            ParkedByOperator = false,
+            LotoLocked = false,
+            NacelleFireActive = true
+        };
+        var initial = baseWorld with { TurbineFleet = baseWorld.TurbineFleet with { Turbines = [elec402Unit, catastrophicUnit, fireUnit] } };
+
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false)
+        ];
+
+        await using var orch = new SimulationOrchestrator(42059UL, 1, initial, engines, enforceWallClockWatchdog: false);
+
+        // 1. Direct LOTO on unparked ELEC-402 TUR-001 must be rejected (LOTO-202), while catastrophic TUR-002 and fire TUR-003 allow immediate LOTO.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-elec-early", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-catastrophic", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-fire", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-003",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+
+        var r1 = await orch.StepTickAsync();
+        Assert.Contains(r1.EmittedEvents, e => e.EventType == "LOTO_REQUIRES_PARK_FIRST" && e.AlarmCode == "LOTO-202" && e.TargetEntityId == "TUR-001");
+        Assert.False(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").LotoLocked);
+        Assert.True(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002").LotoLocked);
+        Assert.True(r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-003").LotoLocked);
+
+        // 2. Manual Spin-Down / Park on ELEC-402 TUR-001 executes the staged spin-down sequence cleanly and parks the unit.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "park-elec", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+
+        var rParkStart = await orch.StepTickAsync();
+        var t1SpinningDown = rParkStart.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, t1SpinningDown.TransitionPhase);
+
+        // Complete remaining spin-down ticks (pitch -> breaker -> brake -> parked)
+        for (int i = 0; i < 3; i++) await orch.StepTickAsync();
+        var t1Parked = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        Assert.Equal(TurbineTransitionPhase.NONE, t1Parked.TransitionPhase);
+        Assert.True(t1Parked.ParkedByOperator);
+        Assert.False(t1Parked.BreakerClosed);
+
+        // 3. Now that TUR-001 is manually parked, LOTO engagement succeeds cleanly!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-elec-after-park", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        var rLoto = await orch.StepTickAsync();
+        var t1Loto = rLoto.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        Assert.True(t1Loto.LotoLocked);
+        Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, t1Loto.OperationalState);
+    }
 }

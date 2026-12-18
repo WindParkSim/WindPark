@@ -314,27 +314,6 @@
                             <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
                         </Trigger>
 
-                        <!-- Stage 2: Executing / in-transition (teal outline + slow-flashing subtle teal fill) -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Executing">
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
-                            <Setter Property="Foreground" Value="#FFFFFF" />
-                            <Trigger.EnterActions>
-                                <BeginStoryboard x:Name="ExecutingTealPulseStoryboard">
-                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                        <DoubleAnimation Storyboard.TargetName="TealStateOverlay"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         From="0.14"
-                                                         To="0.62"
-                                                         Duration="0:0:0.85" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
-                            </Trigger.ExitActions>
-                        </Trigger>
-
                         <!-- Stage 3: Confirmed / active selection (teal outline + solid subtle teal fill) -->
                         <Trigger Property="theme:ScadaControlState.VisualState" Value="Selected">
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
@@ -384,6 +363,31 @@
                             <Setter Property="Foreground" Value="#64748B" />
                             <Setter Property="Opacity" Value="0.60" />
                             <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+
+                        <!-- Stage 2: Executing / in-transition (teal outline + slow-flashing subtle teal fill).
+                             Placed AFTER IsEnabled="False" so repeat-click-guarded executing actions preserve
+                             their full bright teal outline and pulse animation while transitioning. -->
+                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Executing">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="ExecutingTealPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="TealStateOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.14"
+                                                         To="0.62"
+                                                         Duration="0:0:0.85" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

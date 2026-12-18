@@ -102,10 +102,15 @@ public sealed class VerticalSliceIntegrationTests
         }
         Assert.True(trippedInLightRain, "Expected delayed ELEC-402 trip after sustained light rain.");
 
-        // 4. Rain stops + operator parks/engages LOTO & dispatches CONVERTER_ELECTRICAL crew -> appears completely fixed while dry!
+        // 4. Rain stops + operator spins down/parks, engages LOTO & dispatches CONVERTER_ELECTRICAL crew -> appears completely fixed while dry!
         session.SubmitCommand(new CommandEnvelope(
             "cmd-wx-clear", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "CLEAR" }));
+        session.SubmitCommand(new CommandEnvelope(
+            "cmd-park-elec", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+
         session.SubmitCommand(new CommandEnvelope(
             "cmd-loto-elec", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
@@ -156,7 +161,12 @@ public sealed class VerticalSliceIntegrationTests
         }
         Assert.True(recurred, "Expected ELEC-402 to recur after sustained exposure to the next light rain event.");
 
-        // 6. Operator engages LOTO, books Nacelle Inspection (discovers degraded seal), dispatches NACELLE_HOUSING_SEAL repair, then removes LOTO & restarts -> permanently fixed!
+        // 6. Operator spins down/parks, engages LOTO, books Nacelle Inspection (discovers degraded seal), dispatches NACELLE_HOUSING_SEAL repair, then removes LOTO & restarts -> permanently fixed!
+        session.SubmitCommand(new CommandEnvelope(
+            "cmd-park-seal", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
+            "TUR-001", CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+
         session.SubmitCommand(new CommandEnvelope(
             "cmd-loto-seal", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS,
             "TUR-001", CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));

@@ -487,22 +487,16 @@ public sealed class ScadaMainViewModel : ObservableBase
 
         DerateTurbineCommand = new RelayCommand(p =>
         {
+            if (_selectedEval is null || !_selectedEval.CanSelectDerateChoice) return;
             if (p is string raw && double.TryParse(raw, CultureInfo.InvariantCulture, out double pct))
             {
+                if (!_selectedEval.CanDerateTo(pct)) return;
                 DispatchUnitCommand(CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string>
                 {
                     ["derateCapPct"] = pct.ToString(CultureInfo.InvariantCulture)
                 }, $"Set derate cap to {pct:F0}% on {_selectedTurbineId}");
             }
-        }, p =>
-        {
-            if (_selectedEval is null) return false;
-            if (p is string raw && double.TryParse(raw, CultureInfo.InvariantCulture, out double pct))
-            {
-                return _selectedEval.CanDerateTo(pct);
-            }
-            return _selectedEval.CanDerate70 || _selectedEval.CanFull100;
-        });
+        }, _ => _selectedEval?.CanSelectDerateChoice == true);
 
         ParkTurbineCommand = new RelayCommand(
             _ => DispatchUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_selectedTurbineId}"),

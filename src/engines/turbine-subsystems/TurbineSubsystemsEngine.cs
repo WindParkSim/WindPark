@@ -1479,16 +1479,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         break;
                     }
 
+                    bool isCatastrophicOrEmergencySecured = current.CatastrophicFailure
+                        || current.NacelleFireActive
+                        || current.EmergencyStopLockout;
+
                     bool isSafelyParkedForLoto = current.TransitionPhase == TurbineTransitionPhase.NONE
-                        && (current.ParkedByOperator
-                            || !current.BreakerClosed
-                            || current.EmergencyStopLockout
-                            || current.CatastrophicFailure
-                            || current.NacelleFireActive
-                            || current.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
-                                or TurbineOperationalState.FAULT_TRIP
-                                or TurbineOperationalState.STANDBY
-                                or TurbineOperationalState.HIGH_WIND_WARN);
+                        && (current.ParkedByOperator || isCatastrophicOrEmergencySecured);
 
                     if (!isSafelyParkedForLoto)
                     {
@@ -1501,7 +1497,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             Severity: AlarmSeverity.ADVISORY,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-202",
-                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Rotor not stopped.",
+                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Manual spin-down and park required.",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"
@@ -1562,6 +1558,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        break;
+                    }
+                    if (current.CatastrophicFailure || current.NacelleFireActive || current.EmergencyStopLockout)
+                    {
                         break;
                     }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
@@ -2413,7 +2413,92 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             && (s.SensorId.EndsWith("-GEAR-SPD", StringComparison.OrdinalIgnoreCase)
                 || s.SensorId.EndsWith("-GND-IED", StringComparison.OrdinalIgnoreCase)));
 
-        if (criticalTripSensorFailed || turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || turbine.GroundFaultAlarm || anySubsystemFaulted || posture == PlantPosture.EMERGENCY_PLANT_TRIP)
+        bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
+        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.GroundFaultAlarm || anySubsystemFaulted || posture == PlantPosture.EMERGENCY_PLANT_TRIP;
+
+        // Execute realistic staged physical spin-down & park sequence (pitch -> breaker trip -> holding brake -> parked)
+        // BEFORE non-catastrophic FAULT_TRIP short-circuits so operators can always spin down & park faulted units (e.g., ELEC-402) before engaging LOTO!
+        if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_PITCH)
+        {
+            int rem = turbine.TransitionTicksRemaining - 1;
+            double rampFrac = rem > 0 ? 0.50 : 0.18;
+            double pitchVal = rem > 0 ? 48.0 : 74.0;
+            double nextRpm = Math.Round(Math.Max(2.2, tel.RotorRpm * (rem > 0 ? 0.58 : 0.45)), 2);
+            double nextMw = hasNonCatastrophicTrip ? 0.0 : Math.Round(turbine.ActivePowerMw * rampFrac, 3);
+            var nextPhase = rem > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
+            return turbine with
+            {
+                TransitionPhase = nextPhase,
+                TransitionTicksRemaining = rem > 0 ? rem : 1,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = nextMw,
+                WindExposureTier = exposureTier,
+                Telemetry = tel with
+                {
+                    RotorRpm = nextRpm,
+                    GeneratorRpm = Math.Round(tel.GeneratorRpm * 0.5, 0),
+                    PitchAngleDeg = pitchVal,
+                    HoldingBrakeEngaged = false
+                }
+            };
+        }
+
+        if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BREAKER)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"park-brk-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_BREAKER_OPENED_PARK",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{turbine.TurbineId}: Generator unloaded to 0.0 MW. MV unit breaker opened, rotor coasting to stop."));
+            return turbine with
+            {
+                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                TransitionTicksRemaining = 1,
+                BreakerClosed = false,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                WindExposureTier = exposureTier,
+                Telemetry = tel with
+                {
+                    RotorRpm = 1.4,
+                    GeneratorRpm = 0.0,
+                    PitchAngleDeg = 85.0,
+                    HoldingBrakeEngaged = false
+                }
+            };
+        }
+
+        if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"park-done-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_PARK_COMPLETED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{turbine.TurbineId}: Mechanical holding brake engaged (0.0 RPM, 88° feather). Unit parked."));
+            return turbine with
+            {
+                TransitionPhase = TurbineTransitionPhase.NONE,
+                TransitionTicksRemaining = 0,
+                ParkedByOperator = true,
+                BreakerClosed = false,
+                OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false)
+            };
+        }
+
+        if (hasCatastrophicOrEmergencyLock || hasNonCatastrophicTrip)
         {
             return turbine with
             {
@@ -2421,7 +2506,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 TransitionTicksRemaining = 0,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
-                BreakerClosed = !(turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || posture == PlantPosture.EMERGENCY_PLANT_TRIP) && turbine.BreakerClosed,
+                BreakerClosed = !turbine.ParkedByOperator && !(turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || posture == PlantPosture.EMERGENCY_PLANT_TRIP) && turbine.BreakerClosed,
                 PlcHeartbeatOk = !anySubsystemFaulted,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
@@ -2467,87 +2552,6 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     CableTwistTurns = unwoundTwist,
                     YawAngleDeg = Math.Round((weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg + 360.0) % 360.0, 1)
                 }
-            };
-        }
-
-        // Execute realistic staged physical spin-down & park sequence (pitch -> breaker trip -> holding brake -> parked)!
-        if (turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_PITCH)
-        {
-            int rem = turbine.TransitionTicksRemaining - 1;
-            double rampFrac = rem > 0 ? 0.50 : 0.18;
-            double pitchVal = rem > 0 ? 48.0 : 74.0;
-            double nextRpm = Math.Round(Math.Max(2.2, tel.RotorRpm * (rem > 0 ? 0.58 : 0.45)), 2);
-            double nextMw = Math.Round(turbine.ActivePowerMw * rampFrac, 3);
-            var nextPhase = rem > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
-            return turbine with
-            {
-                TransitionPhase = nextPhase,
-                TransitionTicksRemaining = rem > 0 ? rem : 1,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
-                ActivePowerMw = nextMw,
-                WindExposureTier = exposureTier,
-                Telemetry = tel with
-                {
-                    RotorRpm = nextRpm,
-                    GeneratorRpm = Math.Round(tel.GeneratorRpm * 0.5, 0),
-                    PitchAngleDeg = pitchVal,
-                    HoldingBrakeEngaged = false
-                }
-            };
-        }
-
-        if (turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BREAKER)
-        {
-            events.Add(new EventEnvelope(
-                EventId: $"park-brk-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_BREAKER_OPENED_PARK",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"{turbine.TurbineId}: Generator unloaded to 0.0 MW. MV unit breaker opened, rotor coasting to stop."));
-            return turbine with
-            {
-                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
-                TransitionTicksRemaining = 1,
-                BreakerClosed = false,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
-                ActivePowerMw = 0.0,
-                WindExposureTier = exposureTier,
-                Telemetry = tel with
-                {
-                    RotorRpm = 1.4,
-                    GeneratorRpm = 0.0,
-                    PitchAngleDeg = 85.0,
-                    HoldingBrakeEngaged = false
-                }
-            };
-        }
-
-        if (turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
-        {
-            events.Add(new EventEnvelope(
-                EventId: $"park-done-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_PARK_COMPLETED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"{turbine.TurbineId}: Mechanical holding brake engaged (0.0 RPM, 88° feather). Unit parked."));
-            return turbine with
-            {
-                TransitionPhase = TurbineTransitionPhase.NONE,
-                TransitionTicksRemaining = 0,
-                ParkedByOperator = true,
-                BreakerClosed = false,
-                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
-                ActivePowerMw = 0.0,
-                WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false)
             };
         }
 

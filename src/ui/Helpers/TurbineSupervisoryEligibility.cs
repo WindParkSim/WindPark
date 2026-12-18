@@ -44,8 +44,11 @@ public sealed record TurbineSupervisoryEvaluation(
     string RebootPlcSkipBucket,
     bool CanEmergencyStop,
     string EmergencyStopDisabledReason,
-    string EmergencyStopSkipBucket)
+    string EmergencyStopSkipBucket,
+    bool IsDerate70Selected = false,
+    bool IsFull100Selected = false)
 {
+    public bool CanSelectDerateChoice => !IsUnderConstruction && !IsLotoLocked && !IsHardLocked;
     public bool CanToggleLoto => IsLotoLocked ? CanRemoveLoto : CanEngageLoto;
     public string ToggleLotoDisabledReason => IsLotoLocked ? RemoveLotoDisabledReason : EngageLotoDisabledReason;
 
@@ -159,15 +162,9 @@ public static class TurbineSupervisoryEligibility
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
 
         bool isSafelyStoppedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
-            && (unit.ParkedByOperator
-                || !unit.BreakerClosed
-                || isHardLocked
-                || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
-                    or TurbineOperationalState.FAULT_TRIP
-                    or TurbineOperationalState.STANDBY
-                    or TurbineOperationalState.HIGH_WIND_WARN);
+            && (unit.ParkedByOperator || isHardLocked);
 
-        bool isStoppedOrParked = unit.ParkedByOperator
+        bool isOfflineOrFaulted = unit.ParkedByOperator
             || !unit.BreakerClosed
             || isHardLocked
             || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
@@ -241,7 +238,7 @@ public static class TurbineSupervisoryEligibility
             canFull100 = true;
         }
 
-        // 2. Spin-Down / Park (disabled when already parked, stopped, tripped, hard-locked, or spinning down)
+        // 2. Spin-Down / Park (always required before LOTO except catastrophic failure, nacelle fire, or E-Stop lockout)
         bool canPark;
         string parkReason = string.Empty;
         string parkBucket = string.Empty;
@@ -257,24 +254,24 @@ public static class TurbineSupervisoryEligibility
             parkReason = $"{unit.TurbineId} spin-down sequence is already active.";
             parkBucket = "already spinning down";
         }
-        else if (isStoppedOrParked)
+        else if (unit.ParkedByOperator)
         {
             canPark = false;
-            parkReason = $"{unit.TurbineId} is already parked or stopped.";
-            parkBucket = "already parked/stopped";
+            parkReason = $"{unit.TurbineId} is already parked.";
+            parkBucket = "already parked";
         }
         else
         {
             canPark = true;
         }
 
-        // 3. Engage LOTO (strictly requires unit safely parked/stopped with TransitionPhase == NONE; never auto-parks)
+        // 3. Engage LOTO (strictly requires manual spin-down & park unless immobilized by catastrophic failure, fire, or E-Stop lockout)
         bool canEngageLoto = isSafelyStoppedForLoto;
         string engageLotoReason = canEngageLoto
             ? string.Empty
             : (unit.TransitionPhase != TurbineTransitionPhase.NONE
                 ? $"Engage LOTO disabled while {unit.TurbineId} transition sequence is active."
-                : $"Engage LOTO disabled while {unit.TurbineId} is spinning or breaker is closed.");
+                : $"Engage LOTO disabled until {unit.TurbineId} is manually spun down and parked.");
         string engageLotoBucket = canEngageLoto
             ? string.Empty
             : (unit.TransitionPhase != TurbineTransitionPhase.NONE ? "in transition" : "not parked");
@@ -312,7 +309,7 @@ public static class TurbineSupervisoryEligibility
             restartReason = $"Restart disabled while {unit.TurbineId} PLC reboot is active.";
             restartBucket = "PLC rebooting";
         }
-        else if (!isStoppedOrParked && !isSpinningDown)
+        else if (!isOfflineOrFaulted && !isSpinningDown)
         {
             canRestart = false;
             restartReason = $"{unit.TurbineId} is already running or energized.";
@@ -354,7 +351,7 @@ public static class TurbineSupervisoryEligibility
             emergencyStopReason = $"Emergency stop disabled during {hardLockLabel} on {unit.TurbineId}.";
             emergencyStopBucket = hardLockBucket;
         }
-        else if (isStoppedOrParked && !isStarting && !isSpinningDown)
+        else if (isOfflineOrFaulted && !isStarting && !isSpinningDown)
         {
             canEmergencyStop = false;
             emergencyStopReason = $"Emergency stop disabled while {unit.TurbineId} is already parked or stopped.";
@@ -378,7 +375,9 @@ public static class TurbineSupervisoryEligibility
             CanRemoveLoto: canRemoveLoto, RemoveLotoDisabledReason: removeLotoReason, RemoveLotoSkipBucket: removeLotoBucket,
             CanRestart: canRestart, RestartDisabledReason: restartReason, RestartSkipBucket: restartBucket,
             CanRebootPlc: canRebootPlc, RebootPlcDisabledReason: rebootPlcReason, RebootPlcSkipBucket: rebootPlcBucket,
-            CanEmergencyStop: canEmergencyStop, EmergencyStopDisabledReason: emergencyStopReason, EmergencyStopSkipBucket: emergencyStopBucket);
+            CanEmergencyStop: canEmergencyStop, EmergencyStopDisabledReason: emergencyStopReason, EmergencyStopSkipBucket: emergencyStopBucket,
+            IsDerate70Selected: !isHardLocked && Math.Abs(effectiveDerate - 70.0) < 0.5,
+            IsFull100Selected: !isHardLocked && effectiveDerate >= 99.5);
     }
 
     public static FleetSupervisoryPlan BuildFleetPlan(

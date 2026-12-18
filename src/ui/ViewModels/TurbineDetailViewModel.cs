@@ -98,6 +98,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private PitchFeatherAlgorithm? _pendingPitchAlgorithm;
 
     private sealed record PendingUnitAction(
+        CommandType ActionType,
         string BadgeText,
         string StatusText,
         long IssuedTick,
@@ -167,22 +168,20 @@ public sealed class TurbineDetailViewModel : ObservableBase
         OrderEmergencySafetyCommand = new RelayCommand(_ => DispatchRoutineCompliance(emergencySafety: true));
         DerateCommand = new RelayCommand(p =>
         {
+            if (_lastEval is null || !_lastEval.CanSelectDerateChoice) return;
             if (p is string raw && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct))
             {
+                if (!_lastEval.CanDerateTo(pct))
+                {
+                    // Choice button is already active (repeat-click guard)
+                    return;
+                }
                 DispatchDirectUnitCommand(CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string>
                 {
                     ["derateCapPct"] = pct.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 }, $"Set derate cap to {pct:F0}% on {_turbineId}.");
             }
-        }, p =>
-        {
-            if (_lastEval is null) return false;
-            if (p is string raw && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct))
-            {
-                return _lastEval.CanDerateTo(pct);
-            }
-            return _lastEval.CanDerate70 || _lastEval.CanFull100;
-        });
+        }, _ => _lastEval?.CanSelectDerateChoice == true);
         ParkCommand = new RelayCommand(_ =>
             DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_turbineId}."),
             _ => CanPark);
@@ -244,6 +243,10 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public ScadaButtonVisualState HvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState Derate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState Derate100VisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState ParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState LotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState RestartVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState RebootPlcVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState YawM15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState YawM10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState YawZeroVisualState { get; private set; } = ScadaButtonVisualState.Selected;
@@ -443,15 +446,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
 
-        CanDerate70 = eval.CanDerate70;
-        CanFull100 = eval.CanFull100;
+        CanDerate70 = eval.CanSelectDerateChoice;
+        CanFull100 = eval.CanSelectDerateChoice;
         CanPark = eval.CanPark;
         CanRestart = eval.CanRestart;
         CanRebootPlc = eval.CanRebootPlc;
         CanUnitEmergencyStop = eval.CanEmergencyStop;
 
-        Derate70ToolTip = eval.CanDerate70 ? $"Cap {unit.TurbineId} output at 70% rated power." : eval.Derate70DisabledReason;
-        Full100ToolTip = eval.CanFull100 ? $"Restore {unit.TurbineId} rated power limit to 100%." : eval.Full100DisabledReason;
+        Derate70ToolTip = eval.CanDerate70
+            ? $"Cap {unit.TurbineId} output at 70% rated power."
+            : (eval.IsDerate70Selected ? $"{unit.TurbineId} is currently capped at 70% rated output." : eval.Derate70DisabledReason);
+        Full100ToolTip = eval.CanFull100
+            ? $"Restore {unit.TurbineId} rated power limit to 100%."
+            : (eval.IsFull100Selected ? $"{unit.TurbineId} is currently set to 100% rated output." : eval.Full100DisabledReason);
         ParkToolTip = eval.CanPark ? $"Command aerodynamic pitch-to-feather spin-down and park on {unit.TurbineId}." : eval.ParkDisabledReason;
         RestartToolTip = eval.CanRestart ? $"Clear park state and resume staged grid resync on {unit.TurbineId}." : eval.RestartDisabledReason;
         RebootPlcToolTip = eval.CanRebootPlc ? $"Reboot local turbine PLC controller on {unit.TurbineId}." : eval.RebootPlcDisabledReason;
@@ -565,12 +572,50 @@ public sealed class TurbineDetailViewModel : ObservableBase
             : (isLoto ? LotoBorderBrush : NeutralBorderBrush);
         OnPropertyChanged(nameof(UnitActionsCardBorderBrush));
 
-        double effDerate = _pendingUnitAction?.TargetDeratePct ?? unit.DerateCapPct;
-        bool derateExec = _pendingUnitAction?.TargetDeratePct is double pd && Math.Abs(pd - unit.DerateCapPct) >= 0.5;
-        Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0 ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        Derate100VisualState = effDerate >= 99.0 ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        if (!eval.CanSelectDerateChoice)
+        {
+            Derate70VisualState = ScadaButtonVisualState.Normal;
+            Derate100VisualState = ScadaButtonVisualState.Normal;
+        }
+        else
+        {
+            double effDerate = _pendingUnitAction?.TargetDeratePct ?? unit.TargetDerateCapPct ?? unit.DerateCapPct;
+            bool derateExec = (_pendingUnitAction?.TargetDeratePct is double pd && Math.Abs(pd - unit.DerateCapPct) >= 0.5)
+                || (unit.TargetDerateCapPct is double td && Math.Abs(td - unit.DerateCapPct) >= 0.5);
+            Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0
+                ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
+                : ScadaButtonVisualState.Normal;
+            Derate100VisualState = effDerate >= 99.0
+                ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
+                : ScadaButtonVisualState.Normal;
+        }
+
+        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+        bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+
+        ParkVisualState = (_pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK || isSpinningDown)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        LotoVisualState = _pendingUnitAction?.TargetLoto.HasValue == true
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        RestartVisualState = (_pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_RESTART || isStarting)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        RebootPlcVisualState = (_pendingUnitAction?.ActionType == CommandType.REBOOT_TURBINE_CONTROLLER || isRebootingPlc)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+
         OnPropertyChanged(nameof(Derate70VisualState));
         OnPropertyChanged(nameof(Derate100VisualState));
+        OnPropertyChanged(nameof(ParkVisualState));
+        OnPropertyChanged(nameof(LotoVisualState));
+        OnPropertyChanged(nameof(RestartVisualState));
+        OnPropertyChanged(nameof(RebootPlcVisualState));
 
         // Prominent Oil Reservoir Header Card
         OilReservoirTitle = isDirectDrive
@@ -1125,15 +1170,15 @@ public sealed class TurbineDetailViewModel : ObservableBase
         {
             PendingUnitAction? pending = type switch
             {
-                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new("SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
-                CommandType.COMMAND_TURBINE_RESTART => new("RESTART ORDERED", "Command queued: Restart and grid sync sent. Awaiting brake release.", snap.Tick),
-                CommandType.ENGAGE_TURBINE_LOTO => new("LOCKING LOTO", "Command queued: Engage LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
-                CommandType.REMOVE_TURBINE_LOTO => new("REMOVING LOTO", "Command queued: Remove LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
-                CommandType.REBOOT_TURBINE_CONTROLLER => new("REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
-                CommandType.EMERGENCY_STOP_TURBINE => new("E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
+                CommandType.COMMAND_TURBINE_RESTART => new(type, "RESTART ORDERED", "Command queued: Restart and grid sync sent. Awaiting brake release.", snap.Tick),
+                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", "Command queued: Engage LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
+                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", "Command queued: Remove LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
+                CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
+                CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
                 CommandType.SET_TURBINE_DERATE_CAP when payload.TryGetValue("derateCapPct", out string? raw)
                     && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct)
-                    => new($"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.", snap.Tick, TargetDeratePct: pct),
+                    => new(type, $"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.", snap.Tick, TargetDeratePct: pct),
                 _ => null
             };
 
