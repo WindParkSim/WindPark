@@ -68,6 +68,27 @@ Before implementing any planned item, align with these cross-cutting invariants 
 
 ## 📋 Planned
 
+### 🟠 [HIGH] [BL-062] Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
+- **Status:** Planned
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Details:** Add a developer-focused `--clean-start` CLI flag (also accepting `-clean-start`) that wipes all locally persisted player-created files before the application initializes any repositories, audio caches, or UI windows—guaranteeing a completely fresh first-run state for QA, onboarding, and regression testing:
+  - **Complete Local Player-Data Wipe:** Removes all player-generated files under `%LOCALAPPDATA%\WindPark\` before `SaveSlotRepository`, `FeatheringProfileStore`, `UserSettingsStore`, and `ScadaAudioAssetResolver` load:
+    - Save slots (`%LOCALAPPDATA%\WindPark\saves\`)
+    - Custom fleet feathering profiles (`%LOCALAPPDATA%\WindPark\feathering-profiles.json`)
+    - Persisted user/audio settings (`%LOCALAPPDATA%\WindPark\user-settings.json`)
+    - User custom audio overrides & synthesized cache (`%LOCALAPPDATA%\WindPark\audio\`, `%LOCALAPPDATA%\WindPark\audio-cache\`)
+    - Any other player-created local state files or diagnostic exports inside `%LOCALAPPDATA%\WindPark\`
+  - **Safe & Strict Directory Containment:** Strictly confines deletion to the canonical WindPark local app-data root (`%LOCALAPPDATA%\WindPark`)—never touching repository `data/` presets, install-directory assets, or unrelated user directories—and handles missing or partially locked files gracefully without crashing startup.
+  - **Composable With Other Dev Flags:** Works seamlessly alongside `--debug-ui` (e.g., `WindPark.App.exe --clean-start --debug-ui`) and supports clean launch verification in development scripts.
+- **Technical Notes:**
+  - **CLI Parsing (`src/adapters/Session/LaunchOptions.cs`, `tests/LaunchOptionsTests.cs`):** Extend `LaunchOptions` with `bool CleanStart = false` parsed from `--clean-start` / `-clean-start` (plus optional `WINDPARK_CLEAN_START=1|true` env var check for symmetry with `WINDPARK_DEBUG_UI`), preserving backward compatibility for existing callers/tests.
+  - **Clean-Start Purger (`src/persistence/LocalUserDataCleaner.cs` or `src/adapters/Session/`):** Implement a dedicated, unit-testable helper accepting an injectable target directory (defaulting to `Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindPark")`) that verifies the resolved directory is a non-root `WindPark` app-data folder before recursively deleting its contents and recreating the empty root cleanly.
+  - **Immediate Early Execution (`src/app/App.xaml.cs`):** Parse `LaunchOptions` at the very start of `OnStartup` and run `LocalUserDataCleaner.Purge()` *before* instantiating `SaveSlotRepository`, `UserSettingsStore`, `ScadaAudioService`, or `GameMenuWindow` (convert `_saveRepository` from field initializer to post-clean initialization so it never reads stale slots first).
+  - **Tests:** Extend `tests/LaunchOptionsTests.cs` with flag/env-var parsing tests and add temp-directory unit tests verifying `LocalUserDataCleaner` deletes saves, `feathering-profiles.json`, `user-settings.json`, and `audio/` cleanly while refusing unsafe/empty paths.
+
+---
+
 ### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
 - **Status:** Planned
 - **Priority:** 🔵 Medium
