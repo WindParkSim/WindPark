@@ -156,8 +156,16 @@ public sealed record DispatchOrderTemplate(
     DispatchJobActionType? JobActionType = null,
     IReadOnlyList<string>? AllowedControllerKeys = null,
     string? PlantWideChildTemplateId = null,
-    PlantWideChildScope? PlantWideChildScope = null)
+    PlantWideChildScope? PlantWideChildScope = null,
+    bool RequiresVehicleExit = true,
+    double StagingDelayMultiplier = 1.0,
+    int? DemobilizationBaseMinutes = null)
 {
+    public double EffectiveStagingDelayMultiplier =>
+        Math.Clamp(StagingDelayMultiplier <= 0.0 ? 1.0 : StagingDelayMultiplier, 0.5, 4.0);
+
+    public int EffectiveDemobilizationBaseMinutes =>
+        DemobilizationBaseMinutes ?? (RequiresVehicleExit ? 12 : 0);
     public IReadOnlyList<DispatchTargetTier> EffectiveAllowedTiers
     {
         get
@@ -466,6 +474,12 @@ public sealed record DispatchMobilizationBounds(
     int MaxTravelMin,
     int MaxTotalOnSiteMin);
 
+public sealed record DispatchDemobReturnBounds(
+    int MinDemobMin,
+    int MaxDemobMin,
+    int MinReturnMin,
+    int MaxReturnMin);
+
 /// <summary>
 /// Pricing &amp; timing policy helpers shared between engine scheduling and the UI Dispatch preview.
 /// </summary>
@@ -478,6 +492,7 @@ public static class DispatchPricingPolicy
     public const double ScheduleCostMultiplier = 0.80;
     public const double NormalCostMultiplier = 1.15;
     public const double EmergencyCostMultiplier = 1.85;
+    public const double EmergencyWorkDurationMultiplier = 0.75;
     public const double StagingCancellationFeeRatio = 0.10;
     public const double AbortedWorkPenaltyRatio = 0.40;
     public const double MinAbortedWorkPenaltyUsd = 875.0;
@@ -498,24 +513,79 @@ public static class DispatchPricingPolicy
     public const int PlantNormalTravelMaxMin = 120;
     public const int PlantNormalTotalMaxMin = 240;
 
+    public const int PlantReturnTransitMinMin = 10;
+    public const int PlantReturnTransitMaxMin = 20;
+    public const int ContractorReturnTransitMinMin = 15;
+    public const int ContractorReturnTransitMaxMin = 30;
+
+    public static int ComputeEffectiveWorkDurationTicks(int baseWorkDurationTicks, DispatchPriority priority)
+    {
+        int clampedBase = Math.Max(1, baseWorkDurationTicks);
+        return priority == DispatchPriority.EMERGENCY
+            ? Math.Max(1, (int)Math.Round(clampedBase * EmergencyWorkDurationMultiplier))
+            : clampedBase;
+    }
+
+    public static double ComputeOshaProceduralFineUsd(int offenseNumberIn30Days) => offenseNumberIn30Days switch
+    {
+        <= 1 => 15_000.0,
+        2 => 30_000.0,
+        _ => 50_000.0
+    };
+
+    public static DispatchDemobReturnBounds ComputeDemobAndReturnBounds(
+        DispatchResourceType resourceType,
+        bool requiresVehicleExit,
+        double stagingDelayMultiplier = 1.0,
+        int? demobBaseMinutes = null,
+        double roadMultiplier = 1.0,
+        bool skipReturnTransit = false)
+    {
+        if (skipReturnTransit || resourceType == DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            return new DispatchDemobReturnBounds(0, 0, 0, 0);
+        }
+
+        double road = Math.Max(1.0, roadMultiplier);
+        bool isContractor = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
+        int minReturn = Math.Max(5, (int)Math.Round((isContractor ? ContractorReturnTransitMinMin : PlantReturnTransitMinMin) * road));
+        int maxReturn = Math.Max(minReturn, (int)Math.Round((isContractor ? ContractorReturnTransitMaxMin : PlantReturnTransitMaxMin) * road));
+
+        if (!requiresVehicleExit || demobBaseMinutes == 0)
+        {
+            return new DispatchDemobReturnBounds(0, 0, minReturn, maxReturn);
+        }
+
+        double stageMult = Math.Clamp(stagingDelayMultiplier <= 0.0 ? 1.0 : stagingDelayMultiplier, 0.5, 4.0);
+        int baseLo = demobBaseMinutes.HasValue ? Math.Clamp(demobBaseMinutes.Value - 2, 10, 15) : 10;
+        int baseHi = demobBaseMinutes.HasValue ? Math.Clamp(demobBaseMinutes.Value + 3, baseLo, 15) : 15;
+        int minDemob = Math.Max(5, (int)Math.Round(baseLo * stageMult));
+        int maxDemob = Math.Max(minDemob, (int)Math.Round(baseHi * stageMult));
+        return new DispatchDemobReturnBounds(minDemob, maxDemob, minReturn, maxReturn);
+    }
+
     public static DispatchMobilizationBounds ComputeMobilizationBounds(
         DispatchResourceType resourceType,
         DispatchPriority priority,
         double plantStaminaPct = 80.0,
         double roadMultiplier = 1.0,
-        bool isRapidSecurity = false)
+        bool isRapidSecurity = false,
+        double stagingDelayMultiplier = 1.0)
     {
         double road = Math.Max(1.0, roadMultiplier);
         bool isContractor = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
         double contractorMult = isContractor ? ExternalContractorTimeMultiplier : 1.0;
+        double stageMult = Math.Clamp(stagingDelayMultiplier <= 0.0 ? 1.0 : stagingDelayMultiplier, 0.5, 4.0);
 
         if (priority == DispatchPriority.EMERGENCY)
         {
-            int minStage = Math.Max(5, (int)Math.Round(PlantEmergencyStageMinMin * contractorMult));
-            int maxStage = Math.Max(minStage, (int)Math.Round(PlantEmergencyStageMaxMin * contractorMult));
+            int baseMaxStage = Math.Max(5, (int)Math.Round(PlantEmergencyStageMaxMin * contractorMult));
+            int minStage = Math.Max(5, (int)Math.Round(PlantEmergencyStageMinMin * contractorMult * stageMult));
+            int maxStage = Math.Max(minStage, (int)Math.Round(PlantEmergencyStageMaxMin * contractorMult * stageMult));
             int minTravel = Math.Max(5, (int)Math.Round(PlantEmergencyTravelMinMin * contractorMult * road));
             int maxTravel = Math.Max(minTravel, (int)Math.Round(PlantEmergencyTravelMaxMin * contractorMult * road));
-            int maxTotal = (int)Math.Round(PlantEmergencyTotalMaxMin * contractorMult * road);
+            int extraStage = Math.Max(0, maxStage - baseMaxStage);
+            int maxTotal = (int)Math.Round(PlantEmergencyTotalMaxMin * contractorMult * road) + extraStage;
             return new DispatchMobilizationBounds(minStage, maxStage, minTravel, maxTravel, Math.Max(maxStage + minTravel, maxTotal));
         }
 
@@ -525,18 +595,20 @@ public static class DispatchPricingPolicy
 
         if (isRapidSecurity)
         {
-            int minStage = Math.Max(5, (int)Math.Round(5 * contractorMult * staminaMult));
-            int maxStage = Math.Max(minStage, (int)Math.Round(15 * contractorMult * staminaMult));
+            int minStage = Math.Max(5, (int)Math.Round(5 * contractorMult * staminaMult * stageMult));
+            int maxStage = Math.Max(minStage, (int)Math.Round(15 * contractorMult * staminaMult * stageMult));
             int minTravel = Math.Max(5, (int)Math.Round(10 * contractorMult * staminaMult * road));
             int maxTravel = Math.Max(minTravel, (int)Math.Round(20 * contractorMult * staminaMult * road));
             return new DispatchMobilizationBounds(minStage, maxStage, minTravel, maxTravel, maxStage + maxTravel);
         }
 
-        int normMinStage = Math.Max(10, (int)Math.Round(PlantNormalStageMinMin * contractorMult * staminaMult));
-        int normMaxStage = Math.Max(normMinStage, (int)Math.Round(PlantNormalStageMaxMin * contractorMult * staminaMult));
+        int baseNormMaxStage = Math.Max(10, (int)Math.Round(PlantNormalStageMaxMin * contractorMult * staminaMult));
+        int normMinStage = Math.Max(10, (int)Math.Round(PlantNormalStageMinMin * contractorMult * staminaMult * stageMult));
+        int normMaxStage = Math.Max(normMinStage, (int)Math.Round(PlantNormalStageMaxMin * contractorMult * staminaMult * stageMult));
         int normMinTravel = Math.Max(15, (int)Math.Round(PlantNormalTravelMinMin * contractorMult * staminaMult * road));
         int normMaxTravel = Math.Max(normMinTravel, (int)Math.Round(PlantNormalTravelMaxMin * contractorMult * staminaMult * road));
-        int normMaxTotal = (int)Math.Round(PlantNormalTotalMaxMin * contractorMult * staminaMult * road);
+        int normExtraStage = Math.Max(0, normMaxStage - baseNormMaxStage);
+        int normMaxTotal = (int)Math.Round(PlantNormalTotalMaxMin * contractorMult * staminaMult * road) + normExtraStage;
         return new DispatchMobilizationBounds(normMinStage, normMaxStage, normMinTravel, normMaxTravel, Math.Max(normMaxStage + normMinTravel, normMaxTotal));
     }
 

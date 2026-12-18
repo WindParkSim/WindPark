@@ -80,10 +80,12 @@ public sealed class Wave2LogisticsAndCraneTests
         Assert.True(shipAfterExp.DeliveryTicksRemaining < etaBefore / 2, $"Expected expedited ETA to cut roughly in half (was {etaBefore}, now {shipAfterExp.DeliveryTicksRemaining})");
         Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < cashBeforeExp - 10_000.0, "Expected $18,500 expedite fee to be deducted from cash");
 
-        // Advance until parts arrive, crane lifts, WO completes, and crane is released!
-        for (int i = 0; i < 40; i++)
+        // Advance until parts arrive, crane lifts, 660m overhaul + demob + return completes, and crane is released!
+        for (int i = 0; i < 120; i++)
         {
             await orch.StepTickAsync();
+            var curWo = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == wo.WorkOrderId);
+            if (curWo.Status == WorkOrderStatus.COMPLETED) break;
         }
 
         var finalWo = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == wo.WorkOrderId);

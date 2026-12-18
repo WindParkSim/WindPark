@@ -314,6 +314,8 @@ public enum WorkOrderStatus
     WAITING_PARTS_OR_CRANE,
     LOTO_ISOLATION,
     IN_PROGRESS,
+    DEMOBILIZING,
+    RETURNING,
     COMPLETED,
     CANCELLED,
     ABORTED_FAILED
@@ -363,7 +365,12 @@ public sealed record WorkOrderRecord(
     long CreatedAtTick = 0,
     long ArrivalSequence = 0,
     string? AssignedUnitCallsign = null,
-    int RemainingStagingTicks = 0);
+    int RemainingStagingTicks = 0,
+    bool RequiresVehicleExit = true,
+    double StagingDelayMultiplier = 1.0,
+    int RemainingDemobTicks = 0,
+    int RemainingReturnTicks = 0,
+    bool OshaProceduralViolationLogged = false);
 
 public enum CraneBookingStatus
 {
@@ -1048,7 +1055,8 @@ public sealed record WorkEmergencyState(
     IReadOnlyList<CraneBookingRecord>? CraneBookings = null,
     ConstructionProjectRecord? ActiveConstructionProject = null,
     SubstationUpgradeProjectRecord? ActiveSubstationUpgrade = null,
-    BessConstructionProjectRecord? ActiveBessConstructionProject = null)
+    BessConstructionProjectRecord? ActiveBessConstructionProject = null,
+    IReadOnlyList<int>? OshaProceduralViolationDays = null)
 {
     public IReadOnlyList<PartsShipmentRecord> SafePartsShipments => PartsShipments ?? Array.Empty<PartsShipmentRecord>();
     public IReadOnlyList<CraneBookingRecord> SafeCraneBookings => CraneBookings ?? Array.Empty<CraneBookingRecord>();

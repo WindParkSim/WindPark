@@ -84,7 +84,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ? prev.CrewRoster
             : DispatchCatalog.CreateInitialCrewRoster(_catalog)).ToList();
         var falseDispatchDays = (prev.FalseEmergencyDispatchDays ?? Array.Empty<int>()).ToList();
+        var oshaViolationDays = (prev.OshaProceduralViolationDays ?? Array.Empty<int>()).ToList();
         var pendingFine = prev.PendingAuthorityFine;
+        bool debugForceCompleteAll = false;
         var shipments = prev.SafePartsShipments.ToList();
         var cranes = prev.SafeCraneBookings.ToList();
         var activeConstruction = prev.ActiveConstructionProject;
@@ -134,11 +136,24 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 switch (dbgWfAction.Trim().ToUpperInvariant())
                 {
                     case "COMPLETE_ALL_WORK_ORDERS":
+                        debugForceCompleteAll = true;
                         for (int oi = 0; oi < orders.Count; oi++)
                         {
                             var ord = orders[oi];
                             if (ord.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
                             {
+                                continue;
+                            }
+                            if (ord.Status is WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING)
+                            {
+                                orders[oi] = ord with
+                                {
+                                    Status = WorkOrderStatus.COMPLETED,
+                                    RemainingWorkTicks = 0,
+                                    RemainingDemobTicks = 0,
+                                    RemainingReturnTicks = 0
+                                };
+                                ReleaseAssignedCrew(roster, ord, completedWork: true, input.Tick, emitted);
                                 continue;
                             }
                             orders[oi] = ord with
@@ -147,7 +162,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                                 ScheduledArrivalTick = input.Tick,
                                 RemainingStagingTicks = 0,
                                 RemainingTravelTicks = 0,
-                                RemainingWorkTicks = 1
+                                RemainingWorkTicks = 1,
+                                RemainingDemobTicks = 0,
+                                RemainingReturnTicks = 0
                             };
                         }
                         for (int si = 0; si < shipments.Count; si++)
@@ -784,6 +801,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 if (wo.RequiresLoto)
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.LOTO_ISOLATION };
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"LOTO Entry: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
                     emitted.Add(new EventEnvelope(
                         EventId: $"loto-enter-{wo.WorkOrderId}-t{input.Tick}",
                         Tick: input.Tick,
@@ -803,9 +821,14 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 else
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS };
+                    string activeVerb = wo.RequiresVehicleExit ? "Working" : "On Site";
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"{activeVerb}: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
                 }
 
-                if (wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
+                // Only field-entry jobs where crews exit vehicles into enclosed/PACS areas trigger PACS entry alarms.
+                if (wo.RequiresVehicleExit
+                    && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
+                    && !IsWeatherBureauForecastTemplate(wo.TemplateId))
                 {
                     EmitAuthorizedCrewPacsAndObservations(wo, input.Tick, weather, emitted, isExit: false, crewFatiguePct: 0.0, fatigueRoll01: 1.0);
                 }
@@ -820,6 +843,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     continue;
                 }
                 orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS };
+                UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Working: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
                 continue;
             }
 
@@ -836,15 +860,15 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     // High wind / wave gate safely pauses active heavy lift while crane accrues weather standby.
                     continue;
                 }
-                int remaining = Math.Max(0, wo.RemainingWorkTicks - 1);
+                int remaining = Math.Max(0, wo.RemainingWorkTicks - stepMinutes);
                 if (remaining == 0)
                 {
                     double assignedFatigue = roster.FirstOrDefault(c => string.Equals(c.CrewId, wo.AssignedCrewId, StringComparison.OrdinalIgnoreCase))?.FatiguePct ?? prev.CrewFatiguePct;
-                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0 };
-                    ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
 
                     if (wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES || wo.WorkType == WorkOrderType.EMERGENCY_RESCUE_RESPONSE)
                     {
+                        orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0 };
+                        ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
                         string agencyCode = wo.EmergencyAgency switch
                         {
                             EmergencyAgencyType.FIRE => "FIRE-100",
@@ -872,14 +896,18 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         continue;
                     }
 
-                    EmitAuthorizedCrewPacsAndObservations(
-                        wo,
-                        input.Tick,
-                        weather,
-                        emitted,
-                        isExit: true,
-                        crewFatiguePct: assignedFatigue,
-                        fatigueRoll01: input.Rng.DeriveSubstream($"crew-pacs-{wo.WorkOrderId}").NextUnitDouble());
+                    // PACS exit fires ONLY when hands-on work finishes and ONLY for jobs where crews exited vehicles into a work zone.
+                    if (wo.RequiresVehicleExit && !IsWeatherBureauForecastTemplate(wo.TemplateId))
+                    {
+                        EmitAuthorizedCrewPacsAndObservations(
+                            wo,
+                            input.Tick,
+                            weather,
+                            emitted,
+                            isExit: true,
+                            crewFatiguePct: assignedFatigue,
+                            fatigueRoll01: input.Rng.DeriveSubstream($"crew-pacs-{wo.WorkOrderId}").NextUnitDouble());
+                    }
 
                     // BL-044: Low-stamina task failure & accidental equipment damage risk curve (identical for Plant Crews & External Contractors).
                     // Strictly 0% risk when crew stamina > 20%; escalates from 2% at 20% to 25% at 0% stamina.
@@ -892,6 +920,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         if (staminaRng.NextUnitDouble() < failProb)
                         {
                             orders[i] = wo with { Status = WorkOrderStatus.ABORTED_FAILED, RemainingWorkTicks = 0 };
+                            ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
                             bool equipDamage = staminaRng.NextUnitDouble() >= 0.50;
                             if (equipDamage)
                             {
@@ -951,8 +980,49 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         }
                     }
 
+                    bool isDeskCall = IsWeatherBureauForecastTemplate(wo.TemplateId);
+                    var (demobTicks, returnTicks) = (debugForceCompleteAll || isDeskCall)
+                        ? (0, 0)
+                        : RollDemobAndReturnTicks(wo, _catalog, weather.RoadTransitMultiplier, input.Rng.DeriveSubstream($"demob-ret-{wo.WorkOrderId}"));
+
+                    if (demobTicks > 0)
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.DEMOBILIZING,
+                            RemainingWorkTicks = 0,
+                            RemainingDemobTicks = demobTicks,
+                            RemainingReturnTicks = returnTicks
+                        };
+                        UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Packing Up / Demobilizing @ {wo.TargetEntityId}");
+                    }
+                    else if (returnTicks > 0)
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.RETURNING,
+                            RemainingWorkTicks = 0,
+                            RemainingDemobTicks = 0,
+                            RemainingReturnTicks = returnTicks
+                        };
+                        UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"En Route to Maintenance Bay (from {wo.TargetEntityId})");
+                    }
+                    else
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.COMPLETED,
+                            RemainingWorkTicks = 0,
+                            RemainingDemobTicks = 0,
+                            RemainingReturnTicks = 0
+                        };
+                        ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                    }
+
                     string lotoClearNote = wo.RequiresLoto
-                        ? " All personnel & tools clear of work zone."
+                        ? (demobTicks > 0
+                            ? " Crew exited work zone and is packing up equipment; hold LOTO until crew is en route to maintenance bay."
+                            : " All personnel & tools clear of work zone.")
                         : string.Empty;
 
                     var completedMeta = new Dictionary<string, string>
@@ -977,7 +1047,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     {
                         ExecuteSecurityDispatchCompletion(wo, world, input, emitted);
                     }
-                    else if (IsWeatherBureauForecastTemplate(wo.TemplateId))
+                    else if (isDeskCall)
                     {
                         emitted.Add(new EventEnvelope(
                             EventId: $"int-wx-fcst-req-{wo.WorkOrderId}-t{input.Tick}",
@@ -1026,7 +1096,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed {wo.DisplayTitle ?? wo.WorkType.ToString()} ({wo.TargetSubsystem}, ${wo.EstimatedCostUsd:N0}).{lotoClearNote}",
                         Metadata: completedMeta));
 
-                    if (wo.RequiresLoto)
+                    if (wo.RequiresLoto && demobTicks <= 0)
                     {
                         emitted.Add(new EventEnvelope(
                             EventId: $"loto-clear-ready-{wo.WorkOrderId}-t{input.Tick}",
@@ -1037,7 +1107,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-102",
-                            Summary: $"{wo.TargetEntityId}: Crew signed off and clear of hazard zone ({wo.WorkOrderId}).",
+                            Summary: $"{wo.TargetEntityId}: Crew signed off and clear of hazard zone ({wo.WorkOrderId}). Safe to remove LOTO.",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Field Crew Safety Tag / Site LOTO Registry",
@@ -1049,6 +1119,81 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = wo with { RemainingWorkTicks = remaining };
                 }
+                continue;
+            }
+
+            // 3F. DEMOBILIZING: Crew exited work zone (PACS Exit logged, repair applied) and is packing up tools/equipment before rolling back.
+            // Removing LOTO in this window triggers an escalating non-injury, non-damage OSHA Procedural Violation ($15k -> $30k -> $50k).
+            if (wo.Status == WorkOrderStatus.DEMOBILIZING)
+            {
+                if (wo.RequiresLoto
+                    && !wo.OshaProceduralViolationLogged
+                    && !IsLocationLotoReady(wo, targetTurbine, targetElec))
+                {
+                    HandleOshaProceduralLotoViolation(
+                        wo,
+                        input.Tick,
+                        currentDay,
+                        oshaViolationDays,
+                        emitted,
+                        ref pendingFine);
+                    wo = wo with { OshaProceduralViolationLogged = true };
+                    orders[i] = wo;
+                }
+
+                int remDemob = Math.Max(0, wo.RemainingDemobTicks - stepMinutes);
+                if (remDemob > 0)
+                {
+                    orders[i] = wo with { RemainingDemobTicks = remDemob };
+                    continue;
+                }
+
+                // Pack-up finished -> crew is now EN ROUTE back to maintenance bay; LOTO is now safe to remove!
+                if (wo.RemainingReturnTicks > 0)
+                {
+                    orders[i] = wo with { Status = WorkOrderStatus.RETURNING, RemainingDemobTicks = 0 };
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"En Route to Maintenance Bay (from {wo.TargetEntityId})");
+                }
+                else
+                {
+                    orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingDemobTicks = 0, RemainingReturnTicks = 0 };
+                    ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                }
+
+                if (wo.RequiresLoto)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"loto-clear-ready-{wo.WorkOrderId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: wo.TargetEntityId,
+                        EventType: "WORK_ORDER_CREW_CLEAR",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-102",
+                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed demobilization and is en route to maintenance bay ({wo.WorkOrderId}). Safe to remove LOTO.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Field Crew Safety Tag / Site LOTO Registry",
+                            ["workOrderId"] = wo.WorkOrderId
+                        }));
+                }
+                continue;
+            }
+
+            // 3G. RETURNING: Crew is en route back to the maintenance bay / depot. LOTO removal is 100% safe here.
+            if (wo.Status == WorkOrderStatus.RETURNING)
+            {
+                int remReturn = Math.Max(0, wo.RemainingReturnTicks - stepMinutes);
+                if (remReturn > 0)
+                {
+                    orders[i] = wo with { RemainingReturnTicks = remReturn };
+                    continue;
+                }
+
+                orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingReturnTicks = 0 };
+                ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                continue;
             }
         }
 
@@ -1125,8 +1270,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             .DefaultIfEmpty(Math.Clamp(prev.CrewFatiguePct + fatigueDelta, 0.0, 100.0))
             .Average();
 
-        // Prune false dispatch history older than 30 days.
+        // Prune false dispatch & OSHA procedural violation history older than 30 days.
         falseDispatchDays = falseDispatchDays.Where(d => d >= currentDay - FalseDispatchRollingWindowDays).ToList();
+        oshaViolationDays = oshaViolationDays.Where(d => d >= currentDay - FalseDispatchRollingWindowDays).ToList();
 
         var nextWork = prev with
         {
@@ -1147,7 +1293,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             CraneBookings = cranes,
             ActiveConstructionProject = activeConstruction,
             ActiveSubstationUpgrade = activeSubstationUpgrade,
-            ActiveBessConstructionProject = activeBessConstruction
+            ActiveBessConstructionProject = activeBessConstruction,
+            OshaProceduralViolationDays = oshaViolationDays
         };
 
         return Task.FromResult(new EngineTickOutput(
@@ -1347,6 +1494,12 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         bool isRoutineCompliance = workType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+        bool requiresVehicleExit = template?.RequiresVehicleExit
+            ?? (resourceType != DispatchResourceType.EMERGENCY_SERVICES
+                && workType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE
+                && !IsWeatherBureauForecastTemplate(templateId));
+        double stagingDelayMultiplier = template?.EffectiveStagingDelayMultiplier ?? 1.0;
+
         int baseTicks = template?.WorkDurationTicks ?? workType switch
         {
             WorkOrderType.LONGEVITY_INSPECTION => 4,
@@ -1361,7 +1514,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         int durationTicks = (isRoutineCompliance || isSentryOrder)
             ? baseTicks
             : (priority == DispatchPriority.EMERGENCY && resourceType != DispatchResourceType.EMERGENCY_SERVICES
-                ? Math.Max(2, baseTicks / 2)
+                ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(baseTicks, DispatchPriority.EMERGENCY)
                 : baseTicks);
 
         // Determine scheduled lead days (3–10 days) early so sliding scheduled discount applies accurately.
@@ -1515,7 +1668,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     plantStamina,
                     weather.RoadTransitMultiplier,
                     isRapidSecurity,
-                    input.Rng);
+                    input.Rng,
+                    stagingDelayMultiplier);
                 initialStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
             }
         }
@@ -1533,7 +1687,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     plantStaminaPct: 80.0,
                     weather.RoadTransitMultiplier,
                     isRapidSecurity: false,
-                    input.Rng);
+                    input.Rng,
+                    stagingDelayMultiplier);
             }
 
             WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
@@ -1697,7 +1852,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ResponderGroup: responderGroup,
             JobActionType: jobActionType,
             ParentWorkOrderId: string.IsNullOrWhiteSpace(parentWorkOrderId) ? null : parentWorkOrderId,
-            RemainingStagingTicks: stagingTicks);
+            RemainingStagingTicks: stagingTicks,
+            RequiresVehicleExit: requiresVehicleExit,
+            StagingDelayMultiplier: stagingDelayMultiplier);
 
         orders.Add(created);
 
@@ -1860,12 +2017,13 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 plantStamina,
                 weather.RoadTransitMultiplier,
                 isRapidSecurity,
-                input.Rng);
+                input.Rng,
+                wo.StagingDelayMultiplier);
             nextStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
         }
         else
         {
-            // Escalated to EMERGENCY: short staging (<=15m plant) + try NOMINAL crew, else preempt WORKING non-emergency crew!
+            // Escalated to EMERGENCY: short staging (<=15m plant * stagingDelayMultiplier) + try NOMINAL crew, else preempt WORKING non-emergency crew!
             fatigueDelta -= 12.0;
             (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
                 wo.ResourceType,
@@ -1873,7 +2031,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 plantStaminaPct: 80.0,
                 weather.RoadTransitMultiplier,
                 isRapidSecurity: false,
-                input.Rng);
+                input.Rng,
+                wo.StagingDelayMultiplier);
             WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
 
             var probe = wo with
@@ -1917,11 +2076,18 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
+        bool keepFixedDuration = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+            || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        int updatedWorkTicks = (template is not null && !keepFixedDuration)
+            ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, newPriority)
+            : wo.RemainingWorkTicks;
+
         orders[idx] = wo with
         {
             Priority = newPriority,
             SchedulingMode = newMode,
             Status = nextStatus,
+            RemainingWorkTicks = updatedWorkTicks,
             EstimatedCostUsd = newCost,
             ScheduledLeadDays = newLeadDays,
             ScheduledArrivalTick = scheduledArrivalTick,
@@ -2441,20 +2607,32 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         return null;
     }
 
+    private static void UpdateCrewTaskSummary(List<CrewUnitState> roster, string? crewId, string summary)
+    {
+        if (string.IsNullOrWhiteSpace(crewId)) return;
+        int idx = roster.FindIndex(c => string.Equals(c.CrewId, crewId, StringComparison.OrdinalIgnoreCase));
+        if (idx >= 0 && !roster[idx].IsRemoteMutualAid)
+        {
+            roster[idx] = roster[idx] with { CurrentTaskSummary = summary };
+        }
+    }
+
     private static (int StagingTicks, int TravelTicks) RollStagingAndTravelTicks(
         DispatchResourceType resourceType,
         DispatchPriority priority,
         double plantStaminaPct,
         double roadMultiplier,
         bool isRapidSecurity,
-        ISeededRng rng)
+        ISeededRng rng,
+        double stagingDelayMultiplier = 1.0)
     {
         var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
             resourceType,
             priority,
             plantStaminaPct,
             roadMultiplier,
-            isRapidSecurity);
+            isRapidSecurity,
+            stagingDelayMultiplier);
 
         int stage = bounds.MinStagingMin >= bounds.MaxStagingMin
             ? bounds.MinStagingMin
@@ -2468,6 +2646,35 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         travel = Math.Clamp(travel, bounds.MinTravelMin, maxTravelFit);
 
         return (stage, travel);
+    }
+
+    private static (int DemobTicks, int ReturnTicks) RollDemobAndReturnTicks(
+        WorkOrderRecord wo,
+        DispatchCatalogPreset catalog,
+        double roadMultiplier,
+        ISeededRng rng)
+    {
+        var template = DispatchCatalog.FindTemplate(wo.TemplateId, catalog);
+        int? demobBase = template?.EffectiveDemobilizationBaseMinutes ?? (wo.RequiresVehicleExit ? 12 : 0);
+        var bounds = DispatchPricingPolicy.ComputeDemobAndReturnBounds(
+            wo.ResourceType,
+            wo.RequiresVehicleExit,
+            wo.StagingDelayMultiplier,
+            demobBase,
+            roadMultiplier,
+            skipReturnTransit: IsWeatherBureauForecastTemplate(wo.TemplateId));
+
+        int demob = bounds.MinDemobMin >= bounds.MaxDemobMin
+            ? bounds.MinDemobMin
+            : bounds.MinDemobMin + (int)Math.Round(rng.NextUnitDouble() * (bounds.MaxDemobMin - bounds.MinDemobMin));
+        demob = Math.Clamp(demob, bounds.MinDemobMin, bounds.MaxDemobMin);
+
+        int ret = bounds.MinReturnMin >= bounds.MaxReturnMin
+            ? bounds.MinReturnMin
+            : bounds.MinReturnMin + (int)Math.Round(rng.NextUnitDouble() * (bounds.MaxReturnMin - bounds.MinReturnMin));
+        ret = Math.Clamp(ret, bounds.MinReturnMin, bounds.MaxReturnMin);
+
+        return (demob, ret);
     }
 
     private static string FormatCompactEta(int minutes) =>
@@ -2489,16 +2696,25 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             if (!ContractorMatchesSubsystem(c, emergencyWo)) continue;
 
             string? interruptedId = c.AssignedWorkOrderId;
-            if (!string.IsNullOrWhiteSpace(interruptedId))
+            WorkOrderRecord? existingOrder = !string.IsNullOrWhiteSpace(interruptedId)
+                ? orders.FirstOrDefault(o => o.WorkOrderId == interruptedId)
+                : null;
+            if (existingOrder is not null)
             {
-                var existingOrder = orders.FirstOrDefault(o => o.WorkOrderId == interruptedId);
-                if (existingOrder is not null && IsNonRecallableSecurityOrder(existingOrder.TemplateId))
+                if (IsNonRecallableSecurityOrder(existingOrder.TemplateId))
                 {
                     // Never pull a crew off a non-recallable active Security Sentry post!
                     continue;
                 }
+                if (existingOrder.Status == WorkOrderStatus.DEMOBILIZING)
+                {
+                    // Do not pull crews mid-pack-up with loose tools/equipment still on the pad.
+                    continue;
+                }
             }
-            double abortPenaltyUsd = DispatchPricingPolicy.MinAbortedWorkPenaltyUsd;
+
+            bool wasReturning = existingOrder is not null && existingOrder.Status == WorkOrderStatus.RETURNING;
+            double abortPenaltyUsd = wasReturning ? 0.0 : DispatchPricingPolicy.MinAbortedWorkPenaltyUsd;
             string interruptedLocation = c.AssignedLocationId ?? "unknown";
 
             if (!string.IsNullOrWhiteSpace(interruptedId))
@@ -2507,15 +2723,27 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 if (woIdx >= 0)
                 {
                     var oldWo = orders[woIdx];
-                    abortPenaltyUsd = DispatchPricingPolicy.ComputeAbortedWorkPenaltyUsd(oldWo.EstimatedCostUsd);
                     interruptedLocation = oldWo.TargetEntityId;
-                    orders[woIdx] = oldWo with
+                    if (wasReturning)
                     {
-                        Status = WorkOrderStatus.ABORTED_FAILED,
-                        RemainingWorkTicks = 0,
-                        AssignedCrewId = null,
-                        AssignedCrewName = null
-                    };
+                        // Work already completed; crew simply redirects from return drive without aborting or penalizing the completed job.
+                        orders[woIdx] = oldWo with
+                        {
+                            Status = WorkOrderStatus.COMPLETED,
+                            RemainingReturnTicks = 0
+                        };
+                    }
+                    else
+                    {
+                        abortPenaltyUsd = DispatchPricingPolicy.ComputeAbortedWorkPenaltyUsd(oldWo.EstimatedCostUsd);
+                        orders[woIdx] = oldWo with
+                        {
+                            Status = WorkOrderStatus.ABORTED_FAILED,
+                            RemainingWorkTicks = 0,
+                            AssignedCrewId = null,
+                            AssignedCrewName = null
+                        };
+                    }
                 }
             }
 
@@ -2530,22 +2758,25 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             };
             roster[i] = reassigned;
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-abort-{interruptedId ?? "job"}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: interruptedLocation,
-                EventType: "WORK_ORDER_ABORTED_PENALTY",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-301",
-                Summary: $"{interruptedLocation}: {c.DisplayName} reassigned from active job ({interruptedId}) to emergency order at {emergencyWo.TargetEntityId}. Interrupted job aborted (penalty: ${abortPenaltyUsd:N0}).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Workforce Dispatch & Cost Control",
-                    ["abortedWorkOrderId"] = interruptedId ?? string.Empty,
-                    ["costUsd"] = abortPenaltyUsd.ToString(CultureInfo.InvariantCulture)
-                }));
+            if (!wasReturning)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wo-abort-{interruptedId ?? "job"}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: interruptedLocation,
+                    EventType: "WORK_ORDER_ABORTED_PENALTY",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WO-301",
+                    Summary: $"{interruptedLocation}: {c.DisplayName} reassigned from active job ({interruptedId}) to emergency order at {emergencyWo.TargetEntityId}. Interrupted job aborted (penalty: ${abortPenaltyUsd:N0}).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Workforce Dispatch & Cost Control",
+                        ["abortedWorkOrderId"] = interruptedId ?? string.Empty,
+                        ["costUsd"] = abortPenaltyUsd.ToString(CultureInfo.InvariantCulture)
+                    }));
+            }
 
             return reassigned;
         }
@@ -3354,6 +3585,56 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }));
     }
 
+    private static void HandleOshaProceduralLotoViolation(
+        WorkOrderRecord wo,
+        long tick,
+        int currentDay,
+        List<int> oshaViolationDays,
+        List<EventEnvelope> emitted,
+        ref AuthorityFineNotice? pendingFine)
+    {
+        oshaViolationDays.RemoveAll(d => d < currentDay - FalseDispatchRollingWindowDays);
+        oshaViolationDays.Add(currentDay);
+        int offenseCount = oshaViolationDays.Count;
+        double fineUsd = DispatchPricingPolicy.ComputeOshaProceduralFineUsd(offenseCount);
+        string crewLabel = wo.AssignedCrewName ?? "Field Maintenance Crew";
+
+        string msg =
+            $"OSHA Field Safety Compliance has issued a procedural LOTO citation of ${fineUsd:N0} against WindPark Operations (offense #{offenseCount} within 30 days).\n\n" +
+            $"Lockout/Tagout at '{wo.TargetEntityId}' was removed while {crewLabel} had exited the work zone but was still demobilizing tools and personnel on the pad ({wo.WorkOrderId}).\n\n" +
+            $"No crew injury and no equipment damage occurred, and the completed repair remains intact. Wait until the work order shows RETURNING (En Route to Maintenance Bay) before removing LOTO. Repeat procedural violations within 30 days escalate up to $50,000.";
+
+        pendingFine = new AuthorityFineNotice(
+            NoticeId: $"osha-loto-{tick}-{offenseCount}",
+            Tick: tick,
+            DayNumber: currentDay,
+            AgencyName: "OSHA Field Safety Compliance",
+            DispatchedLocationId: wo.TargetEntityId,
+            OffenseNumberIn30Days: offenseCount,
+            FineAmountUsd: fineUsd,
+            Message: msg);
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"osha-loto-proc-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: wo.TargetEntityId,
+            EventType: "OSHA_LOTO_PROCEDURAL_VIOLATION",
+            Severity: AlarmSeverity.CRITICAL,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "LOTO-401",
+            Summary: $"{wo.TargetEntityId}: OSHA procedural LOTO violation (${fineUsd:N0}, offense #{offenseCount} in 30d). LOTO removed during crew demobilization (no injury, no equipment damage).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "OSHA Field Safety Compliance Audit",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["costUsd"] = fineUsd.ToString(CultureInfo.InvariantCulture),
+                ["offenseCount30d"] = offenseCount.ToString(CultureInfo.InvariantCulture),
+                ["injuryOccurred"] = "false",
+                ["equipmentDamaged"] = "false"
+            }));
+    }
+
     private static ElectricalAssetState? ResolveElectricalAssetForTarget(
         IReadOnlyList<ElectricalAssetState> electricalAssets,
         string? targetId)
@@ -4067,7 +4348,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 : orders.FirstOrDefault(o => string.Equals(o.WorkOrderId, c.WorkOrderId, StringComparison.OrdinalIgnoreCase));
 
             if (!isConstructionBooking
-                && (wo is null || wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
+                && (wo is null || wo.Status is WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
             {
                 cranes[i] = c with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
                 continue;
@@ -5402,7 +5683,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             int failedCount = children.Count(static c => c.Status == WorkOrderStatus.ABORTED_FAILED);
             int remainingTicks = children
                 .Where(static c => c.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED)
-                .Sum(static c => c.RemainingWorkTicks + c.RemainingStagingTicks + c.RemainingTravelTicks);
+                .Sum(static c => c.RemainingWorkTicks + c.RemainingStagingTicks + c.RemainingTravelTicks + c.RemainingDemobTicks + c.RemainingReturnTicks);
 
             WorkOrderStatus nextStatus;
             string? blocker = null;
@@ -5417,6 +5698,14 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             else if (children.Any(static c => c.Status == WorkOrderStatus.IN_PROGRESS))
             {
                 nextStatus = WorkOrderStatus.IN_PROGRESS;
+            }
+            else if (children.Any(static c => c.Status == WorkOrderStatus.DEMOBILIZING))
+            {
+                nextStatus = WorkOrderStatus.DEMOBILIZING;
+            }
+            else if (children.Any(static c => c.Status == WorkOrderStatus.RETURNING))
+            {
+                nextStatus = WorkOrderStatus.RETURNING;
             }
             else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW))
             {

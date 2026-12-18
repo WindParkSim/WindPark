@@ -1452,6 +1452,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "WORK_ORDER_CREW_ENTERED" or
         "WORK_ORDER_CREW_CLEAR" or
         "LOTO_BREACH_EMERGENCY" or
+        "OSHA_LOTO_PROCEDURAL_VIOLATION" or
         "EMERGENCY_RESCUE_COMPLETED" or
         "EMERGENCY_UNIT_ON_SCENE" or
         "SCHEDULED_DISPATCH_HEADS_UP" or

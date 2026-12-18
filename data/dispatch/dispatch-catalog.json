@@ -143,11 +143,14 @@
       "normalPlanningHoursMin": 0,
       "normalPlanningHoursMax": 1,
       "emergencyStagingMin": 8,
-      "workDurationTicks": 6,
+      "workDurationTicks": 60,
       "description": "Dispatch on-site crew to patrol and visually survey any location for unauthorized activity, fence cuts, lock tampering, or device interference (No LOTO; covered by Plant Workforce payroll). Reports intruders immediately and triggers facility security lockdown if armed intruders are encountered.",
       "workOrderTypeCode": "SEC",
       "workOrderRoleCode": "PTRL",
-      "workOrderGroup": "Security & Patrol"
+      "workOrderGroup": "Security & Patrol",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "pw-security-sentry",
@@ -175,7 +178,10 @@
       "description": "Station an on-site crew on active sentry for 3 simulated hours (No LOTO; cannot be recalled early). Deters all intruders at that location while active, guarantees immediate intruder reporting (with facility lockdown if armed), and incurs a slight fatigue hit with longer crew recovery afterwards.",
       "workOrderTypeCode": "SEC",
       "workOrderRoleCode": "SNTY",
-      "workOrderGroup": "Security & Patrol"
+      "workOrderGroup": "Security & Patrol",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "pw-security-test-inspection",
@@ -198,11 +204,14 @@
       "normalPlanningHoursMin": 1,
       "normalPlanningHoursMax": 4,
       "emergencyStagingMin": 12,
-      "workDurationTicks": 6,
+      "workDurationTicks": 75,
       "description": "Purposefully trigger every installed security sensor at this location (raising live [TEST] SCADA alarms) and inspect locks, doors, hatches, controls, and fences for tampering or damage. Requires LOTO only on Turbines & Electrical Systems; a separate repair work order is required to fix any discovered failure or damage.",
       "workOrderTypeCode": "SEC",
       "workOrderRoleCode": "TEST",
-      "workOrderGroup": "Security & Patrol"
+      "workOrderGroup": "Security & Patrol",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-nacelle-inspection",
@@ -220,11 +229,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 4,
+      "workDurationTicks": 90,
       "description": "Field technicians inspect nacelle seals, oil condition, and mechanical health, applying a longevity boost.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "NACL",
-      "workOrderGroup": "Inspections & Compliance"
+      "workOrderGroup": "Inspections & Compliance",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-sensor-service",
@@ -247,11 +259,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 3,
+      "workDurationTicks": 60,
       "description": "Inspect, recalibrate, or replace worn or faulted nacelle, meteorological, or electrical SCADA field sensors (inherits LOTO only on turbines/electrical assets).",
       "workOrderTypeCode": "SEN",
       "workOrderRoleCode": "DIAG",
-      "workOrderGroup": "Sensors & Diagnostics"
+      "workOrderGroup": "Sensors & Diagnostics",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-gearbox-oil-service",
@@ -269,11 +284,14 @@
       "normalPlanningHoursMin": 8,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 5,
+      "workDurationTicks": 180,
       "description": "Refill lubrication sump to 100%, replace filters, and service drivetrain bearings.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "GEAR",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-rotor-blade-service",
@@ -291,11 +309,14 @@
       "normalPlanningHoursMin": 10,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 25,
-      "workDurationTicks": 5,
+      "workDurationTicks": 210,
       "description": "Service pitch hydraulic rams, nitrogen accumulators, emergency pitch backup batteries, and hub actuators (Pitch/Hub only; external blade erosion/delamination requires External Contractor Drone/Rope-Access).",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "PTCH",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-generator-service",
@@ -313,11 +334,14 @@
       "normalPlanningHoursMin": 10,
       "normalPlanningHoursMax": 28,
       "emergencyStagingMin": 25,
-      "workDurationTicks": 5,
+      "workDurationTicks": 210,
       "description": "Service stator cooling loops, inspect slip rings/windings, and re-grease main bearing.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "GENR",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-brake-service",
@@ -335,11 +359,14 @@
       "normalPlanningHoursMin": 8,
       "normalPlanningHoursMax": 20,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 5,
+      "workDurationTicks": 150,
       "description": "Replace worn brake pads, true high-speed shaft brake disc, and test emergency holding caliper.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "BRAK",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-yaw-nacelle-service",
@@ -357,11 +384,14 @@
       "normalPlanningHoursMin": 8,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 6,
+      "workDurationTicks": 180,
       "description": "Untwist power cables, service yaw ring pinions, and recharge nacelle fire suppression.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "YAWN",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-nacelle-seal-repair",
@@ -379,11 +409,14 @@
       "normalPlanningHoursMin": 12,
       "normalPlanningHoursMax": 30,
       "emergencyStagingMin": 25,
-      "workDurationTicks": 6,
+      "workDurationTicks": 210,
       "description": "Reseal degraded nacelle hatch gaskets and dry out moisture ingress paths permanently.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "SEAL",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-converter-electrical-repair",
@@ -401,11 +434,14 @@
       "normalPlanningHoursMin": 8,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 6,
+      "workDurationTicks": 240,
       "description": "Reset electrical protection relays, replace damaged IGBTs, and test insulation resistance.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "CONV",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.25,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-cms-sensor-calibration",
@@ -423,11 +459,14 @@
       "normalPlanningHoursMin": 6,
       "normalPlanningHoursMax": 16,
       "emergencyStagingMin": 18,
-      "workDurationTicks": 4,
+      "workDurationTicks": 90,
       "description": "Calibrate CMS vibration/moisture sensors, nacelle heaters, and lightning protection grounding.",
       "workOrderTypeCode": "SEN",
       "workOrderRoleCode": "CMSL",
-      "workOrderGroup": "Sensors & Diagnostics"
+      "workOrderGroup": "Sensors & Diagnostics",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-routine-compliance",
@@ -445,11 +484,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 5,
+      "workDurationTicks": 120,
       "description": "Certified 30-day regulatory compliance, safety, or grounds inspection (requires clear weather & LOTO).",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "COMP",
-      "workOrderGroup": "Inspections & Compliance"
+      "workOrderGroup": "Inspections & Compliance",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-emergency-safety-inspection",
@@ -467,11 +509,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 8,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 3,
+      "workDurationTicks": 90,
       "description": "Rapid safety audit required after emergency stops, LOTO incidents, or regulatory holds.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "SAFE",
-      "workOrderGroup": "Inspections & Compliance"
+      "workOrderGroup": "Inspections & Compliance",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-grounds-facility-check",
@@ -492,11 +537,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 4,
+      "workDurationTicks": 90,
       "description": "Inspect or repair perimeter fencing, entry gates, environmental monitoring masts, culverts, or admin facilities (No LOTO).",
       "workOrderTypeCode": "GRD",
       "workOrderRoleCode": "FCLY",
-      "workOrderGroup": "Grounds & Facilities"
+      "workOrderGroup": "Grounds & Facilities",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-cooling-filter-service",
@@ -514,11 +562,14 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 4,
+      "workDurationTicks": 75,
       "description": "Replace soot/dust-clogged nacelle air intake pre-filters, flush converter liquid cooling radiators, and clear thermal derates (Requires Park + LOTO).",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "COOL",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-substation-cooling",
@@ -536,11 +587,14 @@
       "normalPlanningHoursMin": 6,
       "normalPlanningHoursMax": 18,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 5,
+      "workDurationTicks": 120,
       "description": "Clean fouled 138 kV main transformer radiator banks, repair cooling fans, and sample/degas transformer oil (Requires Electrical LOTO).",
       "workOrderTypeCode": "ELC",
       "workOrderRoleCode": "XFMR",
-      "workOrderGroup": "Electrical & BESS Specialists"
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "ec-major-drivetrain-overhaul",
@@ -558,11 +612,14 @@
       "normalPlanningHoursMin": 24,
       "normalPlanningHoursMax": 48,
       "emergencyStagingMin": 40,
-      "workDurationTicks": 8,
+      "workDurationTicks": 660,
       "description": "External heavy-lift crane & OEM drivetrain swap required for catastrophic gearbox seizure or nacelle fire recovery.",
       "workOrderTypeCode": "HMC",
       "workOrderRoleCode": "DRVT",
-      "workOrderGroup": "Heavy Mechanical & Crane"
+      "workOrderGroup": "Heavy Mechanical & Crane",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 2.5,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-hv-electrical-contractor",
@@ -580,11 +637,14 @@
       "normalPlanningHoursMin": 16,
       "normalPlanningHoursMax": 42,
       "emergencyStagingMin": 35,
-      "workDurationTicks": 6,
+      "workDurationTicks": 360,
       "description": "Licensed high-voltage line & substation contractor for 34.5 kV feeders and 138 kV switchyard switching/repairs (Requires Electrical LOTO).",
       "workOrderTypeCode": "ELC",
       "workOrderRoleCode": "HVSW",
-      "workOrderGroup": "Electrical & BESS Specialists"
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.5,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-bess-oem-service",
@@ -602,11 +662,14 @@
       "normalPlanningHoursMin": 14,
       "normalPlanningHoursMax": 36,
       "emergencyStagingMin": 30,
-      "workDurationTicks": 6,
+      "workDurationTicks": 360,
       "description": "OEM battery energy storage technicians for LFP rack balancing, cooling, and PCS inverter maintenance (Requires Electrical LOTO).",
       "workOrderTypeCode": "ELC",
       "workOrderRoleCode": "BESS",
-      "workOrderGroup": "Electrical & BESS Specialists"
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.5,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-bess-rack-cell-refresh",
@@ -624,11 +687,14 @@
       "normalPlanningHoursMin": 12,
       "normalPlanningHoursMax": 24,
       "emergencyStagingMin": 30,
-      "workDurationTicks": 12,
+      "workDurationTicks": 480,
       "description": "External BESS specialist crew replaces degraded LFP cell modules inside the targeted BESS rack (BES-10N), restoring 100% cell health, 0 cycles, and full rated kWh capacity at 50% of initial rack construction CapEx. Requires BES-001 isolated + Electrical LOTO and rack discharged to <= 45% SoC.",
       "workOrderTypeCode": "ELC",
       "workOrderRoleCode": "RFRH",
-      "workOrderGroup": "Electrical & BESS Specialists"
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 2.0,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-civil-culvert-earthworks",
@@ -647,11 +713,14 @@
       "normalPlanningHoursMin": 18,
       "normalPlanningHoursMax": 48,
       "emergencyStagingMin": 35,
-      "workDurationTicks": 6,
+      "workDurationTicks": 480,
       "description": "Heavy grading, culvert reinforcement, and flood washout reconstruction on site haul roads (No LOTO).",
       "workOrderTypeCode": "CIV",
       "workOrderRoleCode": "ROAD",
-      "workOrderGroup": "Civil & Grounds"
+      "workOrderGroup": "Civil & Grounds",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.75,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-blade-drone-inspect",
@@ -669,11 +738,14 @@
       "normalPlanningHoursMin": 6,
       "normalPlanningHoursMax": 18,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 3,
+      "workDurationTicks": 90,
       "description": "External UAV optical & thermal blade scan (Dry weather, wind < 10 m/s, rotor Parked, No LOTO). Measures exact Leading-Edge Erosion % and reveals subsurface composite delamination.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "DRON",
-      "workOrderGroup": "Inspections & Surveys"
+      "workOrderGroup": "Inspections & Surveys",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "ec-blade-rope-access-repair",
@@ -691,11 +763,14 @@
       "normalPlanningHoursMin": 18,
       "normalPlanningHoursMax": 48,
       "emergencyStagingMin": 40,
-      "workDurationTicks": 8,
+      "workDurationTicks": 240,
       "description": "Certified rope-access technicians resurface eroded leading edges, repair early composite delamination, and apply LEP tape (-45% future erosion rate). Requires dry weather, wind < 8 m/s, and Park + LOTO.",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "BLAD",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.5,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-heavy-crane-blade-swap",
@@ -713,11 +788,14 @@
       "normalPlanningHoursMin": 24,
       "normalPlanningHoursMax": 48,
       "emergencyStagingMin": 60,
-      "workDurationTicks": 14,
+      "workDurationTicks": 720,
       "description": "Full 600-ton crawler crane / offshore WTIV composite rotor blade replacement for catastrophic blade cracking or severe delamination (Requires Heavy Crane & Major Blade Part Delivery).",
       "workOrderTypeCode": "MNT",
       "workOrderRoleCode": "BSWP",
-      "workOrderGroup": "Turbine Maintenance & Repair"
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 2.5,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "es-police-squad",
@@ -744,7 +822,10 @@
       "description": "Patrol officers respond to perimeter breaches, unauthorized intruders, or site security emergencies (Free public service; false-alarm fines apply on repeat misuse).",
       "workOrderTypeCode": "POL",
       "workOrderRoleCode": "SQUD",
-      "workOrderGroup": "Police"
+      "workOrderGroup": "Police",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-police-k9",
@@ -771,7 +852,10 @@
       "description": "Canine handler team for wide-area trespass search, sabotage tracking, or missing person scent sweep.",
       "workOrderTypeCode": "POL",
       "workOrderRoleCode": "KNIN",
-      "workOrderGroup": "Police"
+      "workOrderGroup": "Police",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-police-investigative",
@@ -798,7 +882,10 @@
       "description": "Detectives and evidence specialists for critical infrastructure vandalism, theft, or post-accident inquiry.",
       "workOrderTypeCode": "POL",
       "workOrderRoleCode": "INVS",
-      "workOrderGroup": "Police"
+      "workOrderGroup": "Police",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-fire-wildfire",
@@ -825,7 +912,10 @@
       "description": "All-terrain brush fire engine for grass/wildfire containment around perimeter fences, culverts, and turbine pads.",
       "workOrderTypeCode": "FIR",
       "workOrderRoleCode": "BRSH",
-      "workOrderGroup": "Fire Department"
+      "workOrderGroup": "Fire Department",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-fire-pumper",
@@ -852,7 +942,10 @@
       "description": "High-volume pumper & foam suppression engine for switchyard, BESS, admin building, or tower-base fires.",
       "workOrderTypeCode": "FIR",
       "workOrderRoleCode": "PUMP",
-      "workOrderGroup": "Fire Department"
+      "workOrderGroup": "Fire Department",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-fire-ladder",
@@ -876,7 +969,10 @@
       "description": "Ladder company equipped for elevated structure access, transformer gantry fires, and mid-tower rescues.",
       "workOrderTypeCode": "FIR",
       "workOrderRoleCode": "LADR",
-      "workOrderGroup": "Fire Department"
+      "workOrderGroup": "Fire Department",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-fire-aerial",
@@ -899,7 +995,10 @@
       "description": "Heavy articulated high-reach aerial platform specialized for nacelle fires and elevated industrial suppression.",
       "workOrderTypeCode": "FIR",
       "workOrderRoleCode": "AERI",
-      "workOrderGroup": "Fire Department"
+      "workOrderGroup": "Fire Department",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-ems-ambulance",
@@ -926,7 +1025,10 @@
       "description": "Paramedic ambulance crew for injured workers, electrical burns, crush trauma, or medical emergencies.",
       "workOrderTypeCode": "EMS",
       "workOrderRoleCode": "AMBL",
-      "workOrderGroup": "EMS / Medical"
+      "workOrderGroup": "EMS / Medical",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-sar-harness",
@@ -950,7 +1052,10 @@
       "description": "Rope-access technical rescue specialists for extracting trapped or harness-suspended technicians from nacelles and towers.",
       "workOrderTypeCode": "SAR",
       "workOrderRoleCode": "HARN",
-      "workOrderGroup": "Search & Rescue"
+      "workOrderGroup": "Search & Rescue",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "es-sar-helicopter",
@@ -975,7 +1080,10 @@
       "description": "Hoist-equipped rescue helicopter for urgent remote evacuations, flooded road cutoffs, or nacelle-top airlift (grounded in severe winds).",
       "workOrderTypeCode": "SAR",
       "workOrderRoleCode": "HELI",
-      "workOrderGroup": "Search & Rescue"
+      "workOrderGroup": "Search & Rescue",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "pw-site-security-sweep",
@@ -995,16 +1103,21 @@
       "normalPlanningHoursMin": 0,
       "normalPlanningHoursMax": 1,
       "emergencyStagingMin": 8,
-      "workDurationTicks": 6,
+      "workDurationTicks": 60,
       "description": "Dispatches a coordinated Plant-Wide Master Security Sweep expanding into linked patrol tickets across every perimeter fence and entry gate (or offshore platform zones).",
       "workOrderTypeCode": "SEC",
       "workOrderRoleCode": "SWPT",
       "workOrderGroup": "Security & Patrol",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "PTRL",
       "plantWideChildTemplateId": "pw-security-patrol",
-      "plantWideChildScope": "PERIMETER_ZONES"
+      "plantWideChildScope": "PERIMETER_ZONES",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "pw-site-grounds-wildlife-survey",
@@ -1025,16 +1138,21 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 4,
+      "workDurationTicks": 90,
       "description": "Expands into a Plant-Wide Master Survey + linked child inspections across site perimeter, roads, culverts, and monitoring pads (surfaces wildlife/storm grounds findings in Operational Log).",
       "workOrderTypeCode": "SUR",
       "workOrderRoleCode": "GRND",
       "workOrderGroup": "Survey & Diagnostics",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "SURVEY_DIAGNOSTICS",
       "jobActionType": "INSP",
       "plantWideChildTemplateId": "pw-grounds-facility-check",
-      "plantWideChildScope": "PERIMETER_ZONES"
+      "plantWideChildScope": "PERIMETER_ZONES",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-fleet-compliance-sweep",
@@ -1052,16 +1170,21 @@
       "normalPlanningHoursMin": 4,
       "normalPlanningHoursMax": 12,
       "emergencyStagingMin": 15,
-      "workDurationTicks": 5,
+      "workDurationTicks": 120,
       "description": "Creates a Fleet-Wide Master Compliance Ticket + individual linked compliance child orders for every commissioned turbine so you can track Park+LOTO and clear-weather readiness per unit.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "FLTC",
       "workOrderGroup": "Inspections & Compliance",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "COMPLIANCE_SAFETY",
       "jobActionType": "COMP",
       "plantWideChildTemplateId": "pw-routine-compliance",
-      "plantWideChildScope": "ALL_TURBINES"
+      "plantWideChildScope": "ALL_TURBINES",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "pw-fleet-faa-beacon-audit",
@@ -1079,16 +1202,21 @@
       "normalPlanningHoursMin": 6,
       "normalPlanningHoursMax": 16,
       "emergencyStagingMin": 18,
-      "workDurationTicks": 4,
+      "workDurationTicks": 90,
       "description": "Creates a Fleet-Wide Master Audit + linked per-turbine CMS, LPS grounding, and FAA/ICAO obstruction beacon verification tickets across the entire wind farm.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "FAAB",
       "workOrderGroup": "Inspections & Compliance",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "COMPLIANCE_SAFETY",
       "jobActionType": "TEST",
       "plantWideChildTemplateId": "pw-cms-sensor-calibration",
-      "plantWideChildScope": "ALL_TURBINES"
+      "plantWideChildScope": "ALL_TURBINES",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     },
     {
       "templateId": "ec-fleet-drone-blade-survey",
@@ -1106,16 +1234,21 @@
       "normalPlanningHoursMin": 6,
       "normalPlanningHoursMax": 18,
       "emergencyStagingMin": 20,
-      "workDurationTicks": 3,
+      "workDurationTicks": 90,
       "description": "Dispatches a Fleet-Wide Master UAV Blade Survey + linked per-turbine drone inspection tickets (Dry, <10 m/s, Parked, No LOTO) measuring exact Leading-Edge Erosion % and composite delamination across every turbine.",
       "workOrderTypeCode": "SUR",
       "workOrderRoleCode": "DRNF",
       "workOrderGroup": "Inspections & Surveys",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "SURVEY_DIAGNOSTICS",
       "jobActionType": "ANLZ",
       "plantWideChildTemplateId": "ec-blade-drone-inspect",
-      "plantWideChildScope": "ALL_TURBINES"
+      "plantWideChildScope": "ALL_TURBINES",
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     },
     {
       "templateId": "pw-nws-weather-forecast-briefing",
@@ -1134,16 +1267,21 @@
       "normalPlanningHoursMin": 0,
       "normalPlanningHoursMax": 1,
       "emergencyStagingMin": 5,
-      "workDurationTicks": 2,
+      "workDurationTicks": 10,
       "description": "Contacts the local National Weather Service (NWS) Weather Forecast Office (WFO) to obtain an official 72-hour site weather briefing covering wind, temperature, humidity, sky cover, and any queued synoptic fronts or severe weather systems, delivered via a SCADA WX INFO alarm.",
       "workOrderTypeCode": "WXB",
       "workOrderRoleCode": "FCST",
       "workOrderGroup": "Weather & Forecasting",
-      "allowedTiers": ["PLANT_WIDE"],
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
       "responderGroup": "SURVEY_DIAGNOSTICS",
       "jobActionType": "ANLZ",
       "plantWideChildTemplateId": null,
-      "plantWideChildScope": null
+      "plantWideChildScope": null,
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
     }
   ],
   "initialCrewRoster": [

@@ -225,8 +225,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
             }
             if (IsMasterOrder) return "Plant-Wide Master ticket rolls up live status from its linked child tickets. Cancelling the master cancels all unstarted child tickets.";
             if (IsEmergencyServiceOrder) return "Emergency Services (911) orders are locked to EMERGENCY priority. You may stand down the response free of charge (false-dispatch policy still applies).";
-            if (!IsNotYetStarted) return $"Order is {_order.Status}. Priority changes and cancellation disabled during active work.";
-            return "Order unstarted. Priority, lead time (3 to 10 days), and cancellation unlocked.";
+            if (!IsNotYetStarted) return $"Order is {_order.Status}. Priority changes and cancellation disabled during active work or demobilization.";
+            return $"Order unstarted. Priority, lead time ({DispatchPricingPolicy.MinScheduledLeadDays} to {DispatchPricingPolicy.MaxScheduledLeadDays} days), and cancellation unlocked.";
         }
     }
 
@@ -344,7 +344,12 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
                 WorkOrderStatus.WAITING_OFFLINE_WINDOW => ("WAITING LOTO", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.WAITING_WEATHER_GATE => ("WEATHER HOLD", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.LOTO_ISOLATION => ("LOTO ENTRY", BlueBrush, BlueBgBrush),
+                WorkOrderStatus.IN_PROGRESS when !_order.RequiresVehicleExit && _order.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => ("ON SITE", TealBrush, TealBgBrush),
                 WorkOrderStatus.IN_PROGRESS => ("IN PROGRESS", TealBrush, TealBgBrush),
+                WorkOrderStatus.DEMOBILIZING => _order.RequiresLoto
+                    ? ("DEMOBILIZING", AmberBrush, AmberBgBrush)
+                    : ("DEMOBILIZING", BlueBrush, BlueBgBrush),
+                WorkOrderStatus.RETURNING => ("EN ROUTE TO BAY", BlueBrush, BlueBgBrush),
                 WorkOrderStatus.COMPLETED => ("COMPLETED", GreyBrush, GreyBgBrush),
                 WorkOrderStatus.CANCELLED => ("CANCELLED", GreyBrush, GreyBgBrush),
                 WorkOrderStatus.ABORTED_FAILED => ("ABORTED", RedBrush, RedBgBrush),
@@ -404,30 +409,42 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
                     ? $"Assigned Unit: {_order.AssignedCrewName} ({_order.AssignedCrewId})"
                     : "Assigned Unit: Pending (assigned when scheduled to execute)");
 
+            static string FormatMinutes(int mins) => mins >= 120 ? $"{mins / 60.0:F1} hr" : $"{mins} min";
+
             if (_order.Status == WorkOrderStatus.SCHEDULED && _order.ScheduledArrivalTick.HasValue)
             {
                 long ticksLeft = Math.Max(0, _order.ScheduledArrivalTick.Value - snapshot.Tick);
                 double hoursLeft = ticksLeft / 60.0;
                 double daysLeft = hoursLeft / 24.0;
-                ScheduleAndEtaDisplay = $"Scheduled Arrival: ~{daysLeft:F1} days ({hoursLeft:F1} hr remaining) • Work Duration: {_order.RemainingWorkTicks} min";
+                ScheduleAndEtaDisplay = $"Scheduled Arrival: ~{daysLeft:F1} days ({hoursLeft:F1} hr remaining) • Work Duration: {FormatMinutes(_order.RemainingWorkTicks)}";
             }
             else if (_order.Status == WorkOrderStatus.STAGING && _order.RemainingStagingTicks > 0)
             {
                 int totalEta = _order.RemainingStagingTicks + _order.RemainingTravelTicks;
-                string stageText = _order.RemainingStagingTicks >= 120 ? $"{_order.RemainingStagingTicks / 60.0:F1} hr" : $"{_order.RemainingStagingTicks} min";
-                string onSiteText = totalEta >= 120 ? $"{totalEta / 60.0:F1} hr" : $"{totalEta} min";
-                ScheduleAndEtaDisplay = $"Staging: ~{stageText} • On-Site ETA: ~{onSiteText} • Work Duration: {_order.RemainingWorkTicks} min";
+                ScheduleAndEtaDisplay = $"Staging: ~{FormatMinutes(_order.RemainingStagingTicks)} • On-Site ETA: ~{FormatMinutes(totalEta)} • Work Duration: {FormatMinutes(_order.RemainingWorkTicks)}";
+            }
+            else if (_order.Status == WorkOrderStatus.DEMOBILIZING)
+            {
+                string lotoWarn = _order.RequiresLoto
+                    ? " • HOLD LOTO until En Route to Bay (early removal triggers OSHA procedural fine)"
+                    : string.Empty;
+                ScheduleAndEtaDisplay = $"Demobilizing / Packing Up: ~{FormatMinutes(_order.RemainingDemobTicks)} • Return Transit: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoWarn}";
+            }
+            else if (_order.Status == WorkOrderStatus.RETURNING)
+            {
+                string lotoSafe = _order.RequiresLoto ? " • Safe to remove LOTO" : string.Empty;
+                ScheduleAndEtaDisplay = $"En Route to Maintenance Bay: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoSafe}";
             }
             else if (_order.RemainingTravelTicks > 0)
             {
-                string etaText = _order.RemainingTravelTicks >= 120
-                    ? $"{_order.RemainingTravelTicks / 60.0:F1} hr"
-                    : $"{_order.RemainingTravelTicks} min";
-                ScheduleAndEtaDisplay = $"En Route ETA: ~{etaText} • Work Duration: {_order.RemainingWorkTicks} min";
+                ScheduleAndEtaDisplay = $"En Route ETA: ~{FormatMinutes(_order.RemainingTravelTicks)} • Work Duration: {FormatMinutes(_order.RemainingWorkTicks)}";
             }
             else
             {
-                ScheduleAndEtaDisplay = $"Remaining Active Work: {_order.RemainingWorkTicks} min • Current Status: {_order.Status}";
+                string phaseLabel = !_order.RequiresVehicleExit && _order.Status == WorkOrderStatus.IN_PROGRESS
+                    ? "Remaining On-Site Time"
+                    : "Remaining Active Work";
+                ScheduleAndEtaDisplay = $"{phaseLabel}: {FormatMinutes(_order.RemainingWorkTicks)} • Current Status: {StatusBadge}";
             }
 
             CurrentCostDisplay = _order.ResourceType == DispatchResourceType.EMERGENCY_SERVICES

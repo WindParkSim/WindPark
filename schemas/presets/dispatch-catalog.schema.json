@@ -148,11 +148,30 @@
             }
           },
           "requiresLoto": { "type": "boolean" },
+          "requiresVehicleExit": {
+            "type": "boolean",
+            "default": true,
+            "description": "True when crews exit service vehicles to enter an enclosed/PACS work area and require post-job pack-up (DEMOBILIZING). False for vehicle-only patrols, sentries, aerial drone surveys, or control-room desk calls."
+          },
+          "stagingDelayMultiplier": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 4.0,
+            "default": 1.0,
+            "description": "Scales both pre-dispatch STAGING preparation and post-job DEMOBILIZING pack-up delays (1.0x small/standard jobs, 1.5x heavy specialist, 2.0-2.5x major crane overhauls and construction)."
+          },
+          "demobilizationBaseMinutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 12,
+            "description": "Base post-job equipment/personnel pack-up duration in simulated minutes before applying stagingDelayMultiplier (0 for no-exit vehicle-only jobs)."
+          },
           "baseCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
           "normalPlanningHoursMin": { "type": "integer", "minimum": 0, "maximum": 48 },
           "normalPlanningHoursMax": { "type": "integer", "minimum": 0, "maximum": 48 },
           "emergencyStagingMin": { "type": "integer", "minimum": 5, "maximum": 90 },
-          "workDurationTicks": { "type": "integer", "minimum": 1, "maximum": 240 },
+          "workDurationTicks": { "type": "integer", "minimum": 1, "maximum": 1440 },
           "description": { "type": "string", "minLength": 4 },
           "workOrderGroup": {
             "type": "string",

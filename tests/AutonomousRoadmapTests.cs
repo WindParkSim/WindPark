@@ -343,8 +343,15 @@ public sealed class AutonomousRoadmapTests
         await orch.StepTickAsync();
         Assert.Equal(2, orch.CurrentState.WorkEmergency.WorkOrders!.Count(o => o.Status == WorkOrderStatus.IN_PROGRESS));
 
-        // Let both finish, then dismiss idle Bravo cleanly, and verify starter Alpha cannot be dismissed
-        for (int i = 0; i < 6; i++) await orch.StepTickAsync();
+        // Let both finish hands-on work, demobilization, and return transit to bay, then dismiss idle Bravo cleanly
+        for (int i = 0; i < 60; i++)
+        {
+            await orch.StepTickAsync();
+            if (orch.CurrentState.WorkEmergency.WorkOrders!.All(o => o.Status == WorkOrderStatus.COMPLETED))
+            {
+                break;
+            }
+        }
         orch.EnqueueCommand(new CommandEnvelope("dism-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, null, CommandType.DISMISS_PLANT_CREW, new Dictionary<string, string>()));
         var rDism1 = await orch.StepTickAsync();
         Assert.Contains(rDism1.EmittedEvents, e => e.EventType == "PLANT_CREW_DISMISSED");

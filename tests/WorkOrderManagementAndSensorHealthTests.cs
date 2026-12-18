@@ -432,7 +432,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
                 ["targetSensorId"] = "TUR-001-NAC-ANEM"
             }));
         bool replacedEvent = false;
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 80; i++)
         {
             var r = await orchFail.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "SENS-103" && e.Metadata?["sensorId"] == "TUR-001-NAC-ANEM"))

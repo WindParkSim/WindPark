@@ -223,9 +223,9 @@ public sealed class FinancialLedgerAccountingTests
                     ["dispatchPriority"] = nameof(DispatchPriority.EMERGENCY)
                 }));
 
-            // Step ticks until the contractor work order completes + settlement tick
+            // Step ticks until the contractor work order completes (mobilization + 360m emergency civil work + demob + return) + settlement tick
             bool woCompleted = false;
-            for (int t = 0; t < 240; t++)
+            for (int t = 0; t < 600; t++)
             {
                 await host.StepOnceAsync();
                 AssertStrictLedgerEquality(host);
@@ -239,7 +239,7 @@ public sealed class FinancialLedgerAccountingTests
                     break;
                 }
             }
-            Assert.True(woCompleted, "Expected paid contractor maintenance work order to complete within 240 ticks.");
+            Assert.True(woCompleted, "Expected paid contractor maintenance work order to complete within 600 ticks.");
 
             // 3. Apply Debug ADD_CASH (+$250,000) and then Debug SET_CASH ($6,123,456.78) -> CashAdjustmentsUsd
             host.SubmitCommand(new CommandEnvelope(

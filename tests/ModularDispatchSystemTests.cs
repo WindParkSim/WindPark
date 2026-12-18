@@ -676,7 +676,7 @@ public sealed class ModularDispatchSystemTests
             }));
 
         bool sawAutoRestAlert = false;
-        for (int t = 0; t < 240; t++)
+        for (int t = 0; t < 600; t++)
         {
             var r = await orchRest.StepTickAsync();
             if (r.EmittedEvents.Any(e =>

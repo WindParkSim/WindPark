@@ -1832,6 +1832,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             }
             else if (ev.EventType is "COMPLIANCE_FINE_LEVIED"
                 or "LOTO_BREACH_EMERGENCY"
+                or "OSHA_LOTO_PROCEDURAL_VIOLATION"
                 or "WORK_ORDER_ABORTED_PENALTY"
                 or "AUTHORITY_FALSE_DISPATCH_FINE"
                 or "SECURITY_FINANCIAL_LOSS"

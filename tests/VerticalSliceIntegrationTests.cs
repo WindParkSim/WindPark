@@ -190,12 +190,17 @@ public sealed class VerticalSliceIntegrationTests
             }));
 
         bool observedLoto = false;
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 80; i++)
         {
             var snap = await session.StepOnceAsync();
             if (snap.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
             {
                 observedLoto = true;
+            }
+            var ordersNow = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+            if (ordersNow.Count >= 2 && ordersNow.All(o => o.Status is WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED))
+            {
+                break;
             }
         }
 

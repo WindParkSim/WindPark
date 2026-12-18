@@ -113,6 +113,8 @@
               "WAITING_PARTS_OR_CRANE",
               "LOTO_ISOLATION",
               "IN_PROGRESS",
+              "DEMOBILIZING",
+              "RETURNING",
               "COMPLETED",
               "CANCELLED",
               "ABORTED_FAILED"
@@ -142,6 +144,18 @@
           "createdAtTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
           "arrivalSequence": { "type": "integer", "minimum": 0 },
           "requiresLoto": { "type": "boolean" },
+          "requiresVehicleExit": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether crews exit vehicles into a work area (triggers PACS entry/exit and post-job DEMOBILIZING pack-up)."
+          },
+          "stagingDelayMultiplier": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 4.0,
+            "default": 1.0,
+            "description": "Job-type multiplier scaling pre-dispatch STAGING and post-job DEMOBILIZING durations."
+          },
           "requiresHeavyCrane": { "type": "boolean" },
           "requiresSpecialist": { "type": "boolean" },
           "scheduledStartTick": {
@@ -152,6 +166,12 @@
           },
           "remainingStagingTicks": { "type": "integer", "minimum": 0 },
           "remainingWorkTicks": { "type": "integer", "minimum": 0 },
+          "remainingDemobTicks": { "type": "integer", "minimum": 0 },
+          "remainingReturnTicks": { "type": "integer", "minimum": 0 },
+          "oshaProceduralViolationLogged": {
+            "type": "boolean",
+            "description": "True if an OSHA procedural LOTO violation was already levied during DEMOBILIZING on this work order."
+          },
           "estimatedCostUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
           "targetSensorId": {
             "oneOf": [
@@ -291,6 +311,11 @@
       }
     },
     "falseEmergencyDispatchCount30d": { "type": "integer", "minimum": 0 },
+    "oshaProceduralViolationDays": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 },
+      "description": "Rolling 30-day list of simulation days on which premature LOTO removal during DEMOBILIZING triggered an OSHA procedural violation ($15k -> $30k -> $50k)."
+    },
     "partsShipments": {
       "type": "array",
       "description": "In-transit and delivered major capital component shipments triggered automatically by major-component swaps (BL-011).",

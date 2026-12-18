@@ -2796,7 +2796,8 @@ public sealed class ScadaMainViewModel : ObservableBase
         Brush statusBrush = wo.Status switch
         {
             WorkOrderStatus.SCHEDULED or WorkOrderStatus.IN_PROGRESS => NominalBrush,
-            WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.LOTO_ISOLATION => InfoAccentBrush,
+            WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.RETURNING => InfoAccentBrush,
+            WorkOrderStatus.DEMOBILIZING => wo.RequiresLoto ? WarningBrush : InfoAccentBrush,
             WorkOrderStatus.QUEUED or WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => WarningBrush,
             WorkOrderStatus.ABORTED_FAILED => CriticalBrush,
             _ => MutedTextBrush
@@ -2810,6 +2811,15 @@ public sealed class ScadaMainViewModel : ObservableBase
             etaDisplay = remTicks >= 1440
                 ? $"{remTicks / 1440.0:F1}d"
                 : $"{remTicks / 60.0:F1}h";
+        }
+        else if (wo.Status == WorkOrderStatus.DEMOBILIZING)
+        {
+            int rem = wo.RemainingDemobTicks + wo.RemainingReturnTicks;
+            etaDisplay = rem >= 120 ? $"{rem / 60.0:F1}h" : $"{rem}m";
+        }
+        else if (wo.Status == WorkOrderStatus.RETURNING)
+        {
+            etaDisplay = wo.RemainingReturnTicks >= 120 ? $"{wo.RemainingReturnTicks / 60.0:F1}h" : $"{wo.RemainingReturnTicks}m";
         }
         else if (totalMobTicks > 0)
         {
@@ -2843,7 +2853,19 @@ public sealed class ScadaMainViewModel : ObservableBase
         {
             WorkOrderStatus.STAGING => "STAGING",
             WorkOrderStatus.EN_ROUTE_STAGING => "EN_ROUTE",
+            WorkOrderStatus.IN_PROGRESS when !wo.RequiresVehicleExit && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => "ON_SITE",
+            WorkOrderStatus.DEMOBILIZING => "DEMOBILIZING",
+            WorkOrderStatus.RETURNING => "RETURNING",
             _ => wo.Status.ToString()
+        };
+
+        string workDisplay = wo.Status switch
+        {
+            WorkOrderStatus.DEMOBILIZING => $"Demob {wo.RemainingDemobTicks}m",
+            WorkOrderStatus.RETURNING => "To Bay",
+            _ => wo.RemainingWorkTicks >= 120
+                ? $"{wo.RemainingWorkTicks / 60.0:F1}h"
+                : (wo.RemainingWorkTicks > 0 ? $"{wo.RemainingWorkTicks}m" : "--")
         };
 
         return new WorkOrderRowItem(
@@ -2859,7 +2881,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             StatusDisplay: statusDisplay,
             StatusBrush: statusBrush,
             EtaDisplay: etaDisplay,
-            WorkDisplay: wo.RemainingWorkTicks > 0 ? $"{wo.RemainingWorkTicks}m" : "--",
+            WorkDisplay: workDisplay,
             CostDisplay: costDisplay,
             IsTerminal: isTerminal);
     }

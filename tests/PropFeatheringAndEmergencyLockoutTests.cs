@@ -221,13 +221,20 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             }));
 
         bool sawUnlockedEvent = false;
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 80; i++)
         {
             var r = await orch.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "MAINT-105" && e.TargetEntityId == "TUR-001"))
             {
                 sawUnlockedEvent = true;
+                break;
             }
+        }
+        // Let crew finish demobilizing so LOTO removal is safe with zero OSHA procedural violation
+        for (int i = 0; i < 40; i++)
+        {
+            await orch.StepTickAsync();
+            if (orch.CurrentState.WorkEmergency.WorkOrders!.All(o => o.Status is WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED)) break;
         }
 
         Assert.True(sawUnlockedEvent, "Expected MAINT-105 alert when emergency-stop lockout clears after inspection & repair.");

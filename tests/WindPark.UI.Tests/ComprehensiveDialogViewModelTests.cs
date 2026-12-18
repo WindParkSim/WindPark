@@ -578,6 +578,111 @@ public sealed class ComprehensiveDialogViewModelTests
         Assert.Equal(woId, cancelCmd.Payload["workOrderId"]);
     }
 
+    [Fact]
+    public async Task WorkOrderDetailViewModel_RendersOnSite_DemobilizingLotoWarning_AndReturningSafeToClear()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 91020UL);
+
+        var vehicleOnSiteOrder = new WorkOrderRecord(
+            WorkOrderId: "SEC-PTRL-TUR-001-001",
+            TargetEntityId: "TUR-001",
+            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            WorkType: WorkOrderType.LONGEVITY_INSPECTION,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.IN_PROGRESS,
+            RequiresLoto: false,
+            RemainingWorkTicks: 45,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            Priority: DispatchPriority.NORMAL,
+            TemplateId: "pw-security-patrol",
+            DisplayTitle: "Security Patrol & Tamper Survey",
+            LotoScope: LotoScope.NONE,
+            RequiresVehicleExit: false,
+            StagingDelayMultiplier: 1.0);
+
+        var demobLotoOrder = new WorkOrderRecord(
+            WorkOrderId: "MNT-GEAR-TUR-001-002",
+            TargetEntityId: "TUR-001",
+            TargetSubsystem: WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
+            WorkType: WorkOrderType.PREVENTIVE,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.DEMOBILIZING,
+            RequiresLoto: true,
+            RemainingWorkTicks: 0,
+            EstimatedCostUsd: 1869.0,
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            Priority: DispatchPriority.NORMAL,
+            TemplateId: "pw-gearbox-oil-service",
+            DisplayTitle: "Gearbox / Bearing Oil Reservoir Service",
+            LotoScope: LotoScope.TURBINE,
+            RequiresVehicleExit: true,
+            StagingDelayMultiplier: 1.0,
+            RemainingDemobTicks: 12,
+            RemainingReturnTicks: 15);
+
+        var returningLotoOrder = demobLotoOrder with
+        {
+            WorkOrderId = "MNT-GEAR-TUR-001-003",
+            Status = WorkOrderStatus.RETURNING,
+            RemainingDemobTicks = 0,
+            RemainingReturnTicks = 14
+        };
+
+        var snap = session.CurrentSnapshot with
+        {
+            WorkEmergency = session.CurrentSnapshot.WorkEmergency with
+            {
+                WorkOrders = [vehicleOnSiteOrder, demobLotoOrder, returningLotoOrder]
+            }
+        };
+        session.SetOverrideSnapshot(snap);
+
+        var vmOnSite = new WorkOrderDetailViewModel(session, vehicleOnSiteOrder.WorkOrderId);
+        Assert.Equal("ON SITE", vmOnSite.StatusBadge);
+        Assert.Contains("Remaining On-Site Time", vmOnSite.ScheduleAndEtaDisplay);
+
+        var vmDemob = new WorkOrderDetailViewModel(session, demobLotoOrder.WorkOrderId);
+        Assert.Equal("DEMOBILIZING", vmDemob.StatusBadge);
+        Assert.Contains("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay);
+        Assert.False(vmDemob.CanEditPriority);
+        Assert.False(vmDemob.CanCancelOrder);
+
+        var vmReturn = new WorkOrderDetailViewModel(session, returningLotoOrder.WorkOrderId);
+        Assert.Equal("EN ROUTE TO BAY", vmReturn.StatusBadge);
+        Assert.Contains("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay);
+        Assert.False(vmReturn.CanEditPriority);
+        Assert.False(vmReturn.CanCancelOrder);
+    }
+
+    [Fact]
+    public async Task DispatchOrderViewModel_PreviewShowsVehicleOnlyVsFieldEntry_AndScaledWorkDuration()
+    {
+        await using var session = CreateSession("nebraska-great-plains", 91021UL);
+
+        var vmPatrol = new DispatchOrderViewModel(
+            session,
+            new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: "pw-security-patrol",
+                LocationId: "TUR-001",
+                Priority: DispatchPriority.NORMAL));
+        Assert.Contains("Vehicle-Only (No PACS)", vmPatrol.PreviewEtaLine);
+
+        var vmGearbox = new DispatchOrderViewModel(
+            session,
+            new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: "pw-gearbox-oil-service",
+                LocationId: "TUR-001",
+                Priority: DispatchPriority.NORMAL));
+        Assert.Contains("Field Entry + Pack-Up", vmGearbox.PreviewEtaLine);
+        Assert.Contains("3.0 hr", vmGearbox.PreviewEtaLine);
+
+        vmGearbox.SelectedPriority = DispatchPriority.EMERGENCY;
+        Assert.Contains("2.2 hr", vmGearbox.PreviewEtaLine);
+    }
+
     private static ScadaSnapshot WithModifiedTurbine(ScadaSnapshot snap, string turbineId, Func<TurbineUnitState, TurbineUnitState> mutator)
     {
         var list = snap.TurbineFleet.Turbines

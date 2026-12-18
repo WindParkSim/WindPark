@@ -324,10 +324,14 @@ public sealed class BessConstructionAndDegradationTests
             }));
 
         var refreshEvents = new List<EventEnvelope>();
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; i < 60; i++)
         {
             var rep = await orch.StepTickAsync();
             refreshEvents.AddRange(rep.EmittedEvents);
+            if (orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.TemplateId == "ec-bess-rack-cell-refresh").Status == WorkOrderStatus.COMPLETED)
+            {
+                break;
+            }
         }
 
         var refreshWo = Assert.Single(orch.CurrentState.WorkEmergency.WorkOrders!, o => o.TemplateId == "ec-bess-rack-cell-refresh");

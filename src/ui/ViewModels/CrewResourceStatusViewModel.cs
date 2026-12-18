@@ -128,9 +128,13 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             : "+ Hire Plant Crew ($35,000)";
 
         int falseCalls = work.FalseEmergencyDispatchDays?.Count ?? 0;
-        EmergencyFalseCallSummary = falseCalls == 0
+        int oshaViolations = work.OshaProceduralViolationDays?.Count ?? 0;
+        string oshaSuffix = oshaViolations > 0
+            ? $"  •  OSHA Procedural LOTO Citations (30d): {oshaViolations}"
+            : string.Empty;
+        EmergencyFalseCallSummary = (falseCalls == 0
             ? "Public Emergency Services Record (30d): Clean (0 needless calls)"
-            : $"Public Emergency Services Record (30d): {falseCalls} needless call(s) logged. Repeat false dispatches incur municipal fines.";
+            : $"Public Emergency Services Record (30d): {falseCalls} needless call(s) logged. Repeat false dispatches incur municipal fines.") + oshaSuffix;
 
         var nextPlant = new List<CrewResourceCardItem>();
         var nextContractors = new List<CrewResourceCardItem>();

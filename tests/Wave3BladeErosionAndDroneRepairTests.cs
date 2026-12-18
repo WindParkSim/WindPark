@@ -77,7 +77,7 @@ public sealed class Wave3BladeErosionAndDroneRepairTests
             }));
 
         var events = new List<EventEnvelope>();
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 200; i++)
         {
             var tickOut = await orch.StepTickAsync();
             events.AddRange(tickOut.EmittedEvents);
@@ -106,7 +106,7 @@ public sealed class Wave3BladeErosionAndDroneRepairTests
                 ["priority"] = "EMERGENCY"
             }));
 
-        for (int i = 0; i < 50; i++)
+        for (int i = 0; i < 320; i++)
         {
             var tickOut = await orch.StepTickAsync();
             if (tickOut.EmittedEvents.Any(e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata?["templateId"] == "pw-rotor-blade-service"))
@@ -140,7 +140,7 @@ public sealed class Wave3BladeErosionAndDroneRepairTests
                 ["priority"] = "EMERGENCY"
             }));
 
-        for (int i = 0; i < 160; i++)
+        for (int i = 0; i < 420; i++)
         {
             var tickOut = await orch.StepTickAsync();
             if (tickOut.EmittedEvents.Any(e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata?["templateId"] == "ec-blade-rope-access-repair"))

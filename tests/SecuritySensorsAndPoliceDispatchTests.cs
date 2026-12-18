@@ -441,7 +441,15 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         Assert.False(patrolOrder.RequiresLoto);
         Assert.Equal(0.0, patrolOrder.EstimatedCostUsd);
 
-        for (int t = 0; t < 55; t++) await session.StepOnceAsync();
+        // Wait for Emergency Patrol (<=45m mob + 45m on-site + return transit to bay)
+        for (int t = 0; t < 130; t++)
+        {
+            await session.StepOnceAsync();
+            if (session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == patrolOrder.WorkOrderId).Status == WorkOrderStatus.COMPLETED)
+            {
+                break;
+            }
+        }
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "SEC-104" && a.EventType == "SECURITY_PATROL_ALL_CLEAR");
 
         // 3. Security Sensor Test & Physical Inspection on FNC-001 with FNC-001-RADAR FAILED:
@@ -473,7 +481,15 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         var testFenceOrder = session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.TemplateId == "pw-security-test-inspection" && o.TargetEntityId == "FNC-001");
         Assert.False(testFenceOrder.RequiresLoto); // Perimeter location = No LOTO
 
-        for (int t = 0; t < 55; t++) await session.StepOnceAsync();
+        // Wait for Emergency Security Sensor Test (<=45m mob + 56m work + demob + return transit)
+        for (int t = 0; t < 160; t++)
+        {
+            await session.StepOnceAsync();
+            if (session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == testFenceOrder.WorkOrderId).Status == WorkOrderStatus.COMPLETED)
+            {
+                break;
+            }
+        }
         var afterTest = session.CurrentSnapshot;
         Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && a.Summary.Contains("[TEST]"));
         Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && a.Summary.Contains("[TEST]"));
@@ -560,8 +576,8 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.EventType == "SENTRY_INTRUDER_DETERRED" && a.AlarmCode == "SEC-210");
         Assert.DoesNotContain(session.CurrentSnapshot.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.Unresolved);
 
-        // Complete the full 3-hour (180-tick) sentry shift and verify crew enters longer post-sentry recovery cooldown!
-        await session.DebugJumpTicksAsync(185);
+        // Complete the full 3-hour (180-tick) sentry shift + return transit to bay and verify crew enters longer post-sentry recovery cooldown!
+        await session.DebugJumpTicksAsync(230);
         var postSentry = session.CurrentSnapshot;
         var completedSentry = postSentry.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == sentryOrder.WorkOrderId);
         Assert.Equal(WorkOrderStatus.COMPLETED, completedSentry.Status);

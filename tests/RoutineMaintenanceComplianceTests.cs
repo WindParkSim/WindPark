@@ -285,9 +285,10 @@ public sealed class RoutineMaintenanceComplianceTests
             "loto-now", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
 
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 60; i++)
         {
             await orchestrator.StepTickAsync();
+            if (orchestrator.CurrentState.WorkEmergency.WorkOrders!.Single().Status == WorkOrderStatus.COMPLETED) break;
         }
 
         var completedOrder = Assert.Single(orchestrator.CurrentState.WorkEmergency.WorkOrders!);

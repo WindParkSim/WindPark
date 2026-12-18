@@ -62,12 +62,13 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         Assert.True(rLoto.WorldState.TurbineFleet.Turbines[0].LotoLocked);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, rLoto.WorldState.TurbineFleet.Turbines[0].OperationalState);
 
-        // 4. Wait for work order to finish -> crew emits LOTO-102 ("clear of nacelle"), unit STAYS in LOTO until manual removal!
+        // 4. Wait for work order to finish hands-on work, demobilization (LOTO-102 fires when entering RETURNING), and return to bay; unit STAYS in LOTO until manual removal!
         bool sawCrewClear = false;
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 60; i++)
         {
             var r = await orch.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "LOTO-102")) sawCrewClear = true;
+            if (orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status == WorkOrderStatus.COMPLETED) break;
         }
         Assert.True(sawCrewClear, "Expected LOTO-102 notification that crew is clear and ready for LOTO removal.");
         Assert.Equal(WorkOrderStatus.COMPLETED, orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status);

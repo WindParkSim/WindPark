@@ -1121,10 +1121,21 @@ public sealed class DispatchOrderViewModel : ObservableBase
         bool allFatiguedOrUnavailable = matchingCrews.Count > 0 && matchingCrews.All(c =>
             c.Status is CrewOperationalStatus.FATIGUED or CrewOperationalStatus.UNAVAILABLE or CrewOperationalStatus.CREW_REST);
 
+        static string FormatDur(int mins) => mins >= 120 ? $"{mins / 60.0:F1} hr" : $"{mins} min";
+        bool isDeskCall = string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase);
+        bool keepFixedDur = SelectedTemplate.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
+            || string.Equals(SelectedTemplate.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        int estWorkMin = keepFixedDur
+            ? SelectedTemplate.WorkDurationTicks
+            : DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(SelectedTemplate.WorkDurationTicks, SelectedPriority);
+        string modeTag = isDeskCall
+            ? "Desk Call"
+            : (SelectedTemplate.RequiresVehicleExit ? "Field Entry + Pack-Up" : "Vehicle-Only (No PACS)");
+
         if (SelectedPriority == DispatchPriority.SCHEDULE)
         {
             int targetDay = currentDay + ScheduledLeadDays;
-            PreviewEtaLine = $"Scheduled Arrival: Day {targetDay} {currentMin / 60:D2}:{currentMin % 60:D2} ({ScheduledLeadDays}d lead; 2-hr INFO heads-up before arrival)";
+            PreviewEtaLine = $"Scheduled Arrival: Day {targetDay} {currentMin / 60:D2}:{currentMin % 60:D2} ({ScheduledLeadDays}d lead; 2-hr INFO heads-up) • Work ~{FormatDur(estWorkMin)} ({modeTag})";
             PreviewCrewAssignmentLine = nominalCrew is not null
                 ? $"Eligible Resource ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%)"
                 : "Queued for SCHEDULED assignment once a compatible crew is NOMINAL on arrival day.";
@@ -1132,7 +1143,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
         else if (SelectedPriority == DispatchPriority.NORMAL)
         {
-            if (string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase))
+            if (isDeskCall)
             {
                 PreviewEtaLine = "Control-Room NWS WFO Briefing Call: ~5 min (all-weather)";
             }
@@ -1150,12 +1161,13 @@ public sealed class DispatchOrderViewModel : ObservableBase
                     DispatchPriority.NORMAL,
                     refStamina,
                     weather.RoadTransitMultiplier,
-                    isRapidSecurity);
+                    isRapidSecurity,
+                    SelectedTemplate.EffectiveStagingDelayMultiplier);
                 string stageStr = bounds.MaxStagingMin >= 120 ? $"<={bounds.MaxStagingMin / 60.0:F1} hr" : $"<={bounds.MaxStagingMin} min";
                 string onSiteStr = bounds.MaxTotalOnSiteMin >= 120 ? $"<={bounds.MaxTotalOnSiteMin / 60.0:F1} hr" : $"<={bounds.MaxTotalOnSiteMin} min";
                 PreviewEtaLine = boost > 0.0
-                    ? $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} (+{boost:F1}x stamina speed boost @ {refStamina:F0}%)"
-                    : $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr}";
+                    ? $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} • Work ~{FormatDur(estWorkMin)} ({modeTag}, +{boost:F1}x stamina boost)"
+                    : $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} • Work ~{FormatDur(estWorkMin)} ({modeTag})";
             }
             if (nominalCrew is not null)
             {
@@ -1180,8 +1192,9 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 DispatchPriority.EMERGENCY,
                 plantStaminaPct: 80.0,
                 weather.RoadTransitMultiplier,
-                isRapidSecurity: false);
-            PreviewEtaLine = $"Emergency Mobilization: Stage <={bounds.MaxStagingMin} min • On-Site <={bounds.MaxTotalOnSiteMin} min (Work ~{Math.Max(2, SelectedTemplate.WorkDurationTicks / 2)} min)";
+                isRapidSecurity: false,
+                SelectedTemplate.EffectiveStagingDelayMultiplier);
+            PreviewEtaLine = $"Emergency Mobilization: Stage <={FormatDur(bounds.MaxStagingMin)} • On-Site <={FormatDur(bounds.MaxTotalOnSiteMin)} • Work ~{FormatDur(estWorkMin)} ({modeTag})";
             if (nominalCrew is not null)
             {
                 PreviewCrewAssignmentLine = $"Immediate Assignment ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%, high stamina drain)";
