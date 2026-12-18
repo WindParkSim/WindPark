@@ -112,7 +112,7 @@
                         <UniformGrid x:Name="WP_WODET_PRI_GRID" Columns="3"
                                      debug:DebugTag.Info="[WP-WODET-PRI-GRID] Selectable Updated Priority Buttons">
                             <Button x:Name="WP_WODET_PRI_SCHEDULE"
-                                    Content="Schedule (3 to 10 Days)"
+                                    Content="Schedule (2 to 7 Days)"
                                     Style="{StaticResource ScadaButtonStyle}"
                                     theme:ScadaControlState.VisualState="{Binding SchedulePriorityVisualState}"
                                     Command="{Binding SelectPriorityCommand}"
@@ -120,9 +120,9 @@
                                     FontWeight="SemiBold"
                                     Padding="10,7"
                                     Margin="0,0,6,0"
-                                    debug:DebugTag.Info="[WP-WODET-PRI-SCHEDULE] Reschedule Order To Planned 3-10 Day Window (Lowest Cost + Sliding Discount)" />
+                                    debug:DebugTag.Info="[WP-WODET-PRI-SCHEDULE] Reschedule Order To Planned 2-7 Day Window (Lowest Cost + Sliding Discount)" />
                             <Button x:Name="WP_WODET_PRI_NORMAL"
-                                    Content="Normal (4 to 48 hrs)"
+                                    Content="Normal (2 to 4 hrs)"
                                     Style="{StaticResource ScadaButtonStyle}"
                                     theme:ScadaControlState.VisualState="{Binding NormalPriorityVisualState}"
                                     Command="{Binding SelectPriorityCommand}"
@@ -130,7 +130,7 @@
                                     FontWeight="SemiBold"
                                     Padding="10,7"
                                     Margin="3,0,3,0"
-                                    debug:DebugTag.Info="[WP-WODET-PRI-NORMAL] Change Priority To Normal Unscheduled Dispatch (4-48h Staging)" />
+                                    debug:DebugTag.Info="[WP-WODET-PRI-NORMAL] Change Priority To Normal Dispatch (Stage within 2h, On-Site within 4h)" />
                             <Button x:Name="WP_WODET_PRI_EMERGENCY"
                                     Content="Emergency (Immediate)"
                                     Style="{StaticResource ScadaButtonStyle}"
@@ -152,7 +152,7 @@
                                 CornerRadius="4"
                                 Padding="10"
                                 Margin="0,10,0,0"
-                                debug:DebugTag.Info="[WP-WODET-SCHED-PANEL] Updated Scheduled Lead Time (3-10 Days) Controls">
+                                debug:DebugTag.Info="[WP-WODET-SCHED-PANEL] Updated Scheduled Lead Time (2-7 Days) Controls">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />

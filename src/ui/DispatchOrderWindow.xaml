@@ -233,7 +233,7 @@
                         <UniformGrid x:Name="WP_DISP_PRI_GRID" Columns="3"
                                      debug:DebugTag.Info="[WP-DISP-PRI-GRID] Selectable Response Priority Tiers (Schedule / Normal / Emergency)">
                             <Button x:Name="WP_DISP_PRI_SCHEDULE"
-                                    Content="Schedule (3 to 10 Days)"
+                                    Content="Schedule (2 to 7 Days)"
                                     Style="{StaticResource ScadaButtonStyle}"
                                     IsEnabled="{Binding CanSelectNonEmergencyPriority}"
                                     theme:ScadaControlState.VisualState="{Binding SchedulePriorityVisualState}"
@@ -242,9 +242,9 @@
                                     FontWeight="SemiBold"
                                     Padding="10,7"
                                     Margin="0,0,6,0"
-                                    debug:DebugTag.Info="[WP-DISP-PRI-SCHEDULE] Scheduled Maintenance (3-10d Lead Time; Lowest Cost + Up To 10% Extra Lead Discount at 7d+)" />
+                                    debug:DebugTag.Info="[WP-DISP-PRI-SCHEDULE] Scheduled Maintenance (2-7d Lead Time; Lowest Cost + Up To 10% Extra Lead Discount at 7d)" />
                             <Button x:Name="WP_DISP_PRI_NORMAL"
-                                    Content="Normal (4 to 48 hrs)"
+                                    Content="Normal (2 to 4 hrs)"
                                     Style="{StaticResource ScadaButtonStyle}"
                                     IsEnabled="{Binding CanSelectNonEmergencyPriority}"
                                     theme:ScadaControlState.VisualState="{Binding NormalPriorityVisualState}"
@@ -253,7 +253,7 @@
                                     FontWeight="SemiBold"
                                     Padding="10,7"
                                     Margin="3,0,3,0"
-                                    debug:DebugTag.Info="[WP-DISP-PRI-NORMAL] Normal Unscheduled Dispatch (4-48h Realistic Planning Delay)" />
+                                    debug:DebugTag.Info="[WP-DISP-PRI-NORMAL] Normal Priority Dispatch (Stage within 2h, On-Site within 4h for Plant Crews)" />
                             <Button x:Name="WP_DISP_PRI_EMERGENCY"
                                     Content="Emergency (Immediate)"
                                     Style="{StaticResource ScadaButtonStyle}"
@@ -288,7 +288,7 @@
                                 CornerRadius="4"
                                 Padding="10"
                                 Margin="0,10,0,0"
-                                debug:DebugTag.Info="[WP-DISP-SCHEDULE-PANEL] Scheduled Lead Time (3-10 Days), Sliding Discount &amp; Operator Notes Panel">
+                                debug:DebugTag.Info="[WP-DISP-SCHEDULE-PANEL] Scheduled Lead Time (2-7 Days), Sliding Discount &amp; Operator Notes Panel">
                             <StackPanel>
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>

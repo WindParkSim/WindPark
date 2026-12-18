@@ -459,13 +459,20 @@ public sealed record ElectricalAssetState(
     bool FireActive = false,
     bool EmergencyLockout = false);
 
+public sealed record DispatchMobilizationBounds(
+    int MinStagingMin,
+    int MaxStagingMin,
+    int MinTravelMin,
+    int MaxTravelMin,
+    int MaxTotalOnSiteMin);
+
 /// <summary>
 /// Pricing &amp; timing policy helpers shared between engine scheduling and the UI Dispatch preview.
 /// </summary>
 public static class DispatchPricingPolicy
 {
-    public const int MinScheduledLeadDays = 3;
-    public const int MaxScheduledLeadDays = 10;
+    public const int MinScheduledLeadDays = 2;
+    public const int MaxScheduledLeadDays = 7;
     public const int MaxExtraDiscountLeadDays = 7;
     public const double MaxExtraLeadDiscountPct = 0.10;
     public const double ScheduleCostMultiplier = 0.80;
@@ -475,8 +482,63 @@ public static class DispatchPricingPolicy
     public const double AbortedWorkPenaltyRatio = 0.40;
     public const double MinAbortedWorkPenaltyUsd = 875.0;
 
-    public const int RemoteBaseEtaMin = 45;
-    public const int RemoteEscalationPerUnitMin = 18;
+    public const int RemoteBaseEtaMin = 20;
+    public const int RemoteEscalationPerUnitMin = 10;
+    public const double ExternalContractorTimeMultiplier = 1.50;
+
+    public const int PlantEmergencyStageMinMin = 5;
+    public const int PlantEmergencyStageMaxMin = 15;
+    public const int PlantEmergencyTravelMinMin = 10;
+    public const int PlantEmergencyTravelMaxMin = 30;
+    public const int PlantEmergencyTotalMaxMin = 45;
+
+    public const int PlantNormalStageMinMin = 30;
+    public const int PlantNormalStageMaxMin = 120;
+    public const int PlantNormalTravelMinMin = 60;
+    public const int PlantNormalTravelMaxMin = 120;
+    public const int PlantNormalTotalMaxMin = 240;
+
+    public static DispatchMobilizationBounds ComputeMobilizationBounds(
+        DispatchResourceType resourceType,
+        DispatchPriority priority,
+        double plantStaminaPct = 80.0,
+        double roadMultiplier = 1.0,
+        bool isRapidSecurity = false)
+    {
+        double road = Math.Max(1.0, roadMultiplier);
+        bool isContractor = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
+        double contractorMult = isContractor ? ExternalContractorTimeMultiplier : 1.0;
+
+        if (priority == DispatchPriority.EMERGENCY)
+        {
+            int minStage = Math.Max(5, (int)Math.Round(PlantEmergencyStageMinMin * contractorMult));
+            int maxStage = Math.Max(minStage, (int)Math.Round(PlantEmergencyStageMaxMin * contractorMult));
+            int minTravel = Math.Max(5, (int)Math.Round(PlantEmergencyTravelMinMin * contractorMult * road));
+            int maxTravel = Math.Max(minTravel, (int)Math.Round(PlantEmergencyTravelMaxMin * contractorMult * road));
+            int maxTotal = (int)Math.Round(PlantEmergencyTotalMaxMin * contractorMult * road);
+            return new DispatchMobilizationBounds(minStage, maxStage, minTravel, maxTravel, Math.Max(maxStage + minTravel, maxTotal));
+        }
+
+        double staminaMult = resourceType == DispatchResourceType.PLANT_WORKFORCE
+            ? ComputePlantCrewNormalTimeMultiplier(plantStaminaPct)
+            : 1.0;
+
+        if (isRapidSecurity)
+        {
+            int minStage = Math.Max(5, (int)Math.Round(5 * contractorMult * staminaMult));
+            int maxStage = Math.Max(minStage, (int)Math.Round(15 * contractorMult * staminaMult));
+            int minTravel = Math.Max(5, (int)Math.Round(10 * contractorMult * staminaMult * road));
+            int maxTravel = Math.Max(minTravel, (int)Math.Round(20 * contractorMult * staminaMult * road));
+            return new DispatchMobilizationBounds(minStage, maxStage, minTravel, maxTravel, maxStage + maxTravel);
+        }
+
+        int normMinStage = Math.Max(10, (int)Math.Round(PlantNormalStageMinMin * contractorMult * staminaMult));
+        int normMaxStage = Math.Max(normMinStage, (int)Math.Round(PlantNormalStageMaxMin * contractorMult * staminaMult));
+        int normMinTravel = Math.Max(15, (int)Math.Round(PlantNormalTravelMinMin * contractorMult * staminaMult * road));
+        int normMaxTravel = Math.Max(normMinTravel, (int)Math.Round(PlantNormalTravelMaxMin * contractorMult * staminaMult * road));
+        int normMaxTotal = (int)Math.Round(PlantNormalTotalMaxMin * contractorMult * staminaMult * road);
+        return new DispatchMobilizationBounds(normMinStage, normMaxStage, normMinTravel, normMaxTravel, Math.Max(normMaxStage + normMinTravel, normMaxTotal));
+    }
 
     /// <summary>
     /// On-site Plant Workforce NORMAL dispatch speed boost based on crew stamina:
@@ -501,7 +563,7 @@ public static class DispatchPricingPolicy
 
     /// <summary>
     /// Additional lead-time discount stacked on top of the scheduled rate:
-    /// 3 days = 0%, scaling linearly (+2.5%/day) up to 10% additional discount at 7–10 days.
+    /// 2 days = 0%, scaling linearly (+2%/day) up to 10% additional discount at 7 days.
     /// </summary>
     public static double ComputeLeadTimeAdditionalDiscountPct(int scheduledLeadDays)
     {
@@ -509,7 +571,7 @@ public static class DispatchPricingPolicy
         if (clamped <= MinScheduledLeadDays) return 0.0;
         if (clamped >= MaxExtraDiscountLeadDays) return MaxExtraLeadDiscountPct;
 
-        double span = MaxExtraDiscountLeadDays - MinScheduledLeadDays; // 4 days (3 -> 7)
+        double span = MaxExtraDiscountLeadDays - MinScheduledLeadDays; // 5 days (2 -> 7)
         return Math.Round(((clamped - MinScheduledLeadDays) / span) * MaxExtraLeadDiscountPct, 4);
     }
 
@@ -540,13 +602,14 @@ public static class DispatchPricingPolicy
             return 0.0;
         }
 
-        return wo.Status == WorkOrderStatus.EN_ROUTE_STAGING
+        return wo.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING
             ? Math.Round(wo.EstimatedCostUsd * StagingCancellationFeeRatio, 2)
             : 0.0;
     }
 
     public static bool IsWorkOrderNotYetStarted(WorkOrderStatus status) =>
         status is WorkOrderStatus.SCHEDULED
+            or WorkOrderStatus.STAGING
             or WorkOrderStatus.EN_ROUTE_STAGING
             or WorkOrderStatus.QUEUED
             or WorkOrderStatus.WAITING_OFFLINE_WINDOW
@@ -557,7 +620,7 @@ public static class DispatchPricingPolicy
         Math.Round(Math.Max(MinAbortedWorkPenaltyUsd, interruptedOrderCostUsd * AbortedWorkPenaltyRatio), 2);
 
     public static int ComputeRemoteMutualAidEtaMin(int activeRemoteCount, double roadMultiplier = 1.0) =>
-        Math.Max(15, (int)Math.Round((RemoteBaseEtaMin + (RemoteEscalationPerUnitMin * Math.Max(0, activeRemoteCount))) * Math.Max(1.0, roadMultiplier)));
+        Math.Max(RemoteBaseEtaMin, (int)Math.Round((RemoteBaseEtaMin + (RemoteEscalationPerUnitMin * Math.Max(0, activeRemoteCount))) * Math.Max(1.0, roadMultiplier)));
 
     /// <summary>
     /// Resolves the standardized short 2–3 letter SCADA resource prefix for a work order:

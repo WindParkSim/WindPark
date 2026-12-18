@@ -145,6 +145,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                             {
                                 Status = WorkOrderStatus.IN_PROGRESS,
                                 ScheduledArrivalTick = input.Tick,
+                                RemainingStagingTicks = 0,
                                 RemainingTravelTicks = 0,
                                 RemainingWorkTicks = 1
                             };
@@ -317,7 +318,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 && string.Equals(wCat, "CREW_OPS_FRICTION", StringComparison.OrdinalIgnoreCase))
             {
                 int enRouteIdx = orders.FindIndex(o =>
-                    o.Status == WorkOrderStatus.EN_ROUTE_STAGING
+                    o.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING
                     && o.ResourceType != DispatchResourceType.EMERGENCY_SERVICES);
                 if (enRouteIdx >= 0)
                 {
@@ -481,7 +482,33 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
-            // 3B. EN_ROUTE_STAGING (Normal 4-48h planning/staging OR Emergency short travel/staging):
+            // 3A-2. STAGING (crew preparing tools, PPE, and dispatch briefing before rolling en route):
+            if (wo.Status == WorkOrderStatus.STAGING)
+            {
+                int remStage = Math.Max(0, wo.RemainingStagingTicks - stepMinutes);
+                if (remStage > 0)
+                {
+                    orders[i] = wo with { RemainingStagingTicks = remStage };
+                    continue;
+                }
+
+                // Staging complete -> crew rolls EN ROUTE to the target location!
+                orders[i] = wo with { Status = WorkOrderStatus.EN_ROUTE_STAGING, RemainingStagingTicks = 0 };
+                if (!string.IsNullOrWhiteSpace(wo.AssignedCrewId))
+                {
+                    int crewIdx = roster.FindIndex(c => c.CrewId == wo.AssignedCrewId);
+                    if (crewIdx >= 0 && !roster[crewIdx].IsRemoteMutualAid)
+                    {
+                        roster[crewIdx] = roster[crewIdx] with
+                        {
+                            CurrentTaskSummary = $"En Route: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}"
+                        };
+                    }
+                }
+                continue;
+            }
+
+            // 3B. EN_ROUTE_STAGING (En Route travel to target location for Maintenance/Contractors or 911 Emergency Services):
             if (wo.Status == WorkOrderStatus.EN_ROUTE_STAGING)
             {
                 int remTravel = Math.Max(0, wo.RemainingTravelTicks - stepMinutes);
@@ -1444,8 +1471,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         var (woTypeCode, woRoleCode) = ResolveWorkOrderCodes(template, workType, subsystem, emergencyAgency, emergencyRole);
         string woId = GenerateWorkOrderId(woTypeCode, woRoleCode, targetId, orders, ref orderIndex);
 
-        // Determine lead time / staging delay & crew assignment!
+        // Determine lead time / 2-stage staging + travel delay & crew assignment!
         long? scheduledArrivalTick = null;
+        int stagingTicks = 0;
         int travelTicks = 0;
         string? assignedCrewId = null;
         string? assignedCrewName = null;
@@ -1454,7 +1482,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
         if (resourceType == DispatchResourceType.EMERGENCY_SERVICES)
         {
-            // Nearest available matching local unit, overflowing to Remote Emergency Services with escalating ETA!
+            // Nearest available matching local unit (5-7 min), overflowing to Regional Mutual Aid Pool (20m + 10m/unit)!
             var (chosenCrew, etaMin) = AssignEmergencyServiceUnit(roster, emergencyAgency, emergencyRole, weather, orders, woId, targetId, displayTitle);
             assignedCrewId = chosenCrew.CrewId;
             assignedCrewName = chosenCrew.DisplayName;
@@ -1473,41 +1501,23 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 // Control-room phone/AWIPS desk call to local NWS Weather Forecast Office (unaffected by road washouts).
                 travelTicks = 5;
-            }
-            else if (template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2)
-            {
-                // Rapid security investigation / patrol / sentry staging (15–45 min)
-                int baseStage = Math.Max(12, template.EmergencyStagingMin + 7);
-                int rawTravel = Math.Max(12, (int)Math.Round((baseStage + (input.Rng.NextUnitDouble() * 20.0)) * Math.Max(1.0, weather.RoadTransitMultiplier)));
-                if (resourceType == DispatchResourceType.PLANT_WORKFORCE)
-                {
-                    double plantStamina = ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct);
-                    double timeMult = DispatchPricingPolicy.ComputePlantCrewNormalTimeMultiplier(plantStamina);
-                    travelTicks = Math.Max(6, (int)Math.Round(rawTravel * timeMult));
-                }
-                else
-                {
-                    travelTicks = rawTravel;
-                }
+                initialStatus = WorkOrderStatus.EN_ROUTE_STAGING;
             }
             else
             {
-                int minH = Math.Max(4, template?.NormalPlanningHoursMin ?? 6);
-                int maxH = Math.Clamp(template?.NormalPlanningHoursMax ?? 24, minH, 48);
-                double drawHours = minH + (input.Rng.NextUnitDouble() * (maxH - minH));
-                int rawTravel = Math.Max(240, (int)Math.Round(drawHours * 60.0));
-                if (resourceType == DispatchResourceType.PLANT_WORKFORCE)
-                {
-                    double plantStamina = ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct);
-                    double timeMult = DispatchPricingPolicy.ComputePlantCrewNormalTimeMultiplier(plantStamina);
-                    travelTicks = Math.Max(60, (int)Math.Round(rawTravel * timeMult));
-                }
-                else
-                {
-                    travelTicks = rawTravel;
-                }
+                bool isRapidSecurity = template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2;
+                double plantStamina = resourceType == DispatchResourceType.PLANT_WORKFORCE
+                    ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct)
+                    : 80.0;
+                (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                    resourceType,
+                    DispatchPriority.NORMAL,
+                    plantStamina,
+                    weather.RoadTransitMultiplier,
+                    isRapidSecurity,
+                    input.Rng);
+                initialStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
             }
-            initialStatus = WorkOrderStatus.EN_ROUTE_STAGING;
         }
         else if (hasExplicitPriority && priority == DispatchPriority.EMERGENCY)
         {
@@ -1517,13 +1527,20 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }
             else
             {
-                int baseStage = template?.EmergencyStagingMin ?? 20;
-                travelTicks = Math.Max(10, (int)Math.Round(baseStage * Math.Max(1.0, weather.RoadTransitMultiplier)));
+                (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                    resourceType,
+                    DispatchPriority.EMERGENCY,
+                    plantStaminaPct: 80.0,
+                    weather.RoadTransitMultiplier,
+                    isRapidSecurity: false,
+                    input.Rng);
             }
+
+            WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
 
             // Emergency maintenance tries a NOMINAL crew first, otherwise preempts a WORKING (non-emergency) crew with abort penalty!
             // Strictly NEVER overrides FATIGUED or UNAVAILABLE crews!
-            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, WorkOrderStatus.EN_ROUTE_STAGING, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope);
+            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks);
             var assigned = TryAssignAvailableCrew(roster, tempWo, weather);
             if (assigned is null)
             {
@@ -1534,7 +1551,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 assignedCrewId = assigned.CrewId;
                 assignedCrewName = assigned.DisplayName;
-                initialStatus = WorkOrderStatus.EN_ROUTE_STAGING;
+                initialStatus = activeMobStatus;
             }
             else
             {
@@ -1679,14 +1696,17 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             TargetControllerModuleId: string.IsNullOrWhiteSpace(targetControllerId) ? null : targetControllerId,
             ResponderGroup: responderGroup,
             JobActionType: jobActionType,
-            ParentWorkOrderId: string.IsNullOrWhiteSpace(parentWorkOrderId) ? null : parentWorkOrderId);
+            ParentWorkOrderId: string.IsNullOrWhiteSpace(parentWorkOrderId) ? null : parentWorkOrderId,
+            RemainingStagingTicks: stagingTicks);
 
         orders.Add(created);
 
+        int totalEtaMin = stagingTicks + travelTicks;
         string statusHint = initialStatus switch
         {
             WorkOrderStatus.SCHEDULED => $" Scheduled for Day {currentDay + (int)((scheduledArrivalTick!.Value - input.Tick) / 1440)}.",
-            WorkOrderStatus.EN_ROUTE_STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} en route" : "Planning and staging")}. ETA ~{(travelTicks >= 120 ? $"{travelTicks / 60.0:F1} hr" : $"{travelTicks} min")}.",
+            WorkOrderStatus.STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} staging" : "Staging")} (~{FormatCompactEta(stagingTicks)}), on-site ETA ~{FormatCompactEta(totalEtaMin)}.",
+            WorkOrderStatus.EN_ROUTE_STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} en route" : "En route")}. ETA ~{FormatCompactEta(travelTicks)}.",
             WorkOrderStatus.WAITING_PARTS_OR_CRANE => $" Parts shipment ({majorComponentName}) and {(requiresHeavyCrane ? (weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? "Jack-Up Vessel" : "Heavy Crane") : "staging")} booked. Status: WAITING_PARTS_OR_CRANE.",
             WorkOrderStatus.WAITING_OFFLINE_WINDOW => $" Waiting for operator to isolate & engage {(lotoScope == LotoScope.ELECTRICAL_ASSET ? "Electrical" : "Turbine")} LOTO.",
             WorkOrderStatus.WAITING_WEATHER_GATE => " Holding for clear weather & zero WARNING/CRITICAL alerts.",
@@ -1817,6 +1837,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         long? scheduledArrivalTick = null;
+        int stagingTicks = 0;
         int travelTicks = 0;
         string? assignedCrewId = null;
         string? assignedCrewName = null;
@@ -1829,36 +1850,41 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         }
         else if (newPriority == DispatchPriority.NORMAL)
         {
-            int minH = Math.Max(4, template?.NormalPlanningHoursMin ?? 6);
-            int maxH = Math.Clamp(template?.NormalPlanningHoursMax ?? 24, minH, 48);
-            double drawHours = minH + (input.Rng.NextUnitDouble() * (maxH - minH));
-            int rawTravel = Math.Max(240, (int)Math.Round(drawHours * 60.0));
-            if (wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
-            {
-                double plantStamina = ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct);
-                double timeMult = DispatchPricingPolicy.ComputePlantCrewNormalTimeMultiplier(plantStamina);
-                travelTicks = Math.Max(60, (int)Math.Round(rawTravel * timeMult));
-            }
-            else
-            {
-                travelTicks = rawTravel;
-            }
-            nextStatus = WorkOrderStatus.EN_ROUTE_STAGING;
+            bool isRapidSecurity = template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2;
+            double plantStamina = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct)
+                : 80.0;
+            (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                wo.ResourceType,
+                DispatchPriority.NORMAL,
+                plantStamina,
+                weather.RoadTransitMultiplier,
+                isRapidSecurity,
+                input.Rng);
+            nextStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
         }
         else
         {
-            // Escalated to EMERGENCY: short staging + try NOMINAL crew, else preempt WORKING non-emergency crew!
+            // Escalated to EMERGENCY: short staging (<=15m plant) + try NOMINAL crew, else preempt WORKING non-emergency crew!
             fatigueDelta -= 12.0;
-            int baseStage = template?.EmergencyStagingMin ?? 20;
-            travelTicks = Math.Max(10, (int)Math.Round(baseStage * Math.Max(1.0, weather.RoadTransitMultiplier)));
+            (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
+                wo.ResourceType,
+                DispatchPriority.EMERGENCY,
+                plantStaminaPct: 80.0,
+                weather.RoadTransitMultiplier,
+                isRapidSecurity: false,
+                input.Rng);
+            WorkOrderStatus activeMobStatus = stagingTicks > 0 ? WorkOrderStatus.STAGING : WorkOrderStatus.EN_ROUTE_STAGING;
 
             var probe = wo with
             {
                 Priority = DispatchPriority.EMERGENCY,
                 SchedulingMode = newMode,
+                Status = activeMobStatus,
                 EstimatedCostUsd = newCost,
                 AssignedCrewId = null,
                 AssignedCrewName = null,
+                RemainingStagingTicks = stagingTicks,
                 RemainingTravelTicks = travelTicks
             };
             var assigned = TryAssignAvailableCrew(roster, probe, weather)
@@ -1868,7 +1894,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 assignedCrewId = assigned.CrewId;
                 assignedCrewName = assigned.DisplayName;
-                nextStatus = WorkOrderStatus.EN_ROUTE_STAGING;
+                nextStatus = activeMobStatus;
             }
             else
             {
@@ -1899,6 +1925,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             EstimatedCostUsd = newCost,
             ScheduledLeadDays = newLeadDays,
             ScheduledArrivalTick = scheduledArrivalTick,
+            RemainingStagingTicks = stagingTicks,
             RemainingTravelTicks = travelTicks,
             TwoHourHeadsUpSent = false,
             AssignedCrewId = assignedCrewId,
@@ -2159,7 +2186,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         if (IsNonRecallableSecurityOrder(wo.TemplateId)
-            && wo.Status is WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS)
+            && wo.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS)
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wo-sentry-norecall-{wo.WorkOrderId}-t{input.Tick}",
@@ -2394,12 +2421,18 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         if (bestIdx >= 0)
         {
             var c = roster[bestIdx];
+            string phasePrefix = wo.Status switch
+            {
+                WorkOrderStatus.STAGING => "Staging",
+                WorkOrderStatus.EN_ROUTE_STAGING => "En Route",
+                _ => wo.Priority.ToString()
+            };
             var updated = c with
             {
                 Status = wo.Priority == DispatchPriority.EMERGENCY ? CrewOperationalStatus.EMERGENCY : CrewOperationalStatus.WORKING,
                 AssignedWorkOrderId = wo.WorkOrderId,
                 AssignedLocationId = wo.TargetEntityId,
-                CurrentTaskSummary = $"{wo.Priority}: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}"
+                CurrentTaskSummary = $"{phasePrefix}: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}"
             };
             roster[bestIdx] = updated;
             return updated;
@@ -2407,6 +2440,38 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
         return null;
     }
+
+    private static (int StagingTicks, int TravelTicks) RollStagingAndTravelTicks(
+        DispatchResourceType resourceType,
+        DispatchPriority priority,
+        double plantStaminaPct,
+        double roadMultiplier,
+        bool isRapidSecurity,
+        ISeededRng rng)
+    {
+        var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
+            resourceType,
+            priority,
+            plantStaminaPct,
+            roadMultiplier,
+            isRapidSecurity);
+
+        int stage = bounds.MinStagingMin >= bounds.MaxStagingMin
+            ? bounds.MinStagingMin
+            : bounds.MinStagingMin + (int)Math.Round(rng.NextUnitDouble() * (bounds.MaxStagingMin - bounds.MinStagingMin));
+        stage = Math.Clamp(stage, bounds.MinStagingMin, bounds.MaxStagingMin);
+
+        int maxTravelFit = Math.Min(bounds.MaxTravelMin, Math.Max(bounds.MinTravelMin, bounds.MaxTotalOnSiteMin - stage));
+        int travel = bounds.MinTravelMin >= maxTravelFit
+            ? bounds.MinTravelMin
+            : bounds.MinTravelMin + (int)Math.Round(rng.NextUnitDouble() * (maxTravelFit - bounds.MinTravelMin));
+        travel = Math.Clamp(travel, bounds.MinTravelMin, maxTravelFit);
+
+        return (stage, travel);
+    }
+
+    private static string FormatCompactEta(int minutes) =>
+        minutes >= 120 ? $"{minutes / 60.0:F1} hr" : $"{minutes} min";
 
     private static CrewUnitState? TryPreemptWorkingCrewForEmergency(
         List<CrewUnitState> roster,
@@ -5337,7 +5402,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             int failedCount = children.Count(static c => c.Status == WorkOrderStatus.ABORTED_FAILED);
             int remainingTicks = children
                 .Where(static c => c.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED)
-                .Sum(static c => c.RemainingWorkTicks + c.RemainingTravelTicks);
+                .Sum(static c => c.RemainingWorkTicks + c.RemainingStagingTicks + c.RemainingTravelTicks);
 
             WorkOrderStatus nextStatus;
             string? blocker = null;
@@ -5367,6 +5432,10 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             else if (children.Any(static c => c.Status == WorkOrderStatus.EN_ROUTE_STAGING))
             {
                 nextStatus = WorkOrderStatus.EN_ROUTE_STAGING;
+            }
+            else if (children.Any(static c => c.Status == WorkOrderStatus.STAGING))
+            {
+                nextStatus = WorkOrderStatus.STAGING;
             }
             else if (children.Any(static c => c.Status == WorkOrderStatus.SCHEDULED))
             {

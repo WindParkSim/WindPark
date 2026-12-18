@@ -15,23 +15,25 @@ namespace WindPark.Tests;
 public sealed class WorkOrderManagementAndSensorHealthTests
 {
     [Fact]
-    public void SlidingScheduledLeadDiscount_ScalesFrom3To7Days_CapsAt10PctExtra_AndClampsTo10DaysMax()
+    public void SlidingScheduledLeadDiscount_ScalesFrom2To7Days_CapsAt10PctExtra_AndClampsTo7DaysMax()
     {
         var catalog = DispatchCatalog.LoadDefault();
         var template = DispatchCatalog.FindTemplate("pw-gearbox-oil-service", catalog)!;
         double baseCost = template.BaseCostUsd; // 1625 (-75% from 6500)
 
+        Assert.Equal(2, DispatchPricingPolicy.MinScheduledLeadDays);
+        Assert.Equal(7, DispatchPricingPolicy.MaxScheduledLeadDays);
         Assert.Equal(0.0, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(1));
-        Assert.Equal(0.0, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(3));
-        Assert.Equal(0.025, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(4));
-        Assert.Equal(0.050, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(5));
-        Assert.Equal(0.075, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(6));
+        Assert.Equal(0.0, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(2));
+        Assert.Equal(0.02, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(3));
+        Assert.Equal(0.04, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(4));
+        Assert.Equal(0.06, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(5));
+        Assert.Equal(0.08, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(6));
         Assert.Equal(0.10, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(7));
-        Assert.Equal(0.10, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(10));
-        Assert.Equal(0.10, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(25)); // Clamped at 10d max
+        Assert.Equal(0.10, DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(10)); // Clamped at 7d max
 
-        Assert.Equal(Math.Round(baseCost * 0.80, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 3));
-        Assert.Equal(Math.Round(baseCost * 0.80 * 0.95, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 5));
+        Assert.Equal(Math.Round(baseCost * 0.80, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 2));
+        Assert.Equal(Math.Round(baseCost * 0.80 * 0.96, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 4));
         Assert.Equal(Math.Round(baseCost * 0.80 * 0.90, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 7));
         Assert.Equal(Math.Round(baseCost * 0.80 * 0.90, 2), DispatchPricingPolicy.ComputeEstimatedCostUsd(template, DispatchPriority.SCHEDULE, 10));
     }
@@ -108,7 +110,9 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         var rRepri = await orch.StepTickAsync();
         var wo2Normal = rRepri.WorldState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == wo2.WorkOrderId);
         Assert.Equal(DispatchPriority.NORMAL, wo2Normal.Priority);
-        Assert.Equal(WorkOrderStatus.EN_ROUTE_STAGING, wo2Normal.Status);
+        Assert.Equal(WorkOrderStatus.STAGING, wo2Normal.Status);
+        Assert.True(wo2Normal.RemainingStagingTicks > 0);
+        Assert.True(wo2Normal.RemainingTravelTicks > 0);
         Assert.Equal(1868.75, wo2Normal.EstimatedCostUsd); // 1625 * 1.15
         Assert.Contains(rRepri.EmittedEvents, e => e.EventType == "WORK_ORDER_PRIORITY_UPDATED" && e.AlarmCode == "WO-105");
 

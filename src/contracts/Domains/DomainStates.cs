@@ -306,6 +306,7 @@ public enum WorkSchedulingMode
 public enum WorkOrderStatus
 {
     SCHEDULED,
+    STAGING,
     EN_ROUTE_STAGING,
     QUEUED,
     WAITING_OFFLINE_WINDOW,
@@ -343,7 +344,7 @@ public sealed record WorkOrderRecord(
     string? OperatorNotes = null,
     LotoScope LotoScope = LotoScope.TURBINE,
     string? TargetSensorId = null,
-    int ScheduledLeadDays = 3,
+    int ScheduledLeadDays = 2,
     double BaseCostUsd = 0.0,
     bool RequiresHeavyCrane = false,
     bool ExpeditedFreight = false,
@@ -361,7 +362,8 @@ public sealed record WorkOrderRecord(
     string? GateBlockedReason = null,
     long CreatedAtTick = 0,
     long ArrivalSequence = 0,
-    string? AssignedUnitCallsign = null);
+    string? AssignedUnitCallsign = null,
+    int RemainingStagingTicks = 0);
 
 public enum CraneBookingStatus
 {

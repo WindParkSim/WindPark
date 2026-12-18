@@ -92,5 +92,49 @@ public sealed class CmmsDispatchConsoleViewModelTests
         Assert.Equal(DispatchResponderGroup.EMERGENCY_SERVICES, emgVm.SelectedResponderGroup);
         Assert.Equal(DispatchPriority.EMERGENCY, emgVm.SelectedPriority);
         Assert.False(emgVm.CanSelectNonEmergencyPriority);
+        Assert.Contains("5 min", emgVm.PreviewEtaLine);
+    }
+
+    [Fact]
+    public async Task RebalancedDispatchTimings_ScheduledBounds_AndRegionalMutualAidCrewWindowCard()
+    {
+        await using var session = CreateSession("texas-high-plains", 970101UL);
+
+        // 1. DispatchOrderViewModel enforces 2-7 day schedule bounds & displays 2-stage mobilization previews
+        var vm = new DispatchOrderViewModel(session, new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            LocationId: "TUR-001",
+            Priority: DispatchPriority.SCHEDULE));
+
+        Assert.Equal(2, vm.ScheduledLeadDays);
+        Assert.False(vm.CanDecrementLeadDays);
+        Assert.True(vm.CanIncrementLeadDays);
+        Assert.Contains("Range 2", vm.ScheduledLeadDaysDisplay);
+
+        vm.ScheduledLeadDays = 10;
+        Assert.Equal(7, vm.ScheduledLeadDays);
+        Assert.False(vm.CanIncrementLeadDays);
+        Assert.Contains("-10.0% Lead Discount", vm.ScheduledLeadDiscountDisplay);
+
+        vm.SelectPriorityCommand.Execute("EMERGENCY");
+        Assert.Contains("Stage <=15 min", vm.PreviewEtaLine);
+        Assert.Contains("On-Site <=45 min", vm.PreviewEtaLine);
+
+        vm.SelectPriorityCommand.Execute("NORMAL");
+        Assert.Contains("Stage <=", vm.PreviewEtaLine);
+        Assert.Contains("On-Site <=", vm.PreviewEtaLine);
+
+        // 2. CrewResourceStatusViewModel shows shortened "Remote Emergency Services" card title,
+        //    20 min initial Next Unit ETA (+10m per active unit), and collapses the removed escalating ETA note!
+        var crewVm = new CrewResourceStatusViewModel(session.CurrentSnapshot);
+        var remoteCard = Assert.Single(crewVm.RemoteMutualAidUnits);
+        Assert.Equal("Remote Emergency Services", remoteCard.DisplayName);
+        Assert.Contains("Next Unit ETA: ~20 min", remoteCard.StationAndEtaDisplay);
+        Assert.Equal(string.Empty, remoteCard.FatigueAndCooldownDisplay);
+        Assert.Equal(System.Windows.Visibility.Collapsed, remoteCard.FatigueAndCooldownVisibility);
+
+        Assert.Equal(20, DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(0));
+        Assert.Equal(30, DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(1));
+        Assert.Equal(40, DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(2));
     }
 }

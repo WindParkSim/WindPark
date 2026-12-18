@@ -427,8 +427,8 @@ public sealed class DispatchOrderViewModel : ObservableBase
             double extraPct = DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(ScheduledLeadDays) * 100.0;
             double totalOffPct = (1.0 - (DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - (extraPct / 100.0)))) * 100.0;
             return extraPct > 0.0
-                ? $"Extra -{extraPct:F1}% Lead Discount (-{totalOffPct:F1}% Total Off Base • Max -10% Extra at 7d+)"
-                : "Base Scheduled Rate (-20.0% Off Base • Add lead days for up to -10% extra off at 7d+)";
+                ? $"Extra -{extraPct:F1}% Lead Discount (-{totalOffPct:F1}% Total Off Base • Max -10% Extra at 7d)"
+                : "Base Scheduled Rate (-20.0% Off Base • Add lead days for up to -10% extra off at 7d)";
         }
     }
 
@@ -1105,9 +1105,9 @@ public sealed class DispatchOrderViewModel : ObservableBase
             else
             {
                 int remoteEta = DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(snap.WorkEmergency.RemoteEmergencyActiveCount, weather.RoadTransitMultiplier);
-                PreviewCrewAssignmentLine = $"All Local Matching Units Busy/Grounded → Overflowing to REMOTE EMERGENCY SERVICES (Active Remote: {snap.WorkEmergency.RemoteEmergencyActiveCount})";
+                PreviewCrewAssignmentLine = $"All Local Matching Units Busy/Grounded → Overflowing to Regional Mutual Aid Pool (Active Remote: {snap.WorkEmergency.RemoteEmergencyActiveCount})";
                 PreviewCrewNoticeBrush = AmberBrush;
-                PreviewEtaLine = $"Regional Mutual Aid Escalating ETA • ~{remoteEta} min";
+                PreviewEtaLine = $"Regional Mutual Aid Pool • Next ETA ~{remoteEta} min";
             }
             return;
         }
@@ -1136,31 +1136,26 @@ public sealed class DispatchOrderViewModel : ObservableBase
             {
                 PreviewEtaLine = "Control-Room NWS WFO Briefing Call: ~5 min (all-weather)";
             }
-            else if (underlyingPool == DispatchResourceType.PLANT_WORKFORCE)
-            {
-                double refStamina = nominalCrew?.FatiguePct ?? snap.WorkEmergency.CrewFatiguePct;
-                double boost = DispatchPricingPolicy.ComputePlantCrewNormalSpeedBoost(refStamina);
-                double mult = DispatchPricingPolicy.ComputePlantCrewNormalTimeMultiplier(refStamina);
-                if (SelectedTemplate.NormalPlanningHoursMin == 0 && SelectedTemplate.NormalPlanningHoursMax <= 2)
-                {
-                    int minM = Math.Max(6, (int)Math.Round(Math.Max(12, SelectedTemplate.EmergencyStagingMin + 7) * mult));
-                    int maxM = Math.Max(minM + 5, (int)Math.Round((Math.Max(12, SelectedTemplate.EmergencyStagingMin + 7) + 20) * mult));
-                    PreviewEtaLine = boost > 0.0
-                        ? $"Normal Rapid Staging: ~{minM}–{maxM} min (+{boost:F1}x stamina speed boost @ {refStamina:F0}%)"
-                        : $"Normal Rapid Staging: ~{minM}–{maxM} min";
-                }
-                else
-                {
-                    double minH = Math.Round(Math.Max(4, SelectedTemplate.NormalPlanningHoursMin) * mult, 1);
-                    double maxH = Math.Round(Math.Clamp(SelectedTemplate.NormalPlanningHoursMax, Math.Max(4, SelectedTemplate.NormalPlanningHoursMin), 48) * mult, 1);
-                    PreviewEtaLine = boost > 0.0
-                        ? $"Normal Planning & Staging: {minH:F1} to {maxH:F1} hours (+{boost:F1}x stamina speed boost @ {refStamina:F0}%)"
-                        : $"Normal Planning & Staging: {SelectedTemplate.NormalPlanningHoursMin} to {SelectedTemplate.NormalPlanningHoursMax} hours";
-                }
-            }
             else
             {
-                PreviewEtaLine = $"Normal Planning & Staging: {SelectedTemplate.NormalPlanningHoursMin} to {SelectedTemplate.NormalPlanningHoursMax} hours";
+                bool isRapidSecurity = SelectedTemplate.NormalPlanningHoursMin == 0 && SelectedTemplate.NormalPlanningHoursMax <= 2;
+                double refStamina = underlyingPool == DispatchResourceType.PLANT_WORKFORCE
+                    ? (nominalCrew?.FatiguePct ?? snap.WorkEmergency.CrewFatiguePct)
+                    : 80.0;
+                double boost = underlyingPool == DispatchResourceType.PLANT_WORKFORCE
+                    ? DispatchPricingPolicy.ComputePlantCrewNormalSpeedBoost(refStamina)
+                    : 0.0;
+                var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
+                    underlyingPool,
+                    DispatchPriority.NORMAL,
+                    refStamina,
+                    weather.RoadTransitMultiplier,
+                    isRapidSecurity);
+                string stageStr = bounds.MaxStagingMin >= 120 ? $"<={bounds.MaxStagingMin / 60.0:F1} hr" : $"<={bounds.MaxStagingMin} min";
+                string onSiteStr = bounds.MaxTotalOnSiteMin >= 120 ? $"<={bounds.MaxTotalOnSiteMin / 60.0:F1} hr" : $"<={bounds.MaxTotalOnSiteMin} min";
+                PreviewEtaLine = boost > 0.0
+                    ? $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} (+{boost:F1}x stamina speed boost @ {refStamina:F0}%)"
+                    : $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr}";
             }
             if (nominalCrew is not null)
             {
@@ -1180,8 +1175,13 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
         else
         {
-            int stageMin = Math.Max(10, (int)Math.Round(SelectedTemplate.EmergencyStagingMin * Math.Max(1.0, weather.RoadTransitMultiplier)));
-            PreviewEtaLine = $"Emergency Staging & Dispatch: ~{stageMin} min (Work duration ~{Math.Max(2, SelectedTemplate.WorkDurationTicks / 2)} min)";
+            var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
+                underlyingPool,
+                DispatchPriority.EMERGENCY,
+                plantStaminaPct: 80.0,
+                weather.RoadTransitMultiplier,
+                isRapidSecurity: false);
+            PreviewEtaLine = $"Emergency Mobilization: Stage <={bounds.MaxStagingMin} min • On-Site <={bounds.MaxTotalOnSiteMin} min (Work ~{Math.Max(2, SelectedTemplate.WorkDurationTicks / 2)} min)";
             if (nominalCrew is not null)
             {
                 PreviewCrewAssignmentLine = $"Immediate Assignment ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%, high stamina drain)";

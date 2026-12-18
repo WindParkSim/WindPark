@@ -197,7 +197,7 @@ public sealed class ModularDispatchSystemTests
 
         await using var orch = new SimulationOrchestrator(42019UL, 1, initial, engines, enforceWallClockWatchdog: false);
 
-        // Dispatch 4 Police Squads simultaneously -> 1st = pol-squad-1 (12m), 2nd = pol-squad-2 (18m), 3rd = remote (45m), 4th = remote (63m)!
+        // Dispatch 4 Police Squads simultaneously -> 1st = pol-squad-1 (5m), 2nd = pol-squad-2 (6m), 3rd = remote (20m), 4th = remote (30m)!
         for (int k = 1; k <= 4; k++)
         {
             orch.EnqueueCommand(new CommandEnvelope(
@@ -217,15 +217,19 @@ public sealed class ModularDispatchSystemTests
         Assert.Equal("pol-squad-2", orders[1].AssignedCrewId);
         Assert.Equal("remote-ems-pool", orders[2].AssignedCrewId);
         Assert.Equal("remote-ems-pool", orders[3].AssignedCrewId);
-        Assert.True(orders[3].RemainingTravelTicks > orders[2].RemainingTravelTicks,
-            $"Expected escalating Remote Emergency ETA ({orders[3].RemainingTravelTicks}m > {orders[2].RemainingTravelTicks}m).");
+        // After 1 elapsed tick, initial 5m / 6m / 20m / 30m ETAs have ticked down by 1 minute (4 / 5 / 19 / 29)!
+        Assert.InRange(orders[0].RemainingTravelTicks, 4, 6);
+        Assert.InRange(orders[1].RemainingTravelTicks, 4, 6);
+        Assert.Equal(19, orders[2].RemainingTravelTicks);
+        Assert.Equal(29, orders[3].RemainingTravelTicks);
 
-        // Advance until pol-squad-1 (12m) and pol-squad-2 (18m) arrive to NO emergency -> 1st = AUTH-201 warning, 2nd = AUTH-401 $25,000 fine + PendingAuthorityFine popup!
+        // Advance 10 ticks so pol-squad-1 (5m) and pol-squad-2 (6m) arrive to NO emergency while remote (20m/30m) remain en route
+        // -> 1st = AUTH-201 warning, 2nd = AUTH-401 $25,000 fine + PendingAuthorityFine popup!
         double cashBeforeFines = r1.WorldState.PlantBessGrid.CashBalanceUsd;
         bool sawFirstWarning = false;
         bool sawSecondFine = false;
 
-        for (int t = 0; t < 25; t++)
+        for (int t = 0; t < 10; t++)
         {
             var r = await orch.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "AUTH-201" && e.Severity == AlarmSeverity.WARNING)) sawFirstWarning = true;
@@ -732,5 +736,93 @@ public sealed class ModularDispatchSystemTests
         Assert.Equal(CrewOperationalStatus.NOMINAL, backOnline.Status);
         Assert.Equal(0, backOnline.CooldownTicksRemaining);
         Assert.InRange(backOnline.FatiguePct - restingCivil.FatiguePct, 49.99, 50.01);
+    }
+
+    [Fact]
+    public async Task DispatchTimings_TwoStageStagingToEnRoute_BoundsAndExternalContractorMultiplier()
+    {
+        var baseWorld = TestWorldFactory.Create(precipitationMmph: 0.0);
+        var baselineRoster = DispatchCatalog.CreateInitialCrewRoster(DispatchCatalog.LoadDefault())
+            .Select(c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE ? c with { FatiguePct = 75.0 } : c)
+            .ToList();
+        var initial = baseWorld with
+        {
+            WorkEmergency = baseWorld.WorkEmergency with { CrewFatiguePct = 75.0, CrewRoster = baselineRoster }
+        };
+
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false),
+            new PlantBessGridEngine(),
+            new WorkFleetEmergencyEngine()
+        ];
+
+        await using var orch = new SimulationOrchestrator(42065UL, 1, initial, engines, enforceWallClockWatchdog: false);
+
+        // 1. Plant Workforce EMERGENCY: stages within 15 min, arrives on-site within 45 min total, transitions STAGING -> EN_ROUTE_STAGING!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plt-emg", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-gearbox-oil-service",
+                ["dispatchPriority"] = nameof(DispatchPriority.EMERGENCY)
+            }));
+        // 2. Plant Workforce NORMAL (baseline 75% stamina): stages within 2h (120m), on-site within 4h (240m)!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plt-norm", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-brake-service",
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }));
+        // 3. External Contractor NORMAL (~1.5x of Plant): stages <= 180m, total <= 360m!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "ext-norm", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "CLV-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "ec-civil-culvert-earthworks",
+                ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
+            }));
+        // 4. Scheduled job clamps to 2..7 days (9 -> 7 days)
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plt-sched", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-nacelle-inspection",
+                ["dispatchPriority"] = nameof(DispatchPriority.SCHEDULE),
+                ["scheduledLeadDays"] = "9"
+            }));
+
+        var r1 = await orch.StepTickAsync();
+        var orders = r1.WorldState.WorkEmergency.WorkOrders!;
+
+        // Note: 1 tick has already elapsed during StepTickAsync(), so RemainingStagingTicks has decremented by 1!
+        var pltEmg = orders.Single(o => o.TemplateId == "pw-gearbox-oil-service");
+        Assert.Equal(WorkOrderStatus.STAGING, pltEmg.Status);
+        Assert.InRange(pltEmg.RemainingStagingTicks, 4, 14);
+        Assert.InRange(pltEmg.RemainingStagingTicks + pltEmg.RemainingTravelTicks, 14, 44);
+
+        var pltNorm = orders.Single(o => o.TemplateId == "pw-brake-service");
+        Assert.Equal(WorkOrderStatus.STAGING, pltNorm.Status);
+        Assert.InRange(pltNorm.RemainingStagingTicks, 29, 119);
+        Assert.InRange(pltNorm.RemainingStagingTicks + pltNorm.RemainingTravelTicks, 89, 239);
+
+        var extNorm = orders.Single(o => o.TemplateId == "ec-civil-culvert-earthworks");
+        Assert.Equal(WorkOrderStatus.STAGING, extNorm.Status);
+        Assert.InRange(extNorm.RemainingStagingTicks, 44, 179);
+        Assert.InRange(extNorm.RemainingStagingTicks + extNorm.RemainingTravelTicks, 134, 359);
+
+        var pltSched = orders.Single(o => o.TemplateId == "pw-nacelle-inspection");
+        Assert.Equal(WorkOrderStatus.SCHEDULED, pltSched.Status);
+        Assert.Equal(7, pltSched.ScheduledLeadDays);
+
+        // Advance past pltEmg's staging duration -> must cleanly enter EN_ROUTE_STAGING before arriving on site!
+        int stageDuration = pltEmg.RemainingStagingTicks;
+        for (int t = 0; t < stageDuration; t++) await orch.StepTickAsync();
+        var pltEmgEnRoute = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == pltEmg.WorkOrderId);
+        Assert.Equal(WorkOrderStatus.EN_ROUTE_STAGING, pltEmgEnRoute.Status);
+        Assert.Equal(0, pltEmgEnRoute.RemainingStagingTicks);
+        Assert.True(pltEmgEnRoute.RemainingTravelTicks > 0);
     }
 }

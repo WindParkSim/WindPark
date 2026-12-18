@@ -441,7 +441,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         Assert.False(patrolOrder.RequiresLoto);
         Assert.Equal(0.0, patrolOrder.EstimatedCostUsd);
 
-        for (int t = 0; t < 20; t++) await session.StepOnceAsync();
+        for (int t = 0; t < 55; t++) await session.StepOnceAsync();
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "SEC-104" && a.EventType == "SECURITY_PATROL_ALL_CLEAR");
 
         // 3. Security Sensor Test & Physical Inspection on FNC-001 with FNC-001-RADAR FAILED:
@@ -473,7 +473,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         var testFenceOrder = session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.TemplateId == "pw-security-test-inspection" && o.TargetEntityId == "FNC-001");
         Assert.False(testFenceOrder.RequiresLoto); // Perimeter location = No LOTO
 
-        for (int t = 0; t < 25; t++) await session.StepOnceAsync();
+        for (int t = 0; t < 55; t++) await session.StepOnceAsync();
         var afterTest = session.CurrentSnapshot;
         Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && a.Summary.Contains("[TEST]"));
         Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && a.Summary.Contains("[TEST]"));
@@ -530,8 +530,15 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         Assert.Contains(afterCancelAttempt.ActiveAlarms, static a => a.EventType == "WORK_ORDER_CANCEL_REJECTED" && a.AlarmCode == "WO-202");
         Assert.NotEqual(WorkOrderStatus.CANCELLED, afterCancelAttempt.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == sentryOrder.WorkOrderId).Status);
 
-        // Advance until Sentry is IN_PROGRESS, then inject an intrusion on FNC-001 -> MUST be deterred & sighted!
-        for (int t = 0; t < 15; t++) await session.StepOnceAsync();
+        // Advance until Sentry is IN_PROGRESS (up to 45m emergency mobilization + 2 ticks), then inject an intrusion on FNC-001!
+        for (int t = 0; t < 50; t++)
+        {
+            await session.StepOnceAsync();
+            if (session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == sentryOrder.WorkOrderId).Status == WorkOrderStatus.IN_PROGRESS)
+            {
+                break;
+            }
+        }
         Assert.Equal(WorkOrderStatus.IN_PROGRESS, session.CurrentSnapshot.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == sentryOrder.WorkOrderId).Status);
 
         session.SubmitCommand(new CommandEnvelope(

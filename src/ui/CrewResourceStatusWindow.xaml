@@ -56,7 +56,7 @@
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,4"
                                    debug:DebugTag.Info="[WP-CREW-REST-TIMER] Mandatory Crew Rest Remaining Countdown Timer" />
-                        <TextBlock Text="{Binding FatigueAndCooldownDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                        <TextBlock Visibility="{Binding FatigueAndCooldownVisibility}" Text="{Binding FatigueAndCooldownDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
                         <ProgressBar Visibility="{Binding FatigueBarVisibility}"
                                      Minimum="0"
                                      Maximum="100"
@@ -148,7 +148,7 @@
                 <TextBlock Text="LOCAL EMERGENCY SERVICES (POLICE / FIRE / EMS / SAR STATIONS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaCriticalBrush}" Margin="0,0,0,6" />
                 <ItemsControl ItemsSource="{Binding LocalEmergencyUnits}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" Margin="0,0,0,10" />
 
-                <TextBlock Text="REMOTE EMERGENCY SERVICES (INFINITE REGIONAL MUTUAL AID)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,6" />
+                <TextBlock Text="REGIONAL MUTUAL AID POOL" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,6" />
                 <ItemsControl ItemsSource="{Binding RemoteMutualAidUnits}" ItemTemplate="{StaticResource CrewStatusCardTemplate}" />
             </StackPanel>
         </ScrollViewer>

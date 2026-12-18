@@ -1198,7 +1198,7 @@
       "emergencyAgency": "POLICE",
       "emergencyRole": "POLICE_SQUAD",
       "homeStation": "County Substation South (9 km)",
-      "baseEtaMin": 12,
+      "baseEtaMin": 5,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1209,7 +1209,7 @@
       "emergencyAgency": "POLICE",
       "emergencyRole": "POLICE_SQUAD",
       "homeStation": "Township Precinct East (16 km)",
-      "baseEtaMin": 18,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1220,7 +1220,7 @@
       "emergencyAgency": "POLICE",
       "emergencyRole": "POLICE_K9",
       "homeStation": "County Sheriff HQ (21 km)",
-      "baseEtaMin": 22,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1231,7 +1231,7 @@
       "emergencyAgency": "POLICE",
       "emergencyRole": "POLICE_INVESTIGATIVE",
       "homeStation": "County Sheriff HQ (28 km)",
-      "baseEtaMin": 30,
+      "baseEtaMin": 7,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1242,7 +1242,7 @@
       "emergencyAgency": "FIRE",
       "emergencyRole": "FIRE_WILDFIRE_TRUCK",
       "homeStation": "Rural Fire District Station 1 (12 km)",
-      "baseEtaMin": 16,
+      "baseEtaMin": 5,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1253,7 +1253,7 @@
       "emergencyAgency": "FIRE",
       "emergencyRole": "FIRE_PUMPER_TRUCK",
       "homeStation": "Township Fire Station 2 (15 km)",
-      "baseEtaMin": 19,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1264,7 +1264,7 @@
       "emergencyAgency": "FIRE",
       "emergencyRole": "FIRE_LADDER_COMPANY",
       "homeStation": "Municipal Fire Station 4 (23 km)",
-      "baseEtaMin": 25,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 35.0
     },
@@ -1275,7 +1275,7 @@
       "emergencyAgency": "FIRE",
       "emergencyRole": "FIRE_HIGH_RISE_AERIAL",
       "homeStation": "Regional Fire HQ (34 km)",
-      "baseEtaMin": 34,
+      "baseEtaMin": 7,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 28.0
     },
@@ -1286,7 +1286,7 @@
       "emergencyAgency": "EMS",
       "emergencyRole": "EMS_AMBULANCE",
       "homeStation": "County EMS Bay 1 (11 km)",
-      "baseEtaMin": 14,
+      "baseEtaMin": 5,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1297,7 +1297,7 @@
       "emergencyAgency": "EMS",
       "emergencyRole": "EMS_AMBULANCE",
       "homeStation": "Regional Hospital Station (20 km)",
-      "baseEtaMin": 22,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 40.0
     },
@@ -1308,7 +1308,7 @@
       "emergencyAgency": "SAR",
       "emergencyRole": "SAR_HIGH_ANGLE_HARNESS",
       "homeStation": "County Technical Rescue Station (24 km)",
-      "baseEtaMin": 26,
+      "baseEtaMin": 6,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 24.0
     },
@@ -1319,18 +1319,18 @@
       "emergencyAgency": "SAR",
       "emergencyRole": "SAR_AERIAL_HELICOPTER",
       "homeStation": "Regional Airfield Helipad (48 km air)",
-      "baseEtaMin": 20,
+      "baseEtaMin": 7,
       "isRemoteMutualAid": false,
       "weatherWindLimitMps": 18.0
     },
     {
       "crewId": "remote-ems-pool",
-      "displayName": "Remote Emergency Services (Regional Mutual Aid)",
+      "displayName": "Remote Emergency Services",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "NONE",
       "emergencyRole": "NONE",
       "homeStation": "State / Neighboring County Mutual Aid Network",
-      "baseEtaMin": 45,
+      "baseEtaMin": 20,
       "isRemoteMutualAid": true,
       "weatherWindLimitMps": 40.0
     }

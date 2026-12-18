@@ -26,7 +26,8 @@ public sealed record CrewResourceCardItem(
     Visibility FatigueBarVisibility,
     Visibility CrewRestButtonVisibility,
     bool CanOrderCrewRest,
-    string CrewRestButtonLabel);
+    string CrewRestButtonLabel,
+    Visibility FatigueAndCooldownVisibility = Visibility.Visible);
 
 public sealed class CrewResourceStatusViewModel : ObservableBase
 {
@@ -245,14 +246,23 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
 
         string fatigueLine;
         Visibility showFatigueBar;
+        Visibility showFatigueLine = Visibility.Visible;
         if (crew.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
         {
             showFatigueBar = Visibility.Collapsed;
-            fatigueLine = crew.CooldownTicksRemaining > 0
-                ? $"Station Turnaround / Restock: ~{crew.CooldownTicksRemaining} min remaining"
-                : (crew.IsRemoteMutualAid
-                    ? "Escalating ETA (+18 min per additional concurrent remote unit dispatched)"
-                    : "Public Emergency Unit (Municipal / Regional Response)");
+            if (crew.CooldownTicksRemaining > 0)
+            {
+                fatigueLine = $"Station Turnaround / Restock: ~{crew.CooldownTicksRemaining} min remaining";
+            }
+            else if (crew.IsRemoteMutualAid)
+            {
+                fatigueLine = string.Empty;
+                showFatigueLine = Visibility.Collapsed;
+            }
+            else
+            {
+                fatigueLine = "Public Emergency Unit (Municipal / Regional Response)";
+            }
         }
         else if (isCrewRest)
         {
@@ -292,7 +302,7 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
 
         return new CrewResourceCardItem(
             CrewId: crew.CrewId,
-            DisplayName: crew.DisplayName,
+            DisplayName: crew.IsRemoteMutualAid ? "Remote Emergency Services" : crew.DisplayName,
             ResourceGroupLabel: groupLabel,
             StatusLabel: label,
             StatusBrush: brush,
@@ -310,7 +320,8 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
             FatigueBarVisibility: showFatigueBar,
             CrewRestButtonVisibility: isPlantCrew ? Visibility.Visible : Visibility.Collapsed,
             CanOrderCrewRest: canOrderRest,
-            CrewRestButtonLabel: restBtnLabel);
+            CrewRestButtonLabel: restBtnLabel,
+            FatigueAndCooldownVisibility: showFatigueLine);
     }
 
     private static string FormatHoursMinutes(int totalMinutes)

@@ -175,7 +175,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
     public bool IsEmergencyServiceOrder => _order?.ResourceType == DispatchResourceType.EMERGENCY_SERVICES;
     public bool IsNonRecallableSentry => _order is not null
         && string.Equals(_order.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase)
-        && _order.Status is WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS;
+        && _order.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS;
     public bool IsTerminalOrder => _order is null
         || _order.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED;
     public bool IsNotYetStarted => _order is not null && DispatchPricingPolicy.IsWorkOrderNotYetStarted(_order.Status);
@@ -338,7 +338,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
             (StatusBadge, StatusBrush, StatusBg) = _order.Status switch
             {
                 WorkOrderStatus.SCHEDULED => ("SCHEDULED", TealBrush, TealBgBrush),
-                WorkOrderStatus.EN_ROUTE_STAGING => ("EN ROUTE / STAGING", BlueBrush, BlueBgBrush),
+                WorkOrderStatus.STAGING => ("STAGING", BlueBrush, BlueBgBrush),
+                WorkOrderStatus.EN_ROUTE_STAGING => ("EN ROUTE", BlueBrush, BlueBgBrush),
                 WorkOrderStatus.QUEUED => ("QUEUED", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.WAITING_OFFLINE_WINDOW => ("WAITING LOTO", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.WAITING_WEATHER_GATE => ("WEATHER HOLD", AmberBrush, AmberBgBrush),
@@ -410,12 +411,19 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
                 double daysLeft = hoursLeft / 24.0;
                 ScheduleAndEtaDisplay = $"Scheduled Arrival: ~{daysLeft:F1} days ({hoursLeft:F1} hr remaining) • Work Duration: {_order.RemainingWorkTicks} min";
             }
+            else if (_order.Status == WorkOrderStatus.STAGING && _order.RemainingStagingTicks > 0)
+            {
+                int totalEta = _order.RemainingStagingTicks + _order.RemainingTravelTicks;
+                string stageText = _order.RemainingStagingTicks >= 120 ? $"{_order.RemainingStagingTicks / 60.0:F1} hr" : $"{_order.RemainingStagingTicks} min";
+                string onSiteText = totalEta >= 120 ? $"{totalEta / 60.0:F1} hr" : $"{totalEta} min";
+                ScheduleAndEtaDisplay = $"Staging: ~{stageText} • On-Site ETA: ~{onSiteText} • Work Duration: {_order.RemainingWorkTicks} min";
+            }
             else if (_order.RemainingTravelTicks > 0)
             {
                 string etaText = _order.RemainingTravelTicks >= 120
                     ? $"{_order.RemainingTravelTicks / 60.0:F1} hr"
                     : $"{_order.RemainingTravelTicks} min";
-                ScheduleAndEtaDisplay = $"Staging / Transit ETA: ~{etaText} • Work Duration: {_order.RemainingWorkTicks} min";
+                ScheduleAndEtaDisplay = $"En Route ETA: ~{etaText} • Work Duration: {_order.RemainingWorkTicks} min";
             }
             else
             {
