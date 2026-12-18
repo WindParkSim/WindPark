@@ -1593,8 +1593,8 @@
                                            debug:DebugTag.Info="[WP-WO-CREW-SUMMARY] Live Status &amp; Fatigue Summary of On-Site Plant Workforce" />
                             </Border>
                             <WrapPanel>
-                                <Button x:Name="WP_WO_DISPATCH_BTN" Content="Open Dispatch Console..." Style="{StaticResource ScadaButtonStyle}" Click="OpenDispatchConsoleButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
-                                        debug:DebugTag.PlayerTip="Open Dispatch Console for Plant Workforce, External Contractors, or Emergency Services."
+                                <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch..." Style="{StaticResource ScadaButtonStyle}" Click="OpenDispatchConsoleButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
+                                        debug:DebugTag.PlayerTip="Open CMMS Ticketing &amp; Dispatch for Plant Workforce, External Contractors, or Emergency Services."
                                         debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
                                 <Button x:Name="WP_WO_CREW_REPORT_BTN" Content="Crew Status Report..." Style="{StaticResource ScadaButtonStyle}" Click="CrewStatusReportButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
                                         debug:DebugTag.PlayerTip="Inspect status, fatigue, cooldowns, and station ETAs for all plant crews, contractors, and Police/Fire/EMS/SAR units"

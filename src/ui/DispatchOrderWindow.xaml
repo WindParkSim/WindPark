@@ -4,7 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - Modular Dispatch Console"
+        Title="WindPark SCADA - CMMS Ticketing &amp; Dispatch"
         Width="760"
         Height="700"
         MinWidth="680"
@@ -23,7 +23,7 @@
         <!-- HEADER (STACKED, UNCROWDED) -->
         <StackPanel x:Name="WP_DISP_HEADER" Grid.Row="0" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Hierarchy-First Dispatch Console Title &amp; Instructions Header">
-            <TextBlock x:Name="WP_DISP_TITLE" Text="CMMS TICKETING &amp; HIERARCHY-FIRST DISPATCH CONSOLE"
+            <TextBlock x:Name="WP_DISP_TITLE" Text="CMMS TICKETING &amp; DISPATCH"
                        FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}"
                        debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
             <TextBlock x:Name="WP_DISP_SUBTITLE" Text="1. Select target scope (Plant-Wide → Asset/Unit → Controller → Sensor)  •  2. Pick qualified responder team  •  3. Choose job action &amp; timing"
@@ -39,7 +39,7 @@
                 <Border x:Name="WP_DISP_TIER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,10" Padding="10"
                         debug:DebugTag.Info="[WP-DISP-TIER-CARD] Section 1: 4-Tier OT/SCADA Target Scope &amp; Cascading Asset Picker">
                     <StackPanel>
-                        <TextBlock x:Name="WP_DISP_TIER_HEADER" Text="1. TARGET SCOPE &amp; ASSET HIERARCHY (WHAT / WHERE?)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,7"
+                        <TextBlock x:Name="WP_DISP_TIER_HEADER" Text="1. TARGET SCOPE SELECT (WHAT? / WHERE?)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,7"
                                    debug:DebugTag.Info="[WP-DISP-TIER-HEADER] 4-Tier Target Scope Section Header" />
                         <UniformGrid Columns="4" Margin="0,0,0,10">
                             <Button x:Name="WP_DISP_TIER_PLANT"
@@ -297,7 +297,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="WP_DISP_LEAD_HEADER" Text="SCHEDULED LEAD TIME (3 TO 10 DAYS OUT)" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}"
+                                        <TextBlock x:Name="WP_DISP_LEAD_HEADER" Text="SCHEDULED LEAD TIME (2 TO 7 DAYS OUT)" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}"
                                                    debug:DebugTag.Info="[WP-DISP-LEAD-HEADER] Scheduled Lead Time Selector Header" />
                                         <TextBlock x:Name="WP_DISP_LEAD_DISPLAY" Text="{Binding ScheduledLeadDaysDisplay}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,0"
                                                    debug:DebugTag.Info="[WP-DISP-LEAD-DISPLAY] Selected Scheduled Lead Time in Game Days (3-10d)" />
