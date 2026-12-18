@@ -323,6 +323,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     dispatch_schema_path = (SCHEMAS_DIR / "presets" / "dispatch-catalog.schema.json").resolve()
 
     # 1. Turbines
+    turbine_docs: dict[str, dict[str, Any]] = {}
     for tf in sorted((DATA_DIR / "turbines").glob("*.json")):
         doc = load_json(tf, errs)
         if doc is None:
@@ -334,6 +335,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
             mid = doc.get("modelId")
             if isinstance(mid, str):
                 turbine_ids.add(mid)
+                turbine_docs[mid] = doc
             if doc.get("archetype") == "DIRECT_DRIVE_SYNCHRONOUS" and "drivetrainGearbox" in doc.get("enabledSubsystems", []):
                 errs.add(f"{rel}: DIRECT_DRIVE_SYNCHRONOUS turbine must not enable drivetrainGearbox")
             if not (doc.get("cutInWindSpeedMps", 0) < doc.get("ratedWindSpeedMps", 0) < doc.get("cutOutWindSpeedMps", 0)):
@@ -358,9 +360,22 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                         errs.add(f"{rel}: duplicate mapId '{mid}'")
                     map_ids.add(mid)
                 map_docs.append((rel, doc))
+                map_access_mode = doc.get("siteAccessMode", "ONSHORE")
+                max_rotor_m = doc.get("maxRotorDiameterM")
+                allow_mega = bool(doc.get("allowMegaTurbines", False))
                 for avail_model in doc.get("availableTurbineModels", []):
                     if avail_model not in turbine_ids:
                         errs.add(f"{rel}: unknown availableTurbineModel '{avail_model}'")
+                    else:
+                        tdoc = turbine_docs[avail_model]
+                        t_mode = tdoc.get("siteAccessMode", "ONSHORE")
+                        if t_mode != map_access_mode:
+                            errs.add(f"{rel}: availableTurbineModel '{avail_model}' siteAccessMode ({t_mode}) != map siteAccessMode ({map_access_mode})")
+                        t_rotor = tdoc.get("rotorDiameterM", 0)
+                        if max_rotor_m is not None and t_rotor > max_rotor_m:
+                            errs.add(f"{rel}: availableTurbineModel '{avail_model}' rotorDiameterM ({t_rotor}m) exceeds map maxRotorDiameterM ({max_rotor_m}m)")
+                        if (tdoc.get("sizeClass") == "MEGA_CLASS" or tdoc.get("requiredSubstationTier", 1) >= 4) and not allow_mega:
+                            errs.add(f"{rel}: availableTurbineModel '{avail_model}' is MEGA_CLASS/Tier-4 but map allowMegaTurbines is false")
                 for placement in doc.get("turbinePlacements", []):
                     tmid = placement.get("modelId")
                     if tmid not in turbine_ids:

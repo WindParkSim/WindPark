@@ -1,18 +1,22 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "modelId": "direct-drive-6mw",
-  "displayName": "US Utility 6.0 MW Direct-Drive Synchronous",
-  "oemReferenceClass": "6.x MW Direct-Drive Gearless Class",
+  "displayName": "GE Cypress 6.1-158 (6.1 MW)",
+  "oemReferenceClass": "GE Cypress 6.1-158 Utility Onshore Flagship",
   "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
-  "ratedPowerMw": 6.0,
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "HEAVY_UTILITY",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
+  "ratedPowerMw": 6.1,
   "rotorDiameterM": 158.0,
-  "hubHeightM": 110.0,
+  "hubHeightM": 117.0,
   "cutInWindSpeedMps": 3.0,
-  "ratedWindSpeedMps": 12.0,
+  "ratedWindSpeedMps": 11.5,
   "cutOutWindSpeedMps": 25.0,
   "reCutInWindSpeedMps": 20.0,
   "capexUsd": 7800000,
-  "baseAnnualOpexUsd": 210000,
+  "baseAnnualOpexUsd": 198000,
   "enabledSubsystems": [
     "rotorBladesPitch",
     "generatorStator",
@@ -22,13 +26,37 @@
     "cmsAncillary"
   ],
   "powerCurvePoints": [
-    { "windSpeedMps": 0.0, "powerMw": 0.0 },
-    { "windSpeedMps": 3.0, "powerMw": 0.12 },
-    { "windSpeedMps": 5.5, "powerMw": 0.95 },
-    { "windSpeedMps": 8.0, "powerMw": 2.75 },
-    { "windSpeedMps": 10.0, "powerMw": 4.85 },
-    { "windSpeedMps": 12.0, "powerMw": 6.0 },
-    { "windSpeedMps": 25.0, "powerMw": 6.0 },
-    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.09
+    },
+    {
+      "windSpeedMps": 5.1,
+      "powerMw": 0.85
+    },
+    {
+      "windSpeedMps": 7.2,
+      "powerMw": 2.44
+    },
+    {
+      "windSpeedMps": 9.4,
+      "powerMw": 4.64
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 6.1
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 6.1
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
   ]
 }

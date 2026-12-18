@@ -1,18 +1,22 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "modelId": "offshore-direct-drive-10mw",
-  "displayName": "Atlantic Offshore 10.0 MW Direct-Drive PMG",
-  "oemReferenceClass": "10.x MW Offshore Marine Direct-Drive Class",
+  "displayName": "MHI Vestas V164-10.0 MW Offshore",
+  "oemReferenceClass": "MHI Vestas V164-10.0 MW Atlantic Offshore Standard",
   "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "siteAccessMode": "OFFSHORE",
+  "sizeClass": "HEAVY_UTILITY",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
   "ratedPowerMw": 10.0,
-  "rotorDiameterM": 193.0,
-  "hubHeightM": 122.0,
+  "rotorDiameterM": 164.0,
+  "hubHeightM": 115.0,
   "cutInWindSpeedMps": 3.0,
-  "ratedWindSpeedMps": 11.5,
+  "ratedWindSpeedMps": 12.0,
   "cutOutWindSpeedMps": 28.0,
   "reCutInWindSpeedMps": 22.0,
   "capexUsd": 14800000,
-  "baseAnnualOpexUsd": 385000,
+  "baseAnnualOpexUsd": 420000,
   "enabledSubsystems": [
     "rotorBladesPitch",
     "generatorStator",
@@ -22,13 +26,37 @@
     "cmsAncillary"
   ],
   "powerCurvePoints": [
-    { "windSpeedMps": 0.0, "powerMw": 0.0 },
-    { "windSpeedMps": 3.0, "powerMw": 0.20 },
-    { "windSpeedMps": 5.0, "powerMw": 1.45 },
-    { "windSpeedMps": 7.0, "powerMw": 3.95 },
-    { "windSpeedMps": 9.0, "powerMw": 7.35 },
-    { "windSpeedMps": 11.5, "powerMw": 10.0 },
-    { "windSpeedMps": 28.0, "powerMw": 10.0 },
-    { "windSpeedMps": 28.1, "powerMw": 0.0 }
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.15
+    },
+    {
+      "windSpeedMps": 5.2,
+      "powerMw": 1.4
+    },
+    {
+      "windSpeedMps": 7.5,
+      "powerMw": 4.0
+    },
+    {
+      "windSpeedMps": 9.8,
+      "powerMw": 7.6
+    },
+    {
+      "windSpeedMps": 12.0,
+      "powerMw": 10.0
+    },
+    {
+      "windSpeedMps": 28.0,
+      "powerMw": 10.0
+    },
+    {
+      "windSpeedMps": 28.1,
+      "powerMw": 0.0
+    }
   ]
 }

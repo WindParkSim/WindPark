@@ -1475,6 +1475,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "TURBINE_CONTROLLER_REBOOTED" or
         "PLANT_POSTURE_APPLIED" or
         "WORK_ORDER_COMPLETED" or
+        "TURBINE_COMMISSIONED" or
+        "TURBINE_REPOWERED" or
         "WORK_ORDER_PRIORITY_UPDATED" or
         "WORK_ORDER_CANCELLED" or
         "SENSOR_REBOOT_INITIATED" or

@@ -461,11 +461,16 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding DispatchStatus}" FontSize="12" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button x:Name="WP_TDET_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="16,5"
+                <Button x:Name="WP_TDET_REPOWER_BTN" Grid.Column="2" Content="Repower / Upgrade..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Click="RepowerUpgradeButton_Click" Padding="12,5"
+                        debug:DebugTag.PlayerTip="Open Repower / Upgrade dialog pre-selected to this turbine"
+                        debug:DebugTag.Info="[WP-TDET-REPOWER-BTN] Open Turbine Repower / Upgrade Dialog For Inspected Unit (BL-060)" />
+                <Button x:Name="WP_TDET_CLOSE_BTN" Grid.Column="4" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="16,5"
                         debug:DebugTag.Info="[WP-TDET-CLOSE-BTN] Close Detailed Turbine Inspection Window" />
             </Grid>
         </Border>

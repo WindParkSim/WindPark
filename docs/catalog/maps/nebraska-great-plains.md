@@ -54,9 +54,16 @@ marketProfile:
     hydro: 0.4
     coalGas: 1.4
 availableTurbineModels:
+  - "compact-starter-0p85mw"
+  - "legacy-geared-1p5mw"
+  - "starter-low-wind-2p2mw"
   - "geared-dfig-3mw"
-  - "direct-drive-6mw"
   - "cold-climate-dfig-3p6mw"
+  - "direct-drive-6mw"
+  - "mega-onshore-7p5mw"
+  - "mega-onshore-9mw"
+maxRotorDiameterM: 200.0
+allowMegaTurbines: true
 startingBessConfig:
   ratedPowerMw: 4.0
   capacityMwh: 16.0

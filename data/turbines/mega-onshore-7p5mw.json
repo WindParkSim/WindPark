@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "mega-onshore-7p5mw",
+  "displayName": "Vestas V172-7.5 MW Mega",
+  "oemReferenceClass": "Vestas EnVentus V172-7.5 MW Onshore Mega-Class",
+  "archetype": "GEARED_FULL_CONVERTER",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "MEGA_CLASS",
+  "requiredSubstationTier": 4,
+  "repowerFoundationSpeedMultiplier": 0.6,
+  "ratedPowerMw": 7.5,
+  "rotorDiameterM": 172.0,
+  "hubHeightM": 125.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.0,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 9800000,
+  "baseAnnualOpexUsd": 245000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.11
+    },
+    {
+      "windSpeedMps": 5.0,
+      "powerMw": 1.05
+    },
+    {
+      "windSpeedMps": 7.0,
+      "powerMw": 3.0
+    },
+    {
+      "windSpeedMps": 9.0,
+      "powerMw": 5.7
+    },
+    {
+      "windSpeedMps": 11.0,
+      "powerMw": 7.5
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 7.5
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
+  ]
+}

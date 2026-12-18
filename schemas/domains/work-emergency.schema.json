@@ -417,7 +417,21 @@
             },
             "requiresFullFarmOutage": { "type": "boolean" },
             "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-            "gateBlockedReason": { "type": ["string", "null"] }
+            "gateBlockedReason": { "type": ["string", "null"] },
+            "projectKind": {
+              "type": "string",
+              "enum": ["NEW_PAD", "REPOWER_EXISTING"],
+              "default": "NEW_PAD",
+              "description": "Whether this 4-stage turbine project builds a new engineered pad or repowers an existing commissioned turbine (BL-060)."
+            },
+            "salvageCreditUsd": {
+              "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+              "description": "Health-scaled trade-in/salvage credit (20-40% of retired unit baseline CAPEX) applied when projectKind == REPOWER_EXISTING."
+            },
+            "previousModelId": {
+              "type": ["string", "null"],
+              "description": "Model ID of the retired turbine being repowered when projectKind == REPOWER_EXISTING."
+            }
           }
         }
       ]

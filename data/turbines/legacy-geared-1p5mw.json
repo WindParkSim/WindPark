@@ -1,18 +1,22 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "modelId": "legacy-geared-1p5mw",
-  "displayName": "Legacy 1.5 MW Geared DFIG (Classic Coastal Class)",
-  "oemReferenceClass": "1.5 MW Legacy Onshore Geared DFIG Class",
+  "displayName": "GE 1.5sle (1.5 MW)",
+  "oemReferenceClass": "GE 1.5sle 1.5 MW Utility Workhorse",
   "archetype": "GEARED_DFIG",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "COMPACT_STARTER",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
   "ratedPowerMw": 1.5,
   "rotorDiameterM": 82.0,
-  "hubHeightM": 65.0,
+  "hubHeightM": 75.0,
   "cutInWindSpeedMps": 3.5,
-  "ratedWindSpeedMps": 12.0,
-  "cutOutWindSpeedMps": 24.0,
-  "reCutInWindSpeedMps": 19.0,
-  "capexUsd": 2150000,
-  "baseAnnualOpexUsd": 96000,
+  "ratedWindSpeedMps": 12.5,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 2000000,
+  "baseAnnualOpexUsd": 72000,
   "enabledSubsystems": [
     "rotorBladesPitch",
     "drivetrainGearbox",
@@ -23,13 +27,37 @@
     "cmsAncillary"
   ],
   "powerCurvePoints": [
-    { "windSpeedMps": 0.0, "powerMw": 0.0 },
-    { "windSpeedMps": 3.5, "powerMw": 0.03 },
-    { "windSpeedMps": 6.0, "powerMw": 0.28 },
-    { "windSpeedMps": 8.0, "powerMw": 0.68 },
-    { "windSpeedMps": 10.0, "powerMw": 1.18 },
-    { "windSpeedMps": 12.0, "powerMw": 1.5 },
-    { "windSpeedMps": 24.0, "powerMw": 1.5 },
-    { "windSpeedMps": 24.1, "powerMw": 0.0 }
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.5,
+      "powerMw": 0.02
+    },
+    {
+      "windSpeedMps": 5.8,
+      "powerMw": 0.21
+    },
+    {
+      "windSpeedMps": 8.0,
+      "powerMw": 0.6
+    },
+    {
+      "windSpeedMps": 10.2,
+      "powerMw": 1.14
+    },
+    {
+      "windSpeedMps": 12.5,
+      "powerMw": 1.5
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 1.5
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
   ]
 }

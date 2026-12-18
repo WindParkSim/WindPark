@@ -119,10 +119,15 @@
     }
   },
   "availableTurbineModels": [
-    "high-wind-class1-4p2mw",
+    "compact-starter-0p85mw",
+    "legacy-geared-1p5mw",
+    "starter-low-wind-2p2mw",
+    "geared-dfig-3mw",
     "cold-climate-dfig-3p6mw",
-    "geared-dfig-3mw"
+    "high-wind-class1-4p2mw"
   ],
+  "maxRotorDiameterM": 140.0,
+  "allowMegaTurbines": false,
   "startingBessConfig": {
     "ratedPowerMw": 6.0,
     "capacityMwh": 18.0,

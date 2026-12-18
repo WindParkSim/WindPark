@@ -184,9 +184,30 @@
                         Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-EXP-MODELS-CARD] Wind Turbine Pad Construction &amp; Map-Eligible OEM Models">
                     <StackPanel>
-                        <TextBlock Text="3. TURBINE PAD CONSTRUCTION (1 TURBINE AT A TIME, 4-STAGE PHASED BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                        <TextBlock x:Name="WP_EXP_NEXT_PAD_TEXT" Text="{Binding NextPadSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{Binding NextPadBrush}" Margin="0,4,0,8" TextWrapping="Wrap"
-                                   debug:DebugTag.Info="[WP-EXP-NEXT-PAD-TEXT] Next Pre-Engineered Pad &amp; Substation Tier Readiness" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="3. TURBINE PAD CONSTRUCTION &amp; REPOWERING (1 ACTIVE PROJECT AT A TIME)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                <TextBlock x:Name="WP_EXP_NEXT_PAD_TEXT" Text="{Binding NextPadSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{Binding NextPadBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                           debug:DebugTag.Info="[WP-EXP-NEXT-PAD-TEXT] Next Pre-Engineered Pad &amp; Substation Tier Readiness" />
+                            </StackPanel>
+                            <Button x:Name="WP_EXP_REPOWER_BTN"
+                                    Grid.Column="2"
+                                    Content="Repower / Upgrade Turbine..."
+                                    Click="OpenTurbineUpgradeButton_Click"
+                                    IsEnabled="{Binding CanOpenRepowerDialog}"
+                                    ToolTip="{Binding RepowerButtonToolTip}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    Style="{StaticResource ScadaButtonStyle}"
+                                    Padding="12,6"
+                                    FontWeight="SemiBold"
+                                    VerticalAlignment="Center"
+                                    debug:DebugTag.Info="[WP-EXP-REPOWER-BTN] Open Dedicated Phased Turbine Repowering / Upgrade Dialog (BL-060)" />
+                        </Grid>
 
                         <!-- ACTIVE PHASED CONSTRUCTION PROGRESS BANNER -->
                         <Border x:Name="WP_EXP_ACTIVE_CARD" Visibility="{Binding ActiveProjectVisibility}" Background="#0E151E" BorderBrush="{Binding ActiveProjectGateBrush}" BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,0,0,8"
@@ -211,7 +232,12 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Bold" Foreground="#F8FAFC" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                                                    <Border Background="#162230" BorderBrush="{Binding SizeClassBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SizeClassBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SizeClassBrush}" />
+                                                    </Border>
+                                                </StackPanel>
                                                 <TextBlock Text="{Binding SpecsSummary}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">

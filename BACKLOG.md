@@ -68,27 +68,6 @@ Before implementing any planned item, align with these cross-cutting invariants 
 
 ## 📋 Planned
 
-### 🟠 [HIGH] [BL-062] Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
-- **Status:** Planned
-- **Priority:** 🟠 High
-- **Approximate Effort:** Low
-- **Details:** Add a developer-focused `--clean-start` CLI flag (also accepting `-clean-start`) that wipes all locally persisted player-created files before the application initializes any repositories, audio caches, or UI windows—guaranteeing a completely fresh first-run state for QA, onboarding, and regression testing:
-  - **Complete Local Player-Data Wipe:** Removes all player-generated files under `%LOCALAPPDATA%\WindPark\` before `SaveSlotRepository`, `FeatheringProfileStore`, `UserSettingsStore`, and `ScadaAudioAssetResolver` load:
-    - Save slots (`%LOCALAPPDATA%\WindPark\saves\`)
-    - Custom fleet feathering profiles (`%LOCALAPPDATA%\WindPark\feathering-profiles.json`)
-    - Persisted user/audio settings (`%LOCALAPPDATA%\WindPark\user-settings.json`)
-    - User custom audio overrides & synthesized cache (`%LOCALAPPDATA%\WindPark\audio\`, `%LOCALAPPDATA%\WindPark\audio-cache\`)
-    - Any other player-created local state files or diagnostic exports inside `%LOCALAPPDATA%\WindPark\`
-  - **Safe & Strict Directory Containment:** Strictly confines deletion to the canonical WindPark local app-data root (`%LOCALAPPDATA%\WindPark`)—never touching repository `data/` presets, install-directory assets, or unrelated user directories—and handles missing or partially locked files gracefully without crashing startup.
-  - **Composable With Other Dev Flags:** Works seamlessly alongside `--debug-ui` (e.g., `WindPark.App.exe --clean-start --debug-ui`) and supports clean launch verification in development scripts.
-- **Technical Notes:**
-  - **CLI Parsing (`src/adapters/Session/LaunchOptions.cs`, `tests/LaunchOptionsTests.cs`):** Extend `LaunchOptions` with `bool CleanStart = false` parsed from `--clean-start` / `-clean-start` (plus optional `WINDPARK_CLEAN_START=1|true` env var check for symmetry with `WINDPARK_DEBUG_UI`), preserving backward compatibility for existing callers/tests.
-  - **Clean-Start Purger (`src/persistence/LocalUserDataCleaner.cs` or `src/adapters/Session/`):** Implement a dedicated, unit-testable helper accepting an injectable target directory (defaulting to `Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WindPark")`) that verifies the resolved directory is a non-root `WindPark` app-data folder before recursively deleting its contents and recreating the empty root cleanly.
-  - **Immediate Early Execution (`src/app/App.xaml.cs`):** Parse `LaunchOptions` at the very start of `OnStartup` and run `LocalUserDataCleaner.Purge()` *before* instantiating `SaveSlotRepository`, `UserSettingsStore`, `ScadaAudioService`, or `GameMenuWindow` (convert `_saveRepository` from field initializer to post-clean initialization so it never reads stale slots first).
-  - **Tests:** Extend `tests/LaunchOptionsTests.cs` with flag/env-var parsing tests and add temp-directory unit tests verifying `LocalUserDataCleaner` deletes saves, `feathering-profiles.json`, `user-settings.json`, and `audio/` cleanly while refusing unsafe/empty paths.
-
----
-
 ### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
 - **Status:** Planned
 - **Priority:** 🔵 Medium
@@ -152,47 +131,6 @@ Before implementing any planned item, align with these cross-cutting invariants 
   - **Schema & Catalog (`schemas/presets/map.schema.json`, `.agents/skills/schema-tick-save/SKILL.md`, `docs/catalog/maps/*.md`):** Depends on `BL-059` (8-map roster). Add optional/defaulted `chaosHoldDays` (`integer >= 0`, default `0`) and `dayOneTrigger` (`{ enabled, earliestHour, latestHour, excludeCatastrophic }`) to `schemas/presets/map.schema.json` (and update paired skill). Author values across all 8 `docs/catalog/maps/*.md` files (Texas `7`, Virginia `3`, California `0` + `dayOneTrigger.enabled: true`, Nebraska & all others `0`) and regenerate `data/maps/*.json` via `tools/catalog-generator/generate_presets.py`.
   - **Chaos Engine Pacing (`src/engines/chaos-engine/ChaosEngine.cs`, `src/contracts/DomainStates.cs`):** Enforce `tick < chaosHoldDays * TicksPerGameDay` gating on autonomous Event and Wrench rolls inside `ChaosEngine` while allowing explicit debug command injections (`DEBUG_TRIGGER_EVENT` / `DEBUG_TRIGGER_WRENCH`) to bypass the hold. For maps with `dayOneTrigger.enabled`, deterministically pick a target tick within `[earliestHour, latestHour]` on Day 1 and select an eligible non-catastrophic Event or Wrench using the seeded `CHAOS_ENGINE` PRNG substream, tracking one-shot firing in `ChaosInternalState` (`INTERNAL_ONLY`, never projected to `ScadaSnapshot`).
   - **Save Compatibility & Tests:** Provide safe backward-compatible defaults in `SaveGameMigrator.cs` (`dayOneTriggerFired = true` for migrated saves past Day 1 so existing careers don't fire retroactively). Add deterministic headless tests in `tests/` verifying zero Chaos Events/Wrenches during Texas Days 1–7 and Virginia Days 1–3, zero hold on Nebraska, debug-trigger bypass during holds, guaranteed non-catastrophic Day-1 firing on California across multiple seeds, and zero UI/snapshot firewall leakage.
-
-### 🔵 [MEDIUM] [BL-060] Expanded Real-World Utility Turbine Catalog, Phased Turbine Repowering / Upgrade Dialog & Map-Specific Size / Mega-Class Gates
-- **Status:** Planned
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** High
-- **Details:** Expand WindPark's buildable wind turbine catalog around popular real-world utility-scale OEM models (from compact early-growth starters up to Tier-4 mega-class machines), introduce phased **repowering / upgrading** of existing turbine pads, and enforce authentic map-specific terrain, access-mode, and substation-tier restrictions across all 8 US-state maps:
-  - **Expanded Real-World OEM Turbine Lineup (`0.85 MW` – `18.0 MW`):**
-    - **Compact Starter Onshore (Low-CAPEX growth ladder for early-stage or 0-turbine cash-constrained starts):**
-      - `Vestas V52-850 kW` (`0.85 MW`, 52m rotor, Geared DFIG, ~$1.1M) — ultra-compact starter for tight corridors and early cash flow.
-      - `GE 1.5sle` (`1.5 MW`, 82m rotor, Geared DFIG, ~$2.0M) — classic utility workhorse.
-      - `Vestas V110-2.2 MW` (`2.2 MW`, 110m rotor, Geared DFIG, ~$2.8M) — low-wind high-capacity-factor starter.
-    - **Mid-Utility Onshore (`3.0 MW` – `6.2 MW`):**
-      - `GE 3.0-127` (`3.0 MW`, 127m rotor, Geared DFIG) — baseline US onshore fleet standard.
-      - `Vestas V136-3.6 Cold-Climate` (`3.6 MW`, 136m rotor, Geared DFIG, heated-blade anti-icing).
-      - `Siemens Gamesa SG 4.0-142 Desert` (`4.0 MW`, 142m rotor, Geared Full-Converter, high-ambient thermal hardening).
-      - `Vestas V126-4.2 Class IA` (`4.2 MW`, 126m rotor, Geared Full-Converter, reinforced high-turbulence canyon/mountain class).
-      - `GE Cypress 6.1-158` (`6.1 MW`, 158m rotor, Direct-Drive / high-output utility onshore).
-    - **Onshore Mega-Construction Class (Requires Maximum Tier-4 Substation Buildout First — Texas & Nebraska Only):**
-      - `Vestas V172-7.5 MW` (`7.5 MW`, 172m rotor, Geared Full-Converter, Tier-4 Substation gated).
-      - `GE 9.0-185 Plains Mega` (`9.0 MW`, 185m rotor, Direct-Drive Synchronous, Tier-4 Substation gated, wider wake cone & heavy crane mobilization).
-    - **Exclusive Offshore Marine Ladder (Virginia Atlantic Offshore Only — Zero Onshore Models Permitted):**
-      - `Siemens Gamesa SG 6.0-154 Offshore` (`6.0 MW`, 154m rotor, Direct-Drive marine starter).
-      - `MHI Vestas V164-10.0 MW` (`10.0 MW`, 164m rotor, Geared Full-Converter offshore standard).
-      - `GE Haliade-X 15.0 MW` (`15.0 MW`, 220m+ rotor, Direct-Drive Offshore Mega-Class, Tier-4 Substation gated).
-      - `Siemens Gamesa SG 18-260 Offshore Mega` (`18.0 MW`, 260m rotor, Direct-Drive flagship Offshore Mega-Class, Tier-4 Substation gated).
-  - **Map-Specific Terrain, Size & Mega-Tier Restrictions:**
-    - **Utah (`utah-redrock-canyon`):** Narrow canyon corridor rotor-diameter cap (`<= 135m` max rotor / up to `Vestas V126-4.2 Class IA`; excludes wide-rotor `6.1 MW` and onshore mega units).
-    - **Colorado (`colorado-front-range`):** Mountainous ridge transport & high-turbulence cap (`<= 140m` max rotor / up to `Vestas V126-4.2 Class IA`; excludes oversized mega blades).
-    - **California, Michigan & Nevada:** Full onshore starter + biome-matched mid-utility lineup (up to `6.1 MW`; no mega-tier units).
-    - **Texas (`texas-high-plains`) & Nebraska (`nebraska-great-plains`):** Full onshore ladder plus **Onshore Mega-Class (`7.5 MW` & `9.0 MW`)** unlocked strictly upon completing **Substation Tier 4**.
-    - **Virginia (`virginia-atlantic-offshore`):** Exclusive **Offshore Ladder (`6.0 MW`, `10.0 MW`)** plus **Offshore Mega-Class (`15.0 MW`, `18.0 MW`)** unlocked strictly upon completing **Substation Tier 4**.
-  - **Dedicated `Repower / Upgrade Turbine...` Dialog & Phased Repowering Mechanics:**
-    - Launch a dedicated **`Repower / Upgrade Turbine...`** modal dialog (`TurbineUpgradeWindow`) from Card 3 (`WP_EXP_MODELS_CARD`) of `FarmExpansionWindow`, plus an optional quick-launch **`Repower / Upgrade...`** button in `TurbineDetailWindow` that pre-selects the inspected unit.
-    - Displays every commissioned unit side-by-side (current OEM model, rated MW, overall health %, calculated salvage/trade-in credit, eligible upgrade targets, net CAPEX, and any substation-tier or active-project lockouts).
-    - **Phased Repowering Project:** Runs as a real multi-stage construction project reusing the existing pad/feeder (`TUR-XXX`) with faster foundation reinforcement than greenfield, sharing the 1-active-turbine-construction slot (visible in `WP_EXP_ACTIVE_CARD` and CMMS Work Orders), requiring target-unit LOTO plus crane/jack-up vessel mobilization and adjacent safety gates.
-    - **Health-Scaled Salvage Credit (`20%–40%`):** Credits `20%–40%` of the retired turbine's baseline CAPEX (scaled by remaining `OverallHealthPct`) toward the new turbine's net CAPEX; upon commissioning, resets pad wear/age and cleanly migrates the unit's 4-tier OT/SCADA controllers and single-value physical sensors if drivetrain archetype changes (e.g., Geared DFIG → Direct-Drive Synchronous).
-- **Technical Notes:**
-  - **Contract-First Schemas & Data Presets (`schemas/presets/turbine-model.schema.json`, `schemas/presets/map.schema.json`, `data/turbines/*.json`, `docs/catalog/maps/*.md`):** Extend `turbine-model.schema.json` with declarative `siteAccessMode` (`ONSHORE` | `OFFSHORE`), `requiredSubstationTier` (`1..4`, default `1`), `sizeClass` (`COMPACT_STARTER` | `STANDARD_UTILITY` | `HEAVY_UTILITY` | `MEGA_CLASS`), and `repowerFoundationSpeedMultiplier` (keeping legacy model IDs alias-mapped in `SaveGameMigrator` / `MapCatalogAdapter` so existing saves load cleanly). Extend `map.schema.json` with `maxRotorDiameterM` and `allowMegaTurbines` metadata alongside explicit `availableTurbineModels` across all 8 `docs/catalog/maps/*.md` specs and regenerate `data/maps/*.json` via `tools/catalog-generator/generate_presets.py`.
-  - **Engine & Command Pipeline (`src/contracts/`, `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`, `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`):** Add typed `START_TURBINE_REPOWER` command (or `ProjectKind = NEW_PAD | REPOWER_EXISTING` on `ConstructionProjectRecord`), compute health-scaled salvage credit (`20%–40%`) deterministically via `ExpansionPricingPolicy`, enforce `requiredSubstationTier` (`Tier 4` for mega-class), `maxRotorDiameterM`, `siteAccessMode`, and target-unit LOTO gates inside the engine, and on commissioning swap the existing `TurbineUnitState`'s `ModelId`, `Archetype`, `RatedPowerMw`, `RotorDiameterM`, `HubHeightM`, power curve, and `SensorCatalog` / `ControllerModuleCatalog` entries while preserving 100% 4-tier OT/SCADA single-value sensor invariants and zero cross-engine imports.
-  - **UI & Style Guide (`src/ui/TurbineUpgradeWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineUpgradeViewModel.cs`, `FarmExpansionWindow.xaml(.cs)`, `TurbineDetailWindow.xaml(.cs)`):** Follow unified SCADA UI style rules (`ConfirmActionDialog` before committing repower CAPEX, `ToolTipService.ShowOnDisabled="True"` explaining Tier-4 Substation or rotor-limit gates, exception-only card borders, pinned bottom-right `CLOSE` footer at `1280×720`, immediate ViewModel pending feedback).
-  - **Verification & Tests:** Validate all new turbine/map presets via `uv run tools/schema-validator/validate.py`; add headless tests covering map size/offshore/Tier-4 mega-class gates, repowering LOTO & salvage-credit accounting, drivetrain archetype sensor/controller swap audit, save-game migration compatibility, and UI ViewModel tests for `TurbineUpgradeViewModel` and `FarmExpansionViewModel`.
 
 ---
 
@@ -263,6 +201,23 @@ Before implementing any planned item, align with these cross-cutting invariants 
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-060]` Expanded Real-World Utility Turbine Catalog, Phased Turbine Repowering / Upgrade Dialog & Map-Specific Size / Mega-Class Gates
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Details:** Expanded the buildable utility turbine catalog from 7 to **14 real-world OEM models** (`0.85 MW` to `18.0 MW`), enforced map-specific offshore/rotor/Tier-4 substation mega-class build gates across all 8 US-state maps, and added phased in-place **Turbine Repowering / Upgrading**:
+  - **14 Real-World Utility OEM Models:** Preserved all 7 existing `modelId`s for backward save compatibility while adding compact onshore starters (`Vestas V52-850 kW`, `Vestas V110-2.2 MW`), refreshed mid-utility models (`GE 1.5sle`, `GE 3.0-127`, `Vestas V136-3.6 Cold-Climate`, `Siemens Gamesa SG 4.0-142 Desert`, `Vestas V126-4.2 Class IA`, `GE Cypress 6.1-158`), Tier-4 Onshore Mega-Class (`Vestas V172-7.5 MW Mega`, `GE 9.0-185 Plains Mega`), and an exclusive Virginia Offshore ladder (`Siemens Gamesa SG 6.0-154 Offshore`, `MHI Vestas V164-10.0 MW Offshore`, `GE Haliade-X 15.0 MW Offshore Mega`, `Siemens Gamesa SG 18-260 Offshore Mega`).
+  - **Map Terrain, Access & Tier-4 Mega Gates:** Enforced Utah (`<= 135m` max rotor), Colorado (`<= 140m` max rotor), Virginia (`OFFSHORE`-only models + Tier-4 mega offshore), Texas & Nebraska (full onshore + Tier-4 mega onshore), and California/Michigan/Nevada (`<= 160m`, non-mega onshore) at schema-validation, engine, and UI layers.
+  - **Dedicated `Repower / Upgrade Turbine...` Dialog (`TurbineUpgradeWindow`) & Phased Repowering Engine:** Accessible from Card 3 of `FarmExpansionWindow` and pre-selected directly from `TurbineDetailWindow`'s footer. Displays every commissioned unit with health-scaled salvage credit (`20%–40%` of retired baseline CAPEX), gross/salvage/net CAPEX breakdown, `ConfirmActionDialog` commitment, and executes a real multi-stage `CONSTR-REPOWER-{TUR-XXX}` CMMS construction project reusing the existing pad/feeder with faster foundation reinforcement, target-unit + adjacent Park/LOTO gates, and clean in-place archetype & 4-tier OT/SCADA sensor migration upon `TURBINE_REPOWERED` commissioning.
+- **Technical Notes:** Extended `schemas/presets/turbine-model.schema.json`, `schemas/presets/map.schema.json`, and `schemas/domains/work-emergency.schema.json`; regenerated all 8 `data/maps/*.json` via `tools/catalog-generator/generate_presets.py` with map-to-turbine cross-checks in `tools/schema-validator/validate.py`; implemented `CommandType.ORDER_TURBINE_REPOWER`, `ExpansionPricingPolicy` repower/eligibility rules, `WorkFleetEmergencyEngine.HandleOrderTurbineRepower`, `TurbineSubsystemsEngine` `TURBINE_REPOWERED` handler, and `TurbineUpgradeWindow` / `TurbineUpgradeViewModel`. Verified by `TurbineCatalogAndRepoweringTests`, `ComprehensiveDialogViewModelTests`, `202/202` `WindPark.Tests`, `49/49` `WindPark.UI.Tests` (`251/251` total), `validate.py`, and `0w/0e` build.
+
+### ✅ `[BL-062]` Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Details:** Added the developer `--clean-start` / `-clean-start` CLI flag (plus `WINDPARK_CLEAN_START=1|true` env var and `--no-clean-start` override) to wipe all locally persisted player-created files under `%LOCALAPPDATA%\WindPark\` before repositories, audio caches, or UI windows initialize—guaranteeing a clean first-run environment for QA and regression testing while remaining composable with `--debug-ui`.
+- **Technical Notes:** Extended `src/adapters/Session/LaunchOptions.cs`, created `src/persistence/LocalUserDataCleaner.cs` with strict directory containment (rejecting root paths, non-`WindPark` folders, and repository roots), and wired immediate pre-init execution in `src/app/App.xaml.cs` before constructing `SaveSlotRepository` or `ScadaAudioService`. Verified by `LaunchOptionsTests` and `LocalUserDataCleanerTests` (`13/13` passing).
 
 ### ✅ `[BL-058]` Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
 - **Status:** Complete
@@ -429,17 +384,3 @@ Before implementing any planned item, align with these cross-cutting invariants 
 - **Approximate Effort:** High
 - **Details:** Replaced unlimited green-energy demand with regional RTO/ISO 24-hour seasonal demand & wholesale spot price curves (Spring/Fall, Summer, Winter; including overnight negative pricing) persisted durably in all 7 `docs/catalog/maps/*.md` files, multi-month secular demand growth, an External Utility Grid Feed keeping consumers `NOMINAL_STEADY` on the Plant & Grid mimic diagram during calm wind while strictly settling farm-only PPA + Spot revenue (including negative-price exposure), 3-cause POI `maxExportMW` curtailment (`AGC_GRID_ORDER`, `TRANSMISSION_CONGESTION`, `ECONOMIC_FLOOR`, plus `MANUAL_POI_CAP`), PPC smooth pitch-to-feather spinning derating, POI ramp-rate clamping & `GRID-208` penalties, BESS curtailment capture & DoD/C-rate/thermal SoH degradation, 24-hour `Forecast24h` projection, and zero-double-count 6-bucket Lost-MWh attribution (`Wind Deficit`, `Grid Curtailment (AGC)`, `Transmission Congestion`, `Economic Curtailment`, `Faults/Derates`, `Maintenance/LOTO`).
 - **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-tick-save`, `schema-plant-bess-grid`, `schema-common`), all 7 `docs/catalog/maps/*.md`, `tools/catalog-generator/generate_presets.py`, `PlantBessGridEngine.cs`, `TurbineSubsystemsEngine.cs`, `ConsumerGridPowerEvaluator.cs`, `PlantGridDiagramRenderer.cs`, and `FinancialLedgerStore.cs`. Verified by `validate.py`, `Wave3MarketDemandCurtailmentTests` (122/122 core tests), 19/19 UI tests, and Release build 0w/0e.
-
-### ✅ `[BL-014]` Core 5-Engine Deterministic Kernel, 4-Stage Loop & Chaos Visibility Firewall
-- **Status:** Complete
-- **Priority:** 🟣 MVP
-- **Approximate Effort:** High
-- **Details:** Built the contract-first JSON Schema suite (`15` schemas, `7` domain skills, zero-dependency `validate.py`), 4-stage deterministic `SimulationOrchestrator`, isolated per-engine seeded PRNG substreams, supervised multi-threaded `ISubsystemModule` watchdogs, and strict Chaos Visibility Firewall.
-- **Technical Notes:** Implemented across `schemas/`, `src/contracts/`, `src/core/`, `src/engines/`, `src/adapters/`, and verified by `ChaosFirewallContractTests`, `SimulatedLatencyAndDeterminismTests`, and `SubsystemFaultIsolationTests`.
-
-### ✅ `[BL-015]` Industrial Windows 11 WPF SCADA Console, 2D Site Map, Wake Cones & Consumer Grid Mimic
-- **Status:** Complete
-- **Priority:** 🟣 MVP
-- **Approximate Effort:** High
-- **Details:** Delivered the dark-theme Windows 11 SCADA console with 2D interactive turbine site map, wind compass, wake cones, color-banded wind/export historian chart, Weather Sensors tab, Plant & Consumer Grid Mimic Diagram (steady lights / flickering brownouts / dark outages), and optional `--debug-tags` mode.
-- **Technical Notes:** Implemented in `src/ui/` (`MainWindow.xaml`, `SiteMapRenderer.cs`, `PlantGridDiagramRenderer.cs`, `Theme/ScadaTheme.xaml`) and `src/app/`.

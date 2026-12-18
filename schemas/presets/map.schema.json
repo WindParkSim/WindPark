@@ -241,6 +241,18 @@
       "uniqueItems": true,
       "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
     },
+    "maxRotorDiameterM": {
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 30, "maximum": 320 },
+        { "type": "null" }
+      ],
+      "description": "Optional site terrain/corridor maximum rotor diameter cap in meters (e.g., 135m Utah narrow canyon, 140m Colorado mountain ridge; null = uncapped within siteAccessMode)."
+    },
+    "allowMegaTurbines": {
+      "type": "boolean",
+      "default": false,
+      "description": "True on hyper-scale maps (Texas, Nebraska, Virginia Offshore) where Tier-4 Substation buildout unlocks Mega-Class turbines (BL-060)."
+    },
     "startingBessConfig": {
       "type": "object",
       "additionalProperties": false,

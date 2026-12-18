@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "offshore-mega-15mw",
+  "displayName": "GE Haliade-X 15.0 MW Offshore Mega",
+  "oemReferenceClass": "GE Vernova Haliade-X 15.0 MW Direct-Drive Offshore Mega",
+  "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "siteAccessMode": "OFFSHORE",
+  "sizeClass": "MEGA_CLASS",
+  "requiredSubstationTier": 4,
+  "repowerFoundationSpeedMultiplier": 0.65,
+  "ratedPowerMw": 15.0,
+  "rotorDiameterM": 220.0,
+  "hubHeightM": 150.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 30.0,
+  "reCutInWindSpeedMps": 24.0,
+  "capexUsd": 21500000,
+  "baseAnnualOpexUsd": 580000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.22
+    },
+    {
+      "windSpeedMps": 5.1,
+      "powerMw": 2.1
+    },
+    {
+      "windSpeedMps": 7.2,
+      "powerMw": 6.0
+    },
+    {
+      "windSpeedMps": 9.4,
+      "powerMw": 11.4
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 15.0
+    },
+    {
+      "windSpeedMps": 30.0,
+      "powerMw": 15.0
+    },
+    {
+      "windSpeedMps": 30.1,
+      "powerMw": 0.0
+    }
+  ]
+}

@@ -861,6 +861,68 @@ public static class ExpansionPricingPolicy
             * Math.Max(0.5, map.EconomyProfile.TurbineBuildCapexMultiplier)
             * Math.Max(0.5, map.EconomyProfile.FoundationCapexMultiplier), 0);
 
+    /// <summary>
+    /// Health-scaled salvage/trade-in credit when repowering an existing commissioned turbine (BL-060):
+    /// 20% of retired unit baseline CAPEX at 0% health scaling linearly up to 40% at 100% health.
+    /// </summary>
+    public static double ComputeTurbineSalvageCreditUsd(
+        WindPark.Contracts.Presets.TurbineModelPreset retiredModel,
+        WindPark.Contracts.Presets.MapPreset map,
+        double overallHealthPct)
+    {
+        double healthRatio = Math.Clamp(overallHealthPct / 100.0, 0.0, 1.0);
+        double salvageRate = 0.20 + (0.20 * healthRatio);
+        double baselineCapex = ComputeTurbineCapexUsd(retiredModel, map);
+        return Math.Round(baselineCapex * salvageRate, 0);
+    }
+
+    public static (double GrossCapexUsd, double SalvageCreditUsd, double NetCapexUsd) ComputeTurbineRepowerPricing(
+        WindPark.Contracts.Presets.TurbineModelPreset targetModel,
+        WindPark.Contracts.Presets.TurbineModelPreset? retiredModel,
+        WindPark.Contracts.Presets.MapPreset map,
+        double currentHealthPct)
+    {
+        double gross = ComputeTurbineCapexUsd(targetModel, map);
+        double salvage = retiredModel is not null
+            ? ComputeTurbineSalvageCreditUsd(retiredModel, map, currentHealthPct)
+            : 0.0;
+        double net = Math.Max(0.0, gross - salvage);
+        return (gross, salvage, net);
+    }
+
+    public static (bool Eligible, string? BlockedReason) CheckTurbineModelEligibility(
+        WindPark.Contracts.Presets.TurbineModelPreset model,
+        WindPark.Contracts.Presets.MapPreset map,
+        int substationTier)
+    {
+        string mapMode = string.IsNullOrWhiteSpace(map.SiteAccessMode) ? "ONSHORE" : map.SiteAccessMode;
+        string modelMode = string.IsNullOrWhiteSpace(model.SiteAccessMode) ? "ONSHORE" : model.SiteAccessMode;
+        if (!string.Equals(modelMode, mapMode, StringComparison.OrdinalIgnoreCase))
+        {
+            return (false, $"{model.DisplayName} is engineered for {modelMode} sites and cannot be installed on this {mapMode} map.");
+        }
+
+        if (map.MaxRotorDiameterM.HasValue && model.RotorDiameterM > map.MaxRotorDiameterM.Value + 0.01)
+        {
+            return (false, $"Rotor diameter ({model.RotorDiameterM:F0}m) exceeds {map.UsState} site corridor limit ({map.MaxRotorDiameterM.Value:F0}m max).");
+        }
+
+        if (model.IsMegaClass && !map.AllowMegaTurbines)
+        {
+            return (false, $"Mega-Class turbines are not permitted on {map.DisplayName}.");
+        }
+
+        int reqTier = Math.Clamp(model.RequiredSubstationTier, 1, MaxSubstationTier);
+        if (substationTier < reqTier)
+        {
+            return (false, reqTier >= MaxSubstationTier
+                ? $"Requires maximum Substation Tier {MaxSubstationTier} buildout first to support Mega-Class turbines."
+                : $"Requires Substation Tier {reqTier} (current: Tier {substationTier}).");
+        }
+
+        return (true, null);
+    }
+
     public static double ComputeBessBlockCapexUsd(BessExpansionBlockSpec spec, double turbineBuildCapexMultiplier = 1.0) =>
         Math.Round(spec.CapExUsd * Math.Clamp(turbineBuildCapexMultiplier, 0.75, 2.25), 0);
 

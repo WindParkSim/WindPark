@@ -412,6 +412,12 @@ public enum ConstructionStage
     COMMISSIONED
 }
 
+public enum ConstructionProjectKind
+{
+    NEW_PAD,
+    REPOWER_EXISTING
+}
+
 public sealed record ConstructionProjectRecord(
     string ProjectId,
     int PadIndex,
@@ -425,7 +431,10 @@ public sealed record ConstructionProjectRecord(
     IReadOnlyList<string> RequiredCorridorShutdownUnitIds,
     bool RequiresFullFarmOutage,
     double CapexUsd,
-    string? GateBlockedReason = null);
+    string? GateBlockedReason = null,
+    ConstructionProjectKind ProjectKind = ConstructionProjectKind.NEW_PAD,
+    double SalvageCreditUsd = 0.0,
+    string? PreviousModelId = null);
 
 public sealed record SubstationUpgradeProjectRecord(
     string UpgradeId,

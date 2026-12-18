@@ -1,9 +1,13 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "modelId": "geared-dfig-3mw",
-  "displayName": "US Onshore 3.0 MW Geared DFIG",
-  "oemReferenceClass": "3.x MW Onshore Geared DFIG Class",
+  "displayName": "GE 3.0-127 (3.0 MW)",
+  "oemReferenceClass": "GE 3.0-127 Onshore Geared DFIG Standard",
   "archetype": "GEARED_DFIG",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "STANDARD_UTILITY",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
   "ratedPowerMw": 3.0,
   "rotorDiameterM": 127.0,
   "hubHeightM": 89.0,
@@ -23,13 +27,37 @@
     "cmsAncillary"
   ],
   "powerCurvePoints": [
-    { "windSpeedMps": 0.0, "powerMw": 0.0 },
-    { "windSpeedMps": 3.0, "powerMw": 0.05 },
-    { "windSpeedMps": 5.0, "powerMw": 0.42 },
-    { "windSpeedMps": 7.0, "powerMw": 1.18 },
-    { "windSpeedMps": 9.0, "powerMw": 2.25 },
-    { "windSpeedMps": 11.5, "powerMw": 3.0 },
-    { "windSpeedMps": 25.0, "powerMw": 3.0 },
-    { "windSpeedMps": 25.1, "powerMw": 0.0 }
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.04
+    },
+    {
+      "windSpeedMps": 5.1,
+      "powerMw": 0.42
+    },
+    {
+      "windSpeedMps": 7.2,
+      "powerMw": 1.2
+    },
+    {
+      "windSpeedMps": 9.4,
+      "powerMw": 2.28
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 3.0
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 3.0
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
   ]
 }

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "compact-starter-0p85mw",
+  "displayName": "Vestas V52-850 kW",
+  "oemReferenceClass": "Vestas V52 850 kW Compact Utility Class",
+  "archetype": "GEARED_DFIG",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "COMPACT_STARTER",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
+  "ratedPowerMw": 0.85,
+  "rotorDiameterM": 52.0,
+  "hubHeightM": 55.0,
+  "cutInWindSpeedMps": 4.0,
+  "ratedWindSpeedMps": 14.0,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 1100000,
+  "baseAnnualOpexUsd": 42000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 4.0,
+      "powerMw": 0.02
+    },
+    {
+      "windSpeedMps": 6.5,
+      "powerMw": 0.12
+    },
+    {
+      "windSpeedMps": 9.0,
+      "powerMw": 0.34
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 0.65
+    },
+    {
+      "windSpeedMps": 14.0,
+      "powerMw": 0.85
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 0.85
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
+  ]
+}

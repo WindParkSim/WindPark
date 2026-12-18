@@ -270,7 +270,7 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
         if map_id == "california-coastal-basin":
             return "legacy-geared-1p5mw" if idx < 14 else "geared-dfig-3mw"
         if map_id == "virginia-atlantic-offshore":
-            return "direct-drive-6mw" if idx < 2 else "offshore-direct-drive-10mw"
+            return "offshore-starter-6mw" if idx < 2 else "offshore-direct-drive-10mw"
         return avail[0]
 
     placements: list[dict[str, Any]] = []
@@ -486,6 +486,8 @@ def generate_maps() -> int:
             "economyProfile": fm["economyProfile"],
             "marketProfile": fm["marketProfile"],
             "availableTurbineModels": fm["availableTurbineModels"],
+            "maxRotorDiameterM": float(fm["maxRotorDiameterM"]) if fm.get("maxRotorDiameterM") is not None else None,
+            "allowMegaTurbines": bool(fm.get("allowMegaTurbines", False)),
             "startingBessConfig": synced_starting_bess,
             "modifierProfile": fm["modifierProfile"],
             "turbinePlacements": placements,

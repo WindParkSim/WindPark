@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "mega-onshore-9mw",
+  "displayName": "GE 9.0-185 Plains Mega",
+  "oemReferenceClass": "GE 9.0-185 Direct-Drive Onshore Mega-Class",
+  "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "MEGA_CLASS",
+  "requiredSubstationTier": 4,
+  "repowerFoundationSpeedMultiplier": 0.6,
+  "ratedPowerMw": 9.0,
+  "rotorDiameterM": 185.0,
+  "hubHeightM": 132.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 11900000,
+  "baseAnnualOpexUsd": 275000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.14
+    },
+    {
+      "windSpeedMps": 5.1,
+      "powerMw": 1.26
+    },
+    {
+      "windSpeedMps": 7.2,
+      "powerMw": 3.6
+    },
+    {
+      "windSpeedMps": 9.4,
+      "powerMw": 6.84
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 9.0
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 9.0
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
+  ]
+}

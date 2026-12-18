@@ -396,6 +396,66 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 Sensors: initialSensors));
         }
 
+        // BL-060: Upgrade existing commissioned turbine in-place upon TURBINE_REPOWERED, resetting pad wear and
+        // cleanly migrating 4-tier OT/SCADA controllers and single-value physical sensors if drivetrain archetype changed.
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "TURBINE_REPOWERED"))
+        {
+            if (ev.Metadata is null) continue;
+            string turbineId = ev.Metadata.TryGetValue("turbineId", out var tid) && !string.IsNullOrWhiteSpace(tid)
+                ? tid
+                : (ev.TargetEntityId ?? string.Empty);
+            int idx = updatedTurbines.FindIndex(t => string.Equals(t.TurbineId, turbineId, StringComparison.OrdinalIgnoreCase));
+            if (idx < 0) continue;
+
+            string modelId = ev.Metadata.TryGetValue("modelId", out var mid) && !string.IsNullOrWhiteSpace(mid)
+                ? mid
+                : updatedTurbines[idx].ModelId;
+
+            TurbineModelPreset? model = _turbineModels is not null && _turbineModels.TryGetValue(modelId, out var m)
+                ? m
+                : _turbineModels?.Values.FirstOrDefault();
+
+            var prevUnit = updatedTurbines[idx];
+            var archetype = model?.Archetype ?? prevUnit.Archetype;
+            double ratedMw = model?.RatedPowerMw ?? prevUnit.RatedPowerMw;
+            double rotorDiameterM = model?.RotorDiameterM ?? prevUnit.RotorDiameterM;
+            int currentDay = Math.Max(1, weather.DayNumber);
+            var migratedSensors = SensorCatalog.CreateDefaultTurbineSensors(prevUnit.TurbineId, archetype, currentDay);
+
+            updatedTurbines[idx] = new TurbineUnitState(
+                TurbineId: prevUnit.TurbineId,
+                ModelId: model?.ModelId ?? modelId,
+                Archetype: archetype,
+                FeederId: prevUnit.FeederId,
+                Position: prevUnit.Position,
+                OperationalState: TurbineOperationalState.NOMINAL,
+                ActivePowerMw: 0.0,
+                DerateCapPct: 100.0,
+                LotoLocked: false,
+                BreakerClosed: true,
+                HousingSealIntegrityPct: 100.0,
+                GroundFaultAlarm: false,
+                PlcHeartbeatOk: true,
+                NacelleMoistureAlert: false,
+                ParkedByOperator: false,
+                RotorDiameterM: rotorDiameterM,
+                RatedPowerMw: ratedMw,
+                OverallHealthPct: 100.0,
+                WindExposureTier: prevUnit.WindExposureTier,
+                LastServiceDay: currentDay,
+                LastServiceMinuteOfDay: Math.Clamp(weather.MinuteOfDay, 0, 1439),
+                Telemetry: TurbineComponentTelemetry.Default,
+                LastComplianceInspectionDay: currentDay,
+                NextComplianceDueDay: currentDay + ComplianceIntervalDays,
+                PitchAlgorithm: prevUnit.PitchAlgorithm,
+                Sensors: migratedSensors,
+                SecurityPacs: TurbineSecurityPacsState.Default,
+                BladeHeaterMode: prevUnit.BladeHeaterMode,
+                HvacRecirculationMode: prevUnit.HvacRecirculationMode,
+                LastLpsCheckDay: currentDay,
+                LpsReceptorIntegrityPct: 100.0);
+        }
+
         var nextFleet = input.ReadOnlyWorld.TurbineFleet with
         {
             Tick = input.Tick,

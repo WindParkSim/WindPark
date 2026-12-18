@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "offshore-starter-6mw",
+  "displayName": "Siemens Gamesa SG 6.0-154 Offshore",
+  "oemReferenceClass": "Siemens Gamesa SWT-6.0-154 Marine Direct-Drive",
+  "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "siteAccessMode": "OFFSHORE",
+  "sizeClass": "STANDARD_UTILITY",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
+  "ratedPowerMw": 6.0,
+  "rotorDiameterM": 154.0,
+  "hubHeightM": 108.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 12.0,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 9400000,
+  "baseAnnualOpexUsd": 295000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.09
+    },
+    {
+      "windSpeedMps": 5.2,
+      "powerMw": 0.84
+    },
+    {
+      "windSpeedMps": 7.5,
+      "powerMw": 2.4
+    },
+    {
+      "windSpeedMps": 9.8,
+      "powerMw": 4.56
+    },
+    {
+      "windSpeedMps": 12.0,
+      "powerMw": 6.0
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 6.0
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
+  ]
+}

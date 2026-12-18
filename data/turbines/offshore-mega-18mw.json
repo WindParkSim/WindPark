@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "offshore-mega-18mw",
+  "displayName": "Siemens Gamesa SG 18-260 Offshore Mega",
+  "oemReferenceClass": "Siemens Gamesa SG 18-260 Flagship Offshore Mega",
+  "archetype": "DIRECT_DRIVE_SYNCHRONOUS",
+  "siteAccessMode": "OFFSHORE",
+  "sizeClass": "MEGA_CLASS",
+  "requiredSubstationTier": 4,
+  "repowerFoundationSpeedMultiplier": 0.65,
+  "ratedPowerMw": 18.0,
+  "rotorDiameterM": 260.0,
+  "hubHeightM": 165.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.5,
+  "cutOutWindSpeedMps": 30.0,
+  "reCutInWindSpeedMps": 24.0,
+  "capexUsd": 26800000,
+  "baseAnnualOpexUsd": 690000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.27
+    },
+    {
+      "windSpeedMps": 5.1,
+      "powerMw": 2.52
+    },
+    {
+      "windSpeedMps": 7.2,
+      "powerMw": 7.2
+    },
+    {
+      "windSpeedMps": 9.4,
+      "powerMw": 13.68
+    },
+    {
+      "windSpeedMps": 11.5,
+      "powerMw": 18.0
+    },
+    {
+      "windSpeedMps": 30.0,
+      "powerMw": 18.0
+    },
+    {
+      "windSpeedMps": 30.1,
+      "powerMw": 0.0
+    }
+  ]
+}

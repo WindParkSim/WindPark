@@ -242,6 +242,12 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.ORDER_TURBINE_REPOWER)
+            {
+                HandleOrderTurbineRepower(cmd, input, world, weather, turbines, cranes, orders, emitted, ref activeConstruction);
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.ORDER_NEW_BESS_RACK)
             {
                 HandleOrderNewBessRack(cmd, input, world, electricalAssets, orders, emitted, ref activeBessConstruction);
@@ -4564,23 +4570,50 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             return;
         }
 
-        string requestedModelId = cmd.Payload.TryGetValue("modelId", out string? rawMid) && !string.IsNullOrWhiteSpace(rawMid)
-            ? rawMid.Trim()
+        bool explicitModelRequested = cmd.Payload.TryGetValue("modelId", out string? rawMid) && !string.IsNullOrWhiteSpace(rawMid);
+        string requestedModelId = explicitModelRequested
+            ? rawMid!.Trim()
             : (_activeMap.AvailableTurbineModels.FirstOrDefault() ?? "geared-dfig-3mw");
-
-        if (_activeMap.AvailableTurbineModels.Count > 0
-            && !_activeMap.AvailableTurbineModels.Any(m => string.Equals(m, requestedModelId, StringComparison.OrdinalIgnoreCase)))
-        {
-            requestedModelId = _activeMap.AvailableTurbineModels[0];
-        }
 
         TurbineModelPreset? model = _turbineModels is not null && _turbineModels.TryGetValue(requestedModelId, out var foundModel)
             ? foundModel
-            : _turbineModels?.Values.FirstOrDefault();
+            : (!explicitModelRequested ? _turbineModels?.Values.FirstOrDefault() : null);
 
-        double capexUsd = model is not null
-            ? ExpansionPricingPolicy.ComputeTurbineCapexUsd(model, _activeMap)
-            : Math.Round(2_800_000.0 * _activeMap.EconomyProfile.TurbineBuildCapexMultiplier, 0);
+        if (model is null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-badmodel-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: nextPad.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"SITE: Construction order rejected. Unknown turbine model '{requestedModelId}'."));
+            return;
+        }
+
+        // BL-060: Enforce map siteAccessMode, rotor diameter cap, allowMegaTurbines, and Substation Tier (Tier 4 for Mega-Class).
+        var (eligible, eligibilityBlock) = ExpansionPricingPolicy.CheckTurbineModelEligibility(model, _activeMap, currentTier);
+        bool inMapCatalog = _activeMap.AvailableTurbineModels.Count == 0
+            || _activeMap.AvailableTurbineModels.Any(m => string.Equals(m, model.ModelId, StringComparison.OrdinalIgnoreCase));
+        if (!eligible || !inMapCatalog)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-modelgate-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: nextPad.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"SITE: Construction order rejected for {model.DisplayName}. {eligibilityBlock ?? $"Model is not permitted on {_activeMap.DisplayName}."}"));
+            return;
+        }
+
+        double capexUsd = ExpansionPricingPolicy.ComputeTurbineCapexUsd(model, _activeMap);
 
         if (world.PlantBessGrid.CashBalanceUsd < capexUsd)
         {
@@ -4772,6 +4805,338 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
                 ["projectId"] = projectId,
                 ["costUsd"] = capexUsd.ToString(CultureInfo.InvariantCulture)
+            }));
+    }
+
+    private void HandleOrderTurbineRepower(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        WeatherSiteState weather,
+        IReadOnlyList<TurbineUnitState> turbines,
+        List<CraneBookingRecord> cranes,
+        List<WorkOrderRecord> orders,
+        List<EventEnvelope> emitted,
+        ref ConstructionProjectRecord? activeConstruction)
+    {
+        if (_activeMap is null) return;
+
+        if (activeConstruction is not null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-busy-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: activeConstruction.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-201",
+                Summary: $"SITE: Repower order rejected. Active turbine construction project '{activeConstruction.ProjectId}' is already in progress."));
+            return;
+        }
+
+        string targetTurbineId = !string.IsNullOrWhiteSpace(cmd.TargetEntityId)
+            ? cmd.TargetEntityId.Trim()
+            : (cmd.Payload.TryGetValue("turbineId", out var rawTid) ? rawTid.Trim() : string.Empty);
+
+        var targetUnit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, targetTurbineId, StringComparison.OrdinalIgnoreCase));
+        if (targetUnit is null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-notfound-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: string.IsNullOrWhiteSpace(targetTurbineId) ? "SITE" : targetTurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"SITE: Repower order rejected. Commissioned turbine '{targetTurbineId}' was not found."));
+            return;
+        }
+
+        string requestedModelId = cmd.Payload.TryGetValue("modelId", out string? rawMid) && !string.IsNullOrWhiteSpace(rawMid)
+            ? rawMid.Trim()
+            : string.Empty;
+
+        TurbineModelPreset? targetModel = _turbineModels is not null && !string.IsNullOrWhiteSpace(requestedModelId) && _turbineModels.TryGetValue(requestedModelId, out var tm)
+            ? tm
+            : null;
+        if (targetModel is null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-badmodel-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetUnit.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"{targetUnit.TurbineId}: Repower order rejected. Unknown target turbine model '{requestedModelId}'."));
+            return;
+        }
+
+        if (string.Equals(targetModel.ModelId, targetUnit.ModelId, StringComparison.OrdinalIgnoreCase))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-same-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetUnit.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"{targetUnit.TurbineId}: Repower order rejected. Unit is already running {targetModel.DisplayName}."));
+            return;
+        }
+
+        int currentTier = world.PlantBessGrid.SubstationTier;
+        var (eligible, eligibilityBlock) = ExpansionPricingPolicy.CheckTurbineModelEligibility(targetModel, _activeMap, currentTier);
+        bool inMapCatalog = _activeMap.AvailableTurbineModels.Count == 0
+            || _activeMap.AvailableTurbineModels.Any(m => string.Equals(m, targetModel.ModelId, StringComparison.OrdinalIgnoreCase));
+        if (!eligible || !inMapCatalog)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-gate-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetUnit.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-203",
+                Summary: $"{targetUnit.TurbineId}: Repower order rejected for {targetModel.DisplayName}. {eligibilityBlock ?? $"Model is not permitted on {_activeMap.DisplayName}."}"));
+            return;
+        }
+
+        TurbineModelPreset? retiredModel = _turbineModels is not null && _turbineModels.TryGetValue(targetUnit.ModelId, out var rm)
+            ? rm
+            : null;
+        var (grossCapex, salvageCredit, netCapex) = ExpansionPricingPolicy.ComputeTurbineRepowerPricing(
+            targetModel,
+            retiredModel,
+            _activeMap,
+            targetUnit.OverallHealthPct);
+
+        if (world.PlantBessGrid.CashBalanceUsd < netCapex)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-repower-cash-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetUnit.TurbineId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-204",
+                Summary: $"{targetUnit.TurbineId}: Repower order rejected ({targetModel.DisplayName}). Insufficient funds (Net CAPEX: ${netCapex:N0} after ${salvageCredit:N0} salvage credit. Available: ${world.PlantBessGrid.CashBalanceUsd:N0})."));
+            return;
+        }
+
+        int padIndex = 1;
+        if (targetUnit.TurbineId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(targetUnit.TurbineId[4..], out int parsedPad)
+            && parsedPad > 0)
+        {
+            padIndex = parsedPad;
+        }
+
+        // Target unit itself MUST be parked + LOTO-locked for decommissioning/foundation reinforcement & erection!
+        var reqAdj = new List<string> { targetUnit.TurbineId };
+        var nearbyNeighbors = turbines
+            .Where(t => !string.Equals(t.TurbineId, targetUnit.TurbineId, StringComparison.OrdinalIgnoreCase))
+            .Select(t => (Unit: t, Dist: double.Hypot(t.Position.XM - targetUnit.Position.XM, t.Position.YM - targetUnit.Position.YM)))
+            .Where(static x => x.Dist <= 650.0)
+            .OrderBy(static x => x.Dist)
+            .Take(1)
+            .Select(static x => x.Unit.TurbineId)
+            .ToList();
+        reqAdj.AddRange(nearbyNeighbors);
+
+        var reqCorr = nearbyNeighbors.ToList();
+        string projectId = $"CONSTR-REPOWER-{targetUnit.TurbineId}";
+        int foundationTicks = Math.Max(2, (int)Math.Round(4.0 * Math.Clamp(targetModel.RepowerFoundationSpeedMultiplier, 0.25, 1.0)));
+
+        var craneSpec = MajorComponentLogisticsCatalog.CreateConstructionCraneSpec(weather.SiteAccessMode, _activeMap.EconomyProfile.HeavyLiftCostMultiplier);
+        cranes.Add(new CraneBookingRecord(
+            BookingId: $"CRN-{projectId}",
+            WorkOrderId: projectId,
+            TargetEntityId: targetUnit.TurbineId,
+            AssetLabel: craneSpec.CraneAssetLabel,
+            Status: CraneBookingStatus.MOBILIZING,
+            MobilizationTicksRemaining: craneSpec.CraneMobilizationMinutes,
+            DailyStandbyRateUsd: craneSpec.DailyStandbyRateUsd,
+            AccruedStandbyFeesUsd: 0.0,
+            IsOffshoreJackUp: weather.SiteAccessMode == SiteAccessMode.OFFSHORE));
+
+        string initialGate = $"Awaiting Park + LOTO on repower target & adjacent units: {string.Join(", ", reqAdj)}";
+        activeConstruction = new ConstructionProjectRecord(
+            ProjectId: projectId,
+            PadIndex: padIndex,
+            TurbineId: targetUnit.TurbineId,
+            ModelId: targetModel.ModelId,
+            FeederId: targetUnit.FeederId,
+            Position: targetUnit.Position,
+            Stage: ConstructionStage.FOUNDATION_STAGING,
+            StageTicksRemaining: foundationTicks,
+            RequiredAdjacentLotoUnitIds: reqAdj,
+            RequiredCorridorShutdownUnitIds: reqCorr,
+            RequiresFullFarmOutage: turbines.Count > 1,
+            CapexUsd: netCapex,
+            GateBlockedReason: initialGate,
+            ProjectKind: ConstructionProjectKind.REPOWER_EXISTING,
+            SalvageCreditUsd: salvageCredit,
+            PreviousModelId: targetUnit.ModelId);
+
+        string retiredLabel = retiredModel?.DisplayName ?? targetUnit.ModelId;
+        int totalTicks = foundationTicks + 13;
+        orders.Add(new WorkOrderRecord(
+            WorkOrderId: projectId,
+            TargetEntityId: targetUnit.TurbineId,
+            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+            RequiresLoto: true,
+            RemainingWorkTicks: totalTicks,
+            EstimatedCostUsd: netCapex,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            DisplayTitle: $"Repower {targetUnit.TurbineId} ({retiredLabel} -> {targetModel.DisplayName}) | Stage 1/4",
+            AssignedCrewName: "Capital Repowering Contractor",
+            BaseCostUsd: grossCapex,
+            RequiresHeavyCrane: true,
+            MajorComponentName: $"{targetModel.DisplayName} Repower Kit (Salvage Credit: ${salvageCredit:N0})",
+            TargetTier: DispatchTargetTier.ASSET_LOCATION,
+            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            JobActionType: DispatchJobActionType.OVHL,
+            IsMasterWorkOrder: true,
+            IsCapitalExpansion: true,
+            ExpansionProjectId: projectId,
+            PhaseIndex: 1,
+            PhaseTotalCount: 4,
+            GateBlockedReason: initialGate));
+
+        orders.Add(new WorkOrderRecord(
+            WorkOrderId: $"{projectId}-P1",
+            TargetEntityId: targetUnit.TurbineId,
+            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            WorkType: WorkOrderType.CIVIL_REPAIR,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+            RequiresLoto: true,
+            RemainingWorkTicks: foundationTicks,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            DisplayTitle: $"Phase 1/4: Decommission & Pad Reinforcement ({targetUnit.TurbineId})",
+            AssignedCrewName: "Civil & Repowering Crew",
+            TargetTier: DispatchTargetTier.ASSET_LOCATION,
+            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            JobActionType: DispatchJobActionType.OVHL,
+            IsCapitalExpansion: true,
+            ParentWorkOrderId: projectId,
+            ExpansionProjectId: projectId,
+            PhaseIndex: 1,
+            PhaseTotalCount: 4,
+            GateBlockedReason: initialGate));
+
+        orders.Add(new WorkOrderRecord(
+            WorkOrderId: $"{projectId}-P2",
+            TargetEntityId: targetUnit.TurbineId,
+            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            WorkType: WorkOrderType.CIVIL_REPAIR,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.QUEUED,
+            RequiresLoto: false,
+            RemainingWorkTicks: 4,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            DisplayTitle: "Phase 2/4: Heavy Crane / Blade Corridor Transit",
+            AssignedCrewName: craneSpec.CraneAssetLabel,
+            RequiresHeavyCrane: true,
+            TargetTier: DispatchTargetTier.ASSET_LOCATION,
+            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            JobActionType: DispatchJobActionType.OVHL,
+            IsCapitalExpansion: true,
+            ParentWorkOrderId: projectId,
+            ExpansionProjectId: projectId,
+            PhaseIndex: 2,
+            PhaseTotalCount: 4,
+            GateBlockedReason: "Queued: waiting for Phase 1/4 Decommission & Pad Reinforcement."));
+
+        orders.Add(new WorkOrderRecord(
+            WorkOrderId: $"{projectId}-P3",
+            TargetEntityId: targetUnit.TurbineId,
+            TargetSubsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
+            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.QUEUED,
+            RequiresLoto: true,
+            RemainingWorkTicks: 6,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            DisplayTitle: "Phase 3/4: Repowered Tower, Nacelle & Rotor Erection",
+            AssignedCrewName: craneSpec.CraneAssetLabel,
+            RequiresHeavyCrane: true,
+            TargetTier: DispatchTargetTier.ASSET_LOCATION,
+            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            JobActionType: DispatchJobActionType.OVHL,
+            IsCapitalExpansion: true,
+            ParentWorkOrderId: projectId,
+            ExpansionProjectId: projectId,
+            PhaseIndex: 3,
+            PhaseTotalCount: 4,
+            GateBlockedReason: "Queued: waiting for Phase 2/4 Crane Transit."));
+
+        orders.Add(new WorkOrderRecord(
+            WorkOrderId: $"{projectId}-P4",
+            TargetEntityId: targetUnit.TurbineId,
+            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+            WorkType: WorkOrderType.CORRECTIVE,
+            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+            Status: WorkOrderStatus.QUEUED,
+            RequiresLoto: true,
+            RemainingWorkTicks: 3,
+            EstimatedCostUsd: 0.0,
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            Priority: DispatchPriority.NORMAL,
+            DisplayTitle: $"Phase 4/4: Electrical Tie-In & Re-Commissioning ({targetUnit.FeederId})",
+            AssignedCrewName: "HV Commissioning Crew",
+            LotoScope: LotoScope.ELECTRICAL_ASSET,
+            TargetTier: DispatchTargetTier.ASSET_LOCATION,
+            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            JobActionType: DispatchJobActionType.OVHL,
+            IsCapitalExpansion: true,
+            ParentWorkOrderId: projectId,
+            ExpansionProjectId: projectId,
+            PhaseIndex: 4,
+            PhaseTotalCount: 4,
+            GateBlockedReason: "Queued: waiting for Phase 3/4 Tower Erection."));
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"exp-repower-start-{targetUnit.TurbineId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: targetUnit.TurbineId,
+            EventType: "CONSTRUCTION_CAPEX",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "EXP-100",
+            Summary: $"{targetUnit.TurbineId}: Funded phased repowering from {retiredLabel} to {targetModel.DisplayName} (Net CAPEX: ${netCapex:N0} after ${salvageCredit:N0} salvage credit). Engage Park + LOTO to begin Stage 1/4.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Capital Expansion & Repowering Desk",
+                ["projectId"] = projectId,
+                ["costUsd"] = netCapex.ToString(CultureInfo.InvariantCulture),
+                ["salvageCreditUsd"] = salvageCredit.ToString(CultureInfo.InvariantCulture),
+                ["previousModelId"] = targetUnit.ModelId,
+                ["targetModelId"] = targetModel.ModelId
             }));
     }
 
@@ -5408,21 +5773,26 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     }
                 }
 
+                bool isRepower = project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING;
                 emitted.Add(new EventEnvelope(
                     EventId: $"exp-comm-{project.TurbineId}-t{tick}",
                     Tick: tick,
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: project.TurbineId,
-                    EventType: "TURBINE_COMMISSIONED",
+                    EventType: isRepower ? "TURBINE_REPOWERED" : "TURBINE_COMMISSIONED",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-104",
-                    Summary: $"{project.TurbineId}: Commissioned on line ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Full SCADA instrumentation registered.",
+                    Summary: isRepower
+                        ? $"{project.TurbineId}: Repowering commissioned ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). OT controllers and SCADA instrumentation migrated."
+                        : $"{project.TurbineId}: Commissioned on line ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Full SCADA instrumentation registered.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Commissioning Team",
                         ["turbineId"] = project.TurbineId,
                         ["modelId"] = project.ModelId,
+                        ["previousModelId"] = project.PreviousModelId ?? string.Empty,
+                        ["salvageCreditUsd"] = project.SalvageCreditUsd.ToString(CultureInfo.InvariantCulture),
                         ["feederId"] = project.FeederId,
                         ["posX"] = project.Position.XM.ToString(CultureInfo.InvariantCulture),
                         ["posY"] = project.Position.YM.ToString(CultureInfo.InvariantCulture)
@@ -5552,12 +5922,15 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
                 if (wo.IsMasterWorkOrder)
                 {
+                    string masterVerb = activeConstruction.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING
+                        ? $"Repower {activeConstruction.TurbineId} ({activeConstruction.PreviousModelId ?? "unit"} -> {activeConstruction.ModelId})"
+                        : $"Build {activeConstruction.TurbineId} ({activeConstruction.ModelId}, Pad #{activeConstruction.PadIndex})";
                     orders[i] = wo with
                     {
                         Status = activeStatus,
                         RemainingWorkTicks = remainingTotal,
                         PhaseIndex = Math.Min(4, activePhase),
-                        DisplayTitle = $"Build {activeConstruction.TurbineId} ({activeConstruction.ModelId}, Pad #{activeConstruction.PadIndex}) | Stage {Math.Min(4, activePhase)}/4 ({activeConstruction.Stage})",
+                        DisplayTitle = $"{masterVerb} | Stage {Math.Min(4, activePhase)}/4 ({activeConstruction.Stage})",
                         GateBlockedReason = activeConstruction.GateBlockedReason
                     };
                 }

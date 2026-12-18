@@ -54,8 +54,12 @@ marketProfile:
     hydro: 0.5
     coalGas: 1.3
 availableTurbineModels:
-  - "direct-drive-6mw"
+  - "offshore-starter-6mw"
   - "offshore-direct-drive-10mw"
+  - "offshore-mega-15mw"
+  - "offshore-mega-18mw"
+maxRotorDiameterM: 280.0
+allowMegaTurbines: true
 startingBessConfig:
   ratedPowerMw: 12.0
   capacityMwh: 48.0

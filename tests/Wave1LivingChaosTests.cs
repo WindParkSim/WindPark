@@ -17,7 +17,7 @@ namespace WindPark.Tests;
 public sealed class Wave1LivingChaosTests
 {
     [Fact]
-    public void CatalogDiscovery_LoadsAll8UsStateMaps_41Events_34Wrenches_And7TurbineModels()
+    public void CatalogDiscovery_LoadsAll8UsStateMaps_41Events_34Wrenches_And14TurbineModels()
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
 
@@ -36,7 +36,7 @@ public sealed class Wave1LivingChaosTests
 
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
         Assert.Equal("texas-high-plains", bundle.Map.MapId);
-        Assert.Equal(7, bundle.TurbineModels.Count);
+        Assert.Equal(14, bundle.TurbineModels.Count);
         Assert.Equal(41, bundle.Events.Count);
         Assert.Equal(34, bundle.Wrenches.Count);
     }

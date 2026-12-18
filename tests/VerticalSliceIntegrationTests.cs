@@ -29,7 +29,7 @@ public sealed class VerticalSliceIntegrationTests
 
         var dfig = bundle.TurbineModels["geared-dfig-3mw"];
         Assert.Equal(0.0, dfig.InterpolatePowerMw(2.0));
-        Assert.InRange(dfig.InterpolatePowerMw(8.0), 1.6, 1.8);
+        Assert.InRange(dfig.InterpolatePowerMw(8.0), 1.5, 1.8);
         Assert.Equal(3.0, dfig.InterpolatePowerMw(12.0));
         Assert.Equal(0.0, dfig.InterpolatePowerMw(26.0));
     }

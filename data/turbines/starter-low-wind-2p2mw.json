@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "0.2.0",
+  "modelId": "starter-low-wind-2p2mw",
+  "displayName": "Vestas V110-2.2 MW",
+  "oemReferenceClass": "Vestas V110 2.2 MW Low-Wind High-CF Class",
+  "archetype": "GEARED_DFIG",
+  "siteAccessMode": "ONSHORE",
+  "sizeClass": "COMPACT_STARTER",
+  "requiredSubstationTier": 1,
+  "repowerFoundationSpeedMultiplier": 0.5,
+  "ratedPowerMw": 2.2,
+  "rotorDiameterM": 110.0,
+  "hubHeightM": 80.0,
+  "cutInWindSpeedMps": 3.0,
+  "ratedWindSpeedMps": 11.0,
+  "cutOutWindSpeedMps": 25.0,
+  "reCutInWindSpeedMps": 20.0,
+  "capexUsd": 2800000,
+  "baseAnnualOpexUsd": 92000,
+  "enabledSubsystems": [
+    "rotorBladesPitch",
+    "drivetrainGearbox",
+    "generatorStator",
+    "brakingSpeed",
+    "yawTowerNacelle",
+    "converterElectrical",
+    "cmsAncillary"
+  ],
+  "powerCurvePoints": [
+    {
+      "windSpeedMps": 0.0,
+      "powerMw": 0.0
+    },
+    {
+      "windSpeedMps": 3.0,
+      "powerMw": 0.03
+    },
+    {
+      "windSpeedMps": 5.0,
+      "powerMw": 0.31
+    },
+    {
+      "windSpeedMps": 7.0,
+      "powerMw": 0.88
+    },
+    {
+      "windSpeedMps": 9.0,
+      "powerMw": 1.67
+    },
+    {
+      "windSpeedMps": 11.0,
+      "powerMw": 2.2
+    },
+    {
+      "windSpeedMps": 25.0,
+      "powerMw": 2.2
+    },
+    {
+      "windSpeedMps": 25.1,
+      "powerMw": 0.0
+    }
+  ]
+}

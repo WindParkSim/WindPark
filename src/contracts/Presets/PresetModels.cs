@@ -21,8 +21,23 @@ public sealed record TurbineModelPreset(
     double CapexUsd,
     double BaseAnnualOpexUsd,
     IReadOnlyList<string> EnabledSubsystems,
-    IReadOnlyList<PowerCurvePoint> PowerCurvePoints)
+    IReadOnlyList<PowerCurvePoint> PowerCurvePoints,
+    string SiteAccessMode = "ONSHORE",
+    string SizeClass = "STANDARD_UTILITY",
+    int RequiredSubstationTier = 1,
+    double RepowerFoundationSpeedMultiplier = 0.5)
 {
+    public bool IsMegaClass =>
+        string.Equals(SizeClass, "MEGA_CLASS", StringComparison.OrdinalIgnoreCase)
+        || RequiredSubstationTier >= 4;
+
+    public string FormatSizeClassLabel() => SizeClass.ToUpperInvariant() switch
+    {
+        "COMPACT_STARTER" => "COMPACT STARTER",
+        "HEAVY_UTILITY" => "HEAVY UTILITY",
+        "MEGA_CLASS" => "MEGA-CLASS (TIER 4)",
+        _ => "STANDARD UTILITY"
+    };
     public double InterpolatePowerMw(double windSpeedMps)
     {
         if (windSpeedMps < CutInWindSpeedMps || windSpeedMps >= CutOutWindSpeedMps || PowerCurvePoints.Count == 0)
@@ -361,7 +376,9 @@ public sealed record MapPreset(
     string EngineReadiness = "SHIPPED_READY",
     IReadOnlyList<string>? BacklogDependencies = null,
     MapMarketProfile? MarketProfile = null,
-    IReadOnlyList<BessExpansionSlotPreset>? BessExpansionSlots = null)
+    IReadOnlyList<BessExpansionSlotPreset>? BessExpansionSlots = null,
+    double? MaxRotorDiameterM = null,
+    bool AllowMegaTurbines = false)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();

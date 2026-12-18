@@ -683,6 +683,65 @@ public sealed class ComprehensiveDialogViewModelTests
         Assert.Contains("2.2 hr", vmGearbox.PreviewEtaLine);
     }
 
+    [Fact]
+    public async Task FarmExpansionAndTurbineUpgradeViewModels_EnforceTier4MegaGate_AndSubmitRepowerCommand()
+    {
+        await using var session = CreateSession("texas-high-plains", 91025UL);
+
+        // At Tier 1 with plenty of cash, standard models are orderable while Tier-4 Mega-Class models are locked.
+        var richTier1Snap = session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                CashBalanceUsd = 30_000_000.0,
+                SubstationTier = 1
+            }
+        };
+        session.SetOverrideSnapshot(richTier1Snap);
+
+        var expVm = new FarmExpansionViewModel(session);
+        Assert.True(expVm.CanOpenRepowerDialog);
+        var starterOpt = expVm.ModelOptions.Single(m => m.ModelId == "compact-starter-0p85mw");
+        var megaOpt = expVm.ModelOptions.Single(m => m.ModelId == "mega-onshore-9mw");
+        Assert.True(starterOpt.CanOrder);
+        Assert.False(megaOpt.CanOrder);
+        Assert.Contains("Tier 4", megaOpt.DisabledReason);
+
+        // Upgrade snapshot to Tier 4 -> Mega-Class unlocks cleanly!
+        var richTier4Snap = richTier1Snap with
+        {
+            PlantBessGrid = richTier1Snap.PlantBessGrid with { SubstationTier = 4 }
+        };
+        session.SetOverrideSnapshot(richTier4Snap);
+        expVm.RefreshFromSnapshot(richTier4Snap);
+        Assert.True(megaOpt.CanOrder);
+
+        // Open TurbineUpgradeViewModel pre-selected to TUR-001 and repower into mega-onshore-9mw!
+        var upgVm = new TurbineUpgradeViewModel(session, initialTurbineId: "TUR-001");
+        Assert.NotNull(upgVm.SelectedUnit);
+        Assert.Equal("TUR-001", upgVm.SelectedUnit!.TurbineId);
+        Assert.True(upgVm.SelectedUnit.SalvageCreditUsd > 0.0);
+
+        var megaTarget = upgVm.UpgradeTargetOptions.Single(m => m.ModelId == "mega-onshore-9mw");
+        Assert.True(megaTarget.CanRepower);
+        Assert.True(megaTarget.NetCapexUsd < megaTarget.GrossCapexUsd);
+        Assert.Contains("DIRECT_DRIVE_SYNCHRONOUS", megaTarget.ArchetypeNote);
+
+        bool confirmCalled = false;
+        upgVm.ConfirmRepowerRequested = req =>
+        {
+            confirmCalled = true;
+            return req.TurbineId == "TUR-001" && req.NetCapexUsd == megaTarget.NetCapexUsd;
+        };
+
+        megaTarget.RepowerCommand.Execute(null);
+        Assert.True(confirmCalled);
+        Assert.Contains(session.SubmittedCommands, c =>
+            c.CommandType == CommandType.ORDER_TURBINE_REPOWER
+            && c.TargetEntityId == "TUR-001"
+            && c.Payload["modelId"] == "mega-onshore-9mw");
+    }
+
     private static ScadaSnapshot WithModifiedTurbine(ScadaSnapshot snap, string turbineId, Func<TurbineUnitState, TurbineUnitState> mutator)
     {
         var list = snap.TurbineFleet.Turbines

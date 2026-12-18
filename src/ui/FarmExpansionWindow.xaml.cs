@@ -28,5 +28,15 @@ public partial class FarmExpansionWindow : Window
         Dispatcher.BeginInvoke(() => _vm.RefreshFromSnapshot(snap));
     }
 
+    private void OpenTurbineUpgradeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new TurbineUpgradeWindow(_session)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        _vm.RefreshFromSnapshot(_session.CurrentSnapshot);
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

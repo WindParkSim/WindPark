@@ -84,5 +84,14 @@ public partial class TurbineDetailWindow : Window
         Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
     }
 
+    private void RepowerUpgradeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new TurbineUpgradeWindow(_session, initialTurbineId: _viewModel.TurbineId)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

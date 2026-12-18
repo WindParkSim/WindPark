@@ -28,6 +28,32 @@
     "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
     "oemReferenceClass": { "type": "string", "maxLength": 120 },
     "archetype": { "$ref": "../domains/turbine.schema.json#/$defs/DrivetrainArchetype" },
+    "siteAccessMode": {
+      "type": "string",
+      "enum": ["ONSHORE", "OFFSHORE"],
+      "default": "ONSHORE",
+      "description": "Whether this OEM turbine model is engineered for onshore pads or offshore marine monopiles (BL-060)."
+    },
+    "sizeClass": {
+      "type": "string",
+      "enum": ["COMPACT_STARTER", "STANDARD_UTILITY", "HEAVY_UTILITY", "MEGA_CLASS"],
+      "default": "STANDARD_UTILITY",
+      "description": "Utility scale class used for map buildout progression and Tier-4 mega-construction gating (BL-060)."
+    },
+    "requiredSubstationTier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "default": 1,
+      "description": "Minimum Substation Tier required to construct or repower into this turbine model (4 for Mega-Class models)."
+    },
+    "repowerFoundationSpeedMultiplier": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 1.0,
+      "default": 0.5,
+      "description": "Foundation reinforcement duration multiplier when repowering an existing pad vs. greenfield excavation."
+    },
     "ratedPowerMw": { "type": "number", "exclusiveMinimum": 0 },
     "rotorDiameterM": { "type": "number", "exclusiveMinimum": 10 },
     "hubHeightM": { "type": "number", "exclusiveMinimum": 20 },

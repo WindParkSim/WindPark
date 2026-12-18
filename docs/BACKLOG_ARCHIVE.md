@@ -6,6 +6,20 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-014]` Core 5-Engine Deterministic Kernel, 4-Stage Loop & Chaos Visibility Firewall
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Built the contract-first JSON Schema suite (`15` schemas, `7` domain skills, zero-dependency `validate.py`), 4-stage deterministic `SimulationOrchestrator`, isolated per-engine seeded PRNG substreams, supervised multi-threaded `ISubsystemModule` watchdogs, and strict Chaos Visibility Firewall.
+- **Technical Notes:** Implemented across `schemas/`, `src/contracts/`, `src/core/`, `src/engines/`, `src/adapters/`, and verified by `ChaosFirewallContractTests`, `SimulatedLatencyAndDeterminismTests`, and `SubsystemFaultIsolationTests`.
+
+### ✅ `[BL-015]` Industrial Windows 11 WPF SCADA Console, 2D Site Map, Wake Cones & Consumer Grid Mimic
+- **Status:** Complete
+- **Priority:** 🟣 MVP
+- **Approximate Effort:** High
+- **Details:** Delivered the dark-theme Windows 11 SCADA console with 2D interactive turbine site map, wind compass, wake cones, color-banded wind/export historian chart, Weather Sensors tab, Plant & Consumer Grid Mimic Diagram (steady lights / flickering brownouts / dark outages), and optional `--debug-tags` mode.
+- **Technical Notes:** Implemented in `src/ui/` (`MainWindow.xaml`, `SiteMapRenderer.cs`, `PlantGridDiagramRenderer.cs`, `Theme/ScadaTheme.xaml`) and `src/app/`.
+
 ### ✅ `[BL-016]` Realistic Physical Delays, Operational Log, Tiered Alarms & Alarms History
 - **Status:** Complete
 - **Priority:** 🟣 MVP

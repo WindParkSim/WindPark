@@ -39,10 +39,25 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
     public double MapAdjustedCapexUsd { get; }
     public RelayCommand OrderCommand { get; }
 
+    private static readonly Brush MegaBadgeBrush = Freeze(Color.FromRgb(250, 204, 21));
+    private static readonly Brush HeavyBadgeBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush StandardBadgeBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush CompactBadgeBrush = Freeze(Color.FromRgb(148, 163, 184));
+
     public string ModelId => Model.ModelId;
     public string DisplayName => Model.DisplayName;
-    public string SpecsSummary => $"{Model.RatedPowerMw:F1} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m";
+    public string SizeClassBadge => Model.FormatSizeClassLabel();
+    public Brush SizeClassBrush => Model.SizeClass.ToUpperInvariant() switch
+    {
+        "MEGA_CLASS" => MegaBadgeBrush,
+        "HEAVY_UTILITY" => HeavyBadgeBrush,
+        "COMPACT_STARTER" => CompactBadgeBrush,
+        _ => StandardBadgeBrush
+    };
+    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m";
     public string CapexDisplay => $"${MapAdjustedCapexUsd:N0}";
+
+    private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     public bool CanOrder
     {
@@ -191,6 +206,8 @@ public sealed class FarmExpansionViewModel : ObservableBase
     private Brush _activeProjectGateBrush = MutedBrush;
     private Visibility _activeProjectVisibility = Visibility.Collapsed;
     private Brush _turbineCardBorderBrush = NeutralBorderBrush;
+    private bool _canOpenRepowerDialog;
+    private string _repowerButtonToolTip = string.Empty;
 
     // Card 4: Plant Workforce
     private string _crewCapacitySummary = string.Empty;
@@ -206,13 +223,16 @@ public sealed class FarmExpansionViewModel : ObservableBase
         _session = session;
         _bundle = bundleOverride ?? MapCatalogAdapter.LoadMapBundle(session.MapId);
 
-        foreach (string modelId in _bundle.Map.AvailableTurbineModels)
+        var orderedModels = _bundle.Map.AvailableTurbineModels
+            .Select(id => _bundle.TurbineModels.TryGetValue(id, out var m) ? m : null)
+            .Where(static m => m is not null)
+            .Select(static m => m!)
+            .OrderBy(static m => m.RatedPowerMw);
+
+        foreach (var model in orderedModels)
         {
-            if (_bundle.TurbineModels.TryGetValue(modelId, out var model))
-            {
-                double capex = ExpansionPricingPolicy.ComputeTurbineCapexUsd(model, _bundle.Map);
-                ModelOptions.Add(new ExpansionTurbineModelOptionViewModel(model, capex, OrderNewTurbine));
-            }
+            double capex = ExpansionPricingPolicy.ComputeTurbineCapexUsd(model, _bundle.Map);
+            ModelOptions.Add(new ExpansionTurbineModelOptionViewModel(model, capex, OrderNewTurbine));
         }
 
         OrderSubstationUpgradeCommand = new RelayCommand(_ => OrderSubstationUpgrade());
@@ -277,6 +297,8 @@ public sealed class FarmExpansionViewModel : ObservableBase
     public Brush ActiveProjectGateBrush { get => _activeProjectGateBrush; private set => SetProperty(ref _activeProjectGateBrush, value); }
     public Visibility ActiveProjectVisibility { get => _activeProjectVisibility; private set => SetProperty(ref _activeProjectVisibility, value); }
     public Brush TurbineCardBorderBrush { get => _turbineCardBorderBrush; private set => SetProperty(ref _turbineCardBorderBrush, value); }
+    public bool CanOpenRepowerDialog { get => _canOpenRepowerDialog; private set => SetProperty(ref _canOpenRepowerDialog, value); }
+    public string RepowerButtonToolTip { get => _repowerButtonToolTip; private set => SetProperty(ref _repowerButtonToolTip, value); }
 
     public string CrewCapacitySummary { get => _crewCapacitySummary; private set => SetProperty(ref _crewCapacitySummary, value); }
     public string CrewSubstationNote { get => _crewSubstationNote; private set => SetProperty(ref _crewSubstationNote, value); }
@@ -297,7 +319,9 @@ public sealed class FarmExpansionViewModel : ObservableBase
         int maxTierUnits = ExpansionPricingPolicy.GetMaxTurbinesForTier(tier, map.MaxPads, map.StartingTurbineCount);
         var (tierMaxP, tierMaxE, tierMaxC) = ExpansionPricingPolicy.GetMaxBessCeilingsForTier(tier, map.MaxPads);
 
-        MapHeaderDisplay = $"{map.DisplayName} ({map.UsState})  •  {map.GeometryType}  •  {map.SiteAccessMode}  •  Scenario Max: {map.MaxPads} Turbines";
+        string rotorCapSuffix = map.MaxRotorDiameterM.HasValue ? $"  •  Max Rotor: {map.MaxRotorDiameterM.Value:F0}m" : string.Empty;
+        string megaSuffix = map.AllowMegaTurbines ? "  •  Mega-Class at Tier 4" : string.Empty;
+        MapHeaderDisplay = $"{map.DisplayName} ({map.UsState})  •  {map.GeometryType}  •  {map.SiteAccessMode}  •  Max: {map.MaxPads} Pads{rotorCapSuffix}{megaSuffix}";
         FleetCountDisplay = $"{turbines.Count} / {map.MaxPads} Pads Built";
         CashBalanceDisplay = $"${plant.CashBalanceUsd:N0}";
         SubstationTierDisplay = tier == 0
@@ -524,27 +548,39 @@ public sealed class FarmExpansionViewModel : ObservableBase
             NextPadBrush = WhiteBrush;
         }
 
+        CanOpenRepowerDialog = turbines.Count > 0;
+        RepowerButtonToolTip = turbines.Count == 0
+            ? "Commission at least one turbine before opening the Repower / Upgrade dialog."
+            : (work.ActiveConstructionProject is not null
+                ? "Inspect salvage credits and upgrade targets (only 1 turbine construction/repower project may run at a time)."
+                : "Repower an existing commissioned turbine to a newer OEM model with 20%-40% health-scaled salvage credit.");
+
         bool padAvailable = nextPad is not null && !turbineAtTierCap && work.ActiveConstructionProject is null && !_pendingTurbineOrder;
         foreach (var opt in ModelOptions)
         {
+            var (modelEligible, modelBlock) = ExpansionPricingPolicy.CheckTurbineModelEligibility(opt.Model, map, tier);
             bool hasCash = plant.CashBalanceUsd >= opt.MapAdjustedCapexUsd;
-            opt.CanOrder = padAvailable && hasCash;
+            opt.CanOrder = padAvailable && modelEligible && hasCash;
             opt.DisabledReason = nextPad is null
-                ? "All engineered pads on this map are commissioned."
+                ? "All engineered pads on this map are commissioned. Use Repower / Upgrade Turbine... to upgrade existing pads."
                 : (tier == 0
                     ? "Build Tier 1 Substation before constructing wind turbines."
-                    : (turbineAtTierCap
-                        ? $"Substation Tier {tier} turbine limit ({maxTierUnits}) reached. Upgrade Substation above."
-                        : (work.ActiveConstructionProject is not null
-                            ? "Wait for the active turbine construction project to complete."
-                            : (!hasCash ? $"Insufficient funds (Requires {opt.CapexDisplay})." : $"Order {opt.DisplayName} on Pad #{nextPad.PadIndex}."))));
+                    : (!modelEligible
+                        ? (modelBlock ?? $"Model is locked on {map.DisplayName}.")
+                        : (turbineAtTierCap
+                            ? $"Substation Tier {tier} turbine limit ({maxTierUnits}) reached. Upgrade Substation above."
+                            : (work.ActiveConstructionProject is not null
+                                ? "Wait for the active turbine construction/repowering project to complete."
+                                : (!hasCash ? $"Insufficient funds (Requires {opt.CapexDisplay})." : $"Order {opt.DisplayName} on Pad #{nextPad.PadIndex}.")))));
         }
 
         var proj = work.ActiveConstructionProject;
         if (proj is not null)
         {
             ActiveProjectVisibility = Visibility.Visible;
-            ActiveProjectHeader = $"ACTIVE TURBINE CONSTRUCTION: {proj.TurbineId} ({proj.ModelId}) on Pad #{proj.PadIndex} • {proj.FeederId}";
+            ActiveProjectHeader = proj.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING
+                ? $"ACTIVE TURBINE REPOWERING: {proj.TurbineId} ({proj.PreviousModelId ?? "legacy"} -> {proj.ModelId}) • {proj.FeederId} (Salvage Credit: ${proj.SalvageCreditUsd:N0})"
+                : $"ACTIVE TURBINE CONSTRUCTION: {proj.TurbineId} ({proj.ModelId}) on Pad #{proj.PadIndex} • {proj.FeederId}";
             ActiveProjectStageDisplay = $"Stage: {FormatStage(proj.Stage)}  •  Estimated Stage Remaining: {proj.StageTicksRemaining} min";
             if (!string.IsNullOrWhiteSpace(proj.GateBlockedReason))
             {
