@@ -24,12 +24,14 @@ ARCHIVE_PATH = REPO_ROOT / "docs" / "BACKLOG_ARCHIVE.md"
 DEFAULT_MAX_COMPLETE = 25
 
 COMPLETE_HEADER_RE = re.compile(r"^##\s+(?:✅\s+)?Complete\s*$", re.MULTILINE)
+ARCHIVED_ITEMS_HEADER_RE = re.compile(r"^##\s+(?:✅\s+)?Archived Completed Items\s*$", re.MULTILINE)
+NEXT_H2_RE = re.compile(r"^##\s+", re.MULTILINE)
 CARD_HEADER_RE = re.compile(r"^###\s+", re.MULTILINE)
 BL_ID_RE = re.compile(r"\[?(BL-\d{3,4})\]?")
 
-ARCHIVE_HEADER = """# WindPark — Archived Completed Backlog Milestones
+ARCHIVE_HEADER = """# WindPark — Archived Backlog Milestones & Historical Architecture Notes
 
-This archive holds older completed and shipped milestones pruned from [`BACKLOG.md`](../BACKLOG.md) once `## ✅ Complete` exceeds 25 entries. Maintained automatically by `uv run tools/backlog-pruner/prune_backlog.py`.
+This archive holds older completed and shipped milestones pruned from [`BACKLOG.md`](../BACKLOG.md) once `## ✅ Complete` exceeds 25 entries, along with historical cross-feature architecture notes retained for reference. Maintained automatically by `uv run tools/backlog-pruner/prune_backlog.py`.
 
 ---
 
@@ -57,6 +59,28 @@ def split_cards(section_body: str) -> list[str]:
     return cards
 
 
+def split_archive_sections(archive_text: str | None) -> tuple[str, list[str], str]:
+    """Return (header_up_to_archived_items, existing_cards, trailing_sections_verbatim)."""
+    if not archive_text:
+        return ARCHIVE_HEADER.rstrip(), [], ""
+
+    m_items = ARCHIVED_ITEMS_HEADER_RE.search(archive_text)
+    if not m_items:
+        return ARCHIVE_HEADER.rstrip(), split_cards(archive_text), ""
+
+    header = archive_text[: m_items.end()].rstrip()
+    after_items = archive_text[m_items.end() :]
+    m_next = NEXT_H2_RE.search(after_items)
+    if m_next:
+        items_body = after_items[: m_next.start()]
+        # Strip any horizontal rule separator right before the trailing H2 section so we emit one cleanly.
+        items_body_clean = re.sub(r"\n+---\s*$", "", items_body.rstrip())
+        trailing = after_items[m_next.start() :].strip()
+        return header, split_cards(items_body_clean), trailing
+
+    return header, split_cards(after_items), ""
+
+
 def parse_backlog(backlog_text: str) -> tuple[str, str, list[str]]:
     m = COMPLETE_HEADER_RE.search(backlog_text)
     if not m:
@@ -67,8 +91,7 @@ def parse_backlog(backlog_text: str) -> tuple[str, str, list[str]]:
     return prefix, rest, cards
 
 
-def merge_archive_cards(newly_archived: list[str], existing_archive_text: str | None) -> list[str]:
-    existing_cards = split_cards(existing_archive_text) if existing_archive_text else []
+def merge_archive_cards(newly_archived: list[str], existing_cards: list[str]) -> list[str]:
     merged: list[str] = []
     seen_ids: set[str] = set()
     seen_headers: set[str] = set()
@@ -121,10 +144,13 @@ def main(argv: list[str] | None = None) -> int:
     to_archive = complete_cards[args.max_complete :]
 
     existing_archive = ARCHIVE_PATH.read_text(encoding="utf-8") if ARCHIVE_PATH.exists() else None
-    merged_archive = merge_archive_cards(to_archive, existing_archive)
+    archive_header, existing_cards, trailing_sections = split_archive_sections(existing_archive)
+    merged_archive = merge_archive_cards(to_archive, existing_cards)
 
     new_backlog = prefix.rstrip() + "\n\n" + "\n\n".join(kept_cards) + "\n"
-    new_archive = ARCHIVE_HEADER.rstrip() + "\n\n" + "\n\n".join(merged_archive) + "\n"
+    new_archive = archive_header + "\n\n" + "\n\n".join(merged_archive) + "\n"
+    if trailing_sections:
+        new_archive = new_archive.rstrip() + "\n\n---\n\n" + trailing_sections + "\n"
 
     ARCHIVE_PATH.parent.mkdir(parents=True, exist_ok=True)
     BACKLOG_PATH.write_text(new_backlog, encoding="utf-8", newline="\n")
