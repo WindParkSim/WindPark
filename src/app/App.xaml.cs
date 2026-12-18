@@ -18,7 +18,7 @@ namespace WindPark.App;
 
 public partial class App : Application
 {
-    private readonly SaveSlotRepository _saveRepository = new();
+    private SaveSlotRepository? _saveRepository;
     private ScadaAudioService? _audioService;
     private LaunchOptions _launchOptions = new(false);
     private ISimulationSessionHost? _sessionHost;
@@ -33,7 +33,13 @@ public partial class App : Application
         try
         {
             _launchOptions = LaunchOptions.Parse(e.Args);
+            if (_launchOptions.CleanStart)
+            {
+                LocalUserDataCleaner.Purge();
+            }
+
             DebugTag.SetEnabled(_launchOptions.EnableDebugTags);
+            _saveRepository = new SaveSlotRepository();
             _audioService = new ScadaAudioService();
 
             var menu = new GameMenuWindow(_saveRepository, activeSlotId: null, isStartupLaunch: true, audioService: _audioService);
@@ -65,8 +71,9 @@ public partial class App : Application
         }
 
         string dataDir = MapPresetLoader.LocateDataDirectory();
+        var saveRepo = _saveRepository ??= new SaveSlotRepository();
         SaveGameDocument? loadedDoc = selection.Action == GameMenuAction.RESUME_SLOT
-            ? _saveRepository.LoadSlot(selection.SlotId)
+            ? saveRepo.LoadSlot(selection.SlotId)
             : null;
 
         string mapId = loadedDoc?.MapId ?? selection.MapId;
@@ -98,7 +105,7 @@ public partial class App : Application
             mapTitle: loadedDoc?.MapTitle ?? bundle.Map.DisplayName,
             orchestrator: orchestrator,
             mapId: bundle.Map.MapId,
-            saveRepository: _saveRepository,
+            saveRepository: saveRepo,
             activeSaveSlotId: selection.SlotId,
             restoredBuffers: loadedDoc?.SessionBuffers,
             debugUiEnabled: _launchOptions.EnableDebugTags,
@@ -120,7 +127,7 @@ public partial class App : Application
         var window = new MainWindow(
             session,
             _launchOptions.EnableDebugTags,
-            _saveRepository,
+            saveRepo,
             HandleMenuSelectionFromActiveSession,
             _audioService);
 

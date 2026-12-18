@@ -29,5 +29,30 @@ public sealed class LaunchOptionsTests
     {
         var opts = LaunchOptions.Parse(Array.Empty<string>(), name => name == "WINDPARK_DEBUG_UI" ? "1" : null);
         Assert.True(opts.EnableDebugTags);
+        Assert.False(opts.CleanStart);
+    }
+
+    [Theory]
+    [InlineData("--clean-start")]
+    [InlineData("-clean-start")]
+    public void Parse_EnablesCleanStartFromCliFlag(string flag)
+    {
+        var opts = LaunchOptions.Parse([flag], _ => null);
+        Assert.True(opts.CleanStart);
+        Assert.False(opts.EnableDebugTags);
+    }
+
+    [Fact]
+    public void Parse_ComposesCleanStartAndDebugUi_AndSupportsEnvironmentVariable()
+    {
+        var combined = LaunchOptions.Parse(["--clean-start", "--debug-ui"], _ => null);
+        Assert.True(combined.CleanStart);
+        Assert.True(combined.EnableDebugTags);
+
+        var envOnly = LaunchOptions.Parse(Array.Empty<string>(), name => name == "WINDPARK_CLEAN_START" ? "true" : null);
+        Assert.True(envOnly.CleanStart);
+
+        var overridden = LaunchOptions.Parse(["--clean-start", "--no-clean-start"], _ => null);
+        Assert.False(overridden.CleanStart);
     }
 }
