@@ -11,7 +11,7 @@ namespace WindPark.Core.Presets;
 /// </summary>
 public static class MapPresetLoader
 {
-    public const string DefaultMapId = "nebraska-great-plains";
+    public const string DefaultMapId = "texas-high-plains";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -67,11 +67,21 @@ public static class MapPresetLoader
         }
 
         return discovered
-            .OrderBy(static m => string.Equals(m.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(static m => m.Difficulty, StringComparer.Ordinal)
+            .OrderBy(static m => ResolveDifficultySortOrder(m.Difficulty))
+            .ThenBy(static m => string.Equals(m.MapId, DefaultMapId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(static m => m.DisplayName, StringComparer.Ordinal)
             .ToList();
     }
+
+    private static int ResolveDifficultySortOrder(string? difficulty) =>
+        (difficulty ?? string.Empty).ToUpperInvariant() switch
+        {
+            "TUTORIAL" => 0,
+            "STANDARD" => 1,
+            "CHALLENGE" => 2,
+            "EXTREME" => 3,
+            _ => 4
+        };
 
     public static IReadOnlyList<EventDefinition> DiscoverAllEvents(string dataRootPath)
     {
@@ -248,16 +258,25 @@ public static class MapPresetLoader
             Math.Clamp(1.225 * Math.Exp(-Math.Max(0.0, map.EnvironmentProfile.ElevationM) / 8500.0), 0.85, 1.35),
             3);
 
-        var (initHumidityPct, initCloudPct) = map.Biome.ToUpperInvariant() switch
-        {
-            "ARID_DESERT" => (22.0, 12.0),
-            "WIND_CANYON" => (30.0, 18.0),
-            "ALPINE_MOUNTAIN" => (42.0, 32.0),
-            "COASTAL_BASIN" => (66.0, 36.0),
-            "OFFSHORE_MARINE" => (76.0, 42.0),
-            "NORTHERN_SUBARCTIC" => (64.0, 48.0),
-            _ => (50.0, 26.0)
-        };
+        var (initHumidityPct, initCloudPct) = string.Equals(map.MapId, "texas-high-plains", StringComparison.OrdinalIgnoreCase)
+            ? (38.0, 20.0)
+            : map.Biome.ToUpperInvariant() switch
+            {
+                "ARID_DESERT" => (22.0, 12.0),
+                "WIND_CANYON" => (30.0, 18.0),
+                "ALPINE_MOUNTAIN" => (42.0, 32.0),
+                "COASTAL_BASIN" => (66.0, 36.0),
+                "OFFSHORE_MARINE" => (76.0, 42.0),
+                "NORTHERN_SUBARCTIC" => (64.0, 48.0),
+                _ => (50.0, 26.0)
+            };
+
+        int seasonStartDoy = SeasonalClimateMath.DefaultSeasonStartDayOfYear;
+        double initialAmbientTempC = SeasonalClimateMath.ComputeSeasonalDiurnalTargetTempC(
+            dayOfYear: seasonStartDoy,
+            hourOfDay: 6.0,
+            baselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
+            seasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC);
 
         var weather = new WeatherSiteState(
             SchemaVersion: "0.1.0",
@@ -266,7 +285,7 @@ public static class MapPresetLoader
             GustWindSpeedMps: startWind + 1.5,
             WindDirectionDeg: map.SiteModifiers.PrevailingWindDeg,
             AirDensityKgM3: elevationAirDensity,
-            AmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
+            AmbientTempC: initialAmbientTempC,
             PrecipitationMmph: initialPrecipitationMmph,
             CraneMobilizationAllowed: true,
             RoadTransitMultiplier: 1.0,
@@ -278,7 +297,10 @@ public static class MapPresetLoader
             SiteAccessMode: siteAccessMode,
             RelativeHumidityPct: initHumidityPct,
             CloudCoverPct: initCloudPct,
-            MapId: map.MapId);
+            MapId: map.MapId,
+            BaselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
+            SeasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC,
+            SeasonStartDayOfYear: seasonStartDoy);
 
         var fleet = new TurbineFleetState("0.1.0", 0, turbines);
 

@@ -31,6 +31,7 @@ mapWeightOverrides:
   nebraska-great-plains: 0.75
   utah-redrock-canyon: 0.55
   nevada-mojave-desert: 0.45
+  texas-high-plains: 0.55
 chainsFrom:
   - "migratory-raptor-peak-window"
   - "faa-compliance-audit-sweep"

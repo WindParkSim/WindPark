@@ -10,6 +10,7 @@ eligibleMaps:
   - "california-coastal-basin"
   - "utah-redrock-canyon"
   - "nebraska-great-plains"
+  - "texas-high-plains"
 excludedMaps:
   - "virginia-atlantic-offshore"
   - "michigan-upper-peninsula"
@@ -28,6 +29,7 @@ mapWeightOverrides:
   california-coastal-basin: 1.55
   utah-redrock-canyon: 1.35
   nebraska-great-plains: 0.85
+  texas-high-plains: 1.25
 chainsFrom: []
 chainsTo:
   - "bess-thermal-runaway-cascade"

@@ -12,6 +12,7 @@ eligibleMaps:
   - "utah-redrock-canyon"
 excludedMaps:
   - "virginia-atlantic-offshore"
+  - "texas-high-plains"
 stressWeight: 5.5
 zoneScope: "substation-main"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

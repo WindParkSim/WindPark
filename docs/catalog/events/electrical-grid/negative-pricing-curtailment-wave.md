@@ -23,6 +23,7 @@ mapWeightOverrides:
   california-coastal-basin: 1.75
   nebraska-great-plains: 1.35
   virginia-atlantic-offshore: 0.70
+  texas-high-plains: 1.25
 chainsFrom: []
 chainsTo: []
 otHierarchyMapping:

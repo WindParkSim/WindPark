@@ -12,6 +12,7 @@ eligibleMaps:
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
   - "california-coastal-basin"
+  - "texas-high-plains"
 excludedMaps:
   - "virginia-atlantic-offshore"
 stressWeight: 5.5
@@ -36,6 +37,7 @@ mapWeightOverrides:
   nebraska-great-plains: 0.85
   colorado-front-range: 0.80
   nevada-mojave-desert: 0.60
+  texas-high-plains: 0.70
 chainsFrom:
   - "community-protest-escalation"
 chainsTo:

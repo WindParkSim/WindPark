@@ -14,6 +14,7 @@ excludedMaps:
   - "utah-redrock-canyon"
   - "california-coastal-basin"
   - "virginia-atlantic-offshore"
+  - "texas-high-plains"
 stressWeight: 5.0
 zoneScope: "main-haul-road"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

@@ -12,7 +12,8 @@
     "colorado-front-range",
     "utah-redrock-canyon",
     "michigan-upper-peninsula",
-    "california-coastal-basin"
+    "california-coastal-basin",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "virginia-atlantic-offshore"
@@ -36,7 +37,8 @@
     "colorado-front-range": 0.9,
     "nebraska-great-plains": 0.8,
     "utah-redrock-canyon": 0.6,
-    "nevada-mojave-desert": 0.5
+    "nevada-mojave-desert": 0.5,
+    "texas-high-plains": 0.7
   },
   "chainsFrom": [],
   "chainsTo": [

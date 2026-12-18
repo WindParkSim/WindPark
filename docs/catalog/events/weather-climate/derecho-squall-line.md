@@ -10,6 +10,7 @@ eligibleMaps:
   - "michigan-upper-peninsula"
   - "colorado-front-range"
   - "utah-redrock-canyon"
+  - "texas-high-plains"
 excludedMaps:
   - "virginia-atlantic-offshore"
 stressWeight: 5.5
@@ -32,6 +33,7 @@ mapWeightOverrides:
   michigan-upper-peninsula: 1.15
   colorado-front-range: 1.00
   utah-redrock-canyon: 0.70
+  texas-high-plains: 0.80
 chainsFrom:
   - "passing-convective-thunderstorm"
 chainsTo:

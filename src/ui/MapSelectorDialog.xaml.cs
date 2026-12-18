@@ -19,7 +19,7 @@ public partial class MapSelectorDialog : Window
         DataContext = _viewModel;
     }
 
-    public string SelectedMapId => _viewModel.SelectedMap?.MapId ?? "nebraska-great-plains";
+    public string SelectedMapId => _viewModel.SelectedMap?.MapId ?? "texas-high-plains";
     public ulong SelectedWorldSeed { get; private set; }
 
     private void StartCareerButton_Click(object sender, RoutedEventArgs e)

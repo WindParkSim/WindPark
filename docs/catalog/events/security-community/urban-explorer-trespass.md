@@ -9,6 +9,7 @@ eligibleMaps:
   - "nebraska-great-plains"
   - "utah-redrock-canyon"
   - "california-coastal-basin"
+  - "texas-high-plains"
 excludedMaps:
   - "nevada-mojave-desert"
   - "colorado-front-range"
@@ -33,6 +34,7 @@ mapWeightOverrides:
   california-coastal-basin: 1.50
   utah-redrock-canyon: 1.25
   nebraska-great-plains: 0.90
+  texas-high-plains: 0.75
 chainsFrom:
   - "community-protest-escalation"
 chainsTo: []

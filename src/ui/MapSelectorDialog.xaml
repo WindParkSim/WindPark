@@ -11,7 +11,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-MAPSEL-WINDOW] 7-Map US-State Career Selector Dialog (Remembers Size Per Session)">
+        debug:DebugTag.Info="[WP-MAPSEL-WINDOW] 8-Map US-State Career Selector Dialog (Remembers Size Per Session)">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -23,7 +23,7 @@
         <Border x:Name="WP_MAPSEL_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,12"
                 debug:DebugTag.Info="[WP-MAPSEL-HEADER] Map Selector Title &amp; Instructions">
             <StackPanel>
-                <TextBlock Text="SELECT WINDPARK MAP // 7 US-STATE OPERATING REGIONS" FontSize="16" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="{Binding HeaderTitle}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
                 <TextBlock Text="{Binding HeaderSubtitle}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>

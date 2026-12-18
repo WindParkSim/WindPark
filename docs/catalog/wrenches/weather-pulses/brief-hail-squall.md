@@ -9,6 +9,7 @@ eligibleMaps:
   - "colorado-front-range"
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
+  - "texas-high-plains"
 stressWeight: 1.2
 cooldownGameDays: 12
 trigger:

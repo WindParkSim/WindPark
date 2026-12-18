@@ -12,7 +12,8 @@
     "colorado-front-range",
     "utah-redrock-canyon",
     "michigan-upper-peninsula",
-    "california-coastal-basin"
+    "california-coastal-basin",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "virginia-atlantic-offshore"
@@ -43,7 +44,8 @@
     "michigan-upper-peninsula": 0.9,
     "nebraska-great-plains": 0.85,
     "colorado-front-range": 0.8,
-    "nevada-mojave-desert": 0.6
+    "nevada-mojave-desert": 0.6,
+    "texas-high-plains": 0.7
   },
   "chainsFrom": [
     "community-protest-escalation"

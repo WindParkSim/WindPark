@@ -296,14 +296,15 @@ public sealed class Wave3MarketDemandCurtailmentTests
         Assert.Equal(ConsumerPowerVisualState.NOMINAL_STEADY, consumerVisual.VisualState);
         Assert.Contains("EXT GRID", consumerVisual.StatusLabel, StringComparison.OrdinalIgnoreCase);
 
-        // Verify multi-month secular demand growth (Day 195 Summer peak > Day 95 Spring shoulder at same evening hour).
-        await using var orchMonth1 = BuildOrchestrator("nebraska-great-plains", 9.0, dayNumber: 95, minuteOfDay: 1080);
-        await using var orchMonth7 = BuildOrchestrator("nebraska-great-plains", 9.0, dayNumber: 195, minuteOfDay: 1080);
+        // Verify multi-month secular demand growth (Day 105 Summer peak > Day 15 Spring shoulder at same evening hour,
+        // anchored to the April 1 Spring career start SeasonStartDayOfYear = 91).
+        await using var orchMonth1 = BuildOrchestrator("nebraska-great-plains", 9.0, dayNumber: 15, minuteOfDay: 1080);
+        await using var orchMonth4 = BuildOrchestrator("nebraska-great-plains", 9.0, dayNumber: 105, minuteOfDay: 1080);
         await orchMonth1.StepTickAsync();
-        await orchMonth7.StepTickAsync();
+        await orchMonth4.StepTickAsync();
         Assert.Equal(SeasonPreset.SPRING_FALL, orchMonth1.CurrentState.PlantBessGrid.SeasonPreset);
-        Assert.Equal(SeasonPreset.SUMMER, orchMonth7.CurrentState.PlantBessGrid.SeasonPreset);
-        Assert.True(orchMonth7.CurrentState.PlantBessGrid.GridDemandMw > orchMonth1.CurrentState.PlantBessGrid.GridDemandMw,
-            $"Expected Month 7 Summer demand ({orchMonth7.CurrentState.PlantBessGrid.GridDemandMw:F1} MW) > Month 1 Spring demand ({orchMonth1.CurrentState.PlantBessGrid.GridDemandMw:F1} MW)");
+        Assert.Equal(SeasonPreset.SUMMER, orchMonth4.CurrentState.PlantBessGrid.SeasonPreset);
+        Assert.True(orchMonth4.CurrentState.PlantBessGrid.GridDemandMw > orchMonth1.CurrentState.PlantBessGrid.GridDemandMw,
+            $"Expected Summer Peak demand ({orchMonth4.CurrentState.PlantBessGrid.GridDemandMw:F1} MW) > Spring demand ({orchMonth1.CurrentState.PlantBessGrid.GridDemandMw:F1} MW)");
     }
 }

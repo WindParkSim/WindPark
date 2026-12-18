@@ -43,6 +43,24 @@
         "prevailingWindCorridorDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
         "dayNumber": { "type": "integer", "minimum": 1 },
         "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "seasonStartDayOfYear": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "description": "Calendar day-of-year corresponding to career Day 1 (default 91 = April 1 Spring start) driving synchronized 4-season temperature, migration, and market cycles."
+        },
+        "baselineAmbientTempC": {
+          "type": "number",
+          "minimum": -25,
+          "maximum": 45,
+          "description": "Map annual mean ambient air temperature in Celsius from map.environmentProfile."
+        },
+        "seasonalTempAmplitudeC": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 45,
+          "description": "Half-peak-to-peak 365-day seasonal ambient temperature swing amplitude in Celsius from map.environmentProfile."
+        },
         "windShearExponent": { "type": "number", "minimum": 0, "maximum": 1 },
         "turbulenceIntensityRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "airDensityKgM3": { "type": "number", "minimum": 0.8, "maximum": 1.6 },

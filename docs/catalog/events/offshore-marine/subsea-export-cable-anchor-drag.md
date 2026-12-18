@@ -14,6 +14,7 @@ excludedMaps:
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
   - "california-coastal-basin"
+  - "texas-high-plains"
 stressWeight: 6.0
 zoneScope: "offshore-cable"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

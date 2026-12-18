@@ -86,7 +86,7 @@ engineReadiness: "SHIPPED_READY"
 # Map: Nebraska - Great Plains Wind Station (Nebraska)
 
 ## 1. Overview & State Narrative
-Set across the open farmland and rolling prairie of central Nebraska, this baseline career map is where the wind is stable and inviting and the turbines grow like the corn. Straightforward road layouts and balanced regional economics give you room to learn the ropes while four distinct Great Plains seasons keep every shift engaging, from summer supercells and grass fires to spring raptor migrations and winter icing.
+Set across the open farmland and rolling prairie of central Nebraska, this intermediate Great Plains career station sits directly beneath an active central-US storm track where turbines grow like the corn and shifting weather fronts keep operators sharp. Straightforward road layouts and balanced regional economics support full megafarm expansion while four distinct Plains seasons bring frequent frontal wind swings, summer supercells and grass fires, spring raptor migrations, and winter freezing rain.
 
 ## 2. Geometry, Terrain & Physical Connections
 Classic **rectangular N/S/E/W prairie section layout** (`~3,200 m × 2,800 m` at full 48-pad build-out). Dual county-road access gates on the South and North boundaries prevent single-point road isolation unless both gates or the central spine are blocked. Straight gravel haul roads branch East and West along tidy collector rows.
@@ -151,5 +151,5 @@ Pads fill outward in orderly East-West staggered rows (`~480–550 m` cross-wind
 - **Suppressed / Disabled Hazards:** All `OFFSHORE_ONLY` events (`atlantic-noreaster-cyclone`, `subsea-export-cable-anchor-drag`, `coastal-tsunami-advisory`, `wayward-sailboat-exclusion-breach`), `haboob-dust-storm`, `dry-santa-ana-wind-event`, `lost-mountain-hiker`, `wayward-hunter-false-alarm`.
 
 ## 7. Implementation & Verification Notes
-- Replaces legacy `data/scenarios/starter/plains-baseline-starter.json` as the default baseline map in `data/maps/nebraska-great-plains.json`.
-- Headless baseline tests verify 6-unit starter determinism, 48-pad expansion geometry bounds, and 100% 4-tier OT/SCADA audit compliance.
+- Repositioned under `BL-059` as WindPark's Intermediate (`STANDARD`) Central Plains megafarm career while preserving 100% save compatibility and exact 48-pad geometry in `data/maps/nebraska-great-plains.json`.
+- Headless tests verify 6-unit starter determinism, 48-pad expansion geometry bounds, and 100% 4-tier OT/SCADA audit compliance.

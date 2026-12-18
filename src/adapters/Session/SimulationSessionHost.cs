@@ -63,7 +63,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public SimulationSessionHost(
         string mapTitle,
         SimulationOrchestrator orchestrator,
-        string mapId = "nebraska-great-plains",
+        string mapId = "texas-high-plains",
         SaveSlotRepository? saveRepository = null,
         string? activeSaveSlotId = null,
         SaveSessionBuffers? restoredBuffers = null,
@@ -72,7 +72,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         string? customPlantName = null)
     {
         MapTitle = mapTitle;
-        MapId = string.IsNullOrWhiteSpace(mapId) ? "nebraska-great-plains" : mapId;
+        MapId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId;
         _customPlantName = string.IsNullOrWhiteSpace(customPlantName) ? null : customPlantName.Trim();
         DebugUiEnabled = debugUiEnabled;
         _orchestrator = orchestrator;

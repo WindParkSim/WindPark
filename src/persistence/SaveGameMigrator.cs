@@ -15,11 +15,19 @@ public static class SaveGameMigrator
     {
         ArgumentNullException.ThrowIfNull(document);
 
+        var wx = document.State.WeatherSite;
+        var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
+            ? wx
+            : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
             SimulatedMinutesPerTick = Math.Clamp(document.SimulatedMinutesPerTick <= 0 ? 1 : document.SimulatedMinutesPerTick, 1, 60),
             MapTitle = string.IsNullOrWhiteSpace(document.MapTitle) ? document.MapId : document.MapTitle,
+            State = ReferenceEquals(normalizedWeather, wx)
+                ? document.State
+                : document.State with { WeatherSite = normalizedWeather },
             SessionBuffers = document.SessionBuffers ?? CreateEmptySessionBuffers()
         };
 

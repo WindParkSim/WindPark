@@ -60,7 +60,7 @@ public sealed class ChaosEngine : ISimulationEngine
         _events = (events ?? CreateDefaultEvents()).ToList();
         _wrenches = (wrenches ?? Array.Empty<WrenchDefinition>()).ToList();
         _wrenchCategoryById = _wrenches.ToDictionary(w => w.WrenchId, w => w.Category, StringComparer.OrdinalIgnoreCase);
-        _mapId = map?.MapId ?? (string.IsNullOrWhiteSpace(mapId) ? "nebraska-great-plains" : mapId.Trim());
+        _mapId = map?.MapId ?? (string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId.Trim());
         _environment = map?.EnvironmentProfile ?? environmentProfile ?? MapEnvironmentProfile.DefaultTemperatePlains;
         _modifiers = map?.ModifierProfile ?? modifierProfile ?? MapModifierProfile.Default;
         string rawAccess = map?.SiteAccessMode ?? siteAccessMode ?? "ONSHORE";

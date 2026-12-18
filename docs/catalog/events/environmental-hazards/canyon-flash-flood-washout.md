@@ -13,6 +13,7 @@ eligibleMaps:
   - "california-coastal-basin"
 excludedMaps:
   - "virginia-atlantic-offshore"
+  - "texas-high-plains"
 stressWeight: 4.5
 zoneScope: "main-haul-road"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

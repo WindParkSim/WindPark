@@ -14,6 +14,7 @@ excludedMaps:
   - "colorado-front-range"
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
+  - "texas-high-plains"
 stressWeight: 5.5
 zoneScope: "site-wide"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

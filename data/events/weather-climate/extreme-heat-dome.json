@@ -10,7 +10,8 @@
     "nevada-mojave-desert",
     "california-coastal-basin",
     "utah-redrock-canyon",
-    "nebraska-great-plains"
+    "nebraska-great-plains",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "virginia-atlantic-offshore",
@@ -33,7 +34,8 @@
     "nevada-mojave-desert": 2.2,
     "california-coastal-basin": 1.55,
     "utah-redrock-canyon": 1.35,
-    "nebraska-great-plains": 0.85
+    "nebraska-great-plains": 0.85,
+    "texas-high-plains": 1.25
   },
   "chainsFrom": [],
   "chainsTo": [

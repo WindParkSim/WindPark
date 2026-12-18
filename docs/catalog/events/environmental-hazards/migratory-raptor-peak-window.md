@@ -26,6 +26,7 @@ mapWeightOverrides:
   colorado-front-range: 0.95
   utah-redrock-canyon: 0.65
   nevada-mojave-desert: 0.35
+  texas-high-plains: 0.85
 chainsFrom: []
 chainsTo:
   - "community-protest-escalation"

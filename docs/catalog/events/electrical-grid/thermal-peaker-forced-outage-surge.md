@@ -26,6 +26,7 @@ mapWeightOverrides:
   nevada-mojave-desert: 1.25
   virginia-atlantic-offshore: 1.15
   california-coastal-basin: 1.00
+  texas-high-plains: 1.55
 chainsFrom: []
 chainsTo: []
 otHierarchyMapping:

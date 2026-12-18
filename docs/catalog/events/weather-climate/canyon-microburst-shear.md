@@ -14,6 +14,7 @@ excludedMaps:
   - "michigan-upper-peninsula"
   - "california-coastal-basin"
   - "virginia-atlantic-offshore"
+  - "texas-high-plains"
 stressWeight: 3.5
 zoneScope: "site-wide"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

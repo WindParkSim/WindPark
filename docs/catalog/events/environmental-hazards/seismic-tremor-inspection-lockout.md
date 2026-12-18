@@ -14,6 +14,7 @@ excludedMaps:
   - "nebraska-great-plains"
   - "michigan-upper-peninsula"
   - "virginia-atlantic-offshore"
+  - "texas-high-plains"
 stressWeight: 4.5
 zoneScope: "site-wide"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

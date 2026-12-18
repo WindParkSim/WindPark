@@ -10,7 +10,8 @@
     "nebraska-great-plains",
     "michigan-upper-peninsula",
     "colorado-front-range",
-    "utah-redrock-canyon"
+    "utah-redrock-canyon",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "virginia-atlantic-offshore"
@@ -39,7 +40,8 @@
     "nebraska-great-plains": 1.4,
     "michigan-upper-peninsula": 1.15,
     "colorado-front-range": 1.0,
-    "utah-redrock-canyon": 0.7
+    "utah-redrock-canyon": 0.7,
+    "texas-high-plains": 0.8
   },
   "chainsFrom": [
     "passing-convective-thunderstorm"

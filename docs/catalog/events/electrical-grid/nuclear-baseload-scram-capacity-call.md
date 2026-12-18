@@ -26,6 +26,7 @@ mapWeightOverrides:
   nevada-mojave-desert: 0.30
   colorado-front-range: 0.25
   utah-redrock-canyon: 0.25
+  texas-high-plains: 0.85
 chainsFrom: []
 chainsTo: []
 otHierarchyMapping:

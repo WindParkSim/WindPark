@@ -15,7 +15,8 @@
     "colorado-front-range",
     "utah-redrock-canyon",
     "michigan-upper-peninsula",
-    "california-coastal-basin"
+    "california-coastal-basin",
+    "texas-high-plains"
   ],
   "stressWeight": 6.5,
   "zoneScope": "site-wide",

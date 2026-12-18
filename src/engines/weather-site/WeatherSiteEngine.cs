@@ -446,8 +446,13 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             out double approachingStormCloudBoost,
             emitted: emitted);
 
-        // Diurnal ambient temperature (preserving cold-climate / freezing-rain events cleanly) & air density.
-        double tempDiurnal = 16.0 - (5.0 * Math.Cos((hourOfDay - 5.0) * (Math.PI / 12.0)))
+        // Real 4-season + diurnal ambient temperature (preserving cold-climate / freezing-rain events cleanly) & air density.
+        int calendarDayOfYear = SeasonalClimateMath.ResolveCalendarDayOfYear(nextDay, prev.SeasonStartDayOfYear);
+        double tempDiurnal = SeasonalClimateMath.ComputeSeasonalDiurnalTargetTempC(
+                calendarDayOfYear,
+                hourOfDay,
+                prev.BaselineAmbientTempC,
+                prev.SeasonalTempAmplitudeC)
             - (nextPrecip >= LightRainThresholdMmph ? 2.2 : 0.0)
             + queuedTempDeltaC;
         double nextTempC = heatWaveForced
@@ -455,9 +460,9 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             : (freezingEventForced
                 ? -3.5
                 : (Math.Abs(queuedTempDeltaC) >= 8.0
-                    ? Math.Round(MoveToward(prev.AmbientTempC, Math.Clamp(tempDiurnal, -24.0, 48.0), 0.35), 2)
+                    ? Math.Round(MoveToward(prev.AmbientTempC, Math.Clamp(tempDiurnal, -32.0, 48.0), 0.35), 2)
                     : (prev.AmbientTempC <= 1.5 && nextPrecip >= 0.4
-                        ? Math.Round(Math.Clamp(prev.AmbientTempC, -18.0, 0.5), 2)
+                        ? Math.Round(Math.Clamp(prev.AmbientTempC, -24.0, 0.5), 2)
                         : Math.Round(MoveToward(prev.AmbientTempC, tempDiurnal, 0.12), 2))));
         double nextAirDensity = Math.Round(1.225 * (288.15 / (273.15 + nextTempC)), 4);
 
@@ -1054,7 +1059,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         }
 
         // BL-028: Seasonal/diurnal avian & bat activity + fail-open Smart Curtailment gated on live radar/acoustic sensor health!
-        int dayOfYear = ((nextDay - 1) % 365) + 1;
+        int dayOfYear = calendarDayOfYear;
         bool inMigrationSeason = (dayOfYear >= 80 && dayOfYear <= 145) || (dayOfYear >= 245 && dayOfYear <= 310);
         if (inMigrationSeason && hourOfDay >= 8.0 && hourOfDay <= 17.0 && nextPrecip < 2.0)
         {
@@ -1751,6 +1756,12 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
         return (mapId ?? string.Empty).ToLowerInvariant() switch
         {
+            "texas-high-plains" => rng.NextUnitDouble() switch
+            {
+                < 0.40 => NwsWeatherHazardKind.SEVERE_THUNDERSTORM,
+                < 0.75 => NwsWeatherHazardKind.EXCESSIVE_HEAT_WAVE,
+                _ => NwsWeatherHazardKind.HABOOB_DUST_STORM
+            },
             "nebraska-great-plains" => rng.NextUnitDouble() < 0.55 ? NwsWeatherHazardKind.TORNADO : NwsWeatherHazardKind.SEVERE_THUNDERSTORM,
             "california-coastal-basin" => rng.NextUnitDouble() < 0.55 ? NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG : NwsWeatherHazardKind.EXCESSIVE_HEAT_WAVE,
             "nevada-mojave-desert" => rng.NextUnitDouble() < 0.55 ? NwsWeatherHazardKind.HABOOB_DUST_STORM : NwsWeatherHazardKind.EXCESSIVE_HEAT_WAVE,
@@ -1784,6 +1795,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         if (accessMode == SiteAccessMode.OFFSHORE) return 78.0;
         return (mapId ?? string.Empty).ToLowerInvariant() switch
         {
+            "texas-high-plains" => 38.0,
             "nevada-mojave-desert" => 18.0,
             "utah-redrock-canyon" => 26.0,
             "colorado-front-range" => 36.0,
@@ -1799,6 +1811,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         if (accessMode == SiteAccessMode.OFFSHORE) return 44.0;
         return (mapId ?? string.Empty).ToLowerInvariant() switch
         {
+            "texas-high-plains" => 20.0,
             "nevada-mojave-desert" => 10.0,
             "utah-redrock-canyon" => 16.0,
             "colorado-front-range" => 28.0,

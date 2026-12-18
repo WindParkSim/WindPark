@@ -11,6 +11,7 @@ eligibleMaps:
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
   - "california-coastal-basin"
+  - "texas-high-plains"
 stressWeight: 0.6
 cooldownGameDays: 4
 trigger:

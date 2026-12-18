@@ -12,6 +12,7 @@ eligibleMaps:
   - "nebraska-great-plains"
   - "michigan-upper-peninsula"
   - "nevada-mojave-desert"
+  - "texas-high-plains"
 excludedMaps:
   - "virginia-atlantic-offshore"
 stressWeight: 3.0
@@ -36,6 +37,7 @@ mapWeightOverrides:
   nebraska-great-plains: 0.80
   nevada-mojave-desert: 0.65
   michigan-upper-peninsula: 0.60
+  texas-high-plains: 0.70
 chainsFrom:
   - "dry-santa-ana-wind-event"
   - "brush-wildfire-front"

@@ -10,6 +10,7 @@ eligibleMaps:
   - "colorado-front-range"
   - "nebraska-great-plains"
   - "utah-redrock-canyon"
+  - "texas-high-plains"
 excludedMaps:
   - "nevada-mojave-desert"
   - "california-coastal-basin"
@@ -29,6 +30,7 @@ mapWeightOverrides:
   colorado-front-range: 1.75
   nebraska-great-plains: 0.85
   utah-redrock-canyon: 0.45
+  texas-high-plains: 0.40
 chainsFrom: []
 chainsTo:
   - "rime-icing-rotor-imbalance"

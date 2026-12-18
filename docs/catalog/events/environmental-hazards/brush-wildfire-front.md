@@ -12,6 +12,7 @@ eligibleMaps:
   - "michigan-upper-peninsula"
   - "utah-redrock-canyon"
   - "nevada-mojave-desert"
+  - "texas-high-plains"
 excludedMaps:
   - "virginia-atlantic-offshore"
 stressWeight: 6.5
@@ -41,6 +42,7 @@ mapWeightOverrides:
   michigan-upper-peninsula: 0.45
   utah-redrock-canyon: 0.35
   nevada-mojave-desert: 0.05
+  texas-high-plains: 0.65
 chainsFrom:
   - "dry-santa-ana-wind-event"
   - "passing-convective-thunderstorm"

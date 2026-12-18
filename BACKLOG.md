@@ -68,24 +68,6 @@ Before implementing any planned item, align with these cross-cutting invariants 
 
 ## 📋 Planned
 
-### 🟠 [HIGH] [BL-059] 8-Map Realignment: Add West Texas (Southern High Plains) Beginner Map & Reposition Nebraska to Intermediate
-- **Status:** Planned
-- **Priority:** 🟠 High
-- **Approximate Effort:** Medium
-- **Details:** Realign WindPark's US-state map roster from 7 to **8 playable maps** after meteorological review showed central Nebraska sits under an active jet-stream storm track (frequent 3–7 day bimodal frontal swings) rather than being a stable beginner wind corridor:
-  - **New Default Beginner Map — West Texas (`texas-high-plains`, Southern High Plains / Amarillo–Lubbock Corridor):**
-    - `difficulty: "TUTORIAL"`, `startingArchetype: "STARTER_CAREER"`, full **48-pad / 8-feeder** `RECTANGULAR_GRID` megafarm expansion runway (matching Nebraska's maximum career build-out scale), `6` fresh starter turbines, balanced rural CapEx/OpEx (`1.00×`), and promoted to WindPark's new default beginner map (`MapPresetLoader.DefaultMapId`).
-    - **Authentic West Texas High Plains / ERCOT-Inspired Profile:** Pre-engineered for persistent **S/SW winds (`~205°–215°`)**, warm dry summers, strong evening AC demand peaks, mild overnight negative wholesale pricing, moderate spring dust/dryline gusts (`dustFoulingRisk` moderate), and low icing, wildfire, seismic, and marine risks—providing an authentic, reliable central-US corridor for learning SCADA operations.
-  - **Reposition Nebraska (`nebraska-great-plains`) to Intermediate:**
-    - Preserve Nebraska's existing 48-pad / 8-feeder Great Plains farm design, geometry, and `STANDARD` (Intermediate) difficulty tier while removing default/beginner framing so Nebraska stands as an authentic jet-stream Central Plains career featuring **3–7 day synoptic frontal wind shifts** (`BL-052`) and `0` Chaos hold days (`BL-056`).
-  - **End-to-End Catalog & Roster Parity:** Author `docs/catalog/maps/texas-high-plains.md` first, regenerate `data/maps/texas-high-plains.json`, review and align `eligibleMaps` across `docs/catalog/events/**` and `docs/catalog/wrenches/**` so Texas receives authentic Plains/dryline events while suppressing offshore/alpine/coastal hazards, and deconflict `BL-052`, `BL-053`, `BL-055`, `BL-056`, and `BL-057`.
-- **Technical Notes:**
-  - **Markdown-First Map Catalog & Generator (`docs/catalog/maps/texas-high-plains.md`, `docs/catalog/maps/nebraska-great-plains.md`, `tools/catalog-generator/generate_presets.py`):** Author the full West Texas map spec (48 pre-engineered staggered pads across 8 feeders oriented for `210°` S/SW prevailing flow, ERCOT/High Plains seasonal demand & price curves, balanced starter BESS & 6 starter turbines), refine Nebraska's narrative/notes to Intermediate Great Plains, audit Event/Wrench `eligibleMaps`, regenerate `data/maps/*.json`, and validate with `uv run tools/schema-validator/validate.py`.
-  - **Default Map & Map Selector (`src/core/presets/MapPresetLoader.cs`, `src/ui/MapSelectorDialog.xaml.cs`, `src/ui/ViewModels/MapSelectorViewModel.cs`):** Update `DefaultMapId` from `"nebraska-great-plains"` to `"texas-high-plains"`, ensure `TUTORIAL` difficulty badge rendering and canonical sorting (`TUTORIAL` → `STANDARD` → `CHALLENGE` → `EXTREME`) place Texas first and Nebraska cleanly as Intermediate.
-  - **Tests & Backward Compatibility:** Keep existing Nebraska save files 100% compatible (no save-breaking changes). Update map-count (`7` → `8`) and default-map assertions across `tests/WindPark.Tests/` and `tests/WindPark.UI.Tests/`, and verify deterministic Texas starter ticks + 100% 4-tier OT/SCADA audit parity.
-
----
-
 ### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
 - **Status:** Planned
 - **Priority:** 🔵 Medium
@@ -226,6 +208,16 @@ Before implementing any planned item, align with these cross-cutting invariants 
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-059]` 8-Map Realignment: West Texas (Southern High Plains) Beginner Default Map, Nebraska Intermediate Repositioning & Real 4-Seasons Climate Engine
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Realigned WindPark from 7 to **8 playable US-state maps**, promoting **West Texas (`texas-high-plains`, Southern High Plains / Amarillo–Lubbock Corridor)** to the new default beginner map (`difficulty: "TUTORIAL"`, `MapPresetLoader.DefaultMapId = "texas-high-plains"`, NWS WFO `AMA`) and repositioning **Nebraska (`nebraska-great-plains`)** as the Intermediate (`STANDARD`) Central Plains storm-track career while keeping legacy Nebraska saves 100% compatible:
+  - **Purpose-Built `210°` S/SW Dual-Feeder Starter & 48-Pad Layout:** 6 starter turbines (`4 × geared-dfig-3mw`, `2 × direct-drive-6mw`) split across **2 live MV feeders (`FDR-001` & `FDR-002`)** so both `FDR-001-IED` and `FDR-002-IED` report live power/current on Shift 1; upwind `TUR-001..003` and staggered `TUR-006` sit in clean freestream while `TUR-004` & `TUR-005` exhibit teachable `~9.5%` grazing wakes steerable cleanly to `0%` via `-15°` Yaw Wake Steering, expanding to 48 pads (6 per feeder across `FDR-001..FDR-008`) and 15 modular BESS rack slots (`4.0 MW / 16.0 MWh` starter).
+  - **Real 4-Seasons Annual Temperature & Market Progression (`SeasonalClimateMath`):** Wired `baselineAmbientTempC`, `seasonalTempAmplitudeC`, and `seasonStartDayOfYear` (`91` = April 1 Spring start) into `WeatherSiteEngine`, `PlantBessGridEngine`, `MapPresetLoader`, `SaveGameMigrator`, and `ScadaMainViewModel` (`SPRING` → `SUMMER PEAK` → `AUTUMN` → `WINTER`) so every map experiences authentic 365-day seasonal temperature swings synchronized with market curves and wildlife migrations.
+  - **Full Event, Wrench & UI Parity:** Audited and aligned all 41 Events and 34 Wrenches (balanced 4-season High Plains mix including heat domes, haboob dust, derechos, brush fire, hail, and low-weight winter icing; excluding offshore, seismic, PSPS, blizzard, canyon, Santa Ana, mountain hiker, and hunter hazards), added friendly `BEGINNER` (emerald) / `INTERMEDIATE` (teal) badges and canonical `TUTORIAL → STANDARD → CHALLENGE → EXTREME` sorting in `MapSelectorViewModel` / `MapPresetLoader`, and fixed `LostMwhByCurtailment` sub-bucket rounding drift in `PlantBessGridEngine`.
+- **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.13.0`), `docs/catalog/maps/texas-high-plains.md`, `docs/catalog/maps/nebraska-great-plains.md`, 35 Event/Wrench markdown specs, `docs/catalog/TAXONOMY.md`, `tools/catalog-generator/generate_presets.py`, `data/**`, `DomainStates.cs`, `NwsWeatherBulletinFormatter.cs`, `WeatherSiteEngine.cs`, `PlantBessGridEngine.cs`, `ChaosEngine.cs`, `MapPresetLoader.cs`, `SimulationSessionHost.cs`, `SaveGameMigrator.cs`, `MapSelectorViewModel.cs`, `MapSelectorDialog.xaml(.cs)`, `GameMenuViewModel.cs`, `ScadaMainViewModel.cs`, and `README.md`. Verified by `validate.py` (`16 schemas, 7 schema skills, 91 data presets`), `TexasRealignmentAndFourSeasonsTests` (`186/186` `WindPark.Tests`), `40/40` `WindPark.UI.Tests`, headless Texas runner (`73/73` modules OK), and build `0w/0e`.
 
 ### ✅ `[BL-051]` 4-Tier Hierarchy-First CMMS Ticketing & Dispatch Console Redesign
 - **Status:** Complete

@@ -9,7 +9,8 @@
     "nebraska-great-plains",
     "colorado-front-range",
     "utah-redrock-canyon",
-    "michigan-upper-peninsula"
+    "michigan-upper-peninsula",
+    "texas-high-plains"
   ],
   "stressWeight": 1.2,
   "cooldownGameDays": 12,

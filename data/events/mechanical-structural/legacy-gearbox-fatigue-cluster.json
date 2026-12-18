@@ -15,7 +15,8 @@
     "colorado-front-range",
     "utah-redrock-canyon",
     "michigan-upper-peninsula",
-    "virginia-atlantic-offshore"
+    "virginia-atlantic-offshore",
+    "texas-high-plains"
   ],
   "stressWeight": 5.0,
   "zoneScope": "site-wide",

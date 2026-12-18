@@ -100,16 +100,17 @@ Every Event and Wrench spec declares:
 
 ---
 
-## 6. Master Catalog Index (7 Maps · 38 Events · 34 Wrenches)
+## 6. Master Catalog Index (8 Maps · 41 Events · 34 Wrenches)
 
-### Maps (7)
-1. `nebraska-great-plains` — Nebraska (Great Plains, Rectangular Grid, 6 Starter → 48 Pads)
-2. `nevada-mojave-desert` — Nevada (High Desert Mesa, Rectangular Grid, **0-Unit From Scratch** → 42 Pads)
-3. `colorado-front-range` — Colorado (Mountain Ridge, Tiered Switchback, 4 Starter → 30 Pads)
-4. `utah-redrock-canyon` — Utah (Wind Canyon, Trapezoidal/Triangular Funnel, 4 Starter → 24 Pads)
-5. `michigan-upper-peninsula` — Michigan (Northern Latitude, Forested Lakeshore Peninsula, 6 Starter → 36 Pads)
-6. `california-coastal-basin` — California (Coastal Pass & Basin, **18-Unit Aged Legacy Farm** → 24 Max)
-7. `virginia-atlantic-offshore` — Virginia (Atlantic Offshore, Marine Lease Block, 4 Offshore Starter → 32 Pads)
+### Maps (8)
+1. `texas-high-plains` — Texas (Southern High Plains, Rectangular Grid, **Beginner Default**, 6 Starter → 48 Pads)
+2. `nebraska-great-plains` — Nebraska (Great Plains, Rectangular Grid, Intermediate, 6 Starter → 48 Pads)
+3. `nevada-mojave-desert` — Nevada (High Desert Mesa, Rectangular Grid, **0-Unit From Scratch** → 42 Pads)
+4. `colorado-front-range` — Colorado (Mountain Ridge, Tiered Switchback, 4 Starter → 30 Pads)
+5. `utah-redrock-canyon` — Utah (Wind Canyon, Trapezoidal/Triangular Funnel, 4 Starter → 24 Pads)
+6. `michigan-upper-peninsula` — Michigan (Northern Latitude, Forested Lakeshore Peninsula, 6 Starter → 36 Pads)
+7. `california-coastal-basin` — California (Coastal Pass & Basin, **18-Unit Aged Legacy Farm** → 24 Max)
+8. `virginia-atlantic-offshore` — Virginia (Atlantic Offshore, Marine Lease Block, 4 Offshore Starter → 32 Pads)
 
 ### Events (38)
 - **Weather & Climate (7):** `derecho-squall-line`, `extreme-heat-dome`, `freezing-rain-ice-storm`, `lake-effect-blizzard-lockdown`, `canyon-microburst-shear`, `dry-santa-ana-wind-event`, `haboob-dust-storm`

@@ -154,7 +154,25 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
     geom = fm["geometryType"]
 
     coords: list[tuple[float, float]] = []
-    if map_id == "nebraska-great-plains":
+    if map_id == "texas-high-plains":
+        # Purpose-built 210 deg S/SW layout:
+        # - Starter FDR-001 (TUR-001..003): clean upwind leading-edge row.
+        # - Starter FDR-002 (TUR-004..006): TUR-004 & TUR-005 get teachable ~9.5% grazing wakes from TUR-001 & TUR-002
+        #   (steerable cleanly to 0% via -15 deg yaw steering), while TUR-006 sits in clean staggered freestream!
+        # - Pads 7..9 complete FDR-001 eastward; Pads 10..12 complete FDR-002 eastward; Pads 13..48 fill FDR-003..008.
+        coords = [
+            (100.0, 100.0), (640.0, 120.0), (1180.0, 140.0),
+            (220.0, 620.0), (760.0, 640.0), (1800.0, 660.0),
+            (1720.0, 160.0), (2260.0, 180.0), (2800.0, 200.0),
+            (2340.0, 680.0), (2880.0, 700.0), (3420.0, 720.0),
+        ]
+        for idx in range(12, max_pads):
+            row = idx // 6  # rows 2..7 -> FDR-003..008
+            col = idx % 6
+            x = round(100.0 + (col * 540.0) + ((row % 2) * 260.0), 1)
+            y = round(1480.0 + ((row - 2) * 860.0) + (col * 20.0), 1)
+            coords.append((x, y))
+    elif map_id == "nebraska-great-plains":
         # Preserve exact classic 6 starter pad coordinates, then expand cleanly in 6-unit E-W staggered rows.
         coords = [
             (0.0, 0.0), (480.0, 120.0), (960.0, 240.0),
@@ -231,12 +249,17 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
     pads_per_feeder = max(1, math.ceil(max_pads / max_feeders))
 
     def feeder_for(idx: int) -> str:
+        if map_id == "texas-high-plains":
+            if idx < 3 or (6 <= idx < 9):
+                return "FDR-001"
+            if (3 <= idx < 6) or (9 <= idx < 12):
+                return "FDR-002"
         f_num = min(max_feeders, (idx // pads_per_feeder) + 1)
         return f"FDR-{f_num:03d}"
 
     def starter_model_for(idx: int) -> str:
         avail = fm["availableTurbineModels"]
-        if map_id == "nebraska-great-plains":
+        if map_id in ("texas-high-plains", "nebraska-great-plains"):
             return "geared-dfig-3mw" if idx < 4 else "direct-drive-6mw"
         if map_id == "colorado-front-range":
             return "high-wind-class1-4p2mw" if idx < 2 else "cold-climate-dfig-3p6mw"
@@ -310,6 +333,10 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
     map_id = fm["mapId"]
     # (starter_count, total_slots, tier_cutoffs(t1, t2, t3), nominal_mw, nominal_kwh, base_capex_usd, spec_label)
     profiles: dict[str, tuple[int, int, tuple[int, int, int], float, float, float, str]] = {
+        "texas-high-plains": (
+            4, 15, (5, 8, 11), 1.0, 4000.0, 740000.0,
+            "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+        ),
         "nebraska-great-plains": (
             4, 15, (5, 8, 11), 1.0, 4000.0, 740000.0,
             "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",

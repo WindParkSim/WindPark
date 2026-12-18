@@ -30,7 +30,8 @@
     "colorado-front-range": 1.3,
     "nevada-mojave-desert": 1.25,
     "virginia-atlantic-offshore": 1.15,
-    "california-coastal-basin": 1.0
+    "california-coastal-basin": 1.0,
+    "texas-high-plains": 1.55
   },
   "chainsFrom": [],
   "chainsTo": [],

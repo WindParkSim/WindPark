@@ -17,13 +17,16 @@ namespace WindPark.Tests;
 public sealed class Wave1LivingChaosTests
 {
     [Fact]
-    public void CatalogDiscovery_LoadsAll7UsStateMaps_38Events_34Wrenches_And7TurbineModels()
+    public void CatalogDiscovery_LoadsAll8UsStateMaps_41Events_34Wrenches_And7TurbineModels()
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
 
         var allMaps = MapPresetLoader.DiscoverAllMaps(dataDir);
-        Assert.Equal(7, allMaps.Count);
-        Assert.Contains(allMaps, m => m.MapId == "nebraska-great-plains" && m.UsState == "Nebraska" && m.StartingTurbineCount == 6 && m.MaxPads == 48);
+        Assert.Equal(8, allMaps.Count);
+        Assert.Equal("texas-high-plains", allMaps[0].MapId);
+        Assert.Equal("nebraska-great-plains", allMaps[1].MapId);
+        Assert.Contains(allMaps, m => m.MapId == "texas-high-plains" && m.UsState == "Texas" && m.Difficulty == "TUTORIAL" && m.StartingTurbineCount == 6 && m.MaxPads == 48);
+        Assert.Contains(allMaps, m => m.MapId == "nebraska-great-plains" && m.UsState == "Nebraska" && m.Difficulty == "STANDARD" && m.StartingTurbineCount == 6 && m.MaxPads == 48);
         Assert.Contains(allMaps, m => m.MapId == "nevada-mojave-desert" && m.UsState == "Nevada" && m.StartingArchetype == "FROM_SCRATCH" && m.StartingTurbineCount == 0);
         Assert.Contains(allMaps, m => m.MapId == "colorado-front-range" && m.UsState == "Colorado" && m.GeometryType == "TIERED_RIDGELINE");
         Assert.Contains(allMaps, m => m.MapId == "utah-redrock-canyon" && m.UsState == "Utah" && m.GeometryType == "TRAPEZOIDAL_CANYON");
@@ -31,7 +34,8 @@ public sealed class Wave1LivingChaosTests
         Assert.Contains(allMaps, m => m.MapId == "california-coastal-basin" && m.UsState == "California" && m.StartingArchetype == "AGED_LEGACY_FARM" && m.StartingTurbineCount == 18);
         Assert.Contains(allMaps, m => m.MapId == "virginia-atlantic-offshore" && m.UsState == "Virginia" && m.SiteAccessMode == "OFFSHORE");
 
-        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        Assert.Equal("texas-high-plains", bundle.Map.MapId);
         Assert.Equal(7, bundle.TurbineModels.Count);
         Assert.Equal(41, bundle.Events.Count);
         Assert.Equal(34, bundle.Wrenches.Count);

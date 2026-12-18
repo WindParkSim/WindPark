@@ -12,7 +12,8 @@
     "utah-redrock-canyon",
     "nebraska-great-plains",
     "michigan-upper-peninsula",
-    "nevada-mojave-desert"
+    "nevada-mojave-desert",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "virginia-atlantic-offshore"
@@ -43,7 +44,8 @@
     "utah-redrock-canyon": 1.0,
     "nebraska-great-plains": 0.8,
     "nevada-mojave-desert": 0.65,
-    "michigan-upper-peninsula": 0.6
+    "michigan-upper-peninsula": 0.6,
+    "texas-high-plains": 0.7
   },
   "chainsFrom": [
     "dry-santa-ana-wind-event",

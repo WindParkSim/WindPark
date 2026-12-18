@@ -8,6 +8,7 @@ scope: "MAP_SPECIFIC"
 eligibleMaps:
   - "nevada-mojave-desert"
   - "utah-redrock-canyon"
+  - "texas-high-plains"
 excludedMaps:
   - "nebraska-great-plains"
   - "colorado-front-range"
@@ -27,6 +28,7 @@ triggers:
 mapWeightOverrides:
   nevada-mojave-desert: 2.30
   utah-redrock-canyon: 1.55
+  texas-high-plains: 0.85
 chainsFrom:
   - "localized-gust-front"
 chainsTo:

@@ -29,6 +29,8 @@ public sealed record MapCardItem(
 /// </summary>
 public sealed class MapSelectorViewModel : ObservableBase
 {
+    private static readonly Brush BeginnerBrush = Freeze(Color.FromRgb(52, 211, 153));
+    private static readonly Brush BeginnerBg = Freeze(Color.FromRgb(12, 46, 36));
     private static readonly Brush StandardBrush = Freeze(Color.FromRgb(45, 212, 191));
     private static readonly Brush StandardBg = Freeze(Color.FromRgb(12, 42, 44));
     private static readonly Brush ChallengeBrush = Freeze(Color.FromRgb(251, 191, 36));
@@ -54,6 +56,7 @@ public sealed class MapSelectorViewModel : ObservableBase
             };
             string geomLabel = m.GeometryType.Replace('_', ' ');
             string biomeLabel = m.Biome.Replace('_', ' ');
+            string difficultyLabel = FormatDifficultyBadge(m.Difficulty);
 
             Maps.Add(new MapCardItem(
                 MapId: m.MapId,
@@ -61,7 +64,7 @@ public sealed class MapSelectorViewModel : ObservableBase
                 UsState: m.UsState.ToUpperInvariant(),
                 BiomeBadge: biomeLabel,
                 AccessModeBadge: m.SiteAccessMode,
-                DifficultyBadge: m.Difficulty,
+                DifficultyBadge: difficultyLabel,
                 ArchetypeBadge: archetypeLabel,
                 GeometrySummary: $"Layout: {geomLabel}  •  Max Capacity: {m.MaxPads} Pads / {m.MaxFeeders} Feeders  •  Elev: {m.EnvironmentProfile.ElevationM:F0} m",
                 StartingFleetSummary: $"Starting Cash: ${m.StartingCashUsd:N0}  •  BESS: {m.StartingBessConfig.RatedPowerMw:F0} MW / {m.StartingBessConfig.CapacityMwh:F0} MWh ({m.StartingBessConfig.InitialSohPct:F1}% SoH)",
@@ -92,6 +95,9 @@ public sealed class MapSelectorViewModel : ObservableBase
 
     public bool CanStartCareer => SelectedMap is not null;
 
+    public string HeaderTitle =>
+        $"SELECT WINDPARK MAP // {Maps.Count} US-STATE OPERATING REGIONS";
+
     public string HeaderSubtitle =>
         $"Choose one of {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
 
@@ -105,6 +111,16 @@ public sealed class MapSelectorViewModel : ObservableBase
         return (ulong)Random.Shared.Next(10_000, 999_999);
     }
 
+    public static string FormatDifficultyBadge(string? difficulty) =>
+        (difficulty ?? string.Empty).ToUpperInvariant() switch
+        {
+            "TUTORIAL" => "BEGINNER",
+            "STANDARD" => "INTERMEDIATE",
+            "CHALLENGE" => "CHALLENGE",
+            "EXTREME" => "EXTREME",
+            _ => (difficulty ?? "STANDARD").ToUpperInvariant()
+        };
+
     private static (Brush Accent, Brush Bg) ResolveAccent(MapPreset m)
     {
         if (string.Equals(m.SiteAccessMode, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
@@ -114,6 +130,7 @@ public sealed class MapSelectorViewModel : ObservableBase
 
         return m.Difficulty.ToUpperInvariant() switch
         {
+            "TUTORIAL" => (BeginnerBrush, BeginnerBg),
             "EXTREME" => (ExtremeBrush, ExtremeBg),
             "CHALLENGE" => (ChallengeBrush, ChallengeBg),
             _ => (StandardBrush, StandardBg)

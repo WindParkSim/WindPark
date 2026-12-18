@@ -67,6 +67,7 @@ public static class NwsWeatherBulletinFormatter
     {
         return (mapId ?? string.Empty).ToLowerInvariant() switch
         {
+            "texas-high-plains" => ("AMA", "Amarillo/Lubbock High Plains CWA TX", "NWS WFO AMA"),
             "nebraska-great-plains" => ("OAX", "Omaha/Valley CWA NE", "NWS WFO OAX"),
             "california-coastal-basin" => ("LOX", "Oxnard/Coastal CWA CA", "NWS WFO LOX"),
             "nevada-mojave-desert" => ("VEF", "Mojave/Las Vegas CWA NV", "NWS WFO VEF"),
@@ -74,7 +75,7 @@ public static class NwsWeatherBulletinFormatter
             "virginia-atlantic-offshore" => ("AKQ", "Wakefield Marine CWA VA", "NWS WFO AKQ"),
             "utah-redrock-canyon" => ("SLC", "Salt Lake/Canyon CWA UT", "NWS WFO SLC"),
             "colorado-front-range" => ("BOU", "Boulder/Front Range CWA CO", "NWS WFO BOU"),
-            _ => ("OAX", "Regional CWA", "NWS WFO OAX")
+            _ => ("AMA", "Regional CWA", "NWS WFO AMA")
         };
     }
 

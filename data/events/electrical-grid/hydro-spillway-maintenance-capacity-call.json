@@ -30,7 +30,8 @@
     "nevada-mojave-desert": 1.25,
     "virginia-atlantic-offshore": 0.7,
     "michigan-upper-peninsula": 0.65,
-    "nebraska-great-plains": 0.5
+    "nebraska-great-plains": 0.5,
+    "texas-high-plains": 0.25
   },
   "chainsFrom": [],
   "chainsTo": [],

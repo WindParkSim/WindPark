@@ -17,7 +17,7 @@ public enum GameMenuAction
 public sealed record GameMenuSelection(
     GameMenuAction Action,
     string SlotId = "slot-1",
-    string MapId = "nebraska-great-plains",
+    string MapId = "texas-high-plains",
     ulong? CustomSeed = null);
 
 public sealed record SaveSlotCardItem(

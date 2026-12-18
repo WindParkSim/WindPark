@@ -26,6 +26,7 @@ mapWeightOverrides:
   virginia-atlantic-offshore: 0.70
   michigan-upper-peninsula: 0.65
   nebraska-great-plains: 0.50
+  texas-high-plains: 0.25
 chainsFrom: []
 chainsTo: []
 otHierarchyMapping:

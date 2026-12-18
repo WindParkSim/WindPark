@@ -8,7 +8,8 @@
   "scope": "MAP_SPECIFIC",
   "eligibleMaps": [
     "nevada-mojave-desert",
-    "utah-redrock-canyon"
+    "utah-redrock-canyon",
+    "texas-high-plains"
   ],
   "excludedMaps": [
     "nebraska-great-plains",
@@ -32,7 +33,8 @@
   ],
   "mapWeightOverrides": {
     "nevada-mojave-desert": 2.3,
-    "utah-redrock-canyon": 1.55
+    "utah-redrock-canyon": 1.55,
+    "texas-high-plains": 0.85
   },
   "chainsFrom": [
     "localized-gust-front"

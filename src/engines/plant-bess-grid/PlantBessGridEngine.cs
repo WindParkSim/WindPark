@@ -1210,7 +1210,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         // BL-047: Continuous 24-hour seasonal diurnal demand, multi-month secular growth & regional wholesale spot price.
         double hourOfDay = weatherNow.MinuteOfDay / 60.0;
         int dayNum = Math.Max(1, weatherNow.DayNumber);
-        SeasonPreset seasonPreset = ResolveSeasonPreset(dayNum);
+        int seasonStartDoy = weatherNow.SeasonStartDayOfYear;
+        SeasonPreset seasonPreset = ResolveSeasonPreset(dayNum, seasonStartDoy);
         _demandNoiseOffset = Math.Clamp((_demandNoiseOffset * 0.94) + input.Rng.NextRange(-0.015, 0.015), -0.04, 0.04);
 
         var (nextDemandMw, nextSpotPrice, demandWeight) = ComputeDiurnalMarketPoint(
@@ -1221,7 +1222,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             totalRatedMw: totalRatedMw,
             noiseOffset: _demandNoiseOffset,
             baseloadBoostMw: nextBaseloadBoostMw,
-            baseloadPriceMult: nextBaseloadPriceMult);
+            baseloadPriceMult: nextBaseloadPriceMult,
+            seasonStartDayOfYear: seasonStartDoy);
 
         // Enforce dynamic 3-cause POI maxExportMW ceiling (AGC, Transmission Congestion, Economic Floor, Manual POI Cap).
         double effectiveTxCap = Math.Max(0.0, nextTransmissionCap);
@@ -1917,7 +1919,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             baseloadBoostMw: nextBaseloadBoostMw,
             baseloadPriceMult: nextBaseloadPriceMult,
             economy: _economy,
-            market: _market);
+            market: _market,
+            seasonStartDayOfYear: seasonStartDoy);
 
         // Advance persistent health & reboots for plant POI / BESS / Substation sensors (including dynamic per-rack sensors).
         int currentDay = Math.Max(1, input.ReadOnlyWorld.WeatherSite.DayNumber);
@@ -2682,6 +2685,11 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             BessOtIdsStatus: nextBessIds,
             BessOffGasCoPpm: nextOffGasCoPpm);
 
+        double nextLostAgcMwh = Math.Round(prev.LostMwhByAgcCurtailment + lostAgcCurtailMwh, 4);
+        double nextLostCongestionMwh = Math.Round(prev.LostMwhByTransmissionCongestion + lostCongestionCurtailMwh, 4);
+        double nextLostEconMwh = Math.Round(prev.LostMwhByEconomicCurtailment + lostEconCurtailMwh, 4);
+        double nextLostCurtailTotalMwh = Math.Round(nextLostAgcMwh + nextLostCongestionMwh + nextLostEconMwh, 4);
+
         var nextPlant = prev with
         {
             Tick = input.Tick,
@@ -2703,7 +2711,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             TickCapexUsd = settledCapexUsd,
             TickPenaltyUsd = settledPenaltyUsd,
             TickCashAdjustmentUsd = settledCashAdjustmentUsd,
-            LostMwhByCurtailment = Math.Round(prev.LostMwhByCurtailment + lostCurtailMwh, 3),
+            LostMwhByCurtailment = nextLostCurtailTotalMwh,
             LostMwhByFaultDerate = Math.Round(prev.LostMwhByFaultDerate + lostFaultMwh, 3),
             LostMwhByMaintenanceLoto = Math.Round(prev.LostMwhByMaintenanceLoto + lostMaintMwh, 3),
             ElectricalAssets = assets,
@@ -2736,9 +2744,9 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             SpilledExcessMwh = Math.Round(prev.SpilledExcessMwh + spilledExcessMwh, 4),
             BessCapturedCurtailmentMwh = Math.Round(prev.BessCapturedCurtailmentMwh + bessCapturedCurtailMwh, 4),
             LostMwhByWindDeficit = Math.Round(prev.LostMwhByWindDeficit + lostWindDeficitMwh, 4),
-            LostMwhByAgcCurtailment = Math.Round(prev.LostMwhByAgcCurtailment + lostAgcCurtailMwh, 4),
-            LostMwhByTransmissionCongestion = Math.Round(prev.LostMwhByTransmissionCongestion + lostCongestionCurtailMwh, 4),
-            LostMwhByEconomicCurtailment = Math.Round(prev.LostMwhByEconomicCurtailment + lostEconCurtailMwh, 4),
+            LostMwhByAgcCurtailment = nextLostAgcMwh,
+            LostMwhByTransmissionCongestion = nextLostCongestionMwh,
+            LostMwhByEconomicCurtailment = nextLostEconMwh,
             SeasonPreset = seasonPreset,
             BaseloadCapacityBoostMw = nextBaseloadBoostMw,
             BaseloadPriceMultiplier = nextBaseloadPriceMult,
@@ -2831,9 +2839,9 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         return Math.Round(Math.Max(5.0, basePrice * demandScale * patternMultiplier), 2);
     }
 
-    public static SeasonPreset ResolveSeasonPreset(int dayNumber)
+    public static SeasonPreset ResolveSeasonPreset(int dayNumber, int seasonStartDayOfYear = 1)
     {
-        int doy = ((Math.Max(1, dayNumber) - 1) % 365) + 1;
+        int doy = SeasonalClimateMath.ResolveCalendarDayOfYear(dayNumber, seasonStartDayOfYear);
         if (doy is >= 152 and <= 243) return SeasonPreset.SUMMER;
         if (doy >= 335 || doy <= 59) return SeasonPreset.WINTER;
         return SeasonPreset.SPRING_FALL;
@@ -2855,7 +2863,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double totalRatedMw,
         double noiseOffset = 0.0,
         double baseloadBoostMw = 0.0,
-        double baseloadPriceMult = 1.0)
+        double baseloadPriceMult = 1.0,
+        int seasonStartDayOfYear = 1)
     {
         double h = ((hourOfDay % 24.0) + 24.0) % 24.0;
         int h0 = (int)Math.Floor(h) % 24;
@@ -2867,7 +2876,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double wInterp = weights[h0] + ((weights[h1] - weights[h0]) * frac);
         double pInterp = offsets[h0] + ((offsets[h1] - offsets[h0]) * frac);
 
-        var season = ResolveSeasonPreset(dayNumber);
+        var season = ResolveSeasonPreset(dayNumber, seasonStartDayOfYear);
         double seasonMult = season switch
         {
             SeasonPreset.SUMMER => market.SafeSeasonal.Summer,
@@ -2902,7 +2911,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double baseloadBoostMw,
         double baseloadPriceMult,
         MapEconomyProfile economy,
-        MapMarketProfile market)
+        MapMarketProfile market,
+        int seasonStartDayOfYear = 1)
     {
         var slots = new List<MarketForecastSlot>(24);
         double simSoc = Math.Clamp(currentSocPct, 0.0, 100.0);
@@ -2919,7 +2929,8 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             var (demMw, price, _) = ComputeDiurnalMarketPoint(
                 simDay, h, economy, market, totalRatedMw, 0.0,
                 offset < 6 ? baseloadBoostMw : 0.0,
-                offset < 6 ? baseloadPriceMult : 1.0);
+                offset < 6 ? baseloadPriceMult : 1.0,
+                seasonStartDayOfYear);
 
             double capMw = txCapMw;
             CurtailmentCause cause = txCapMw < availMw ? CurtailmentCause.TRANSMISSION_CONGESTION : CurtailmentCause.NONE;

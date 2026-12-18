@@ -580,11 +580,67 @@ public sealed record WeatherSiteState(
     bool ShadowFlickerFineLevied = false,
     double RelativeHumidityPct = 48.0,
     double CloudCoverPct = 25.0,
-    string MapId = "nebraska-great-plains",
-    IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null)
+    string MapId = "texas-high-plains",
+    IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
+    double BaselineAmbientTempC = 15.0,
+    double SeasonalTempAmplitudeC = 14.0,
+    int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue => InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+}
+
+/// <summary>
+/// Shared 365-day 4-season calendar &amp; temperature helper used across WeatherSiteEngine,
+/// PlantBessGridEngine, MapPresetLoader, and the SCADA UI with zero cross-engine imports (BL-059).
+/// </summary>
+public static class SeasonalClimateMath
+{
+    /// <summary>
+    /// Career Day 1 defaults to April 1 (DOY 91 — Spring) so new players start in mild spring
+    /// weather and progress naturally through Spring -> Summer -> Autumn -> Winter.
+    /// </summary>
+    public const int DefaultSeasonStartDayOfYear = 91;
+
+    /// <summary>
+    /// Maps career DayNumber (1+) and SeasonStartDayOfYear (1..365) to calendar day-of-year (1..365).
+    /// </summary>
+    public static int ResolveCalendarDayOfYear(int dayNumber, int seasonStartDayOfYear = DefaultSeasonStartDayOfYear)
+    {
+        int startDoy = seasonStartDayOfYear is >= 1 and <= 365
+            ? seasonStartDayOfYear
+            : DefaultSeasonStartDayOfYear;
+        int offset = (Math.Max(1, dayNumber) - 1) + (startDoy - 1);
+        return (offset % 365) + 1;
+    }
+
+    /// <summary>
+    /// Computes authentic 4-season + diurnal target ambient air temperature (C) from the map's
+    /// annual mean (baselineAmbientTempC) and half-peak-to-peak seasonal swing (seasonalTempAmplitudeC).
+    /// Peak winter occurs around DOY 15 (mid-Jan), spring mean at DOY 105 (mid-Apr),
+    /// peak summer around DOY 196 (mid-Jul), and autumn mean at DOY 288 (mid-Oct).
+    /// </summary>
+    public static double ComputeSeasonalDiurnalTargetTempC(
+        int dayOfYear,
+        double hourOfDay,
+        double baselineAmbientTempC,
+        double seasonalTempAmplitudeC)
+    {
+        double seasonalOffset = seasonalTempAmplitudeC * Math.Sin(2.0 * Math.PI * (dayOfYear - 105.0) / 365.0);
+        double diurnalOffset = -5.5 * Math.Cos((hourOfDay - 5.0) * (Math.PI / 12.0));
+        return Math.Round(Math.Clamp(baselineAmbientTempC + seasonalOffset + diurnalOffset, -38.0, 50.0), 2);
+    }
+
+    /// <summary>
+    /// Returns a crisp 4-season operator label (SPRING, SUMMER PEAK, AUTUMN, WINTER) for calendar DOY.
+    /// </summary>
+    public static string ResolveFourSeasonLabel(int dayOfYear) => dayOfYear switch
+    {
+        >= 60 and <= 151 => "SPRING",
+        >= 152 and <= 243 => "SUMMER PEAK",
+        >= 244 and <= 334 => "AUTUMN",
+        _ => "WINTER"
+    };
 }
 
 public sealed record TurbineComponentTelemetry(

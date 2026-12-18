@@ -14,6 +14,7 @@ excludedMaps:
   - "utah-redrock-canyon"
   - "michigan-upper-peninsula"
   - "california-coastal-basin"
+  - "texas-high-plains"
 stressWeight: 6.5
 zoneScope: "site-wide"
 retriggerPolicy: "COOLDOWN_RETRIGGER"

@@ -1467,12 +1467,10 @@ public sealed class ScadaMainViewModel : ObservableBase
             ? $"IMPORT {snapshot.PlantBessGrid.PoiImportMw:F1} / {snapshot.PlantBessGrid.GridDemandMw:F1} MW"
             : $"{snapshot.PlantKpis.TotalOutputMw:F1} / {snapshot.PlantBessGrid.GridDemandMw:F1} MW";
         var pGrid = snapshot.PlantBessGrid;
-        string seasonLabel = pGrid.SeasonPreset switch
-        {
-            SeasonPreset.SUMMER => "SUMMER PEAK",
-            SeasonPreset.WINTER => "WINTER",
-            _ => "SPRING/FALL"
-        };
+        int calendarDoy = SeasonalClimateMath.ResolveCalendarDayOfYear(
+            snapshot.WeatherSite.DayNumber,
+            snapshot.WeatherSite.SeasonStartDayOfYear);
+        string seasonLabel = SeasonalClimateMath.ResolveFourSeasonLabel(calendarDoy);
         string baseloadTag = !string.IsNullOrWhiteSpace(pGrid.ActiveBaseloadEventLabel)
             ? $"  •  ISO CALL: {pGrid.ActiveBaseloadEventLabel}"
             : string.Empty;

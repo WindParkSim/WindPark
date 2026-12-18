@@ -15,7 +15,8 @@
     "nevada-mojave-desert",
     "utah-redrock-canyon",
     "california-coastal-basin",
-    "virginia-atlantic-offshore"
+    "virginia-atlantic-offshore",
+    "texas-high-plains"
   ],
   "stressWeight": 5.0,
   "zoneScope": "main-haul-road",
