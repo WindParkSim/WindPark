@@ -1559,6 +1559,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK:
+                    if (current.LotoLocked)
+                    {
+                        EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        break;
+                    }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
                     {
                         current = current with
@@ -1581,6 +1586,18 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
                 case CommandType.EMERGENCY_STOP_TURBINE:
                 case CommandType.PLANT_EMERGENCY_STOP:
+                    if (current.LotoLocked)
+                    {
+                        if (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE)
+                        {
+                            EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        }
+                        break;
+                    }
+                    if (current.EmergencyStopLockout)
+                    {
+                        break;
+                    }
                     {
                         tel = current.SafeTelemetry;
                         double effectiveWind = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var ws)

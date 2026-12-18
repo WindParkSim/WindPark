@@ -6,9 +6,9 @@
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Global Turbine Fleet Policies &amp; Feathering"
         Height="700"
-        Width="980"
-        MinHeight="560"
-        MinWidth="840"
+        Width="1020"
+        MinHeight="580"
+        MinWidth="880"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
@@ -16,8 +16,6 @@
     <Grid x:Name="WP_GFEATH_ROOT" Margin="12"
           debug:DebugTag.Info="[WP-GFEATH-ROOT] Global Turbine Fleet Policies &amp; Feathering Root">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -32,8 +30,11 @@
             </StackPanel>
         </Border>
 
+        <!-- SCROLLABLE BODY CONTAINING POLICIES, PROFILES, FLEET SUPERVISORY COMMANDS & PER-TURBINE LIST -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+            <StackPanel>
         <!-- CONSOLIDATED FLEET-WIDE POLICIES (BLADE HEATERS, ICE-THROW EXCLUSION, HVAC SMOKE RECIRC) -->
-        <Border x:Name="WP_GFEATH_POLICIES_CARD" Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="10"
+        <Border x:Name="WP_GFEATH_POLICIES_CARD" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="10"
                 debug:DebugTag.Info="[WP-GFEATH-POLICIES-CARD] Consolidated Fleet-Wide Policies (Blade Heaters, Ice-Throw Exclusion &amp; HVAC Smoke/Dust Recirculation)">
             <StackPanel>
                 <TextBlock Text="CONSOLIDATED FLEET-WIDE OPERATING &amp; ENVIRONMENTAL POLICIES" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
@@ -82,7 +83,7 @@
         </Border>
 
         <!-- SAVED PROFILES RECALL & CUSTOM SAVE CARD -->
-        <Border x:Name="WP_GFEATH_PROFILES_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="10"
+        <Border x:Name="WP_GFEATH_PROFILES_CARD" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="10"
                 debug:DebugTag.Info="[WP-GFEATH-PROFILES-CARD] Save Current Turbine Feathering Mix or Recall Named Global Profile">
             <Grid>
                 <Grid.RowDefinitions>
@@ -126,8 +127,69 @@
             </Grid>
         </Border>
 
+        <!-- FLEET SUPERVISORY COMMANDS CARD (DIRECTLY ABOVE WP_GFEATH_FLEET_CARD; BL-058) -->
+        <Border x:Name="WP_GFEATH_SUPERVISORY_CARD" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding FleetSupervisoryCardBorderBrush}" Margin="0,0,0,8" Padding="10"
+                debug:DebugTag.Info="[WP-GFEATH-SUPERVISORY-CARD] Fleet-Wide Supervisory Commands (Derate, Spin-Down/Park, Engage/Remove Fleet LOTO, Restart, PLC Reboot &amp; Fleet Emergency)">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="134" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border x:Name="WP_GFEATH_SUP_STATUS"
+                        Grid.Column="0"
+                        Background="{Binding FleetSupervisoryBadgeBg}"
+                        BorderBrush="{Binding FleetSupervisoryBadgeBrush}"
+                        BorderThickness="1.5"
+                        CornerRadius="4"
+                        Padding="8,8"
+                        VerticalAlignment="Stretch"
+                        debug:DebugTag.Info="[WP-GFEATH-SUP-STATUS] Current Fleet Supervisory Readiness Status Badge">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="FLEET CONTROLS" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+                        <TextBlock Text="{Binding FleetSupervisoryBadgeText}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding FleetSupervisoryBadgeBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                    <TextBlock Text="FLEET SUPERVISORY COMMANDS" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,2" />
+                    <TextBlock Text="{Binding FleetSupervisorySummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <Button x:Name="WP_GFEATH_SUP_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetDerate70VisualState}" Command="{Binding FleetDerate70Command}" ToolTip="{Binding FleetDerate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-DERATE-70] Cap Eligible Non-LOTO Turbines At 70% Rated Output (Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetFull100VisualState}" Command="{Binding FleetFull100Command}" ToolTip="{Binding FleetFull100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-DERATE-100] Restore 100% Rated Output Limit On Eligible Non-LOTO Turbines (Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetParkVisualState}" Command="{Binding FleetParkCommand}" ToolTip="{Binding FleetParkToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-PARK] Command Staged Aerodynamic Spin-Down &amp; Park Across Eligible Units (Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_LOTO_ENGAGE" Content="Engage Fleet LOTO" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetEngageLotoVisualState}" Command="{Binding FleetEngageLotoCommand}" ToolTip="{Binding FleetEngageLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-LOTO-ENGAGE] Engage LOTO Isolation Strictly On Safely Parked Turbines (Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_LOTO_REMOVE" Content="Remove Fleet LOTO" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRemoveLotoVisualState}" Command="{Binding FleetRemoveLotoCommand}" ToolTip="{Binding FleetRemoveLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-LOTO-REMOVE] Remove LOTO Isolation Across Locked-Out Turbines (Crew-Safety Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_RESTART" Content="Restart Fleet" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRestartVisualState}" Command="{Binding FleetRestartCommand}" ToolTip="{Binding FleetRestartToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-RESTART] Clear Park State &amp; Resume Grid Resync On Eligible Parked Units (Confirmation Required)" />
+                        <Button x:Name="WP_GFEATH_SUP_REBOOT_PLC" Content="Reboot Fleet PLC" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRebootPlcVisualState}" Command="{Binding FleetRebootPlcCommand}" ToolTip="{Binding FleetRebootPlcToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,5" Padding="10,5"
+                                debug:DebugTag.Info="[WP-GFEATH-SUP-REBOOT-PLC] Reboot Local Turbine PLCs Across Eligible Non-LOTO Units (Confirmation Required)" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <Button x:Name="WP_GFEATH_SUP_EMERGENCY"
+                        Grid.Column="2"
+                        Content="FLEET EMERGENCY"
+                        Style="{StaticResource ScadaDangerButtonStyle}"
+                        Command="{Binding FleetEmergencyStopCommand}"
+                        ToolTip="{Binding FleetEmergencyStopToolTip}"
+                        ToolTipService.ShowOnDisabled="True"
+                        VerticalAlignment="Center"
+                        MinWidth="154"
+                        Padding="14,10"
+                        FontWeight="Bold"
+                        debug:DebugTag.Info="[WP-GFEATH-SUP-EMERGENCY] High-Risk Fleet Emergency Stop Across Eligible Active Units (Skips LOTO-Locked Units; Confirmation Required)" />
+            </Grid>
+        </Border>
+
         <!-- PER-TURBINE LIVE FEATHERING SELECTOR (ACTIVE ALGO STATUS: SLOW-FLASHING TEAL WHEN CHANGING, SOLID TEAL WHEN ACTIVE) -->
-        <Border x:Name="WP_GFEATH_FLEET_CARD" Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
+        <Border x:Name="WP_GFEATH_FLEET_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
                 debug:DebugTag.Info="[WP-GFEATH-FLEET-CARD] Fleet Master (TUR-000) &amp; Per-Turbine Active Feathering Algorithm Status (Slow-Flashing Teal While Slewing; Solid Teal When Implemented) &amp; Selector">
             <Border.Resources>
                 <DataTemplate x:Key="FleetFeatheringRowTemplate">
@@ -257,14 +319,14 @@
                     <Border Height="1" Background="{StaticResource ScadaBorderBrush}" Margin="0,0,0,7" />
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
-                    <ItemsControl ItemsSource="{Binding FleetRows}" ItemTemplate="{StaticResource FleetFeatheringRowTemplate}" />
-                </ScrollViewer>
+                <ItemsControl Grid.Row="2" ItemsSource="{Binding FleetRows}" ItemTemplate="{StaticResource FleetFeatheringRowTemplate}" />
             </Grid>
         </Border>
+            </StackPanel>
+        </ScrollViewer>
 
         <!-- FOOTER -->
-        <Border x:Name="WP_GFEATH_FOOTER" Grid.Row="4" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="10,6"
+        <Border x:Name="WP_GFEATH_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="10,6"
                 debug:DebugTag.Info="[WP-GFEATH-FOOTER] Global Feathering Command Feedback &amp; Close Controls">
             <Grid>
                 <Grid.ColumnDefinitions>

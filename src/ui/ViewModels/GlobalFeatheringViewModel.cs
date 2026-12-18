@@ -7,6 +7,7 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -496,9 +497,20 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         ToggleShadowFlickerCommand = new RelayCommand(_ => ToggleShadowFlicker(), _ => ShadowFlickerToggleEnabled);
         SetShadowFlickerCommand = new RelayCommand(p => SetShadowFlicker(string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => ShadowFlickerToggleEnabled);
 
+        FleetDerate70Command = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.DERATE_70), _ => CanFleetDerate70);
+        FleetFull100Command = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.FULL_100), _ => CanFleetFull100);
+        FleetParkCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.PARK), _ => CanFleetPark);
+        FleetEngageLotoCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.ENGAGE_LOTO), _ => CanFleetEngageLoto);
+        FleetRemoveLotoCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REMOVE_LOTO), _ => CanFleetRemoveLoto);
+        FleetRestartCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.RESTART), _ => CanFleetRestart);
+        FleetRebootPlcCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REBOOT_PLC), _ => CanFleetRebootPlc);
+        FleetEmergencyStopCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.EMERGENCY_STOP), _ => CanFleetEmergencyStop);
+
         RefreshProfiles();
         ApplySnapshot(session.CurrentSnapshot);
     }
+
+    public Func<FleetSupervisoryConfirmRequest, bool>? ConfirmFleetSupervisoryAction { get; set; }
 
     public FleetFeatheringRow FleetMasterRow { get; }
     public ObservableCollection<FleetFeatheringRow> FleetRows { get; } = new();
@@ -514,6 +526,87 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public RelayCommand SetWildlifePolicyCommand { get; }
     public RelayCommand ToggleShadowFlickerCommand { get; }
     public RelayCommand SetShadowFlickerCommand { get; }
+    public RelayCommand FleetDerate70Command { get; }
+    public RelayCommand FleetFull100Command { get; }
+    public RelayCommand FleetParkCommand { get; }
+    public RelayCommand FleetEngageLotoCommand { get; }
+    public RelayCommand FleetRemoveLotoCommand { get; }
+    public RelayCommand FleetRestartCommand { get; }
+    public RelayCommand FleetRebootPlcCommand { get; }
+    public RelayCommand FleetEmergencyStopCommand { get; }
+
+    private sealed record PendingFleetAction(FleetSupervisoryAction Action, long IssuedTick, HashSet<string> TargetIds);
+    private readonly Dictionary<string, double> _pendingFleetDerates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, bool> _pendingFleetLoto = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<FleetSupervisoryAction, FleetSupervisoryPlan> _fleetPlans = new();
+    private PendingFleetAction? _pendingFleetAction;
+
+    private static readonly Brush SupervisoryDefaultBorderBrush = FreezePolicy(Color.FromRgb(42, 57, 74));
+    private static readonly Brush SupervisoryNominalBgBrush = FreezePolicy(Color.FromRgb(18, 43, 44));
+    private static readonly Brush SupervisoryWarningBgBrush = FreezePolicy(Color.FromRgb(45, 39, 19));
+    private static readonly Brush SupervisoryCriticalBrush = FreezePolicy(Color.FromRgb(244, 63, 94));
+    private static readonly Brush SupervisoryCriticalBgBrush = FreezePolicy(Color.FromRgb(51, 22, 31));
+    private static readonly Brush SupervisoryInfoBrush = FreezePolicy(Color.FromRgb(56, 189, 248));
+    private static readonly Brush SupervisoryInfoBgBrush = FreezePolicy(Color.FromRgb(18, 38, 56));
+
+    private string _fleetSupervisoryBadgeText = "READY";
+    private Brush _fleetSupervisoryBadgeBrush = PolicyNominalBrush;
+    private Brush _fleetSupervisoryBadgeBg = SupervisoryNominalBgBrush;
+    private Brush _fleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
+    private string _fleetSupervisorySummary = "Evaluating fleet supervisory readiness...";
+    private bool _canFleetDerate70;
+    private bool _canFleetFull100;
+    private bool _canFleetPark;
+    private bool _canFleetEngageLoto;
+    private bool _canFleetRemoveLoto;
+    private bool _canFleetRestart;
+    private bool _canFleetRebootPlc;
+    private bool _canFleetEmergencyStop;
+    private string _fleetDerate70ToolTip = string.Empty;
+    private string _fleetFull100ToolTip = string.Empty;
+    private string _fleetParkToolTip = string.Empty;
+    private string _fleetEngageLotoToolTip = string.Empty;
+    private string _fleetRemoveLotoToolTip = string.Empty;
+    private string _fleetRestartToolTip = string.Empty;
+    private string _fleetRebootPlcToolTip = string.Empty;
+    private string _fleetEmergencyStopToolTip = string.Empty;
+
+    public string FleetSupervisoryBadgeText { get => _fleetSupervisoryBadgeText; private set => SetProperty(ref _fleetSupervisoryBadgeText, value); }
+    public Brush FleetSupervisoryBadgeBrush { get => _fleetSupervisoryBadgeBrush; private set => SetProperty(ref _fleetSupervisoryBadgeBrush, value); }
+    public Brush FleetSupervisoryBadgeBg { get => _fleetSupervisoryBadgeBg; private set => SetProperty(ref _fleetSupervisoryBadgeBg, value); }
+    public Brush FleetSupervisoryCardBorderBrush { get => _fleetSupervisoryCardBorderBrush; private set => SetProperty(ref _fleetSupervisoryCardBorderBrush, value); }
+    public string FleetSupervisorySummary { get => _fleetSupervisorySummary; private set => SetProperty(ref _fleetSupervisorySummary, value); }
+
+    public bool CanFleetDerate70 { get => _canFleetDerate70; private set => SetProperty(ref _canFleetDerate70, value); }
+    public bool CanFleetFull100 { get => _canFleetFull100; private set => SetProperty(ref _canFleetFull100, value); }
+    public bool CanFleetPark { get => _canFleetPark; private set => SetProperty(ref _canFleetPark, value); }
+    public bool CanFleetEngageLoto { get => _canFleetEngageLoto; private set => SetProperty(ref _canFleetEngageLoto, value); }
+    public bool CanFleetRemoveLoto { get => _canFleetRemoveLoto; private set => SetProperty(ref _canFleetRemoveLoto, value); }
+    public bool CanFleetRestart { get => _canFleetRestart; private set => SetProperty(ref _canFleetRestart, value); }
+    public bool CanFleetRebootPlc { get => _canFleetRebootPlc; private set => SetProperty(ref _canFleetRebootPlc, value); }
+    public bool CanFleetEmergencyStop { get => _canFleetEmergencyStop; private set => SetProperty(ref _canFleetEmergencyStop, value); }
+
+    public string FleetDerate70ToolTip { get => _fleetDerate70ToolTip; private set => SetProperty(ref _fleetDerate70ToolTip, value); }
+    public string FleetFull100ToolTip { get => _fleetFull100ToolTip; private set => SetProperty(ref _fleetFull100ToolTip, value); }
+    public string FleetParkToolTip { get => _fleetParkToolTip; private set => SetProperty(ref _fleetParkToolTip, value); }
+    public string FleetEngageLotoToolTip { get => _fleetEngageLotoToolTip; private set => SetProperty(ref _fleetEngageLotoToolTip, value); }
+    public string FleetRemoveLotoToolTip { get => _fleetRemoveLotoToolTip; private set => SetProperty(ref _fleetRemoveLotoToolTip, value); }
+    public string FleetRestartToolTip { get => _fleetRestartToolTip; private set => SetProperty(ref _fleetRestartToolTip, value); }
+    public string FleetRebootPlcToolTip { get => _fleetRebootPlcToolTip; private set => SetProperty(ref _fleetRebootPlcToolTip, value); }
+    public string FleetEmergencyStopToolTip { get => _fleetEmergencyStopToolTip; private set => SetProperty(ref _fleetEmergencyStopToolTip, value); }
+
+    public ScadaButtonVisualState FleetDerate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetFull100VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetEngageLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetRemoveLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetRestartVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetRebootPlcVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+
+    public FleetSupervisoryPlan GetFleetPlan(FleetSupervisoryAction action) =>
+        _fleetPlans.TryGetValue(action, out var plan)
+            ? plan
+            : TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, action, _pendingFleetDerates, _pendingFleetLoto);
 
     private string _fleetHeaterSummary = "Fleet Blade Heaters: AUTO • 0 units actively de-icing";
     private string _fleetHvacSummary = "Fleet Nacelle HVAC: FRESH_AIR • Max Filter Fouling: 0% • Air Quality: Clear";
@@ -739,6 +832,8 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         OnPropertyChanged(nameof(WildlifeAutoVisualState));
         OnPropertyChanged(nameof(ShadowFlickerEnableVisualState));
         OnPropertyChanged(nameof(ShadowFlickerDisableVisualState));
+
+        RefreshFleetSupervisoryState(snapshot);
 
         if (FleetRows.Count != turbines.Count)
         {
@@ -1114,6 +1209,299 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         else
         {
             StatusMessage = res.RejectionReason ?? "Shadow flicker command rejected.";
+        }
+    }
+
+    private void RefreshFleetSupervisoryState(ScadaSnapshot snapshot)
+    {
+        var turbines = snapshot.TurbineFleet.Turbines;
+        var unitById = turbines.ToDictionary(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase);
+
+        // Reconcile pending derate overrides once snapshot confirms or unit locks out.
+        foreach (string id in _pendingFleetDerates.Keys.ToList())
+        {
+            if (!unitById.TryGetValue(id, out var unit)
+                || unit.LotoLocked
+                || unit.EmergencyStopLockout
+                || unit.CatastrophicFailure
+                || unit.NacelleFireActive
+                || Math.Abs(unit.DerateCapPct - _pendingFleetDerates[id]) < 0.5)
+            {
+                _pendingFleetDerates.Remove(id);
+            }
+        }
+
+        // Reconcile pending LOTO overrides once snapshot confirms.
+        foreach (string id in _pendingFleetLoto.Keys.ToList())
+        {
+            if (!unitById.TryGetValue(id, out var unit)
+                || (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE) == _pendingFleetLoto[id])
+            {
+                _pendingFleetLoto.Remove(id);
+            }
+        }
+
+        if (_pendingFleetAction is not null)
+        {
+            bool stillInFlight = _pendingFleetAction.Action switch
+            {
+                FleetSupervisoryAction.DERATE_70 or FleetSupervisoryAction.FULL_100 => _pendingFleetDerates.Count > 0,
+                FleetSupervisoryAction.ENGAGE_LOTO or FleetSupervisoryAction.REMOVE_LOTO => _pendingFleetLoto.Count > 0,
+                _ => snapshot.Tick <= _pendingFleetAction.IssuedTick + 1
+            };
+            if (!stillInFlight)
+            {
+                _pendingFleetAction = null;
+            }
+        }
+
+        var derate70Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.DERATE_70, _pendingFleetDerates, _pendingFleetLoto);
+        var full100Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.FULL_100, _pendingFleetDerates, _pendingFleetLoto);
+        var parkPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.PARK, _pendingFleetDerates, _pendingFleetLoto);
+        var engageLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.ENGAGE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
+        var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
+        var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, _pendingFleetLoto);
+        var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, _pendingFleetLoto);
+        var emergencyPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.EMERGENCY_STOP, _pendingFleetDerates, _pendingFleetLoto);
+
+        _fleetPlans[FleetSupervisoryAction.DERATE_70] = derate70Plan;
+        _fleetPlans[FleetSupervisoryAction.FULL_100] = full100Plan;
+        _fleetPlans[FleetSupervisoryAction.PARK] = parkPlan;
+        _fleetPlans[FleetSupervisoryAction.ENGAGE_LOTO] = engageLotoPlan;
+        _fleetPlans[FleetSupervisoryAction.REMOVE_LOTO] = removeLotoPlan;
+        _fleetPlans[FleetSupervisoryAction.RESTART] = restartPlan;
+        _fleetPlans[FleetSupervisoryAction.REBOOT_PLC] = rebootPlcPlan;
+        _fleetPlans[FleetSupervisoryAction.EMERGENCY_STOP] = emergencyPlan;
+
+        CanFleetDerate70 = derate70Plan.CanExecute;
+        CanFleetFull100 = full100Plan.CanExecute;
+        CanFleetPark = parkPlan.CanExecute;
+        CanFleetEngageLoto = engageLotoPlan.CanExecute;
+        CanFleetRemoveLoto = removeLotoPlan.CanExecute;
+        CanFleetRestart = restartPlan.CanExecute;
+        CanFleetRebootPlc = rebootPlcPlan.CanExecute;
+        CanFleetEmergencyStop = emergencyPlan.CanExecute;
+
+        FleetDerate70ToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(derate70Plan, "Cap eligible non-LOTO units at 70% rated output.");
+        FleetFull100ToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(full100Plan, "Restore 100% rated output limit on eligible non-LOTO units.");
+        FleetParkToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(parkPlan, "Spin down and park eligible active units.");
+        FleetEngageLotoToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(engageLotoPlan, "Engage LOTO isolation on safely parked units.");
+        FleetRemoveLotoToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(removeLotoPlan, "Remove LOTO isolation from locked-out units.");
+        FleetRestartToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(restartPlan, "Clear park state and resync eligible parked units.");
+        FleetRebootPlcToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(rebootPlcPlan, "Reboot local PLCs on eligible non-LOTO units.");
+        FleetEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(emergencyPlan, "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
+
+        // Compute fleet summary counts and visual states
+        int activeCount = 0;
+        int parkedCount = 0;
+        int lotoCount = 0;
+        int hardLockedCount = 0;
+        int faultedCount = 0;
+        int spinningDownCount = 0;
+        int startingCount = 0;
+        int rebootingPlcCount = 0;
+        int nonLockedCapable = 0;
+        int at70Count = 0;
+        int at100Count = 0;
+
+        foreach (var unit in turbines)
+        {
+            double? pendingDerate = _pendingFleetDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
+            bool? pendingLoto = _pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto);
+            if (eval.IsUnderConstruction)
+            {
+                continue;
+            }
+
+            if (eval.IsLotoLocked)
+            {
+                lotoCount++;
+            }
+            else if (eval.IsHardLocked)
+            {
+                hardLockedCount++;
+            }
+            else
+            {
+                nonLockedCapable++;
+                double effDerate = pendingDerate ?? unit.DerateCapPct;
+                if (Math.Abs(effDerate - 70.0) < 0.5) at70Count++;
+                else if (effDerate >= 99.5) at100Count++;
+
+                if (unit.OperationalState == TurbineOperationalState.FAULT_TRIP) faultedCount++;
+                else if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER) parkedCount++;
+                else activeCount++;
+            }
+
+            if (unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+                or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+                or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+            {
+                spinningDownCount++;
+            }
+            else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+                or TurbineTransitionPhase.STARTING_GRID_SYNC)
+            {
+                startingCount++;
+            }
+            else if (unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING)
+            {
+                rebootingPlcCount++;
+            }
+        }
+
+        bool hasUncommissionedPad = snapshot.WorkEmergency.ActiveConstructionProject is { Stage: not ConstructionStage.COMMISSIONED };
+        string constructionNote = hasUncommissionedPad ? "  •  1 Construction" : string.Empty;
+        FleetSupervisorySummary =
+            $"Fleet ({turbines.Count}): {activeCount} Online  •  {parkedCount} Parked  •  {lotoCount} LOTO  •  {faultedCount} Faulted  •  {hardLockedCount} Locked Out{constructionNote}";
+
+        if (turbines.Count == 0)
+        {
+            FleetSupervisoryBadgeText = "NO UNITS";
+            FleetSupervisoryBadgeBrush = PolicyWarningBrush;
+            FleetSupervisoryBadgeBg = SupervisoryWarningBgBrush;
+            FleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
+        }
+        else if (hardLockedCount > 0)
+        {
+            FleetSupervisoryBadgeText = $"{hardLockedCount} LOCKED OUT";
+            FleetSupervisoryBadgeBrush = SupervisoryCriticalBrush;
+            FleetSupervisoryBadgeBg = SupervisoryCriticalBgBrush;
+            FleetSupervisoryCardBorderBrush = SupervisoryCriticalBrush;
+        }
+        else if (_pendingFleetAction is not null || spinningDownCount > 0 || startingCount > 0 || rebootingPlcCount > 0)
+        {
+            FleetSupervisoryBadgeText = "EXECUTING";
+            FleetSupervisoryBadgeBrush = SupervisoryInfoBrush;
+            FleetSupervisoryBadgeBg = SupervisoryInfoBgBrush;
+            FleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
+        }
+        else if (lotoCount > 0 || faultedCount > 0)
+        {
+            FleetSupervisoryBadgeText = lotoCount > 0 ? $"{lotoCount} LOTO" : $"{faultedCount} FAULTED";
+            FleetSupervisoryBadgeBrush = PolicyWarningBrush;
+            FleetSupervisoryBadgeBg = SupervisoryWarningBgBrush;
+            FleetSupervisoryCardBorderBrush = PolicyWarningBrush;
+        }
+        else
+        {
+            FleetSupervisoryBadgeText = "READY";
+            FleetSupervisoryBadgeBrush = PolicyNominalBrush;
+            FleetSupervisoryBadgeBg = SupervisoryNominalBgBrush;
+            FleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
+        }
+
+        FleetDerate70VisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.DERATE_70
+            ? ScadaButtonVisualState.Executing
+            : (nonLockedCapable > 0 && at70Count == nonLockedCapable ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetFull100VisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.FULL_100
+            ? ScadaButtonVisualState.Executing
+            : (nonLockedCapable > 0 && at100Count == nonLockedCapable ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetParkVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.PARK || spinningDownCount > 0)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        FleetEngageLotoVisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.ENGAGE_LOTO
+            ? ScadaButtonVisualState.Executing
+            : (turbines.Count > 0 && lotoCount == turbines.Count ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetRemoveLotoVisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.REMOVE_LOTO
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        FleetRestartVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.RESTART || startingCount > 0)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+        FleetRebootPlcVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.REBOOT_PLC || rebootingPlcCount > 0)
+            ? ScadaButtonVisualState.Executing
+            : ScadaButtonVisualState.Normal;
+
+        OnPropertyChanged(nameof(FleetDerate70VisualState));
+        OnPropertyChanged(nameof(FleetFull100VisualState));
+        OnPropertyChanged(nameof(FleetParkVisualState));
+        OnPropertyChanged(nameof(FleetEngageLotoVisualState));
+        OnPropertyChanged(nameof(FleetRemoveLotoVisualState));
+        OnPropertyChanged(nameof(FleetRestartVisualState));
+        OnPropertyChanged(nameof(FleetRebootPlcVisualState));
+
+        FleetDerate70Command.RaiseCanExecuteChanged();
+        FleetFull100Command.RaiseCanExecuteChanged();
+        FleetParkCommand.RaiseCanExecuteChanged();
+        FleetEngageLotoCommand.RaiseCanExecuteChanged();
+        FleetRemoveLotoCommand.RaiseCanExecuteChanged();
+        FleetRestartCommand.RaiseCanExecuteChanged();
+        FleetRebootPlcCommand.RaiseCanExecuteChanged();
+        FleetEmergencyStopCommand.RaiseCanExecuteChanged();
+    }
+
+    private void ExecuteFleetSupervisoryAction(FleetSupervisoryAction action)
+    {
+        var snap = _session.CurrentSnapshot;
+        var plan = TurbineSupervisoryEligibility.BuildFleetPlan(snap, action, _pendingFleetDerates, _pendingFleetLoto);
+        if (!plan.CanExecute)
+        {
+            StatusMessage = $"Fleet command unavailable. {plan.FormatSkippedSummary()}";
+            RefreshFleetSupervisoryState(snap);
+            return;
+        }
+
+        var confirmReq = TurbineSupervisoryEligibility.BuildConfirmationRequest(plan, snap.WeatherSite.FreeStreamWindSpeedMps);
+        if (ConfirmFleetSupervisoryAction is not null && !ConfirmFleetSupervisoryAction(confirmReq))
+        {
+            StatusMessage = $"{confirmReq.DialogTitle} cancelled.";
+            return;
+        }
+
+        (CommandType cmdType, string? derateCapValue, string label) = action switch
+        {
+            FleetSupervisoryAction.DERATE_70 => (CommandType.SET_TURBINE_DERATE_CAP, "70", "Derate 70%"),
+            FleetSupervisoryAction.FULL_100 => (CommandType.SET_TURBINE_DERATE_CAP, "100", "Full 100%"),
+            FleetSupervisoryAction.PARK => (CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, null, "Spin-Down / Park"),
+            FleetSupervisoryAction.ENGAGE_LOTO => (CommandType.ENGAGE_TURBINE_LOTO, null, "Engage Fleet LOTO"),
+            FleetSupervisoryAction.REMOVE_LOTO => (CommandType.REMOVE_TURBINE_LOTO, null, "Remove Fleet LOTO"),
+            FleetSupervisoryAction.RESTART => (CommandType.COMMAND_TURBINE_RESTART, null, "Restart Fleet"),
+            FleetSupervisoryAction.REBOOT_PLC => (CommandType.REBOOT_TURBINE_CONTROLLER, null, "Reboot Fleet PLC"),
+            FleetSupervisoryAction.EMERGENCY_STOP => (CommandType.EMERGENCY_STOP_TURBINE, null, "FLEET EMERGENCY"),
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
+        };
+
+        int sent = 0;
+        var sentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string turbineId in plan.EligibleTurbineIds)
+        {
+            var payload = derateCapValue is not null
+                ? new Dictionary<string, string> { ["derateCapPct"] = derateCapValue }
+                : new Dictionary<string, string>();
+            var res = _session.SubmitCommand(new CommandEnvelope(
+                CommandId: $"gfeath-sup-{action.ToString().ToLowerInvariant()}-{Interlocked.Increment(ref _cmdSeq)}",
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbineId,
+                CommandType: cmdType,
+                Payload: payload));
+
+            if (res.IsValid)
+            {
+                sent++;
+                sentIds.Add(turbineId);
+                if (action == FleetSupervisoryAction.DERATE_70) _pendingFleetDerates[turbineId] = 70.0;
+                else if (action == FleetSupervisoryAction.FULL_100) _pendingFleetDerates[turbineId] = 100.0;
+                else if (action == FleetSupervisoryAction.ENGAGE_LOTO) _pendingFleetLoto[turbineId] = true;
+                else if (action == FleetSupervisoryAction.REMOVE_LOTO) _pendingFleetLoto[turbineId] = false;
+            }
+        }
+
+        if (sent > 0)
+        {
+            _pendingFleetAction = new PendingFleetAction(action, snap.Tick, sentIds);
+            string unitWord = sent == 1 ? "unit" : "units";
+            StatusMessage = plan.SkippedCount > 0
+                ? $"Queued {label} on {sent} {unitWord}. {plan.FormatSkippedSummary()}"
+                : $"Queued {label} across all {sent} eligible {unitWord}.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            StatusMessage = $"{label} rejected across eligible units.";
         }
     }
 

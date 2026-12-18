@@ -62,7 +62,7 @@ Before implementing any planned item, align with these cross-cutting invariants 
 
 ## 🔄 In-progress
 
-*(No partially completed items.)*
+*(None currently active.)*
 
 ---
 
@@ -132,25 +132,6 @@ Before implementing any planned item, align with these cross-cutting invariants 
   - **Chaos Engine Pacing (`src/engines/chaos-engine/ChaosEngine.cs`, `src/contracts/DomainStates.cs`):** Enforce `tick < chaosHoldDays * TicksPerGameDay` gating on autonomous Event and Wrench rolls inside `ChaosEngine` while allowing explicit debug command injections (`DEBUG_TRIGGER_EVENT` / `DEBUG_TRIGGER_WRENCH`) to bypass the hold. For maps with `dayOneTrigger.enabled`, deterministically pick a target tick within `[earliestHour, latestHour]` on Day 1 and select an eligible non-catastrophic Event or Wrench using the seeded `CHAOS_ENGINE` PRNG substream, tracking one-shot firing in `ChaosInternalState` (`INTERNAL_ONLY`, never projected to `ScadaSnapshot`).
   - **Save Compatibility & Tests:** Provide safe backward-compatible defaults in `SaveGameMigrator.cs` (`dayOneTriggerFired = true` for migrated saves past Day 1 so existing careers don't fire retroactively). Add deterministic headless tests in `tests/` verifying zero Chaos Events/Wrenches during Texas Days 1–7 and Virginia Days 1–3, zero hold on Nebraska, debug-trigger bypass during holds, guaranteed non-catastrophic Day-1 firing on California across multiple seeds, and zero UI/snapshot firewall leakage.
 
-### 🔵 [MEDIUM] [BL-058] Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
-- **Status:** Planned
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Medium
-- **Details:** Add a new **`FLEET SUPERVISORY COMMANDS`** card directly above `WP_GFEATH_FLEET_CARD` in `GlobalFeatheringWindow` and perform a comprehensive eligibility/interlock audit across both fleet-wide and individual turbine supervisory controls (`TurbineDetailWindow` & main SCADA quick controls):
-  - **Fleet Supervisory Controls (`WP_GFEATH_SUPERVISORY_CARD`):** Mirror `TurbineDetailWindow`'s `UNIT SUPERVISORY COMMANDS` card at fleet scale with `Derate 70%`, `Full 100%`, `Spin-Down / Park`, explicit **`Engage Fleet LOTO`** and **`Remove Fleet LOTO`** buttons, `Restart Fleet`, `Reboot Fleet PLC`, and a right-aligned **`FLEET EMERGENCY`** stop button (`ScadaDangerButtonStyle`).
-  - **Safety-First Mixed-Fleet Eligibility & Mandatory Confirmation Dialogs:**
-    - Every fleet supervisory command requires explicit confirmation (`ConfirmActionDialog`) displaying an exact **Affected vs. Skipped** unit breakdown (e.g., affected units vs. skipped LOTO-locked, already-in-state, under-construction, or fault-locked units). `Remove Fleet LOTO` reuses the existing LOTO-removal confirmation style & crew-safety messaging; `FLEET EMERGENCY` uses a high-risk confirmation dialog.
-    - Each fleet button is enabled whenever **at least 1 commissioned turbine** is eligible and automatically skips ineligible units. `Engage Fleet LOTO` strictly locks out already-parked units only (operators must park spinning units first—never auto-parking via LOTO).
-  - **Re-Examined Individual & Fleet Command Interlock Rules:**
-    - **Under LOTO:** Disable **all** other supervisory controls (`Derate 70%`, `Full 100%`, `Spin-Down / Park`, `Restart`, `Reboot PLC`, `Emergency Stop`) leaving **only** `Remove LOTO` enabled.
-    - **Running / Generating / Curtailed (No LOTO):** Disable `Restart` and `Engage LOTO`; enable `Spin-Down / Park`, `Emergency Stop`, `Derate 70%` (when not already at 70%), `Full 100%` (when not already at 100%), and `Reboot PLC`.
-    - **Parked / Stopped / Tripped (No LOTO):** Disable `Spin-Down / Park` (when already stopped/parked); enable `Engage LOTO` (when safely parked), `Restart` (when parked/stopped and not hard-locked by catastrophic failure or pitch safety lockout), and `Reboot PLC` (kept enabled on **any non-LOTO unit**, healthy or faulted, to allow proactive PLC troubleshooting/resets).
-    - **Under Construction:** Excluded from all supervisory commands.
-- **Technical Notes:**
-  - **Shared Eligibility Evaluator (`src/ui/Helpers/TurbineSupervisoryEligibility.cs`):** Centralize per-turbine `CanDerate70`, `CanFull100`, `CanPark`, `CanEngageLoto`, `CanRemoveLoto`, `CanRestart`, `CanRebootPlc`, and `CanEmergencyStop` predicates (with human-readable disabled/skip reasons) and consume them identically from `TurbineDetailViewModel.cs`, `ScadaMainViewModel.cs`, and `GlobalFeatheringViewModel.cs` so individual and fleet interlocks never drift.
-  - **UI & Style Guide Compliance (`src/ui/GlobalFeatheringWindow.xaml`, `GlobalFeatheringViewModel.cs`, `TurbineDetailWindow.xaml`):** Place `WP_GFEATH_SUPERVISORY_CARD` cleanly above `WP_GFEATH_FLEET_CARD` (adjusting `Grid.RowDefinitions` and verifying vertical scrollability / minimum window height per `.agents/rules/ui-layout-readability.md` and `.agents/skills/ui-style-guide/SKILL.md`). Dispatch existing typed per-turbine commands through `ISimulationSessionHost` (no direct state mutation, zero cross-engine imports) with immediate ViewModel pending feedback and status-bar confirmation.
-  - **UI Unit Tests (`tests/WindPark.UI.Tests/`):** Add thorough ViewModel tests covering every individual state transition (running, derated, parked, LOTO-locked, fault-tripped, pitch-locked, under construction) plus mixed-fleet Affected/Skipped counts, confirmation gating, and `Reboot PLC` availability on healthy non-LOTO units vs. disabled under LOTO.
-
 ---
 
 ### ⚪ [LOW] [BL-055] New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)
@@ -208,6 +189,15 @@ Before implementing any planned item, align with these cross-cutting invariants 
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-058]` Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added a dedicated **`FLEET SUPERVISORY COMMANDS`** card (`WP_GFEATH_SUPERVISORY_CARD`) directly above `WP_GFEATH_FLEET_CARD` in `GlobalFeatheringWindow` (inside a vertically scrollable 3-row shell preserving the pinned `CLOSE` footer at `1280x720`) and unified supervisory command interlocks across fleet, detail, main SCADA, and engine layers:
+  - **8 Fleet Supervisory Controls:** `Derate 70%`, `Full 100%`, `Spin-Down / Park`, explicit **`Engage Fleet LOTO`** (strictly parked units only, never auto-parking spinning rotors) and **`Remove Fleet LOTO`** (neutral crew-safety confirmation targeting all LOTO-locked units), `Restart Fleet`, `Reboot Fleet PLC`, and right-aligned high-risk **`FLEET EMERGENCY`**. Every command opens `ConfirmActionDialog` with exact **Affected vs. Skipped** unit counts and reasons, dispatches strictly to eligible turbine IDs, and provides immediate ViewModel pending/executing visual feedback.
+  - **Centralized Supervisory Eligibility & Engine Safety Guards:** Unified `TurbineDetailViewModel`, `ScadaMainViewModel` (including `PLANT EMERGENCY` parity with `FLEET EMERGENCY`), and `GlobalFeatheringViewModel` on one shared `TurbineSupervisoryEligibility` evaluator covering LOTO-only removal, pre-staged derate caps on parked units, proactive `Reboot PLC` on healthy or fault-tripped non-LOTO units (disabled under LOTO/E-Stop/catastrophic/fire), pitch-safety lockout, and under-construction exclusion, paired with defense-in-depth engine-side LOTO guards in `TurbineSubsystemsEngine` for `COMMAND_TURBINE_SPIN_DOWN_PARK`, `EMERGENCY_STOP_TURBINE`, and `PLANT_EMERGENCY_STOP`.
+- **Technical Notes:** Added `src/ui/Helpers/TurbineSupervisoryEligibility.cs` and updated `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/MainWindow.xaml(.cs)`, and `src/ui/ViewModels/ScadaMainViewModel.cs`. Verified by `TurbineSupervisoryInterlocksAndFleetTests` (`43/43` `WindPark.UI.Tests`), `LotoSafetyAndBreachConsequencesTests` (`187/187` `WindPark.Tests`, `230/230` total), `validate.py`, and build `0w/0e`.
 
 ### ✅ `[BL-059]` 8-Map Realignment: West Texas (Southern High Plains) Beginner Default Map, Nebraska Intermediate Repositioning & Real 4-Seasons Climate Engine
 - **Status:** Complete

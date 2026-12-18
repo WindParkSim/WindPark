@@ -283,4 +283,67 @@ public sealed class LotoSafetyAndBreachConsequencesTests
             Assert.True(unit.HousingSealIntegrityPct <= 25.0);
         }
     }
+
+    [Fact]
+    public async Task PlantAndUnitEmergencyStop_AndPark_PreserveLotoLockedUnits_WhileStoppingActiveUnits()
+    {
+        var baseWorld = TestWorldFactory.Create(precipitationMmph: 0.0);
+        var activeUnit = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            TurbineId = "TUR-001",
+            OperationalState = TurbineOperationalState.NOMINAL,
+            BreakerClosed = true,
+            ParkedByOperator = false,
+            LotoLocked = false,
+            EmergencyStopLockout = false
+        };
+        var lotoUnit = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            TurbineId = "TUR-002",
+            OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
+            BreakerClosed = false,
+            ParkedByOperator = true,
+            LotoLocked = true,
+            EmergencyStopLockout = false
+        };
+        var initial = baseWorld with { TurbineFleet = baseWorld.TurbineFleet with { Turbines = [activeUnit, lotoUnit] } };
+
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false)
+        ];
+
+        await using var orch = new SimulationOrchestrator(42058UL, 1, initial, engines, enforceWallClockWatchdog: false);
+
+        // 1. Direct park and emergency stop against LOTO-locked TUR-002 must be blocked by engine LOTO guard.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "park-loto", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "estop-loto", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+
+        var r1 = await orch.StepTickAsync();
+        Assert.Equal(2, r1.EmittedEvents.Count(e => e.EventType == "LOTO_COMMAND_BLOCKED" && e.TargetEntityId == "TUR-002"));
+        var tur2AfterDirect = r1.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002");
+        Assert.True(tur2AfterDirect.LotoLocked);
+        Assert.False(tur2AfterDirect.EmergencyStopLockout);
+        Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur2AfterDirect.OperationalState);
+
+        // 2. PLANT_EMERGENCY_STOP stops active TUR-001 while leaving LOTO-locked TUR-002 completely untouched.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plant-estop", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+
+        var r2 = await orch.StepTickAsync();
+        var tur1AfterPlant = r2.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        var tur2AfterPlant = r2.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002");
+
+        Assert.True(tur1AfterPlant.EmergencyStopLockout);
+        Assert.False(tur1AfterPlant.BreakerClosed);
+        Assert.True(tur2AfterPlant.LotoLocked);
+        Assert.False(tur2AfterPlant.EmergencyStopLockout);
+        Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur2AfterPlant.OperationalState);
+    }
 }

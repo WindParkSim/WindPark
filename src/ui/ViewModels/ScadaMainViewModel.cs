@@ -377,6 +377,12 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _lotoButtonLabel = "Engage LOTO";
     private bool _canToggleLoto;
     private bool _canRestartSelectedUnit = true;
+    private TurbineSupervisoryEvaluation? _selectedEval;
+    private bool _canParkSelectedUnit;
+    private bool _canRebootSelectedPlc;
+    private bool _canEmergencyStopSelectedUnit;
+    private bool _canPlantEmergencyStop;
+    private string _plantEmergencyStopToolTip = string.Empty;
     private string _plantCrewSummaryDisplay = "Plant Field Crew Alpha: NOMINAL (Ready)";
     private Brush _plantCrewSummaryBrush = NominalBrush;
     private string _substationBreakerLabel = "138kV POI: CLOSED";
@@ -488,10 +494,19 @@ public sealed class ScadaMainViewModel : ObservableBase
                     ["derateCapPct"] = pct.ToString(CultureInfo.InvariantCulture)
                 }, $"Set derate cap to {pct:F0}% on {_selectedTurbineId}");
             }
+        }, p =>
+        {
+            if (_selectedEval is null) return false;
+            if (p is string raw && double.TryParse(raw, CultureInfo.InvariantCulture, out double pct))
+            {
+                return _selectedEval.CanDerateTo(pct);
+            }
+            return _selectedEval.CanDerate70 || _selectedEval.CanFull100;
         });
 
-        ParkTurbineCommand = new RelayCommand(_ =>
-            DispatchUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_selectedTurbineId}"));
+        ParkTurbineCommand = new RelayCommand(
+            _ => DispatchUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_selectedTurbineId}"),
+            _ => CanParkSelectedUnit);
 
         ToggleLotoCommand = new RelayCommand(_ => ExecuteToggleLoto(), _ => CanToggleLoto);
 
@@ -541,15 +556,16 @@ public sealed class ScadaMainViewModel : ObservableBase
             }
         }, _ => CanCommandBess);
 
-        EmergencyStopTurbineCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop());
-        PlantEmergencyStopCommand = new RelayCommand(_ => ExecutePlantEmergencyStop());
+        EmergencyStopTurbineCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanEmergencyStopSelectedUnit);
+        PlantEmergencyStopCommand = new RelayCommand(_ => ExecutePlantEmergencyStop(), _ => CanPlantEmergencyStop);
 
         RestartTurbineCommand = new RelayCommand(
             _ => DispatchUnitCommand(CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>(), $"Restart issued for {_selectedTurbineId}"),
             _ => CanRestartSelectedUnit);
 
-        RebootControllerCommand = new RelayCommand(_ =>
-            DispatchUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_selectedTurbineId}"));
+        RebootControllerCommand = new RelayCommand(
+            _ => DispatchUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_selectedTurbineId}"),
+            _ => CanRebootSelectedPlc);
 
         DispatchWorkOrderCommand = new RelayCommand(_ =>
         {
@@ -735,6 +751,7 @@ public sealed class ScadaMainViewModel : ObservableBase
     public Func<PlantPosture, PlantPosture, bool>? ConfirmGlobalPostureChange { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }
+    public Func<FleetSupervisoryConfirmRequest, bool>? ConfirmFleetEmergencyStop { get; set; }
     public Func<string, bool>? ConfirmRemoveLoto { get; set; }
     public Func<string, bool>? ConfirmRemoveElectricalLoto { get; set; }
     public Action<string>? OpenTurbineDetailRequested { get; set; }
@@ -1358,6 +1375,23 @@ public sealed class ScadaMainViewModel : ObservableBase
             }
         }
     }
+    public bool CanParkSelectedUnit { get => _canParkSelectedUnit; private set => SetProperty(ref _canParkSelectedUnit, value); }
+    public bool CanRebootSelectedPlc { get => _canRebootSelectedPlc; private set => SetProperty(ref _canRebootSelectedPlc, value); }
+    public bool CanEmergencyStopSelectedUnit { get => _canEmergencyStopSelectedUnit; private set => SetProperty(ref _canEmergencyStopSelectedUnit, value); }
+    public bool CanPlantEmergencyStop
+    {
+        get => _canPlantEmergencyStop;
+        private set
+        {
+            if (SetProperty(ref _canPlantEmergencyStop, value))
+            {
+                PlantEmergencyStopCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public string PlantEmergencyStopToolTip { get => _plantEmergencyStopToolTip; private set => SetProperty(ref _plantEmergencyStopToolTip, value); }
+    public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
+        TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);
     public Brush SpeedPauseBorderBrush { get => _speedPauseBorderBrush; private set => SetProperty(ref _speedPauseBorderBrush, value); }
     public Thickness SpeedPauseBorderThickness { get => _speedPauseBorderThickness; private set => SetProperty(ref _speedPauseBorderThickness, value); }
     public Brush Speed1xBorderBrush { get => _speed1xBorderBrush; private set => SetProperty(ref _speed1xBorderBrush, value); }
@@ -1801,10 +1835,30 @@ public sealed class ScadaMainViewModel : ObservableBase
     {
         OnPropertyChanged(nameof(HasCommissionedTurbinesVisibility));
         OnPropertyChanged(nameof(EmptyFleetPlaceholderVisibility));
+
+        var plantEmergencyPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.EMERGENCY_STOP);
+        CanPlantEmergencyStop = plantEmergencyPlan.CanExecute;
+        PlantEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(
+            plantEmergencyPlan,
+            "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
+        PlantEmergencyStopCommand.RaiseCanExecuteChanged();
+
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId)
             ?? snapshot.TurbineFleet.Turbines.FirstOrDefault();
         if (unit is null)
         {
+            _selectedEval = null;
+            CanToggleLoto = false;
+            CanRestartSelectedUnit = false;
+            CanParkSelectedUnit = false;
+            CanRebootSelectedPlc = false;
+            CanEmergencyStopSelectedUnit = false;
+            DerateTurbineCommand.RaiseCanExecuteChanged();
+            ParkTurbineCommand.RaiseCanExecuteChanged();
+            ToggleLotoCommand.RaiseCanExecuteChanged();
+            RestartTurbineCommand.RaiseCanExecuteChanged();
+            RebootControllerCommand.RaiseCanExecuteChanged();
+            EmergencyStopTurbineCommand.RaiseCanExecuteChanged();
             SelectedTurbineClueSummary = "No turbines commissioned. Open Farm Expansion to build Pad #1.";
             return;
         }
@@ -1820,19 +1874,15 @@ public sealed class ScadaMainViewModel : ObservableBase
             : 0.0;
         bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
 
-        bool isLoto = unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-        bool isParkedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
-            && (unit.ParkedByOperator
-                || !unit.BreakerClosed
-                || unit.EmergencyStopLockout
-                || unit.CatastrophicFailure
-                || unit.NacelleFireActive
-                || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
-                    or TurbineOperationalState.FAULT_TRIP
-                    or TurbineOperationalState.STANDBY
-                    or TurbineOperationalState.HIGH_WIND_WARN);
-
         PendingTurbineAction? pendingAction = ResolveAndReconcilePendingTurbineAction(unit, snapshot.Tick);
+        var eval = TurbineSupervisoryEligibility.Evaluate(
+            unit,
+            snapshot.WorkEmergency.ActiveConstructionProject,
+            pendingDeratePct: pendingAction?.TargetDeratePct,
+            pendingLotoLocked: pendingAction?.TargetLoto,
+            pendingEmergencyStop: pendingAction?.IsEmergencyStop == true);
+        _selectedEval = eval;
+        bool isLoto = eval.IsLotoLocked;
 
         SelectedTelemetryBoxBackground = isLoto ? LotoSurfaceBgBrush : DefaultPanelAltBrush;
         SelectedTelemetryBoxBorderBrush = isLoto ? LotoBorderBrush : DefaultPanelBorderBrush;
@@ -1844,9 +1894,19 @@ public sealed class ScadaMainViewModel : ObservableBase
         else
         {
             LotoButtonLabel = isLoto ? "Remove LOTO" : "Engage LOTO";
-            CanToggleLoto = isLoto || isParkedForLoto;
+            CanToggleLoto = eval.CanToggleLoto;
         }
-        CanRestartSelectedUnit = !isLoto && !unit.EmergencyStopLockout;
+        CanRestartSelectedUnit = eval.CanRestart;
+        CanParkSelectedUnit = eval.CanPark;
+        CanRebootSelectedPlc = eval.CanRebootPlc;
+        CanEmergencyStopSelectedUnit = eval.CanEmergencyStop;
+
+        DerateTurbineCommand.RaiseCanExecuteChanged();
+        ParkTurbineCommand.RaiseCanExecuteChanged();
+        ToggleLotoCommand.RaiseCanExecuteChanged();
+        RestartTurbineCommand.RaiseCanExecuteChanged();
+        RebootControllerCommand.RaiseCanExecuteChanged();
+        EmergencyStopTurbineCommand.RaiseCanExecuteChanged();
 
         SelectedStateDisplay = isLoto
             ? "LOTO (LOCKED OUT)"
@@ -2179,6 +2239,7 @@ public sealed class ScadaMainViewModel : ObservableBase
 
     private void ExecuteUnitEmergencyStop()
     {
+        if (!CanEmergencyStopSelectedUnit) return;
         double windMps = _session.CurrentSnapshot.WeatherSite.FreeStreamWindSpeedMps;
         if (ConfirmUnitEmergencyStop is not null && !ConfirmUnitEmergencyStop(_selectedTurbineId, windMps))
         {
@@ -2194,25 +2255,64 @@ public sealed class ScadaMainViewModel : ObservableBase
 
     private void ExecutePlantEmergencyStop()
     {
-        int unitCount = _session.CurrentSnapshot.TurbineFleet.Turbines.Count;
-        double windMps = _session.CurrentSnapshot.WeatherSite.FreeStreamWindSpeedMps;
-        if (ConfirmPlantEmergencyStop is not null && !ConfirmPlantEmergencyStop(unitCount, windMps))
+        var snap = _session.CurrentSnapshot;
+        var plan = TurbineSupervisoryEligibility.BuildFleetPlan(snap, FleetSupervisoryAction.EMERGENCY_STOP);
+        if (!plan.CanExecute)
+        {
+            LastCommandStatus = $"Plant Emergency Stop unavailable. {plan.FormatSkippedSummary()}";
+            return;
+        }
+
+        double windMps = snap.WeatherSite.FreeStreamWindSpeedMps;
+        string unitWord = plan.EligibleCount == 1 ? "UNIT" : "UNITS";
+        var confirmReq = TurbineSupervisoryEligibility.BuildConfirmationRequest(plan, windMps) with
+        {
+            DialogTitle = "CONFIRM PLANT EMERGENCY STOP",
+            TargetLine = $"PLANT EMERGENCY STOP  ->  {plan.EligibleCount} ELIGIBLE {unitWord}"
+        };
+
+        if (ConfirmFleetEmergencyStop is not null)
+        {
+            if (!ConfirmFleetEmergencyStop(confirmReq))
+            {
+                LastCommandStatus = "Plant Emergency Stop cancelled.";
+                return;
+            }
+        }
+        else if (ConfirmPlantEmergencyStop is not null && !ConfirmPlantEmergencyStop(plan.EligibleCount, windMps))
         {
             LastCommandStatus = "Plant Emergency Stop cancelled.";
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
-            CommandId: NextCommandId(),
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: null,
-            CommandType: CommandType.PLANT_EMERGENCY_STOP,
-            Payload: new Dictionary<string, string>()));
-        LastCommandStatus = res.IsValid
-            ? $"Command queued: Plant Emergency Stop sent to all {unitCount} turbines."
-            : (res.RejectionReason ?? "Command rejected.");
+        int sent = 0;
+        foreach (string turbineId in plan.EligibleTurbineIds)
+        {
+            var res = _session.SubmitCommand(new CommandEnvelope(
+                CommandId: NextCommandId(),
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbineId,
+                CommandType: CommandType.EMERGENCY_STOP_TURBINE,
+                Payload: new Dictionary<string, string>()));
+            if (res.IsValid)
+            {
+                sent++;
+            }
+        }
+
+        if (sent > 0)
+        {
+            string sentWord = sent == 1 ? "unit" : "units";
+            LastCommandStatus = plan.SkippedCount > 0
+                ? $"Command queued: Plant Emergency Stop sent to {sent} eligible {sentWord}. {plan.FormatSkippedSummary()}"
+                : $"Command queued: Plant Emergency Stop sent to all {sent} eligible {sentWord}.";
+        }
+        else
+        {
+            LastCommandStatus = "Plant Emergency Stop rejected.";
+        }
     }
 
     public void SubmitBuiltDispatchCommand(CommandEnvelope command)

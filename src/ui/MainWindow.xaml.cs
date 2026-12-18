@@ -73,7 +73,7 @@ public partial class MainWindow : Window
         _viewModel = new ScadaMainViewModel(session, enableDebugTags, _audioService);
         _viewModel.ConfirmGlobalPostureChange = ConfirmGlobalPostureTransition;
         _viewModel.ConfirmUnitEmergencyStop = ConfirmUnitEmergencyStop;
-        _viewModel.ConfirmPlantEmergencyStop = ConfirmPlantEmergencyStop;
+        _viewModel.ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop;
         _viewModel.ConfirmRemoveLoto = ConfirmLotoRemoval;
         _viewModel.ConfirmRemoveElectricalLoto = ConfirmLotoRemoval;
         _viewModel.OpenTurbineDetailRequested = OpenTurbineDetailWindow;
@@ -254,18 +254,13 @@ public partial class MainWindow : Window
         return dialog.ShowDialog() == true;
     }
 
-    private bool ConfirmPlantEmergencyStop(int turbineCount, double currentWindMps)
+    private bool ConfirmFleetEmergencyStop(FleetSupervisoryConfirmRequest request)
     {
-        string windRisk = currentWindMps >= 14.0
-            ? $"Site wind: {currentWindMps:F1} m/s. High-wind brake fire risk active across all units (>= 14.0 m/s)."
-            : $"Site wind: {currentWindMps:F1} m/s.";
-
         var dialog = new ConfirmActionDialog(
-            title: "CONFIRM PLANT EMERGENCY STOP",
-            targetLine: $"PLANT EMERGENCY STOP  ->  ALL {turbineCount} TURBINES",
-            impactSummary:
-                $"Engage mechanical emergency brakes across all {turbineCount} turbines. Open all unit breakers (0.0 MW export). Lock out all units until individual inspection and repair complete. {windRisk}",
-            isHighRisk: true)
+            title: request.DialogTitle,
+            targetLine: request.TargetLine,
+            impactSummary: request.ImpactSummary,
+            isHighRisk: request.IsHighRisk)
         {
             Owner = this
         };

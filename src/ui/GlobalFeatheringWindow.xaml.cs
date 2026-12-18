@@ -18,10 +18,24 @@ public partial class GlobalFeatheringWindow : Window
         DialogSizeMemory.Attach(this, "GlobalFeatheringWindow");
         _session = session;
         _viewModel = new GlobalFeatheringViewModel(session, store);
+        _viewModel.ConfirmFleetSupervisoryAction = ConfirmFleetAction;
         DataContext = _viewModel;
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+    }
+
+    private bool ConfirmFleetAction(FleetSupervisoryConfirmRequest req)
+    {
+        var dialog = new ConfirmActionDialog(
+            title: req.DialogTitle,
+            targetLine: req.TargetLine,
+            impactSummary: req.ImpactSummary,
+            isHighRisk: req.IsHighRisk)
+        {
+            Owner = this
+        };
+        return dialog.ShowDialog() == true;
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
