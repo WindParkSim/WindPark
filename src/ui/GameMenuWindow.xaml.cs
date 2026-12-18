@@ -15,13 +15,15 @@ public partial class GameMenuWindow : Window
     private readonly ScadaAudioService _audioService;
     private readonly bool _ownsAudioService;
     private readonly ISimulationSessionHost? _activeSession;
+    private readonly Action<bool>? _onDebugModeChanged;
 
     public GameMenuWindow(
         SaveSlotRepository repository,
         string? activeSlotId = null,
         bool isStartupLaunch = true,
         ScadaAudioService? audioService = null,
-        ISimulationSessionHost? activeSession = null)
+        ISimulationSessionHost? activeSession = null,
+        Action<bool>? onDebugModeChanged = null)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "GameMenuWindow");
@@ -30,6 +32,7 @@ public partial class GameMenuWindow : Window
         _ownsAudioService = audioService is null;
         _audioService = audioService ?? new ScadaAudioService();
         _activeSession = activeSession;
+        _onDebugModeChanged = onDebugModeChanged;
         _viewModel = new GameMenuViewModel(repository, activeSlotId, isStartupLaunch);
         DataContext = _viewModel;
 
@@ -101,7 +104,7 @@ public partial class GameMenuWindow : Window
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var settingsWindow = new SettingsWindow(_audioService, initialSectionId: "audio", activeSession: _activeSession)
+        var settingsWindow = new SettingsWindow(_audioService, initialSectionId: "audio", activeSession: _activeSession, onDebugModeChanged: _onDebugModeChanged)
         {
             Owner = this
         };

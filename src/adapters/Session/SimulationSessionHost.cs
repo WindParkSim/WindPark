@@ -74,7 +74,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         MapTitle = mapTitle;
         MapId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId;
         _customPlantName = string.IsNullOrWhiteSpace(customPlantName) ? null : customPlantName.Trim();
-        DebugUiEnabled = debugUiEnabled;
+        _debugUiEnabled = debugUiEnabled;
         _orchestrator = orchestrator;
         _saveRepository = saveRepository;
         _activeSaveSlotId = string.IsNullOrWhiteSpace(activeSaveSlotId) ? null : SaveSlotRepository.NormalizeSlotId(activeSaveSlotId);
@@ -474,10 +474,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         };
     }
 
+    private volatile bool _debugUiEnabled;
     public string MapTitle { get; }
     public string MapId { get; }
     public string? ActiveSaveSlotId => _activeSaveSlotId;
-    public bool DebugUiEnabled { get; }
+    public bool DebugUiEnabled => _debugUiEnabled;
     public ScadaSnapshot CurrentSnapshot => _currentSnapshot;
     public int SpeedMultiplier => _speedMultiplier;
     public bool IsPaused => _isPaused;
@@ -488,6 +489,18 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public event Action? UserAlarmRulesChanged;
     public event Action? SilencedSensorAlertsChanged;
     public event Action<string>? SessionSaved;
+    public event Action<bool>? DebugUiEnabledChanged;
+
+    public void SetDebugUiEnabled(bool enabled)
+    {
+        if (_debugUiEnabled == enabled)
+        {
+            return;
+        }
+
+        _debugUiEnabled = enabled;
+        DebugUiEnabledChanged?.Invoke(enabled);
+    }
 
     public SaveGameDocument BuildSaveDocument(string? overrideSlotId = null)
     {

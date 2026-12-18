@@ -14,13 +14,14 @@ public partial class SettingsWindow : Window
     public SettingsWindow(
         ScadaAudioService audioService,
         string? initialSectionId = null,
-        ISimulationSessionHost? activeSession = null)
+        ISimulationSessionHost? activeSession = null,
+        Action<bool>? onDebugModeChanged = null)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "SettingsWindow");
 
         _audioService = audioService;
-        _viewModel = new SettingsViewModel(audioService, initialSectionId, activeSession);
+        _viewModel = new SettingsViewModel(audioService, initialSectionId, activeSession, onDebugModeChanged);
         DataContext = _viewModel;
 
         Closing += (_, _) => _audioService.StopPreview();

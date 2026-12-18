@@ -1663,8 +1663,8 @@
                             Margin="0,0,10,0"
                             VerticalAlignment="Center"
                             Click="OpenDebugControlsButton_Click"
-                            debug:DebugTag.PlayerTip="Open Debug Controls &amp; Event Injection dialog (-debug-ui mode only)"
-                            debug:DebugTag.Info="[WP-FOOTER-DEBUG-BTN] Open Debug Controls Dialog (Visible Only When -debug-ui Flag Is Active)" />
+                            debug:DebugTag.PlayerTip="Open Debug Controls &amp; Event Injection dialog (Debug &amp; Test mode)"
+                            debug:DebugTag.Info="[WP-FOOTER-DEBUG-BTN] Open Debug Controls Dialog (Visible When Debug &amp; Test Mode Is Active)" />
                     <CheckBox x:Name="WP_FOOTER_DEBUG_TOGGLE"
                               Content="Debug Tags"
                               IsChecked="True"
@@ -1680,8 +1680,8 @@
                     <TextBlock x:Name="WP_FOOTER_ARCH_BADGE" Text="SCADA Firewall Active • Engines &amp; Subsystems Isolated on Worker Threads" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center"
                                debug:DebugTag.Info="[WP-FOOTER-ARCH-BADGE] Runtime Architecture Status Indicator" />
                     <Border x:Name="WP_TOP_KPI_WATCHDOG" Visibility="Collapsed" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center"
-                            debug:DebugTag.PlayerTip="Supervised Multi-Threaded Module Health Ratio (-debug-ui mode only)"
-                            debug:DebugTag.Info="[WP-TOP-KPI-WATCHDOG] Debug Metric: Supervised Multi-Threaded Module Health Ratio (Visible Only When -debug-ui Flag Is Active)">
+                            debug:DebugTag.PlayerTip="Supervised Multi-Threaded Module Health Ratio (Debug &amp; Test mode)"
+                            debug:DebugTag.Info="[WP-TOP-KPI-WATCHDOG] Debug Metric: Supervised Multi-Threaded Module Health Ratio (Visible When Debug &amp; Test Mode Is Active)">
                         <TextBlock Text="{Binding WatchdogDisplay}" Foreground="{Binding WatchdogBrush}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" />
                     </Border>
                 </StackPanel>

@@ -21,10 +21,11 @@ public sealed class SettingsViewModel : ObservableBase
     public SettingsViewModel(
         ScadaAudioService audioService,
         string? initialSectionId = null,
-        ISimulationSessionHost? activeSession = null)
+        ISimulationSessionHost? activeSession = null,
+        Action<bool>? onDebugModeChanged = null)
     {
         AudioSection = new AudioSettingsViewModel(audioService, SetStatusMessage);
-        PlantSection = new PlantSettingsViewModel(activeSession, SetStatusMessage);
+        PlantSection = new PlantSettingsViewModel(activeSession, SetStatusMessage, audioService.SettingsStore, onDebugModeChanged);
         AutosaveSection = new AutosaveSettingsViewModel(audioService.SettingsStore, activeSession, SetStatusMessage);
 
         Sections.Add(new SettingsSectionItem(
@@ -36,7 +37,7 @@ public sealed class SettingsViewModel : ObservableBase
         Sections.Add(new SettingsSectionItem(
             SectionId: "plant",
             Title: "Plant & Career",
-            Subtitle: "Rename your wind park across SCADA headers & save slots",
+            Subtitle: "Rename your wind park and toggle Debug & Test mode",
             ContentViewModel: PlantSection));
 
         Sections.Add(new SettingsSectionItem(

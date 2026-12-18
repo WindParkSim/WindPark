@@ -31,9 +31,11 @@ public interface ISimulationSessionHost : IAsyncDisposable
     event Action? SilencedSensorAlertsChanged;
     event Action<string>? SessionSaved;
     event Action<string>? PlantNameChanged { add { } remove { } }
+    event Action<bool>? DebugUiEnabledChanged { add { } remove { } }
 
     void SetCustomPlantName(string? customName) { }
     void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit) { }
+    void SetDebugUiEnabled(bool enabled) { }
 
     CommandValidationResult SubmitCommand(CommandEnvelope command);
     bool SaveNow(string? overrideSlotId = null);

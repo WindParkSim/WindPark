@@ -54,5 +54,16 @@ public sealed class LaunchOptionsTests
 
         var overridden = LaunchOptions.Parse(["--clean-start", "--no-clean-start"], _ => null);
         Assert.False(overridden.CleanStart);
+
+        var defaultOpts = LaunchOptions.Parse(Array.Empty<string>(), _ => null);
+        Assert.Null(defaultOpts.DebugUiOverride);
+
+        var explicitOff = LaunchOptions.Parse(["--no-debug-ui"], _ => null);
+        Assert.False(explicitOff.EnableDebugTags);
+        Assert.Equal(false, explicitOff.DebugUiOverride);
+
+        var explicitOn = LaunchOptions.Parse(["--debug-ui"], _ => null);
+        Assert.True(explicitOn.EnableDebugTags);
+        Assert.Equal(true, explicitOn.DebugUiOverride);
     }
 }

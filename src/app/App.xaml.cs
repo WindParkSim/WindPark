@@ -21,6 +21,7 @@ public partial class App : Application
     private SaveSlotRepository? _saveRepository;
     private ScadaAudioService? _audioService;
     private LaunchOptions _launchOptions = new(false);
+    private bool _debugUiModeEnabled;
     private ISimulationSessionHost? _sessionHost;
     private MainWindow? _activeMainWindow;
     private bool _isSwitchingSlots;
@@ -38,11 +39,19 @@ public partial class App : Application
                 LocalUserDataCleaner.Purge();
             }
 
-            DebugTag.SetEnabled(_launchOptions.EnableDebugTags);
             _saveRepository = new SaveSlotRepository();
             _audioService = new ScadaAudioService();
 
-            var menu = new GameMenuWindow(_saveRepository, activeSlotId: null, isStartupLaunch: true, audioService: _audioService);
+            var savedSettings = _audioService.SettingsStore.Load();
+            _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
+            DebugTag.SetEnabled(_debugUiModeEnabled);
+
+            var menu = new GameMenuWindow(
+                _saveRepository,
+                activeSlotId: null,
+                isStartupLaunch: true,
+                audioService: _audioService,
+                onDebugModeChanged: enabled => _debugUiModeEnabled = enabled);
             if (menu.ShowDialog() != true || menu.Result.Action == GameMenuAction.EXIT_APP)
             {
                 Shutdown(0);
@@ -108,8 +117,10 @@ public partial class App : Application
             saveRepository: saveRepo,
             activeSaveSlotId: selection.SlotId,
             restoredBuffers: loadedDoc?.SessionBuffers,
-            debugUiEnabled: _launchOptions.EnableDebugTags,
+            debugUiEnabled: _debugUiModeEnabled,
             customPlantName: loadedDoc?.CustomPlantName);
+
+        session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
         if (_audioService is not null)
         {
@@ -126,7 +137,7 @@ public partial class App : Application
         _sessionHost = session;
         var window = new MainWindow(
             session,
-            _launchOptions.EnableDebugTags,
+            _debugUiModeEnabled,
             saveRepo,
             HandleMenuSelectionFromActiveSession,
             _audioService);

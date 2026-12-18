@@ -3,13 +3,16 @@ namespace WindPark.Adapters.Session;
 /// <summary>
 /// Parsed application startup flags controlling optional diagnostic/debug and developer reset features.
 /// </summary>
-public sealed record LaunchOptions(bool EnableDebugTags, bool CleanStart = false)
+public sealed record LaunchOptions(
+    bool EnableDebugTags,
+    bool CleanStart = false,
+    bool? DebugUiOverride = null)
 {
     public static LaunchOptions Parse(
         IEnumerable<string>? args,
         Func<string, string?>? getEnvironmentVariable = null)
     {
-        bool debugTags = false;
+        bool? debugOverride = null;
         bool cleanStart = false;
 
         if (args is not null)
@@ -22,13 +25,13 @@ public sealed record LaunchOptions(bool EnableDebugTags, bool CleanStart = false
                     || string.Equals(arg, "--debug", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(arg, "-d", StringComparison.OrdinalIgnoreCase))
                 {
-                    debugTags = true;
+                    debugOverride = true;
                 }
                 else if (string.Equals(arg, "-no-debug-ui", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(arg, "--no-debug-ui", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(arg, "--no-debug-tags", StringComparison.OrdinalIgnoreCase))
                 {
-                    debugTags = false;
+                    debugOverride = false;
                 }
                 else if (string.Equals(arg, "--clean-start", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(arg, "-clean-start", StringComparison.OrdinalIgnoreCase))
@@ -44,13 +47,13 @@ public sealed record LaunchOptions(bool EnableDebugTags, bool CleanStart = false
         }
 
         var envGetter = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
-        if (!debugTags)
+        if (debugOverride is null)
         {
             string? envVal = envGetter("WINDPARK_DEBUG_UI");
             if (string.Equals(envVal, "1", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(envVal, "true", StringComparison.OrdinalIgnoreCase))
             {
-                debugTags = true;
+                debugOverride = true;
             }
         }
 
@@ -64,6 +67,9 @@ public sealed record LaunchOptions(bool EnableDebugTags, bool CleanStart = false
             }
         }
 
-        return new LaunchOptions(EnableDebugTags: debugTags, CleanStart: cleanStart);
+        return new LaunchOptions(
+            EnableDebugTags: debugOverride == true,
+            CleanStart: cleanStart,
+            DebugUiOverride: debugOverride);
     }
 }

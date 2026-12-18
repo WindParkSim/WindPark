@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
     private ScadaSnapshot _latestSnapshot;
-    private readonly bool _debugUiEnabled;
+    private bool _debugUiEnabled;
     private TurbineDetailWindow? _detailWindow;
     private GlobalFeatheringWindow? _globalFeatheringWindow;
     private BessGridControlWindow? _bessGridControlWindow;
@@ -81,21 +81,7 @@ public partial class MainWindow : Window
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
 
-        if (enableDebugTags)
-        {
-            Title = "WindPark SCADA - Industrial Operations Console [DEBUG UI]";
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
-            WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
-            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
-        }
+        ApplyDebugUiMode(enableDebugTags, redraw: false);
 
         _diagramAnimationTimer = new DispatcherTimer
         {
@@ -114,6 +100,7 @@ public partial class MainWindow : Window
         _session.SpeedAutoResetTo1x += OnSpeedAutoResetTo1x;
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.SessionSaved += OnSessionSaved;
+        _session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
         _viewModel.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
@@ -131,6 +118,7 @@ public partial class MainWindow : Window
             _session.SpeedAutoResetTo1x -= OnSpeedAutoResetTo1x;
             _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
             _session.SessionSaved -= OnSessionSaved;
+            _session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
             _session.SaveNow();
             _detailWindow?.Close();
             _globalFeatheringWindow?.Close();
@@ -151,6 +139,48 @@ public partial class MainWindow : Window
     private void OnSessionSaved(string slotId)
     {
         Dispatcher.BeginInvoke(() => _viewModel.SetStatusMessage($"Session saved cleanly to {slotId.ToUpperInvariant()} (T+{_latestSnapshot.Tick:D4})."));
+    }
+
+    private void OnDebugUiEnabledChanged(bool enabled)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            ApplyDebugUiMode(enabled, redraw: IsLoaded);
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(() => ApplyDebugUiMode(enabled, redraw: IsLoaded));
+        }
+    }
+
+    private void ApplyDebugUiMode(bool enabled, bool redraw)
+    {
+        _debugUiEnabled = enabled;
+        _viewModel.SetDebugModeEnabled(enabled);
+        DebugTag.SetEnabled(enabled);
+
+        if (enabled)
+        {
+            Title = "WindPark SCADA - Industrial Operations Console [DEBUG UI]";
+            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
+            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
+            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            Title = "WindPark SCADA - Industrial Operations Console";
+            WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
+            WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
+            WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
+            _debugControlsWindow?.Close();
+        }
+
+        if (redraw)
+        {
+            RedrawVisuals();
+        }
     }
 
     private void SaveNowButton_Click(object sender, RoutedEventArgs e)

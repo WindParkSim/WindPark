@@ -454,7 +454,7 @@ public sealed class ScadaMainViewModel : ObservableBase
         }
         _mapTitle = session.EffectivePlantName;
         session.PlantNameChanged += newName => MapTitle = newName;
-        DebugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
+        _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
 
         PlantPostures = Enum.GetValues<PlantPosture>();
         WorkSubsystems =
@@ -763,7 +763,17 @@ public sealed class ScadaMainViewModel : ObservableBase
     public string MapTitle { get => _mapTitle; private set => SetProperty(ref _mapTitle, value); }
     public Visibility HasCommissionedTurbinesVisibility => _session.CurrentSnapshot.TurbineFleet.Turbines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility EmptyFleetPlaceholderVisibility => _session.CurrentSnapshot.TurbineFleet.Turbines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility DebugControlsVisibility { get; }
+    private Visibility _debugControlsVisibility = Visibility.Collapsed;
+    public Visibility DebugControlsVisibility
+    {
+        get => _debugControlsVisibility;
+        private set => SetProperty(ref _debugControlsVisibility, value);
+    }
+
+    public void SetDebugModeEnabled(bool enabled)
+    {
+        DebugControlsVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+    }
     public IReadOnlyList<PlantPosture> PlantPostures { get; }
     public IReadOnlyList<WorkOrderSubsystem> WorkSubsystems { get; }
     public IReadOnlyList<WorkSchedulingMode> WorkSchedulingModes { get; }

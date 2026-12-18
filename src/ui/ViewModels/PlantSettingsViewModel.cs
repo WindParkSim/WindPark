@@ -1,24 +1,41 @@
 using WindPark.Adapters.Session;
+using WindPark.UI.Audio;
+using WindPark.UI.Debug;
 
 namespace WindPark.UI.ViewModels;
 
 /// <summary>
 /// BL-043 Plant &amp; Career Identity Settings section allowing operators to rename
-/// their active wind park cleanly across the SCADA header, Operational Log, and Save Slots.
+/// their active wind park cleanly across the SCADA header, Operational Log, and Save Slots,
+/// and toggle playtester Debug &amp; Test mode without requiring CLI flags.
 /// </summary>
 public sealed class PlantSettingsViewModel : ObservableBase
 {
     private readonly ISimulationSessionHost? _session;
+    private readonly UserSettingsStore? _settingsStore;
     private readonly Action<string> _reportStatus;
+    private readonly Action<bool>? _onDebugModeChanged;
     private string _plantNameInput;
     private string _defaultMapTitle;
+    private bool _debugAndTestModeEnabled;
 
-    public PlantSettingsViewModel(ISimulationSessionHost? session, Action<string> reportStatus)
+    public PlantSettingsViewModel(
+        ISimulationSessionHost? session,
+        Action<string> reportStatus,
+        UserSettingsStore? settingsStore = null,
+        Action<bool>? onDebugModeChanged = null)
     {
         _session = session;
+        _settingsStore = settingsStore;
         _reportStatus = reportStatus;
+        _onDebugModeChanged = onDebugModeChanged;
         _defaultMapTitle = session?.MapTitle ?? "No Active Career Loaded";
         _plantNameInput = session?.EffectivePlantName ?? string.Empty;
+
+        bool persistedDebug = settingsStore?.Load().Developer.DebugAndTestModeEnabled ?? false;
+        _debugAndTestModeEnabled = session is not null
+            ? session.DebugUiEnabled
+            : (persistedDebug || DebugTag.IsEnabled);
 
         ApplyPlantNameCommand = new RelayCommand(_ => ApplyPlantName(), _ => HasActiveSession);
         ResetPlantNameCommand = new RelayCommand(_ => ResetPlantName(), _ => HasActiveSession);
@@ -36,8 +53,43 @@ public sealed class PlantSettingsViewModel : ObservableBase
         set => SetProperty(ref _plantNameInput, value);
     }
 
+    public bool DebugAndTestModeEnabled
+    {
+        get => _debugAndTestModeEnabled;
+        set
+        {
+            if (SetProperty(ref _debugAndTestModeEnabled, value))
+            {
+                OnPropertyChanged(nameof(DebugModeStatusHint));
+                PersistAndApplyDebugMode(value);
+            }
+        }
+    }
+
+    public string DebugModeStatusHint => _debugAndTestModeEnabled
+        ? "Status: Enabled (manage \"Debug...\" and \"Debug Tags\" in the lower-right corner of the main window)."
+        : "Status: Off (standard operator console view).";
+
     public RelayCommand ApplyPlantNameCommand { get; }
     public RelayCommand ResetPlantNameCommand { get; }
+
+    private void PersistAndApplyDebugMode(bool enabled)
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Developer.DebugAndTestModeEnabled = enabled;
+            _settingsStore.Save(doc);
+        }
+
+        _session?.SetDebugUiEnabled(enabled);
+        DebugTag.SetEnabled(enabled);
+        _onDebugModeChanged?.Invoke(enabled);
+
+        _reportStatus(enabled
+            ? "Debug and Test mode enabled. Manage the Debug panel and Debug Tags in the lower-right corner of the main window."
+            : "Debug and Test mode disabled. Restored standard operator console view.");
+    }
 
     private void ApplyPlantName()
     {
