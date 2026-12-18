@@ -64,6 +64,7 @@ public partial class MainWindow : Window
         DebugTag.SetEnabled(enableDebugTags);
 
         InitializeComponent();
+        DialogSizeMemory.TrackOwnerWindow(this);
         _session = session;
         _saveRepository = saveRepository;
         _onMenuSelectionRequested = onMenuSelectionRequested;

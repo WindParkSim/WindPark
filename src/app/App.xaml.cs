@@ -135,6 +135,7 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
+        window.Activate();
         session.Start();
     }
 
