@@ -163,7 +163,7 @@ internal static class SiteSecurityCoordinator
                             Unresolved: true));
                         EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
                             "GATE_PROTEST_DETECTED",
-                            "[GAT-001] South Entry Gate PACS & checkpoint alert: demonstrators gathered at highway gate. Dispatch Police Squad for safe access.");
+                            "GAT-001: South Entry Gate PACS and checkpoint alert. Demonstrators gathered at highway gate. Site vehicle ingress obstructed.");
                     }
                     break;
 
@@ -255,7 +255,7 @@ internal static class SiteSecurityCoordinator
                     zoneStatuses["FNC-002-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
                     EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", "FNC-002-PIDS", "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
-                        "[FNC-002] East Timber Perimeter PIDS & Radar detected individual moving along forested property line.");
+                        "FNC-002: East Timber Perimeter PIDS and Radar detected individual moving along forested property line.");
                     EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-210", AlarmSeverity.CRITICAL,
                         "STAFF_ARMED_SIGHTING_REPORT",
                         "FNC-002: Field crew sighted individual in camouflage carrying rifle near East Timber Fence. Outdoor crews retreating to ADM-001.");
@@ -277,7 +277,7 @@ internal static class SiteSecurityCoordinator
                     zoneStatuses["FNC-001-PIDS"] = SecuritySensorStatus.MOTION_ALERT;
                     EmitSensorSecurityEvent(emitted, input.Tick, "FNC-001", "FNC-001-PIDS", "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
-                        "[FNC-001] West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.");
+                        "FNC-001: West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.");
                     EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SAR-201", AlarmSeverity.WARNING,
                         "COUNTY_SAR_HIKER_ADVISORY",
                         "FNC-001: County SAR bulletin: overdue hiker reported near Front Range West Trailhead in cold/low-visibility weather.");
@@ -316,7 +316,7 @@ internal static class SiteSecurityCoordinator
                     zoneStatuses[pidsSensor] = SecuritySensorStatus.MOTION_ALERT;
                     EmitSensorSecurityEvent(emitted, input.Tick, zoneId, pidsSensor, "SEC-201", AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_BREACH",
-                        $"[{zoneId}] Perimeter PIDS & Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.");
+                        $"{zoneId}: Perimeter PIDS and Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.");
                     EmitOperationalSecurityEvent(emitted, input.Tick, targetId, "SEC-210", AlarmSeverity.WARNING,
                         "URBAN_EXPLORER_SIGHTING",
                         $"{targetId}: Field observation: unauthorized individual with camera/tripod sighted near {targetId} tower pad.");
@@ -373,7 +373,7 @@ internal static class SiteSecurityCoordinator
                     : "Single-zone perimeter PIDS nuisance vibration detected (probable wildlife or wind gust).";
                 EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, "SEC-201", AlarmSeverity.WARNING,
                     "PERIMETER_NUISANCE_ALERT",
-                    $"[{nZone}] {txt}");
+                    $"{nZone}: {txt}");
             }
         }
 
@@ -395,7 +395,7 @@ internal static class SiteSecurityCoordinator
                 {
                     EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", "GAT-001-PACS", "SEC-203", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
-                        "[GAT-001] South Entry Gate left unlatched / held open following fatigued crew transit.");
+                        "GAT-001: South Entry Gate left unlatched / held open following fatigued crew transit.");
                 }
             }
             else if (target.Equals("GAT-002", StringComparison.OrdinalIgnoreCase) && !isOffshore)
@@ -405,7 +405,7 @@ internal static class SiteSecurityCoordinator
                 {
                     EmitSensorSecurityEvent(emitted, input.Tick, "GAT-002", "GAT-002-PACS", "SEC-204", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
-                        "[GAT-002] North Service Gate left unlatched / held open following fatigued crew transit.");
+                        "GAT-002: North Service Gate left unlatched / held open following fatigued crew transit.");
                 }
             }
             else if (target.Equals("ADM-001", StringComparison.OrdinalIgnoreCase))
@@ -415,7 +415,7 @@ internal static class SiteSecurityCoordinator
                 {
                     EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", "ADM-001-PACS", "SEC-205", AlarmSeverity.WARNING,
                         "PACS_DOOR_HELD_OPEN",
-                        "[ADM-001] Admin HQ exterior door left propped / held open after shift transit.");
+                        "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
                 }
             }
         }
@@ -471,7 +471,7 @@ internal static class SiteSecurityCoordinator
                         "POLICE_FORENSIC_REPORT",
                         totalRecovered > 0.0
                             ? $"{ev.TargetEntityId ?? "SITE"}: Police Investigative Unit completed site forensics (tool marks, PACS/OT-IDS logs). Recovery credit applied (+${totalRecovered:N0})."
-                            : $"[{ev.TargetEntityId ?? "plant-site"}] Police Investigative Unit documented scene evidence and lateral tamper clues for incident ledger.");
+                            : $"{ev.TargetEntityId ?? "PLANT-SITE"}: Police Investigative Unit documented scene evidence and lateral tamper clues for incident ledger.");
                 }
                 else
                 {
@@ -515,7 +515,7 @@ internal static class SiteSecurityCoordinator
                                     : "Police Squad cleared active security incident, dispersed unauthorized personnel, and lifted site security lockdown."));
                         EmitOperationalSecurityEvent(emitted, input.Tick, ev.TargetEntityId ?? "plant-site", roleCode, AlarmSeverity.INFO,
                             "POLICE_INCIDENT_RESOLVED",
-                            $"[{ev.TargetEntityId ?? "plant-site"}] {roleText}");
+                            $"{ev.TargetEntityId ?? "PLANT-SITE"}: {roleText}");
 
                         if (clearedHunter)
                         {
@@ -652,7 +652,7 @@ internal static class SiteSecurityCoordinator
                 totalResolved++;
                 EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-210", AlarmSeverity.WARNING,
                     "SENTRY_INTRUDER_DETERRED",
-                    $"[{inc.ZoneId}] ACTIVE SENTRY SIGHTING: Guarding crew spotted and deterred intruder at {inc.ZoneId} before damage could occur. Perimeter cleared.");
+                    $"{inc.ZoneId}: ACTIVE SENTRY SIGHTING. Guarding crew spotted and deterred intruder at {inc.ZoneId} before damage occurred. Perimeter cleared.");
                 continue;
             }
 
@@ -668,7 +668,7 @@ internal static class SiteSecurityCoordinator
                     totalResolved++;
                     EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-102", AlarmSeverity.INFO,
                         "HUNTER_DEPARTED_PERIMETER",
-                        "[FNC-002] Perimeter sweep confirmed camo individual wandered back onto public forest land. Precautionary shelter-in-place lifted.");
+                        "FNC-002: Perimeter sweep confirmed individual returned to public forest land. Precautionary shelter-in-place lifted.");
                 }
                 else
                 {
@@ -910,14 +910,14 @@ internal static class SiteSecurityCoordinator
                 string code = prefix == "FNC-001" ? "SEC-213" : "SEC-214";
                 EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-radar", code, AlarmSeverity.WARNING,
                     "PERIMETER_RADAR_TRACK",
-                    $"[{zoneId}] Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.");
+                    $"{zoneId}: Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.");
             }
             if (pidsOk && rng.NextUnitDouble() < (radarOk ? 0.90 : 0.45))
             {
                 string code = prefix == "FNC-001" ? "SEC-201" : "SEC-202";
                 EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-pids", code, AlarmSeverity.WARNING,
                     "PERIMETER_PIDS_MOTION",
-                    $"[{zoneId}] Perimeter fibre-optic PIDS detected sustained fence contact along {zoneId}.");
+                    $"{zoneId}: Perimeter fiber-optic PIDS detected sustained fence contact along {zoneId}.");
             }
         }
         else if (zoneId is "GAT-001" or "GAT-002")
@@ -928,7 +928,7 @@ internal static class SiteSecurityCoordinator
             {
                 EmitSensorSecurityEvent(emitted, tick, zoneId, sid, code, AlarmSeverity.WARNING,
                     "GATE_PACS_ANOMALY",
-                    $"[{zoneId}] High-traffic boundary gate PACS reported invalid badge / forced-latch probe.");
+                    $"{zoneId}: High-traffic boundary gate PACS reported invalid badge / forced-latch probe.");
             }
         }
     }
@@ -1096,7 +1096,7 @@ internal static class SiteSecurityCoordinator
             case SecurityIncidentOutcome.SIMPLE_TRESPASS:
                 EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-103", AlarmSeverity.INFO,
                     "SECURITY_SIMPLE_TRESPASS_CLEARED",
-                    $"[{inc.ZoneId}] Trespasser departed site without equipment damage (curiosity / urban explorer). Perimeter sensors returned to ARMED.");
+                    $"{inc.ZoneId}: Trespasser departed site without equipment damage. Perimeter sensors returned to ARMED.");
                 return inc with
                 {
                     Stage = SecurityIncidentStage.RESOLVED,
@@ -1144,7 +1144,7 @@ internal static class SiteSecurityCoordinator
                     EmitFinancialLoss(emitted, tick, targetId, cleanupUsd, "DEFACEMENT_GRAFFITI");
                     EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-209", AlarmSeverity.WARNING,
                         "SECURITY_DEFACEMENT_GRAFFITI",
-                        $"[{targetId}] Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost). Dispatch Police Investigative for documentation.");
+                        $"{targetId}: Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost).");
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,

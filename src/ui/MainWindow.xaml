@@ -22,7 +22,7 @@
 
         <!-- TOP CONTROL & STATUS BAR -->
         <Border x:Name="WP_TOP_BAR" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8"
-                debug:DebugTag.Info="[WP-TOP-BAR] Top Control &amp; Status Bar — Time controls, plant posture, weather/POI/cash KPIs, and watchdog health">
+                debug:DebugTag.Info="[WP-TOP-BAR] Top Control &amp; Status Bar: Time controls, plant posture, weather/POI/cash KPIs, and watchdog health">
             <DockPanel LastChildFill="False">
                 <StackPanel x:Name="WP_TOP_CONTROLS" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"
                             debug:DebugTag.Info="[WP-TOP-CONTROLS] Simulation Clock, Speed &amp; Plant Posture Controls">
@@ -75,7 +75,7 @@
                         <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" />
                     </Border>
                     <Border x:Name="WP_TOP_KPI_RAIN" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" Margin="0,0,6,0"
-                            debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate (mm/h) — Rain Alert Badge">
+                            debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate (mm/h): Rain Alert Badge">
                         <TextBlock Text="{Binding RainDisplay}" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
                     </Border>
                     <Border x:Name="WP_TOP_KPI_POI" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" Margin="0,0,6,0"
@@ -85,7 +85,7 @@
                     </Border>
                     <Button x:Name="WP_TOP_KPI_CASH" Style="{StaticResource ScadaButtonStyle}" Padding="8,4" Margin="0,0,6,0" Click="OpenFinancialReportButton_Click"
                             debug:DebugTag.PlayerTip="Click to open Financial Ledger, P&amp;L Statements &amp; Lost-MWh Attribution Report"
-                            debug:DebugTag.Info="[WP-TOP-KPI-CASH] Live Plant Cash Balance (USD) — Click To Open Full Financial P&amp;L Ledger">
+                            debug:DebugTag.Info="[WP-TOP-KPI-CASH] Live Plant Cash Balance (USD): Click To Open Full Financial P&amp;L Ledger">
                         <TextBlock Text="{Binding CashDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" />
                     </Button>
                     <Button x:Name="WP_TOP_HELP_BTN" Content="?" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" FontSize="12" Width="28" Padding="0,3" Click="OpenHelpHandbookButton_Click"
@@ -105,7 +105,7 @@
 
             <!-- FAR-LEFT VERTICAL SCADA ALARMS RAIL (Spans top of WP-MAP-CARD to bottom of WP-TABS-CARD) -->
             <Border x:Name="WP_ALARMS_PANEL" Grid.Column="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,8,0" Padding="8"
-                    debug:DebugTag.Info="[WP-ALARMS-PANEL] Vertical SCADA Alarms Rail — Compact time &amp; color-coded alarm codes with click-to-inspect details">
+                    debug:DebugTag.Info="[WP-ALARMS-PANEL] Vertical SCADA Alarms Rail: Compact time &amp; color-coded alarm codes with click-to-inspect details">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -220,7 +220,7 @@
                                     debug:DebugTag.PlayerTip="Temporarily mute or re-establish all Channel A alarm tones (Ctrl+M)"
                                     debug:DebugTag.Info="[WP-ALARMS-MUTE-BTN] Manual Incident-Wide Alarm Audio Mute / Re-Establish Toggle (Ctrl+M)" />
                         </Grid>
-                        <Button x:Name="WP_ALARMS_MANAGE_BTN" Content="ALERTS MGT..." Style="{StaticResource ScadaButtonStyle}" Click="OpenAlertsManagementButton_Click" HorizontalAlignment="Stretch" FontSize="10.5" Padding="6,4"
+                        <Button x:Name="WP_ALARMS_MANAGE_BTN" Content="Alerts Management..." Style="{StaticResource ScadaButtonStyle}" Click="OpenAlertsManagementButton_Click" HorizontalAlignment="Stretch" FontSize="10.5" Padding="6,4"
                                 debug:DebugTag.PlayerTip="View, edit, enable/disable, or delete all user-defined USR-* sensor alarms"
                                 debug:DebugTag.Info="[WP-ALARMS-MANAGE-BTN] Open Central Custom Alerts Management Console (USR-*)" />
                     </StackPanel>
@@ -236,7 +236,7 @@
                             Padding="10"
                             Margin="0,8,0,0"
                             MaxHeight="340"
-                            debug:DebugTag.Info="[WP-ALARM-DETAIL-CARD] Selected Alarm Details Drawer — Time, Severity, Unit, Sensor Source &amp; Full Description">
+                            debug:DebugTag.Info="[WP-ALARM-DETAIL-CARD] Selected Alarm Details Drawer: Time, Severity, Unit, Sensor Source &amp; Full Description">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
@@ -380,7 +380,7 @@
                                 Background="Transparent"
                                 BorderBrush="{StaticResource ScadaBorderBrush}"
                                 SelectionChanged="MapTabs_SelectionChanged"
-                                debug:DebugTag.Info="[WP-MAP-TABS-CONTROL] Switch Between 2D Site Overview and Plant &amp; Grid Diagram">
+                                debug:DebugTag.Info="[WP-MAP-TABS-CONTROL] Switch Between 2D Site Overview and Plant &amp; Grid Mimic">
                         <!-- TAB 1 (DEFAULT): 2D SITE OVERVIEW & HISTORIAN -->
                         <TabItem x:Name="WP_MAP_TAB_OVERVIEW" Header="Site Overview"
                                  debug:DebugTag.Info="[WP-MAP-TAB-OVERVIEW] Default Tab: 2D Site Layout, Wake Cones &amp; Live Historian">
@@ -412,7 +412,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <Border x:Name="WP_MAP_VIEWPORT" Grid.Row="1" Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="3" ClipToBounds="True"
-                                        debug:DebugTag.Info="[WP-MAP-VIEWPORT] 2D Site Schematic Viewport — Hover turbines, feeders, wake cones, or compass for element IDs">
+                                        debug:DebugTag.Info="[WP-MAP-VIEWPORT] 2D Site Schematic Viewport: Hover turbines, feeders, wake cones, or compass for element IDs">
                                     <Canvas x:Name="SiteWakeCanvas" SizeChanged="SiteWakeCanvas_SizeChanged"
                                             MouseWheel="SiteWakeCanvas_MouseWheel"
                                             MouseLeftButtonDown="SiteWakeCanvas_MouseLeftButtonDown"
@@ -422,7 +422,7 @@
                                             debug:DebugTag.Info="[WP-MAP-CANVAS] 2D Site &amp; Wake-Cone Canvas Background" />
                                 </Border>
                                 <Border x:Name="WP_HIST_CARD" Grid.Row="2" Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="3" Margin="0,6,0,0" Padding="6,4"
-                                        debug:DebugTag.Info="[WP-HIST-CARD] Mini Live Historian Strip — Amber = Wind Speed (m/s), Teal = POI Export (MW), Bands = Wind Regimes">
+                                        debug:DebugTag.Info="[WP-HIST-CARD] Mini Live Historian Strip: Amber = Wind Speed (m/s), Teal = POI Export (MW), Bands = Wind Regimes">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
@@ -447,8 +447,8 @@
                         </TabItem>
 
                         <!-- TAB 2: GRAPHIC OVERALL PLANT & CONSUMER GRID DIAGRAM -->
-                        <TabItem x:Name="WP_MAP_TAB_PLANT_DIAGRAM" Header="Plant &amp; Grid Diagram"
-                                 debug:DebugTag.Info="[WP-MAP-TAB-PLANT-DIAGRAM] Tab: Visual Graphic Diagram of Turbines, BESS, Switchyard &amp; Connected Homes/Factories">
+                        <TabItem x:Name="WP_MAP_TAB_PLANT_DIAGRAM" Header="Plant &amp; Grid Mimic"
+                                 debug:DebugTag.Info="[WP-MAP-TAB-PLANT-DIAGRAM] Tab: Live SCADA Plant &amp; Grid Mimic of Turbines, BESS, 138 kV Switchyard &amp; Connected Load">
                             <Grid Margin="0,6,0,0">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -462,7 +462,7 @@
                                 <Border x:Name="WP_PLANT_DIAG_VIEWPORT" Grid.Row="1" Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="3" ClipToBounds="True"
                                         debug:DebugTag.Info="[WP-PLANT-DIAG-VIEWPORT] Live Graphic Plant, Switchyard, BESS &amp; Consumer Buildings Viewport">
                                     <Canvas x:Name="PlantDiagramCanvas" SizeChanged="PlantDiagramCanvas_SizeChanged" Background="Transparent"
-                                            debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Graphic Plant &amp; Grid Diagram Canvas" />
+                                            debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Graphic Plant &amp; Grid Mimic Canvas" />
                                 </Border>
                             </Grid>
                         </TabItem>
@@ -648,7 +648,7 @@
                         </TabItem>
 
                         <TabItem x:Name="WP_TAB_SENSORS" Header="Sensors"
-                                 debug:DebugTag.Info="[WP-TAB-SENSORS] Tab: Plant-Wide SCADA Sensor Directory (Category, Location, Sensor, Status &amp; Watched — Double-Click Any Row For Latency, History, Service Schedule &amp; Alerts)">
+                                 debug:DebugTag.Info="[WP-TAB-SENSORS] Tab: Plant-Wide SCADA Sensor Directory (Category, Location, Sensor, Status &amp; Watched; Double-Click Any Row For Latency, History, Service Schedule &amp; Alerts)">
                             <Grid Background="#0E141C">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -1479,7 +1479,7 @@
                                        debug:DebugTag.Info="[WP-DETAIL-AVAILABILITY] Plant-Wide Fleet Availability (%)" />
                         </Grid>
                         <Border x:Name="WP_DETAIL_TELEMETRY_BOX" Background="{Binding SelectedTelemetryBoxBackground}" BorderBrush="{Binding SelectedTelemetryBoxBorderBrush}" BorderThickness="1.5" CornerRadius="4" Padding="10" Margin="0,6,0,0"
-                                debug:DebugTag.Info="[WP-DETAIL-TELEMETRY-BOX] Expanded Structured Turbine Telemetry Card — State, Wind Exposure, Gearbox Oil Meter, Component Sensors, Protection &amp; View Details">
+                                debug:DebugTag.Info="[WP-DETAIL-TELEMETRY-BOX] Expanded Structured Turbine Telemetry Card: State, Wind Exposure, Gearbox Oil Meter, Component Sensors, Protection &amp; View Details">
                             <StackPanel>
                                 <!-- STATE & POWER / HEALTH -->
                                 <Grid Margin="0,0,0,7">
@@ -1633,7 +1633,7 @@
                                 <Button x:Name="WP_SYS_BESS_BLACKSTART" Content="Blk-Start" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessBlackStartVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="ISLANDED_BLACK_START" IsEnabled="{Binding CanCommandBess}" Margin="3,0,0,0" Padding="3,4" FontSize="11"
                                         debug:DebugTag.Info="[WP-SYS-BESS-BLACKSTART] Energize Station Auxiliary Bus From BESS In Islanded Black-Start Mode" />
                             </UniformGrid>
-                            <Button x:Name="WP_SYS_BESS_CONSOLE_BTN" Content="BESS &amp; Switchyard (Breakers &amp; LOTO)..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,6,0,0" Padding="8,5" Click="OpenBessGridControlButton_Click"
+                            <Button x:Name="WP_SYS_BESS_CONSOLE_BTN" Content="BESS &amp; Switchyard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,6,0,0" Padding="8,5" Click="OpenBessGridControlButton_Click"
                                     debug:DebugTag.PlayerTip="Open BESS Auto-Arbitrage, Curtailment, Black-Start Aux Bus, Switchyard Breakers &amp; 2-Step Electrical LOTO Console"
                                     debug:DebugTag.Info="[WP-SYS-BESS-CONSOLE-BTN] Open BESS &amp; Switchyard Control Console (Breakers &amp; Electrical LOTO)" />
                         </StackPanel>

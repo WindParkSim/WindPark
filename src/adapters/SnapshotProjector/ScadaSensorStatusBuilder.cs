@@ -71,7 +71,7 @@ public static class ScadaSensorStatusBuilder
         }
         return upper switch
         {
-            "SUB-001" => "SUB-001 Substation (138kV)",
+            "SUB-001" => "SUB-001 Substation (138 kV)",
             "BES-001" => "BES-001 BESS Yard",
             "MET-001" => "MET-001 Met Mast #1",
             "MET-002" => "MET-002 Site LiDAR Pad",
@@ -329,7 +329,7 @@ public static class ScadaSensorStatusBuilder
             : (tel.BrakePadWearPct >= 65.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             $"{uid}-BRK-WEAR", "Mechanical",
-            $"Mechanical Brake Pad Wear Sensor ({uid})",
+            $"Rotor Holding Brake Pad Wear Sensor ({uid})",
             brakeWearLevel, brakeWearLevel.ToString(),
             baseMs: 84, jitterMs: 16, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
@@ -343,7 +343,7 @@ public static class ScadaSensorStatusBuilder
             : (tel.BrakeDiscTempC >= 110.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             $"{uid}-BRK-TEMP", "Mechanical",
-            $"Mechanical Brake Disc Temp RTD ({uid})",
+            $"Rotor Holding Brake Disc Temp RTD ({uid})",
             brakeTempLevel, brakeTempLevel.ToString(),
             baseMs: 92, jitterMs: 16, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
@@ -793,7 +793,7 @@ public static class ScadaSensorStatusBuilder
             : (tel.TransformerTempC >= 82.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             $"{uid}-PAD-XFMR", "Electrical",
-            $"Pad-Mount Step-Up XFMR Top-Oil RTD ({uid})",
+            $"Pad-Mount GSU Transformer Top-Oil RTD ({uid})",
             padXfmrLevel, padXfmrLevel.ToString(),
             baseMs: 176, jitterMs: 24, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
@@ -906,7 +906,7 @@ public static class ScadaSensorStatusBuilder
             : (tel.BladeRootStrainUe >= 1400.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             $"{uid}-BLD-STRAIN", "Mechanical",
-            $"Blade Root Fibre-Optic Strain Gauge ({uid})",
+            $"Blade Root Fiber-Optic Strain Gauge ({uid})",
             strainLevel, strainLevel.ToString(),
             baseMs: 48, jitterMs: 10, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
@@ -992,7 +992,7 @@ public static class ScadaSensorStatusBuilder
             : (plant.PlantPosture == PlantPosture.CURTAILMENT_GRID_HOLD ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-POI-MW", "Grid / BESS",
-            "POI 138kV Active Power Meter",
+            "138 kV POI Revenue Meter (MW)",
             poiLevel,
             plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP ? "TRIPPED" : "ONLINE",
             baseMs: 38, jitterMs: 9, tick,
@@ -1005,7 +1005,7 @@ public static class ScadaSensorStatusBuilder
         double gridFreqHz = plant.UtilityBlackoutActive ? 0.0 : Math.Round(60.00 + ((tick % 5 - 2) * 0.005), 2);
         list.Add(MakeSensor(
             "SUB-001-POI-HZ", "Grid / BESS",
-            "POI 138kV Grid Frequency Meter",
+            "138 kV POI Grid Frequency Meter",
             plant.UtilityBlackoutActive ? ScadaSensorHealthLevel.CRITICAL : ScadaSensorHealthLevel.ONLINE,
             plant.UtilityBlackoutActive ? "BLACKOUT" : "ONLINE",
             baseMs: 36, jitterMs: 8, tick,
@@ -1282,7 +1282,7 @@ public static class ScadaSensorStatusBuilder
             : (subTel.MainXfmrTopOilTempC >= 82.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-XFMR-OIL", "Electrical",
-            "Main 138kV XFMR Top-Oil Temp RTD",
+            "138 kV Main XFMR Top-Oil Temp RTD",
             xfmrOilLevel, xfmrOilLevel.ToString(),
             baseMs: 210, jitterMs: 32, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1296,7 +1296,7 @@ public static class ScadaSensorStatusBuilder
             : (xfmrWdgTempC >= 92.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-XFMR-WDG", "Electrical",
-            "Main 138kV XFMR Winding Hotspot RTD",
+            "138 kV Main XFMR Winding Hotspot RTD",
             xfmrWdgLevel, xfmrWdgLevel.ToString(),
             baseMs: 214, jitterMs: 32, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1310,7 +1310,7 @@ public static class ScadaSensorStatusBuilder
             : (subTel.MainXfmrDgaH2Ppm >= 120.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-XFMR-DGA", "Electrical",
-            "Main 138kV XFMR Dissolved H₂ Gas",
+            "138 kV Main XFMR Dissolved Gas (DGA H₂)",
             dgaLevel, dgaLevel.ToString(),
             baseMs: 1_250, jitterMs: 180, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1321,7 +1321,7 @@ public static class ScadaSensorStatusBuilder
 
         list.Add(MakeSensor(
             "SUB-001-XFMR-BUCH", "Safety",
-            "Main 138kV XFMR Buchholz Gas Relay",
+            "138 kV Main XFMR Buchholz Gas Relay",
             subTel.MainXfmrBuchholzNormal ? ScadaSensorHealthLevel.ONLINE : ScadaSensorHealthLevel.CRITICAL,
             subTel.MainXfmrBuchholzNormal ? "NORMAL" : "TRIPPED",
             baseMs: 120, jitterMs: 20, tick,
@@ -1336,7 +1336,7 @@ public static class ScadaSensorStatusBuilder
             : (subTel.PoiBreakerSf6PressureBar <= 5.5 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-BRK-SF6", "Safety",
-            "138kV Main Breaker SF₆ Gas Pressure",
+            "138 kV Main Breaker SF₆ Gas Pressure",
             sf6Level, sf6Level.ToString(),
             baseMs: 260, jitterMs: 35, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1363,7 +1363,7 @@ public static class ScadaSensorStatusBuilder
             : (subTel.PoiPowerFactor <= 0.92 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-POI-PF", "Grid / BESS",
-            "POI 138kV Power Factor Meter",
+            "138 kV POI Power Factor Meter",
             poiPfLevel, poiPfLevel.ToString(),
             baseMs: 28, jitterMs: 6, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1378,7 +1378,7 @@ public static class ScadaSensorStatusBuilder
         string faStatus = feederAAsset?.LotoLocked == true ? "LOTO" : (feederAAsset?.BreakerClosed == false ? "OPEN" : faLevel.ToString());
         list.Add(MakeSensor(
             "FDR-001-PWR", "Electrical",
-            "MV Feeder A Active Power Meter",
+            "34.5 kV Collector Feeder A Power Meter",
             faLevel, faStatus,
             baseMs: 46, jitterMs: 10, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1390,7 +1390,7 @@ public static class ScadaSensorStatusBuilder
         double feederAAmps = Math.Round(feederAMw * 16.7, 1);
         list.Add(MakeSensor(
             "FDR-001-CURR", "Electrical",
-            "MV Feeder A Phase Current CT",
+            "34.5 kV Collector Feeder A Current CT",
             faLevel, faStatus,
             baseMs: 48, jitterMs: 10, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1405,7 +1405,7 @@ public static class ScadaSensorStatusBuilder
         string fbStatus = feederBAsset?.LotoLocked == true ? "LOTO" : (feederBAsset?.BreakerClosed == false ? "OPEN" : fbLevel.ToString());
         list.Add(MakeSensor(
             "FDR-002-PWR", "Electrical",
-            "MV Feeder B Active Power Meter",
+            "34.5 kV Collector Feeder B Power Meter",
             fbLevel, fbStatus,
             baseMs: 48, jitterMs: 10, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1417,7 +1417,7 @@ public static class ScadaSensorStatusBuilder
         double feederBAmps = Math.Round(feederBMw * 16.7, 1);
         list.Add(MakeSensor(
             "FDR-002-CURR", "Electrical",
-            "MV Feeder B Phase Current CT",
+            "34.5 kV Collector Feeder B Current CT",
             fbLevel, fbStatus,
             baseMs: 50, jitterMs: 10, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1431,7 +1431,7 @@ public static class ScadaSensorStatusBuilder
             : (subTel.StationDcBusVoltageV <= 118.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
             "SUB-001-DC-125V", "Electrical",
-            "Station 125V DC Bus Voltage",
+            "Station 125 V DC Control Bus Voltage",
             dc125Level, dc125Level.ToString(),
             baseMs: 88, jitterMs: 15, tick,
             owner: EngineId.PLANT_BESS_GRID,
@@ -1769,14 +1769,14 @@ public static class ScadaSensorStatusBuilder
         var sec = wx.SafeSiteSecurity;
         bool isOffshore = wx.SiteAccessMode == SiteAccessMode.OFFSHORE;
 
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-PIDS", "West Fence Fibre-Optic PIDS", "FNC-001",
+        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-PIDS", "West Fence Fiber-Optic PIDS", "FNC-001",
             baseMs: 1_450, jitterMs: 210, tick, isOffshore, "West Boundary");
         AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-RADAR", "West Perimeter Surveillance Radar", "FNC-001",
             baseMs: 1_120, jitterMs: 165, tick, isOffshore, "West Ridge Radar");
         AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-SEISMIC", "West Fence Buried Seismic Array", "FNC-001",
             baseMs: 1_850, jitterMs: 240, tick, isOffshore, "West Tunneling Array");
 
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-PIDS", "East Fence Fibre-Optic PIDS", "FNC-002",
+        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-PIDS", "East Fence Fiber-Optic PIDS", "FNC-002",
             baseMs: 1_520, jitterMs: 220, tick, isOffshore, "East Boundary");
         AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-RADAR", "East Perimeter Surveillance Radar", "FNC-002",
             baseMs: 1_180, jitterMs: 170, tick, isOffshore, "East Treeline Radar");

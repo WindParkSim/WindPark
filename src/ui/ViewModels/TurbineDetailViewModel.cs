@@ -330,7 +330,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
                 DispatchDirectUnitCommand(
                     CommandType.SET_TURBINE_PITCH_ALGORITHM,
                     new Dictionary<string, string> { ["algorithm"] = value.Algorithm.ToString() },
-                    $"Ordered {_turbineId} prop feathering change → '{value.DisplayName}' (slewing hydraulics).");
+                    $"Command queued: {_turbineId} blade pitch profile set to '{value.DisplayName}' (slewing pitch actuators).");
 
                 // Immediately update status banner to reflect the feathering change before the next simulation tick arrives!
                 var unit = _session.CurrentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);

@@ -111,7 +111,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="SERVICE SCHEDULE &amp; DIAGNOSTICS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                            <!-- HIDDEN BY DEFAULT — VISIBLE ONLY WHEN LAUNCHED WITH -debug-ui -->
+                            <!-- HIDDEN BY DEFAULT: VISIBLE ONLY WHEN LAUNCHED WITH -debug-ui -->
                             <Border x:Name="WP_SENSOR_STRAIN_BADGE"
                                     Grid.Column="2"
                                     Visibility="{Binding DebugOnlyVisibility}"

@@ -59,7 +59,7 @@
                             2. Open the switchgear controls (BESS &amp; Switchyard) or use the turbine's local isolation control once stopped. Isolate the electrical path feeding that unit.<LineBreak />
                             3. Engage LOTO Lock on the isolated asset. The console displays a pending lock state while the physical interlock completes. Be sure to wait and verify LOTO status before proceeding.<LineBreak />
                             4. Dispatch your maintenance crew. Crews will wait at the gate if the required LOTO interlock is not active when they arrive.<LineBreak /><LineBreak />
-                            Electrical Assets (Battery Yard, Collector Feeders, 138 kV Switchyard): Open BESS &amp; Switchyard (Breakers &amp; LOTO) on the right rail. Open the target breaker, confirm isolated status, and engage LOTO Lock.<LineBreak /><LineBreak />
+                            Electrical Assets (Battery Yard, Collector Feeders, 138 kV Switchyard): Open BESS &amp; Switchyard... on the right rail. Open the target breaker, confirm isolated status, and engage LOTO Lock.<LineBreak /><LineBreak />
                             Important: Never remove a LOTO lock while a crew is actively working inside the equipment. Re-energizing live equipment with technicians on-site can cause severe injuries, fires, equipment damage, and major regulatory penalties. Wait until the work order finishes and the crew clears the site in the Operational Log before removing LOTO and returning the unit to service.
                         </TextBlock>
                     </StackPanel>
@@ -99,7 +99,7 @@
 
                 <!-- 5. WAKE CONES, FLEET POLICIES & SEASONAL OPERATIONS -->
                 <Border x:Name="WP_HELP_FEATHER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="11" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-HELP-FEATHER-CARD] Wake Cones, Prop Feathering &amp; Seasonal Policies Guide">
+                        debug:DebugTag.Info="[WP-HELP-FEATHER-CARD] Wake Cones, Blade Pitch &amp; Seasonal Policies Guide">
                     <StackPanel>
                         <TextBlock Text="5. AERODYNAMICS, FLEET POLICIES, AND SEASONAL OPERATIONS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
                         <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
@@ -132,7 +132,7 @@
                         <TextBlock FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="19">
                             • Filter and inspect plant instrumentation. Open the Sensors tab to filter instruments by category, location, component, fault state, or watch status. Double-click any sensor to inspect its live reading, polling latency, service dates, trend sparkline, and alert history.<LineBreak />
                             • Distinguish communication glitches from hardware wear. A remote Sensor Reboot can clear transient communication timeouts, while physically degraded or uncalibrated sensors require a field inspection or replacement work order.<LineBreak />
-                            • Build custom alerts and pin critical instruments. Create custom threshold rules (USR-1, USR-2, and beyond) inside any Sensor Detail window and manage all rules centrally via ALERTS MGT... on the alarms rail. Pin key sensors to track them side by side in the Watchlist tab.
+                            • Build custom alerts and pin critical instruments. Create custom threshold rules (USR-1, USR-2, and beyond) inside any Sensor Detail window and manage all rules centrally via Alerts Management... on the alarms rail. Pin key sensors to track them side by side in the Watchlist tab.
                         </TextBlock>
                     </StackPanel>
                 </Border>

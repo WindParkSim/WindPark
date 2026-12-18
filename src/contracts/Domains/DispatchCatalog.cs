@@ -80,7 +80,7 @@ public static class DispatchCatalog
                     : $"Wind Turbine {t.TurbineId} ({t.ModelId})",
                 Category: SiteLocationCategory.TURBINE,
                 CompassSector: sector,
-                RelativeOrientationNote: $"{sector} @ ({t.Position.XM:F0}m E, {t.Position.YM:F0}m N) — Requires Turbine Park & LOTO.",
+                RelativeOrientationNote: $"{sector} @ ({t.Position.XM:F0}m E, {t.Position.YM:F0}m N). Requires Turbine Park & LOTO.",
                 RequiresLoto: true,
                 LotoScope: LotoScope.TURBINE));
         }
@@ -152,7 +152,7 @@ public static class DispatchCatalog
                     DisplayName: $"BESS Rack {r.RackId} ({r.NominalCapacityKwh:N0} kWh • {r.CellHealthPct:F0}% Health{eolNote})",
                     Category: SiteLocationCategory.ELECTRICAL_SYSTEM,
                     CompassSector: "BESS Storage Yard (BES-001)",
-                    RelativeOrientationNote: $"Containerized LFP rack {r.RackId} ({r.NominalPowerMw:F2} MW / {r.EffectiveCapacityKwh:N0} of {r.NominalCapacityKwh:N0} kWh usable, {r.EquivalentChargeCycles:F0} cycles) — Requires BES-001 Electrical LOTO & <= 45% SoC for cell refresh.",
+                    RelativeOrientationNote: $"Containerized LFP rack {r.RackId} ({r.NominalPowerMw:F2} MW / {r.EffectiveCapacityKwh:N0} of {r.NominalCapacityKwh:N0} kWh usable, {r.EquivalentChargeCycles:F0} cycles). Requires BES-001 Electrical LOTO & <= 45% SoC for cell refresh.",
                     RequiresLoto: true,
                     LotoScope: LotoScope.ELECTRICAL_ASSET));
             }
@@ -195,31 +195,31 @@ public static class DispatchCatalog
                 },
                 "es-police-squad" => t with
                 {
-                    DisplayName = "US Coast Guard — Marine Exclusion Patrol Cutter",
+                    DisplayName = "US Coast Guard: Marine Exclusion Patrol Cutter",
                     WorkOrderGroup = "US Coast Guard",
                     Description = "USCG patrol cutter responding to exclusion-zone vessel breaches, wayward sailboats, or port terminal security incidents."
                 },
                 "es-police-k9" => t with
                 {
-                    DisplayName = "US Coast Guard — Harbor & Boarding Security Team",
+                    DisplayName = "US Coast Guard: Harbor & Boarding Security Team",
                     WorkOrderGroup = "US Coast Guard"
                 },
                 "es-police-investigative" => t with
                 {
-                    DisplayName = "US Coast Guard — Maritime AIS & Cable Liability Investigation",
+                    DisplayName = "US Coast Guard: Maritime AIS & Cable Liability Investigation",
                     WorkOrderGroup = "US Coast Guard",
                     Description = "USCG maritime investigators tracking AIS vessel logs for subsea cable anchor-drag or platform collision restitution (~50% recovery)."
                 },
                 "es-fire-pumper" or "es-fire-ladder" or "es-fire-aerial" => t with
                 {
                     DisplayName = t.TemplateId == "es-fire-aerial"
-                        ? "Marine Fireboat — Elevated Offshore Nacelle Suppression"
-                        : "Marine Fireboat — Offshore Platform / Vessel Fire Suppression",
+                        ? "Marine Fireboat: Elevated Offshore Nacelle Suppression"
+                        : "Marine Fireboat: Offshore Platform / Vessel Fire Suppression",
                     WorkOrderGroup = "Marine Fireboat"
                 },
                 "es-sar-helicopter" => t with
                 {
-                    DisplayName = "US Coast Guard — Air/Sea SAR Rescue Helicopter",
+                    DisplayName = "US Coast Guard: Air/Sea SAR Rescue Helicopter",
                     WorkOrderGroup = "Coast Guard SAR"
                 },
                 "es-ems-ambulance" => t with

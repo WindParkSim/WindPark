@@ -272,7 +272,7 @@ public static class PitchAlgorithmCatalog
                 PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT,
                 "Aggressive Over-Boost (Max Yield)",
                 "MAX-YLD",
-                "Aggressive thrust & tip-speed: +12% yield (up to 1.06x peak), BUT casts an extra-deep wake cone (1.85x range, 1.58x width, 1.65x deficit — can reach 2 downstream turbines!) and 1.42x wear.",
+                "Aggressive thrust & tip-speed: +12% yield (up to 1.06x peak), BUT casts an extra-deep wake cone (1.85x range, 1.58x width, 1.65x deficit; can reach 2 downstream turbines!) and 1.42x wear.",
                 WakeWidthScale: 1.58, WakeDepthScale: 1.65, WakeRangeScale: 1.85, BaseWearScale: 1.42),
 
             [PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR] = new(

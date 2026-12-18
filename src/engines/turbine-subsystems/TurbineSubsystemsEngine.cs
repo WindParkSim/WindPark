@@ -2220,7 +2220,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             Severity: AlarmSeverity.CRITICAL,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: alarmCode,
-            Summary: $"Turbine {turbineId} subsystem '{module.SubsystemId}' failed: {safeSummary}",
+            Summary: $"{turbineId}: Subsystem '{module.SubsystemId}' fault. {safeSummary}",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"SCADA Watchdog Monitor ({scopedModuleId})",

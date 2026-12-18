@@ -12,7 +12,7 @@
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-GFEATH-WINDOW] Unified Global Turbine Fleet Policies (Blade Heaters, Ice-Throw Exclusion &amp; Prop Feathering Profiles)">
+        debug:DebugTag.Info="[WP-GFEATH-WINDOW] Unified Global Turbine Fleet Policies (Blade Heaters, Ice-Throw Exclusion &amp; Blade Pitch Profiles)">
     <Grid x:Name="WP_GFEATH_ROOT" Margin="12"
           debug:DebugTag.Info="[WP-GFEATH-ROOT] Global Turbine Fleet Policies &amp; Feathering Root">
         <Grid.RowDefinitions>
@@ -27,7 +27,7 @@
         <Border x:Name="WP_GFEATH_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="12"
                 debug:DebugTag.Info="[WP-GFEATH-HEADER] Global Fleet Policies &amp; Feathering Header">
             <StackPanel>
-                <TextBlock Text="GLOBAL TURBINE FLEET POLICIES &amp; PROP FEATHERING MANAGER" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                <TextBlock Text="GLOBAL TURBINE FLEET POLICIES &amp; BLADE PITCH MANAGER" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
                 <TextBlock Text="{Binding DemandAndWindSummary}" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>

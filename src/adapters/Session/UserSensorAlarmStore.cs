@@ -248,7 +248,7 @@ public sealed class UserSensorAlarmStore
                         Severity: rule.Severity,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: rule.AlarmCode,
-                        Summary: $"[{sensor.LocationDisplay}] {sensor.SensorName} reached {val:F1}{unitSuffix} (rule {opText} {rule.ThresholdValue:F1}{unitSuffix}){labelPart}.",
+                        Summary: $"{sensor.HostEntityId}: {sensor.SensorName} reached {val:F1}{unitSuffix} (rule {opText} {rule.ThresholdValue:F1}{unitSuffix}){labelPart}.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorId"] = sensor.SensorId,

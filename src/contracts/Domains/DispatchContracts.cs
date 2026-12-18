@@ -285,10 +285,10 @@ public sealed record DispatchOrderTemplate(
 
     public static string FormatTierLabel(DispatchTargetTier tier) => tier switch
     {
-        DispatchTargetTier.PLANT_WIDE => "Tier 1 — Plant-Wide (Facility)",
-        DispatchTargetTier.ASSET_LOCATION => "Tier 2 — Asset / Unit / Location",
-        DispatchTargetTier.CONTROLLER_SUBSYSTEM => "Tier 3 — Subsystem / OT Controller",
-        DispatchTargetTier.SENSOR => "Tier 4 — Physical Sensor",
+        DispatchTargetTier.PLANT_WIDE => "Tier 1: Plant-Wide (Facility)",
+        DispatchTargetTier.ASSET_LOCATION => "Tier 2: Asset / Unit / Location",
+        DispatchTargetTier.CONTROLLER_SUBSYSTEM => "Tier 3: Subsystem / OT Controller",
+        DispatchTargetTier.SENSOR => "Tier 4: Physical Sensor",
         _ => tier.ToString()
     };
     public string EffectiveWorkOrderTypeCode

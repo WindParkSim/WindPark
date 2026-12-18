@@ -192,15 +192,15 @@
                             <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="PROP FEATHERING ALGORITHM:" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="BLADE PITCH &amp; FEATHERING PROFILE:" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
                         <ComboBox x:Name="WP_TDET_FEATHER_COMBO"
                                   Grid.Column="2"
                                   ItemsSource="{Binding AvailablePitchAlgorithms}"
                                   SelectedItem="{Binding SelectedPitchAlgorithmSpec}"
                                   DisplayMemberPath="DisplayName"
                                   IsEnabled="{Binding ControlsUnlocked}"
-                                  debug:DebugTag.PlayerTip="Select prop feathering algorithm for this turbine."
-                                  debug:DebugTag.Info="[WP-TDET-FEATHER-COMBO] Per-Turbine Prop Feathering Algorithm Selector" />
+                                  debug:DebugTag.PlayerTip="Select blade pitch and feathering profile for this turbine."
+                                  debug:DebugTag.Info="[WP-TDET-FEATHER-COMBO] Per-Turbine Blade Pitch &amp; Feathering Profile Selector" />
                     </Grid>
                     <TextBlock x:Name="WP_TDET_FEATHER_ACTUATION"
                                Text="{Binding FeatherActuationStatusText}"
@@ -344,7 +344,7 @@
             </Grid>
         </Border>
 
-        <!-- COMPONENTS DETAIL, PLCs, RTUs — TRACKED CONTROLLERS, TELEMETRY, WEAR & DISPATCH ACTIONS -->
+        <!-- COMPONENTS DETAIL, PLCs, RTUs: TRACKED CONTROLLERS, TELEMETRY, WEAR & DISPATCH ACTIONS -->
         <Border x:Name="WP_TDET_COMPONENTS_CARD" Grid.Row="5" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
                 debug:DebugTag.Info="[WP-TDET-COMPONENTS-CARD] Components Detail, Tracked PLCs, RTUs &amp; I/O Modules With Live Telemetry, Wear Levels &amp; Crew Dispatch Controls">
             <Grid>

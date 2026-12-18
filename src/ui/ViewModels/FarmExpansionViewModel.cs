@@ -309,7 +309,7 @@ public sealed class FarmExpansionViewModel : ObservableBase
         if (tier == 0)
         {
             CurrentTierTitle = "CURRENT: TIER 0 (NO SUBSTATION BUILT)";
-            CurrentTierDetails = "0 Plant Crews  •  0 Turbines  •  0 MWh BESS  —  Build Tier 1 Substation first to unlock site construction.";
+            CurrentTierDetails = "0 Plant Crews  •  0 Turbines  •  0 MWh BESS  •  Build Tier 1 Substation first to unlock site construction.";
         }
         else
         {
@@ -438,7 +438,7 @@ public sealed class FarmExpansionViewModel : ObservableBase
             }
             else
             {
-                NextBessRackSummary = $"Next Bay #{nextBessSlot.SlotIndex}: {nextBessSlot.RackId} — {nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW (Integrated DC/AC + AC/DC • 3-Day BESS Specialist Build)";
+                NextBessRackSummary = $"Next Bay #{nextBessSlot.SlotIndex}: {nextBessSlot.RackId} ({nextBessSlot.NominalCapacityKwh:N0} kWh / {nextBessSlot.NominalPowerMw:F2} MW • Integrated DC/AC + AC/DC • 3-Day BESS Specialist Build)";
                 NextBessRackBrush = WhiteBrush;
             }
 

@@ -2148,7 +2148,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "BESS-208",
-                    Summary: $"{r.RackId}: LFP cell health degraded to {nextCellHealthPct:F1}% ({nextCycles:F0} eq. cycles; usable capacity {nextEffCapKwh:N0}/{r.NominalCapacityKwh:N0} kWh). Dispatch BESS Rack Cell Refresh (50% CapEx) before EOL isolation.",
+                    Summary: $"{r.RackId}: LFP cell health degraded to {nextCellHealthPct:F1}% ({nextCycles:F0} eq. cycles, usable capacity {nextEffCapKwh:N0}/{r.NominalCapacityKwh:N0} kWh). Approaching End-of-Life isolation threshold.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorId"] = $"{r.RackId}-CELL-HLTH",

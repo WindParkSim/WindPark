@@ -308,7 +308,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? $"  •  Grid Import: {plant.PoiImportMw:F1} MW @ ${plant.SpotPriceUsdPerMwh:F2}/MWh"
             : string.Empty;
         BessHeadlineSummary = !hasBess
-            ? $"BESS Yard (Not Built — Open Construction... to install LFP storage)  •  Spot LMP: ${plant.SpotPriceUsdPerMwh:F2}/MWh"
+            ? $"BESS Yard (Not Built: open Construction... to install LFP storage)  •  Spot LMP: ${plant.SpotPriceUsdPerMwh:F2}/MWh"
             : $"BESS Yard ({plant.BessRatedPowerMw:F1} MW / {plant.BessCapacityMwh:F1} MWh)  •  Mode: {modeDisplay}{gridImportNote}  •  " +
               $"SoC: {plant.BessSocPct:F1}%  •  SoH: {plant.BessSohPct:F2}%  •  Spot LMP: ${plant.SpotPriceUsdPerMwh:F2}/MWh";
 
@@ -321,7 +321,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             : $"{plant.BessRatedPowerMw:F1} MW / {plant.BessCapacityMwh:F1} MWh ({durationHours:F1}h duration, {bessToWindPct:F0}% of {fleetRatedMw:F0} MW wind fleet)  •  " +
               $"{plant.BessContainerCount} × {plant.BessUnitEnergyMwh:F0} MWh LFP Containers  •  Footprint: {plant.BessFootprintAcres:F2} acres  •  Profile: {plant.BessUseCaseProfile}";
         BessTierCapSummary = plant.SubstationTier <= 0
-            ? "Substation Tier 0 (Unbuilt) — Build Tier 1 Substation in Construction..."
+            ? "Substation Tier 0 (Unbuilt): Build Tier 1 Substation in Construction..."
             : $"Substation Tier {plant.SubstationTier} Yard Ceiling: up to {tierMaxP:F0} MW / {tierMaxE:F0} MWh ({tierMaxC} containers)  •  Cash Available: ${plant.CashBalanceUsd:N0}";
 
         string thermalFlag = plant.BessOffGasDetected

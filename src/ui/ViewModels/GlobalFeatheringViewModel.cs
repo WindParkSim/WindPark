@@ -241,7 +241,7 @@ public sealed class FleetFeatheringRow : ObservableBase
                 }
                 return _selectedAlgorithm.HasValue
                     ? $"All active turbines: {PitchAlgorithmCatalog.Get(_selectedAlgorithm.Value).OperationalSummary}"
-                    : "Mixed fleet programs — select a program to set all active turbines.";
+                    : "Mixed fleet profiles. Select a profile to apply across all active turbines.";
             }
 
             return PitchAlgorithmCatalog.Get(_selectedAlgorithm ?? PitchFeatherAlgorithm.BALANCED_NOMINAL).OperationalSummary;

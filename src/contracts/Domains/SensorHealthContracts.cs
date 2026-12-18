@@ -120,7 +120,7 @@ public static class ControllerModuleCatalog
             new($"{turbineId}-IO-GENR", $"{turbineId}-generator-stator", turbineId, "generator",
                 "Generator & Stator I/O Module", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
             new($"{turbineId}-IO-BRAK", $"{turbineId}-braking-speed", turbineId, "braking",
-                "High-Speed Brake Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
+                "Rotor Brake & Overspeed Safety I/O", ControllerModuleKind.IO_MODULE, EngineId.TURBINE_SUBSYSTEMS),
             new($"{turbineId}-PLC-YAWN", $"{turbineId}-yaw-tower-nacelle", turbineId, "yaw",
                 "Yaw & Tower Safety PLC", ControllerModuleKind.PLC, EngineId.TURBINE_SUBSYSTEMS),
             new($"{turbineId}-IO-NENV", $"{turbineId}-nacelle-housing-env", turbineId, "seal",
@@ -167,15 +167,15 @@ public static class ControllerModuleCatalog
         new("BES-001-RTU-SAFE", "BES-001-RTU-SAFE", "BES-001", "bess-safety",
             "BESS Thermal & Off-Gas RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
         new("SUB-001-RTU-XFMR", "SUB-001-RTU-XFMR", "SUB-001", "substation-xfmr",
-            "Substation 138kV XFMR RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
+            "138 kV Main Transformer (MPT) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
         new("SUB-001-IED-POI", "SUB-001-IED-POI", "SUB-001", "substation-poi",
-            "POI 138kV Protection IED", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
+            "138 kV POI Protective Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
         new("FDR-001-IED", "FDR-001-IED", "FDR-001", "mv-feeder",
-            "MV Feeder A Protection IED", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
+            "34.5 kV Collector Feeder A Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
         new("FDR-002-IED", "FDR-002-IED", "FDR-002", "mv-feeder",
-            "MV Feeder B Protection IED", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
+            "34.5 kV Collector Feeder B Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
         new("SUB-001-RTU-AUX", "SUB-001-RTU-AUX", "SUB-001", "station-aux",
-            "Station Aux & Sync RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
+            "Station Service & Sync (ANSI 25) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
         new("SUB-001-IDS-GW", "SUB-001-IDS-GW", "SUB-001", "ot-cybersecurity",
             "Substation & BESS OT-IDS TAP", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.PLANT_BESS_GRID)
     ];
@@ -323,8 +323,8 @@ public static class SensorOemAlertCatalog
             return
             [
                 Make(canonical, "WX-102", AlarmSeverity.INFO, ">= 0.8 mm/h", "Light rain detected on site"),
-                Make(canonical, "WX-201", AlarmSeverity.WARNING, ">= 5.0 mm/h", "Moderate rainfall active — wet site road surfaces"),
-                Make(canonical, "WX-402", AlarmSeverity.CRITICAL, ">= 12.0 mm/h", "Severe rainfall alert — heavy runoff and reduced road transit")
+                Make(canonical, "WX-201", AlarmSeverity.WARNING, ">= 5.0 mm/h", "Moderate rainfall active. Wet site road surfaces."),
+                Make(canonical, "WX-402", AlarmSeverity.CRITICAL, ">= 12.0 mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
             ];
         }
 
@@ -356,7 +356,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "WX-202", AlarmSeverity.WARNING, ">= 14.0 m/s", "High-wind advisory — crane mobilization limit exceeded")
+                Make(canonical, "WX-202", AlarmSeverity.WARNING, ">= 14.0 m/s", "High-wind advisory. Crane mobilization limit exceeded.")
             ];
         }
 
@@ -364,7 +364,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "WX-401", AlarmSeverity.CRITICAL, ">= 22.0 m/s", "Severe wind gale — approaching turbine high-wind cut-out")
+                Make(canonical, "WX-401", AlarmSeverity.CRITICAL, ">= 22.0 m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
             ];
         }
 
@@ -373,7 +373,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "GRID-401", AlarmSeverity.CRITICAL, "Grid Loss", "138kV utility grid blackout / POI interconnection loss")
+                Make(canonical, "GRID-401", AlarmSeverity.CRITICAL, "Grid Loss", "138 kV utility grid blackout / POI interconnection loss")
             ];
         }
 
@@ -381,7 +381,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138kV transformer elevated top-oil / winding temperature")
+                Make(canonical, "XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer elevated top-oil / winding temperature")
             ];
         }
 
@@ -389,7 +389,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138kV transformer elevated dissolved gas (H₂) / Buchholz advisory")
+                Make(canonical, "XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer elevated dissolved gas (DGA H₂) / Buchholz advisory")
             ];
         }
 
@@ -488,7 +488,7 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "Admin HQ acoustic glass-break detector triggered — window breach")
+                Make(canonical, "SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "Admin HQ acoustic glass-break detector triggered. Window breach detected.")
             ];
         }
 
@@ -549,8 +549,8 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "BESS-208", AlarmSeverity.WARNING, "<= 20.0 %", "BESS rack LFP cell health degraded to 20% — schedule cell refresh (50% CapEx)"),
-                    Make(canonical, "BESS-408", AlarmSeverity.CRITICAL, "<= 0.0 %", "BESS rack LFP cells reached End-of-Life — rack auto-isolated offline")
+                    Make(canonical, "BESS-208", AlarmSeverity.WARNING, "<= 20.0 %", "BESS rack LFP cell health degraded to <= 20%. Usable capacity reduced."),
+                    Make(canonical, "BESS-408", AlarmSeverity.CRITICAL, "<= 0.0 %", "BESS rack LFP cells reached End-of-Life. Rack auto-isolated offline.")
                 ];
             }
         }
@@ -617,7 +617,7 @@ public static class SensorOemAlertCatalog
                 return
                 [
                     Make(canonical, "GEAR-201", AlarmSeverity.WARNING, "<= 30.0 % oil", "Low gearbox oil / main bearing lubrication level warning"),
-                    Make(canonical, "GEAR-401", AlarmSeverity.CRITICAL, "<= 15.0 % oil", "Critical lubrication level — seizure and thermal rise risk")
+                    Make(canonical, "GEAR-401", AlarmSeverity.CRITICAL, "<= 15.0 % oil", "Critical lubrication level. Seizure and thermal rise risk.")
                 ];
             }
 
@@ -651,7 +651,7 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "BRAKE-202", AlarmSeverity.WARNING, ">= 65.0 % wear", "Mechanical holding brake pad wear advisory — caliper service needed")
+                    Make(canonical, "BRAKE-202", AlarmSeverity.WARNING, ">= 65.0 % wear", "Rotor holding brake pad wear threshold exceeded.")
                 ];
             }
 
@@ -659,8 +659,8 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "YAW-202", AlarmSeverity.WARNING, ">= 2.2 turns", "Yaw cable twist warning — approaching ±3.0 turn untwist limit"),
-                    Make(canonical, "YAW-401", AlarmSeverity.CRITICAL, ">= 3.0 turns", "Maximum yaw cable twist limit reached — untwist cycle required")
+                    Make(canonical, "YAW-202", AlarmSeverity.WARNING, ">= 2.2 turns", "Yaw cable twist warning. Approaching ±3.0 turn untwist limit."),
+                    Make(canonical, "YAW-401", AlarmSeverity.CRITICAL, ">= 3.0 turns", "Maximum yaw cable twist limit reached. Protective untwist hold active.")
                 ];
             }
 
@@ -754,7 +754,7 @@ public static class SensorCatalog
             "drivetrain" => "Drivetrain & Lubrication",
             "rotor" => "Rotor, Blades & Pitch",
             "generator" => "Generator & Stator",
-            "braking" => "Mechanical Brake",
+            "braking" => "Rotor Holding Brake",
             "yaw" => "Yaw, Tower & Fire",
             "seal" => "Nacelle Structure",
             "converter" => "Converter, XFMR & PLC",
@@ -765,7 +765,7 @@ public static class SensorCatalog
             "bess-racks" => "BESS Cell Racks",
             "bess-pcs" => "BESS PCS & Isolation",
             "bess-safety" => "BESS Thermal & Off-Gas",
-            "substation-xfmr" => "Main 138kV Transformer",
+            "substation-xfmr" => "138 kV Main Transformer",
             "substation-poi" => "Switchyard & POI",
             "mv-feeder" => "MV Collector Feeders",
             "station-aux" => "Station Aux & Sync",
@@ -872,7 +872,7 @@ public static class SensorCatalog
                 SensorId: $"{turbineId}-BRK-WEAR",
                 HostEntityId: turbineId,
                 Category: "Mechanical",
-                DisplayName: $"Mechanical Brake Pad Wear Sensor ({turbineId})",
+                DisplayName: $"Rotor Holding Brake Pad Wear Sensor ({turbineId})",
                 HealthPct: 97.0,
                 ExpectedLifespanDays: 155,
                 LastServicedDay: startDay,
@@ -890,7 +890,7 @@ public static class SensorCatalog
                 SensorId: $"{turbineId}-BRK-TEMP",
                 HostEntityId: turbineId,
                 Category: "Mechanical",
-                DisplayName: $"Mechanical Brake Disc Temp RTD ({turbineId})",
+                DisplayName: $"Rotor Holding Brake Disc Temp RTD ({turbineId})",
                 HealthPct: 97.0,
                 ExpectedLifespanDays: 165,
                 LastServicedDay: startDay,
@@ -1415,7 +1415,7 @@ public static class SensorCatalog
                 SensorId: $"{turbineId}-PAD-XFMR",
                 HostEntityId: turbineId,
                 Category: "Electrical",
-                DisplayName: $"Pad-Mount Step-Up XFMR Top-Oil RTD ({turbineId})",
+                DisplayName: $"Pad-Mount GSU Transformer Top-Oil RTD ({turbineId})",
                 HealthPct: 98.5,
                 ExpectedLifespanDays: 320,
                 LastServicedDay: startDay,
@@ -1560,7 +1560,7 @@ public static class SensorCatalog
                 SensorId: $"{turbineId}-BLD-STRAIN",
                 HostEntityId: turbineId,
                 Category: "Mechanical",
-                DisplayName: $"Blade Root Fibre-Optic Strain Gauge ({turbineId})",
+                DisplayName: $"Blade Root Fiber-Optic Strain Gauge ({turbineId})",
                 HealthPct: 94.5,
                 ExpectedLifespanDays: 105,
                 LastServicedDay: startDay,
@@ -1569,7 +1569,7 @@ public static class SensorCatalog
                 Unit: "µε",
                 WarningThreshold: 1400.0,
                 CriticalThreshold: 1900.0,
-                StrainDescription: "Cyclic Flapwise/Edgewise Blade Root Fibre-Bragg Strain Array (~3.5 mo service life)",
+                StrainDescription: "Cyclic Flapwise/Edgewise Blade Root Fiber-Bragg Strain Array (~3.5 mo service life)",
                 RecommendedServiceIntervalDays: 180,
                 ComponentKey: "rotor",
                 ControllerModuleId: $"{turbineId}-PLC-PTCH"),
@@ -1903,7 +1903,7 @@ public static class SensorCatalog
             SensorId: "FNC-001-PIDS",
             HostEntityId: "FNC-001",
             Category: "Security",
-            DisplayName: "West Fence Fibre-Optic PIDS",
+            DisplayName: "West Fence Fiber-Optic PIDS",
             HealthPct: 97.5,
             ExpectedLifespanDays: 240,
             LastServicedDay: startDay,
@@ -1912,7 +1912,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Fence-Mounted Fibre Vibration PIDS — West Boundary (-280m, 560m) (~8 mo service life)",
+            StrainDescription: "Fence-Mounted Fiber Vibration PIDS (West Boundary, -280m, 560m) (~8 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-001-PIDS-PNL"),
@@ -1930,7 +1930,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Terrain-Penetrating Perimeter Doppler Radar — West Boundary (-280m, 560m) (~9 mo service life)",
+            StrainDescription: "Terrain-Penetrating Perimeter Doppler Radar (West Boundary, -280m, 560m) (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-001-PIDS-PNL"),
@@ -1948,7 +1948,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Buried 0.6m Geophone Tunneling Detector — West Boundary (-280m, 560m) (~10–11 mo service life)",
+            StrainDescription: "Buried 0.6m Geophone Tunneling Detector (West Boundary, -280m, 560m) (~10–11 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-001-PIDS-PNL"),
@@ -1957,7 +1957,7 @@ public static class SensorCatalog
             SensorId: "FNC-002-PIDS",
             HostEntityId: "FNC-002",
             Category: "Security",
-            DisplayName: "East Fence Fibre-Optic PIDS",
+            DisplayName: "East Fence Fiber-Optic PIDS",
             HealthPct: 97.5,
             ExpectedLifespanDays: 240,
             LastServicedDay: startDay,
@@ -1966,7 +1966,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Fence-Mounted Fibre Vibration PIDS — East Boundary (1640m, 600m) (~8 mo service life)",
+            StrainDescription: "Fence-Mounted Fiber Vibration PIDS (East Boundary, 1640m, 600m) (~8 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-002-PIDS-PNL"),
@@ -1984,7 +1984,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Terrain-Penetrating Perimeter Doppler Radar — East Boundary (1640m, 600m) (~9 mo service life)",
+            StrainDescription: "Terrain-Penetrating Perimeter Doppler Radar (East Boundary, 1640m, 600m) (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-002-PIDS-PNL"),
@@ -2002,7 +2002,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Buried 0.6m Geophone Tunneling Detector — East Boundary (1640m, 600m) (~10–11 mo service life)",
+            StrainDescription: "Buried 0.6m Geophone Tunneling Detector (East Boundary, 1640m, 600m) (~10–11 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "perimeter-pids",
             ControllerModuleId: "FNC-002-PIDS-PNL"),
@@ -2021,7 +2021,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Main Entry Gate Magnetic Position Contact — South Boundary (520m, -340m) (~9 mo service life)",
+            StrainDescription: "Main Entry Gate Magnetic Position Contact (South Boundary, 520m, -340m) (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "site-gates",
             ControllerModuleId: "GAT-001-PACS-PNL"),
@@ -2039,7 +2039,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "North Utility Gate Magnetic Position Contact — North Boundary (620m, 1480m) (~9 mo service life)",
+            StrainDescription: "North Utility Gate Magnetic Position Contact (North Boundary, 620m, 1480m) (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "site-gates",
             ControllerModuleId: "GAT-001-PACS-PNL"),
@@ -2057,7 +2057,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Exterior Main Door Balanced Magnetic Contact — South-Central (520m, -180m) (~11 mo service life)",
+            StrainDescription: "Exterior Main Door Balanced Magnetic Contact (South-Central, 520m, -180m) (~11 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "admin-security",
             ControllerModuleId: "ADM-001-PACS-PNL"),
@@ -2075,7 +2075,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Hardened Biometric Entry Reader — Blocks ~95% Unauthorized Entry While Online (520m, -180m)",
+            StrainDescription: "Hardened Biometric Entry Reader (Blocks ~95% Unauthorized Entry While Online, 520m, -180m)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "admin-security",
             ControllerModuleId: "ADM-001-PACS-PNL"),
@@ -2093,7 +2093,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Perimeter Glazing Acoustic Shatter Sensor — South-Central (520m, -180m) (~12 mo service life)",
+            StrainDescription: "Perimeter Glazing Acoustic Shatter Sensor (South-Central, 520m, -180m) (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "admin-security",
             ControllerModuleId: "ADM-001-PACS-PNL"),
@@ -2111,7 +2111,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Passive Deep-Packet OT Network Intrusion Probe — SCADA Core Switch (520m, -180m)",
+            StrainDescription: "Passive Deep-Packet OT Network Intrusion Probe (SCADA Core Switch, 520m, -180m)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "ot-cybersecurity",
             ControllerModuleId: "ADM-001-IDS-GW")
@@ -2130,7 +2130,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-POI-MW",
             HostEntityId: "SUB-001",
             Category: "Grid / BESS",
-            DisplayName: "POI 138kV Active Power Meter",
+            DisplayName: "138 kV POI Revenue Meter (MW)",
             HealthPct: 99.0,
             ExpectedLifespanDays: 360,
             LastServicedDay: startDay,
@@ -2148,7 +2148,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-POI-HZ",
             HostEntityId: "SUB-001",
             Category: "Grid / BESS",
-            DisplayName: "POI 138kV Grid Frequency Meter",
+            DisplayName: "138 kV POI Grid Frequency Meter",
             HealthPct: 99.5,
             ExpectedLifespanDays: 365,
             LastServicedDay: startDay,
@@ -2387,7 +2387,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-XFMR-OIL",
             HostEntityId: "SUB-001",
             Category: "Electrical",
-            DisplayName: "Main 138kV XFMR Top-Oil Temp RTD",
+            DisplayName: "138 kV Main XFMR Top-Oil Temp RTD",
             HealthPct: 98.5,
             ExpectedLifespanDays: 340,
             LastServicedDay: startDay,
@@ -2405,7 +2405,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-XFMR-WDG",
             HostEntityId: "SUB-001",
             Category: "Electrical",
-            DisplayName: "Main 138kV XFMR Winding Hotspot RTD",
+            DisplayName: "138 kV Main XFMR Winding Hotspot RTD",
             HealthPct: 98.5,
             ExpectedLifespanDays: 340,
             LastServicedDay: startDay,
@@ -2423,7 +2423,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-XFMR-DGA",
             HostEntityId: "SUB-001",
             Category: "Electrical",
-            DisplayName: "Main 138kV XFMR Dissolved H₂ Gas",
+            DisplayName: "138 kV Main XFMR Dissolved Gas (DGA H₂)",
             HealthPct: 98.0,
             ExpectedLifespanDays: 300,
             LastServicedDay: startDay,
@@ -2441,7 +2441,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-XFMR-BUCH",
             HostEntityId: "SUB-001",
             Category: "Safety",
-            DisplayName: "Main 138kV XFMR Buchholz Gas Relay",
+            DisplayName: "138 kV Main XFMR Buchholz Gas Relay",
             HealthPct: 99.0,
             ExpectedLifespanDays: 365,
             LastServicedDay: startDay,
@@ -2459,7 +2459,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-BRK-SF6",
             HostEntityId: "SUB-001",
             Category: "Safety",
-            DisplayName: "138kV Main Breaker SF₆ Gas Pressure",
+            DisplayName: "138 kV Main Breaker SF₆ Gas Pressure",
             HealthPct: 99.0,
             ExpectedLifespanDays: 365,
             LastServicedDay: startDay,
@@ -2496,7 +2496,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-POI-PF",
             HostEntityId: "SUB-001",
             Category: "Grid / BESS",
-            DisplayName: "POI 138kV Power Factor Meter",
+            DisplayName: "138 kV POI Power Factor Meter",
             HealthPct: 99.0,
             ExpectedLifespanDays: 365,
             LastServicedDay: startDay,
@@ -2506,7 +2506,7 @@ public static class SensorCatalog
             WarningThreshold: 0.92,
             CriticalThreshold: 0.85,
             ThresholdIsLowerBound: true,
-            StrainDescription: "Substation 138kV Interconnection Power Factor Meter (~12 mo service life)",
+            StrainDescription: "Substation 138 kV Interconnection Power Factor Meter (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "substation-poi",
             ControllerModuleId: "SUB-001-IED-POI"),
@@ -2515,7 +2515,7 @@ public static class SensorCatalog
             SensorId: "FDR-001-PWR",
             HostEntityId: "FDR-001",
             Category: "Electrical",
-            DisplayName: "MV Feeder A Active Power Meter",
+            DisplayName: "34.5 kV Collector Feeder A Power Meter",
             HealthPct: 98.0,
             ExpectedLifespanDays: 310,
             LastServicedDay: startDay,
@@ -2533,7 +2533,7 @@ public static class SensorCatalog
             SensorId: "FDR-001-CURR",
             HostEntityId: "FDR-001",
             Category: "Electrical",
-            DisplayName: "MV Feeder A Phase Current CT",
+            DisplayName: "34.5 kV Collector Feeder A Current CT",
             HealthPct: 98.5,
             ExpectedLifespanDays: 320,
             LastServicedDay: startDay,
@@ -2551,7 +2551,7 @@ public static class SensorCatalog
             SensorId: "FDR-002-PWR",
             HostEntityId: "FDR-002",
             Category: "Electrical",
-            DisplayName: "MV Feeder B Active Power Meter",
+            DisplayName: "34.5 kV Collector Feeder B Power Meter",
             HealthPct: 98.0,
             ExpectedLifespanDays: 310,
             LastServicedDay: startDay,
@@ -2569,7 +2569,7 @@ public static class SensorCatalog
             SensorId: "FDR-002-CURR",
             HostEntityId: "FDR-002",
             Category: "Electrical",
-            DisplayName: "MV Feeder B Phase Current CT",
+            DisplayName: "34.5 kV Collector Feeder B Current CT",
             HealthPct: 98.5,
             ExpectedLifespanDays: 320,
             LastServicedDay: startDay,
@@ -2587,7 +2587,7 @@ public static class SensorCatalog
             SensorId: "SUB-001-DC-125V",
             HostEntityId: "SUB-001",
             Category: "Electrical",
-            DisplayName: "Station 125V DC Bus Voltage",
+            DisplayName: "Station 125 V DC Control Bus Voltage",
             HealthPct: 99.0,
             ExpectedLifespanDays: 340,
             LastServicedDay: startDay,
@@ -2597,7 +2597,7 @@ public static class SensorCatalog
             WarningThreshold: 118.0,
             CriticalThreshold: 108.0,
             ThresholdIsLowerBound: true,
-            StrainDescription: "Control-House Protection Relay 125V DC Bus Voltmeter (~12 mo service life)",
+            StrainDescription: "Control-House Protection Relay 125 V DC Bus Voltmeter (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "station-aux",
             ControllerModuleId: "SUB-001-RTU-AUX"),
@@ -2653,7 +2653,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Control-House Entry Door Magnetic Contact — Central Ridge (650m, 620m) (~11 mo service life)",
+            StrainDescription: "Control-House Entry Door Magnetic Contact (Central Ridge, 650m, 620m) (~11 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "substation-security",
             ControllerModuleId: "SUB-001-RTU-AUX"),
@@ -2671,7 +2671,7 @@ public static class SensorCatalog
             Unit: "°C",
             WarningThreshold: 78.0,
             CriticalThreshold: 95.0,
-            StrainDescription: "Radiometric Exterior Thermal Hotspot Camera — Central Ridge (650m, 620m)",
+            StrainDescription: "Radiometric Exterior Thermal Hotspot Camera (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "substation-security",
             ControllerModuleId: "SUB-001-RTU-AUX"),
@@ -2689,7 +2689,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Optical Perimeter Intrusion Motion Detector — Central Ridge (650m, 620m)",
+            StrainDescription: "Optical Perimeter Intrusion Motion Detector (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "substation-security",
             ControllerModuleId: "SUB-001-RTU-AUX"),
@@ -2707,7 +2707,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Container Door Tamper Microswitch — Central-East (820m, 620m) (~10 mo service life)",
+            StrainDescription: "Container Door Tamper Microswitch (Central-East, 820m, 620m) (~10 mo service life)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "bess-security",
             ControllerModuleId: "BES-001-RTU-SAFE"),
@@ -2725,7 +2725,7 @@ public static class SensorCatalog
             Unit: "°C",
             WarningThreshold: 50.0,
             CriticalThreshold: 68.0,
-            StrainDescription: "Radiometric Exterior BESS Thermal Hotspot Camera — Central-East (820m, 620m)",
+            StrainDescription: "Radiometric Exterior BESS Thermal Hotspot Camera (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "bess-security",
             ControllerModuleId: "BES-001-RTU-SAFE"),
@@ -2743,7 +2743,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Optical Perimeter Intrusion Motion Detector — Central-East (820m, 620m)",
+            StrainDescription: "Optical Perimeter Intrusion Motion Detector (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays: 180,
             ComponentKey: "bess-security",
             ControllerModuleId: "BES-001-RTU-SAFE"),
@@ -2761,7 +2761,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Passive Lateral Modbus/IEC-61850 Intrusion Sensor — Central Ridge (650m, 620m)",
+            StrainDescription: "Passive Lateral Modbus/IEC-61850 Intrusion Sensor (Central Ridge, 650m, 620m)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "ot-cybersecurity",
             ControllerModuleId: "SUB-001-IDS-GW"),
@@ -2779,7 +2779,7 @@ public static class SensorCatalog
             Unit: "STATE",
             WarningThreshold: 1.0,
             CriticalThreshold: 2.0,
-            StrainDescription: "Passive Lateral BMS/PCS VLAN Intrusion Sensor — Central-East (820m, 620m)",
+            StrainDescription: "Passive Lateral BMS/PCS VLAN Intrusion Sensor (Central-East, 820m, 620m)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "ot-cybersecurity",
             ControllerModuleId: "SUB-001-IDS-GW")
@@ -2928,7 +2928,7 @@ public static class SensorCatalog
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SENS-103",
-                Summary: $"[{sensor.HostEntityId}] Field crew calibrated/replaced {sensor.DisplayName} ({sensor.SensorId}). Service interval reset and telemetry verified nominal.",
+                Summary: $"{sensor.HostEntityId}: Field crew calibrated/replaced {sensor.DisplayName} ({sensor.SensorId}). Service interval reset and telemetry verified nominal.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
@@ -2963,7 +2963,7 @@ public static class SensorCatalog
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SENS-101",
-                Summary: $"[{sensor.HostEntityId}] Remote SCADA reboot command sent to {sensor.DisplayName} ({sensor.SensorId}). Running power-cycle & self-diagnostics.",
+                Summary: $"{sensor.HostEntityId}: Remote SCADA reboot command sent to {sensor.DisplayName} ({sensor.SensorId}). Running power-cycle & self-diagnostics.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
@@ -2987,7 +2987,7 @@ public static class SensorCatalog
                         Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "SENS-202",
-                        Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) reboot complete — hardware fault persists.",
+                        Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Hardware fault persists.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
@@ -3008,8 +3008,8 @@ public static class SensorCatalog
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "SENS-102",
                         Summary: clearedGlitch
-                            ? $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) reboot complete — telemetry communications restored."
-                            : $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) reboot complete — self-test passed, telemetry nominal.",
+                            ? $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Telemetry communications restored."
+                            : $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Self-test passed, telemetry nominal.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
@@ -3038,7 +3038,7 @@ public static class SensorCatalog
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SENS-201",
-                Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded / calibration drift detected.",
+                Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded / calibration drift detected.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = sensor.DisplayName,
@@ -3059,7 +3059,7 @@ public static class SensorCatalog
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SENS-401",
-                Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE — signal lost.{(sensor.IsCriticalControlSensor ? " Critical control telemetry unavailable." : string.Empty)}",
+                Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE. Signal lost.{(sensor.IsCriticalControlSensor ? " Critical control telemetry unavailable." : string.Empty)}",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = sensor.DisplayName,
@@ -3087,7 +3087,7 @@ public static class SensorCatalog
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SENS-201",
-                    Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout — no response from sensor.",
+                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout. No response from sensor.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = sensor.DisplayName,
@@ -3128,7 +3128,7 @@ public static class SensorCatalog
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SENS-201",
-                    Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout (Debug Injected).",
+                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout (Debug Injected).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
@@ -3146,7 +3146,7 @@ public static class SensorCatalog
                     Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SENS-401",
-                    Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE (Debug Injected).",
+                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE (Debug Injected).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
@@ -3164,7 +3164,7 @@ public static class SensorCatalog
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "SENS-201",
-                    Summary: $"[{sensor.HostEntityId}] {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded (Debug Injected).",
+                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded (Debug Injected).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"{sensor.DisplayName} [Debug]",

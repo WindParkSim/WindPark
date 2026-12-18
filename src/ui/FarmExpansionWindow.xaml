@@ -144,7 +144,7 @@
                         Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-BESS-EXPANSION-CARD] Pre-Engineered Sequential BESS Rack Construction (3-Day External BESS Specialist Install, &lt;=45% SoC &amp; BES-001 LOTO Gated)">
                     <StackPanel>
-                        <TextBlock Text="2. BESS RACK CONSTRUCTION (PRE-ENGINEERED SEQUENTIAL BAYS — 3-DAY BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="2. BESS RACK CONSTRUCTION (PRE-ENGINEERED SEQUENTIAL BAYS, 3-DAY BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding BessSizingSummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding BessTierCapSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,6" TextWrapping="Wrap" />
                         <TextBlock x:Name="WP_BESS_NEXT_RACK_TEXT" Text="{Binding NextBessRackSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding NextBessRackBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
@@ -184,7 +184,7 @@
                         Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-EXP-MODELS-CARD] Wind Turbine Pad Construction &amp; Map-Eligible OEM Models">
                     <StackPanel>
-                        <TextBlock Text="3. TURBINE PAD CONSTRUCTION (1 TURBINE AT A TIME — 4-STAGE PHASED BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                        <TextBlock Text="3. TURBINE PAD CONSTRUCTION (1 TURBINE AT A TIME, 4-STAGE PHASED BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
                         <TextBlock x:Name="WP_EXP_NEXT_PAD_TEXT" Text="{Binding NextPadSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{Binding NextPadBrush}" Margin="0,4,0,8" TextWrapping="Wrap"
                                    debug:DebugTag.Info="[WP-EXP-NEXT-PAD-TEXT] Next Pre-Engineered Pad &amp; Substation Tier Readiness" />
 

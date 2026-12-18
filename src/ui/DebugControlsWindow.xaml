@@ -207,8 +207,8 @@
                             <StackPanel>
                                 <TextBlock Text="PLANT GRID POSTURE &amp; UTILITY BLACKOUT TESTS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,8" />
                                 <WrapPanel>
-                                    <Button x:Name="WP_DBG_GRID_BLACKOUT" Content="Force 138kV Blackout (Aux Diesel)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="FORCE_GRID_BLACKOUT" Margin="0,0,6,6"
-                                            debug:DebugTag.Info="[WP-DBG-GRID-BLACKOUT] Open 138kV POI Breaker, Force Plant Trip &amp; Switch Station Aux to Backup Diesel" />
+                                    <Button x:Name="WP_DBG_GRID_BLACKOUT" Content="Force 138 kV Blackout (Aux Diesel)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="FORCE_GRID_BLACKOUT" Margin="0,0,6,6"
+                                            debug:DebugTag.Info="[WP-DBG-GRID-BLACKOUT] Open 138 kV POI Breaker, Force Plant Trip &amp; Switch Station Aux to Backup Diesel" />
                                     <Button x:Name="WP_DBG_GRID_RESTORE" Content="Restore Grid &amp; Breakers" Style="{StaticResource ScadaButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="RESTORE_GRID" Margin="0,0,6,6"
                                             debug:DebugTag.Info="[WP-DBG-GRID-RESTORE] Close All Electrical Breakers, Clear Electrical Faults/LOTO &amp; Restore Normal Dispatch" />
                                     <Button x:Name="WP_DBG_GRID_TRIP" Content="Emergency Trip (Blackout)" Style="{StaticResource ScadaButtonStyle}" Command="{Binding Main.DebugSetPostureCommand}" CommandParameter="EMERGENCY_PLANT_TRIP" Margin="0,0,6,6"
@@ -349,7 +349,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="WP_DBG_STATUS" Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            debug:DebugTag.Info="[WP-DBG-STATUS] Latest Debug Command Execution Feedback" />
-                <Button x:Name="WP_DBG_CLOSE_BTN" Grid.Column="2" Content="Close" Style="{StaticResource ScadaButtonStyle}" Padding="16,5" Click="CloseButton_Click" IsCancel="True"
+                <Button x:Name="WP_DBG_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" Padding="16,5" Click="CloseButton_Click" IsCancel="True"
                         debug:DebugTag.Info="[WP-DBG-CLOSE-BTN] Close Debug Controls Dialog" />
             </Grid>
         </Border>
