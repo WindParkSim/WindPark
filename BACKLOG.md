@@ -115,6 +115,31 @@ Before implementing any planned item, align with these cross-cutting invariants 
   - **Standby Shell & Modal `GameMenuWindow` (`src/app/App.xaml.cs`, `src/ui/MainWindow.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs`):** Allow `MainWindow` / `ScadaMainViewModel` to bind to a read-only `Standby` empty state (`$0`, 0 turbines, empty map/charts, `PAUSED`) with no `ISimulationSessionHost` attached yet, show `MainWindow`, apply an inactive backdrop overlay, and launch `GameMenuWindow` with `Owner = mainWindow` and `ShowDialog()`. Reuse the existing `MainWindow` instance cleanly when attaching or swapping a live `SimulationSessionHost` (simplifying `HandleMenuSelectionFromActiveSession` and eliminating window-close flicker).
   - **UI-Only SCADA Boot Sequencer (`src/ui/Helpers/ScadaBootHydrationSequencer.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/SettingsWindow.xaml`):** Implement a purely UI-layer staged presentation mask (`DispatcherTimer` / `async` phases over ~2–4s) that keeps `SimulationSessionHost` paused until hydration finishes, reveals map layers/panels/controllers/sensors in staggered deterministic order without touching engine state or leaking `ChaosInternalState`, supports instant skip (`Click`/`Esc`), and adds a persisted `EnableStartupOnlineSequence` toggle in `UserSettingsModels.cs` / `SettingsWindow`. Add UI ViewModel & sequencer unit tests under `tests/WindPark.UI.Tests/`.
 
+---
+
+### ⚪ [LOW] [BL-055] Manually Driven One-Page Operator Tutorial (Debug-Driven Sandbox & Screenshot-Backed Guide)
+> **⛔ HOLD — DO NOT IMPLEMENT WITHOUT EXPLICIT USER AUTHORIZATION:** Do **not** start or automatically build this feature until the user explicitly authorizes it after the game engine and feature set stabilize and most other backlog items are complete.
+- **Status:** Planned *(On Hold — Awaiting Feature Stability & Explicit Authorization)*
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Details:** Create a basic, manually driven **one-page tutorial** that introduces new players to core WindPark systems and real-world utility wind-farm operations—using the debug window (`DebugControlsWindow`) to trigger example events and try controls hands-on—then leaves players to explore and master the rest on their own. Integrates directly with the automated screenshot pipeline (`BL-053`) to capture and embed crisp, always-current UI guide screenshots. Every section must explicitly introduce in-game abbreviations and real-world industry terminology (e.g., SCADA, POI, BESS, PCS, BMS, LOTO, LMP, AGC, PPC, MV, CMMS, LEE, LPS, PLC/RTU/IED) so players leave feeling they genuinely learned how utility-scale wind farms operate.
+  - **Prioritized Tutorial Content Outline:**
+    1. **General Simulation Background:** What is a SCADA system? Why do utility-scale wind turbine farms need human operators, and what do operators actually do day to day?
+    2. **Main UI Overview:** Core console layout, time controls (`1X`–`100X`, pause, auto-drop on alarms), SCADA alarms strip/acknowledgement, and main central/right tab views.
+    3. **Managing Alerts:** Navigating Alarms & Sensors, creating custom user alerts (`USR-*`), and watching an alert/sensor on the Watchlist.
+    4. **Dispatching & Work Order Management:** How to think through the 4-tier CMMS dispatch workflow (Plant → Asset → Tracked Controller → Physical Sensor), choosing responder teams/job actions, and tracking active work orders.
+    5. **Individual Turbine Settings:** Inspecting `TurbineDetailWindow`, operating controls (park/restart, derating, feathering, blade heaters, HVAC recirculation, yaw wake steering/untwist, PLC reboot), and reading subsystem telemetry.
+    6. **BESS & Switchyard Controls:** Operating `BessGridControlWindow`, PCS modes (`AUTO_PLANT_BALANCE`, charge/discharge/standby), MV feeders, POI/BESS breakers, curtailment limits, and islanded/black-start recovery.
+    7. **Finances & Market Forecasts:** Reading `FinancialReportWindow` and the 24-hour Grid Market & Forecast chart (PPA vs. spot LMP, demand curves, curtailment/lost-MWh attribution, and maintenance window hinting).
+    8. **Construction Basics, LOTO & Logistics:** Ordering new turbines and substation/BESS upgrades, enforcing Lockout/Tagout (`LOTO`) safety gates, heavy-crane bookings, and major-parts freight/lead times.
+    9. **Weather & Wind Basics ("The Raw Materials"):** Wind speed/direction/shear/turbulence/wakes, reading weather alerts, and managing the fleet through adverse conditions (high-wind cut-out, icing, heat waves, wildfire smoke/dust, lightning, wildlife/flicker windows).
+    10. **Play Tips & Making Money:** Practical profitability strategies, including real utility-market background on **negative wholesale pricing (negative LMP)**—why grids sometimes pay operators to absorb/charge power instead of supplying it, and how to leverage BESS arbitrage and economic curtailment.
+- **Technical Notes:**
+  - **Explicit Gate & Dependencies:** Blocked by design until engine/UI features stabilize (including `BL-052` wind regimes, `BL-053` automated screenshot manifest & generator, and `BL-054` startup flow) and explicit user go-ahead is given.
+  - **Authoring & Voice Tone:** Follow the **Instructional** voice tone in `.agents/skills/copywriter-style-guide/SKILL.md` for all tutorial prose, terminology callouts, and glossary definitions.
+  - **Screenshot Pipeline Integration (`BL-053`):** Define dedicated tutorial shot entries in the `BL-053` screenshot manifest so tutorial visual callouts regenerate cleanly alongside UI changes without manual screen-grab drift.
+  - **Interactive Practice & Delivery Surface:** Pair the one-page guide (deliverable as an in-app WPF tutorial view / companion to `ControlRoomHelpWindow.xaml` and/or standalone documentation page—confirm exact format with user upon authorization) with curated hands-on trigger recipes using `DebugControlsWindow.xaml` (and/or a safe tutorial trigger panel) while strictly preserving the Chaos Visibility Firewall (`INTERNAL_ONLY` fields never exposed to players).
+
 <br>
 <br>
 
