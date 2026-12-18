@@ -1,0 +1,188 @@
+name: Build & Publish WindPark Release (Windows 11)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (SemVer without leading v, e.g. 0.6.0-playtest or 1.0.0)"
+        required: true
+        type: string
+        default: "0.6.0-playtest"
+      prerelease:
+        description: "Mark as GitHub Pre-release (auto marks any version containing a hyphen)"
+        required: true
+        type: choice
+        default: "auto"
+        options:
+          - auto
+          - "true"
+          - "false"
+      draft:
+        description: "Create as Draft release (review before publishing)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "push") {
+            $tagName = "${{ github.ref_name }}"
+            $version = $tagName -replace '^v', ''
+            $prereleaseMode = "auto"
+            $isDraft = "false"
+          } else {
+            $rawVersion = "${{ inputs.version }}".Trim()
+            $version = $rawVersion -replace '^v', ''
+            $tagName = "v$version"
+            $prereleaseMode = "${{ inputs.prerelease }}"
+            $isDraft = "${{ inputs.draft }}".ToLowerInvariant()
+          }
+
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Invalid SemVer '$version'. Expected Major.Minor.Patch with optional pre-release suffix (e.g. 0.6.0-playtest or 1.0.0)."
+          }
+
+          if ($prereleaseMode -eq "auto") {
+            $isPrerelease = if ($version -match '-') { "true" } else { "false" }
+          } else {
+            $isPrerelease = $prereleaseMode.ToLowerInvariant()
+          }
+
+          "tag=$tagName" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$isPrerelease" >> $env:GITHUB_OUTPUT
+          "draft=$isDraft" >> $env:GITHUB_OUTPUT
+          "zip_name=WindPark-v$version-win-x64.zip" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Release Tag        : $tagName"
+          Write-Host "Release Version    : $version"
+          Write-Host "Pre-release        : $isPrerelease"
+          Write-Host "Draft              : $isDraft"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate JSON schemas, data presets, Chaos Firewall & backlog
+        run: python tools/schema-validator/validate.py
+
+      - name: Setup .NET 10 LTS SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore WindPark.sln
+
+      - name: Build solution (Release, warnings as errors)
+        run: dotnet build WindPark.sln --no-restore -c Release
+
+      - name: Run core simulation tests (WindPark.Tests)
+        run: dotnet test tests/WindPark.Tests.csproj --no-build -c Release --verbosity minimal
+
+      - name: Run headless UI ViewModel tests (WindPark.UI.Tests)
+        run: dotnet test tests/WindPark.UI.Tests/WindPark.UI.Tests.csproj --no-build -c Release --verbosity minimal
+
+      - name: Package portable Windows 11 ZIP & run isolated manifest smoke test
+        shell: pwsh
+        run: |
+          .\tools\publish-release.ps1 `
+            -Version "${{ steps.meta.outputs.version }}" `
+            -PackageMode Portable `
+            -SkipValidation `
+            -SkipTests `
+            -SmokeTest
+
+      - name: Compose playtester release notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $zipName = "${{ steps.meta.outputs.zip_name }}"
+          $zipPath = "dist/$zipName"
+          $zipSizeMb = [Math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+          $zipHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $manifestLines = Get-Content -Path "dist/RELEASE-MANIFEST.txt"
+          $fileCountLine = ($manifestLines | Where-Object { $_ -like "# File Count*" } | Select-Object -First 1) -replace '^# File Count\s*:\s*', ''
+
+          $notes = @"
+          ## Quick Install (Windows 11 / Windows 10 x64 — No .NET Install Required)
+
+          1. Download **`$zipName`** ($zipSizeMb MB) from the **Assets** section below.
+          2. Right-click the ZIP file and select **Extract All...** to any folder (for example `C:\Games\WindPark\`). Do not run directly from inside the ZIP preview window.
+          3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
+          4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to place a **WindPark** shortcut with icon on your Desktop.
+
+          > **Windows SmartScreen Note (Unsigned Playtest Builds):**
+          > Early playtest builds are unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**.
+
+          ### Playtester Debug & Test Mode
+          To test specific events, weather fronts, faults, or inspect `[WP-...]` UI element IDs without launch flags:
+          - Open **MENU → Settings... → Plant & Career** and enable **Debug and Test mode**.
+          - Manage the **Debug...** panel and **Debug Tags** overlay tooltips directly in the lower-right corner of the main window.
+
+          ### Package Contents & Integrity
+          - **Manifest:** $fileCountLine — inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
+          - **Archive SHA-256 (`$zipName`):**
+            ```text
+            $zipHash
+            ```
+          - Career saves and settings are stored locally under `%LOCALAPPDATA%\WindPark\` so upgrading to a newer release ZIP keeps your existing careers intact.
+
+          ### Feedback & Bug Reports
+          Found a bug or have realism feedback? Open an issue at https://github.com/WindParkSim/WindPark/issues with version **`v$version`**, your map name, world seed, and approximate in-game day/time.
+
+          ---
+          "@
+          Set-Content -Path "dist/RELEASE-NOTES.md" -Value $notes -Encoding UTF8
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $version = "${{ steps.meta.outputs.version }}"
+          $zipPath = "dist/${{ steps.meta.outputs.zip_name }}"
+
+          $ghArgs = @(
+            "release", "create", $tag,
+            $zipPath,
+            "dist/RELEASE-MANIFEST.txt",
+            "dist/SHA256SUMS.txt",
+            "--title", "WindPark v$version (Windows 11)",
+            "--notes-file", "dist/RELEASE-NOTES.md",
+            "--generate-notes"
+          )
+
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $ghArgs += @("--target", "${{ github.sha }}")
+          }
+          if ("${{ steps.meta.outputs.prerelease }}" -eq "true") {
+            $ghArgs += "--prerelease"
+          }
+          if ("${{ steps.meta.outputs.draft }}" -eq "true") {
+            $ghArgs += "--draft"
+          }
+
+          gh @ghArgs
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release create failed with exit code $LASTEXITCODE."
+          }

@@ -48,15 +48,19 @@ Inspect live aerodynamic exposure, command spin-downs, derates, LOTO interlocks,
 
 ## Playtesting and How to Run WindPark
 
-Right now WindPark runs directly from source on Windows 11 in under a minute.
+### Option 1: Download a Ready-to-Play Windows Release (Recommended)
+No .NET SDK, Git, or developer tools required.
 
-### Prerequisites
-1. **Windows 11** (64-bit)
-2. **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** (official free runtime and SDK from Microsoft)
-3. **[Git](https://git-scm.com/downloads)** (or download the repository ZIP from GitHub)
+1. Download the latest **`WindPark-v<version>-win-x64.zip`** from **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)**.
+2. Right-click the ZIP file and choose **Extract All...** into any folder (for example `C:\Games\WindPark\`).
+3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
+4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to add a **WindPark** shortcut to your Desktop.
 
-### Installation and Launch
-Open **Windows Terminal** or **PowerShell** and run the following commands:
+> **Windows SmartScreen Note:** Early playtest builds are distributed unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**. Each GitHub Release also includes **`RELEASE-MANIFEST.txt`** (every included file with byte size and SHA-256) and **`SHA256SUMS.txt`** so you can verify your download before launching.
+
+### Option 2: Run From Source (Developers)
+1. Install **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Git](https://git-scm.com/downloads)** on Windows 11 (64-bit).
+2. Open **Windows Terminal** or **PowerShell** and run:
 
 ```powershell
 # 1. Clone the repository
@@ -67,15 +71,13 @@ cd WindPark
 dotnet run --project src/app/WindPark.App.csproj
 ```
 
-### Playtester Debug Mode (Optional)
-To inspect interface element tags or trigger weather fronts, security incidents, and equipment faults for testing, launch WindPark with the `-debug-ui` flag:
+### Playtester Debug and Test Mode (Optional)
+You can toggle playtester diagnostic tools directly inside the game without using any launch flags:
+1. Open **`MENU` → `Settings...` → `Plant & Career`**.
+2. Enable **`Debug and Test mode`** (saved automatically for future launches, or launch from a terminal with `-debug-ui`).
 
-```powershell
-dotnet run --project src/app/WindPark.App.csproj -- -debug-ui
-```
-
-Launching with `-debug-ui` unlocks two testing tools in the bottom-right footer bar:
-- **Debug Controls (`Debug...`).** Open a dedicated window to trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages.
+Enabling Debug and Test mode unlocks two controls in the lower-right corner of the main window:
+- **Debug Controls (`Debug...`).** Trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages, and export diagnostic reports.
 - **Element ID Tooltips (`Debug Tags`).** Hover over any panel, button, or table column to display its unique `[WP-...]` tag (such as `[WP-SCADA-SENSORS-GRID]`) when reporting layout or control issues.
 
 ### Quick Playtesting Tips

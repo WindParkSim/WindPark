@@ -36,3 +36,6 @@ jobs:
 
       - name: Run unit, fault-isolation & Chaos Firewall tests
         run: dotnet test tests/WindPark.Tests.csproj --no-build -c Release --verbosity normal
+
+      - name: Run headless UI ViewModel tests
+        run: dotnet test tests/WindPark.UI.Tests/WindPark.UI.Tests.csproj --no-build -c Release --verbosity normal

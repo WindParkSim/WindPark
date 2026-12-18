@@ -1,0 +1,24 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: New Features & Gameplay
+      labels:
+        - enhancement
+        - feature
+    - title: SCADA UI & Playtesting
+      labels:
+        - ui
+        - playtest
+    - title: Bug Fixes & Stability
+      labels:
+        - bug
+        - fix
+    - title: Documentation & Tooling
+      labels:
+        - documentation
+        - tooling
+    - title: Other Changes
+      labels:
+        - "*"
