@@ -122,10 +122,10 @@ jobs:
           $manifestLines = Get-Content -Path "dist/RELEASE-MANIFEST.txt"
           $fileCountLine = ($manifestLines | Where-Object { $_ -like "# File Count*" } | Select-Object -First 1) -replace '^# File Count\s*:\s*', ''
 
-          $notes = @"
-          ## Quick Install (Windows 11 / Windows 10 x64 — No .NET Install Required)
+          $notesTemplate = @'
+          ## Quick Install (Windows 11 / Windows 10 x64, No .NET Install Required)
 
-          1. Download **`$zipName`** ($zipSizeMb MB) from the **Assets** section below.
+          1. Download **`__ZIP_NAME__`** (__ZIP_SIZE_MB__ MB) from the **Assets** section below.
           2. Right-click the ZIP file and select **Extract All...** to any folder (for example `C:\Games\WindPark\`). Do not run directly from inside the ZIP preview window.
           3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
           4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to place a **WindPark** shortcut with icon on your Desktop.
@@ -133,24 +133,30 @@ jobs:
           > **Windows SmartScreen Note (Unsigned Playtest Builds):**
           > Early playtest builds are unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**.
 
-          ### Playtester Debug & Test Mode
+          ### Playtester Debug and Test Mode
           To test specific events, weather fronts, faults, or inspect `[WP-...]` UI element IDs without launch flags:
-          - Open **MENU → Settings... → Plant & Career** and enable **Debug and Test mode**.
+          - Open **MENU -> Settings... -> Plant & Career** and enable **Debug and Test mode**.
           - Manage the **Debug...** panel and **Debug Tags** overlay tooltips directly in the lower-right corner of the main window.
 
-          ### Package Contents & Integrity
-          - **Manifest:** $fileCountLine — inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
-          - **Archive SHA-256 (`$zipName`):**
+          ### Package Contents and Integrity
+          - **Manifest:** __FILE_COUNT__. Inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
+          - **Archive SHA-256 (`__ZIP_NAME__`):**
             ```text
-            $zipHash
+            __ZIP_HASH__
             ```
           - Career saves and settings are stored locally under `%LOCALAPPDATA%\WindPark\` so upgrading to a newer release ZIP keeps your existing careers intact.
 
-          ### Feedback & Bug Reports
-          Found a bug or have realism feedback? Open an issue at https://github.com/WindParkSim/WindPark/issues with version **`v$version`**, your map name, world seed, and approximate in-game day/time.
+          ### Feedback and Bug Reports
+          Found a bug or have realism feedback? Open an issue at https://github.com/WindParkSim/WindPark/issues with version **`v__VERSION__`**, your map name, world seed, and approximate in-game day/time.
 
           ---
-          "@
+          '@
+          $notes = $notesTemplate.
+            Replace('__ZIP_NAME__', $zipName).
+            Replace('__ZIP_SIZE_MB__', "$zipSizeMb").
+            Replace('__FILE_COUNT__', $fileCountLine).
+            Replace('__ZIP_HASH__', $zipHash).
+            Replace('__VERSION__', $version)
           Set-Content -Path "dist/RELEASE-NOTES.md" -Value $notes -Encoding UTF8
 
       - name: Publish GitHub Release
