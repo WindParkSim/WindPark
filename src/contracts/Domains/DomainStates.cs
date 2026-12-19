@@ -1043,7 +1043,9 @@ public sealed record DailyFinancialSummary(
     double BessCapturedCurtailmentMwh = 0.0,
     double CapexSpendUsd = 0.0,
     double CashAdjustmentsUsd = 0.0,
-    double ClosingCashBalanceUsd = 0.0);
+    double ClosingCashBalanceUsd = 0.0,
+    double ImportedMwh = 0.0,
+    double GridImportRevenueUsd = 0.0);
 
 public sealed record WorkEmergencyState(
     string SchemaVersion,

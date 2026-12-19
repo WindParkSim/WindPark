@@ -75,6 +75,10 @@ public sealed class FinancialLedgerStore
         int day = Math.Max(1, dayNumber);
         double tickHours = Math.Max(1, stepMinutes) / 60.0;
         double exportedMwh = Math.Max(0.0, plant.PoiExportMw) * tickHours;
+        double importedMwh = Math.Max(0.0, plant.PoiImportMw) * tickHours;
+        double gridImportRevenueUsd = plant.TickGridImportCostUsd < 0.0
+            ? Math.Round(-plant.TickGridImportCostUsd, 2)
+            : 0.0;
 
         double revenue = Math.Round(plant.TickRevenueUsd, 2);
         bool hasExplicitBuckets = plant.TickBaseAndPayrollOpexUsd > 0.0
@@ -162,7 +166,9 @@ public sealed class FinancialLedgerStore
                     BessCapturedCurtailmentMwh: Math.Round(dBessCap, 3),
                     CapexSpendUsd: capexSpend,
                     CashAdjustmentsUsd: adjustments,
-                    ClosingCashBalanceUsd: _currentCashBalanceUsd));
+                    ClosingCashBalanceUsd: _currentCashBalanceUsd,
+                    ImportedMwh: Math.Round(importedMwh, 3),
+                    GridImportRevenueUsd: gridImportRevenueUsd));
 
                 while (_days.Count > MaxDaysRetained)
                 {
@@ -193,6 +199,8 @@ public sealed class FinancialLedgerStore
                     CashAdjustmentsUsd = nextAdj,
                     NetProfitUsd = nextNet,
                     ClosingCashBalanceUsd = _currentCashBalanceUsd,
+                    ImportedMwh = Math.Round(cur.ImportedMwh + importedMwh, 3),
+                    GridImportRevenueUsd = Math.Round(cur.GridImportRevenueUsd + gridImportRevenueUsd, 2),
                     LostMwhCurtailment = Math.Round(cur.LostMwhCurtailment + dCurt, 3),
                     LostMwhFaultDerate = Math.Round(cur.LostMwhFaultDerate + dFault, 3),
                     LostMwhMaintenanceLoto = Math.Round(cur.LostMwhMaintenanceLoto + dLoto, 3),

@@ -1,3 +1,4 @@
+using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -211,5 +212,108 @@ public sealed class BessGridImportArbitrageTests
             new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) }));
         await orch.StepTickAsync();
         Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.PoiImportMw, precision: 2);
+    }
+
+    [Fact]
+    public async Task NegativeSpotPrice_AllTurbinesParked_SessionLedgerRecordsPositiveGridImportRevenueAndCashflow()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+
+        // Scale to 80 MW BESS (or Texas full 15-rack BESS) with all turbines parked & 100% negative wholesale spot price.
+        var scaled = ScenarioBuildoutHelper.CreateScaledWorld(bundle, new ScenarioBuildoutOptions(
+            Preset: ScenarioBuildoutPreset.MID_EXPANSION,
+            TargetTurbineCount: 6,
+            TargetSubstationTier: 3,
+            TargetBessRackCount: 10,
+            TargetPlantCrewCount: 2));
+
+        // Park all turbines cleanly (0 MW farm generation) and start BESS at 25% SoC.
+        var parkedTurbines = scaled.TurbineFleet.Turbines
+            .Select(static t => t with
+            {
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                ParkedByOperator = true
+            })
+            .ToList();
+        var lowSocRacks = scaled.PlantBessGrid.SafeSubstationTelemetry.SafeRacks
+            .Select(static r => r with
+            {
+                RackSocPct = 25.0,
+                StoredEnergyKwh = Math.Round(r.EffectiveCapacityKwh * 0.25, 1)
+            })
+            .ToList();
+        var initialWorld = scaled with
+        {
+            TurbineFleet = scaled.TurbineFleet with { Turbines = parkedTurbines },
+            PlantBessGrid = scaled.PlantBessGrid with
+            {
+                BessSocPct = 25.0,
+                SpotPriceUsdPerMwh = -25.0,
+                BessSubstationTelemetry = scaled.PlantBessGrid.SafeSubstationTelemetry with { BessRacks = lowSocRacks }
+            }
+        };
+
+        // Force strictly negative wholesale spot price (~-$25/MWh) across all 24 hours.
+        double[] negOffsets = Enumerable.Repeat(-60.0, 24).ToArray();
+        var negMarket = bundle.Map.SafeMarketProfile with { HourlyPriceOffsetsUsdPerMwh = negOffsets };
+        var economy = bundle.Map.EconomyProfile with { BaseWholesalePriceUsdPerMwh = 15.0 };
+
+        await using var orchestrator = new SimulationOrchestrator(
+            masterSeed: 94199UL,
+            simulatedMinutesPerTick: 1,
+            initialState: initialWorld,
+            engines:
+            [
+                new PlantBessGridEngine(economyProfile: economy, marketProfile: negMarket, mapMaxPads: bundle.Map.MaxPads)
+            ],
+            enforceWallClockWatchdog: false);
+
+        await using var session = new SimulationSessionHost(
+            mapTitle: bundle.Map.DisplayName,
+            orchestrator: orchestrator,
+            mapId: bundle.Map.MapId,
+            autosaveIntervalTicks: 0);
+
+        double openingCash = session.GetLedgerCashBalanceUsd();
+        double ratedBessMw = initialWorld.PlantBessGrid.BessRatedPowerMw;
+        Assert.True(ratedBessMw >= 10.0, $"Expected multi-rack BESS >= 10 MW, got {ratedBessMw} MW");
+
+        // Operator switches BESS to Charge (CHARGE_ARBITRAGE) while all turbines are parked.
+        var cmdRes = session.SubmitCommand(new CommandEnvelope(
+            CommandId: "neg-lmp-charge",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "BES-001",
+            CommandType: CommandType.SET_BESS_PCS_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) }));
+        Assert.True(cmdRes.IsValid);
+
+        // Step 60 simulated minutes (1 simulated hour) of negative-LMP grid-import charging.
+        for (int i = 0; i < 60; i++)
+        {
+            await session.StepOnceAsync();
+        }
+
+        var snap = session.CurrentSnapshot;
+        var p = snap.PlantBessGrid;
+        Assert.True(p.SpotPriceUsdPerMwh < 0.0, $"Expected negative spot price, got {p.SpotPriceUsdPerMwh:F2}");
+        Assert.Equal(0.0, p.PoiExportMw, precision: 2);
+        Assert.Equal(ratedBessMw, p.PoiImportMw, precision: 2);
+        Assert.True(p.TickGridImportCostUsd < 0.0, "Negative LMP grid import must record negative cost (revenue credit).");
+        Assert.True(p.TickRevenueUsd > 0.0, $"Expected positive per-tick revenue from negative-LMP grid import, got {p.TickRevenueUsd:F2}");
+        Assert.True(p.BessSocPct > 35.0, $"Expected BESS SoC to rise from 25%, got {p.BessSocPct:F2}%");
+
+        var ledger = session.GetDailyFinancialLedger();
+        var today = Assert.Single(ledger);
+        Assert.Equal(0.0, today.ExportedMwh, precision: 3);
+        Assert.Equal(ratedBessMw, today.ImportedMwh, precision: 1);
+        Assert.True(today.RevenueUsd > 200.0, $"Expected substantial positive revenue in ledger, got ${today.RevenueUsd:F2}");
+        Assert.Equal(today.RevenueUsd, today.GridImportRevenueUsd, precision: 1);
+        Assert.True(today.NetProfitUsd > 0.0, $"Expected positive net cashflow after base OpEx, got ${today.NetProfitUsd:F2}");
+        Assert.Equal(Math.Round(openingCash + today.NetProfitUsd, 2), session.GetLedgerCashBalanceUsd(), precision: 2);
+        Assert.Equal(session.GetLedgerCashBalanceUsd(), p.CashBalanceUsd, precision: 2);
     }
 }

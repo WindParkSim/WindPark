@@ -305,7 +305,9 @@ public sealed class BessGridControlViewModel : ObservableBase
                 ? $"AUTO_PLANT_BALANCE ({plant.AutoBalanceSubState})"
                 : plant.BessPcsMode.ToString());
         string gridImportNote = plant.PoiImportMw > 0.05
-            ? $"  •  Grid Import: {plant.PoiImportMw:F1} MW @ ${plant.SpotPriceUsdPerMwh:F2}/MWh"
+            ? (plant.SpotPriceUsdPerMwh < 0.0
+                ? $"  •  Grid Import: {plant.PoiImportMw:F1} MW @ ${plant.SpotPriceUsdPerMwh:F2}/MWh (Earning +${plant.PoiImportMw * Math.Abs(plant.SpotPriceUsdPerMwh):N0}/hr)"
+                : $"  •  Grid Import: {plant.PoiImportMw:F1} MW @ ${plant.SpotPriceUsdPerMwh:F2}/MWh")
             : string.Empty;
         BessHeadlineSummary = !hasBess
             ? $"BESS Yard (Not Built: open Construction... to install LFP storage)  •  Spot LMP: ${plant.SpotPriceUsdPerMwh:F2}/MWh"
