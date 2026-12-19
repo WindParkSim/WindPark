@@ -1593,19 +1593,19 @@
                                            debug:DebugTag.Info="[WP-WO-CREW-SUMMARY] Live Status &amp; Fatigue Summary of On-Site Plant Workforce" />
                             </Border>
                             <WrapPanel>
-                                <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch..." Style="{StaticResource ScadaButtonStyle}" Click="OpenDispatchConsoleButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
-                                        debug:DebugTag.PlayerTip="Open CMMS Ticketing &amp; Dispatch for Plant Workforce, External Contractors, or Emergency Services."
-                                        debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
-                                <Button x:Name="WP_WO_CREW_REPORT_BTN" Content="Crew Status Report..." Style="{StaticResource ScadaButtonStyle}" Click="CrewStatusReportButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
+                                <Button x:Name="WP_WO_CREW_REPORT_BTN" Content="Crew Status Report..." Style="{StaticResource ScadaButtonStyle}" Click="CrewStatusReportButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
                                         debug:DebugTag.PlayerTip="Inspect status, fatigue, cooldowns, and station ETAs for all plant crews, contractors, and Police/Fire/EMS/SAR units"
                                         debug:DebugTag.Info="[WP-WO-CREW-REPORT-BTN] Open Detailed Crew &amp; Emergency Resource Status Report Window" />
-                                <Button x:Name="WP_WO_LOGISTICS_BTN" Content="Logistics &amp; Cranes..." Style="{StaticResource ScadaButtonStyle}" Click="OpenLogisticsStatusButton_Click" FontWeight="SemiBold" Margin="0,0,6,5"
+                                <Button x:Name="WP_WO_LOGISTICS_BTN" Content="Logistics &amp; Cranes..." Style="{StaticResource ScadaButtonStyle}" Click="OpenLogisticsStatusButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
                                         debug:DebugTag.PlayerTip="Track in-transit major capital components, expedite freight, and monitor Heavy Crane / Jack-Up Vessel mobilization &amp; weather-standby fees"
                                         debug:DebugTag.Info="[WP-WO-LOGISTICS-BTN] Open Major Parts Supply Chain &amp; Heavy Crane Logistics Console (BL-011)" />
-                                <Button x:Name="WP_WO_EMERGENCY_911_BTN" Content="Emergency Services (911)" Style="{StaticResource ScadaSoftDangerButtonStyle}" Click="OpenEmergencyDispatchButton_Click" Margin="0,0,0,5"
+                                <Button x:Name="WP_WO_EMERGENCY_911_BTN" Content="Emergency Services (911)" Style="{StaticResource ScadaSoftDangerButtonStyle}" Click="OpenEmergencyDispatchButton_Click" Margin="0,0,0,4"
                                         debug:DebugTag.PlayerTip="Open Emergency Services dispatch (Police, Fire, EMS, SAR, USCG)."
                                         debug:DebugTag.Info="[WP-WO-EMERGENCY-911-BTN] Open Dispatch Console Pre-Selected to Emergency Services (Police/Fire/EMS/SAR)" />
                             </WrapPanel>
+                            <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch &amp; Ticketing..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,2,0,0" Padding="8,5" Click="OpenDispatchConsoleButton_Click"
+                                    debug:DebugTag.PlayerTip="Open CMMS Ticketing &amp; Dispatch for Plant Workforce, External Contractors, or Emergency Services."
+                                    debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
                         </StackPanel>
                     </Border>
 
