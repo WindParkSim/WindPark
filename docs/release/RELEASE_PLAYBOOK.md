@@ -9,19 +9,19 @@ WindPark supports two clean, audited standalone Windows 11 (`win-x64`) packaging
 
 ## 1. Publishing a GitHub Release (Automated via GitHub Actions)
 
-The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs on `windows-latest`, enforces schema/backlog validation (`tools/schema-validator/validate.py`), runs both `WindPark.Tests` and `WindPark.UI.Tests`, builds the portable ZIP, runs an isolated extraction + 1:1 SHA-256 manifest smoke check, and publishes the release assets (`WindPark-v<Version>-win-x64.zip`, `RELEASE-MANIFEST.txt`, and `SHA256SUMS.txt`).
+The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs exclusively via **`workflow_dispatch`** on `windows-latest` (no tag-push trigger, so publishing a draft release never fires a duplicate build and an accidental local `git push --tags` cannot lock an unintended immutable release). It enforces schema/backlog validation (`tools/schema-validator/validate.py`), locked-mode NuGet restore (`--locked-mode`), both `WindPark.Tests` (including `FsCheck` property-based fuzz tests) and `WindPark.UI.Tests`, portable ZIP packaging with isolated 1:1 SHA-256 smoke testing, Microsoft Defender (`MpCmdRun.exe`) scanning, SLSA Build Provenance attestation, and uploads all four release assets (`WindPark-v<Version>-win-x64.zip`, `WindPark-v<Version>-win-x64.zip.sigstore.json`, `RELEASE-MANIFEST.txt`, and `SHA256SUMS.txt`).
 
-### Option A: Cut a Release via SemVer Tag Push (Recommended)
-```powershell
-git tag -a v0.6.0-playtest -m "WindPark v0.6.0-playtest"
-git push origin v0.6.0-playtest
-```
-- Any tag containing a hyphen (such as `v0.6.0-playtest` or `v1.0.0-rc1`) is automatically marked as a GitHub **Pre-release**.
-- Stable tags (such as `v1.0.0`) are published as full releases.
-
-### Option B: Cut a Release Manually from GitHub Actions
-1. Open **Actions → Build & Publish WindPark Release (Windows 11)** on GitHub.
-2. Click **Run workflow**, enter the SemVer string (e.g. `0.6.0-playtest`), choose `prerelease` (`auto` / `true` / `false`) and optional `draft` mode, and click **Run workflow**.
+### Recommended Draft-First Immutable Release Flow
+1. **Trigger the release build** from `main`:
+   - **GitHub Web UI:** Open **Actions → Build & Publish WindPark Release (Windows 11) → Run workflow**, enter the SemVer string (e.g. `0.6.2-playtest` or `1.0.0`), leave `prerelease: auto` and **`draft: true`** (default), and click **Run workflow**.
+   - **GitHub CLI (`gh`):**
+     ```powershell
+     gh workflow run release.yml --ref main -f version=0.6.2-playtest -f prerelease=auto -f draft=true
+     ```
+2. **Inspect the draft release** on **GitHub Releases** to verify release notes and all 4 uploaded assets (`.zip`, `.zip.sigstore.json`, `RELEASE-MANIFEST.txt`, `SHA256SUMS.txt`).
+3. **Publish & lock immutable:** Click **Publish release** in the GitHub UI (or run `gh release edit v0.6.2-playtest --draft=false`). Because **GitHub Immutable Releases** is enabled, publishing creates the `v*` tag and permanently locks the tag and uploaded assets against tampering.
+   - Any version containing a hyphen (such as `0.6.2-playtest` or `1.0.0-rc1`) is automatically marked as a GitHub **Pre-release** under `prerelease: auto`.
+   - Stable versions (such as `1.0.0`) are published as full releases.
 
 ---
 
