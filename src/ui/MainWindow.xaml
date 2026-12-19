@@ -1570,7 +1570,7 @@
                             <TextBlock x:Name="WP_GLOBAL_ACTIONS_LABEL" Text="GLOBAL COMMANDS (ALL UNITS)" Foreground="{StaticResource ScadaWarningBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,5"
                                        debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-LABEL] Fleet-Wide Global Supervisory Actions Header" />
                             <WrapPanel>
-                                <Button x:Name="WP_ACT_GLOBAL_FEATHERING" Content="Fleet Policies &amp; Feathering..." Style="{StaticResource ScadaButtonStyle}" Click="GlobalFeatheringButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
+                                <Button x:Name="WP_ACT_GLOBAL_FEATHERING" Content="Fleet Policies &amp; Pitch..." Style="{StaticResource ScadaButtonStyle}" Click="GlobalFeatheringButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
                                         debug:DebugTag.PlayerTip="Configure fleet-wide blade heaters, ice-throw exclusion zone, prop feathering algorithms, and custom profiles"
                                         debug:DebugTag.Info="[WP-ACT-GLOBAL-FEATHERING] Open Unified Global Turbine Fleet Policies &amp; Prop Feathering Manager" />
                                 <Button x:Name="WP_ACT_FARM_EXPANSION" Content="Construction..." Style="{StaticResource ScadaButtonStyle}" Click="OpenFarmExpansionButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
@@ -1604,7 +1604,7 @@
                                         debug:DebugTag.Info="[WP-WO-EMERGENCY-911-BTN] Open Dispatch Console Pre-Selected to Emergency Services (Police/Fire/EMS/SAR)" />
                             </WrapPanel>
                             <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch &amp; Ticketing..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,2,0,0" Padding="8,5" Click="OpenDispatchConsoleButton_Click"
-                                    debug:DebugTag.PlayerTip="Open CMMS Ticketing &amp; Dispatch for Plant Workforce, External Contractors, or Emergency Services."
+                                    debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing for Plant Workforce, External Contractors, or Emergency Services."
                                     debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
                         </StackPanel>
                     </Border>

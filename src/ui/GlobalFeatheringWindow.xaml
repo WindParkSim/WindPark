@@ -4,7 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - Global Turbine Fleet Policies &amp; Feathering"
+        Title="WindPark SCADA - Global Turbine Fleet Policies &amp; Blade Pitch"
         Height="700"
         Width="1020"
         MinHeight="580"
