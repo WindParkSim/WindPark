@@ -434,6 +434,26 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- REACTIVE POWER & WindFREE STATCOM (BL-072) -->
+                        <Border x:Name="WP_TDET_REACTIVE_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
+                                debug:DebugTag.Info="[WP-TDET-REACTIVE-CARD] Converter Reactive Power Regulation &amp; WindFREE Stopped-Rotor STATCOM Controls">
+                            <StackPanel>
+                                <TextBlock Text="REACTIVE POWER &amp; WindFREE™ STATCOM GRID SUPPORT (BL-072)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="WP_TDET_REACTIVE_STATUS" Text="{Binding ReactiveStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding ReactiveStatusBrush}" Margin="0,0,0,7" TextWrapping="Wrap"
+                                           debug:DebugTag.Info="[WP-TDET-REACTIVE-STATUS] Live Reactive MVAr Output, Converter Capability &amp; 138 kV POI Voltage Status" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_TDET_REACT_UNITY_BTN" Content="Unity PF (0 Q)" Command="{Binding SetReactiveModeCommand}" CommandParameter="UNITY_PF" theme:ScadaControlState.VisualState="{Binding ReactiveUnityVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,5,0"
+                                            debug:DebugTag.Info="[WP-TDET-REACT-UNITY-BTN] Operate At Unity Power Factor (0 MVAr)" />
+                                    <Button x:Name="WP_TDET_REACT_AUTOQ_BTN" Content="Auto Q(V)" Command="{Binding SetReactiveModeCommand}" CommandParameter="AUTO_VOLTAGE_Q" IsEnabled="{Binding SupportsOnlineReactive}" ToolTip="{Binding ReactiveToolTip}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding ReactiveAutoQVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,5,0"
+                                            debug:DebugTag.Info="[WP-TDET-REACT-AUTOQ-BTN] Automatic Online POI Voltage Regulation" />
+                                    <Button x:Name="WP_TDET_REACT_MANUAL_BTN" Content="Manual +Q" Command="{Binding SetReactiveModeCommand}" CommandParameter="MANUAL_MVAR" IsEnabled="{Binding SupportsOnlineReactive}" ToolTip="{Binding ReactiveToolTip}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding ReactiveManualVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,5,0"
+                                            debug:DebugTag.Info="[WP-TDET-REACT-MANUAL-BTN] Supply Fixed Positive Reactive MVAr While Online" />
+                                    <Button x:Name="WP_TDET_REACT_STATCOM_BTN" Content="WindFREE™ STATCOM" Command="{Binding SetReactiveModeCommand}" CommandParameter="STOPPED_ROTOR_STATCOM" IsEnabled="{Binding SupportsStoppedRotorStatcom}" ToolTip="{Binding StatcomToolTip}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding ReactiveStatcomVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4"
+                                            debug:DebugTag.Info="[WP-TDET-REACT-STATCOM-BTN] Enable Stopped-Rotor Reactive Grid Support During Calm Lulls &amp; Storm Cut-Outs" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
                         <!-- BLADE PITCH & FEATHERING CARD -->
                         <Border x:Name="WP_TDET_FEATHER_CARD" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding FeatherCardBorderBrush}" Margin="0,0,0,8" Padding="10"
                                 debug:DebugTag.Info="[WP-TDET-FEATHER-CARD] Individual Blade Pitch &amp; Feathering Profile Selector &amp; Wake Impact">

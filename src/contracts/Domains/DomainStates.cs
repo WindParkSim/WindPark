@@ -220,6 +220,14 @@ public enum PitchFeatherAlgorithm
         HIGH_WIND_RIDE_THROUGH
     }
 
+    public enum ReactivePowerMode
+    {
+        UNITY_PF,
+        AUTO_VOLTAGE_Q,
+        MANUAL_MVAR,
+        STOPPED_ROTOR_STATCOM
+    }
+
     public enum WildlifeCurtailmentPolicy
     {
         MANUAL,
@@ -816,7 +824,10 @@ public sealed record TurbineUnitState(
     double BearingMicroPittingStage = 0.0,
     HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
     bool HighWindCutOutLatched = false,
-    bool HwrtActive = false)
+    bool HwrtActive = false,
+    ReactivePowerMode ReactivePowerMode = ReactivePowerMode.UNITY_PF,
+    double ReactivePowerTargetMvar = 0.0,
+    double ReactivePowerMvar = 0.0)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
@@ -1068,7 +1079,11 @@ public sealed record PlantBessGridState(
     int DieselLastTestDay = 1,
     int DieselLastTestMinuteOfDay = 360,
     bool DieselFailedToStartLocked = false,
-    int DieselTestRunTicksRemaining = 0)
+    int DieselTestRunTicksRemaining = 0,
+    double PoiVoltagePu = 1.0,
+    double PoiReactiveTargetMvar = 0.0,
+    double PoiReactiveSupportMvar = 0.0,
+    double AncillaryReactiveRevenueUsd = 0.0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;

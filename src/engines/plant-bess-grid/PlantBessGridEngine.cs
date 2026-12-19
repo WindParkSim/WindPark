@@ -2274,10 +2274,63 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double gridImportChargeUsd = gridImportMwh * nextSpotPrice;
         double gridImportOpexUsd = Math.Max(0.0, gridImportChargeUsd);
         double gridImportCreditUsd = gridImportChargeUsd < 0.0 ? -gridImportChargeUsd : 0.0;
+        // BL-072: 138 kV POI Reactive Power / Voltage Support & Ancillary Revenue (WindFREE™ / STATCOM)
+        double poiReactiveTargetMvar = 0.0;
+        double poiReactiveSupportMvar = 0.0;
+        double poiVoltagePu = 1.0;
+        double ancillaryReactiveRevenueUsd = 0.0;
+        double voltageDeviationPenaltyUsd = 0.0;
+        if (!nextUtilityBlackout && commissionedTurbines > 0)
+        {
+            bool calmLull = weatherNow.FreeStreamWindSpeedMps is > 0.1 and < 3.5;
+            bool stormHighWind = weatherNow.FreeStreamWindSpeedMps >= 22.0;
+            poiReactiveTargetMvar = (calmLull || stormHighWind)
+                ? Math.Round(Math.Clamp(commissionedTurbines * 0.95, 2.5, 10.0), 2)
+                : Math.Round(Math.Clamp(commissionedTurbines * 0.25, 0.8, 3.0), 2);
+            poiReactiveSupportMvar = Math.Round(
+                input.ReadOnlyWorld.TurbineFleet.Turbines.Sum(static t => t.ReactivePowerMvar), 2);
+            double unmetMvar = poiReactiveTargetMvar - poiReactiveSupportMvar;
+            poiVoltagePu = Math.Round(Math.Clamp(1.0 - (unmetMvar * 0.011), 0.90, 1.10), 4);
+
+            // Ancillary grid-support revenue ($6.50 / MVArh) for aligned reactive power support
+            double alignedMvar = Math.Sign(poiReactiveTargetMvar) == Math.Sign(poiReactiveSupportMvar)
+                ? Math.Min(Math.Abs(poiReactiveTargetMvar) * 1.25, Math.Abs(poiReactiveSupportMvar))
+                : 0.0;
+            if (alignedMvar >= 0.05)
+            {
+                ancillaryReactiveRevenueUsd = Math.Round(alignedMvar * 6.50 * tickHours, 2);
+            }
+
+            // Utility POI voltage deviation penalty (GRID-209) if outside 0.95..1.05 p.u. during high reactive demand (lull/storm)
+            if ((calmLull || stormHighWind) && Math.Abs(poiVoltagePu - 1.0) >= 0.05)
+            {
+                voltageDeviationPenaltyUsd = Math.Round(120.0 * tickHours, 2);
+                if (Math.Abs(prev.PoiVoltagePu - 1.0) < 0.05)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"grid-209-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "POI_VOLTAGE_DEVIATION_PENALTY",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "GRID-209",
+                        Summary: $"SUB-001: 138 kV POI bus voltage deviated to {poiVoltagePu:F3} p.u. (target 0.95–1.05; reactive deficit {unmetMvar:F1} MVAr). Engage Auto Q(V) or WindFREE™ STATCOM to earn ancillary revenue and avoid penalties.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = "SUB-001-IED-POI",
+                            ["sensorSource"] = "138 kV POI Voltage & Reactive Monitor (SUB-001-IED-POI)"
+                        }));
+                }
+            }
+        }
+
         double tickRevenueUsd = (paidWindMwh * ppaShare * ppaPrice)
             + (paidWindMwh * (1.0 - ppaShare) * nextSpotPrice)
             + (paidBessDischargeMwh * nextSpotPrice)
-            + gridImportCreditUsd;
+            + gridImportCreditUsd
+            + ancillaryReactiveRevenueUsd;
         double baseOpexUsd = commissionedTurbines * 14.0 * _economy.CrewPayrollMultiplier * tickHours;
         int extraPlantCrews = Math.Max(0,
             (input.ReadOnlyWorld.WorkEmergency.CrewRoster?.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE) ?? 1) - 1);
@@ -2289,7 +2342,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double settledBaseAndPayrollOpexUsd = Math.Round(baseOpexUsd + extraCrewPayrollUsd + gridImportOpexUsd, 2);
         double settledMaintenanceUsd = Math.Round(maintenanceEventCostUsd, 2);
         double settledCapexUsd = Math.Round(capexEventCostUsd + bessExpansionCapexUsd, 2);
-        double settledPenaltyUsd = Math.Round(penaltyEventCostUsd + rampViolationPenaltyUsd, 2);
+        double settledPenaltyUsd = Math.Round(penaltyEventCostUsd + rampViolationPenaltyUsd + voltageDeviationPenaltyUsd, 2);
         double settledOperatingOpexUsd = Math.Round(settledBaseAndPayrollOpexUsd + settledMaintenanceUsd + settledPenaltyUsd, 2);
         double settledCashAdjustmentUsd = Math.Round(securityForensicRecoveryUsd + debugCashDeltaUsd, 2);
         double settledCashBalanceUsd = Math.Round(
@@ -3155,6 +3208,10 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             DieselLastTestMinuteOfDay = nextDieselLastTestMin,
             DieselFailedToStartLocked = nextDieselLocked,
             DieselTestRunTicksRemaining = nextDieselTestTicks,
+            PoiVoltagePu = poiVoltagePu,
+            PoiReactiveTargetMvar = poiReactiveTargetMvar,
+            PoiReactiveSupportMvar = poiReactiveSupportMvar,
+            AncillaryReactiveRevenueUsd = ancillaryReactiveRevenueUsd,
             UpsChargePct = nextUpsChargePct,
             SequentialRampInActive = nextRampInActive,
             SequentialRampInRemainingTicks = nextRampInTicks,

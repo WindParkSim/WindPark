@@ -129,6 +129,13 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private bool _supportsHwrt;
     private string _highWindStatusText = string.Empty;
     private string _hwrtDisabledToolTip = string.Empty;
+    private ReactivePowerMode? _pendingReactiveMode;
+    private bool _supportsOnlineReactive;
+    private bool _supportsStoppedRotorStatcom;
+    private string _reactiveStatusText = string.Empty;
+    private Brush _reactiveStatusBrush = NominalBrush;
+    private string _reactiveToolTip = string.Empty;
+    private string _statcomToolTip = string.Empty;
     private Brush _highWindStatusBrush = NominalBrush;
     private double _curveActivePowerMw;
     private double _curveRatedPowerMw = 3.0;
@@ -342,6 +349,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
         SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()));
         SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()));
+        SetReactiveModeCommand = new RelayCommand(p => SetReactiveMode(p?.ToString()));
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
 
@@ -423,6 +431,17 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public bool SupportsHwrt { get => _supportsHwrt; private set => SetProperty(ref _supportsHwrt, value); }
     public string HighWindStatusText { get => _highWindStatusText; private set => SetProperty(ref _highWindStatusText, value); }
     public string HwrtDisabledToolTip { get => _hwrtDisabledToolTip; private set => SetProperty(ref _hwrtDisabledToolTip, value); }
+    public RelayCommand SetReactiveModeCommand { get; }
+    public bool SupportsOnlineReactive { get => _supportsOnlineReactive; private set => SetProperty(ref _supportsOnlineReactive, value); }
+    public bool SupportsStoppedRotorStatcom { get => _supportsStoppedRotorStatcom; private set => SetProperty(ref _supportsStoppedRotorStatcom, value); }
+    public string ReactiveStatusText { get => _reactiveStatusText; private set => SetProperty(ref _reactiveStatusText, value); }
+    public Brush ReactiveStatusBrush { get => _reactiveStatusBrush; private set => SetProperty(ref _reactiveStatusBrush, value); }
+    public string ReactiveToolTip { get => _reactiveToolTip; private set => SetProperty(ref _reactiveToolTip, value); }
+    public string StatcomToolTip { get => _statcomToolTip; private set => SetProperty(ref _statcomToolTip, value); }
+    public ScadaButtonVisualState ReactiveUnityVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState ReactiveAutoQVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState ReactiveManualVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState ReactiveStatcomVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public Brush HighWindStatusBrush { get => _highWindStatusBrush; private set => SetProperty(ref _highWindStatusBrush, value); }
     public ScadaButtonVisualState HighWindStdVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState HighWindHwrtVisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -888,7 +907,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             _ => "TRAIL"
         };
         KpiActivePowerDisplay = $"{unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F2} MW";
-        KpiReactivePowerDisplay = $"PF {tel.PowerFactor:F2} • 0.00 MVAr";
+        KpiReactivePowerDisplay = $"PF {tel.PowerFactor:F2} • {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr";
         KpiLocalWindDisplay = $"{localWindMps:F1} m/s ({exposureShort} -{wakePct:F0}%)";
         KpiRotorPitchDisplay = $"{tel.RotorRpm:F1} RPM • {tel.PitchAngleDeg:F1}°";
         KpiHealthDisplay = $"{unit.OverallHealthPct:F1}%";
@@ -941,6 +960,35 @@ public sealed class TurbineDetailViewModel : ObservableBase
         string activeHwrtTxt = unit.HwrtActive ? "  •  HWRT TAPERING ACTIVE" : string.Empty;
         HighWindStatusText = $"Mode: {(hwrtModeSelected ? $"Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s)" : $"Standard Cut-Out ({cutOutDisplay:F0} m/s)")}  •  Re-Cut-In: {reCutDisplay:F0} m/s{activeHwrtTxt}{latchTxt}";
         HighWindStatusBrush = unit.HighWindCutOutLatched ? CriticalBrush : (unit.HwrtActive ? InfoBrush : NominalBrush);
+
+        // BL-072: Reactive Power & WindFREE™ Stopped-Rotor STATCOM status & buttons
+        SupportsOnlineReactive = modelCaps.ReactivePowerCapability != ReactivePowerCapability.NONE;
+        SupportsStoppedRotorStatcom = modelCaps.ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM;
+        if (_pendingReactiveMode.HasValue && unit.ReactivePowerMode == _pendingReactiveMode.Value)
+        {
+            _pendingReactiveMode = null;
+        }
+        var shownQMode = _pendingReactiveMode ?? unit.ReactivePowerMode;
+        bool qExec = _pendingReactiveMode.HasValue && _pendingReactiveMode.Value != unit.ReactivePowerMode;
+        ReactiveUnityVisualState = shownQMode == ReactivePowerMode.UNITY_PF ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        ReactiveAutoQVisualState = SupportsOnlineReactive && shownQMode == ReactivePowerMode.AUTO_VOLTAGE_Q ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        ReactiveManualVisualState = SupportsOnlineReactive && shownQMode == ReactivePowerMode.MANUAL_MVAR ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        ReactiveStatcomVisualState = SupportsStoppedRotorStatcom && shownQMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(ReactiveUnityVisualState));
+        OnPropertyChanged(nameof(ReactiveAutoQVisualState));
+        OnPropertyChanged(nameof(ReactiveManualVisualState));
+        OnPropertyChanged(nameof(ReactiveStatcomVisualState));
+
+        ReactiveToolTip = SupportsOnlineReactive
+            ? $"Converter reactive capability ±{modelCaps.MaxReactiveMvar:F1} MVAr while synchronized."
+            : $"Not equipped on {modelDisplayName} (fixed unity power factor, 0 MVAr).";
+        StatcomToolTip = SupportsStoppedRotorStatcom
+            ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
+            : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).";
+        bool statcomActiveNow = unit.ActivePowerMw <= 0.01 && Math.Abs(unit.ReactivePowerMvar) >= 0.05;
+        string poiVStr = $"POI {snapshot.PlantBessGrid.PoiVoltagePu:F3} p.u. (Req {snapshot.PlantBessGrid.PoiReactiveTargetMvar:+0.0;-0.0;0.0} MVAr)";
+        ReactiveStatusText = $"Mode: {shownQMode}  •  Live Q: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr (Cap ±{modelCaps.MaxReactiveMvar:F1})  •  {poiVStr}{(statcomActiveNow ? "  •  WindFREE™ ACTIVE" : string.Empty)}";
+        ReactiveStatusBrush = statcomActiveNow ? InfoBrush : (Math.Abs(snapshot.PlantBessGrid.PoiVoltagePu - 1.0) >= 0.05 ? WarningBrush : NominalBrush);
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
@@ -2267,6 +2315,34 @@ public sealed class TurbineDetailViewModel : ObservableBase
         else
         {
             DispatchStatus = res.RejectionReason ?? "High-wind mode command rejected.";
+        }
+    }
+
+    private void SetReactiveMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<ReactivePowerMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-react-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_REACTIVE_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingReactiveMode = parsed;
+            DispatchStatus = $"[{_turbineId}] Reactive power mode → {parsed} queued.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "Reactive mode command rejected.";
         }
     }
 

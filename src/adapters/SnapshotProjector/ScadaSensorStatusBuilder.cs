@@ -1005,6 +1005,29 @@ public static class ScadaSensorStatusBuilder
                 componentKey: "seal"));
         }
 
+        if (healthMap.ContainsKey($"{uid}-CONV-MVAR"))
+        {
+            double absQ = Math.Abs(unit.ReactivePowerMvar);
+            var qLevel = converterCommsLost
+                ? ScadaSensorHealthLevel.COMMS_LOSS
+                : (absQ >= 5.5 ? ScadaSensorHealthLevel.CRITICAL : (absQ >= 3.5 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE));
+            string qStatus = converterCommsLost
+                ? "COMMS LOSS"
+                : (unit.ActivePowerMw <= 0.01 && absQ >= 0.05 ? "STATCOM" : qLevel.ToString());
+            list.Add(MakeSensor(
+                $"{uid}-CONV-MVAR", "Electrical",
+                $"Converter Reactive Power Output ({uid})",
+                qLevel, qStatus,
+                baseMs: 36, jitterMs: 8, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.ReactivePowerMvar,
+                valDisplay: $"{unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr",
+                healthMap,
+                forceTimeout: converterCommsLost,
+                componentKey: "converter"));
+        }
+
         ApplyLiveControllerMetadata(list, startIndex, snapshot, unit.Archetype);
     }
 

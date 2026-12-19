@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-031]` Pitch Hydraulic & Electric Actuator Reliability (High-Frequency Faults, Accumulator Pre-Charge & Asymmetry)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented realistic blade pitch hydraulic/electric actuator reliability and overspeed safety mechanics: early `hydraulic-pitch-pressure-dip` faults trip units (`FAULT_TRIP`, `PITCH-201` on `{uid}-PLC-PTCH` / `{uid}-PITCH-RESV`) and allow remote restart while degrading accumulator reserve, blade pitch asymmetry, and seal seepage; repeated trips (`>= 3`), critically low reserve (`<= 50–55%`), or blade asymmetry (`>= 3.0°`) escalate into a hard `PITCH-401` safety lockout blocking remote restart/breaker close until physical `pw-rotor-blade-service` (Park + LOTO) restores `100%` reserve and resets lockout; ignored low pitch backup reserve (`<= 60%`) during a utility blackout or high-wind cut-out (`>= 25 m/s`) triggers **`ROTOR-501`** uncontrolled rotor overspeed emergency (`CatastrophicFailure`, heavy gearbox wear jump), while healthy units ride through cleanly. Promoted `pitch-backup-overspeed-crisis.md`, `hydraulic-pitch-pressure-dip.md`, and `blade-pitch-encoder-noise.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.17.0`), `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, and 3 catalog presets. Verified by `Wave3PitchReliabilityAndOverspeedTests` (133/133 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-027]` Blade Longevity: Leading-Edge Erosion (LEE), Composite Delamination & Drone/Rope-Access Repairs
 - **Status:** Complete
 - **Priority:** 🟠 High

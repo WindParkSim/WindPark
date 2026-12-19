@@ -120,6 +120,15 @@
         "operationalState": { "$ref": "#/$defs/OperationalState" },
         "activePowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "reactivePowerMvar": { "type": "number" },
+        "reactivePowerMode": {
+          "type": "string",
+          "enum": ["UNITY_PF", "AUTO_VOLTAGE_Q", "MANUAL_MVAR", "STOPPED_ROTOR_STATCOM"],
+          "description": "Converter reactive power regulation mode gated by capabilities.reactivePowerCapability (BL-072)."
+        },
+        "reactivePowerTargetMvar": {
+          "type": "number",
+          "description": "Manual reactive power setpoint in MVAr when reactivePowerMode == MANUAL_MVAR (clamped to +/- maxReactiveMvar, BL-072)."
+        },
         "derateCapPct": {
           "type": "number",
           "minimum": 0,

@@ -843,6 +843,7 @@ public static class SensorCatalog
         bool includeIntakeFilter = capabilities is null ? true : capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
         bool includeBladeHeaters = capabilities is null ? true : capabilities.HasBladeHeaterSystem;
         bool includeActiveHvac = capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER;
+        bool includeReactiveMvar = capabilities is null ? true : capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE;
 
         var list = new List<SensorHealthRecord>
         {
@@ -1715,7 +1716,26 @@ public static class SensorCatalog
                 StrainDescription: "Active Nacelle Chiller Compressor Runtime Hour Meter (~11 mo service life)",
                 RecommendedServiceIntervalDays: 90,
                 ComponentKey: "seal",
-                ControllerModuleId: $"{turbineId}-IO-NENV")
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
+            // BL-072: Converter Reactive Power Output Transducer (MVAr, reactive-capable models only)
+            new(
+                SensorId: $"{turbineId}-CONV-MVAR",
+                HostEntityId: turbineId,
+                Category: "Electrical",
+                DisplayName: $"Converter Reactive Power Output ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 320,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "MVAr",
+                WarningThreshold: 3.5,
+                CriticalThreshold: 5.5,
+                StrainDescription: "Grid-Side Converter Reactive Power / STATCOM Transducer (~10–11 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "converter",
+                ControllerModuleId: $"{turbineId}-PLC-CONV")
         };
 
         if (!includeOilDebris)
@@ -1736,6 +1756,11 @@ public static class SensorCatalog
         if (!includeActiveHvac)
         {
             list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeReactiveMvar)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-CONV-MVAR", StringComparison.OrdinalIgnoreCase));
         }
 
         return list;

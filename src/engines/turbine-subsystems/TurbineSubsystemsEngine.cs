@@ -131,7 +131,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-wear-oil"),
                 _turbineModels,
                 events,
-                input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive);
+                input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive,
+                input.ReadOnlyWorld.PlantBessGrid.PoiReactiveTargetMvar,
+                Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count));
 
             nextTurbine = EvaluateTurbineSensorHealth(
                 nextTurbine,
@@ -1894,6 +1896,51 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     }
                     break;
 
+                case CommandType.SET_TURBINE_REACTIVE_MODE:
+                    {
+                        var reactCap = capabilities?.ReactivePowerCapability ?? ReactivePowerCapability.DYNAMIC_ONLINE_ONLY;
+                        double maxQ = capabilities?.MaxReactiveMvar ?? 1.2;
+                        if (reactCap == ReactivePowerCapability.NONE)
+                        {
+                            current = current with
+                            {
+                                ReactivePowerMode = ReactivePowerMode.UNITY_PF,
+                                ReactivePowerTargetMvar = 0.0,
+                                ReactivePowerMvar = 0.0
+                            };
+                            break;
+                        }
+                        if (cmd.Payload.TryGetValue("mode", out string? rawQMode)
+                            && Enum.TryParse<ReactivePowerMode>(rawQMode, true, out var parsedQ))
+                        {
+                            if (parsedQ == ReactivePowerMode.STOPPED_ROTOR_STATCOM
+                                && reactCap != ReactivePowerCapability.STOPPED_ROTOR_STATCOM)
+                            {
+                                parsedQ = ReactivePowerMode.AUTO_VOLTAGE_Q;
+                            }
+                            double nextTargetQ = current.ReactivePowerTargetMvar;
+                            if (cmd.Payload.TryGetValue("targetMvar", out string? rawTargetQ)
+                                && double.TryParse(rawTargetQ, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsedTargetQ))
+                            {
+                                nextTargetQ = Math.Round(Math.Clamp(parsedTargetQ, -maxQ, maxQ), 2);
+                            }
+                            else if (parsedQ == ReactivePowerMode.UNITY_PF)
+                            {
+                                nextTargetQ = 0.0;
+                            }
+                            else if (parsedQ == ReactivePowerMode.MANUAL_MVAR && Math.Abs(nextTargetQ) < 0.05)
+                            {
+                                nextTargetQ = Math.Round(Math.Min(maxQ, Math.Max(0.5, maxQ * 0.65)), 2);
+                            }
+                            current = current with
+                            {
+                                ReactivePowerMode = parsedQ,
+                                ReactivePowerTargetMvar = nextTargetQ
+                            };
+                        }
+                    }
+                    break;
+
                 case CommandType.RENAME_TURBINE:
                 {
                     cmd.Payload.TryGetValue("customName", out string? rawCustomName);
@@ -2784,7 +2831,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         ISeededRng rng,
         IReadOnlyDictionary<string, TurbineModelPreset>? models,
         List<EventEnvelope> events,
-        bool utilityBlackoutActive = false)
+        bool utilityBlackoutActive = false,
+        double poiReactiveTargetMvar = 0.0,
+        int fleetUnitCount = 1)
     {
         var tel = turbine.SafeTelemetry;
 
@@ -2880,6 +2929,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             {
                 OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
                 BreakerClosed = false,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
@@ -3321,40 +3371,70 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || nextHighWindLatched || wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
+            double cutOutQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var cutOutTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            if (Math.Abs(cutOutQ) > 0.01)
+            {
+                cutOutTel = cutOutTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(cutOutTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(cutOutQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.HIGH_WIND_WARN,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = cutOutQ,
                 WindExposureTier = exposureTier,
                 HighWindCutOutLatched = nextHighWindLatched,
                 HwrtActive = false,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false)
+                Telemetry = cutOutTel
             };
         }
 
         if (weather.WildlifeCurtailmentActive || (weather.ShadowFlickerWindowActive && weather.ShadowFlickerCurtailmentEnabled))
         {
+            double curtQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var curtTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
+            {
+                PitchAngleDeg = 76.0,
+                RotorRpm = 0.8
+            };
+            if (Math.Abs(curtQ) > 0.01)
+            {
+                curtTel = curtTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(curtTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(curtQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.CURTAILMENT,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = curtQ,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
-                {
-                    PitchAngleDeg = 76.0,
-                    RotorRpm = 0.8
-                }
+                Telemetry = curtTel
             };
         }
 
         if (wind.EffectiveWindSpeedMps < cutIn)
         {
+            double lullQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var lullTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            if (Math.Abs(lullQ) > 0.01)
+            {
+                lullTel = lullTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(lullTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(lullQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.STANDBY,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = lullQ,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false)
+                Telemetry = lullTel
             };
         }
 
@@ -3991,6 +4071,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }));
         }
 
+        double nextReactiveMvar = nextCatastrophic || thermalTripOccurred
+            ? 0.0
+            : ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: finalPowerMw > 0.01);
+        double statcomConvThermalC = Math.Abs(nextReactiveMvar) * 2.4;
+        double nextConvTempWithQ = Math.Round(nextConvTempC + statcomConvThermalC, 1);
+
         var nextTel = tel with
         {
             RotorRpm = rotorRpm,
@@ -4015,7 +4101,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra, 2),
             YawWearPct = Math.Round(nextYawWear, 2),
             SmokeDetected = nextSmoke,
-            ConverterTempC = nextConvTempC,
+            ConverterTempC = nextConvTempWithQ,
             TransformerTempC = Math.Round(weather.AmbientTempC + 28.0 + (loadRatio * 24.0) + (nextFoulingPct * 0.25), 1),
             ConverterWearPct = Math.Round(Math.Clamp(nextConvWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
             NacelleAmbientTempC = Math.Round(nextNacelleTempC + (smokeRecircActive ? 4.5 : 0.0), 1),
@@ -4042,6 +4128,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         {
             OperationalState = opState,
             ActivePowerMw = Math.Round(finalPowerMw, 3),
+            ReactivePowerMvar = nextReactiveMvar,
             BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && turbine.BreakerClosed,
             PlcHeartbeatOk = true,
             OverallHealthPct = Math.Round(nextHealthPct, 2),
@@ -4692,6 +4779,57 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double chillerDrawMw = Math.Round(Math.Clamp(0.05 + (ratedRefMw * 0.003), 0.05, 0.08), 4);
         double activeDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 22.0, 1) : 0.0;
         return new NacelleHvacStepResult(chillerDrawMw, nextRunHrs, nextSvcHrs, false, -5.5, activeDeratePct);
+    }
+
+    /// <summary>
+    /// BL-072: Computes live converter reactive power output (MVAr) gated by capabilities.ReactivePowerCapability,
+    /// supporting stopped-rotor STATCOM (WindFREE™) grid voltage support below cut-in and during storm cut-out.
+    /// </summary>
+    private static double ComputeReactivePowerMvar(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        double poiReactiveTargetMvar,
+        int fleetUnitCount,
+        bool utilityBlackoutActive,
+        bool isSpinningOnline)
+    {
+        if (utilityBlackoutActive
+            || turbine.LotoLocked
+            || !turbine.BreakerClosed
+            || turbine.CatastrophicFailure
+            || turbine.GroundFaultAlarm
+            || !turbine.PlcHeartbeatOk
+            || modelCaps.ReactivePowerCapability == ReactivePowerCapability.NONE
+            || modelCaps.MaxReactiveMvar <= 0.01)
+        {
+            return 0.0;
+        }
+
+        double maxQ = modelCaps.MaxReactiveMvar;
+        if (isSpinningOnline)
+        {
+            return turbine.ReactivePowerMode switch
+            {
+                ReactivePowerMode.UNITY_PF => 0.0,
+                ReactivePowerMode.MANUAL_MVAR => Math.Round(Math.Clamp(turbine.ReactivePowerTargetMvar, -maxQ, maxQ), 2),
+                ReactivePowerMode.AUTO_VOLTAGE_Q or ReactivePowerMode.STOPPED_ROTOR_STATCOM =>
+                    Math.Round(Math.Clamp(poiReactiveTargetMvar / Math.Max(1, fleetUnitCount), -maxQ, maxQ), 2),
+                _ => 0.0
+            };
+        }
+
+        // Stopped rotor (below cut-in, storm cut-out, or environmental curtailment):
+        // ONLY STOPPED_ROTOR_STATCOM (WindFREE™) models in STOPPED_ROTOR_STATCOM mode supply reactive MVAr!
+        if (modelCaps.ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM
+            && turbine.ReactivePowerMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM)
+        {
+            double desired = Math.Abs(poiReactiveTargetMvar) >= 0.1
+                ? poiReactiveTargetMvar / Math.Max(1, fleetUnitCount)
+                : (Math.Abs(turbine.ReactivePowerTargetMvar) >= 0.1 ? turbine.ReactivePowerTargetMvar : maxQ * 0.6);
+            return Math.Round(Math.Clamp(desired, -maxQ, maxQ), 2);
+        }
+
+        return 0.0;
     }
 
     public static double ComputeAcousticNoiseDba(

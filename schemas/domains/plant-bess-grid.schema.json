@@ -148,6 +148,9 @@
         "ppaPriceUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "ppaShareRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "gridFrequencyHz": { "type": "number", "minimum": 45, "maximum": 65 },
+        "poiVoltagePu": { "type": "number", "minimum": 0.0, "maximum": 1.5, "description": "Live 138 kV POI bus voltage in per-unit (nominal 1.00 p.u.; outside 0.95..1.05 incurs GRID-209 deviation penalties, BL-072)." },
+        "poiReactiveTargetMvar": { "type": "number", "description": "Utility ISO reactive power request at 138 kV POI in MVAr (BL-072)." },
+        "poiReactiveSupportMvar": { "type": "number", "description": "Total live reactive power supplied by the wind fleet at 138 kV POI in MVAr (BL-072)." },
         "substationTier": { "type": "integer", "minimum": 0, "maximum": 4 },
         "externalGridFeedMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "maxExportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
@@ -171,6 +174,7 @@
       "properties": {
         "cashBalanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
         "tickRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+        "ancillaryReactiveRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick ancillary reactive power grid-support revenue ($/MVArh) included in tickRevenueUsd (BL-072)." },
         "tickOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "tickBaseAndPayrollOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Fixed base plant O&M, extra crew shift payroll, and positive-LMP BESS grid-import energy charge settled on this tick." },
         "tickMaintenanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Work order completion, staging cancellation, parts expedite, and crane standby maintenance costs settled on this tick." },
