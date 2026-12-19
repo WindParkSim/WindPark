@@ -131,6 +131,11 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private string _curveExpectedPowerDisplay = string.Empty;
     private string _curveEnvelopeSummary = string.Empty;
     private string _overviewModesSummary = string.Empty;
+    private string _installedCapabilitiesSummary = string.Empty;
+    private bool _hasBladeHeaterHardware = true;
+    private bool _supportsIntakeDamper = true;
+    private string _bladeHeaterHardwareNote = string.Empty;
+    private string _nacelleCoolingHardwareNote = string.Empty;
     private string _turbineSensorsCountDisplay = "0 Sensors";
     private Visibility _powerTabAlertVisibility = Visibility.Collapsed;
     private Brush _powerTabAlertBrush = WarningBrush;
@@ -322,6 +327,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();
     public ObservableCollection<TurbineWorkOrderRowItem> UnitOpenWorkOrders { get; } = new();
     public ObservableCollection<TurbineMaintenanceLedgerRowItem> UnitMaintenanceLedger { get; } = new();
+    public ObservableCollection<string> InstalledCapabilityBadges { get; } = new();
     public RelayCommand PreviousTurbineCommand { get; }
     public RelayCommand NextTurbineCommand { get; }
     public RelayCommand BeginRenameCommand { get; }
@@ -384,6 +390,11 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public string CurveExpectedPowerDisplay { get => _curveExpectedPowerDisplay; private set => SetProperty(ref _curveExpectedPowerDisplay, value); }
     public string CurveEnvelopeSummary { get => _curveEnvelopeSummary; private set => SetProperty(ref _curveEnvelopeSummary, value); }
     public string OverviewModesSummary { get => _overviewModesSummary; private set => SetProperty(ref _overviewModesSummary, value); }
+    public string InstalledCapabilitiesSummary { get => _installedCapabilitiesSummary; private set => SetProperty(ref _installedCapabilitiesSummary, value); }
+    public bool HasBladeHeaterHardware { get => _hasBladeHeaterHardware; private set => SetProperty(ref _hasBladeHeaterHardware, value); }
+    public bool SupportsIntakeDamper { get => _supportsIntakeDamper; private set => SetProperty(ref _supportsIntakeDamper, value); }
+    public string BladeHeaterHardwareNote { get => _bladeHeaterHardwareNote; private set => SetProperty(ref _bladeHeaterHardwareNote, value); }
+    public string NacelleCoolingHardwareNote { get => _nacelleCoolingHardwareNote; private set => SetProperty(ref _nacelleCoolingHardwareNote, value); }
     public string TurbineSensorsCountDisplay { get => _turbineSensorsCountDisplay; private set => SetProperty(ref _turbineSensorsCountDisplay, value); }
     public Visibility PowerTabAlertVisibility { get => _powerTabAlertVisibility; private set => SetProperty(ref _powerTabAlertVisibility, value); }
     public Brush PowerTabAlertBrush { get => _powerTabAlertBrush; private set => SetProperty(ref _powerTabAlertBrush, value); }
@@ -725,6 +736,20 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         _turbineModels.TryGetValue(unit.ModelId, out var modelPreset);
         ActiveModelPreset = modelPreset;
+        var modelCaps = modelPreset?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(unit.Archetype);
+        SyncListInPlace(InstalledCapabilityBadges, modelCaps.BuildCapabilityBadges());
+        InstalledCapabilitiesSummary = modelCaps.BuildCompactSummary();
+        HasBladeHeaterHardware = modelCaps.HasBladeHeaterSystem;
+        SupportsIntakeDamper = modelCaps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
+        BladeHeaterHardwareNote = modelCaps.HasBladeHeaterSystem
+            ? $"Equipped: Electro-thermal blade anti-icing system ({modelCaps.BladeHeaterDrawKw:F0} kW draw)."
+            : $"Not Equipped on {modelPreset?.DisplayName ?? unit.ModelId} (passive ice shedding only; repower to a heater-equipped OEM model for active de-icing).";
+        NacelleCoolingHardwareNote = modelCaps.NacelleCoolingType switch
+        {
+            NacelleCoolingType.PASSIVE_VENT => $"Passive Louver Ventilation (no active chiller or smoke recirculation damper; derates above +{modelCaps.AmbientDerateStartC:F0}°C).",
+            NacelleCoolingType.ACTIVE_HVAC_CHILLER => $"Active HVAC Chiller & Intake Damper (operating envelope {modelCaps.AmbientTempMinC:F0}°C..+{modelCaps.AmbientTempMaxC:F0}°C, derates > +{modelCaps.AmbientDerateStartC:F0}°C).",
+            _ => $"Forced-Air Nacelle Fans & Intake Damper (operating envelope {modelCaps.AmbientTempMinC:F0}°C..+{modelCaps.AmbientTempMaxC:F0}°C, derates > +{modelCaps.AmbientDerateStartC:F0}°C)."
+        };
         string modelDisplayName = modelPreset?.DisplayName ?? unit.ModelId;
         bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         string archLabel = unit.Archetype switch

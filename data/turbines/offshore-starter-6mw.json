@@ -58,5 +58,28 @@
       "windSpeedMps": 25.1,
       "powerMw": 0.0
     }
-  ]
+  ],
+  "capabilities": {
+    "nacelleCoolingType": "ACTIVE_HVAC_CHILLER",
+    "hasBladeHeaterSystem": true,
+    "bladeHeaterDrawKw": 160,
+    "flexibleRatingMinPct": 60,
+    "flexibleRatingMaxBoostPct": 105,
+    "highWindRideThroughSupported": true,
+    "hwrtRampStartMps": 25.0,
+    "hwrtFinalCutOutMps": 30.0,
+    "reactivePowerCapability": "STOPPED_ROTOR_STATCOM",
+    "maxReactiveMvar": 2.4,
+    "hasYawBackupBattery": true,
+    "hasOilDebrisMonitor": false,
+    "ambientTempMinC": -20,
+    "ambientDerateStartC": 31,
+    "ambientTempMaxC": 45,
+    "eligibleRetrofits": [
+      "PROBLADE_LEP",
+      "HIGH_TEMP_COOLING",
+      "RADAR_AVIATION_STROBE",
+      "YAW_BACKUP_BATTERY"
+    ]
+  }
 }

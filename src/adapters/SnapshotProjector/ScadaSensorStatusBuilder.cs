@@ -846,19 +846,22 @@ public static class ScadaSensorStatusBuilder
             healthMap,
             componentKey: "generator"));
 
-        var debrisLevel = tel.OilDebrisPpm >= 120.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (tel.OilDebrisPpm >= 65.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            $"{uid}-OIL-DEBRIS", "Mechanical",
-            isDirectDrive ? $"Main Bearing Grease Wear Debris ({uid})" : $"Gearbox Oil Ferrous Wear Debris ({uid})",
-            debrisLevel, debrisLevel.ToString(),
-            baseMs: 194, jitterMs: 26, tick,
-            owner: EngineId.TURBINE_SUBSYSTEMS,
-            hostEntityId: uid,
-            numericVal: tel.OilDebrisPpm,
-            valDisplay: $"{tel.OilDebrisPpm:F0} ppm",
-            healthMap,
-            componentKey: "drivetrain"));
+        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-OIL-DEBRIS"))
+        {
+            var debrisLevel = tel.OilDebrisPpm >= 120.0 ? ScadaSensorHealthLevel.CRITICAL
+                : (tel.OilDebrisPpm >= 65.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+            list.Add(MakeSensor(
+                $"{uid}-OIL-DEBRIS", "Mechanical",
+                isDirectDrive ? $"Main Bearing Grease Wear Debris ({uid})" : $"Gearbox Oil Ferrous Wear Debris ({uid})",
+                debrisLevel, debrisLevel.ToString(),
+                baseMs: 194, jitterMs: 26, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: tel.OilDebrisPpm,
+                valDisplay: $"{tel.OilDebrisPpm:F0} ppm",
+                healthMap,
+                componentKey: "drivetrain"));
+        }
 
         var filtDpLevel = tel.LubeFilterDeltaPBar >= 2.4 ? ScadaSensorHealthLevel.CRITICAL
             : (tel.LubeFilterDeltaPBar >= 1.6 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
@@ -944,19 +947,22 @@ public static class ScadaSensorStatusBuilder
             healthMap,
             componentKey: "cms"));
 
-        var airFiltLevel = tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (tel.IntakeFilterDeltaPPa >= 220.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            $"{uid}-AIR-FILT", "Safety",
-            $"Nacelle Intake Air Filter ΔP Monitor ({uid})",
-            airFiltLevel, airFiltLevel.ToString(),
-            baseMs: 196, jitterMs: 22, tick,
-            owner: EngineId.TURBINE_SUBSYSTEMS,
-            hostEntityId: uid,
-            numericVal: tel.IntakeFilterDeltaPPa,
-            valDisplay: $"{tel.IntakeFilterDeltaPPa:F0} Pa ΔP",
-            healthMap,
-            componentKey: "seal"));
+        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-AIR-FILT"))
+        {
+            var airFiltLevel = tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
+                : (tel.IntakeFilterDeltaPPa >= 220.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+            list.Add(MakeSensor(
+                $"{uid}-AIR-FILT", "Safety",
+                $"Nacelle Intake Air Filter ΔP Monitor ({uid})",
+                airFiltLevel, airFiltLevel.ToString(),
+                baseMs: 196, jitterMs: 22, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: tel.IntakeFilterDeltaPPa,
+                valDisplay: $"{tel.IntakeFilterDeltaPPa:F0} Pa ΔP",
+                healthMap,
+                componentKey: "seal"));
+        }
 
         ApplyLiveControllerMetadata(list, startIndex, snapshot, unit.Archetype);
     }

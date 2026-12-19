@@ -54,7 +54,8 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
         "COMPACT_STARTER" => CompactBadgeBrush,
         _ => StandardBadgeBrush
     };
-    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m";
+    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m  •  {SensorCatalog.CountTurbineSensors(Model.Archetype, Model.EffectiveCapabilities)} OT Sensors";
+    public IReadOnlyList<string> CapabilityBadges => Model.EffectiveCapabilities.BuildCapabilityBadges();
     public string CapexDisplay => $"${MapAdjustedCapexUsd:N0}";
 
     private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }

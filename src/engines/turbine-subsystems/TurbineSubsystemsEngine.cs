@@ -60,8 +60,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 ? sample
                 : new TurbineWindSample(weather.FreeStreamWindSpeedMps, 0.0, 0.1, 0.0);
 
+            var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
+
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
-            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events);
+            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps);
 
             var activeModules = _subsystems
                 .Where(m => !(workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS && m.SubsystemId == "drivetrain-gearbox"))
@@ -137,7 +139,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 weather,
                 input,
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-sensors"),
-                events);
+                events,
+                caps);
 
             // BL-033: Synchronized FAA/ICAO Aviation Beacon 48-hour (2880 simulated-minute) repair grace compliance!
             var aviaSensor = nextTurbine.Sensors?.FirstOrDefault(static s =>
@@ -366,9 +369,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 : _turbineModels?.Values.FirstOrDefault();
 
             var archetype = model?.Archetype ?? DrivetrainArchetype.GEARED_DFIG;
+            var modelCaps = model?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(archetype);
             double ratedMw = model?.RatedPowerMw ?? 3.0;
             int currentDay = Math.Max(1, weather.DayNumber);
-            var initialSensors = SensorCatalog.CreateDefaultTurbineSensors(turbineId, archetype, currentDay);
+            var initialSensors = SensorCatalog.CreateDefaultTurbineSensors(turbineId, archetype, currentDay, modelCaps);
 
             updatedTurbines.Add(new TurbineUnitState(
                 TurbineId: turbineId,
@@ -417,10 +421,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
             var prevUnit = updatedTurbines[idx];
             var archetype = model?.Archetype ?? prevUnit.Archetype;
+            var modelCaps = model?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(archetype);
             double ratedMw = model?.RatedPowerMw ?? prevUnit.RatedPowerMw;
             double rotorDiameterM = model?.RotorDiameterM ?? prevUnit.RotorDiameterM;
             int currentDay = Math.Max(1, weather.DayNumber);
-            var migratedSensors = SensorCatalog.CreateDefaultTurbineSensors(prevUnit.TurbineId, archetype, currentDay);
+            var migratedSensors = SensorCatalog.CreateDefaultTurbineSensors(prevUnit.TurbineId, archetype, currentDay, modelCaps);
 
             updatedTurbines[idx] = new TurbineUnitState(
                 TurbineId: prevUnit.TurbineId,
@@ -450,8 +455,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 PitchAlgorithm: prevUnit.PitchAlgorithm,
                 Sensors: migratedSensors,
                 SecurityPacs: TurbineSecurityPacsState.Default,
-                BladeHeaterMode: prevUnit.BladeHeaterMode,
-                HvacRecirculationMode: prevUnit.HvacRecirculationMode,
+                BladeHeaterMode: modelCaps.HasBladeHeaterSystem ? prevUnit.BladeHeaterMode : BladeHeaterMode.OFF,
+                HvacRecirculationMode: modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT ? HvacRecirculationMode.FRESH_AIR : prevUnit.HvacRecirculationMode,
                 LastLpsCheckDay: currentDay,
                 LpsReceptorIntegrityPct: 100.0,
                 CustomName: prevUnit.CustomName);
@@ -473,11 +478,17 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ChildSupervisionRecords: childSupervision);
     }
 
+    private TurbineModelCapabilities ResolveModelCapabilities(string modelId, DrivetrainArchetype archetype) =>
+        _turbineModels is not null && _turbineModels.TryGetValue(modelId, out var preset)
+            ? preset.EffectiveCapabilities
+            : TurbineModelCapabilities.DefaultFor(archetype);
+
     private static TurbineUnitState ApplyLifecycleEventsAndCommands(
         TurbineUnitState turbine,
         EngineTickInput input,
         WeatherSiteState weather,
-        List<EventEnvelope> events)
+        List<EventEnvelope> events,
+        TurbineModelCapabilities? capabilities = null)
     {
         var current = turbine;
         var tel = current.SafeTelemetry;
@@ -516,7 +527,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(wCat, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase))
                 {
-                    var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay);
+                    var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay, capabilities);
                     ev.Metadata.TryGetValue("wrenchId", out string? sWrenchId);
                     int sIdx = -1;
                     if (string.Equals(sWrenchId, "aviation-beacon-strobe-burnout", StringComparison.OrdinalIgnoreCase))
@@ -1461,6 +1472,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.SET_TURBINE_BLADE_HEATER_MODE:
+                    if (capabilities is not null && !capabilities.HasBladeHeaterSystem)
+                    {
+                        current = current with { BladeHeaterMode = BladeHeaterMode.OFF };
+                        break;
+                    }
                     if (cmd.Payload.TryGetValue("mode", out string? rawHeaterMode)
                         && Enum.TryParse<BladeHeaterMode>(rawHeaterMode, true, out var parsedHeater))
                     {
@@ -1469,6 +1485,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.SET_TURBINE_HVAC_MODE:
+                    if (capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
+                    {
+                        current = current with { HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR };
+                        break;
+                    }
                     if (cmd.Payload.TryGetValue("mode", out string? rawHvacMode)
                         && Enum.TryParse<HvacRecirculationMode>(rawHvacMode, true, out var parsedHvac))
                     {
@@ -2030,7 +2051,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         TargetPitchAlgorithm = null,
                         PitchAlgorithmTransitionTicks = 0,
                         Telemetry = tel,
-                        Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay),
+                        Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay, capabilities),
                         SecurityPacs = TurbineSecurityPacsState.Default
                     };
                     break;
@@ -3720,7 +3741,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         WeatherSiteState weather,
         EngineTickInput input,
         ISeededRng rng,
-        List<EventEnvelope> events)
+        List<EventEnvelope> events,
+        TurbineModelCapabilities? capabilities = null)
     {
         int currentDay = Math.Max(1, weather.DayNumber);
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
@@ -3729,7 +3751,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             turbine.Sensors,
             turbine.TurbineId,
             turbine.Archetype,
-            currentDay);
+            currentDay,
+            capabilities);
 
         var rebootSensorIds = input.Commands
             .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)

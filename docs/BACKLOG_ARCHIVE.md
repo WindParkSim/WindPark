@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-049]` 24-Hour Grid Demand, Price & Export Forecast Dashboard, Curtailment Controls & Maintenance Window Hinting
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added the 3rd central tab **`Grid Market & Forecast`** (`WP_MAP_TAB_MARKET_FORECAST`) inside `MainWindow` with vector `GridForecastChartRenderer` plotting 24-hour Demand MW, Wind Available MW, dashed POI `maxExportMW` ceiling, Wholesale Spot `$/MWh` (shading negative-price bands red and optimal off-peak maintenance windows green), live POI export marker, and projected BESS `SoC %` strip—without adding right-drawer clutter. Added `WP_BESS_CURTAILMENT_CARD` (Economic Curtailment toggle + Floor `$/MWh` + Manual POI Cap MW + Clear Cap with immediate ViewModel pending feedback) inside `BessGridControlWindow`, inline Maintenance Window Hinting (`WP_DISP_MAINT_HINT_BOX`) inside `DispatchOrderWindow`, and the expanded 6-bucket Lost-MWh + BESS Captured vs. Spilled excess breakdown inside `FinancialReportWindow`.
+- **Technical Notes:** Implemented `GridForecastChartRenderer.cs`, `MainWindow.xaml(.cs)`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`, `DispatchOrderWindow.xaml` / `DispatchOrderViewModel.cs`, and `FinancialReportWindow.xaml` / `FinancialReportViewModel.cs`. Verified by `MarketForecastAndCurtailmentViewModelTests` (21/21 UI tests), 124/124 core tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-048]` Grid Controller Demand-Cycle SCADA Alarms & Baseload Plant Outage Capacity-Request Events
 - **Status:** Complete
 - **Priority:** 🟠 High

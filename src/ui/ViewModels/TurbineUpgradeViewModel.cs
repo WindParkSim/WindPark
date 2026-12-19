@@ -98,6 +98,7 @@ public sealed class RepowerTargetModelViewModel : ObservableBase
     private double _salvageCreditUsd;
     private double _netCapexUsd;
     private string _archetypeNote = string.Empty;
+    private string _capabilityDeltaNote = string.Empty;
 
     private static readonly Brush MegaBrush = Freeze(Color.FromRgb(250, 204, 21));
     private static readonly Brush HeavyBrush = Freeze(Color.FromRgb(56, 189, 248));
@@ -128,7 +129,8 @@ public sealed class RepowerTargetModelViewModel : ObservableBase
         "COMPACT_STARTER" => CompactBrush,
         _ => StandardBrush
     };
-    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m";
+    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m  •  {SensorCatalog.CountTurbineSensors(Model.Archetype, Model.EffectiveCapabilities)} OT Sensors";
+    public IReadOnlyList<string> CapabilityBadges => Model.EffectiveCapabilities.BuildCapabilityBadges();
     public string GrossCapexDisplay => $"Gross: ${_grossCapexUsd:N0}";
     public string SalvageCreditDisplay => $"Salvage Credit: -${_salvageCreditUsd:N0}";
     public string NetCapexDisplay => $"${_netCapexUsd:N0}";
@@ -149,6 +151,20 @@ public sealed class RepowerTargetModelViewModel : ObservableBase
     }
 
     public Visibility ArchetypeNoteVisibility => string.IsNullOrWhiteSpace(_archetypeNote) ? Visibility.Collapsed : Visibility.Visible;
+
+    public string CapabilityDeltaNote
+    {
+        get => _capabilityDeltaNote;
+        private set
+        {
+            if (SetProperty(ref _capabilityDeltaNote, value))
+            {
+                OnPropertyChanged(nameof(CapabilityDeltaVisibility));
+            }
+        }
+    }
+
+    public Visibility CapabilityDeltaVisibility => string.IsNullOrWhiteSpace(_capabilityDeltaNote) ? Visibility.Collapsed : Visibility.Visible;
 
     public bool CanRepower
     {
@@ -180,7 +196,8 @@ public sealed class RepowerTargetModelViewModel : ObservableBase
         double netCapex,
         DrivetrainArchetype currentArchetype,
         bool canRepower,
-        string reason)
+        string reason,
+        TurbineModelPreset? currentModel = null)
     {
         _grossCapexUsd = grossCapex;
         _salvageCreditUsd = salvageCredit;
@@ -188,6 +205,15 @@ public sealed class RepowerTargetModelViewModel : ObservableBase
         OnPropertyChanged(nameof(GrossCapexDisplay));
         OnPropertyChanged(nameof(SalvageCreditDisplay));
         OnPropertyChanged(nameof(NetCapexDisplay));
+
+        int curSensors = currentModel is not null
+            ? SensorCatalog.CountTurbineSensors(currentModel.Archetype, currentModel.EffectiveCapabilities)
+            : SensorCatalog.CountTurbineSensors(currentArchetype);
+        int targetSensors = SensorCatalog.CountTurbineSensors(Model.Archetype, Model.EffectiveCapabilities);
+        CapabilityDeltaNote = Model.EffectiveCapabilities.BuildUpgradeDeltaSummary(
+            currentModel?.EffectiveCapabilities,
+            curSensors,
+            targetSensors);
 
         ArchetypeNote = currentArchetype != Model.Archetype
             ? $"Drivetrain change: migrates 4-tier OT controllers & sensors ({currentArchetype} -> {Model.Archetype})."
@@ -395,7 +421,7 @@ public sealed class TurbineUpgradeViewModel : ObservableBase
                 opt.SetPending(false);
             }
 
-            opt.UpdatePricingAndEligibility(gross, salvage, net, SelectedUnit.Archetype, canRun, reason);
+            opt.UpdatePricingAndEligibility(gross, salvage, net, SelectedUnit.Archetype, canRun, reason, retiredPreset);
         }
     }
 

@@ -275,11 +275,26 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Active Modes Summary Strip -->
+                        <!-- Active Modes & Equipped Hardware Capabilities Strip -->
                         <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="ACTIVE UNIT OPERATING MODES" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBlock Text="{Binding OverviewModesSummary}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="ACTIVE UNIT OPERATING MODES &amp; EQUIPPED HARDWARE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                <TextBlock Text="{Binding OverviewModesSummary}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" Margin="0,3,0,5" TextWrapping="Wrap" />
+                                <ItemsControl x:Name="WP_TDET_CAPS_LIST" ItemsSource="{Binding InstalledCapabilityBadges}"
+                                              debug:DebugTag.Info="[WP-TDET-CAPS-LIST] Equipped OEM Hardware Capabilities For This Turbine Model">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,5,3">
+                                                <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="10" Foreground="#C8D6E5" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
 
@@ -507,15 +522,16 @@
                         <Border x:Name="WP_TDET_HEATER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
                                 debug:DebugTag.Info="[WP-TDET-HEATER-CARD] Electro-Thermal Blade Anti-Icing &amp; De-Icing Controls">
                             <StackPanel>
-                                <TextBlock Text="ELECTRO-THERMAL BLADE ANTI-ICING / DE-ICING" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="ELECTRO-THERMAL BLADE ANTI-ICING / DE-ICING" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,2" />
+                                <TextBlock Text="{Binding BladeHeaterHardwareNote}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                 <TextBlock x:Name="WP_TDET_HEATER_STATUS" Text="{Binding BladeHeaterStatusText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{Binding BladeHeaterStatusBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
                                            debug:DebugTag.Info="[WP-TDET-HEATER-STATUS] Live Per-Turbine Electro-Thermal Blade Heater Status &amp; Ice Accretion (%)" />
                                 <WrapPanel>
-                                    <Button x:Name="WP_TDET_HEATER_AUTO_BTN" Content="Heater: Auto" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="AUTO" theme:ScadaControlState.VisualState="{Binding HeaterAutoVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0"
+                                    <Button x:Name="WP_TDET_HEATER_AUTO_BTN" Content="Heater: Auto" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="AUTO" IsEnabled="{Binding HasBladeHeaterHardware}" ToolTip="{Binding BladeHeaterHardwareNote}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HeaterAutoVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0"
                                             debug:DebugTag.Info="[WP-TDET-HEATER-AUTO-BTN] Set This Turbine Blade Heater To Automatic Thermostat Mode" />
-                                    <Button x:Name="WP_TDET_HEATER_ON_BTN" Content="Manual On" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="MANUAL_ON" theme:ScadaControlState.VisualState="{Binding HeaterOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0"
-                                            debug:DebugTag.Info="[WP-TDET-HEATER-ON-BTN] Force This Turbine Blade Heater ON (120 kW Aux Draw)" />
-                                    <Button x:Name="WP_TDET_HEATER_OFF_BTN" Content="Off" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="OFF" theme:ScadaControlState.VisualState="{Binding HeaterOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4"
+                                    <Button x:Name="WP_TDET_HEATER_ON_BTN" Content="Manual On" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="MANUAL_ON" IsEnabled="{Binding HasBladeHeaterHardware}" ToolTip="{Binding BladeHeaterHardwareNote}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HeaterOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0"
+                                            debug:DebugTag.Info="[WP-TDET-HEATER-ON-BTN] Force This Turbine Blade Heater ON" />
+                                    <Button x:Name="WP_TDET_HEATER_OFF_BTN" Content="Off" Command="{Binding SetBladeHeaterModeCommand}" CommandParameter="OFF" IsEnabled="{Binding HasBladeHeaterHardware}" ToolTip="{Binding BladeHeaterHardwareNote}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HeaterOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4"
                                             debug:DebugTag.Info="[WP-TDET-HEATER-OFF-BTN] Turn Off This Turbine Blade Heater" />
                                 </WrapPanel>
                             </StackPanel>
@@ -525,13 +541,14 @@
                         <Border x:Name="WP_TDET_HVAC_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
                                 debug:DebugTag.Info="[WP-TDET-HVAC-CARD] Nacelle Cooling, Intake Air Damper &amp; Particulate Filter Controls">
                             <StackPanel>
-                                <TextBlock Text="NACELLE COOLING &amp; INTAKE DAMPER CONTROL" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="NACELLE COOLING &amp; INTAKE DAMPER CONTROL" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,2" />
+                                <TextBlock Text="{Binding NacelleCoolingHardwareNote}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,4" TextWrapping="Wrap" />
                                 <TextBlock x:Name="WP_TDET_HVAC_STATUS" Text="{Binding HvacStatusText}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{Binding HvacStatusBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
                                            debug:DebugTag.Info="[WP-TDET-HVAC-STATUS] Live Per-Turbine Nacelle HVAC Intake Mode &amp; Filter Fouling Status" />
                                 <WrapPanel>
-                                    <Button x:Name="WP_TDET_HVAC_FRESH_BTN" Content="FRESH AIR" Command="{Binding SetHvacModeCommand}" CommandParameter="FRESH_AIR" theme:ScadaControlState.VisualState="{Binding HvacFreshVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" FontWeight="SemiBold" Padding="11,4" Margin="0,0,6,0"
+                                    <Button x:Name="WP_TDET_HVAC_FRESH_BTN" Content="FRESH AIR" Command="{Binding SetHvacModeCommand}" CommandParameter="FRESH_AIR" IsEnabled="{Binding SupportsIntakeDamper}" ToolTip="{Binding NacelleCoolingHardwareNote}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HvacFreshVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" FontWeight="SemiBold" Padding="11,4" Margin="0,0,6,0"
                                             debug:DebugTag.Info="[WP-TDET-HVAC-FRESH-BTN] Set This Turbine Nacelle HVAC To Fresh Air Mode" />
-                                    <Button x:Name="WP_TDET_HVAC_RECIRC_BTN" Content="SMOKE RECIRC" Command="{Binding SetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" theme:ScadaControlState.VisualState="{Binding HvacRecircVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" FontWeight="SemiBold" Padding="11,4"
+                                    <Button x:Name="WP_TDET_HVAC_RECIRC_BTN" Content="SMOKE RECIRC" Command="{Binding SetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" IsEnabled="{Binding SupportsIntakeDamper}" ToolTip="{Binding NacelleCoolingHardwareNote}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HvacRecircVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" FontWeight="SemiBold" Padding="11,4"
                                             debug:DebugTag.Info="[WP-TDET-HVAC-RECIRC-BTN] Set This Turbine Nacelle HVAC To Smoke/Dust Recirculation Mode" />
                                 </WrapPanel>
                             </StackPanel>

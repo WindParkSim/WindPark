@@ -239,6 +239,20 @@
                                                     </Border>
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding SpecsSummary}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                                                <ItemsControl ItemsSource="{Binding CapabilityBadges}" Margin="0,4,0,0">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#131B24" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="0,0,4,3">
+                                                                <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" Foreground="#C8D6E5" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <TextBlock Text="INSTALLED CAPEX" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />

@@ -92,6 +92,70 @@
           "powerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
         }
       }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Declarative OEM hardware capabilities, operating envelopes, sensor presence gates, and eligible retrofit packages (BL-069).",
+      "required": [
+        "nacelleCoolingType",
+        "hasBladeHeaterSystem",
+        "bladeHeaterDrawKw",
+        "flexibleRatingMinPct",
+        "flexibleRatingMaxBoostPct",
+        "highWindRideThroughSupported",
+        "reactivePowerCapability",
+        "maxReactiveMvar",
+        "hasYawBackupBattery",
+        "hasOilDebrisMonitor",
+        "ambientTempMinC",
+        "ambientDerateStartC",
+        "ambientTempMaxC",
+        "eligibleRetrofits"
+      ],
+      "properties": {
+        "nacelleCoolingType": {
+          "type": "string",
+          "enum": ["PASSIVE_VENT", "FORCED_AIR_FANS", "ACTIVE_HVAC_CHILLER"]
+        },
+        "hasBladeHeaterSystem": { "type": "boolean" },
+        "bladeHeaterDrawKw": { "type": "number", "minimum": 0, "maximum": 350 },
+        "flexibleRatingMinPct": { "type": "number", "minimum": 40, "maximum": 100 },
+        "flexibleRatingMaxBoostPct": { "type": "number", "minimum": 100, "maximum": 115 },
+        "highWindRideThroughSupported": { "type": "boolean" },
+        "hwrtRampStartMps": {
+          "oneOf": [{ "type": "number", "minimum": 18, "maximum": 30 }, { "type": "null" }]
+        },
+        "hwrtFinalCutOutMps": {
+          "oneOf": [{ "type": "number", "minimum": 22, "maximum": 36 }, { "type": "null" }]
+        },
+        "reactivePowerCapability": {
+          "type": "string",
+          "enum": ["NONE", "DYNAMIC_ONLINE_ONLY", "STOPPED_ROTOR_STATCOM"]
+        },
+        "maxReactiveMvar": { "type": "number", "minimum": 0, "maximum": 12 },
+        "hasYawBackupBattery": { "type": "boolean" },
+        "hasOilDebrisMonitor": { "type": "boolean" },
+        "ambientTempMinC": { "type": "number", "minimum": -40, "maximum": 5 },
+        "ambientDerateStartC": { "type": "number", "minimum": 20, "maximum": 45 },
+        "ambientTempMaxC": { "type": "number", "minimum": 32, "maximum": 55 },
+        "eligibleRetrofits": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "SERRATED_BLADES",
+              "PROBLADE_LEP",
+              "ULTRASONIC_BAT",
+              "HIGH_TEMP_COOLING",
+              "RADAR_AVIATION_STROBE",
+              "YAW_BACKUP_BATTERY",
+              "OIL_DEBRIS_CMS"
+            ]
+          }
+        }
+      }
     }
   }
 }

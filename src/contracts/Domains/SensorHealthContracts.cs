@@ -1,4 +1,5 @@
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Presets;
 
 namespace WindPark.Contracts.Domains;
 
@@ -790,12 +791,26 @@ public static class SensorCatalog
     public static IReadOnlyList<SensorHealthRecord> CreateDefaultTurbineSensors(
         string turbineId,
         DrivetrainArchetype archetype,
-        int startDay = 1)
+        int startDay = 1) =>
+        CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities: null);
+
+    public static int CountTurbineSensors(
+        DrivetrainArchetype archetype,
+        TurbineModelCapabilities? capabilities = null) =>
+        CreateDefaultTurbineSensors("TUR-000", archetype, 1, capabilities).Count;
+
+    public static IReadOnlyList<SensorHealthRecord> CreateDefaultTurbineSensors(
+        string turbineId,
+        DrivetrainArchetype archetype,
+        int startDay,
+        TurbineModelCapabilities? capabilities)
     {
         bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+        bool includeOilDebris = capabilities is null ? true : capabilities.HasOilDebrisMonitor;
+        bool includeIntakeFilter = capabilities is null ? true : capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
 
-        return
-        [
+        var list = new List<SensorHealthRecord>
+        {
             new(
                 SensorId: $"{turbineId}-GEAR-SPD",
                 HostEntityId: turbineId,
@@ -1628,7 +1643,19 @@ public static class SensorCatalog
                 RecommendedServiceIntervalDays: 180,
                 ComponentKey: "cms",
                 ControllerModuleId: $"{turbineId}-RTU-CMS")
-        ];
+        };
+
+        if (!includeOilDebris)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-OIL-DEBRIS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeIntakeFilter)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
+        }
+
+        return list;
     }
 
     /// <summary>
@@ -1639,8 +1666,9 @@ public static class SensorCatalog
         IReadOnlyList<SensorHealthRecord>? existing,
         string turbineId,
         DrivetrainArchetype archetype,
-        int startDay = 1) =>
-        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay));
+        int startDay = 1,
+        TurbineModelCapabilities? capabilities = null) =>
+        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
 
     public static IReadOnlyList<SensorHealthRecord> CreateDefaultWeatherSensors(int startDay = 1) =>
     [
