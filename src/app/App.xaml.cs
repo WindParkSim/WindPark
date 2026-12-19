@@ -1,4 +1,6 @@
+using System.IO;
 using System.Windows;
+using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
@@ -11,6 +13,7 @@ using WindPark.Engines.WorkFleetEmergency;
 using WindPark.Persistence;
 using WindPark.UI;
 using WindPark.UI.Audio;
+using WindPark.UI.Capture;
 using WindPark.UI.Debug;
 using WindPark.UI.ViewModels;
 
@@ -34,13 +37,31 @@ public partial class App : Application
         try
         {
             _launchOptions = LaunchOptions.Parse(e.Args);
-            if (_launchOptions.CleanStart)
+            if (_launchOptions.CleanStart && !_launchOptions.DemoMode)
             {
                 LocalUserDataCleaner.Purge();
             }
 
             _saveRepository = new SaveSlotRepository();
             _audioService = new ScadaAudioService();
+
+            if (_launchOptions.ListCaptureTargets)
+            {
+                _ = RunListCaptureTargetsAsync();
+                return;
+            }
+
+            if (_launchOptions.CaptureScreenshots)
+            {
+                _ = RunAutomatedScreenshotCaptureAsync();
+                return;
+            }
+
+            if (_launchOptions.DemoMode)
+            {
+                StartInteractiveDemoSave();
+                return;
+            }
 
             var savedSettings = _audioService.SettingsStore.Load();
             _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
@@ -62,13 +83,226 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
-                "WindPark — Critical Startup Failure",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            if (_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets)
+            {
+                Console.Error.WriteLine($"WindPark capture startup error: {ex}");
+            }
+            else
+            {
+                MessageBox.Show(
+                    $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
+                    "WindPark — Critical Startup Failure",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
             Shutdown(1);
         }
+    }
+
+    private void StartInteractiveDemoSave()
+    {
+        string? savePath = _launchOptions.DemoSavePath;
+        if (string.IsNullOrWhiteSpace(savePath) || !File.Exists(savePath))
+        {
+            throw new FileNotFoundException(
+                $"--demo-mode requires an existing --save <path> file (got '{savePath ?? "(none)"}').");
+        }
+
+        // Suppress DebugTag overlays in --demo-mode unless explicitly requested on CLI.
+        _debugUiModeEnabled = _launchOptions.DebugUiOverride == true;
+        DebugTag.SetEnabled(_debugUiModeEnabled);
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var saveDoc = SaveGameSerializer.Deserialize(File.ReadAllText(savePath));
+        var session = CreateSessionFromSave(saveDoc, dataDir, readOnlyDemoMode: true, debugUiEnabled: _debugUiModeEnabled);
+        session.SetPaused(true);
+
+        _audioService?.ResetSessionTracking();
+        _sessionHost = session;
+        var window = new MainWindow(
+            session,
+            _debugUiModeEnabled,
+            saveRepository: null,
+            onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
+            audioService: _audioService);
+
+        window.Closed += (_, _) =>
+        {
+            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+            {
+                Shutdown(0);
+            }
+        };
+
+        _activeMainWindow = window;
+        MainWindow = window;
+        window.Show();
+        window.Activate();
+        session.Start();
+    }
+
+    private async Task RunAutomatedScreenshotCaptureAsync()
+    {
+        try
+        {
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+            string manifestPath = _launchOptions.ScreenshotManifestPath
+                ?? Path.Combine(repoRoot, "tools", "demo-screenshots", "manifests");
+            string savesDir = _launchOptions.DemoSavesDir
+                ?? Path.Combine(repoRoot, "dist", "demo-saves");
+            string outputDir = _launchOptions.ScreenshotOutputDir
+                ?? Path.Combine(repoRoot, "dist", "screenshots");
+
+            var shots = ScreenshotManifestLoader.LoadAllShots(manifestPath, _launchOptions.ScreenshotOnlyFilter);
+            if (shots.Count == 0)
+            {
+                Console.Error.WriteLine($"No screenshots matched filter '{_launchOptions.ScreenshotOnlyFilter ?? "*"}' in '{manifestPath}'.");
+                Shutdown(2);
+                return;
+            }
+
+            DebugTag.SetEnabled(false);
+            bool isFiltered = !string.IsNullOrWhiteSpace(_launchOptions.ScreenshotOnlyFilter);
+
+            var report = await ScreenshotCaptureHarness.RunAsync(
+                shots: shots,
+                savesDir: savesDir,
+                outputDir: outputDir,
+                dataDir: dataDir,
+                scaleFactor: _launchOptions.ScreenshotScale,
+                isFilteredRun: isFiltered,
+                createSessionFromSave: doc => CreateSessionFromSave(doc, dataDir, readOnlyDemoMode: true, debugUiEnabled: false),
+                audioService: _audioService!,
+                log: msg => Console.WriteLine(msg));
+
+            Console.WriteLine(
+                $"Screenshot capture complete: {report.CapturedAssets.Count} PNG(s) written to '{outputDir}' " +
+                $"(scale={_launchOptions.ScreenshotScale}x, pruned={report.Pruned.DeletedFileCount} files).");
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Automated screenshot capture FAILED: {ex}");
+            Shutdown(1);
+        }
+    }
+
+    private async Task RunListCaptureTargetsAsync()
+    {
+        try
+        {
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+            var world = MapPresetLoader.CreateInitialWorld(bundle);
+            var saveDoc = new SaveGameDocument(
+                SchemaVersion: SaveGameMigrator.CurrentSchemaVersion,
+                SaveId: "demo-list",
+                MapId: bundle.Map.MapId,
+                SavedAtIso: "2026-01-01T00:00:00Z",
+                MasterSeed: bundle.Map.DefaultSeed,
+                CurrentTick: 0,
+                State: world,
+                HistorianSummary: new SaveHistorianSummary(120, 0),
+                MapTitle: bundle.Map.DisplayName,
+                SimulatedMinutesPerTick: bundle.Map.SimulatedMinutesPerTick);
+
+            await using var session = CreateSessionFromSave(saveDoc, dataDir, readOnlyDemoMode: true, debugUiEnabled: false);
+            var mainWindow = new MainWindow(session, enableDebugTags: false, audioService: _audioService)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -3200,
+                Top = 0,
+                ShowInTaskbar = false,
+                ShowActivated = false
+            };
+
+            try
+            {
+                mainWindow.Show();
+                mainWindow.UpdateLayout();
+                var wpNames = ScreenshotCalloutOverlay.DiscoverWpElementNames(mainWindow);
+
+                Console.WriteLine("=== Supported Dialog Keys (dialogKey) ===");
+                foreach (string key in CaptureDialogFactory.SupportedDialogKeys)
+                {
+                    Console.WriteLine($"  {key}");
+                }
+
+                Console.WriteLine();
+                Console.WriteLine($"=== Discovered MainWindow WP_* Elements ({wpNames.Count}) ===");
+                foreach (string name in wpNames)
+                {
+                    Console.WriteLine($"  {name}");
+                }
+            }
+            finally
+            {
+                mainWindow.Close();
+            }
+
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"--list-targets FAILED: {ex}");
+            Shutdown(1);
+        }
+    }
+
+    private SimulationSessionHost CreateSessionFromSave(
+        SaveGameDocument loadedDoc,
+        string dataDir,
+        bool readOnlyDemoMode,
+        bool debugUiEnabled)
+    {
+        var bundle = MapPresetLoader.LoadMap(dataDir, loadedDoc.MapId);
+        var orchestrator = CreateOrchestrator(
+            bundle: bundle,
+            worldState: loadedDoc.State,
+            seed: loadedDoc.MasterSeed,
+            minutesPerTick: loadedDoc.SimulatedMinutesPerTick);
+
+        return new SimulationSessionHost(
+            mapTitle: loadedDoc.MapTitle ?? bundle.Map.DisplayName,
+            orchestrator: orchestrator,
+            mapId: bundle.Map.MapId,
+            saveRepository: readOnlyDemoMode ? null : _saveRepository,
+            activeSaveSlotId: null,
+            restoredBuffers: loadedDoc.SessionBuffers,
+            autosaveIntervalTicks: readOnlyDemoMode ? 0 : SimulationSessionHost.DefaultAutosaveIntervalTicks,
+            debugUiEnabled: debugUiEnabled,
+            customPlantName: loadedDoc.CustomPlantName,
+            readOnlyDemoMode: readOnlyDemoMode);
+    }
+
+    private static SimulationOrchestrator CreateOrchestrator(
+        WindPark.Contracts.Presets.LoadedMapBundle bundle,
+        WindPark.Contracts.Domains.SimulationWorldState worldState,
+        ulong seed,
+        int minutesPerTick)
+    {
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: true),
+            new ChaosEngine(
+                events: bundle.Events.Values,
+                wrenches: bundle.Wrenches.Values,
+                map: bundle.Map),
+            new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+            new PlantBessGridEngine(
+                economyProfile: bundle.Map.EconomyProfile,
+                marketProfile: bundle.Map.SafeMarketProfile,
+                mapMaxPads: bundle.Map.MaxPads)
+        ];
+
+        return new SimulationOrchestrator(
+            masterSeed: seed,
+            simulatedMinutesPerTick: minutesPerTick,
+            initialState: worldState,
+            engines: engines,
+            enforceWallClockWatchdog: true);
     }
 
     private void StartOrResumeSlot(GameMenuSelection selection)
@@ -91,24 +325,7 @@ public partial class App : Application
         ulong seed = loadedDoc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
         int minutesPerTick = loadedDoc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
 
-        ISimulationEngine[] engines =
-        [
-            new WeatherSiteEngine(enableDynamicRainFronts: true),
-            new ChaosEngine(
-                events: bundle.Events.Values,
-                wrenches: bundle.Wrenches.Values,
-                map: bundle.Map),
-            new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
-            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
-            new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
-        ];
-
-        var orchestrator = new SimulationOrchestrator(
-            masterSeed: seed,
-            simulatedMinutesPerTick: minutesPerTick,
-            initialState: worldState,
-            engines: engines,
-            enforceWallClockWatchdog: true);
+        var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);
 
         var session = new SimulationSessionHost(
             mapTitle: loadedDoc?.MapTitle ?? bundle.Map.DisplayName,

@@ -1,0 +1,209 @@
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Adapters.Demo;
+using WindPark.Adapters.Presets;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Domains;
+using WindPark.Core.Presets;
+using WindPark.Persistence;
+using WindPark.UI.Audio;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI.Capture;
+
+/// <summary>
+/// Instantiates operational WindPark WPF dialogs non-blockingly for automated BL-053 screenshot capture.
+/// </summary>
+public static class CaptureDialogFactory
+{
+    public static IReadOnlyList<string> SupportedDialogKeys { get; } =
+    [
+        "TURBINE_DETAIL",
+        "BESS_GRID_CONTROL",
+        "DISPATCH_ORDER",
+        "FINANCIAL_REPORT",
+        "FARM_EXPANSION",
+        "TURBINE_UPGRADE",
+        "GLOBAL_FEATHERING",
+        "ALERTS_MANAGEMENT",
+        "SENSOR_DETAIL",
+        "WORK_ORDER_DETAIL",
+        "CREW_RESOURCE_STATUS",
+        "LOGISTICS_STATUS",
+        "SETTINGS",
+        "GAME_MENU",
+        "MAP_SELECTOR",
+        "CONTROL_ROOM_HELP",
+        "CONFIRM_ACTION",
+        "ADD_LOG_NOTE",
+        "DEBUG_CONTROLS"
+    ];
+
+    public static Window CreateDialog(
+        string dialogKey,
+        ISimulationSessionHost session,
+        MainWindow mainWindow,
+        ScadaMainViewModel mainViewModel,
+        ScadaAudioService audioService,
+        FeatheringProfileStore featheringStore,
+        SaveSlotRepository? saveRepo,
+        string dataDir,
+        ScreenshotWindowSetup? setup)
+    {
+        string key = (dialogKey ?? string.Empty).Trim().ToUpperInvariant();
+        var snap = session.CurrentSnapshot;
+        string defaultTurbineId = !string.IsNullOrWhiteSpace(setup?.DialogTargetId)
+            ? setup.DialogTargetId!
+            : (!string.IsNullOrWhiteSpace(setup?.SelectedTurbineId)
+                ? setup.SelectedTurbineId!
+                : snap.TurbineFleet.Turbines.FirstOrDefault()?.TurbineId ?? "TUR-001");
+
+        Window dialog = key switch
+        {
+            "TURBINE_DETAIL" => new TurbineDetailWindow(session, defaultTurbineId),
+            "BESS_GRID_CONTROL" => new BessGridControlWindow(session),
+            "DISPATCH_ORDER" => new DispatchOrderWindow(session, BuildDispatchPrepopulate(setup?.DialogTargetId, defaultTurbineId)),
+            "FINANCIAL_REPORT" => new FinancialReportWindow(session),
+            "FARM_EXPANSION" => new FarmExpansionWindow(session),
+            "TURBINE_UPGRADE" => new TurbineUpgradeWindow(session, defaultTurbineId),
+            "GLOBAL_FEATHERING" => new GlobalFeatheringWindow(session, featheringStore),
+            "ALERTS_MANAGEMENT" => new AlertsManagementWindow(session, debugUiEnabled: setup?.EnableDebugTags == true),
+            "SENSOR_DETAIL" => new SensorDetailWindow(session, ResolveSensorId(snap, setup?.DialogTargetId), debugUiEnabled: setup?.EnableDebugTags == true),
+            "WORK_ORDER_DETAIL" => new WorkOrderDetailWindow(session, ResolveWorkOrderId(snap, setup?.DialogTargetId)),
+            "CREW_RESOURCE_STATUS" => new CrewResourceStatusWindow(session),
+            "LOGISTICS_STATUS" => new LogisticsStatusWindow(session),
+            "SETTINGS" => new SettingsWindow(audioService, initialSectionId: setup?.DialogSubTab ?? setup?.DialogTargetId, activeSession: session),
+            "GAME_MENU" => new GameMenuWindow(saveRepo ?? new SaveSlotRepository(), activeSlotId: null, isStartupLaunch: true, audioService: audioService),
+            "MAP_SELECTOR" => new MapSelectorDialog(MapPresetLoader.DiscoverAllMaps(dataDir)),
+            "CONTROL_ROOM_HELP" => new ControlRoomHelpWindow(),
+            "CONFIRM_ACTION" => new ConfirmActionDialog(
+                title: "CONFIRM SUPERVISORY COMMAND",
+                targetLine: $"ENGAGE LOTO ISOLATION  ->  {defaultTurbineId}",
+                impactSummary: $"Engage mechanical & electrical Lock-Out / Tag-Out on {defaultTurbineId}. Turbine will remain parked and isolated until LOTO is cleared.",
+                isHighRisk: true),
+            "ADD_LOG_NOTE" => new AddLogNoteWindow(snap.TurbineFleet.Turbines, defaultTurbineId),
+            "DEBUG_CONTROLS" => new DebugControlsWindow(session, mainViewModel),
+            _ => throw new ArgumentException($"Unsupported capture dialogKey '{dialogKey}'.")
+        };
+
+        dialog.Owner = mainWindow;
+        dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        dialog.ShowActivated = false;
+        return dialog;
+    }
+
+    public static void ApplyDialogSubTab(Window dialog, string? subTabKey)
+    {
+        if (string.IsNullOrWhiteSpace(subTabKey))
+        {
+            return;
+        }
+
+        string trimmed = subTabKey.Trim();
+        var namedTab = ScreenshotCalloutOverlay.FindNamedElement(dialog, trimmed);
+        if (namedTab is TabItem tabItem)
+        {
+            tabItem.IsSelected = true;
+            return;
+        }
+
+        if (int.TryParse(trimmed, out int idx) && idx >= 0)
+        {
+            var tabControl = FindFirstTabControl(dialog);
+            if (tabControl is not null && idx < tabControl.Items.Count)
+            {
+                tabControl.SelectedIndex = idx;
+            }
+        }
+    }
+
+    private static DispatchPrepopulateRequest? BuildDispatchPrepopulate(string? dialogTargetId, string defaultTurbineId)
+    {
+        if (string.IsNullOrWhiteSpace(dialogTargetId))
+        {
+            return new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                LocationId: defaultTurbineId);
+        }
+
+        string trimmed = dialogTargetId.Trim();
+        if (trimmed.StartsWith("EMERGENCY:", StringComparison.OrdinalIgnoreCase))
+        {
+            string loc = trimmed["EMERGENCY:".Length..].Trim();
+            return new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
+                LocationId: string.IsNullOrWhiteSpace(loc) ? "SITE-WIDE" : loc);
+        }
+
+        if (trimmed.StartsWith("CONTRACTOR:", StringComparison.OrdinalIgnoreCase))
+        {
+            string loc = trimmed["CONTRACTOR:".Length..].Trim();
+            return new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                LocationId: string.IsNullOrWhiteSpace(loc) ? defaultTurbineId : loc);
+        }
+
+        return new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            LocationId: trimmed);
+    }
+
+    private static string ResolveSensorId(Contracts.Runtime.ScadaSnapshot snap, string? requestedSensorId)
+    {
+        var all = ScadaSensorStatusBuilder.BuildAllSensors(snap);
+        if (!string.IsNullOrWhiteSpace(requestedSensorId))
+        {
+            var exact = all.FirstOrDefault(s => string.Equals(s.SensorId, requestedSensorId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (exact is not null)
+            {
+                return exact.SensorId;
+            }
+
+            var partial = all.FirstOrDefault(s => s.SensorId.Contains(requestedSensorId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (partial is not null)
+            {
+                return partial.SensorId;
+            }
+        }
+
+        return all.FirstOrDefault(static s => s.SensorId.Contains("OIL-TEMP", StringComparison.OrdinalIgnoreCase))?.SensorId
+            ?? all.FirstOrDefault()?.SensorId
+            ?? "MET-001-WSPD";
+    }
+
+    private static string ResolveWorkOrderId(Contracts.Runtime.ScadaSnapshot snap, string? requestedWoId)
+    {
+        var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        if (!string.IsNullOrWhiteSpace(requestedWoId))
+        {
+            var exact = orders.FirstOrDefault(w => string.Equals(w.WorkOrderId, requestedWoId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (exact is not null)
+            {
+                return exact.WorkOrderId;
+            }
+        }
+
+        return orders.FirstOrDefault()?.WorkOrderId ?? "WO-DEMO-001";
+    }
+
+    private static TabControl? FindFirstTabControl(DependencyObject root)
+    {
+        if (root is TabControl tc)
+        {
+            return tc;
+        }
+
+        int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var found = FindFirstTabControl(System.Windows.Media.VisualTreeHelper.GetChild(root, i));
+            if (found is not null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+}

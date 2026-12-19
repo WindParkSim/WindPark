@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using WindPark.Adapters.Demo;
 using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Domains;
@@ -1307,5 +1308,68 @@ public partial class MainWindow : Window
 
         HistorianSparkCanvas.Children.Add(windLine);
         HistorianSparkCanvas.Children.Add(mwLine);
+    }
+
+    internal ScadaMainViewModel CaptureViewModel => _viewModel;
+
+    internal void ApplyCaptureWindowSetup(ScreenshotWindowSetup setup)
+    {
+        Width = Math.Clamp(setup.Width, 800, 3840);
+        Height = Math.Clamp(setup.Height, 600, 2160);
+
+        if (!string.IsNullOrWhiteSpace(setup.MapTab))
+        {
+            WP_MAP_TABS_CONTROL.SelectedItem = setup.MapTab.Trim().ToUpperInvariant() switch
+            {
+                "PLANT_MIMIC" => WP_MAP_TAB_PLANT_DIAGRAM,
+                "MARKET_FORECAST" => WP_MAP_TAB_MARKET_FORECAST,
+                _ => WP_MAP_TAB_OVERVIEW
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(setup.BottomTab))
+        {
+            WP_TABS_CONTROL.SelectedItem = setup.BottomTab.Trim().ToUpperInvariant() switch
+            {
+                "SENSORS" => WP_TAB_SENSORS,
+                "WATCHLIST" => WP_TAB_WATCHLIST,
+                "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
+                "WORK_ORDERS" => WP_TAB_WORKORDERS,
+                "ALARM_HISTORY" => WP_TAB_ALARM_HISTORY,
+                _ => WP_TAB_MATRIX
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(setup.WakeMode))
+        {
+            _wakeConeMode = setup.WakeMode.Trim().ToUpperInvariant() switch
+            {
+                "SELECTED_ONLY" => 1,
+                "OFF" => 2,
+                _ => 0
+            };
+            WP_MAP_WAKE_TOGGLE.Content = _wakeConeMode switch
+            {
+                1 => "Wakes: Selected",
+                2 => "Wakes: Off",
+                _ => "Wakes: All"
+            };
+        }
+
+        if (!string.IsNullOrWhiteSpace(setup.SelectedTurbineId))
+        {
+            _viewModel.SelectTurbineById(setup.SelectedTurbineId);
+        }
+
+        if (setup.SelectedAlarmIndex.HasValue)
+        {
+            int idx = setup.SelectedAlarmIndex.Value;
+            _viewModel.SelectedAlarm = (idx >= 0 && idx < _viewModel.ActiveAlarms.Count)
+                ? _viewModel.ActiveAlarms[idx]
+                : null;
+        }
+
+        UpdateLayout();
+        RedrawVisuals();
     }
 }
