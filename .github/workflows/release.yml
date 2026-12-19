@@ -1,16 +1,13 @@
 name: Build & Publish WindPark Release (Windows 11)
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version (SemVer without leading v, e.g. 0.6.0-playtest or 1.0.0)"
+        description: "Release version (SemVer without leading v, e.g. 0.6.2-playtest or 1.0.0)"
         required: true
         type: string
-        default: "0.6.0-playtest"
+        default: "0.6.2-playtest"
       prerelease:
         description: "Mark as GitHub Pre-release (auto marks any version containing a hyphen)"
         required: true
@@ -21,10 +18,10 @@ on:
           - "true"
           - "false"
       draft:
-        description: "Create as Draft release (review before publishing)"
+        description: "Create as Draft release (recommended: inspect assets before locking immutable release)"
         required: true
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -46,22 +43,19 @@ jobs:
       - name: Resolve release metadata
         id: meta
         shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_DRAFT: ${{ inputs.draft }}
         run: |
-          if ("${{ github.event_name }}" -eq "push") {
-            $tagName = "${{ github.ref_name }}"
-            $version = $tagName -replace '^v', ''
-            $prereleaseMode = "auto"
-            $isDraft = "false"
-          } else {
-            $rawVersion = "${{ inputs.version }}".Trim()
-            $version = $rawVersion -replace '^v', ''
-            $tagName = "v$version"
-            $prereleaseMode = "${{ inputs.prerelease }}"
-            $isDraft = "${{ inputs.draft }}".ToLowerInvariant()
-          }
+          $rawVersion = "$($env:INPUT_VERSION)".Trim()
+          $version = $rawVersion -replace '^v', ''
+          $tagName = "v$version"
+          $prereleaseMode = "$($env:INPUT_PRERELEASE)".Trim()
+          $isDraft = "$($env:INPUT_DRAFT)".Trim().ToLowerInvariant()
 
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
-            throw "Invalid SemVer '$version'. Expected Major.Minor.Patch with optional pre-release suffix (e.g. 0.6.0-playtest or 1.0.0)."
+            throw "Invalid SemVer '$version'. Expected Major.Minor.Patch with optional pre-release suffix (e.g. 0.6.2-playtest or 1.0.0)."
           }
 
           if ($prereleaseMode -eq "auto") {
@@ -213,6 +207,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
           $version = "${{ steps.meta.outputs.version }}"
@@ -225,14 +220,12 @@ jobs:
             $bundlePath,
             "dist/RELEASE-MANIFEST.txt",
             "dist/SHA256SUMS.txt",
+            "--target", $env:TARGET_SHA,
             "--title", "WindPark v$version (Windows 11)",
             "--notes-file", "dist/RELEASE-NOTES.md",
             "--generate-notes"
           )
 
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $ghArgs += @("--target", "${{ github.sha }}")
-          }
           if ("${{ steps.meta.outputs.prerelease }}" -eq "true") {
             $ghArgs += "--prerelease"
           }
