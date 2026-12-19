@@ -22,12 +22,20 @@ Only artifacts built deterministically from the public [`WindParkSim/WindPark`](
 
 ## Build Provenance & Security Controls
 - **Automated CI-Only Builds:** Official release archives are compiled exclusively on clean, ephemeral `windows-latest` GitHub Actions runners directly from tagged commits on `main` (never uploaded from local developer machines).
-- **Pre-Release Quality Gates:** Every release build must pass:
+- **Continuous Static & Supply-Chain Security:**
+  - **GitHub CodeQL (SAST):** Scans C# (`.NET 10`) and Python code on every push, pull request, and weekly schedule ([`codeql.yml`](../../.github/workflows/codeql.yml)).
+  - **Dependabot:** Monitors NuGet packages and GitHub Actions dependencies weekly ([`dependabot.yml`](../../.github/dependabot.yml)).
+  - **OpenSSF Scorecard:** Continuously audits supply-chain security controls and publishes SARIF findings to GitHub Code Scanning ([`scorecard.yml`](../../.github/workflows/scorecard.yml)).
+- **Pre-Release Quality & Antivirus Gates:** Every release build must pass:
   1. JSON Schema, data preset parity, and Chaos Visibility Firewall validation (`tools/schema-validator/validate.py`)
   2. Full core simulation test suite (`WindPark.Tests`)
   3. Full headless UI ViewModel test suite (`WindPark.UI.Tests`)
   4. Prohibited-file audit ensuring zero debug symbols, test binaries, or source files enter the package
-- **Post-Package Verification:** Every release ZIP is extracted into an isolated temporary directory on the runner and checked for 1:1 file parity and SHA-256 match against `RELEASE-MANIFEST.txt` before publishing.
+  5. **Microsoft Defender (`MpCmdRun.exe`) scan** of both `WindPark.exe` and the packaged release ZIP with updated definitions
+- **Post-Package Verification & SLSA Provenance:** Every release ZIP is extracted into an isolated temporary directory on the runner to verify 1:1 file parity and SHA-256 match against `RELEASE-MANIFEST.txt`, then signed with a **GitHub SLSA Build Provenance Attestation** (`actions/attest-build-provenance`). Anyone can independently verify a downloaded ZIP using the GitHub CLI:
+  ```powershell
+  gh attestation verify WindPark-v<version>-win-x64.zip -R WindParkSim/WindPark
+  ```
 
 ---
 

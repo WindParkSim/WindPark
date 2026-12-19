@@ -27,16 +27,21 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-release:
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Resolve release metadata
         id: meta
@@ -111,6 +116,36 @@ jobs:
             -SkipTests `
             -SmokeTest
 
+      - name: Scan release binary and ZIP with Microsoft Defender (MpCmdRun)
+        shell: pwsh
+        run: |
+          $platformBins = Get-ChildItem -Path "$env:ProgramData\Microsoft\Windows Defender\Platform" -Filter "MpCmdRun.exe" -Recurse -ErrorAction SilentlyContinue | Sort-Object FullName -Descending
+          $mpCmdRun = if ($platformBins) { $platformBins[0].FullName } else { "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+          if (-not (Test-Path $mpCmdRun)) {
+            throw "Microsoft Defender CLI (MpCmdRun.exe) not found on runner."
+          }
+
+          $version = "${{ steps.meta.outputs.version }}"
+          $zipPath = (Resolve-Path "dist/${{ steps.meta.outputs.zip_name }}").Path
+          $exePath = (Resolve-Path "dist/WindPark-v$version-win-x64/WindPark.exe").Path
+
+          Write-Host "Using Microsoft Defender CLI: $mpCmdRun"
+          & $mpCmdRun -SignatureUpdate | Out-Null
+
+          foreach ($target in @($exePath, $zipPath)) {
+            Write-Host "Scanning $target ..."
+            & $mpCmdRun -Scan -ScanType 3 -File $target -DisableRemediation
+            if ($LASTEXITCODE -ne 0) {
+              throw "Microsoft Defender scan reported exit code $LASTEXITCODE for $target"
+            }
+          }
+          Write-Host "Microsoft Defender scan PASSED (0 threats found)."
+
+      - name: Generate SLSA Build Provenance Attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/${{ steps.meta.outputs.zip_name }}"
+
       - name: Compose playtester release notes
         shell: pwsh
         run: |
@@ -140,6 +175,7 @@ jobs:
 
           ### Package Contents and Integrity
           - **Manifest:** __FILE_COUNT__. Inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
+          - **Security Checks:** Scanned with **GitHub CodeQL (SAST)** and **Microsoft Defender (`MpCmdRun`)** in CI prior to publication, and signed with a **GitHub SLSA Build Provenance Attestation** (verify locally with `gh attestation verify __ZIP_NAME__ -R WindParkSim/WindPark`).
           - **Archive SHA-256 (`__ZIP_NAME__`):**
             ```text
             __ZIP_HASH__
