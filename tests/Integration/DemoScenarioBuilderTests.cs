@@ -105,6 +105,44 @@ public sealed class DemoScenarioBuilderTests
         Assert.True((restored.SessionBuffers.DailyFinancials?.Count ?? 0) >= 1);
     }
 
+    [Fact]
+    public async Task SimulationSessionHost_ReadOnlyDemoMode_NeverWritesToSaveSlotRepository()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+
+        string tempSavesDir = Path.Combine(Path.GetTempPath(), $"windpark-demo-ro-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempSavesDir);
+        try
+        {
+            var repo = new SaveSlotRepository(tempSavesDir);
+            await using var orchestrator = CreateOrchestrator(bundle, world, 12345UL);
+            await using var session = new SimulationSessionHost(
+                mapTitle: bundle.Map.DisplayName,
+                orchestrator: orchestrator,
+                mapId: bundle.Map.MapId,
+                saveRepository: repo,
+                activeSaveSlotId: "slot-1",
+                autosaveIntervalTicks: 1,
+                readOnlyDemoMode: true);
+
+            session.ConfigureAutosave(true, 1, true);
+            Assert.False(session.AutosaveEnabled);
+            Assert.False(session.AutosaveOnExit);
+            Assert.False(session.SaveNow("slot-1"));
+            await session.StepOnceAsync();
+            Assert.Empty(Directory.GetFiles(tempSavesDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempSavesDir))
+            {
+                Directory.Delete(tempSavesDir, recursive: true);
+            }
+        }
+    }
+
     private static async Task<string> BuildDeterministicSaveJsonAsync(string dataDir, DemoScenarioRecipe recipe)
     {
         var bundle = MapPresetLoader.LoadMap(dataDir, recipe.MapId);

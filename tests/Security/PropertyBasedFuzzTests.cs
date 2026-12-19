@@ -29,8 +29,12 @@ public sealed class PropertyBasedFuzzTests
         };
 
         var parsed = LaunchOptions.Parse(rawArgs, GetEnv);
-        // Invariant: EnableDebugTags is always strictly aligned with DebugUiOverride == true.
-        return parsed.EnableDebugTags == (parsed.DebugUiOverride == true);
+        // Invariants: EnableDebugTags aligns with DebugUiOverride == true, scale stays within [1, 2],
+        // and CaptureScreenshots/ListCaptureTargets always imply DemoMode.
+        return parsed.EnableDebugTags == (parsed.DebugUiOverride == true)
+            && parsed.ScreenshotScale is >= 1 and <= 2
+            && (!parsed.CaptureScreenshots || parsed.DemoMode)
+            && (!parsed.ListCaptureTargets || parsed.DemoMode);
     }
 
     [Property(MaxTest = 200)]

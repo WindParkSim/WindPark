@@ -32,6 +32,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly SimulationOrchestrator _orchestrator;
     private readonly SaveSlotRepository? _saveRepository;
     private readonly string? _activeSaveSlotId;
+    private readonly bool _readOnlyDemoMode;
     private volatile bool _autosaveEnabled = true;
     private volatile int _autosaveIntervalHours = 6;
     private volatile int _autosaveIntervalTicks;
@@ -69,17 +70,20 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         SaveSessionBuffers? restoredBuffers = null,
         int autosaveIntervalTicks = DefaultAutosaveIntervalTicks,
         bool debugUiEnabled = false,
-        string? customPlantName = null)
+        string? customPlantName = null,
+        bool readOnlyDemoMode = false)
     {
         MapTitle = mapTitle;
         MapId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId;
         _customPlantName = string.IsNullOrWhiteSpace(customPlantName) ? null : customPlantName.Trim();
         _debugUiEnabled = debugUiEnabled;
         _orchestrator = orchestrator;
-        _saveRepository = saveRepository;
-        _activeSaveSlotId = string.IsNullOrWhiteSpace(activeSaveSlotId) ? null : SaveSlotRepository.NormalizeSlotId(activeSaveSlotId);
-        _autosaveIntervalTicks = Math.Max(0, autosaveIntervalTicks);
-        _autosaveEnabled = _autosaveIntervalTicks > 0;
+        _readOnlyDemoMode = readOnlyDemoMode;
+        _saveRepository = readOnlyDemoMode ? null : saveRepository;
+        _activeSaveSlotId = readOnlyDemoMode || string.IsNullOrWhiteSpace(activeSaveSlotId) ? null : SaveSlotRepository.NormalizeSlotId(activeSaveSlotId);
+        _autosaveIntervalTicks = readOnlyDemoMode ? 0 : Math.Max(0, autosaveIntervalTicks);
+        _autosaveEnabled = !readOnlyDemoMode && _autosaveIntervalTicks > 0;
+        _autosaveOnExit = !readOnlyDemoMode;
         _autosaveIntervalHours = _autosaveIntervalTicks > 0
             ? Math.Max(1, (int)Math.Round((_autosaveIntervalTicks * Math.Max(1, orchestrator.SimulatedMinutesPerTick)) / 60.0))
             : 6;
@@ -585,6 +589,14 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
     public void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit)
     {
+        if (_readOnlyDemoMode)
+        {
+            _autosaveEnabled = false;
+            _autosaveIntervalTicks = 0;
+            _autosaveOnExit = false;
+            return;
+        }
+
         int clampedHours = Math.Clamp(intervalHours, 1, 48);
         int minsPerTick = Math.Max(1, _orchestrator.SimulatedMinutesPerTick);
         _autosaveEnabled = enabled;
@@ -595,7 +607,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
     public bool SaveNow(string? overrideSlotId = null)
     {
-        if (_saveRepository is null)
+        if (_readOnlyDemoMode || _saveRepository is null)
         {
             return false;
         }
