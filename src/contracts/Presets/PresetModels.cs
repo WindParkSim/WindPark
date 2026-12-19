@@ -510,6 +510,32 @@ public sealed record MapModifierProfile(
         };
 }
 
+public enum WindRegimeType
+{
+    PERSISTENT_CORRIDOR,
+    SYNOPTIC_FRONTAL_BIMODAL,
+    DIURNAL_COASTAL_BREEZE,
+    GUSTY_DESERT_LULLS,
+    SUSTAINED_LAKES_GALES,
+    MARINE_HIGH_CAPACITY,
+    CANYON_MONSOON_REVERSAL,
+    FRONT_RANGE_VARIABLE
+}
+
+public sealed record WindRegimeProfile(
+    WindRegimeType RegimeType = WindRegimeType.PERSISTENT_CORRIDOR,
+    double SecondaryWindDeg = 240.0,
+    double DirectionalSpreadDeg = 17.5,
+    double DiurnalSpeedAmplitudeMps = 1.6,
+    double DiurnalDirectionSwingDeg = 8.0,
+    double GustVariabilityScale = 1.0,
+    double LullProbabilityPerDay = 0.04,
+    double GalePersistenceHours = 8.0,
+    double FrontalFlipIntervalDays = 0.0)
+{
+    public static readonly WindRegimeProfile Default = new();
+}
+
 public sealed record MapSiteModifiers(
     double PrevailingWindDeg,
     string TerrainRoughnessClass,
@@ -595,10 +621,12 @@ public sealed record MapPreset(
     IReadOnlyList<BessExpansionSlotPreset>? BessExpansionSlots = null,
     double? MaxRotorDiameterM = null,
     bool AllowMegaTurbines = false,
-    double StartingDieselFuelPct = 80.0)
+    double StartingDieselFuelPct = 80.0,
+    WindRegimeProfile? WindRegimeProfile = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
+    public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
 }
 
 public sealed record LoadedMapBundle(

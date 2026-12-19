@@ -41,6 +41,24 @@
         "gustWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "windDirectionDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
         "prevailingWindCorridorDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "windRegimeType": {
+          "type": "string",
+          "enum": [
+            "PERSISTENT_CORRIDOR",
+            "SYNOPTIC_FRONTAL_BIMODAL",
+            "DIURNAL_COASTAL_BREEZE",
+            "GUSTY_DESERT_LULLS",
+            "SUSTAINED_LAKES_GALES",
+            "MARINE_HIGH_CAPACITY",
+            "CANYON_MONSOON_REVERSAL",
+            "FRONT_RANGE_VARIABLE"
+          ],
+          "description": "Active map-specific wind regime class governing directional persistence, frontal shifts, diurnal breezes, desert lulls, and sustained gales (BL-052)."
+        },
+        "activeSynopticBearingDeg": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees",
+          "description": "Current synoptic target wind bearing in degrees (tracks prevailing corridor or flipped frontal/monsoon bearing, BL-052)."
+        },
         "dayNumber": { "type": "integer", "minimum": 1 },
         "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
         "seasonStartDayOfYear": {

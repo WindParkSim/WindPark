@@ -306,7 +306,9 @@ public static class MapPresetLoader
             MapId: map.MapId,
             BaselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
             SeasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC,
-            SeasonStartDayOfYear: seasonStartDoy);
+            SeasonStartDayOfYear: seasonStartDoy,
+            WindRegimeProfile: map.SafeWindRegimeProfile,
+            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg);
 
         var fleet = new TurbineFleetState("0.1.0", 0, turbines);
 

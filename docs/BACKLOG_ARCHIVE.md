@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-030]` Yaw System Mechanics: Down-Tower Cable-Twist Untwist Cycles & Yaw-Offset Wake Steering
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented automatic & proactive down-tower cable untwist cycles (`YAW_CABLE_UNTWIST`, `COMMAND_YAW_UNTWIST`, `YAW-103`/`YAW-104`, plus `yaw-cable-twist-limit-hang` wrench `YAW-301` recovery), per-turbine intentional yaw-offset wake steering (`-15°..+15°`, `SET_WAKE_STEERING_OFFSET`) with realistic nacelle slewing, $\cos^2\theta$ upstream output trade-off & cyclic wear scaling, shared Jimenez lateral wake-cone deflection (`WakeConeGeometry.ComputeSteeredWakeBasis`) used 1:1 by both `WeatherSiteEngine` wake physics and 2D SCADA map wake rendering (`MainWindow.xaml.cs`), per-turbine yaw steering + `Untwist Now` controls in `TurbineDetailWindow`, per-turbine yaw offset selectors & custom profile persistence (`TurbineYawOffsetsDeg`) in `GlobalFeatheringWindow` / `FeatheringProfileStore`, and promoted `yaw-cable-twist-limit-hang.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.20.0`), `WakeConeGeometry.cs`, `FeatheringProfileStore.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `MainWindow.xaml.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3YawUntwistAndWakeSteeringTests` (138/138 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-029]` Lightning Strike Events, Blade LPS Receptor Health & Grounding Resistance Inspections
 - **Status:** Complete
 - **Priority:** 🔵 Medium

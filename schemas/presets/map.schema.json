@@ -150,6 +150,45 @@
         "coastalTsunamiRisk": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" }
       }
     },
+    "windRegimeProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Map-specific realistic wind speed & directional regime parameters anchored to environmentProfile.prevailingWindDeg (BL-052).",
+      "required": [
+        "regimeType",
+        "secondaryWindDeg",
+        "directionalSpreadDeg",
+        "diurnalSpeedAmplitudeMps",
+        "diurnalDirectionSwingDeg",
+        "gustVariabilityScale",
+        "lullProbabilityPerDay",
+        "galePersistenceHours",
+        "frontalFlipIntervalDays"
+      ],
+      "properties": {
+        "regimeType": {
+          "type": "string",
+          "enum": [
+            "PERSISTENT_CORRIDOR",
+            "SYNOPTIC_FRONTAL_BIMODAL",
+            "DIURNAL_COASTAL_BREEZE",
+            "GUSTY_DESERT_LULLS",
+            "SUSTAINED_LAKES_GALES",
+            "MARINE_HIGH_CAPACITY",
+            "CANYON_MONSOON_REVERSAL",
+            "FRONT_RANGE_VARIABLE"
+          ]
+        },
+        "secondaryWindDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
+        "directionalSpreadDeg": { "type": "number", "minimum": 5, "maximum": 75 },
+        "diurnalSpeedAmplitudeMps": { "type": "number", "minimum": 0, "maximum": 6 },
+        "diurnalDirectionSwingDeg": { "type": "number", "minimum": 0, "maximum": 180 },
+        "gustVariabilityScale": { "type": "number", "minimum": 0.4, "maximum": 2.5 },
+        "lullProbabilityPerDay": { "type": "number", "minimum": 0, "maximum": 0.6 },
+        "galePersistenceHours": { "type": "number", "minimum": 2, "maximum": 72 },
+        "frontalFlipIntervalDays": { "type": "number", "minimum": 0, "maximum": 30 }
+      }
+    },
     "economyProfile": {
       "type": "object",
       "additionalProperties": false,

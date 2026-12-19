@@ -1,4 +1,5 @@
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Presets;
 
 namespace WindPark.Contracts.Domains;
 
@@ -638,10 +639,17 @@ public sealed record WeatherSiteState(
     IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
     double BaselineAmbientTempC = 15.0,
     double SeasonalTempAmplitudeC = 14.0,
-    int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear)
+    int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear,
+    WindRegimeProfile? WindRegimeProfile = null,
+    double? ActiveSynopticBearingDeg = null,
+    bool SynopticFrontFlipped = false,
+    int RegimePhaseMinutesRemaining = 0,
+    bool DesertLullActive = false,
+    bool SustainedGaleActive = false)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue => InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+    public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
 }
 
 /// <summary>

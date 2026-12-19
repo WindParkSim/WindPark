@@ -50,7 +50,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 ### Recommended Autonomous Implementation Order
 - **Waves 1–4 (Core 5-Engine Simulation, Grid Markets, Expansion, 8-Map Texas Realignment, 14-Model OEM Catalog & Release Tooling) — ✅ COMPLETE** *(see [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
 - **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth) — ✅ COMPLETE:** `BL-066`, `BL-069`, `BL-070`, `BL-071`, `BL-063`, `BL-064`, `BL-073`, `BL-072`, `BL-074`, and `BL-075` all shipped and verified.
-- **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-067` (Global Posture Consolidation into Fleet Policies) + `BL-068` (Plant-Wide Hero KPI Styling).
+- **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` ✅ **COMPLETE** (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-067` (Global Posture Consolidation into Fleet Policies) + `BL-068` (Plant-Wide Hero KPI Styling).
 - **Wave 7 (Startup Polish, Media Automation & Scale Profiling):** `BL-053` ✅ **COMPLETE** (Automated Demo Mode, Shared Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline) → `BL-054` (Polished Startup Experience: Single-Instance Guard, Audio Splash, Standby Shell & Staggered Online Sequence) → `BL-057` (At-Scale Stress-Test Mode & Performance Telemetry Profiler — reuses `BL-053`'s `ScenarioBuildoutHelper`) + `BL-065` (Plant-Wide Equipment Inspections & Testing Compliance Tracker).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program — awaits feature stability & `BL-053` screenshots) and `BL-061` (All 50 US States + Puerto Rico Map Expansion & Searchable Map Selector — temporary placeholder).
 
@@ -63,21 +63,6 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## 📋 Planned
-
-### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
-- **Status:** Planned
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Medium
-- **Details:** Replace generic wind dynamics with distinct, data-driven realistic wind patterns tailored to all **8 playable US-state maps** (building on `BL-059`)—honoring a **Pre-Engineered Siting Anchor + Regional Tendency** principle (every farm assumes developers selected a viable prevailing wind corridor, while map-specific wind regimes deliver authentic regional behavior) plus an **NWS 24-Hour Wind Forecast** model (reasonably reliable on diurnal curves, macro regimes, and frontal arrivals, with realistic uncertainty rather than oracle-perfect gust/shift timing):
-  - **Texas (`texas-high-plains` — Beginner Default):** Very stable, predictable persistent **S/SW (`~205°–215°`)** Southern High Plains wind corridor (with occasional spring dryline/dust interruptions)—ideal for beginners learning SCADA operations.
-  - **Nebraska (`nebraska-great-plains` — Intermediate):** Authentic Central Plains jet-stream corridor experiencing **3–7 day synoptic frontal shifts** (bimodal `S/SE` warm-sector flows flipping `90°–180°` to `NW` behind cold fronts) alongside seasonal Plains storms.
-  - **California (`california-coastal-basin`):** Diurnal coastal circulation featuring afternoon onshore breezes transitioning into overnight offshore drainage winds *(detailed map-by-map refinement to resume after `BL-059`)*.
-  - **Nevada (`nevada-mojave-desert`):** Gusty, turbulent desert winds interspersed with occasional lulls and dead-air calms *(detailed map-by-map refinement to resume after `BL-059`)*.
-  - **Michigan (`michigan-upper-peninsula`):** Extended, sustained, steady Great Lakes gales testing long-duration high-wind operations and curtailment/wear management *(detailed map-by-map refinement to resume after `BL-059`)*.
-  - **Virginia (`virginia-atlantic-offshore`):** Optimized, high-capacity marine windflows paired with optimized offshore turbine placement, balanced by higher offshore operating costs *(detailed map-by-map refinement to resume after `BL-059`)*.
-  - **Utah (`utah-redrock-canyon`):** Prevailing down-canyon drainage winds punctuated by occasional monsoon storms that reverse wind flow back up the canyon *(detailed map-by-map refinement to resume after `BL-059`)*.
-  - **Colorado (`colorado-front-range`):** Frequently variable wind speed and shifting directions requiring regular operator adjustments (prop feathering, yaw wake steering, and BESS balancing) *(detailed map-by-map refinement to resume after `BL-059`)*.
-- **Technical Notes:** Depends on `BL-059` (8-map Texas realignment). Author a data-driven `windRegimeProfile` contract in `schemas/presets/map.schema.json` and `schemas/domains/weather-site.schema.json` (updating paired `.agents/skills/schema-tick-save/SKILL.md` and `.agents/skills/schema-weather-site/SKILL.md` first). Author all 8 map wind profiles in `docs/catalog/maps/*.md` (plus Virginia offshore OpEx/placement balance verification) and regenerate `data/maps/*.json` via `tools/catalog-generator/generate_presets.py`. Wire regime parameters through `MapPresetLoader.cs` into `WeatherSiteState` and `WeatherSiteEngine.cs` using strictly seeded `WEATHER_SITE` PRNG substreams (persistent S/SW High Plains corridor, 3–7 day Central Plains synoptic frontal flips, diurnal onshore/offshore cycles, desert lull/dead-air and sustained-gale persistence states, monsoon canyon-reversal triggers, and directional variability), keep `PlantBessGridEngine` 24-hour NWS `Forecast24h` wind projections reasonably reliable on macro trends with realistic forecast error bounds, supply backward-compatible defaults in `SaveGameMigrator.cs`, and add deterministic headless regression tests across all 8 maps under `tests/`.
 
 ### 🔵 [MEDIUM] [BL-054] Polished Startup Experience: Single-Instance Guard, Audio Splash Screen, Standby SCADA Backdrop & Staggered "Plant Coming Online" Sequence
 - **Status:** Planned
@@ -218,6 +203,13 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-052]` Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Replaced generic wind dynamics with 8 distinct, data-driven `windRegimeProfile` specifications across all 8 US-state maps (`PERSISTENT_CORRIDOR` on Texas High Plains `210° ± 10°`, `SYNOPTIC_FRONTAL_BIMODAL` on Nebraska with 3–7 day NW cold-front flips, `DIURNAL_COASTAL_BREEZE` on California with onshore/offshore day-night reversals, `GUSTY_DESERT_LULLS` on Nevada with dead-air calms & `1.68x` gust variance, `SUSTAINED_LAKES_GALES` on Michigan with `30 hr` gales, `MARINE_HIGH_CAPACITY` on Virginia offshore with smooth `0.68x` gusts, `CANYON_MONSOON_REVERSAL` on Utah with up-canyon monsoon reversals, and `FRONT_RANGE_VARIABLE` on Colorado with `±46°` directional shifts), authored Markdown-first in `docs/catalog/maps/*.md`, regenerated into `data/maps/*.json`, and driven strictly by seeded `WEATHER_SITE` PRNG substreams.
+- **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/weather-site.schema.json`, paired skills (`schema-tick-save` `0.16.0`, `schema-weather-site` `0.14.0`), `tools/catalog-generator/generate_presets.py`, all 8 `docs/catalog/maps/*.md` and `data/maps/*.json`, `PresetModels.cs`, `DomainStates.cs`, `MapPresetLoader.cs`, and `WeatherSiteEngine.cs`. Verified by `MapWindRegimesTests`, `239/239` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`299/299` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-075]` Per-Turbine Environmental/Acoustic Compliance Overrides & Installable OEM Hardware Retrofits
 - **Status:** Complete
@@ -397,10 +389,3 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Approximate Effort:** Medium
 - **Details:** Implemented Avian/Raptor Surveillance Radar (`MET-001-AVIAN-RDR`, `WILD-201`) and Ultrasonic Acoustic Bat Detector (`MET-001-BAT-DET`, `WILD-202`) linked to `MET-001-RTU` with 100% 4-tier OT/SCADA parity, seasonal/diurnal migration & warm-evening bat activity windows, Manual vs. Automated Wildlife Smart Curtailment (`SET_CURTAILMENT_MODE`: `MANUAL | AUTO_SMART`) inside the consolidated `GlobalFeatheringWindow`, realistic fail-open curtailment whenever the avian radar or bat detector is faulted, strictly `INTERNAL_ONLY` latent wildlife strike accumulation & delayed grounds carcass discovery (`WILD-301` USFWS fine settled in `PlantBessGridEngine` + sharp `PublicSentimentScore` erosion chaining into community protests), and promoted `migratory-raptor-peak-window.md` to `SHIPPED_READY`.
 - **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.10.0`), `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave3WildlifeCurtailmentAndSentimentTests` (139/139 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
-
-### ✅ `[BL-030]` Yaw System Mechanics: Down-Tower Cable-Twist Untwist Cycles & Yaw-Offset Wake Steering
-- **Status:** Complete
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Medium
-- **Details:** Implemented automatic & proactive down-tower cable untwist cycles (`YAW_CABLE_UNTWIST`, `COMMAND_YAW_UNTWIST`, `YAW-103`/`YAW-104`, plus `yaw-cable-twist-limit-hang` wrench `YAW-301` recovery), per-turbine intentional yaw-offset wake steering (`-15°..+15°`, `SET_WAKE_STEERING_OFFSET`) with realistic nacelle slewing, $\cos^2\theta$ upstream output trade-off & cyclic wear scaling, shared Jimenez lateral wake-cone deflection (`WakeConeGeometry.ComputeSteeredWakeBasis`) used 1:1 by both `WeatherSiteEngine` wake physics and 2D SCADA map wake rendering (`MainWindow.xaml.cs`), per-turbine yaw steering + `Untwist Now` controls in `TurbineDetailWindow`, per-turbine yaw offset selectors & custom profile persistence (`TurbineYawOffsetsDeg`) in `GlobalFeatheringWindow` / `FeatheringProfileStore`, and promoted `yaw-cable-twist-limit-hang.md` to `SHIPPED_READY`.
-- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.20.0`), `WakeConeGeometry.cs`, `FeatheringProfileStore.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `MainWindow.xaml.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3YawUntwistAndWakeSteeringTests` (138/138 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.

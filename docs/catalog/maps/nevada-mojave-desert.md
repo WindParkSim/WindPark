@@ -27,6 +27,16 @@ environmentProfile:
   vegetationFuelDensity: 0.04
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "GUSTY_DESERT_LULLS"
+  secondaryWindDeg: 255
+  directionalSpreadDeg: 28.0
+  diurnalSpeedAmplitudeMps: 2.8
+  diurnalDirectionSwingDeg: 22.0
+  gustVariabilityScale: 1.68
+  lullProbabilityPerDay: 0.30
+  galePersistenceHours: 6.0
+  frontalFlipIntervalDays: 0.0
 economyProfile:
   turbineBuildCapexMultiplier: 0.92
   foundationCapexMultiplier: 0.90

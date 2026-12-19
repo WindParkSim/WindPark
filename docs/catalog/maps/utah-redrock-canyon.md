@@ -27,6 +27,16 @@ environmentProfile:
   vegetationFuelDensity: 0.24
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "CANYON_MONSOON_REVERSAL"
+  secondaryWindDeg: 75
+  directionalSpreadDeg: 14.0
+  diurnalSpeedAmplitudeMps: 2.4
+  diurnalDirectionSwingDeg: 16.0
+  gustVariabilityScale: 1.28
+  lullProbabilityPerDay: 0.10
+  galePersistenceHours: 8.0
+  frontalFlipIntervalDays: 5.5
 economyProfile:
   turbineBuildCapexMultiplier: 1.18
   foundationCapexMultiplier: 1.28

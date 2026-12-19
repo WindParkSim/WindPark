@@ -27,6 +27,16 @@ environmentProfile:
   vegetationFuelDensity: 0.44
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "PERSISTENT_CORRIDOR"
+  secondaryWindDeg: 215
+  directionalSpreadDeg: 10.0
+  diurnalSpeedAmplitudeMps: 1.4
+  diurnalDirectionSwingDeg: 6.0
+  gustVariabilityScale: 0.78
+  lullProbabilityPerDay: 0.03
+  galePersistenceHours: 6.0
+  frontalFlipIntervalDays: 0.0
 economyProfile:
   turbineBuildCapexMultiplier: 1.00
   foundationCapexMultiplier: 1.00

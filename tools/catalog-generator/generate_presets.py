@@ -484,6 +484,7 @@ def generate_maps() -> int:
             "geometryType": fm["geometryType"],
             "siteModifiers": site_modifiers_for_map(fm),
             "environmentProfile": fm["environmentProfile"],
+            "windRegimeProfile": fm["windRegimeProfile"],
             "economyProfile": fm["economyProfile"],
             "marketProfile": fm["marketProfile"],
             "availableTurbineModels": fm["availableTurbineModels"],
