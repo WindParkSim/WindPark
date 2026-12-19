@@ -169,4 +169,39 @@ public sealed class CmmsDispatchConsoleViewModelTests
         Assert.Equal(30, DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(1));
         Assert.Equal(40, DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(2));
     }
+
+    [Fact]
+    public async Task DispatchOrderViewModel_ExposesFourDieselTemplates_WithMapDynamicBulkFuelPricing_AndBlackoutLocksSupervisoryControls()
+    {
+        await using var caSession = CreateSession("california-coastal-basin", 970201UL);
+        var caVm = new DispatchOrderViewModel(caSession, new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+            LocationId: "SUB-001"));
+
+        Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-inspect" && t.EffectiveJobActionType == DispatchJobActionType.SURV);
+        Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-service" && t.EffectiveJobActionType == DispatchJobActionType.SERV);
+        Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-test" && t.EffectiveJobActionType == DispatchJobActionType.TEST);
+
+        caVm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        var fuelTpl = Assert.Single(caVm.AvailableTemplates, t => t.TemplateId == "ec-diesel-fuel-delivery");
+        caVm.SelectedTemplate = fuelTpl;
+        Assert.Contains("7,500 gal", caVm.PreviewCostLine);
+
+        await using var txSession = CreateSession("texas-high-plains", 970202UL);
+        var txVm = new DispatchOrderViewModel(txSession, new DispatchPrepopulateRequest(
+            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+            TemplateId: "ec-diesel-fuel-delivery",
+            LocationId: "SUB-001"));
+        Assert.Contains("1,800 gal", txVm.PreviewCostLine);
+
+        // DE_ENERGIZED station blackout locks out remote turbine supervisory commands while Dispatch remains open
+        var unit = txSession.CurrentSnapshot.TurbineFleet.Turbines[0];
+        var eval = WindPark.UI.Helpers.TurbineSupervisoryEligibility.Evaluate(unit, stationAuxDeEnergized: true);
+        Assert.False(eval.CanPark);
+        Assert.False(eval.CanRestart);
+        Assert.False(eval.CanDerate70);
+        Assert.False(eval.CanEngageLoto);
+        Assert.False(eval.CanRebootPlc);
+        Assert.Contains("Station Blackout", eval.ParkDisabledReason);
+    }
 }

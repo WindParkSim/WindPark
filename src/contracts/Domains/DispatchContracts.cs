@@ -531,6 +531,37 @@ public static class DispatchPricingPolicy
     public const int ContractorReturnTransitMinMin = 15;
     public const int ContractorReturnTransitMaxMin = 30;
 
+    // Backup Diesel Generator sizing, consumption, service & reliability constants
+    public const double DieselTankCapacityGal = 10_000.0;
+    public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
+    public const double DieselTestFuelBurnPct = 0.70;         // ~70 gal consumed per load test
+    public const double DieselTestRuntimeHours = 1.0;
+    public const double DieselServiceIntervalHours = 720.0;   // 30 days continuous operation without service
+    public const int DieselTestIntervalDays = 90;             // >90 days without test triggers 30% fail-to-start risk
+    public const double DieselUntestedFailToStartProbability = 0.30;
+    public const double DieselBulkPricePerGallonUsd = 3.25;   // Off-road dyed ULSD bulk pricing
+    public const double DieselDeliveryBaseFeeUsd = 450.0;
+
+    public static (double GallonsNeeded, double TotalCostUsd) ComputeDieselRefuelPricing(
+        double currentFuelPct,
+        double tankCapacityGal = DieselTankCapacityGal,
+        DispatchPriority priority = DispatchPriority.NORMAL,
+        int scheduledLeadDays = MinScheduledLeadDays)
+    {
+        double missingPct = Math.Clamp(100.0 - Math.Clamp(currentFuelPct, 0.0, 100.0), 0.0, 100.0);
+        double capacity = Math.Max(1_000.0, tankCapacityGal);
+        double gallons = Math.Round((missingPct / 100.0) * capacity, 0);
+        double deliveryMult = priority switch
+        {
+            DispatchPriority.SCHEDULE => ScheduleCostMultiplier * (1.0 - ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+            DispatchPriority.EMERGENCY => EmergencyCostMultiplier,
+            _ => NormalCostMultiplier
+        };
+        double fuelCost = gallons * DieselBulkPricePerGallonUsd;
+        double deliveryFee = DieselDeliveryBaseFeeUsd * deliveryMult;
+        return (gallons, Math.Round(fuelCost + deliveryFee, 0));
+    }
+
     public static int ComputeEffectiveWorkDurationTicks(int baseWorkDurationTicks, DispatchPriority priority)
     {
         int clampedBase = Math.Max(1, baseWorkDurationTicks);

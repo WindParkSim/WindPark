@@ -1560,6 +1560,16 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
             costNote = " [50% Initial Rack CapEx]";
         }
+        else if (string.Equals(templateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+        {
+            var (gallonsNeeded, bulkTotalUsd) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
+                input.ReadOnlyWorld.PlantBessGrid.DieselFuelReservePct,
+                input.ReadOnlyWorld.PlantBessGrid.DieselTankCapacityGal,
+                priority,
+                scheduledLeadDays);
+            finalCost = bulkTotalUsd;
+            costNote = $" [{gallonsNeeded:N0} gal bulk ULSD @ ${DispatchPricingPolicy.DieselBulkPricePerGallonUsd:F2}/gal]";
+        }
         else if (workType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
         {
             finalCost = Math.Round(RoutineComplianceBaseCostUsd * EmergencySafetyMultiplier, 2);

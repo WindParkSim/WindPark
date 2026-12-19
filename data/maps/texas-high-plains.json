@@ -12,6 +12,7 @@
   "defaultSeed": 41088,
   "simulatedMinutesPerTick": 1,
   "startingCashUsd": 2750000.0,
+  "startingDieselFuelPct": 82.0,
   "startingTurbineCount": 6,
   "maxPads": 48,
   "maxFeeders": 8,

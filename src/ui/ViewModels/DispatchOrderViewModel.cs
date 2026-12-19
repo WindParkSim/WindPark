@@ -1009,11 +1009,29 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 : 1_300_000.0;
             estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
         }
+        else if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+        {
+            var (_, bulkTotalUsd) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
+                snap.PlantBessGrid.DieselFuelReservePct,
+                snap.PlantBessGrid.DieselTankCapacityGal,
+                SelectedPriority,
+                ScheduledLeadDays);
+            estCost = bulkTotalUsd;
+        }
         else
         {
             estCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(SelectedTemplate, SelectedPriority, ScheduledLeadDays) * multiplier;
         }
         string scaleSuffix = expandsPlantWideChildren ? $" (across {multiplier} child tickets)" : string.Empty;
+        if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+        {
+            var (gallonsNeeded, _) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
+                snap.PlantBessGrid.DieselFuelReservePct,
+                snap.PlantBessGrid.DieselTankCapacityGal,
+                SelectedPriority,
+                ScheduledLeadDays);
+            scaleSuffix = $" ({gallonsNeeded:N0} gal @ ${DispatchPricingPolicy.DieselBulkPricePerGallonUsd:F2}/gal bulk + delivery)";
+        }
 
         if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
         {

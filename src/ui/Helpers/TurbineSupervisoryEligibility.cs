@@ -130,8 +130,28 @@ public static class TurbineSupervisoryEligibility
         ConstructionProjectRecord? activeConstruction = null,
         double? pendingDeratePct = null,
         bool? pendingLotoLocked = null,
-        bool pendingEmergencyStop = false)
+        bool pendingEmergencyStop = false,
+        bool stationAuxDeEnergized = false)
     {
+        if (stationAuxDeEnergized)
+        {
+            string msg = "Disabled while substation auxiliary control bus is de-energized (Station Blackout).";
+            return new TurbineSupervisoryEvaluation(
+                TurbineId: unit.TurbineId,
+                IsUnderConstruction: false,
+                IsLotoLocked: unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE,
+                IsHardLocked: true,
+                IsSafelyStopped: true,
+                CanDerate70: false, Derate70DisabledReason: msg, Derate70SkipBucket: "station blackout",
+                CanFull100: false, Full100DisabledReason: msg, Full100SkipBucket: "station blackout",
+                CanPark: false, ParkDisabledReason: msg, ParkSkipBucket: "station blackout",
+                CanEngageLoto: false, EngageLotoDisabledReason: msg, EngageLotoSkipBucket: "station blackout",
+                CanRemoveLoto: false, RemoveLotoDisabledReason: msg, RemoveLotoSkipBucket: "station blackout",
+                CanRestart: false, RestartDisabledReason: msg, RestartSkipBucket: "station blackout",
+                CanRebootPlc: false, RebootPlcDisabledReason: msg, RebootPlcSkipBucket: "station blackout",
+                CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "station blackout");
+        }
+
         bool underConstruction = activeConstruction is not null
             && activeConstruction.Stage != ConstructionStage.COMMISSIONED
             && string.Equals(activeConstruction.TurbineId, unit.TurbineId, StringComparison.OrdinalIgnoreCase);
@@ -407,6 +427,7 @@ public static class TurbineSupervisoryEligibility
         IReadOnlyDictionary<string, bool>? pendingLotoTargets = null)
     {
         var activeConstruction = snapshot.WorkEmergency.ActiveConstructionProject;
+        bool auxDeEnergized = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         var turbines = snapshot.TurbineFleet.Turbines;
 
         var eligible = new List<string>(turbines.Count);
@@ -417,7 +438,7 @@ public static class TurbineSupervisoryEligibility
         {
             double? pendingDerate = pendingDerates is not null && pendingDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
             bool? pendingLoto = pendingLotoTargets is not null && pendingLotoTargets.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
-            var eval = Evaluate(unit, activeConstruction, pendingDerate, pendingLoto);
+            var eval = Evaluate(unit, activeConstruction, pendingDerate, pendingLoto, stationAuxDeEnergized: auxDeEnergized);
 
             if (eval.IsUnderConstruction)
             {

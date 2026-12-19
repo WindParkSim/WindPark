@@ -2480,7 +2480,8 @@ public sealed class ScadaMainViewModel : ObservableBase
         (BessBreakerLabel, BessBreakerBrush) = FormatQuickBreaker("BESS Brk", bess);
 
         var plant = snapshot.PlantBessGrid;
-        bool bessAvailable = bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout);
+        bool bessAvailable = plant.AuxBusSource != AuxBusSource.DE_ENERGIZED
+            && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout));
         CanCommandBess = bessAvailable;
 
         // Reconcile pending BESS PCS mode once the engine confirms or locks out the BESS.

@@ -106,7 +106,16 @@
         "stationLoadKw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "dieselFuelReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "dieselRunning": { "type": "boolean" },
-        "upsChargePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+        "upsChargePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "dieselTankCapacityGal": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Bulk on-site diesel fuel storage capacity in gallons (default 10,000 gal; >= 14 days continuous aux runtime)." },
+        "dieselTempC": { "type": "number", "description": "Backup diesel generator engine coolant temperature in Celsius." },
+        "dieselOilPressureBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Backup diesel generator engine oil pressure in bar (0.0 when stopped)." },
+        "dieselTotalRuntimeHours": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Cumulative total runtime hours logged by the backup diesel generator." },
+        "dieselHoursSinceLastService": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Internal runtime hours elapsed since last diesel service (revealed via Inspection work order; 720h / 30-day continuous limit)." },
+        "dieselHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Internal backup diesel mechanical/lube health 0..100% (revealed via Inspection work order)." },
+        "dieselLastTestDay": { "type": "integer", "minimum": 0, "description": "Internal game day of the last successful backup diesel load test." },
+        "dieselLastTestMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439, "description": "Internal minute-of-day of the last successful backup diesel load test." },
+        "dieselFailedToStartLocked": { "type": "boolean", "description": "True when backup diesel suffered a >90d untested fail-to-start fault or exceeded its 30-day continuous service limit; cleared by Diesel Service work order." }
       }
     },
     "feeders": {
@@ -262,6 +271,10 @@
         "poiPowerFactor": { "type": "number", "minimum": 0, "maximum": 1 },
         "stationDcBusVoltageV": { "type": "number", "minimum": 0 },
         "dieselFuelReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "dieselTempC": { "type": "number" },
+        "dieselOilPressureBar": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "dieselRunState": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "dieselTotalRuntimeHours": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "ptpSyncOffsetNs": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "substationSecurityStatus": {
           "type": "string",

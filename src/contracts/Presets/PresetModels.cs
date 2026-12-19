@@ -378,7 +378,8 @@ public sealed record MapPreset(
     MapMarketProfile? MarketProfile = null,
     IReadOnlyList<BessExpansionSlotPreset>? BessExpansionSlots = null,
     double? MaxRotorDiameterM = null,
-    bool AllowMegaTurbines = false)
+    bool AllowMegaTurbines = false,
+    double StartingDieselFuelPct = 80.0)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();

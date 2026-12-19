@@ -10,6 +10,7 @@ difficulty: "CHALLENGE"
 startingArchetype: "FROM_SCRATCH"
 defaultSeed: 58411
 startingCashUsd: 18500000
+startingDieselFuelPct: 60.0
 startingTurbineCount: 0
 maxPads: 42
 maxFeeders: 7

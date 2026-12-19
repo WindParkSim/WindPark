@@ -446,7 +446,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
             snapshot.WorkEmergency.ActiveConstructionProject,
             pendingDeratePct: _pendingUnitAction?.TargetDeratePct,
             pendingLotoLocked: _pendingUnitAction?.TargetLoto,
-            pendingEmergencyStop: _pendingUnitAction?.IsEmergencyStop == true);
+            pendingEmergencyStop: _pendingUnitAction?.IsEmergencyStop == true,
+            stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED);
         _lastEval = eval;
         bool isLoto = eval.IsLotoLocked;
 

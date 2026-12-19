@@ -228,6 +228,17 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         bool nextOffGasDetected = prev.BessOffGasDetected;
         bool nextUtilityBlackout = prev.UtilityBlackoutActive;
         double nextDieselFuelPct = prev.DieselFuelReservePct;
+        double dieselTankCapGal = prev.DieselTankCapacityGal > 0.0 ? prev.DieselTankCapacityGal : DispatchPricingPolicy.DieselTankCapacityGal;
+        double nextDieselTotalHours = prev.DieselTotalRuntimeHours;
+        double nextDieselServiceHours = prev.DieselHoursSinceLastService;
+        double nextDieselHealthPct = prev.DieselHealthPct;
+        int nextDieselLastTestDay = prev.DieselLastTestDay;
+        int nextDieselLastTestMin = prev.DieselLastTestMinuteOfDay;
+        bool nextDieselLocked = prev.DieselFailedToStartLocked;
+        int nextDieselTestTicks = Math.Max(0, prev.DieselTestRunTicksRemaining - Math.Max(1, input.SimulatedMinutesPerTick));
+        var dieselRng = input.Rng.DeriveSubstream("backup-diesel");
+        int dieselCurrentDay = Math.Max(1, input.ReadOnlyWorld.WeatherSite.DayNumber);
+        int dieselCurrentMin = Math.Clamp(input.ReadOnlyWorld.WeatherSite.MinuteOfDay, 0, 1439);
         double nextUpsChargePct = prev.UpsChargePct;
         bool nextRampInActive = prev.SequentialRampInActive;
         int nextRampInTicks = prev.SequentialRampInRemainingTicks;
@@ -402,12 +413,281 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             nextRackTempC = Math.Min(nextRackTempC, 26.0);
         }
 
-        // BL-032: Track main 138kV substation transformer radiator fouling & DGA cleanup on pw-substation-cooling / SUB-001 maintenance.
+        // BL-032: Track main 138kV substation transformer radiator fouling & DGA cleanup on pw-substation-cooling / HV maintenance (exclude diesel generator jobs).
         bool substationCoolingServiced = input.IncomingEvents.Any(static ev =>
             ev.EventType == "WORK_ORDER_COMPLETED"
-            && (string.Equals(ev.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
-                || (ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var tid) && string.Equals(tid, "pw-substation-cooling", StringComparison.OrdinalIgnoreCase))));
+            && ((ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var tid)
+                    && (string.Equals(tid, "pw-substation-cooling", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(tid, "ec-hv-electrical-contractor", StringComparison.OrdinalIgnoreCase)))
+                || (string.Equals(ev.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                    && !(ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var dTid)
+                        && (dTid.StartsWith("pw-diesel-gen-", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(dTid, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))))));
         bool xfmrDgaCreepTriggered = false;
+
+        bool TryStartDieselGenerator(string contextLabel)
+        {
+            if (nextDieselFuelPct <= 0.5)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-dsl-empty-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "AUX_BUS_SWITCH_BLOCKED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-401",
+                    Summary: "SUB-001: Backup diesel generator start failed. Fuel tank empty.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-AUX-DSL",
+                        ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
+                    }));
+                return false;
+            }
+
+            if (nextDieselLocked)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-dsl-lock-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_START_FAILED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-402",
+                    Summary: "SUB-001: Backup diesel generator start failed. Mechanical/start lockout active.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-RUN",
+                        ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
+                    }));
+                return false;
+            }
+
+            if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
+            {
+                nextDieselLocked = true;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-dsl-svc-lock-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_SERVICE_LOCKOUT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-404",
+                    Summary: "SUB-001: Backup diesel generator start failed. 720-hour (30-day) continuous service limit exceeded.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-HRS",
+                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
+                    }));
+                return false;
+            }
+
+            int daysSinceTest = Math.Max(0, dieselCurrentDay - nextDieselLastTestDay);
+            if (daysSinceTest >= DispatchPricingPolicy.DieselTestIntervalDays
+                && dieselRng.NextUnitDouble() < DispatchPricingPolicy.DieselUntestedFailToStartProbability)
+            {
+                nextDieselLocked = true;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-dsl-untested-fail-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_START_FAILED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-402",
+                    Summary: $"SUB-001: Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test; > 90-day test window). Start fault latched.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-RUN",
+                        ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
+                    }));
+                return false;
+            }
+
+            return true;
+        }
+
+        void TriggerStationBlackoutLockout(string causeSummary)
+        {
+            if (auxBusSource != AuxBusSource.DE_ENERGIZED)
+            {
+                auxBusSource = AuxBusSource.DE_ENERGIZED;
+                nextUpsChargePct = 0.0;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-blackout-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "STATION_AUX_BLACKOUT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-403",
+                    Summary: $"SUB-001: Station auxiliary bus de-energized ({causeSummary}). Remote SCADA controls locked out.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DC-125V",
+                        ["sensorSource"] = "Station 125 V DC Control Bus Voltage (SUB-001-RTU-AUX)"
+                    }));
+            }
+        }
+
+        // Process Backup Diesel Generator work order completions (Inspect, Service, Test, Bulk Fuel Delivery)
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata is not null))
+        {
+            if (!ev.Metadata!.TryGetValue("templateId", out var dslTpl) || string.IsNullOrWhiteSpace(dslTpl))
+            {
+                continue;
+            }
+
+            if (string.Equals(dslTpl, "pw-diesel-gen-inspect", StringComparison.OrdinalIgnoreCase))
+            {
+                double gallonsRem = Math.Round((nextDieselFuelPct / 100.0) * dieselTankCapGal, 0);
+                double daysFuelRem = Math.Round((nextDieselFuelPct / DispatchPricingPolicy.DieselFuelBurnPctPerHour) / 24.0, 1);
+                double serviceRemHrs = Math.Max(0.0, Math.Round(DispatchPricingPolicy.DieselServiceIntervalHours - nextDieselServiceHours, 1));
+                string testTimeStr = $"Day {nextDieselLastTestDay} {nextDieselLastTestMin / 60:D2}:{nextDieselLastTestMin % 60:D2}";
+                string lockStr = nextDieselLocked ? "LOCKED OUT (service required)" : "READY";
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-insp-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_INSPECTION_REPORT",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-105",
+                    Summary: $"SUB-001: Backup diesel inspection report — Health: {nextDieselHealthPct:F1}%, Service Interval: {nextDieselServiceHours:F1}/{DispatchPricingPolicy.DieselServiceIntervalHours:F0} hr ({serviceRemHrs:F1} hr remaining), Total Hours: {nextDieselTotalHours:F1} hr, Fuel: {nextDieselFuelPct:F1}% ({gallonsRem:N0} gal, ~{daysFuelRem:F1}d), Last Test: {testTimeStr}, Status: {lockStr}.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Field Crew Inspection Report (SUB-001 Backup Diesel)"
+                    }));
+            }
+            else if (string.Equals(dslTpl, "pw-diesel-gen-service", StringComparison.OrdinalIgnoreCase))
+            {
+                nextDieselServiceHours = 0.0;
+                nextDieselHealthPct = 100.0;
+                nextDieselLocked = false;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-svc-done-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_SERVICED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-106",
+                    Summary: "SUB-001: Backup diesel generator service complete. Oil/filters changed, 30-day service interval reset (0.0/720 hr), health 100.0%, start lockout cleared.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Field Crew Service Sign-Off (SUB-001 Backup Diesel)"
+                    }));
+
+                if (auxBusSource == AuxBusSource.DE_ENERGIZED && nextDieselFuelPct > 0.5)
+                {
+                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                    nextUpsChargePct = Math.Max(nextUpsChargePct, 50.0);
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"aux-restored-svc-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "STATION_AUX_RESTORED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "AUX-102",
+                        Summary: "SUB-001: Backup diesel generator started after service. Station auxiliary bus re-energized.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                            ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                        }));
+                }
+            }
+            else if (string.Equals(dslTpl, "pw-diesel-gen-test", StringComparison.OrdinalIgnoreCase))
+            {
+                if (TryStartDieselGenerator("load test"))
+                {
+                    double burnedPct = Math.Min(nextDieselFuelPct, DispatchPricingPolicy.DieselTestFuelBurnPct);
+                    double burnedGal = Math.Round((burnedPct / 100.0) * dieselTankCapGal, 0);
+                    nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - burnedPct, 4));
+                    nextDieselTotalHours = Math.Round(nextDieselTotalHours + DispatchPricingPolicy.DieselTestRuntimeHours, 4);
+                    nextDieselServiceHours = Math.Round(nextDieselServiceHours + DispatchPricingPolicy.DieselTestRuntimeHours, 4);
+                    nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+                    nextDieselLastTestDay = dieselCurrentDay;
+                    nextDieselLastTestMin = dieselCurrentMin;
+                    nextDieselTestTicks = 15;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"dsl-test-ok-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "DIESEL_GEN_TEST_COMPLETED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "AUX-107",
+                        Summary: $"SUB-001: Backup diesel generator load test passed ({burnedGal:N0} gal consumed; fuel {nextDieselFuelPct:F1}%, runtime {nextDieselTotalHours:F1} hr, tested Day {dieselCurrentDay} {dieselCurrentMin / 60:D2}:{dieselCurrentMin % 60:D2}).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                            ["sensorId"] = "SUB-001-DSL-RUN",
+                            ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
+                        }));
+                }
+            }
+            else if (string.Equals(dslTpl, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+            {
+                double gallonsAdded = Math.Round((Math.Max(0.0, 100.0 - nextDieselFuelPct) / 100.0) * dieselTankCapGal, 0);
+                nextDieselFuelPct = 100.0;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-refuel-done-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_REFUELED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-108",
+                    Summary: $"SUB-001: Bulk diesel delivery completed ({gallonsAdded:N0} gal delivered; tank 100.0% / {dieselTankCapGal:N0} gal).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-AUX-DSL",
+                        ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
+                    }));
+
+                if (auxBusSource == AuxBusSource.DE_ENERGIZED && TryStartDieselGenerator("post-refuel ATS start"))
+                {
+                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                    nextUpsChargePct = Math.Max(nextUpsChargePct, 50.0);
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"aux-restored-fuel-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "STATION_AUX_RESTORED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "AUX-102",
+                        Summary: "SUB-001: Backup diesel generator started after bulk refueling. Station auxiliary bus re-energized.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                            ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                        }));
+                }
+            }
+        }
 
         // Apply ChaosEngine INTERNAL_EVENT_EFFECT & INTERNAL_WRENCH_EFFECT targeting BESS / Substation / MV Feeders.
         bool injectPlantSensorGlitch = false;
@@ -583,6 +863,28 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         // 2. Process operator PPC posture, BESS PCS mode & electrical isolation/LOTO commands.
         foreach (var cmd in input.Commands)
         {
+            if (auxBusSource == AuxBusSource.DE_ENERGIZED
+                && cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                && cmd.CommandType != CommandType.SET_AUX_BLACK_START_SOURCE)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-blk-cmd-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: cmd.TargetEntityId ?? "SUB-001",
+                    EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-403",
+                    Summary: "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                    }));
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.SET_BESS_PCS_MODE
                 && cmd.Payload.TryGetValue("mode", out string? rawBessMode)
                 && Enum.TryParse<BessPcsMode>(rawBessMode, true, out var parsedBess))
@@ -681,18 +983,29 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         AlarmCode: "AUX-202",
                         Summary: "SUB-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS unavailable, locked out, or SoC <= 10%."));
                 }
-                else if (parsedAux == AuxBusSource.BACKUP_DIESEL_GENERATOR && nextDieselFuelPct <= 0.5)
+                else if (parsedAux == AuxBusSource.BACKUP_DIESEL_GENERATOR)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"aux-dsl-blk-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "AUX_BUS_SWITCH_BLOCKED",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "AUX-401",
-                        Summary: "SUB-001: Backup diesel generator start failed. Fuel tank empty."));
+                    if (TryStartDieselGenerator("manual transfer"))
+                    {
+                        bool wasBlackout = auxBusSource == AuxBusSource.DE_ENERGIZED;
+                        auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"aux-bus-sw-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "SUB-001",
+                            EventType: wasBlackout ? "STATION_AUX_RESTORED" : "AUX_BUS_SOURCE_CHANGED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: wasBlackout ? "AUX-102" : "AUX-101",
+                            Summary: wasBlackout
+                                ? "SUB-001: Backup diesel generator started. Station auxiliary bus re-energized."
+                                : $"SUB-001: Station auxiliary black-start bus transferred to {auxBusSource}."));
+                    }
+                    else if (nextUtilityBlackout)
+                    {
+                        TriggerStationBlackoutLockout("backup diesel start failed with utility grid offline");
+                    }
                 }
                 else if (parsedAux == AuxBusSource.GRID_STATION_SERVICE && nextUtilityBlackout)
                 {
@@ -1609,11 +1922,40 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             if (nextBessSocPct <= 8.0)
             {
                 bessMode = BessPcsMode.IDLE;
-                auxBusSource = nextDieselFuelPct > 0.5 ? AuxBusSource.BACKUP_DIESEL_GENERATOR : AuxBusSource.UPS_BATTERY;
+                if (TryStartDieselGenerator("BESS depletion ATS transfer"))
+                {
+                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                }
+                else if (nextUtilityBlackout || substationOpen)
+                {
+                    TriggerStationBlackoutLockout("BESS depleted and backup diesel unavailable");
+                }
+                else
+                {
+                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                }
             }
         }
         else if (!nextUtilityBlackout && !substationOpen)
         {
+            if (auxBusSource == AuxBusSource.DE_ENERGIZED)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-grid-restored-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "STATION_AUX_RESTORED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-102",
+                    Summary: "SUB-001: Utility 138 kV station service restored. Station auxiliary bus re-energized.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                    }));
+            }
             auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
         }
         else if (auxBusSource == AuxBusSource.GRID_STATION_SERVICE)
@@ -1688,33 +2030,95 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double lostCurtailMwh = lostAgcCurtailMwh + lostCongestionCurtailMwh + lostEconCurtailMwh;
         double effectivePoiCapForTurbines = Math.Max(0.0, maxExportMw + (bessHealthyForCycling && nextBessSocPct < 99.5 && (bessMode is BessPcsMode.CHARGE_CURTAILMENT or BessPcsMode.CHARGE_ARBITRAGE || (bessMode == BessPcsMode.AUTO_PLANT_BALANCE && nextBessSocPct < 95.0) || emsRules.AutoArbitrageEnabled) ? bessMaxPowerMw : 0.0));
 
-        // Advance Aux Bus fuel / UPS charge & BESS thermal / SoH / off-gas escalation loop (BL-005).
+        // Advance Aux Bus fuel / runtime / service interval / UPS charge & BESS thermal / SoH / off-gas escalation loop (BL-005).
         if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
         {
-            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (0.85 * tickHours), 2));
-            if (nextDieselFuelPct <= 0.0)
+            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours), 4));
+            nextDieselTotalHours = Math.Round(nextDieselTotalHours + tickHours, 4);
+            nextDieselServiceHours = Math.Round(nextDieselServiceHours + tickHours, 4);
+            nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+
+            if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
             {
-                auxBusSource = AuxBusSource.UPS_BATTERY;
+                nextDieselLocked = true;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-svc-trip-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_SERVICE_LOCKOUT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-404",
+                    Summary: "SUB-001: Backup diesel generator shut down after exceeding 720-hour (30-day) continuous service limit.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-HRS",
+                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
+                    }));
+                if (nextUtilityBlackout || substationOpen)
+                {
+                    TriggerStationBlackoutLockout("backup diesel 30-day service limit exceeded");
+                }
+                else
+                {
+                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                }
+            }
+            else if (nextDieselFuelPct <= 0.0)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-fuel-empty-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_FUEL_DEPLETED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-401",
+                    Summary: "SUB-001: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-AUX-DSL",
+                        ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
+                    }));
+                if (nextUtilityBlackout || substationOpen)
+                {
+                    TriggerStationBlackoutLockout("backup diesel fuel depleted");
+                }
+                else
+                {
+                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                }
             }
         }
         else if (auxBusSource == AuxBusSource.UPS_BATTERY)
         {
             nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (18.0 * tickHours), 2));
-            if (nextUpsChargePct <= 96.5 && nextDieselFuelPct > 1.0)
+            if (nextUpsChargePct <= 96.5)
             {
-                // Substation Automatic Transfer Switch (ATS) auto-starts backup diesel after ~12 simulated minutes on 125V DC UPS.
-                auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ats-auto-diesel-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "AUX_BUS_ATS_AUTO_DIESEL",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-205",
-                    Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS hold window.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)" }));
+                // Substation Automatic Transfer Switch (ATS) attempts to auto-start backup diesel after ~12 simulated minutes on 125V DC UPS.
+                if (TryStartDieselGenerator("ATS transfer"))
+                {
+                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"ats-auto-diesel-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "AUX_BUS_ATS_AUTO_DIESEL",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "GRID-205",
+                        Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS hold window.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)" }));
+                }
+                else
+                {
+                    TriggerStationBlackoutLockout("backup diesel unavailable on ATS transfer");
+                }
             }
         }
         else if (auxBusSource == AuxBusSource.GRID_STATION_SERVICE)
@@ -2330,10 +2734,24 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         double nextSf6Bar = (subAsset?.Faulted == true) ? 4.85 : 6.20;
         double nextSyncDeltaHz = (substationOpen || posture == PlantPosture.EMERGENCY_PLANT_TRIP) ? 0.38 : 0.01;
         double nextPoiPf = totalMw > 0.1 ? 0.985 : 1.000;
-        double nextStationDcV = auxBusSource == AuxBusSource.UPS_BATTERY
-            ? Math.Round(116.0 + (nextUpsChargePct * 0.10), 1)
-            : 128.4;
+        double nextStationDcV = auxBusSource == AuxBusSource.DE_ENERGIZED
+            ? 0.0
+            : (auxBusSource == AuxBusSource.UPS_BATTERY
+                ? Math.Round(116.0 + (nextUpsChargePct * 0.10), 1)
+                : 128.4);
         double nextPtpNs = Math.Round(34.0 + ((input.Tick % 17) * 1.4), 1);
+
+        bool dieselActivelyRunning = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0;
+        int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
+        double targetDieselTempC = dieselActivelyRunning
+            ? Math.Round(82.0 + ((100.0 - nextDieselHealthPct) * 0.24) + Math.Max(0.0, (ambTempC - 20.0) * 0.15), 1)
+            : Math.Round(Math.Max(18.0, ambTempC + 4.0), 1);
+        double nextDieselTempC = Math.Round(
+            prevSubTel.DieselTempC + ((targetDieselTempC - prevSubTel.DieselTempC) * (dieselActivelyRunning ? 0.35 : 0.20)),
+            1);
+        double nextDieselOilPressureBar = dieselActivelyRunning
+            ? Math.Round(Math.Clamp(4.5 - ((100.0 - nextDieselHealthPct) * 0.025), 1.4, 4.8), 2)
+            : 0.0;
 
         // Dual-purpose HV Switchyard & BESS Thermal Cameras + PACS + Lateral OT-IDS (BL-024)
         var plantSensorMap = plantSensors.ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
@@ -2684,7 +3102,11 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             BessThermalCamMaxTempC: nextBessCamTempC,
             SubstationOtIdsStatus: nextSubIds,
             BessOtIdsStatus: nextBessIds,
-            BessOffGasCoPpm: nextOffGasCoPpm);
+            BessOffGasCoPpm: nextOffGasCoPpm,
+            DieselTempC: nextDieselTempC,
+            DieselOilPressureBar: nextDieselOilPressureBar,
+            DieselRunState: nextDieselRunState,
+            DieselTotalRuntimeHours: Math.Round(nextDieselTotalHours, 2));
 
         double nextLostAgcMwh = Math.Round(prev.LostMwhByAgcCurtailment + lostAgcCurtailMwh, 4);
         double nextLostCongestionMwh = Math.Round(prev.LostMwhByTransmissionCongestion + lostCongestionCurtailMwh, 4);
@@ -2725,6 +3147,14 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             BessOffGasDetected = nextOffGasDetected,
             UtilityBlackoutActive = nextUtilityBlackout,
             DieselFuelReservePct = nextDieselFuelPct,
+            DieselTankCapacityGal = dieselTankCapGal,
+            DieselTotalRuntimeHours = nextDieselTotalHours,
+            DieselHoursSinceLastService = nextDieselServiceHours,
+            DieselHealthPct = nextDieselHealthPct,
+            DieselLastTestDay = nextDieselLastTestDay,
+            DieselLastTestMinuteOfDay = nextDieselLastTestMin,
+            DieselFailedToStartLocked = nextDieselLocked,
+            DieselTestRunTicksRemaining = nextDieselTestTicks,
             UpsChargePct = nextUpsChargePct,
             SequentialRampInActive = nextRampInActive,
             SequentialRampInRemainingTicks = nextRampInTicks,

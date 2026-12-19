@@ -336,12 +336,16 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? CriticalBrush
             : (plant.BessHvacFaulted || plant.BessRackTempC >= 42.0 ? WarningBrush : NominalBrush);
 
+        bool isStationBlackout = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         string gridStatus = plant.UtilityBlackoutActive ? "138kV UTILITY BLACKOUT" : "138kV UTILITY ONLINE";
-        string auxText = _pendingAuxLabel is not null ? $"TRANSFERRING → {_pendingAuxLabel}" : plant.AuxBusSource.ToString();
+        string auxText = _pendingAuxLabel is not null
+            ? $"TRANSFERRING → {_pendingAuxLabel}"
+            : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString());
+        string dieselLockTag = plant.DieselFailedToStartLocked ? " [LOCKED]" : string.Empty;
         BlackStartSummary =
-            $"{gridStatus}  •  Aux Bus: {auxText}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%  •  " +
+            $"{gridStatus}  •  Aux Bus: {auxText}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({tel.DieselTotalRuntimeHours:F1} hr)  •  " +
             $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync ΔHz: {tel.PoiSyncDeltaHz:F2}";
-        BlackStartBrush = plant.UtilityBlackoutActive ? CriticalBrush : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush);
+        BlackStartBrush = (plant.UtilityBlackoutActive || isStationBlackout) ? CriticalBrush : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush);
 
         OnPropertyChanged(nameof(BessHeadlineSummary));
         OnPropertyChanged(nameof(BessThermalSafetySummary));
@@ -409,7 +413,8 @@ public sealed class BessGridControlViewModel : ObservableBase
             string actionLabel = pendingBreakerTarget.HasValue
                 ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
                 : (a.BreakerClosed ? "Isolate / Open" : "Restore / Close");
-            bool canToggleBreaker = !pendingBreakerTarget.HasValue
+            bool canToggleBreaker = !isStationBlackout
+                && !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive));
 
@@ -495,7 +500,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                 "substation-poi" => plant.PoiImportMw > 0.05
                     ? $"Import {plant.PoiImportMw:F2} MW (BESS) | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}"
                     : $"Export {plant.PoiExportMw:F2} MW | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}",
-                "station-aux" => $"Aux {plant.AuxBusSource} | Diesel {plant.DieselFuelReservePct:F1}% | 125V DC {tel.StationDcBusVoltageV:F1} V",
+                "station-aux" => $"Aux {plant.AuxBusSource} | Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? "RUN" : "OFF")}, {tel.DieselTempC:F0}°C, {tel.DieselOilPressureBar:F1} bar, {tel.DieselTotalRuntimeHours:F1}h) | 125V DC {tel.StationDcBusVoltageV:F1} V",
                 _ => $"Host Asset {mod.HostEntityId} | Live Supervised {mod.Kind}"
             };
 

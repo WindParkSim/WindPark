@@ -10,6 +10,7 @@ difficulty: "EXTREME"
 startingArchetype: "AGED_LEGACY_FARM"
 defaultSeed: 84512
 startingCashUsd: 2100000
+startingDieselFuelPct: 25.0
 startingTurbineCount: 18
 maxPads: 24
 maxFeeders: 4

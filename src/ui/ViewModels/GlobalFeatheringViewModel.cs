@@ -1289,11 +1289,12 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         int at70Count = 0;
         int at100Count = 0;
 
+        bool stationAuxDeEnergized = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         foreach (var unit in turbines)
         {
             double? pendingDerate = _pendingFleetDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
             bool? pendingLoto = _pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
-            var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto);
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto, stationAuxDeEnergized: stationAuxDeEnergized);
             if (eval.IsUnderConstruction)
             {
                 continue;
