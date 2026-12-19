@@ -80,6 +80,30 @@ function Invoke-Checked {
     }
 }
 
+function Invoke-GuiAppChecked {
+    param(
+        [string]$Label,
+        [string]$Exe,
+        [string[]]$Arguments,
+        [string]$LogFile = ""
+    )
+    Write-Host "==> $Label" -ForegroundColor Cyan
+    Write-Host "    $Exe $($Arguments -join ' ')" -ForegroundColor DarkGray
+    if ($LogFile -and (Test-Path $LogFile)) {
+        Remove-Item -Path $LogFile -Force
+    }
+    $quotedArgs = ($Arguments | ForEach-Object {
+        if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }
+    }) -join ' '
+    $proc = Start-Process -FilePath $Exe -ArgumentList $quotedArgs -Wait -PassThru
+    if ($LogFile -and (Test-Path $LogFile)) {
+        Get-Content -Path $LogFile | ForEach-Object { Write-Host "    $_" }
+    }
+    if ($proc.ExitCode -ne 0) {
+        throw "Step '$Label' failed with exit code $($proc.ExitCode)."
+    }
+}
+
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host " WindPark Automated Demo & Screenshot Pipeline (BL-053)" -ForegroundColor Green
@@ -121,7 +145,8 @@ if (-not (Test-Path $AppExe)) {
 }
 
 if ($ListTargets) {
-    Invoke-Checked -Label "List discoverable capture dialog keys & WP_* elements" -Exe $AppExe -Arguments @("--list-targets")
+    $listLog = Join-Path $OutDir "capture-targets.log"
+    Invoke-GuiAppChecked -Label "List discoverable capture dialog keys & WP_* elements" -Exe $AppExe -Arguments @("--list-targets", "--out", $OutDir) -LogFile $listLog
     exit 0
 }
 
@@ -148,7 +173,8 @@ if (-not [string]::IsNullOrWhiteSpace($Only)) {
     $capArgs += @("--only", $Only)
 }
 
-Invoke-Checked -Label "Capture WPF screenshots & generate .txt sidecars" -Exe $AppExe -Arguments $capArgs
+$capLog = Join-Path $OutDir "capture.log"
+Invoke-GuiAppChecked -Label "Capture WPF screenshots & generate .txt sidecars" -Exe $AppExe -Arguments $capArgs -LogFile $capLog
 
 # 5. Optional README image sync (docs/images/)
 if ($SyncReadme) {

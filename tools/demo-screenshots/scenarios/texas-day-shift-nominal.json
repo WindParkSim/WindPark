@@ -14,6 +14,11 @@
   "prewarmTicks": 3240,
   "actions": [
     {
+      "actionType": "GRID_ECONOMY_OVERRIDE",
+      "mode": "RESTORE_GRID",
+      "note": "Ensure all switchyard breakers and substation state are nominal after prewarm."
+    },
+    {
       "actionType": "ACK_ALL_ALARMS",
       "note": "Clear early prewarm chatter so active alarms reflect crisp current shift state."
     },

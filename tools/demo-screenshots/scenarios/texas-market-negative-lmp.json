@@ -14,6 +14,11 @@
   "prewarmTicks": 2580,
   "actions": [
     {
+      "actionType": "GRID_ECONOMY_OVERRIDE",
+      "mode": "RESTORE_GRID",
+      "note": "Ensure switchyard breakers are healthy and closed after prewarm."
+    },
+    {
       "actionType": "ACK_ALL_ALARMS"
     },
     {
@@ -30,6 +35,21 @@
       "actionType": "SET_CURTAILMENT_LIMIT",
       "curtailmentLimitMw": 28.0,
       "note": "Active manual POI export ceiling for market showcase."
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "SUB-001-POI-MW"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "BES-001-SOC"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "MET-001-WSPD"
     },
     {
       "actionType": "ADVANCE_TICKS",

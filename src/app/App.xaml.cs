@@ -43,7 +43,10 @@ public partial class App : Application
             }
 
             _saveRepository = new SaveSlotRepository();
-            _audioService = new ScadaAudioService();
+            bool automatedHeadlessAudio = _launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets;
+            _audioService = new ScadaAudioService(
+                enableDispatcherTimer: !automatedHeadlessAudio,
+                suppressAllPlayback: automatedHeadlessAudio);
 
             if (_launchOptions.ListCaptureTargets)
             {
@@ -164,22 +167,40 @@ public partial class App : Application
 
             DebugTag.SetEnabled(false);
             bool isFiltered = !string.IsNullOrWhiteSpace(_launchOptions.ScreenshotOnlyFilter);
+            Directory.CreateDirectory(outputDir);
+            string logPath = Path.Combine(outputDir, "capture.log");
+            var logLines = new List<string>();
+            void WriteLog(string msg)
+            {
+                logLines.Add(msg);
+                Console.WriteLine(msg);
+            }
 
-            var report = await ScreenshotCaptureHarness.RunAsync(
-                shots: shots,
-                savesDir: savesDir,
-                outputDir: outputDir,
-                dataDir: dataDir,
-                scaleFactor: _launchOptions.ScreenshotScale,
-                isFilteredRun: isFiltered,
-                createSessionFromSave: doc => CreateSessionFromSave(doc, dataDir, readOnlyDemoMode: true, debugUiEnabled: false),
-                audioService: _audioService!,
-                log: msg => Console.WriteLine(msg));
+            try
+            {
+                var report = await ScreenshotCaptureHarness.RunAsync(
+                    shots: shots,
+                    savesDir: savesDir,
+                    outputDir: outputDir,
+                    dataDir: dataDir,
+                    scaleFactor: _launchOptions.ScreenshotScale,
+                    isFilteredRun: isFiltered,
+                    createSessionFromSave: doc => CreateSessionFromSave(doc, dataDir, readOnlyDemoMode: true, debugUiEnabled: false),
+                    audioService: _audioService!,
+                    log: WriteLog);
 
-            Console.WriteLine(
-                $"Screenshot capture complete: {report.CapturedAssets.Count} PNG(s) written to '{outputDir}' " +
-                $"(scale={_launchOptions.ScreenshotScale}x, pruned={report.Pruned.DeletedFileCount} files).");
-            Shutdown(0);
+                WriteLog(
+                    $"Screenshot capture complete: {report.CapturedAssets.Count} PNG(s) written to '{outputDir}' " +
+                    $"(scale={_launchOptions.ScreenshotScale}x, pruned={report.Pruned.DeletedFileCount} files).");
+                File.WriteAllLines(logPath, logLines);
+                Shutdown(0);
+            }
+            catch (Exception innerEx)
+            {
+                WriteLog($"Automated screenshot capture FAILED: {innerEx}");
+                File.WriteAllLines(logPath, logLines);
+                Shutdown(1);
+            }
         }
         catch (Exception ex)
         {
@@ -222,18 +243,21 @@ public partial class App : Application
                 mainWindow.Show();
                 mainWindow.UpdateLayout();
                 var wpNames = ScreenshotCalloutOverlay.DiscoverWpElementNames(mainWindow);
+                var lines = new List<string> { "=== Supported Dialog Keys (dialogKey) ===" };
+                lines.AddRange(CaptureDialogFactory.SupportedDialogKeys.Select(static k => $"  {k}"));
+                lines.Add(string.Empty);
+                lines.Add($"=== Discovered MainWindow WP_* Elements ({wpNames.Count}) ===");
+                lines.AddRange(wpNames.Select(static n => $"  {n}"));
 
-                Console.WriteLine("=== Supported Dialog Keys (dialogKey) ===");
-                foreach (string key in CaptureDialogFactory.SupportedDialogKeys)
+                foreach (string line in lines)
                 {
-                    Console.WriteLine($"  {key}");
+                    Console.WriteLine(line);
                 }
 
-                Console.WriteLine();
-                Console.WriteLine($"=== Discovered MainWindow WP_* Elements ({wpNames.Count}) ===");
-                foreach (string name in wpNames)
+                if (!string.IsNullOrWhiteSpace(_launchOptions.ScreenshotOutputDir))
                 {
-                    Console.WriteLine($"  {name}");
+                    Directory.CreateDirectory(_launchOptions.ScreenshotOutputDir);
+                    File.WriteAllLines(Path.Combine(_launchOptions.ScreenshotOutputDir, "capture-targets.log"), lines);
                 }
             }
             finally

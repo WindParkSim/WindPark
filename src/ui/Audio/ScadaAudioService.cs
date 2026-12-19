@@ -21,6 +21,7 @@ public sealed class ScadaAudioService : IDisposable
     private readonly IScadaAudioBackend _backend;
     private readonly Func<DateTimeOffset> _clock;
     private readonly DispatcherTimer? _cadenceTimer;
+    private readonly bool _suppressAllPlayback;
 
     private readonly HashSet<string> _seenEventIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _silencedEventIds = new(StringComparer.Ordinal);
@@ -43,15 +44,17 @@ public sealed class ScadaAudioService : IDisposable
         ScadaAudioAssetResolver? assetResolver = null,
         IScadaAudioBackend? backend = null,
         Func<DateTimeOffset>? clock = null,
-        bool enableDispatcherTimer = true)
+        bool enableDispatcherTimer = true,
+        bool suppressAllPlayback = false)
     {
         _settingsStore = settingsStore ?? new UserSettingsStore();
         _assetResolver = assetResolver ?? new ScadaAudioAssetResolver();
         _backend = backend ?? new WpfMediaPlayerAudioBackend();
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _suppressAllPlayback = suppressAllPlayback;
         _settingsDocument = _settingsStore.Load();
 
-        if (enableDispatcherTimer)
+        if (enableDispatcherTimer && !suppressAllPlayback)
         {
             _cadenceTimer = new DispatcherTimer(DispatcherPriority.Normal)
             {
@@ -99,7 +102,7 @@ public sealed class ScadaAudioService : IDisposable
     /// </summary>
     public void ProcessSnapshotAlarms(IReadOnlyList<EventEnvelope>? activeAlarms)
     {
-        if (_disposed) return;
+        if (_disposed || _suppressAllPlayback) return;
 
         var list = activeAlarms ?? Array.Empty<EventEnvelope>();
 
@@ -456,6 +459,8 @@ public sealed class ScadaAudioService : IDisposable
                 return;
             }
         }
+
+        if (_suppressAllPlayback) return;
 
         double vol = _settingsDocument.Audio.ComputeEffectiveVolume01(incoming.SoundId);
         if (vol <= 0.0) return;

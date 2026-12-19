@@ -64,6 +64,7 @@ public static class ScreenshotCaptureHarness
 
                 await using var session = createSessionFromSave(saveDoc);
                 session.SetPaused(true);
+                audioService.ResetSessionTracking();
 
                 var mainWindow = new MainWindow(
                     session,
@@ -181,15 +182,20 @@ public static class ScreenshotCaptureHarness
         double dpi = 96.0 * scaleFactor;
         var rootElement = (FrameworkElement)rootVisual;
 
-        // Render full window content (excluding Win32 non-client window border for crisp frameless shots)
-        // when capturing a Window directly; or exact Visual bounds for ELEMENT crops.
-        FrameworkElement renderRoot = rootElement is Window win && win.Content is FrameworkElement contentFe
-            ? contentFe
-            : rootElement;
+        // Use the zero-margin visual host directly wrapping Window.Content (AdornerDecorator / Border)
+        // so VisualBrush(renderRoot) and TransformToAncestor(renderRoot) share the exact same (0,0) origin
+        // with zero Margin shift and zero edge clipping on full windows or dialogs.
+        FrameworkElement renderRoot = rootElement;
+        if (rootElement is Window win && win.Content is FrameworkElement contentFe)
+        {
+            renderRoot = VisualTreeHelper.GetParent(contentFe) as FrameworkElement ?? contentFe;
+        }
 
         renderRoot.UpdateLayout();
 
         Rect cropRect;
+        double topGutter = 0;
+        double bottomGutter = 0;
         if (shot.TargetKind == ScreenshotTargetKind.ELEMENT && !string.IsNullOrWhiteSpace(shot.ElementName))
         {
             var targetEl = ScreenshotCalloutOverlay.FindNamedElement(renderRoot, shot.ElementName!)
@@ -203,24 +209,36 @@ public static class ScreenshotCaptureHarness
             double right = Math.Min(renderRoot.ActualWidth, pt.X + targetEl.ActualWidth + pad);
             double bottom = Math.Min(renderRoot.ActualHeight, pt.Y + targetEl.ActualHeight + pad);
             cropRect = new Rect(left, top, Math.Max(16, right - left), Math.Max(16, bottom - top));
+
+            // Add crisp SCADA canvas gutters on compact ELEMENT crops when callout badges/labels are present
+            // so numbered pills never obscure button text.
+            if (shot.Annotations is { Count: > 0 } && cropRect.Height < 220)
+            {
+                bool hasTop = shot.Annotations.Any(static a => (a.LabelPosition ?? "TOP_LEFT").StartsWith("TOP", StringComparison.OrdinalIgnoreCase));
+                bool hasBottom = shot.Annotations.Any(static a => (a.LabelPosition ?? "TOP_LEFT").StartsWith("BOTTOM", StringComparison.OrdinalIgnoreCase));
+                topGutter = hasTop ? 34 : 6;
+                bottomGutter = hasBottom ? 34 : 6;
+            }
         }
         else
         {
             cropRect = new Rect(0, 0, Math.Max(64, renderRoot.ActualWidth), Math.Max(64, renderRoot.ActualHeight));
         }
 
-        int widthPx = Math.Max(16, (int)Math.Round(cropRect.Width * scaleFactor));
-        int heightPx = Math.Max(16, (int)Math.Round(cropRect.Height * scaleFactor));
+        double totalW = cropRect.Width;
+        double totalH = cropRect.Height + topGutter + bottomGutter;
+        int widthPx = Math.Max(16, (int)Math.Round(totalW * scaleFactor));
+        int heightPx = Math.Max(16, (int)Math.Round(totalH * scaleFactor));
         var rtb = new RenderTargetBitmap(widthPx, heightPx, dpi, dpi, PixelFormats.Pbgra32);
 
-        // Render base UI via VisualBrush clipped to cropRect (gives crisp vector scaling at 2x / 192 DPI!).
+        // Render base UI via VisualBrush clipped to cropRect (preserves exact vector sharpness at 2x / 192 DPI).
         var baseVisual = new DrawingVisual();
         using (var dc = baseVisual.RenderOpen())
         {
             var bgBrush = rootElement is Window w && w.Background is Brush b
                 ? b
                 : new SolidColorBrush(Color.FromRgb(11, 16, 22));
-            dc.DrawRectangle(bgBrush, null, new Rect(0, 0, cropRect.Width, cropRect.Height));
+            dc.DrawRectangle(bgBrush, null, new Rect(0, 0, totalW, totalH));
 
             var vb = new VisualBrush(renderRoot)
             {
@@ -228,7 +246,7 @@ public static class ScreenshotCaptureHarness
                 ViewboxUnits = BrushMappingMode.Absolute,
                 Stretch = Stretch.None
             };
-            dc.DrawRectangle(vb, null, new Rect(0, 0, cropRect.Width, cropRect.Height));
+            dc.DrawRectangle(vb, null, new Rect(0, topGutter, cropRect.Width, cropRect.Height));
         }
 
         rtb.Render(baseVisual);
@@ -236,8 +254,8 @@ public static class ScreenshotCaptureHarness
         // Render optional auto-tracked tutorial/feature callout overlay directly on top.
         var overlayVisual = ScreenshotCalloutOverlay.BuildOverlayVisual(
             captureRoot: renderRoot,
-            captureSize: new Size(cropRect.Width, cropRect.Height),
-            originOffset: new Vector(cropRect.Left, cropRect.Top),
+            captureSize: new Size(totalW, totalH),
+            originOffset: new Vector(cropRect.Left, cropRect.Top - topGutter),
             annotations: shot.Annotations,
             pixelsPerDip: scaleFactor);
         if (overlayVisual is not null)
