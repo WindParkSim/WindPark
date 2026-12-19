@@ -166,6 +166,20 @@ Before implementing any planned item, align with these active cross-cutting inva
   - **Engine & Contract Audit (`schemas/domains/plant-bess-grid.schema.json`, `src/contracts/Domains/DomainStates.cs`, `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`):** Trace all engine behaviors gated on `PlantPosture` (`SET_GLOBAL_POSTURE` command) to ensure any migrated or consolidated modes preserve deterministic simulation behavior and backward save-game compatibility in `SaveGameMigrator.cs`.
   - **UI & Screenshot Manifests (`src/ui/MainWindow.xaml`, `src/ui/GlobalFeatheringWindow.xaml`, `src/ui/ViewModels/ScadaMainViewModel.cs`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, `tools/demo-screenshots/manifests/*.json`):** Relocate retained posture controls into `GlobalFeatheringWindow` following the unified UI Style Guide (explicit grouped mode buttons instead of raw enum `SCREAMING_SNAKE_CASE` dropdown strings, with immediate pending/pulsing/confirmed teal selection feedback), update `ControlRoomHelpWindow.xaml` and any `WP_TOP_POSTURE_*` references in tests/capture manifests, and keep `WindPark.Tests` + `WindPark.UI.Tests` green.
 
+### 🔵 [MEDIUM] [BL-068] Plant-Wide Operations Overview Hero KPI Styling & Semantic Color Coding
+- **Status:** Planned *(Concept — Brainstorm Color-Coding Rules & Visual Hierarchy Before Implementation)*
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Restyle the **`PLANT-WIDE OPERATIONS OVERVIEW`** KPI tiles in the right rail of `MainWindow.xaml` so the primary operational metrics players watch most closely stand out immediately at a glance:
+  - **Visual Emphasis on Top-Row Hero KPIs:** Elevate the three core live dispatch and economic metrics—**Generation** (`WP_PLANT_STAT_GEN`), **Grid Demand** (`WP_PLANT_STAT_DEMAND`), and **Market Price** (`WP_PLANT_STAT_MARKET`)—with larger, high-contrast tabular numerals and clearer separation from secondary summary tiles (`Fleet Status`, `BESS & Aux`, `Site & Ops`).
+  - **Semantic Color-Coding Mechanics (To Be Brainstormed Before Building):** Design intuitive, non-noisy color-coding rules aligned with the SCADA color palette—for example:
+    - **Market Price (`$/MWh`):** Distinct visual cue for negative wholesale LMP (arbitrage/charge opportunity vs. export loss), depressed/low pricing, normal range, and peak price spikes.
+    - **Generation vs. Grid Demand:** At-a-glance cue when generation is curtailed/capped below POI ceiling, closely tracking demand, or running in surplus/deficit relative to grid demand & BESS discharge.
+  - **Scope Note:** Brainstorm and finalize the exact hero KPI set, font scale, tile proportions, and semantic color thresholds together before editing XAML/ViewModels.
+- **Technical Notes:**
+  - **UI & ViewModel (`src/ui/MainWindow.xaml`, `src/ui/ViewModels/ScadaMainViewModel.cs`):** Differentiate the top hero KPI row (`WP_PLANT_STAT_GEN`, `WP_PLANT_STAT_DEMAND`, `WP_PLANT_STAT_MARKET`) from the secondary row (`WP_PLANT_STAT_FLEET`, `WP_PLANT_STAT_BESS`, `WP_PLANT_STAT_SITE`) using larger `Consolas` `Typography.NumeralAlignment="Tabular"` value typography and bound semantic foreground/accent brushes (`PlantStatGenBrush`, `PlantStatDemandBrush`, `PlantStatMarketBrush`).
+  - **Style & Layout Guardrails:** Preserve the unified UI Style Guide (strict exception-only outer card borders so nominal state stays calm and never floods the panel with teal, zero horizontal jitter at `100X` ticks, zero truncation at `MinWidth="1260"`), and add ViewModel brush/threshold unit tests under `tests/WindPark.UI.Tests/`.
+
 ---
 
 ### ⚪ [LOW] [BL-055] New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)
