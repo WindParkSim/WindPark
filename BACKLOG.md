@@ -198,6 +198,18 @@ Before implementing any planned item, align with these active cross-cutting inva
   - **Placeholder Scope & Authoring Pipeline:** Follow the canonical Markdown-first workflow (`docs/catalog/maps/*.md` → `tools/catalog-generator/generate_presets.py` → `data/maps/*.json` validated against `schemas/presets/map.schema.json` by `tools/schema-validator/validate.py`). Wait until upstream map-level schema extensions (`BL-052` wind regimes, `BL-056` Chaos hold periods, `BL-060` turbine size/mega gates) stabilize before authoring the remaining 43 maps in structured regional batches.
   - **Scalable Map Picker UI (`src/ui/MapSelectorDialog.xaml(.cs)`, `src/ui/ViewModels/MapSelectorViewModel.cs`):** Add instant case-insensitive search filtering (state name, postal code, title, biome/region), optional region/difficulty filter chips, clear-search reset, and keyboard-friendly virtualized list/card browsing while preserving `BL-059`'s beginner default highlight and `1280×720` layout compliance.
 
+### ⚪ [LOW] [BL-065] Equipment Inspections & Testing Compliance Tracker
+- **Status:** Planned *(Concept — Revisit to Finalize Scope & UI Details)*
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Details:** Add an **Inspections & Tests Tracker** (paralleling real utility wind-farm CMMS preventative-maintenance and compliance schedules) that helps operators keep track of plant equipment and their recurring inspection, testing, and service cycles as the fleet and balance-of-plant grow:
+  - **Unified Equipment Cycle Overview:** Consolidate recurring inspection and testing cycles across tracked plant assets—including the Emergency Backup Diesel Generator (90-day test / 30-day continuous runtime service), Blade Heaters (`BL-063`), Turbine Nacelle HVAC & Dampers (`BL-064`), aviation/marine obstruction beacons, substation/BESS safety & grounding checks, and periodic compliance/longevity inspections.
+  - **Fact-Based Maintenance History & Quick Dispatch:** Display factual, player-observable maintenance records (last completed inspection/test/service day, elapsed calendar days or metered runtime hours, due/overdue cycle status, and quick links to prepopulate `Dispatch & CMMS Ticketing`) without leaking internal hidden failure probabilities or uninspected latent defects (preserving the Hidden Chaos Visibility Firewall).
+  - **Scope Note:** Placeholder concept to be revisited later to refine exact tracked equipment categories, UI surface (dedicated console window vs. integrated tab), filtering/sorting, and scheduling workflows once `BL-063` and `BL-064` are further along.
+- **Technical Notes:**
+  - **Read-Only Projection (`src/contracts/Runtime/`, `src/adapters/SnapshotProjector/`):** Project strictly player-observable last-tested/last-inspected/last-serviced timestamps and metered runtime hours from `PlantBessGridState`, `TurbineUnitState`, and `WorkFleetEmergencyState` into `ScadaSnapshot` (zero `INTERNAL_ONLY` failure curves or Chaos fields exposed).
+  - **UI & Dispatch Integration (`src/ui/`):** Follow the unified UI Style Guide (launcher button ↔ dialog title alignment, unified `Consolas 11px` DataGrid styling, exception-only status cues, and one-click `DispatchPrepopulateRequest` handoff into `DispatchOrderWindow`). Ensure any newly persisted maintenance-history timestamps default cleanly in `SaveGameMigrator.cs` and add ViewModel + firewall tests under `tests/`.
+
 <br>
 <br>
 
