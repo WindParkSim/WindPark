@@ -36,8 +36,51 @@ public sealed class SaveSlotRepository
         return trimmed;
     }
 
-    public string GetSlotFilePath(string slotId) =>
-        Path.Combine(_savesDirectory, $"{NormalizeSlotId(slotId)}.save.json");
+    public static bool IsSafeSlotId(string slotId)
+    {
+        if (string.IsNullOrWhiteSpace(slotId) || slotId.Length > 64)
+        {
+            return false;
+        }
+
+        foreach (char c in slotId)
+        {
+            bool allowed = (c >= 'a' && c <= 'z')
+                || (c >= '0' && c <= '9')
+                || c == '-'
+                || c == '_';
+            if (!allowed)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public string GetSlotFilePath(string slotId)
+    {
+        string normalized = NormalizeSlotId(slotId);
+        if (!IsSafeSlotId(normalized))
+        {
+            throw new ArgumentException(
+                $"Invalid save slot identifier '{slotId}'. Only ASCII letters, digits, hyphens, and underscores are allowed.",
+                nameof(slotId));
+        }
+
+        string rootFull = Path.GetFullPath(_savesDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string candidateFull = Path.GetFullPath(Path.Combine(rootFull, $"{normalized}.save.json"));
+        string expectedPrefix = rootFull + Path.DirectorySeparatorChar;
+        if (!candidateFull.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                $"Save slot path '{candidateFull}' escapes the configured saves directory.",
+                nameof(slotId));
+        }
+
+        return candidateFull;
+    }
 
     public IReadOnlyList<SaveSlotMetadata> ListAllSlots()
     {

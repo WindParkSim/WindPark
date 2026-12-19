@@ -6,6 +6,7 @@
     <IsTestProject>true</IsTestProject>
     <RootNamespace>WindPark.UI.Tests</RootNamespace>
     <AssemblyName>WindPark.UI.Tests</AssemblyName>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

@@ -9,12 +9,7 @@ on:
       - "tests/**"
       - ".github/workflows/test-simulation.yml"
   pull_request:
-    paths:
-      - "WindPark.sln"
-      - "Directory.Build.props"
-      - "src/**"
-      - "tests/**"
-      - ".github/workflows/test-simulation.yml"
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -24,17 +19,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Setup .NET 10 LTS SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: "10.0.x"
 
       - name: Restore dependencies
-        run: dotnet restore WindPark.sln
+        run: dotnet restore WindPark.sln --locked-mode
 
       - name: Build solution (warnings as errors)
         run: dotnet build WindPark.sln --no-restore -c Release
