@@ -137,6 +137,24 @@
             "minLength": 1,
             "maxLength": 96
           },
+          "weatherPreset": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "LIGHT_RAIN_FORECAST",
+              "LIGHT_RAIN",
+              "RAIN",
+              "SEVERE_RAIN",
+              "FLOOD",
+              "HIGH_WIND",
+              "SEVERE_GALE",
+              "FREEZING_RAIN",
+              "HEAT_WAVE",
+              "SMOKE_PLUME",
+              "DUST_STORM",
+              "WILDLIFE_PEAK"
+            ]
+          },
           "windSpeedMps": {
             "type": "number",
             "minimum": 0,
@@ -175,10 +193,13 @@
           "bessMode": {
             "type": "string",
             "enum": [
+              "IDLE",
               "AUTO_PLANT_BALANCE",
-              "CHARGE_ONLY",
-              "DISCHARGE_ONLY",
-              "STANDBY"
+              "CHARGE_ARBITRAGE",
+              "CHARGE_CURTAILMENT",
+              "DISCHARGE_ARBITRAGE",
+              "DISCHARGE_FIRM",
+              "ISLANDED_BLACK_START"
             ]
           },
           "curtailmentLimitMw": {
@@ -295,10 +316,10 @@
           "posture": {
             "type": "string",
             "enum": [
-              "NORMAL_PRODUCTION",
-              "STORM_HARDENED",
-              "CURTAILMENT_PRIORITY",
-              "EMERGENCY_ISLANDED"
+              "NORMAL_AUTO_DISPATCH",
+              "STORM_HIGH_WIND_SAFE_MODE",
+              "CURTAILMENT_GRID_HOLD",
+              "EMERGENCY_PLANT_TRIP"
             ]
           }
         }

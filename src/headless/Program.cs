@@ -15,6 +15,11 @@ public static class Program
 {
     public static async Task<int> Main(string[] args)
     {
+        if (args.Any(a => string.Equals(a, "--generate-demo-saves", StringComparison.OrdinalIgnoreCase)))
+        {
+            return await RunDemoSaveGenerationAsync(args).ConfigureAwait(false);
+        }
+
         int ticksToRun = args.Length > 0 && int.TryParse(args[0], out int parsedTicks) ? parsedTicks : 12;
         string dataDir = MapPresetLoader.LocateDataDirectory();
         string mapId = args.Length > 2 && !string.IsNullOrWhiteSpace(args[2]) ? args[2] : MapPresetLoader.DefaultMapId;
@@ -31,7 +36,7 @@ public static class Program
                 wrenches: bundle.Wrenches.Values,
                 map: bundle.Map),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
-            new WorkFleetEmergencyEngine(),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
             new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
         ];
 
@@ -56,5 +61,49 @@ public static class Program
         }
 
         return 0;
+    }
+
+    private static async Task<int> RunDemoSaveGenerationAsync(string[] args)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+        string scenariosPath = GetOptionValue(args, "--scenarios")
+            ?? Path.Combine(repoRoot, "tools", "demo-screenshots", "scenarios");
+        string outputDir = GetOptionValue(args, "--out")
+            ?? Path.Combine(repoRoot, "dist", "demo-saves");
+        string? onlyScenario = GetOptionValue(args, "--only");
+
+        Console.WriteLine($"WindPark Demo-Save Generator — Scenarios='{scenariosPath}', Output='{outputDir}'");
+        var summaries = await DemoSaveGenerator.GenerateAllAsync(scenariosPath, dataDir, outputDir, onlyScenario)
+            .ConfigureAwait(false);
+
+        if (summaries.Count == 0)
+        {
+            Console.Error.WriteLine($"No demo scenarios matched (filter='{onlyScenario ?? "*"}').");
+            return 2;
+        }
+
+        foreach (var s in summaries)
+        {
+            Console.WriteLine(
+                $"  [OK] {s.ScenarioId,-30} | Map={s.MapId,-26} | T+{s.FinalTick,4} | " +
+                $"Turbines={s.TurbineCount,2} | POI={s.PoiExportMw,6:F1} MW | Alarms={s.ActiveAlarmCount,2} | WO={s.WorkOrderCount,2}");
+        }
+
+        Console.WriteLine($"Generated {summaries.Count} deterministic demo save(s) in '{outputDir}'.");
+        return 0;
+    }
+
+    private static string? GetOptionValue(string[] args, string flagName)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], flagName, StringComparison.OrdinalIgnoreCase))
+            {
+                return args[i + 1];
+            }
+        }
+
+        return null;
     }
 }
