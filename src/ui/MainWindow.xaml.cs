@@ -765,6 +765,11 @@ public partial class MainWindow : Window
             Owner = this
         };
         _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
+        _detailWindow.ActiveTurbineChanged = id =>
+        {
+            _viewModel.SelectTurbineById(id);
+            DrawSiteWakeMap();
+        };
         _detailWindow.Closed += (_, _) => _detailWindow = null;
         _detailWindow.Show();
     }

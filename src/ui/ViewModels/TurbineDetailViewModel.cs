@@ -1,16 +1,55 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
+
+public sealed record TurbineSensorRowItem(
+    string SensorId,
+    string Category,
+    string ComponentKey,
+    string ComponentDisplay,
+    string SensorName,
+    string ReadingDisplay,
+    string StatusLabel,
+    Brush StatusBrush,
+    bool IsWatched,
+    string WatchedLabel,
+    Brush WatchedBrush,
+    RelayCommand ToggleWatchCommand);
+
+public sealed record TurbineActiveAlarmRowItem(
+    string EventId,
+    string AlarmCode,
+    string SeverityLabel,
+    Brush SeverityBrush,
+    string Summary,
+    string TimeDisplay);
+
+public sealed record TurbineWorkOrderRowItem(
+    string WorkOrderId,
+    string Title,
+    string StatusLabel,
+    Brush StatusBrush,
+    string PriorityLabel,
+    string ResourceLabel);
+
+public sealed record TurbineMaintenanceLedgerRowItem(
+    string SystemName,
+    string LastServicedDisplay,
+    string IntervalCadenceDisplay,
+    string StatusLabel,
+    Brush StatusBrush);
 
 public sealed record TurbineComponentDetailRow(
     string ComponentKey,
@@ -59,8 +98,50 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
 
     private readonly ISimulationSessionHost _session;
+    private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private int _commandSeq;
     private string _turbineId;
+    private ScadaSnapshot _lastSnapshot;
+    private int _selectedTabIndex;
+    private bool _isEditingCustomName;
+    private string _customNameDraft = string.Empty;
+    private string? _pendingCustomName;
+    private bool _hasPendingCustomName;
+    private string _headerPrefix = "TURBINE TUR-001 // ";
+    private string _customNameDisplay = string.Empty;
+    private string _modelIdentityBadge = string.Empty;
+    private string _fleetPositionDisplay = "1 / 1";
+    private bool _canNavigateFleet;
+    private string _kpiActivePowerDisplay = "0.00 / 3.0 MW";
+    private string _kpiReactivePowerDisplay = "0.00 MVAr";
+    private string _kpiLocalWindDisplay = "0.0 m/s";
+    private string _kpiRotorPitchDisplay = "0.0 RPM • 0.0°";
+    private string _kpiHealthDisplay = "100.0%";
+    private string _kpiServiceComplianceDisplay = "Svc D1 • Comp D30";
+    private int _activeUnitAlarmCount;
+    private string _activeUnitAlarmBadgeText = "0 ALARMS";
+    private Brush _activeUnitAlarmBadgeBrush = NominalBrush;
+    private TurbineModelPreset? _activeModelPreset;
+    private double _curveLocalWindMps;
+    private double _curveActivePowerMw;
+    private double _curveRatedPowerMw = 3.0;
+    private double _curveDerateCapPct = 100.0;
+    private bool _curveThermalDerateActive;
+    private Brush _curveOperatingDotBrush = NominalBrush;
+    private string _curveExpectedPowerDisplay = string.Empty;
+    private string _curveEnvelopeSummary = string.Empty;
+    private string _overviewModesSummary = string.Empty;
+    private string _turbineSensorsCountDisplay = "0 Sensors";
+    private Visibility _powerTabAlertVisibility = Visibility.Collapsed;
+    private Brush _powerTabAlertBrush = WarningBrush;
+    private Visibility _thermalTabAlertVisibility = Visibility.Collapsed;
+    private Brush _thermalTabAlertBrush = WarningBrush;
+    private Visibility _componentsTabAlertVisibility = Visibility.Collapsed;
+    private Brush _componentsTabAlertBrush = WarningBrush;
+    private Visibility _sensorsTabAlertVisibility = Visibility.Collapsed;
+    private Brush _sensorsTabAlertBrush = WarningBrush;
+    private Visibility _maintenanceTabAlertVisibility = Visibility.Collapsed;
+    private Brush _maintenanceTabAlertBrush = WarningBrush;
 
     private string _windowTitle = "Turbine Inspection";
     private string _headerTitle = "TURBINE DETAIL";
@@ -161,6 +242,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
     {
         _session = session;
         _turbineId = turbineId;
+        _lastSnapshot = session.CurrentSnapshot;
+        _turbineModels = LoadTurbineModelsSafe(session.MapId);
+
+        PreviousTurbineCommand = new RelayCommand(_ => StepTurbine(-1), _ => CanNavigateFleet);
+        NextTurbineCommand = new RelayCommand(_ => StepTurbine(+1), _ => CanNavigateFleet);
+        BeginRenameCommand = new RelayCommand(_ => BeginRename());
+        SaveRenameCommand = new RelayCommand(_ => SaveRename());
+        CancelRenameCommand = new RelayCommand(_ => CancelRename());
+        OpenUnitDispatchCommand = new RelayCommand(_ => OpenGeneralUnitDispatch());
+        ToggleWatchSensorCommand = new RelayCommand(p => ToggleWatchSensor(p?.ToString()));
+        JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = 0);
+
+        _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
@@ -217,10 +311,95 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Func<string, bool>? ConfirmRemoveLoto { get; set; }
     public Action<DispatchPrepopulateRequest>? OpenDispatchDialogRequested { get; set; }
     public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
+    public Action<string>? OpenSensorDetailRequested { get; set; }
+    public Action<string>? OpenWorkOrderDetailRequested { get; set; }
+    public Action<string>? ActiveTurbineChanged { get; set; }
     public IReadOnlyList<PitchAlgorithmSpec> AvailablePitchAlgorithms => PitchAlgorithmCatalog.All;
 
     public string TurbineId => _turbineId;
     public ObservableCollection<TurbineComponentDetailRow> Components { get; } = new();
+    public ObservableCollection<TurbineSensorRowItem> TurbineSensors { get; } = new();
+    public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();
+    public ObservableCollection<TurbineWorkOrderRowItem> UnitOpenWorkOrders { get; } = new();
+    public ObservableCollection<TurbineMaintenanceLedgerRowItem> UnitMaintenanceLedger { get; } = new();
+    public RelayCommand PreviousTurbineCommand { get; }
+    public RelayCommand NextTurbineCommand { get; }
+    public RelayCommand BeginRenameCommand { get; }
+    public RelayCommand SaveRenameCommand { get; }
+    public RelayCommand CancelRenameCommand { get; }
+    public RelayCommand OpenUnitDispatchCommand { get; }
+    public RelayCommand ToggleWatchSensorCommand { get; }
+    public RelayCommand JumpToAlarmsOverviewCommand { get; }
+
+    public int SelectedTabIndex { get => _selectedTabIndex; set => SetProperty(ref _selectedTabIndex, value); }
+    public string HeaderPrefix { get => _headerPrefix; private set => SetProperty(ref _headerPrefix, value); }
+    public string CustomNameDisplay { get => _customNameDisplay; private set => SetProperty(ref _customNameDisplay, value); }
+    public string ModelIdentityBadge { get => _modelIdentityBadge; private set => SetProperty(ref _modelIdentityBadge, value); }
+    public string FleetPositionDisplay { get => _fleetPositionDisplay; private set => SetProperty(ref _fleetPositionDisplay, value); }
+    public bool CanNavigateFleet
+    {
+        get => _canNavigateFleet;
+        private set
+        {
+            if (SetProperty(ref _canNavigateFleet, value))
+            {
+                PreviousTurbineCommand.RaiseCanExecuteChanged();
+                NextTurbineCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+    public bool IsEditingCustomName
+    {
+        get => _isEditingCustomName;
+        private set
+        {
+            if (SetProperty(ref _isEditingCustomName, value))
+            {
+                OnPropertyChanged(nameof(RenameReadVisibility));
+                OnPropertyChanged(nameof(RenameEditVisibility));
+            }
+        }
+    }
+    public Visibility RenameReadVisibility => IsEditingCustomName ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility RenameEditVisibility => IsEditingCustomName ? Visibility.Visible : Visibility.Collapsed;
+    public string CustomNameDraft { get => _customNameDraft; set => SetProperty(ref _customNameDraft, value); }
+    public string KpiActivePowerDisplay { get => _kpiActivePowerDisplay; private set => SetProperty(ref _kpiActivePowerDisplay, value); }
+    public string KpiReactivePowerDisplay { get => _kpiReactivePowerDisplay; private set => SetProperty(ref _kpiReactivePowerDisplay, value); }
+    public string KpiLocalWindDisplay { get => _kpiLocalWindDisplay; private set => SetProperty(ref _kpiLocalWindDisplay, value); }
+    public string KpiRotorPitchDisplay { get => _kpiRotorPitchDisplay; private set => SetProperty(ref _kpiRotorPitchDisplay, value); }
+    public string KpiHealthDisplay { get => _kpiHealthDisplay; private set => SetProperty(ref _kpiHealthDisplay, value); }
+    public string KpiServiceComplianceDisplay { get => _kpiServiceComplianceDisplay; private set => SetProperty(ref _kpiServiceComplianceDisplay, value); }
+    public int ActiveUnitAlarmCount { get => _activeUnitAlarmCount; private set => SetProperty(ref _activeUnitAlarmCount, value); }
+    public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
+    public Brush ActiveUnitAlarmBadgeBrush { get => _activeUnitAlarmBadgeBrush; private set => SetProperty(ref _activeUnitAlarmBadgeBrush, value); }
+    public Visibility UnitAlarmsEmptyVisibility => UnitActiveAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
+    public double CurveLocalWindMps { get => _curveLocalWindMps; private set => SetProperty(ref _curveLocalWindMps, value); }
+    public double CurveActivePowerMw { get => _curveActivePowerMw; private set => SetProperty(ref _curveActivePowerMw, value); }
+    public double CurveRatedPowerMw { get => _curveRatedPowerMw; private set => SetProperty(ref _curveRatedPowerMw, value); }
+    public double CurveDerateCapPct { get => _curveDerateCapPct; private set => SetProperty(ref _curveDerateCapPct, value); }
+    public bool CurveThermalDerateActive { get => _curveThermalDerateActive; private set => SetProperty(ref _curveThermalDerateActive, value); }
+    public Brush CurveOperatingDotBrush { get => _curveOperatingDotBrush; private set => SetProperty(ref _curveOperatingDotBrush, value); }
+    public string CurveExpectedPowerDisplay { get => _curveExpectedPowerDisplay; private set => SetProperty(ref _curveExpectedPowerDisplay, value); }
+    public string CurveEnvelopeSummary { get => _curveEnvelopeSummary; private set => SetProperty(ref _curveEnvelopeSummary, value); }
+    public string OverviewModesSummary { get => _overviewModesSummary; private set => SetProperty(ref _overviewModesSummary, value); }
+    public string TurbineSensorsCountDisplay { get => _turbineSensorsCountDisplay; private set => SetProperty(ref _turbineSensorsCountDisplay, value); }
+    public Visibility PowerTabAlertVisibility { get => _powerTabAlertVisibility; private set => SetProperty(ref _powerTabAlertVisibility, value); }
+    public Brush PowerTabAlertBrush { get => _powerTabAlertBrush; private set => SetProperty(ref _powerTabAlertBrush, value); }
+    public Visibility ThermalTabAlertVisibility { get => _thermalTabAlertVisibility; private set => SetProperty(ref _thermalTabAlertVisibility, value); }
+    public Brush ThermalTabAlertBrush { get => _thermalTabAlertBrush; private set => SetProperty(ref _thermalTabAlertBrush, value); }
+    public Visibility ComponentsTabAlertVisibility { get => _componentsTabAlertVisibility; private set => SetProperty(ref _componentsTabAlertVisibility, value); }
+    public Brush ComponentsTabAlertBrush { get => _componentsTabAlertBrush; private set => SetProperty(ref _componentsTabAlertBrush, value); }
+    public Visibility SensorsTabAlertVisibility { get => _sensorsTabAlertVisibility; private set => SetProperty(ref _sensorsTabAlertVisibility, value); }
+    public Brush SensorsTabAlertBrush { get => _sensorsTabAlertBrush; private set => SetProperty(ref _sensorsTabAlertBrush, value); }
+    public Visibility MaintenanceTabAlertVisibility { get => _maintenanceTabAlertVisibility; private set => SetProperty(ref _maintenanceTabAlertVisibility, value); }
+    public Brush MaintenanceTabAlertBrush { get => _maintenanceTabAlertBrush; private set => SetProperty(ref _maintenanceTabAlertBrush, value); }
+
+    public void Cleanup()
+    {
+        _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
+    }
     public RelayCommand ServiceOilCommand { get; }
     public RelayCommand InspectOilCommand { get; }
     public RelayCommand OrderRoutineComplianceCommand { get; }
@@ -407,13 +586,134 @@ public sealed class TurbineDetailViewModel : ObservableBase
         _turbineId = turbineId;
         _pendingPitchAlgorithm = null;
         _pendingUnitAction = null;
+        _pendingHeaterMode = null;
+        _pendingHvacMode = null;
+        _pendingYawOffsetDeg = null;
+        _hasPendingCustomName = false;
+        _pendingCustomName = null;
+        IsEditingCustomName = false;
+        OnPropertyChanged(nameof(TurbineId));
         ApplySnapshot(snapshot);
+        ActiveTurbineChanged?.Invoke(turbineId);
+    }
+
+    private void StepTurbine(int delta)
+    {
+        var list = _lastSnapshot.TurbineFleet.Turbines;
+        if (list.Count <= 1) return;
+        int idx = -1;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (string.Equals(list[i].TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                idx = i;
+                break;
+            }
+        }
+        int nextIdx = idx < 0 ? 0 : (idx + delta + list.Count) % list.Count;
+        SwitchTurbine(list[nextIdx].TurbineId, _session.CurrentSnapshot);
+    }
+
+    private void BeginRename()
+    {
+        var unit = _lastSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+        CustomNameDraft = (_hasPendingCustomName ? _pendingCustomName : unit?.CustomName) ?? string.Empty;
+        IsEditingCustomName = true;
+    }
+
+    private void CancelRename()
+    {
+        IsEditingCustomName = false;
+    }
+
+    private void SaveRename()
+    {
+        string? sanitized = TurbineUnitState.SanitizeCustomName(CustomNameDraft);
+        IsEditingCustomName = false;
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-rename-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.RENAME_TURBINE,
+            Payload: new Dictionary<string, string> { ["customName"] = sanitized ?? string.Empty }));
+
+        if (res.IsValid)
+        {
+            _hasPendingCustomName = true;
+            _pendingCustomName = sanitized;
+            DispatchStatus = sanitized is null
+                ? $"[{_turbineId}] Cleared custom name (reverted to OEM model display name)."
+                : $"[{_turbineId}] Display name updated to '{sanitized}'.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "Rename command rejected.";
+        }
+    }
+
+    private void OpenGeneralUnitDispatch()
+    {
+        if (OpenDispatchDialogRequested is not null)
+        {
+            OpenDispatchDialogRequested(new DispatchPrepopulateRequest(
+                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                TemplateId: "pw-nacelle-inspection",
+                LocationId: _turbineId,
+                Priority: DispatchPriority.SCHEDULE,
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+            DispatchStatus = $"Opened Dispatch Console scoped to {_turbineId}.";
+        }
+    }
+
+    private void ToggleWatchSensor(string? sensorId)
+    {
+        if (string.IsNullOrWhiteSpace(sensorId)) return;
+        bool next = !_session.IsSensorWatched(sensorId);
+        _session.SetSensorWatched(sensorId, next);
+        DispatchStatus = next
+            ? $"Added sensor '{sensorId}' to Watchlist."
+            : $"Removed sensor '{sensorId}' from Watchlist.";
+        RefreshTurbineSensors(_lastSnapshot);
+    }
+
+    private void OnWatchedSensorsChanged()
+    {
+        RefreshTurbineSensors(_lastSnapshot);
+    }
+
+    private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)
+    {
+        try
+        {
+            return MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
+        }
+        catch
+        {
+            return new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
+        }
     }
 
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
-        var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _turbineId);
-        if (unit is null) return;
+        _lastSnapshot = snapshot;
+        var turbines = snapshot.TurbineFleet.Turbines;
+        int fleetIdx = -1;
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            if (string.Equals(turbines[i].TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                fleetIdx = i;
+                break;
+            }
+        }
+        if (fleetIdx < 0) return;
+        var unit = turbines[fleetIdx];
+
+        CanNavigateFleet = turbines.Count > 1;
+        FleetPositionDisplay = $"{fleetIdx + 1} / {turbines.Count}";
 
         var tel = unit.SafeTelemetry;
         int currentDay = Math.Max(1, snapshot.WeatherSite.DayNumber);
@@ -423,8 +723,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
         double localWindMps = sample?.EffectiveWindSpeedMps ?? snapshot.WeatherSite.FreeStreamWindSpeedMps;
         double localTiPct = (sample?.LocalTurbulenceRatio ?? 0.09) * 100.0;
 
+        _turbineModels.TryGetValue(unit.ModelId, out var modelPreset);
+        ActiveModelPreset = modelPreset;
+        string modelDisplayName = modelPreset?.DisplayName ?? unit.ModelId;
         bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
-        string archLabel = isDirectDrive ? "Direct-Drive Synchronous" : "Geared DFIG";
+        string archLabel = unit.Archetype switch
+        {
+            DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS => "Direct-Drive Sync",
+            DrivetrainArchetype.GEARED_FULL_CONVERTER => "Geared Full-Conv",
+            _ => "Geared DFIG"
+        };
+
+        if (_hasPendingCustomName && string.Equals(unit.CustomName, _pendingCustomName, StringComparison.Ordinal))
+        {
+            _hasPendingCustomName = false;
+            _pendingCustomName = null;
+        }
+        string? shownCustomName = _hasPendingCustomName ? _pendingCustomName : unit.CustomName;
 
         // Reconcile pending unit supervisory action once the engine snapshot reflects the transition or target state.
         if (_pendingUnitAction is not null)
@@ -451,9 +766,49 @@ public sealed class TurbineDetailViewModel : ObservableBase
         _lastEval = eval;
         bool isLoto = eval.IsLotoLocked;
 
-        WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} Detailed Telemetry & Maintenance";
-        HeaderTitle = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // {unit.ModelId}";
-        HeaderSubtitle = $"{archLabel} • Feeder {unit.FeederId} • Output {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW • Acoustic {tel.AcousticNoiseDba:F1} dBA • Overall Health {unit.OverallHealthPct:F1}% • Wear Rate {unit.WearRateMultiplier:F2}x";
+        string displaySuffix = string.IsNullOrWhiteSpace(shownCustomName) ? modelDisplayName : shownCustomName!;
+        WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} ({displaySuffix}) Detail Console";
+        HeaderPrefix = $"TURBINE {unit.TurbineId.ToUpperInvariant()} // ";
+        CustomNameDisplay = displaySuffix;
+        HeaderTitle = $"{HeaderPrefix}{displaySuffix}";
+        ModelIdentityBadge = $"{modelDisplayName} • {archLabel} • {unit.FeederId}";
+        HeaderSubtitle = $"{modelDisplayName} • {archLabel} • Feeder {unit.FeederId} • Rotor {unit.RotorDiameterM:F0} m • Rated {unit.RatedPowerMw:F2} MW";
+
+        string exposureShort = unit.WindExposureTier switch
+        {
+            WindExposureTier.LEADING_EDGE => "LEAD",
+            WindExposureTier.MID_ARRAY => "MID",
+            _ => "TRAIL"
+        };
+        KpiActivePowerDisplay = $"{unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F2} MW";
+        KpiReactivePowerDisplay = $"PF {tel.PowerFactor:F2} • 0.00 MVAr";
+        KpiLocalWindDisplay = $"{localWindMps:F1} m/s ({exposureShort} -{wakePct:F0}%)";
+        KpiRotorPitchDisplay = $"{tel.RotorRpm:F1} RPM • {tel.PitchAngleDeg:F1}°";
+        KpiHealthDisplay = $"{unit.OverallHealthPct:F1}%";
+        KpiServiceComplianceDisplay = $"Svc D{unit.LastServiceDay} • Comp D{unit.NextComplianceDueDay}";
+
+        CurveLocalWindMps = localWindMps;
+        CurveActivePowerMw = unit.ActivePowerMw;
+        CurveRatedPowerMw = unit.RatedPowerMw;
+        CurveDerateCapPct = unit.DerateCapPct;
+        CurveThermalDerateActive = unit.ThermalDerateActive;
+        CurveOperatingDotBrush = isLoto
+            ? LotoBorderBrush
+            : (unit.OperationalState == TurbineOperationalState.FAULT_TRIP ? CriticalBrush
+                : (unit.OperationalState is TurbineOperationalState.DERATED or TurbineOperationalState.HIGH_WIND_WARN ? WarningBrush
+                    : (unit.OperationalState is TurbineOperationalState.STANDBY or TurbineOperationalState.CURTAILMENT or TurbineOperationalState.PITCH_TO_FEATHER ? InfoBrush : NominalBrush)));
+
+        double expectedCurveMw = modelPreset is not null
+            ? modelPreset.InterpolatePowerMw(localWindMps)
+            : (localWindMps < 3.0 || localWindMps >= 25.0 ? 0.0 : unit.RatedPowerMw * Math.Clamp((localWindMps - 3.0) / 8.5, 0.0, 1.0));
+        double deltaMw = unit.ActivePowerMw - expectedCurveMw;
+        CurveExpectedPowerDisplay = $"Actual: {unit.ActivePowerMw:F2} MW  •  OEM Curve @ {localWindMps:F1} m/s: {expectedCurveMw:F2} MW  ({deltaMw:+0.00;-0.00;0.00} MW)";
+        double cutInDisplay = modelPreset?.CutInWindSpeedMps ?? 3.0;
+        double ratedWDisplay = modelPreset?.RatedWindSpeedMps ?? 11.5;
+        double cutOutDisplay = modelPreset?.CutOutWindSpeedMps ?? 25.0;
+        double reCutDisplay = modelPreset?.ReCutInWindSpeedMps ?? 20.0;
+        CurveEnvelopeSummary = $"Envelope: Cut-In {cutInDisplay:F1} m/s • Rated {ratedWDisplay:F1} m/s • Re-Cut-In {reCutDisplay:F1} m/s • Cut-Out {cutOutDisplay:F1} m/s  |  Cap {unit.DerateCapPct:F0}%";
+        OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
             : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
@@ -1111,6 +1466,170 @@ public sealed class TurbineDetailViewModel : ObservableBase
             urgent: !tel.LpsIntact));
 
         SyncComponentsInPlace(nextComponents);
+
+        // Refresh dedicated per-turbine Sensors tab, Active Alarms, Open Work Orders, Maintenance Ledger & Tab Exception Dots
+        RefreshTurbineSensors(snapshot);
+        RefreshUnitAlarmsAndWorkOrders(snapshot, unit);
+        RefreshMaintenanceLedger(unit, tel, currentDay);
+        RefreshTabAlertIndicators(unit, tel, nextComponents);
+    }
+
+    private void RefreshTurbineSensors(ScadaSnapshot snapshot)
+    {
+        var all = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
+        var next = new List<TurbineSensorRowItem>();
+        foreach (var s in all)
+        {
+            if (!string.Equals(s.HostEntityId, _turbineId, StringComparison.OrdinalIgnoreCase)) continue;
+            bool watched = _session.IsSensorWatched(s.SensorId);
+            Brush statusBrush = s.HealthLevel switch
+            {
+                ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
+                ScadaSensorHealthLevel.WARNING => WarningBrush,
+                _ => NominalBrush
+            };
+            string statusLabel = s.HealthLevel switch
+            {
+                ScadaSensorHealthLevel.COMMS_LOSS => "COMMS LOSS",
+                ScadaSensorHealthLevel.CRITICAL => "CRITICAL",
+                ScadaSensorHealthLevel.WARNING => "WARNING",
+                _ => "ONLINE"
+            };
+            string capturedId = s.SensorId;
+            next.Add(new TurbineSensorRowItem(
+                SensorId: s.SensorId,
+                Category: s.Category,
+                ComponentKey: s.ComponentKey,
+                ComponentDisplay: SensorCatalog.ResolveComponentDisplay(s.ComponentKey),
+                SensorName: s.SensorName,
+                ReadingDisplay: s.CurrentValueDisplay,
+                StatusLabel: statusLabel,
+                StatusBrush: statusBrush,
+                IsWatched: watched,
+                WatchedLabel: watched ? "★ Yes" : "☆ No",
+                WatchedBrush: watched ? WarningBrush : Freeze(Color.FromRgb(139, 158, 176)),
+                ToggleWatchCommand: new RelayCommand(_ => ToggleWatchSensor(capturedId))));
+        }
+
+        SyncListInPlace(TurbineSensors, next);
+        TurbineSensorsCountDisplay = $"{TurbineSensors.Count} Sensors";
+    }
+
+    private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
+    {
+        var nextAlarms = new List<TurbineActiveAlarmRowItem>();
+        foreach (var ev in snapshot.ActiveAlarms)
+        {
+            if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+            Brush sevBrush = ev.Severity switch
+            {
+                AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => CriticalBrush,
+                AlarmSeverity.WARNING => WarningBrush,
+                AlarmSeverity.ADVISORY => NominalBrush,
+                _ => InfoBrush
+            };
+            nextAlarms.Add(new TurbineActiveAlarmRowItem(
+                EventId: ev.EventId,
+                AlarmCode: ev.AlarmCode ?? "ALM",
+                SeverityLabel: ev.Severity.ToString(),
+                SeverityBrush: sevBrush,
+                Summary: ev.Summary,
+                TimeDisplay: $"T{ev.Tick}"));
+        }
+        SyncListInPlace(UnitActiveAlarms, nextAlarms);
+        ActiveUnitAlarmCount = UnitActiveAlarms.Count;
+        ActiveUnitAlarmBadgeText = ActiveUnitAlarmCount == 1 ? "1 ALARM" : $"{ActiveUnitAlarmCount} ALARMS";
+        ActiveUnitAlarmBadgeBrush = UnitActiveAlarms.Any(static a => a.SeverityLabel is "CRITICAL" or "EMERGENCY")
+            ? CriticalBrush
+            : (ActiveUnitAlarmCount > 0 ? WarningBrush : NominalBrush);
+        OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
+
+        var nextWos = new List<TurbineWorkOrderRowItem>();
+        foreach (var wo in snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
+        {
+            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
+            if (!string.Equals(wo.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+            Brush stBrush = wo.Status switch
+            {
+                WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => WarningBrush,
+                WorkOrderStatus.IN_PROGRESS => NominalBrush,
+                _ => InfoBrush
+            };
+            nextWos.Add(new TurbineWorkOrderRowItem(
+                WorkOrderId: wo.WorkOrderId,
+                Title: string.IsNullOrWhiteSpace(wo.DisplayTitle) ? wo.WorkType.ToString() : wo.DisplayTitle,
+                StatusLabel: wo.Status.ToString(),
+                StatusBrush: stBrush,
+                PriorityLabel: wo.SchedulingMode == WorkSchedulingMode.EMERGENCY_EXPEDITED ? "EMERGENCY" : "SCHEDULED",
+                ResourceLabel: wo.ResourceType.ToString()));
+        }
+        SyncListInPlace(UnitOpenWorkOrders, nextWos);
+        OnPropertyChanged(nameof(UnitWorkOrdersEmptyVisibility));
+    }
+
+    private void RefreshMaintenanceLedger(TurbineUnitState unit, TurbineComponentTelemetry tel, int currentDay)
+    {
+        string droneStatus = unit.LastBladeDroneInspectionDay.HasValue
+            ? $"Day {unit.LastBladeDroneInspectionDay.Value} ({Math.Max(0, currentDay - unit.LastBladeDroneInspectionDay.Value)}d ago)"
+            : "Not Yet Surveyed";
+        Brush droneBrush = unit.BladeDelaminationDetected ? CriticalBrush
+            : (!unit.LastBladeDroneInspectionDay.HasValue || (unit.InspectedLeadingEdgeErosionPct ?? 0.0) >= 35.0 ? WarningBrush : NominalBrush);
+
+        var next = new List<TurbineMaintenanceLedgerRowItem>
+        {
+            new("30-Day Routine Compliance", unit.LastComplianceInspectionDay == 0 ? "Pre-Commissioning" : FormatServiceDay(unit.LastComplianceInspectionDay, currentDay), "30-Day Cycle", ComplianceStatusText, ComplianceBrush),
+            new(unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lubrication" : "Drivetrain & Gearbox Oil", FormatServiceDay(tel.GearboxLastServiceDay, currentDay), "Condition / 60-Day", OilStatusText, OilBrush),
+            new("Blade Composite Drone Survey (LEE)", droneStatus, "Periodic / Post-Storm", unit.BladeDelaminationDetected ? "DELAMINATION" : (unit.LastBladeDroneInspectionDay.HasValue ? "INSPECTED" : "UNINSPECTED"), droneBrush),
+            new("Pitch Hydraulics & Accumulators", FormatServiceDay(tel.RotorLastServiceDay, currentDay), "90-Day / As Needed", unit.PitchLockoutActive ? "LOCKOUT" : (tel.PitchReservePct <= 75.0 ? "LOW RESERVE" : "NOMINAL"), unit.PitchLockoutActive ? CriticalBrush : (tel.PitchReservePct <= 75.0 ? WarningBrush : NominalBrush)),
+            new("Generator & Stator Cooling", FormatServiceDay(tel.GeneratorLastServiceDay, currentDay), "90-Day", tel.StatorWindingTempC >= 95.0 ? "HIGH TEMP" : "NOMINAL", tel.StatorWindingTempC >= 105.0 ? CriticalBrush : (tel.StatorWindingTempC >= 95.0 ? WarningBrush : NominalBrush)),
+            new("Nacelle Intake Filter & Enclosure", FormatServiceDay(tel.SealLastServiceDay, currentDay), "90-Day / Smoke Event", unit.IntakeFilterFoulingPct >= 45.0 ? $"FOULED ({unit.IntakeFilterFoulingPct:F0}%)" : "NOMINAL", unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : NominalBrush),
+            new("Lightning Protection (LPS) & CMS", FormatServiceDay(unit.LastLpsCheckDay, currentDay), "30-Day / Post-Strike", tel.LpsIntact ? "INTACT" : "CHECK LPS", tel.LpsIntact ? NominalBrush : WarningBrush)
+        };
+        SyncListInPlace(UnitMaintenanceLedger, next);
+    }
+
+    private void RefreshTabAlertIndicators(
+        TurbineUnitState unit,
+        TurbineComponentTelemetry tel,
+        IReadOnlyList<TurbineComponentDetailRow> components)
+    {
+        bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.EmergencyStopLockout;
+        bool powerWarn = Math.Abs(tel.CableTwistTurns) >= 2.2 || unit.DerateCapPct < 99.5;
+        PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
+        PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;
+
+        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0;
+        bool thermalWarn = unit.BladeIceAccumulationPct >= 20.0 || unit.IntakeFilterFoulingPct >= 45.0;
+        ThermalTabAlertVisibility = (thermalCrit || thermalWarn) ? Visibility.Visible : Visibility.Collapsed;
+        ThermalTabAlertBrush = thermalCrit ? CriticalBrush : WarningBrush;
+
+        bool compCrit = components.Any(c => ReferenceEquals(c.StatusBrush, CriticalBrush) || ReferenceEquals(c.ControllerHealthBrush, CriticalBrush));
+        bool compWarn = components.Any(c => ReferenceEquals(c.StatusBrush, WarningBrush) || ReferenceEquals(c.ControllerHealthBrush, WarningBrush));
+        ComponentsTabAlertVisibility = (compCrit || compWarn) ? Visibility.Visible : Visibility.Collapsed;
+        ComponentsTabAlertBrush = compCrit ? CriticalBrush : WarningBrush;
+
+        bool sensCrit = TurbineSensors.Any(s => ReferenceEquals(s.StatusBrush, CriticalBrush));
+        bool sensWarn = TurbineSensors.Any(s => ReferenceEquals(s.StatusBrush, WarningBrush));
+        SensorsTabAlertVisibility = (sensCrit || sensWarn) ? Visibility.Visible : Visibility.Collapsed;
+        SensorsTabAlertBrush = sensCrit ? CriticalBrush : WarningBrush;
+
+        bool maintCrit = ReferenceEquals(ComplianceBrush, CriticalBrush);
+        bool maintWarn = ReferenceEquals(ComplianceBrush, WarningBrush);
+        MaintenanceTabAlertVisibility = (maintCrit || maintWarn) ? Visibility.Visible : Visibility.Collapsed;
+        MaintenanceTabAlertBrush = maintCrit ? CriticalBrush : WarningBrush;
+    }
+
+    private static void SyncListInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+    {
+        for (int i = 0; i < next.Count; i++)
+        {
+            if (i < target.Count) target[i] = next[i];
+            else target.Add(next[i]);
+        }
+        while (target.Count > next.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+        }
     }
 
     private void SyncComponentsInPlace(IReadOnlyList<TurbineComponentDetailRow> next)

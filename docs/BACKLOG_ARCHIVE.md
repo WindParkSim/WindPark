@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-048]` Grid Controller Demand-Cycle SCADA Alarms & Baseload Plant Outage Capacity-Request Events
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Authored 3 durable regional baseload outage capacity-request Event Markdowns (`nuclear-baseload-scram-capacity-call.md`, `hydro-spillway-maintenance-capacity-call.md`, `thermal-peaker-forced-outage-surge.md`) + promoted `negative-pricing-curtailment-wave.md` to `SHIPPED_READY` (41 Events total, 90 validated data presets with 1:1 `docs/catalog/` parity) weighted by US-state nuclear/hydro/coal-gas generation mixes. Wired `ChaosEngine` → `INTERNAL_EVENT_EFFECT` → `PlantBessGridEngine` to lift grid demand & spot LMP and emit `GRID-209` (`ADVISORY`) / `GRID-113` (`INFO`) from `SUB-001-IED-POI`, plus edge-triggered Grid Controller transition alarms (`GRID-110` trough/negative-price entry, `GRID-111` peak ramp, `GRID-206`/`GRID-112` AGC engaged/cleared, `GRID-207` transmission congestion) strictly adhering to the 4-tier OT/SCADA hierarchy with zero per-tick alarm spam.
+- **Technical Notes:** Updated `docs/catalog/events/electrical-grid/`, regenerated `data/events/electrical-grid/`, updated `PlantBessGridEngine.cs`, and verified via `validate.py`, `Wave3GridAlarmsAndBaseloadEventsTests` (124/124 core tests), 19/19 UI tests, and Release build 0w/0e.
+
 ### ✅ `[BL-047]` Realistic Diurnal/Seasonal Power Demand, External Grid Feed, POI Curtailment, PPC Ramp Control & Expanded Settlement
 - **Status:** Complete
 - **Priority:** 🟠 High

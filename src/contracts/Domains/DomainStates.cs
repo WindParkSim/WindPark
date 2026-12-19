@@ -786,10 +786,20 @@ public sealed record TurbineUnitState(
     bool YawTwistHangFault = false,
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
-    bool AviationBeaconFineLevied = false)
+    bool AviationBeaconFineLevied = false,
+    string? CustomName = null)
 {
+    public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
     public TurbineSecurityPacsState SafeSecurityPacs => SecurityPacs ?? TurbineSecurityPacsState.Default;
+
+    public static string? SanitizeCustomName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var filtered = new string(raw.Trim().Where(static c => !char.IsControl(c)).ToArray()).Trim();
+        if (filtered.Length == 0) return null;
+        return filtered.Length > MaxCustomNameLength ? filtered[..MaxCustomNameLength].TrimEnd() : filtered;
+    }
 }
 
 public sealed record TurbineFleetState(

@@ -106,6 +106,13 @@
       ],
       "properties": {
         "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "customName": {
+          "oneOf": [
+            { "type": "string", "maxLength": 40 },
+            { "type": "null" }
+          ],
+          "description": "Optional operator-assigned display name suffix rendered after the permanently locked canonical turbineId prefix (BL-066)."
+        },
         "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
         "archetype": { "$ref": "#/$defs/DrivetrainArchetype" },
         "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },

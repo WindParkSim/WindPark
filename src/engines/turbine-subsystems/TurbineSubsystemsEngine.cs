@@ -453,7 +453,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 BladeHeaterMode: prevUnit.BladeHeaterMode,
                 HvacRecirculationMode: prevUnit.HvacRecirculationMode,
                 LastLpsCheckDay: currentDay,
-                LpsReceptorIntegrityPct: 100.0);
+                LpsReceptorIntegrityPct: 100.0,
+                CustomName: prevUnit.CustomName);
         }
 
         var nextFleet = input.ReadOnlyWorld.TurbineFleet with
@@ -1474,6 +1475,32 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         current = current with { HvacRecirculationMode = parsedHvac };
                     }
                     break;
+
+                case CommandType.RENAME_TURBINE:
+                {
+                    cmd.Payload.TryGetValue("customName", out string? rawCustomName);
+                    string? sanitized = TurbineUnitState.SanitizeCustomName(rawCustomName);
+                    if (!string.Equals(current.CustomName, sanitized, StringComparison.Ordinal))
+                    {
+                        current = current with { CustomName = sanitized };
+                        string display = sanitized is null ? "(default model name)" : sanitized;
+                        events.Add(new EventEnvelope(
+                            EventId: $"tur-rename-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_RENAMED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "UNIT-101",
+                            Summary: $"{current.TurbineId}: Unit display suffix updated to '{display}'.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["customName"] = sanitized ?? string.Empty
+                            }));
+                    }
+                    break;
+                }
 
                 case CommandType.SET_WAKE_STEERING_OFFSET:
                     if (current.LotoLocked)

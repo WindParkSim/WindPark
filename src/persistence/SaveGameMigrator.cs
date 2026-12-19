@@ -20,14 +20,39 @@ public static class SaveGameMigrator
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
 
+        var fleet = document.State.TurbineFleet;
+        bool fleetChanged = false;
+        var normalizedTurbines = new List<TurbineUnitState>(fleet.Turbines.Count);
+        foreach (var t in fleet.Turbines)
+        {
+            string? sanitizedName = TurbineUnitState.SanitizeCustomName(t.CustomName);
+            if (!string.Equals(t.CustomName, sanitizedName, StringComparison.Ordinal))
+            {
+                fleetChanged = true;
+                normalizedTurbines.Add(t with { CustomName = sanitizedName });
+            }
+            else
+            {
+                normalizedTurbines.Add(t);
+            }
+        }
+
+        var nextState = document.State;
+        if (!ReferenceEquals(normalizedWeather, wx))
+        {
+            nextState = nextState with { WeatherSite = normalizedWeather };
+        }
+        if (fleetChanged)
+        {
+            nextState = nextState with { TurbineFleet = fleet with { Turbines = normalizedTurbines } };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
             SimulatedMinutesPerTick = Math.Clamp(document.SimulatedMinutesPerTick <= 0 ? 1 : document.SimulatedMinutesPerTick, 1, 60),
             MapTitle = string.IsNullOrWhiteSpace(document.MapTitle) ? document.MapId : document.MapTitle,
-            State = ReferenceEquals(normalizedWeather, wx)
-                ? document.State
-                : document.State with { WeatherSite = normalizedWeather },
+            State = nextState,
             SessionBuffers = document.SessionBuffers ?? CreateEmptySessionBuffers()
         };
 
