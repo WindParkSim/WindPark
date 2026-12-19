@@ -48,18 +48,31 @@ Inspect live aerodynamic exposure, command spin-downs, derates, LOTO interlocks,
 
 ## Playtesting and How to Run WindPark
 
-### Option 1: Download a Ready-to-Play Windows Release (Recommended)
-No .NET SDK, Git, or developer tools required.
+### Download and Run a Playtest Release (Recommended)
+The easiest way to playtest WindPark on Windows 11 (or Windows 10 64-bit) is to download a standalone release package. No .NET SDK, Git, or developer tools are required.
 
-1. Download the latest **`WindPark-v<version>-win-x64.zip`** from **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)**.
-2. Right-click the ZIP file and choose **Extract All...** into any folder (for example `C:\Games\WindPark\`).
-3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
-4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to add a **WindPark** shortcut to your Desktop.
+1. Open the **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)** page and download the latest **`WindPark-v<version>-win-x64.zip`** archive (for example, `WindPark-v0.6.0-playtest-win-x64.zip`).
+2. Right-click the downloaded ZIP file and choose **Extract All...** to unpack it into a dedicated folder of your choice (such as `C:\Games\WindPark\`). Do not launch the game from inside the ZIP preview window, and keep the bundled `data\` folder next to `WindPark.exe`.
+3. Open the extracted folder and double-click **`WindPark.exe`** to launch WindPark.
+4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to create a **WindPark** shortcut on your Windows Desktop pointing to your extracted folder.
 
-> **Windows SmartScreen Note:** Early playtest builds are distributed unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**. Each GitHub Release also includes **`RELEASE-MANIFEST.txt`** (every included file with byte size and SHA-256) and **`SHA256SUMS.txt`** so you can verify your download before launching.
+> **Windows SmartScreen and Download Verification:** Early playtest builds are distributed unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**. Every GitHub Release also includes **`RELEASE-MANIFEST.txt`** (a complete inventory of every shipped file with byte sizes and SHA-256 hashes) and **`SHA256SUMS.txt`** so you can verify your download before running it. Your career saves and settings are stored separately under `%LOCALAPPDATA%\WindPark\`, so upgrading to a newer release ZIP preserves your progress.
 
-### Option 2: Run From Source (Developers)
-1. Install **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Git](https://git-scm.com/downloads)** on Windows 11 (64-bit).
+### Enabling Playtester Debug and Test Mode (Optional)
+If you want to trigger specific scenarios for testing or capture UI element IDs for bug reports, you can turn on **Debug and Test mode** directly inside the game without using any command-line flags:
+
+1. Click **`MENU`** (in the top-left of the console or from the main menu) and open **`Settings...`**.
+2. Select **`Plant & Career`** in the left sidebar.
+3. Under **Debug and Test Mode**, check **`Enable Debug and Test mode`**.
+
+The setting takes effect immediately and saves automatically for future sessions, unlocking two controls in the **lower-right corner of the main window**:
+- **Debug Controls (`Debug...`).** Open the debug test panel to trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages, and export diagnostic reports.
+- **UI Overlay Tooltips (`Debug Tags`).** Toggle `[WP-...]` element ID tooltips on or off so hovering over any panel, button, or table column displays its exact identifier (such as `[WP-SCADA-SENSORS-GRID]`) when reporting layout or control issues.
+
+### Manual Installation: Clone and Run From Source
+If you prefer to build and run WindPark directly from the repository instead of downloading a release ZIP:
+
+1. **Prerequisites:** Install **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Git](https://git-scm.com/downloads)** on Windows 11 (64-bit).
 2. Open **Windows Terminal** or **PowerShell** and run:
 
 ```powershell
@@ -71,14 +84,7 @@ cd WindPark
 dotnet run --project src/app/WindPark.App.csproj
 ```
 
-### Playtester Debug and Test Mode (Optional)
-You can toggle playtester diagnostic tools directly inside the game without using any launch flags:
-1. Open **`MENU` → `Settings...` → `Plant & Career`**.
-2. Enable **`Debug and Test mode`** (saved automatically for future launches, or launch from a terminal with `-debug-ui`).
-
-Enabling Debug and Test mode unlocks two controls in the lower-right corner of the main window:
-- **Debug Controls (`Debug...`).** Trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages, and export diagnostic reports.
-- **Element ID Tooltips (`Debug Tags`).** Hover over any panel, button, or table column to display its unique `[WP-...]` tag (such as `[WP-SCADA-SENSORS-GRID]`) when reporting layout or control issues.
+Optional developer launch flags can be passed after `--` (for example, `dotnet run --project src/app/WindPark.App.csproj -- -debug-ui` to force Debug and Test mode on startup, or `--clean-start` to reset local `%LOCALAPPDATA%\WindPark\` saves and settings for a fresh test run).
 
 ### Quick Playtesting Tips
 - **Open the in-game Control-Room Quick Reference anytime.** Press `F1` (or click `?` in the top bar) to review procedures, Lock-Out / Tag-Out (LOTO) rules, and keyboard shortcuts.
@@ -96,7 +102,7 @@ WindPark is in active playtesting, and we need your help! Your feedback helps sh
 
 When filing an issue, it helps tremendously to include:
 - **What happened versus what you expected** (including approximate in-game day, time, map, and speed setting).
-- **Screenshots or `[WP-...]` Debug Tag IDs** (from `-debug-ui` mode) if reporting a layout or control issue.
+- **Screenshots or `[WP-...]` Debug Tag IDs** (from Debug and Test mode under **Settings → Plant & Career**) if reporting a layout or control issue.
 - **Feature ideas and realism notes.** Real-world wind operations, SCADA, electrical, and safety suggestions are especially welcome.
 
 ---
