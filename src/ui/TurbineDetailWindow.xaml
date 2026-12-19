@@ -396,14 +396,22 @@
                         <Border x:Name="WP_TDET_POWER_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
                                 debug:DebugTag.Info="[WP-TDET-POWER-CARD] Per-Turbine Active Power Limit &amp; Flexible Rating Controls">
                             <StackPanel>
-                                <TextBlock x:Name="WP_TDET_POWER_LIMIT_LABEL" Text="ACTIVE POWER LIMIT &amp; RATING SETPOINT" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,3"
-                                           debug:DebugTag.Info="[WP-TDET-POWER-LIMIT-LABEL] Active Power Limit Grouped Toggle Row Label" />
-                                <TextBlock Text="Adjust unit active power cap. Changes ramp smoothly across simulation ticks via the turbine PLC." FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,7" TextWrapping="Wrap" />
+                                <TextBlock x:Name="WP_TDET_POWER_LIMIT_LABEL" Text="FLEXIBLE POWER RATING &amp; POWER BOOST (BL-070)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,3"
+                                           debug:DebugTag.Info="[WP-TDET-POWER-LIMIT-LABEL] Active Power Limit &amp; Flexible Rating Row Label" />
+                                <TextBlock Text="{Binding PowerRatingSummaryText}" FontFamily="Consolas" FontSize="10.5" Foreground="#E6EDF3" Margin="0,0,0,7" TextWrapping="Wrap" />
                                 <WrapPanel>
-                                    <Button x:Name="WP_TDET_ACT_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding Derate70VisualState}" Command="{Binding DerateCommand}" CommandParameter="70" ToolTip="{Binding Derate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="12,5"
+                                    <Button x:Name="WP_TDET_ACT_DERATE_50" Content="50% Load-Shed" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate50}" theme:ScadaControlState.VisualState="{Binding Derate50VisualState}" Command="{Binding DerateCommand}" CommandParameter="50" ToolTip="{Binding Derate50ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,4" Padding="10,5"
+                                            debug:DebugTag.Info="[WP-TDET-ACT-DERATE-50] Load-Shed Turbine To 50% Rated Power" />
+                                    <Button x:Name="WP_TDET_ACT_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate70}" theme:ScadaControlState.VisualState="{Binding Derate70VisualState}" Command="{Binding DerateCommand}" CommandParameter="70" ToolTip="{Binding Derate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,4" Padding="10,5"
                                             debug:DebugTag.Info="[WP-TDET-ACT-DERATE-70] Cap This Turbine Output At 70% Rated Power" />
-                                    <Button x:Name="WP_TDET_ACT_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding Derate100VisualState}" Command="{Binding DerateCommand}" CommandParameter="100" ToolTip="{Binding Full100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="12,5"
-                                            debug:DebugTag.Info="[WP-TDET-ACT-DERATE-100] Remove Derate Cap (Restore 100% Rated Limit)" />
+                                    <Button x:Name="WP_TDET_ACT_DERATE_85" Content="85% Low-Wear" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanDerate85}" theme:ScadaControlState.VisualState="{Binding Derate85VisualState}" Command="{Binding DerateCommand}" CommandParameter="85" ToolTip="{Binding Derate85ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,4" Padding="10,5"
+                                            debug:DebugTag.Info="[WP-TDET-ACT-DERATE-85] Load-Optimise Turbine At 85% Rated Power" />
+                                    <Button x:Name="WP_TDET_ACT_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanFull100}" theme:ScadaControlState.VisualState="{Binding Derate100VisualState}" Command="{Binding DerateCommand}" CommandParameter="100" ToolTip="{Binding Full100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,8,4" Padding="10,5"
+                                            debug:DebugTag.Info="[WP-TDET-ACT-DERATE-100] Restore 100% Rated Power Limit" />
+                                    <Button x:Name="WP_TDET_ACT_BOOST_105" Content="Boost 105%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost105}" theme:ScadaControlState.VisualState="{Binding Boost105VisualState}" Command="{Binding DerateCommand}" CommandParameter="105" ToolTip="{Binding Boost105ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,5,4" Padding="10,5"
+                                            debug:DebugTag.Info="[WP-TDET-ACT-BOOST-105] Engage Power Optimised Boost (+5% Over-Rating)" />
+                                    <Button x:Name="WP_TDET_ACT_BOOST_110" Content="Max Boost 110%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost110}" theme:ScadaControlState.VisualState="{Binding Boost110VisualState}" Command="{Binding DerateCommand}" CommandParameter="110" ToolTip="{Binding Boost110ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,4" Padding="10,5"
+                                            debug:DebugTag.Info="[WP-TDET-ACT-BOOST-110] Engage Max Power Boost (+10% Over-Rating)" />
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

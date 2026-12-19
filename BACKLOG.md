@@ -49,7 +49,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ### Recommended Autonomous Implementation Order
 - **Waves 1–4 (Core 5-Engine Simulation, Grid Markets, Expansion, 8-Map Texas Realignment, 14-Model OEM Catalog & Release Tooling) — ✅ COMPLETE** *(see [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
-- **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth):** `BL-066` ✅ **COMPLETE** (6-Tab Turbine Detail Console Overhaul, Live Power Curve & Dedicated Turbine Sensors Tab) → `BL-069` ✅ **COMPLETE** (Capability-Driven Turbine Model Schema, Sensor Suites & Construction/Repower Discovery) → `BL-070` (Flexible Power Rating & Power Boost) → `BL-071` (High-Wind Ride-Through & Re-Cut-In Hysteresis) → `BL-064` (OEM Ambient Thermal Envelopes `> 30°C` & Nacelle Cooling/HVAC Rework) + `BL-063` (Blade Heater Reliability & Runtime Sensor) + `BL-073` (Predictive Oil Debris & CMS Diagnostics) → `BL-072` (`WindFREE™` Stopped-Rotor Reactive Power & POI Voltage Support) → `BL-074` (Battery-Backed Storm Yaw Survival) → `BL-075` (Per-Turbine Compliance Overrides & Installable OEM Hardware Retrofits).
+- **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth):** `BL-066` ✅ **COMPLETE** (6-Tab Turbine Detail Console Overhaul, Live Power Curve & Dedicated Turbine Sensors Tab) → `BL-069` ✅ **COMPLETE** (Capability-Driven Turbine Model Schema, Sensor Suites & Construction/Repower Discovery) → `BL-070` ✅ **COMPLETE** (Flexible Power Rating & Power Boost) → `BL-071` (High-Wind Ride-Through & Re-Cut-In Hysteresis) → `BL-064` (OEM Ambient Thermal Envelopes `> 30°C` & Nacelle Cooling/HVAC Rework) + `BL-063` (Blade Heater Reliability & Runtime Sensor) + `BL-073` (Predictive Oil Debris & CMS Diagnostics) → `BL-072` (`WindFREE™` Stopped-Rotor Reactive Power & POI Voltage Support) → `BL-074` (Battery-Backed Storm Yaw Survival) → `BL-075` (Per-Turbine Compliance Overrides & Installable OEM Hardware Retrofits).
 - **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-067` (Global Posture Consolidation into Fleet Policies) + `BL-068` (Plant-Wide Hero KPI Styling).
 - **Wave 7 (Startup Polish, Media Automation & Scale Profiling):** `BL-053` ✅ **COMPLETE** (Automated Demo Mode, Shared Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline) → `BL-054` (Polished Startup Experience: Single-Instance Guard, Audio Splash, Standby Shell & Staggered Online Sequence) → `BL-057` (At-Scale Stress-Test Mode & Performance Telemetry Profiler — reuses `BL-053`'s `ScenarioBuildoutHelper`) + `BL-065` (Plant-Wide Equipment Inspections & Testing Compliance Tracker).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program — awaits feature stability & `BL-053` screenshots) and `BL-061` (All 50 US States + Puerto Rico Map Expansion & Searchable Map Selector — temporary placeholder).
@@ -63,19 +63,6 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## 📋 Planned
-
-### 🟠 [HIGH] [BL-070] Flexible Power Rating, Load-Optimised Curves & Health-Gated Power Boost Mode
-- **Status:** Planned
-- **Priority:** 🟠 High
-- **Approximate Effort:** Medium
-- **Details:** Replace WindPark's binary `Derate 70%` / `Full 100%` limit with realistic OEM **Flexible Power Rating**, **Load-Optimised Derating**, and **Power Optimised / Boost Mode** (modeled after Vestas Power/Load Optimised Modes and Siemens Gamesa Flexible Power Rating) gated by each turbine model's `capabilities` (`BL-069`):
-  - **Granular Active Power Rating Setpoints:** Offer software-configurable rating steps (`50%`, `70%`, `85%`, `100% Rated`, and model-capable **`105% Boost`** / **`110% Max Boost`**) directly in `TurbineDetailWindow`'s `Power, Pitch & Grid` tab (with live projected MW output and wear/thermal trade-off preview) and matching bulk controls in `GlobalFeatheringWindow`.
-  - **Peak-Price Revenue vs. Accelerated Thermal & Mechanical Wear:** Engaging Power Boost (`> 100%`) raises the unit's rated power ceiling during high wholesale LMP spikes for extra MWh revenue, while applying nonlinear increases to gearbox oil/bearing heat, stator/converter thermal load, and drivetrain wear (`~1.35x` at `105%`, `~1.75x` at `110%`).
-  - **Health & Thermal Interlock Backoff:** Power Boost requires a healthy turbine (`OverallHealthPct >= 75%`, no active `THERM-201` / `GEAR-201` / `VIB-201` alarms). If temperatures or wear cross protection thresholds while boosted, the PLC automatically backs off to `100% Rated` and emits an advisory event rather than silently self-destructing.
-  - **Live Power Curve Visualization:** Dynamically plots the active rating / boost ceiling line directly on `BL-066`'s `Overview & Curve` canvas.
-- **Technical Notes:**
-  - **Schema & Commands (`schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, `.agents/skills/schema-turbine/SKILL.md`):** Extend `derateCapPct` bounds from `0..100` to `0..115` (clamped dynamically per unit to `[capabilities.flexibleRatingMinPct, capabilities.flexibleRatingMaxBoostPct]`) and track `boostAutoBackoffActive` on `TurbineUnitState`, with backward-compatible defaults in `SaveGameMigrator.cs`.
-  - **Engine & UI (`src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/ui/Helpers/TurbineSupervisoryEligibility.cs`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`):** Decouple over-rating from hardcoded `AGGRESSIVE_MAX_OUTPUT` `1.06x`, enforce model capability + health/thermal interlocks in both `TurbineSupervisoryEligibility` and `TurbineSubsystemsEngine`, apply nonlinear thermal/wear curves above `100%`, and verify via deterministic headless + UI ViewModel tests under `tests/`.
 
 ### 🟠 [HIGH] [BL-071] High-Wind Ride-Through (HWRT), Gradual Pitch Taper & Re-Cut-In Hysteresis
 - **Status:** Planned
@@ -339,6 +326,13 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ## ✅ Complete
 
+### ✅ `[BL-070]` Flexible Power Rating, Load-Optimised Curves & Health-Gated Power Boost Mode
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Replaced binary `70% / 100%` power limits with capability-bounded Flexible Power Rating & Health-Gated Power Boost (`50%`, `70%`, `85%`, `100% Rated`, `105% Boost`, `110% Max Boost`) across `TurbineSubsystemsEngine` and `TurbineDetailWindow` (`Power, Pitch & Grid` tab + live Power Curve ceiling line). Boost trades higher MWh capture during high-LMP spikes for nonlinear thermal/bearing wear acceleration (`1.35x` at `105%`, `1.75x` at `110%`), gated by `>= 75%` unit health and nominal thermal/oil/vibration thresholds (`PWR-205` block / `PWR-206` automatic PLC backoff to `100% Rated`).
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` (`derateCapPct` `0..115`, `boostAutoBackoffActive`), `.agents/skills/schema-turbine/SKILL.md` (`0.25.0`), `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `TurbineDetailViewModel.cs`, and `TurbineDetailWindow.xaml`. Verified by `FlexiblePowerRatingAndBoostTests`, `224/224` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`284/284` total), `validate.py`, and Release build `0w/0e`.
+
 ### ✅ `[BL-069]` Capability-Driven Turbine Model Schema, Model-Specific 4-Tier Sensor Suites & Construction / Repower Discovery
 - **Status:** Complete
 - **Priority:** 🟠 High
@@ -517,10 +511,3 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Approximate Effort:** Low
 - **Details:** Added `AUTO_PLANT_BALANCE` PCS mode with live `AutoBalanceSubState` (`CHARGING`, `IDLE`, `DISCHARGING`, `INHIBITED`): automatically charges on excess generation (`< 95%` SoC), holds `IDLE` standby at `>= 95%` SoC, discharges into demand deficits when the full `BES-001` → `SUB-001` electrical path and tracked BMS/PCS/POI controllers are healthy, and immediately inhibits cycling if any breaker, LOTO, fault, thermal lockout, blackout, or controller fault interrupts continuity. Exposed via `[WP-SYS-BESS-AUTO]` in `MainWindow.xaml` (with immediate UI feedback and dynamic rated-MW labels) and `[WP-BESS-AUTO-BALANCE-BTN]` in `BessGridControlWindow`.
 - **Technical Notes:** Updated `PlantBessGridEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml`, and `BessGridControlViewModel.cs`. Verified by `Wave3AutoPlantBalanceBessTests` (127/127 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
-
-### ✅ `[BL-045]` Realistic Wind-Paired BESS Rebalance & Modular Containerized Capacity Scaling
-- **Status:** Complete
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Medium
-- **Details:** Added modular containerized LFP BESS expansion (`EXPAND_BESS_BLOCK`: `+2 MW PCS Skid`, `+4 MWh LFP Container`, `+4 MW / 16 MWh Turnkey 4-Hr Block`), Substation Tier yard ceilings (`Tier 1: 10 MW/40 MWh`, `Tier 2: 25 MW/100 MWh`, `Tier 3: 80 MW/320 MWh`), live acreage footprint & use-case classification (`RAMP_STABILIZATION`, `CURTAILMENT_CAPTURE`, `DIURNAL_ARBITRAGE`, `HYBRID_FULL_FIRM`), stored-MWh preservation & capacity-weighted SoH refresh on commissioning (`BESS-108` / `BESS-203` from `BES-001-PLC-BMS`), and the **`WP_BESS_EXPANSION_CARD`** modular expansion controls inside `BessGridControlWindow`.
-- **Technical Notes:** Updated `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-plant-bess-grid` `0.12.0`, `schema-common` `0.20.0`), `BessSizingCatalog` in `DomainStates.cs`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, and `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`. Verified by `Wave3ModularBessTests` (126/126 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.

@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-045]` Realistic Wind-Paired BESS Rebalance & Modular Containerized Capacity Scaling
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added modular containerized LFP BESS expansion (`EXPAND_BESS_BLOCK`: `+2 MW PCS Skid`, `+4 MWh LFP Container`, `+4 MW / 16 MWh Turnkey 4-Hr Block`), Substation Tier yard ceilings (`Tier 1: 10 MW/40 MWh`, `Tier 2: 25 MW/100 MWh`, `Tier 3: 80 MW/320 MWh`), live acreage footprint & use-case classification (`RAMP_STABILIZATION`, `CURTAILMENT_CAPTURE`, `DIURNAL_ARBITRAGE`, `HYBRID_FULL_FIRM`), stored-MWh preservation & capacity-weighted SoH refresh on commissioning (`BESS-108` / `BESS-203` from `BES-001-PLC-BMS`), and the **`WP_BESS_EXPANSION_CARD`** modular expansion controls inside `BessGridControlWindow`.
+- **Technical Notes:** Updated `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-plant-bess-grid` `0.12.0`, `schema-common` `0.20.0`), `BessSizingCatalog` in `DomainStates.cs`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, and `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`. Verified by `Wave3ModularBessTests` (126/126 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-049]` 24-Hour Grid Demand, Price & Export Forecast Dashboard, Curtailment Controls & Maintenance Window Hinting
 - **Status:** Complete
 - **Priority:** 🔵 Medium

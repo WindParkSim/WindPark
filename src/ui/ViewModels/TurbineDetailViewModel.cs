@@ -209,8 +209,17 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private bool _canEngageLoto;
     private bool _canRemoveLoto;
     private TurbineSupervisoryEvaluation? _lastEval;
+    private bool _canDerate50;
     private bool _canDerate70;
+    private bool _canDerate85;
     private bool _canFull100;
+    private bool _canBoost105;
+    private bool _canBoost110;
+    private string _derate50ToolTip = string.Empty;
+    private string _derate85ToolTip = string.Empty;
+    private string _boost105ToolTip = string.Empty;
+    private string _boost110ToolTip = string.Empty;
+    private string _powerRatingSummaryText = string.Empty;
     private bool _canPark;
     private bool _canRestart;
     private bool _canRebootPlc;
@@ -274,15 +283,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
             if (_lastEval is null || !_lastEval.CanSelectDerateChoice) return;
             if (p is string raw && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct))
             {
-                if (!_lastEval.CanDerateTo(pct))
+                var unitNow = _lastSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+                double currentEff = _pendingUnitAction?.TargetDeratePct ?? unitNow?.TargetDerateCapPct ?? unitNow?.DerateCapPct ?? 100.0;
+                if (Math.Abs(currentEff - pct) < 0.5)
                 {
                     // Choice button is already active (repeat-click guard)
+                    return;
+                }
+                if (!CanSelectPowerStep(pct))
+                {
                     return;
                 }
                 DispatchDirectUnitCommand(CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string>
                 {
                     ["derateCapPct"] = pct.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                }, $"Set derate cap to {pct:F0}% on {_turbineId}.");
+                }, pct > 100.0
+                    ? $"Engaged Power Boost ({pct:F0}%) on {_turbineId}."
+                    : $"Set active power rating cap to {pct:F0}% on {_turbineId}.");
             }
         }, _ => _lastEval?.CanSelectDerateChoice == true);
         ParkCommand = new RelayCommand(_ =>
@@ -445,8 +462,31 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Brush HvacRecircBorder { get => _hvacRecircBorder; private set => SetProperty(ref _hvacRecircBorder, value); }
     public ScadaButtonVisualState HvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState HvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState Derate50VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState Derate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState Derate85VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState Derate100VisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState Boost105VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState Boost110VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public bool CanDerate50 { get => _canDerate50; private set => SetProperty(ref _canDerate50, value); }
+    public bool CanDerate85 { get => _canDerate85; private set => SetProperty(ref _canDerate85, value); }
+    public bool CanBoost105 { get => _canBoost105; private set => SetProperty(ref _canBoost105, value); }
+    public bool CanBoost110 { get => _canBoost110; private set => SetProperty(ref _canBoost110, value); }
+    public string Derate50ToolTip { get => _derate50ToolTip; private set => SetProperty(ref _derate50ToolTip, value); }
+    public string Derate85ToolTip { get => _derate85ToolTip; private set => SetProperty(ref _derate85ToolTip, value); }
+    public string Boost105ToolTip { get => _boost105ToolTip; private set => SetProperty(ref _boost105ToolTip, value); }
+    public string Boost110ToolTip { get => _boost110ToolTip; private set => SetProperty(ref _boost110ToolTip, value); }
+    public string PowerRatingSummaryText { get => _powerRatingSummaryText; private set => SetProperty(ref _powerRatingSummaryText, value); }
+
+    private bool CanSelectPowerStep(double pct) => pct switch
+    {
+        <= 55.0 => CanDerate50,
+        <= 75.0 => CanDerate70,
+        <= 90.0 => CanDerate85,
+        <= 101.0 => CanFull100,
+        <= 106.0 => CanBoost105,
+        _ => CanBoost110
+    };
     public ScadaButtonVisualState ParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState LotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState EngageLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -859,8 +899,35 @@ public sealed class TurbineDetailViewModel : ObservableBase
         bool isLotoOnSelected = eval.IsLotoOnSelected && !isLotoPendingOff;
         bool isLotoOffSelected = eval.IsLotoOffSelected && !isLotoPendingOn;
 
-        CanDerate70 = eval.CanSelectDerateChoice;
+        bool boostHealthOk = unit.OverallHealthPct >= 75.0
+            && !unit.ThermalDerateActive
+            && tel.GearboxOilLevelPct > 30.0
+            && tel.GearboxVibrationMmS < 2.8;
+        CanDerate50 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 50.0;
+        CanDerate70 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 70.0;
+        CanDerate85 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMinPct <= 85.0;
         CanFull100 = eval.CanSelectDerateChoice;
+        CanBoost105 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 105.0 && boostHealthOk;
+        CanBoost110 = eval.CanSelectDerateChoice && modelCaps.FlexibleRatingMaxBoostPct >= 110.0 && boostHealthOk;
+
+        Derate50ToolTip = !eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
+            : (modelCaps.FlexibleRatingMinPct > 50.0 ? $"Unsupported on {modelDisplayName} (min flexible rating: {modelCaps.FlexibleRatingMinPct:F0}%)." : $"Load-shed {unit.TurbineId} to 50% ({unit.RatedPowerMw * 0.50:F2} MW) for minimum wear.");
+        Derate85ToolTip = !eval.CanSelectDerateChoice ? eval.Derate70DisabledReason
+            : $"Load-optimise {unit.TurbineId} at 85% ({unit.RatedPowerMw * 0.85:F2} MW) to reduce thermal & bearing fatigue.";
+        Boost105ToolTip = !eval.CanSelectDerateChoice ? eval.Full100DisabledReason
+            : (modelCaps.FlexibleRatingMaxBoostPct < 105.0 ? $"Power Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
+                : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
+                    : $"Engage Power Optimised Boost 105% ({unit.RatedPowerMw * 1.05:F2} MW). Trade-off: ~1.35x wear & +4.3°C thermal load."));
+        Boost110ToolTip = !eval.CanSelectDerateChoice ? eval.Full100DisabledReason
+            : (modelCaps.FlexibleRatingMaxBoostPct < 110.0 ? $"110% Max Boost unsupported on {modelDisplayName} (max rating: {modelCaps.FlexibleRatingMaxBoostPct:F0}%)."
+                : (!boostHealthOk ? "Power Boost locked: requires >= 75% unit health, nominal thermal/oil, and < 2.8 mm/s vibration."
+                    : $"Engage Max Power Boost 110% ({unit.RatedPowerMw * 1.10:F2} MW). Trade-off: ~1.75x wear & +8.5°C thermal load."));
+
+        double projectedCapMw = unit.RatedPowerMw * (unit.DerateCapPct / 100.0);
+        string boostNote = unit.DerateCapPct > 100.1
+            ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}% — elevated thermal & bearing wear)"
+            : (unit.BoostAutoBackoffActive ? "  •  AUTO-BACKED OFF TO 100% (Protection Interlock)" : string.Empty);
+        PowerRatingSummaryText = $"Active Rating: {unit.DerateCapPct:F0}% ({projectedCapMw:F2} MW)  •  Model Envelope: {modelCaps.FlexibleRatingMinPct:F0}%..{modelCaps.FlexibleRatingMaxBoostPct:F0}%{boostNote}";
         CanPark = (!isParkPending && eval.CanPark) || isParkedSelected;
         CanRestart = (!isRestartPending && eval.CanRestart) || isRunningSelected;
         CanEngageLoto = !lotoPending && (eval.CanEngageLoto || isLotoOnSelected);
@@ -1005,20 +1072,25 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         if (!eval.CanSelectDerateChoice)
         {
+            Derate50VisualState = ScadaButtonVisualState.Normal;
             Derate70VisualState = ScadaButtonVisualState.Normal;
+            Derate85VisualState = ScadaButtonVisualState.Normal;
             Derate100VisualState = ScadaButtonVisualState.Normal;
+            Boost105VisualState = ScadaButtonVisualState.Normal;
+            Boost110VisualState = ScadaButtonVisualState.Normal;
         }
         else
         {
             double effDerate = _pendingUnitAction?.TargetDeratePct ?? unit.TargetDerateCapPct ?? unit.DerateCapPct;
             bool derateExec = (_pendingUnitAction?.TargetDeratePct is double pd && Math.Abs(pd - unit.DerateCapPct) >= 0.5)
                 || (unit.TargetDerateCapPct is double td && Math.Abs(td - unit.DerateCapPct) >= 0.5);
-            Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0
-                ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-                : ScadaButtonVisualState.Normal;
-            Derate100VisualState = effDerate >= 99.0
-                ? (derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-                : ScadaButtonVisualState.Normal;
+            ScadaButtonVisualState activeState = derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected;
+            Derate50VisualState = Math.Abs(effDerate - 50.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            Derate85VisualState = Math.Abs(effDerate - 85.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            Derate100VisualState = Math.Abs(effDerate - 100.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            Boost105VisualState = Math.Abs(effDerate - 105.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            Boost110VisualState = Math.Abs(effDerate - 110.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
         }
 
         bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
@@ -1047,8 +1119,12 @@ public sealed class TurbineDetailViewModel : ObservableBase
             ? ScadaButtonVisualState.Executing
             : ScadaButtonVisualState.Normal;
 
+        OnPropertyChanged(nameof(Derate50VisualState));
         OnPropertyChanged(nameof(Derate70VisualState));
+        OnPropertyChanged(nameof(Derate85VisualState));
         OnPropertyChanged(nameof(Derate100VisualState));
+        OnPropertyChanged(nameof(Boost105VisualState));
+        OnPropertyChanged(nameof(Boost110VisualState));
         OnPropertyChanged(nameof(ParkVisualState));
         OnPropertyChanged(nameof(LotoVisualState));
         OnPropertyChanged(nameof(EngageLotoVisualState));

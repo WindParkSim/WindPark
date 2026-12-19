@@ -1464,10 +1464,38 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
-                    if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap) && double.TryParse(rawCap, out double cap))
+                    if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap)
+                        && double.TryParse(rawCap, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double cap))
                     {
-                        double clamped = Math.Clamp(cap, 10.0, 100.0);
-                        current = current with { TargetDerateCapPct = clamped };
+                        double minPct = capabilities?.FlexibleRatingMinPct ?? 50.0;
+                        double maxPct = capabilities?.FlexibleRatingMaxBoostPct ?? 100.0;
+                        double clamped = Math.Clamp(cap, minPct, maxPct);
+                        if (clamped > 100.0)
+                        {
+                            bool boostHealthy = current.OverallHealthPct >= 75.0
+                                && !current.ThermalDerateActive
+                                && tel.GearboxOilLevelPct > LowGearOilThresholdPct
+                                && tel.GearboxVibrationMmS < 2.8;
+                            if (!boostHealthy)
+                            {
+                                clamped = 100.0;
+                                events.Add(new EventEnvelope(
+                                    EventId: $"pwr-boost-block-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "POWER_BOOST_BLOCKED",
+                                    Severity: AlarmSeverity.ADVISORY,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "PWR-205",
+                                    Summary: $"{current.TurbineId}: Power Boost blocked by PLC protection interlock (requires >= 75% health, nominal thermal/oil/vibration). Clamped to 100% Rated."));
+                            }
+                        }
+                        current = current with
+                        {
+                            TargetDerateCapPct = clamped,
+                            BoostAutoBackoffActive = false
+                        };
                     }
                     break;
 
@@ -2894,8 +2922,47 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ? 0.86
             : 1.0;
 
+        // BL-070: Health & thermal protection interlock for Power Boost (> 100% rated output)
+        bool boostBackedOff = turbine.BoostAutoBackoffActive;
+        if (turbine.DerateCapPct > 100.1)
+        {
+            bool unsafeForBoost = turbine.OverallHealthPct < 75.0
+                || turbine.ThermalDerateActive
+                || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
+                || tel.GearboxVibrationMmS >= 2.8;
+            if (unsafeForBoost)
+            {
+                turbine = turbine with
+                {
+                    DerateCapPct = 100.0,
+                    TargetDerateCapPct = null,
+                    BoostAutoBackoffActive = true
+                };
+                boostBackedOff = true;
+                events.Add(new EventEnvelope(
+                    EventId: $"pwr-boost-backoff-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "POWER_BOOST_AUTO_BACKOFF",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "PWR-206",
+                    Summary: $"{turbine.TurbineId}: Power Boost automatically backed off to 100% Rated due to thermal/health protection margin."));
+            }
+        }
+        else if (turbine.DerateCapPct <= 100.0 && boostBackedOff && !turbine.ThermalDerateActive && turbine.OverallHealthPct >= 75.0)
+        {
+            boostBackedOff = false;
+        }
+
         double postureFactor = posture == PlantPosture.CURTAILMENT_GRID_HOLD ? 0.25 : 1.0;
         double derateFactor = turbine.DerateCapPct / 100.0;
+        double boostExcessRatio = Math.Max(0.0, derateFactor - 1.0);
+        double boostWearFactor = boostExcessRatio > 0.0
+            ? 1.0 + (boostExcessRatio * 6.5) + (boostExcessRatio * boostExcessRatio * 10.0)
+            : 1.0;
+        double boostThermalPenaltyC = boostExcessRatio * 85.0;
         // BL-026: Blade Icing Accumulation & Electro-Thermal Anti-Icing / De-Icing Physics
         double prevIcePct = turbine.BladeIceAccumulationPct;
         bool icingWeatherActive = weather.AmbientTempC <= 1.5 && (weather.PrecipitationMmph >= 0.3 || wind.BladeIceAccumulationPct >= 2.0);
@@ -2969,11 +3036,15 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double yawSteeringRad = Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0) * (Math.PI / 180.0);
         double yawSteeringPowerFactor = Math.Pow(Math.Cos(yawSteeringRad), 2.0);
         double yawSteeringWearFactor = 1.0 + ((Math.Abs(turbine.WakeSteeringOffsetDeg) / 15.0) * 0.14);
-        double maxPowerCeiling = turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT
-            ? ratedRef * 1.06
-            : ratedRef;
-        double finalPowerMw = Math.Max(0.0, (Math.Min(maxPowerCeiling, rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor) * postureFactor * derateFactor * startupRampFactor) - heaterDrawMw);
-        double loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.0);
+        double maxPowerCeiling = ratedRef * Math.Max(
+            turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
+            derateFactor);
+        double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor;
+        double desiredPostDerateMw = derateFactor > 1.0
+            ? Math.Min(maxPowerCeiling, scaledAeroMw * derateFactor) * postureFactor * startupRampFactor
+            : Math.Min(maxPowerCeiling, scaledAeroMw) * postureFactor * derateFactor * startupRampFactor;
+        double finalPowerMw = Math.Max(0.0, desiredPostDerateMw - heaterDrawMw);
+        double loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
         // BL-032: Smoke/dust intake filter fouling & HVAC Recirculation trade-off (-80% clogging at +6.5°C internal temp offset)
         bool smokeRecircActive = turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
@@ -3002,7 +3073,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }));
         }
 
-        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0);
+        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC;
         double nextStatorTempC = Math.Round(weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC, 1);
         double nextConvTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92), 1);
         bool nextThermalDerate = false;
@@ -3085,7 +3156,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double oilStressFactor = tel.GearboxOilLevelPct <= CriticalGearOilThresholdPct
             ? 3.5
             : (tel.GearboxOilLevelPct <= LowGearOilThresholdPct ? 1.65 : 1.0);
-        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * (0.4 + (0.6 * derateFactor));
+        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * boostWearFactor * (0.4 + (0.6 * Math.Min(1.0, derateFactor)));
         if (turbine.InspectionBoostTicksRemaining > 0)
         {
             wearMult *= 0.60;
@@ -3179,7 +3250,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
-        double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty, 1);
+        double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85), 1);
         double gearOilBar = nextCatastrophic ? 0.1 : Math.Round(nextOilPct <= CriticalGearOilThresholdPct ? 1.05 : (nextOilPct <= LowGearOilThresholdPct ? 2.15 : 3.25), 2);
         double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
 
@@ -3445,6 +3516,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ThermalDerateActive = nextThermalDerate,
             BladeHeaterDrawMw = heaterDrawMw,
             BladeIceAccumulationPct = nextIcePct,
+            BoostAutoBackoffActive = boostBackedOff,
             Telemetry = nextTel
         };
     }

@@ -120,7 +120,16 @@
         "operationalState": { "$ref": "#/$defs/OperationalState" },
         "activePowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "reactivePowerMvar": { "type": "number" },
-        "derateCapPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "derateCapPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 115,
+          "description": "Active power rating setpoint percentage (0..115%; values > 100% represent Power Boost / Power Optimised Mode gated by model capabilities and health, BL-070)."
+        },
+        "boostAutoBackoffActive": {
+          "type": "boolean",
+          "description": "True when the turbine PLC automatically backed off Power Boost to 100% Rated due to thermal, oil, vibration, or health protection limits (BL-070)."
+        },
         "wakeSteeringOffsetDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
         "targetWakeSteeringOffsetDeg": {
           "oneOf": [

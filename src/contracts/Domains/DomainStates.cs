@@ -787,7 +787,8 @@ public sealed record TurbineUnitState(
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
     bool AviationBeaconFineLevied = false,
-    string? CustomName = null)
+    string? CustomName = null,
+    bool BoostAutoBackoffActive = false)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
