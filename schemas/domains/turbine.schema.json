@@ -130,6 +130,10 @@
           "type": "boolean",
           "description": "True when the turbine PLC automatically backed off Power Boost to 100% Rated due to thermal, oil, vibration, or health protection limits (BL-070)."
         },
+        "bearingMicroPittingStage": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY latent bearing micro-pitting progression (0..100%) that drives leading-indicator OilDebrisPpm (>= 65 ppm GEAR-205) days ahead of CMS vibration spikes (VIB-201); stripped from player SCADA snapshots (BL-073)."
+        },
         "highWindOperationMode": {
           "type": "string",
           "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"],

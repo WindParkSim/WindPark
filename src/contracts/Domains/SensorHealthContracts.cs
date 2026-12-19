@@ -622,6 +622,14 @@ public static class SensorOemAlertCatalog
                 ];
             }
 
+            if (lower.EndsWith("-OIL-DEBRIS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "GEAR-205", AlarmSeverity.WARNING, ">= 65.0 ppm", "Gearbox oil ferrous wear debris advisory — early bearing micro-pitting detected ahead of CMS vibration spike")
+                ];
+            }
+
             if (lower.EndsWith("-CMS-VIB", StringComparison.Ordinal))
             {
                 return

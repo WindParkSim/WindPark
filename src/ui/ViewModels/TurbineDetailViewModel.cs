@@ -178,6 +178,14 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private double _oilLevelPct = 90.0;
     private string _oilLevelText = "90.0%";
     private string _oilSensorSummary = string.Empty;
+    private string _cmsOilDebrisDisplay = "14.0 ppm";
+    private Brush _cmsOilDebrisBrush = NominalBrush;
+    private string _cmsFilterDpDisplay = "0.45 bar";
+    private Brush _cmsFilterDpBrush = NominalBrush;
+    private string _cmsVibrationDisplay = "1.40 mm/s";
+    private Brush _cmsVibrationBrush = NominalBrush;
+    private string _cmsPredictiveStatusText = "NOMINAL";
+    private Brush _cmsPredictiveStatusBrush = NominalBrush;
     private string _oilStatusText = "NOMINAL";
     private Brush _oilBrush = NominalBrush;
     private Brush _oilBadgeBackground = NominalBgBrush;
@@ -548,6 +556,14 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public double OilLevelPct { get => _oilLevelPct; private set => SetProperty(ref _oilLevelPct, value); }
     public string OilLevelText { get => _oilLevelText; private set => SetProperty(ref _oilLevelText, value); }
     public string OilSensorSummary { get => _oilSensorSummary; private set => SetProperty(ref _oilSensorSummary, value); }
+    public string CmsOilDebrisDisplay { get => _cmsOilDebrisDisplay; private set => SetProperty(ref _cmsOilDebrisDisplay, value); }
+    public Brush CmsOilDebrisBrush { get => _cmsOilDebrisBrush; private set => SetProperty(ref _cmsOilDebrisBrush, value); }
+    public string CmsFilterDpDisplay { get => _cmsFilterDpDisplay; private set => SetProperty(ref _cmsFilterDpDisplay, value); }
+    public Brush CmsFilterDpBrush { get => _cmsFilterDpBrush; private set => SetProperty(ref _cmsFilterDpBrush, value); }
+    public string CmsVibrationDisplay { get => _cmsVibrationDisplay; private set => SetProperty(ref _cmsVibrationDisplay, value); }
+    public Brush CmsVibrationBrush { get => _cmsVibrationBrush; private set => SetProperty(ref _cmsVibrationBrush, value); }
+    public string CmsPredictiveStatusText { get => _cmsPredictiveStatusText; private set => SetProperty(ref _cmsPredictiveStatusText, value); }
+    public Brush CmsPredictiveStatusBrush { get => _cmsPredictiveStatusBrush; private set => SetProperty(ref _cmsPredictiveStatusBrush, value); }
     public string OilStatusText { get => _oilStatusText; private set => SetProperty(ref _oilStatusText, value); }
     public Brush OilBrush { get => _oilBrush; private set => SetProperty(ref _oilBrush, value); }
     public Brush OilBadgeBackground { get => _oilBadgeBackground; private set => SetProperty(ref _oilBadgeBackground, value); }
@@ -1303,6 +1319,42 @@ public sealed class TurbineDetailViewModel : ObservableBase
         OilSensorSummary =
             $"Sump Temp: {tel.GearboxOilTempC:F1} °C  •  Pressure: {tel.GearboxOilPressureBar:F2} bar  •  CMS Vibration: {tel.GearboxVibrationMmS:F2} mm/s  •  " +
             $"Last Oil Service: {FormatServiceDay(tel.GearboxLastServiceDay, currentDay)}";
+
+        // BL-073: Side-by-side Predictive Drivetrain CMS Diagnostics Strip
+        if (modelCaps.HasOilDebrisMonitor)
+        {
+            CmsOilDebrisDisplay = $"{tel.OilDebrisPpm:F1} ppm";
+            CmsOilDebrisBrush = tel.OilDebrisPpm >= 120.0 ? CriticalBrush : (tel.OilDebrisPpm >= 65.0 ? WarningBrush : NominalBrush);
+        }
+        else
+        {
+            CmsOilDebrisDisplay = isDirectDrive ? "N/A (Direct-Drive)" : "Not Equipped";
+            CmsOilDebrisBrush = Freeze(Color.FromRgb(139, 158, 176));
+        }
+        CmsFilterDpDisplay = $"{tel.LubeFilterDeltaPBar:F2} bar";
+        CmsFilterDpBrush = tel.LubeFilterDeltaPBar >= 2.4 ? CriticalBrush : (tel.LubeFilterDeltaPBar >= 1.6 ? WarningBrush : NominalBrush);
+        CmsVibrationDisplay = $"{tel.GearboxVibrationMmS:F2} mm/s";
+        CmsVibrationBrush = tel.GearboxVibrationMmS >= 5.0 ? CriticalBrush : (tel.GearboxVibrationMmS >= 2.8 ? WarningBrush : NominalBrush);
+        if (tel.GearboxVibrationMmS >= 5.0 || (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= 120.0))
+        {
+            CmsPredictiveStatusText = "SPALLING CRITICAL — SERVICE DRIVETRAIN";
+            CmsPredictiveStatusBrush = CriticalBrush;
+        }
+        else if (tel.GearboxVibrationMmS >= 2.8)
+        {
+            CmsPredictiveStatusText = "VIBRATION ELEVATED (VIB-201)";
+            CmsPredictiveStatusBrush = WarningBrush;
+        }
+        else if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm >= 65.0)
+        {
+            CmsPredictiveStatusText = "EARLY DEBRIS (GEAR-205) — OIL FLUSH WINDOW";
+            CmsPredictiveStatusBrush = WarningBrush;
+        }
+        else
+        {
+            CmsPredictiveStatusText = "NOMINAL";
+            CmsPredictiveStatusBrush = NominalBrush;
+        }
 
         if (_pendingHeaterMode.HasValue && unit.BladeHeaterMode == _pendingHeaterMode.Value)
         {

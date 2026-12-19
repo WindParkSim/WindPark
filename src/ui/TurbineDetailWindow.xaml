@@ -607,7 +607,35 @@
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,8">
                             <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                            <TextBlock Text="Tracked turbine PLCs, RTUs, and I/O modules. Select Sensors to filter the main Sensors tab, or Inspect / Service to open Dispatch." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="Tracked turbine PLCs, RTUs, and I/O modules. Select Sensors to filter the main Sensors tab, or Inspect / Service to open Dispatch." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,6" TextWrapping="Wrap" />
+                            <!-- BL-073 PREDICTIVE DRIVETRAIN CMS DIAGNOSTICS STRIP -->
+                            <Border x:Name="WP_TDET_CMS_PREDICTIVE_STRIP" Style="{StaticResource ScadaCardBorderStyle}" Padding="8,6"
+                                    debug:DebugTag.Info="[WP-TDET-CMS-PREDICTIVE-STRIP] Leading-Indicator Oil Ferrous Wear Debris, Lube Filter ΔP &amp; CMS Vibration Predictive Diagnostics">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1.5*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="OIL FERROUS DEBRIS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                        <TextBlock Text="{Binding CmsOilDebrisDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{Binding CmsOilDebrisBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="LUBE FILTER ΔP" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                        <TextBlock Text="{Binding CmsFilterDpDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{Binding CmsFilterDpBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CMS VIBRATION" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                        <TextBlock Text="{Binding CmsVibrationDisplay}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{Binding CmsVibrationBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                        <TextBlock Text="PREDICTIVE CMS STATUS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                        <TextBlock Text="{Binding CmsPredictiveStatusText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding CmsPredictiveStatusBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
                             <ItemsControl x:Name="WP_TDET_COMPONENTS_LIST" ItemsSource="{Binding Components}">

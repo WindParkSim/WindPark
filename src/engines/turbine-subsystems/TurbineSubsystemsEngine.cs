@@ -1190,28 +1190,67 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? gearTpl);
+                    if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
                     {
-                        GearboxOilLevelPct = 100.0,
-                        GearboxOilTempC = Math.Max(42.0, weather.AmbientTempC + 34.0),
-                        GearboxOilPressureBar = 3.3,
-                        GearboxVibrationMmS = 1.1,
-                        GearboxWearPct = 0.0,
-                        GearboxLastServiceDay = currentDay,
-                        SmokeDetected = false,
-                        FireSuppressionArmed = true
-                    };
-                    current = current with
+                        tel = tel with
+                        {
+                            OilDebrisPpm = 8.0,
+                            LubeFilterDeltaPBar = 0.35,
+                            GearboxVibrationMmS = Math.Min(tel.GearboxVibrationMmS, 1.35),
+                            GearboxLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            BearingMicroPittingStage = 0.0,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gear-flush-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "GEARBOX_OIL_FLUSH_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEAR-105",
+                            Summary: $"{current.TurbineId}: Gearbox kidney-loop oil flush & filtration complete. Ferrous wear debris cleared (8.0 ppm) and early bearing micro-pitting arrested.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Field Crew Service Sign-Off (Drivetrain Filtration)"
+                            }));
+                    }
+                    else
                     {
-                        CatastrophicFailure = false,
-                        NacelleFireActive = false,
-                        BreakerClosed = !current.LotoLocked && !current.ParkedByOperator,
-                        ParkedByOperator = current.LotoLocked,
-                        OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct + 45.0, 92.0)),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with
+                        {
+                            GearboxOilLevelPct = 100.0,
+                            GearboxOilTempC = Math.Max(42.0, weather.AmbientTempC + 34.0),
+                            GearboxOilPressureBar = 3.3,
+                            GearboxVibrationMmS = 1.1,
+                            GearboxWearPct = 0.0,
+                            OilDebrisPpm = 8.0,
+                            LubeFilterDeltaPBar = 0.35,
+                            GearboxLastServiceDay = currentDay,
+                            SmokeDetected = false,
+                            FireSuppressionArmed = true
+                        };
+                        current = current with
+                        {
+                            BearingMicroPittingStage = 0.0,
+                            CatastrophicFailure = false,
+                            NacelleFireActive = false,
+                            BreakerClosed = !current.LotoLocked && !current.ParkedByOperator,
+                            ParkedByOperator = current.LotoLocked,
+                            OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct + 45.0, 92.0)),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH), StringComparison.OrdinalIgnoreCase))
                 {
@@ -3694,12 +3733,71 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
         double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85), 1);
         double gearOilBar = nextCatastrophic ? 0.1 : Math.Round(nextOilPct <= CriticalGearOilThresholdPct ? 1.05 : (nextOilPct <= LowGearOilThresholdPct ? 2.15 : 3.25), 2);
-        double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
+        // BL-073: Predictive Drivetrain CMS — Leading-indicator ferrous micro-pitting progression
+        // OilDebrisPpm climbs days ahead of CMS vibration spikes (stage 0..45 -> debris advisory GEAR-205 >= 65 ppm; stage > 45 -> spalling drives VIB-201 >= 2.8 mm/s)
+        double pittingStressRate = isDirectDrive ? 0.0
+            : ((boostExcessRatio > 0.0 ? 0.024 * (1.0 + boostExcessRatio * 10.0) : 0.0)
+               + (nextOilPct <= 40.0 ? 0.018 : 0.0)
+               + (gearOilTempC >= 70.0 ? 0.012 : 0.0)
+               + (loadRatio >= 0.85 ? 0.0022 * wearMult : 0.0));
+        double nextMicroPitting = isDirectDrive
+            ? 0.0
+            : Math.Round(Math.Clamp(turbine.BearingMicroPittingStage + (pittingStressRate * stepMinutes), 0.0, 100.0), 3);
+        double spallingVibExtra = nextMicroPitting > 45.0
+            ? (nextMicroPitting - 45.0) * 0.068
+            : (nextMicroPitting * 0.006);
+        double spallingWearExtra = nextMicroPitting > 45.0
+            ? (nextMicroPitting - 45.0) * 0.0012 * stepMinutes
+            : 0.0;
+
+        double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + spallingVibExtra + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
 
         double rainErosionBoost = weather.PrecipitationMmph >= 1.0 ? 1.6 : 1.0;
         double lepProtectionScale = turbine.LepCoatingActive ? 0.55 : 1.0;
         double nextLeadingEdgeErosion = Math.Clamp(tel.LeadingEdgeErosionPct + (0.0014 * stepMinutes * exposureWearFactor * highWindFactor * rainErosionBoost * lepProtectionScale), 0.0, 100.0);
-        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult), 0.0, 100.0);
+        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult) + spallingWearExtra, 0.0, 100.0);
+        double nextOilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5) + (nextMicroPitting * 1.85), 1);
+        double nextLubeFilterDpBar = Math.Round(0.35 + (nextGearWear * 0.018) + (nextMicroPitting * 0.014), 2);
+
+        if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm < 65.0 && nextOilDebrisPpm >= 65.0)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"gear-205-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "GEARBOX_OIL_DEBRIS_ADVISORY",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "GEAR-205",
+                Summary: $"{turbine.TurbineId}: Gearbox oil ferrous wear debris reached {nextOilDebrisPpm:F1} ppm (threshold >= 65 ppm). Early bearing micro-pitting detected — dispatch Gearbox Oil Flush before CMS vibration escalates.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
+                    ["sensorId"] = $"{turbine.TurbineId}-OIL-DEBRIS",
+                    ["sensorSource"] = $"Gearbox Oil Ferrous Wear Debris ({turbine.TurbineId}-IO-DRVT)"
+                }));
+        }
+
+        if (nextMicroPitting > 45.0 && tel.GearboxVibrationMmS < 2.8 && gearVibMmS >= 2.8 && !nextCatastrophic)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"vib-201-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "DRIVETRAIN_VIBRATION_WARNING",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "VIB-201",
+                Summary: $"{turbine.TurbineId}: Drivetrain CMS vibration elevated to {gearVibMmS:F2} mm/s (threshold >= 2.80 mm/s).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
+                    ["sensorId"] = $"{turbine.TurbineId}-CMS-VIB",
+                    ["sensorSource"] = $"Drivetrain CMS Vibration Sensor ({turbine.TurbineId}-IO-DRVT)"
+                }));
+        }
         double nextGenWear = Math.Clamp(tel.GeneratorWearPct + (0.0010 * stepMinutes * exposureWearFactor * (0.6 + 0.4 * loadRatio)), 0.0, 100.0);
         double nextBrakeWear = Math.Clamp(tel.BrakePadWearPct + (nextCatastrophic ? 18.0 : 0.0004 * stepMinutes * highWindFactor), 0.0, 100.0);
         double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor), 0.0, 100.0);
@@ -3931,8 +4029,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             StatorPhaseDeltaC = Math.Round(1.8 + (nextGenWear * 0.06) + (loadRatio * 1.4), 1),
             GenBearingDeTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (nextGenWear * 0.14), 1),
             GenBearingNdeTempC = Math.Round(weather.AmbientTempC + 20.0 + (loadRatio * 17.0) + (nextGenWear * 0.10), 1),
-            OilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5), 1),
-            LubeFilterDeltaPBar = Math.Round(0.35 + (nextGearWear * 0.018), 2),
+            OilDebrisPpm = nextOilDebrisPpm,
+            LubeFilterDeltaPBar = nextLubeFilterDpBar,
             BladePitchDeltaDeg = nextBladePitchDelta,
             PitchReservePct = nextPitchReserve,
             BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (turbine.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0), 0),
@@ -3967,6 +4065,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             BladeHeaterFaulted = heaterEval.Faulted,
             BladeIceAccumulationPct = nextIcePct,
             BoostAutoBackoffActive = boostBackedOff,
+            BearingMicroPittingStage = nextMicroPitting,
             HighWindCutOutLatched = nextHighWindLatched,
             HwrtActive = hwrtActiveNow,
             Telemetry = nextTel

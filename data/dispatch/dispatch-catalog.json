@@ -296,6 +296,40 @@
       "demobilizationBaseMinutes": 12
     },
     {
+      "templateId": "pw-gearbox-oil-flush",
+      "displayName": "Gearbox Oil Flush & Bearing Filtration Service",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 750,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Perform kidney-loop ferrous particle oil flush, replace inline lube filter elements, and arrest early bearing micro-pitting before CMS vibration escalates into major spalling (Requires Turbine LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FLSH",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
       "templateId": "pw-rotor-blade-service",
       "displayName": "Pitch Hydraulics, Accumulators & Hub Actuators Service",
       "resourceType": "PLANT_WORKFORCE",

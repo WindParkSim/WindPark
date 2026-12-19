@@ -813,6 +813,7 @@ public sealed record TurbineUnitState(
     bool AviationBeaconFineLevied = false,
     string? CustomName = null,
     bool BoostAutoBackoffActive = false,
+    double BearingMicroPittingStage = 0.0,
     HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
     bool HighWindCutOutLatched = false,
     bool HwrtActive = false)

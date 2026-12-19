@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-027]` Blade Longevity: Leading-Edge Erosion (LEE), Composite Delamination & Drone/Rope-Access Repairs
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Moved exact live `LeadingEdgeErosionPct` and subsurface composite delamination behind `InspectedLeadingEdgeErosionPct` + `LastBladeDroneInspectionDay` in SCADA/UI readouts (`TurbineDetailViewModel`, `ScadaSensorStatusBuilder`) until an External Contractor **Drone Optical/Thermal Blade Inspection** (`ec-blade-drone-inspect`, dry & `< 10 m/s`, Parked, No LOTO) reveals measured LEE % and thermal delamination (`BLD-105`/`BLD-205`). Coupled severe erosion (`> 35%`) to aerodynamic AEP drag (`-2%` to `-12%`) and blade-root strain (`+420 µε` under delamination), added **Rope-Access Blade Composite & LEP Tape Repair** (`ec-blade-rope-access-repair`, dry & `< 8 m/s`, Park + LOTO, `-45%` future erosion via LEP coating) and **Heavy-Crane / WTIV Blade Swap** (`ec-heavy-crane-blade-swap`), cleanly partitioned Plant Workforce `pw-rotor-blade-service` to Pitch Hydraulics/Accumulators/Hub Actuators ONLY, and promoted `blade-delamination-propagation.md` & `brief-hail-squall.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.16.0`), `data/dispatch/dispatch-catalog.json`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineDetailViewModel.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3BladeErosionAndDroneRepairTests` (131/131 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-026]` Blade Icing, Electro-Thermal Anti-Icing/De-Icing & Ice-Throw Safety Exclusion Zones
 - **Status:** Complete
 - **Priority:** 🟠 High
