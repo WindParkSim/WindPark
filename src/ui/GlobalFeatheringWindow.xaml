@@ -60,8 +60,13 @@
                     <TextBlock Text="Fleet Nacelle HVAC:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
                     <Button x:Name="WP_GFEATH_HVAC_FRESH_BTN" Content="Fresh Air (Nominal Cooling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="FRESH_AIR" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacFreshVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-FRESH-BTN] Set All Turbines Nacelle HVAC To Fresh Air Intake Mode" />
-                    <Button x:Name="WP_GFEATH_HVAC_RECIRC_BTN" Content="Smoke / Dust Recirc (-80% Fouling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacRecircVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_HVAC_RECIRC_BTN" Content="Smoke / Dust Recirc (-80% Fouling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacRecircVisualState}" Padding="9,4" Margin="0,0,12,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-RECIRC-BTN] Set All Turbines Nacelle HVAC To Smoke/Dust Recirculation (-80% Filter Clogging, +6.5°C Internal Offset)" />
+                    <TextBlock Text="Active Cooling:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                    <Button x:Name="WP_GFEATH_HVAC_COOL_AUTO_BTN" Content="Auto (&gt;=22°C)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="AUTO" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolAutoVisualState}" Padding="9,4" Margin="0,0,4,4"
+                            debug:DebugTag.Info="[WP-GFEATH-HVAC-COOL-AUTO-BTN] Set All Active HVAC Chiller Turbines To AUTO Mode" />
+                    <Button x:Name="WP_GFEATH_HVAC_COOL_ECO_BTN" Content="Eco-Off (Save Wear)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="ECO_OFF" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolEcoOffVisualState}" Padding="9,4" Margin="0,0,6,4"
+                            debug:DebugTag.Info="[WP-GFEATH-HVAC-COOL-ECO-BTN] Set All Active HVAC Chiller Turbines To ECO-OFF Mode" />
                 </WrapPanel>
                 <TextBlock Text="{Binding WildlifePolicySummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,4,0,6" TextWrapping="Wrap" />
                 <WrapPanel VerticalAlignment="Center">

@@ -493,6 +493,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         ToggleIceExclusionCommand = new RelayCommand(_ => ToggleIceThrowExclusion());
         SetIceExclusionCommand = new RelayCommand(p => SetIceThrowExclusion(string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
         SetFleetHvacModeCommand = new RelayCommand(p => SetFleetHvacMode(p?.ToString()));
+        SetFleetHvacCoolingModeCommand = new RelayCommand(p => SetFleetHvacCoolingMode(p?.ToString()));
         SetWildlifePolicyCommand = new RelayCommand(p => SetWildlifePolicy(p?.ToString()));
         ToggleShadowFlickerCommand = new RelayCommand(_ => ToggleShadowFlicker(), _ => ShadowFlickerToggleEnabled);
         SetShadowFlickerCommand = new RelayCommand(p => SetShadowFlicker(string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => ShadowFlickerToggleEnabled);
@@ -523,6 +524,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public RelayCommand ToggleIceExclusionCommand { get; }
     public RelayCommand SetIceExclusionCommand { get; }
     public RelayCommand SetFleetHvacModeCommand { get; }
+    public RelayCommand SetFleetHvacCoolingModeCommand { get; }
     public RelayCommand SetWildlifePolicyCommand { get; }
     public RelayCommand ToggleShadowFlickerCommand { get; }
     public RelayCommand SetShadowFlickerCommand { get; }
@@ -622,6 +624,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private bool? _pendingIceExclusion;
     private BladeHeaterMode? _pendingFleetHeaterMode;
     private HvacRecirculationMode? _pendingFleetHvacMode;
+    private HvacCoolingMode? _pendingFleetHvacCoolingMode;
     private WildlifeCurtailmentPolicy? _pendingWildlifePolicy;
     private static readonly Brush PolicyNominalBrush = FreezePolicy(Color.FromRgb(45, 212, 191));
     private static readonly Brush PolicyWarningBrush = FreezePolicy(Color.FromRgb(250, 204, 21));
@@ -646,6 +649,8 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public ScadaButtonVisualState IceExclusionDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState FleetHvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState FleetHvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetHvacCoolAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState FleetHvacCoolEcoOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState WildlifeManualVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState WildlifeAutoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState ShadowFlickerEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -732,6 +737,10 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         if (_pendingFleetHvacMode.HasValue && turbines.All(t => t.HvacRecirculationMode == _pendingFleetHvacMode.Value))
         {
             _pendingFleetHvacMode = null;
+        }
+        if (_pendingFleetHvacCoolingMode.HasValue && turbines.All(t => t.HvacCoolingMode == _pendingFleetHvacCoolingMode.Value))
+        {
+            _pendingFleetHvacCoolingMode = null;
         }
         string hvacModeSummary = _pendingFleetHvacMode.HasValue
             ? $"PENDING → {_pendingFleetHvacMode.Value}"
@@ -826,8 +835,17 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         OnPropertyChanged(nameof(FleetHeaterOffVisualState));
         OnPropertyChanged(nameof(IceExclusionEnableVisualState));
         OnPropertyChanged(nameof(IceExclusionDisableVisualState));
+        bool hvacCoolExec = _pendingFleetHvacCoolingMode.HasValue;
+        HvacCoolingMode? uniformCool = turbines.Count > 0 && turbines.Select(static t => t.HvacCoolingMode).Distinct().Count() == 1
+            ? turbines[0].HvacCoolingMode
+            : null;
+        HvacCoolingMode? shownCool = _pendingFleetHvacCoolingMode ?? uniformCool;
+        FleetHvacCoolAutoVisualState = shownCool == HvacCoolingMode.AUTO ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        FleetHvacCoolEcoOffVisualState = shownCool == HvacCoolingMode.ECO_OFF ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
         OnPropertyChanged(nameof(FleetHvacFreshVisualState));
         OnPropertyChanged(nameof(FleetHvacRecircVisualState));
+        OnPropertyChanged(nameof(FleetHvacCoolAutoVisualState));
+        OnPropertyChanged(nameof(FleetHvacCoolEcoOffVisualState));
         OnPropertyChanged(nameof(WildlifeManualVisualState));
         OnPropertyChanged(nameof(WildlifeAutoVisualState));
         OnPropertyChanged(nameof(ShadowFlickerEnableVisualState));
@@ -1146,6 +1164,36 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         else
         {
             StatusMessage = res.RejectionReason ?? "HVAC mode command rejected.";
+        }
+    }
+
+    private void SetFleetHvacCoolingMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacCoolingMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"gfeath-hvac-cool-{Interlocked.Increment(ref _cmdSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: null,
+            CommandType: CommandType.SET_TURBINE_HVAC_COOLING_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingFleetHvacCoolingMode = parsed;
+            StatusMessage = parsed == HvacCoolingMode.ECO_OFF
+                ? "Ordered fleet-wide Active HVAC Chillers → ECO-OFF (saves mild-weather parasitic draw & chiller wear)."
+                : "Ordered fleet-wide Active HVAC Chillers → AUTO (engages >= 22°C or SMOKE RECIRC).";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? "Fleet active cooling command rejected.";
         }
     }
 

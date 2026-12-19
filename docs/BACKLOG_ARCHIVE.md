@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-026]` Blade Icing, Electro-Thermal Anti-Icing/De-Icing & Ice-Throw Safety Exclusion Zones
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Implemented freezing-precipitation blade ice accretion (`BladeIceAccumulationPct`), aerodynamic drag loss, rotor mass-imbalance vibration & blade-root strain spikes, `ICE-201`/`ICE-401` alarms (`{uid}-PLC-PTCH`), per-turbine & fleet-wide electro-thermal blade heater controls (`AUTO` / `MANUAL_ON` / `OFF`, `120 kW` aux draw, in-flight melt for light ice `<= 35%`, rapid parked de-icing for heavy ice `> 35%`), and operator-enforced site-wide Ice-Throw Safety Exclusion Zones (`ENFORCE_EXCLUSION_LOCKOUT`, `ICE-102` from `MET-001-RTU`, holding non-emergency crews clear of spinning/iced rotors). Exposed per-turbine Blade Heater controls inside `TurbineDetailWindow` and unified fleet-wide Blade Heaters + Ice-Throw Exclusion + Prop Feathering inside `GlobalFeatheringWindow` (`"Fleet Policies & Feathering..."`), and promoted `freezing-rain-ice-storm.md` & `lake-effect-blizzard-lockdown.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json` + paired skills (`schema-common` `0.21.0`, `schema-turbine` `0.15.0`), `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`, and `TurbineDetailWindow.xaml` / `TurbineDetailViewModel.cs`. Verified by `Wave3BladeIcingTests` (130/130 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-040]` Expanded Real-World Utility SCADA Sensor Suite (Phases 1–3 Complete)
 - **Status:** Complete
 - **Priority:** 🟠 High

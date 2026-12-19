@@ -218,6 +218,40 @@
           "type": "string",
           "enum": ["FRESH_AIR", "SMOKE_RECIRC"]
         },
+        "hvacCoolingMode": {
+          "type": "string",
+          "enum": ["AUTO", "ECO_OFF"],
+          "description": "Active nacelle HVAC chiller mode on ACTIVE_HVAC_CHILLER models: AUTO engages at >= 22 C or SMOKE_RECIRC; ECO_OFF saves parasitic draw and chiller runtime wear (BL-064)."
+        },
+        "ambientThermalDeratePct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Live OEM ambient high-temperature power curve derating percentage above ambientDerateStartC (BL-064)."
+        },
+        "hvacDrawMw": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Live nacelle HVAC chiller or forced-air fan parasitic electrical draw in MW (BL-064)."
+        },
+        "hvacRuntimeHours": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Cumulative live active HVAC chiller runtime hours exposed via single-value sensor {uid}-HVAC-HRS on ACTIVE_HVAC_CHILLER models (BL-064)."
+        },
+        "hvacHoursSinceLastService": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "INTERNAL_ONLY cumulative HVAC chiller wear-hours since last service driving the 720..2160 hr failure curve (1.75x accelerated when intake filter fouled >= 45%); stripped from player SCADA snapshots (BL-064)."
+        },
+        "hvacLastCheckedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the nacelle HVAC chiller and intake dampers were inspected, tested, or serviced (BL-064)."
+        },
+        "hvacCoolingFaulted": {
+          "type": "boolean",
+          "description": "True when the active nacelle HVAC chiller has failed (HVAC-401), incurring a thermal penalty until serviced (BL-064)."
+        },
+        "hvacDamperJammed": {
+          "type": "boolean",
+          "description": "True when the nacelle intake damper actuator is jammed (HVAC-402), preventing mode switching until serviced (BL-064)."
+        },
         "intakeFilterFoulingPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "thermalDerateActive": { "type": "boolean" },
         "lastLpsCheckDay": { "type": "integer", "minimum": 0 },

@@ -208,6 +208,12 @@ public enum PitchFeatherAlgorithm
         SMOKE_RECIRC
     }
 
+    public enum HvacCoolingMode
+    {
+        AUTO,
+        ECO_OFF
+    }
+
     public enum HighWindOperationMode
     {
         STANDARD_CUTOUT,
@@ -786,6 +792,14 @@ public sealed record TurbineUnitState(
     bool PitchLockoutActive = false,
     double PitchSealSeepageRate = 0.0,
     HvacRecirculationMode HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
+    HvacCoolingMode HvacCoolingMode = HvacCoolingMode.AUTO,
+    double AmbientThermalDeratePct = 0.0,
+    double HvacDrawMw = 0.0,
+    double HvacRuntimeHours = 0.0,
+    double HvacHoursSinceLastService = 0.0,
+    int HvacLastCheckedDay = 1,
+    bool HvacCoolingFaulted = false,
+    bool HvacDamperJammed = false,
     double IntakeFilterFoulingPct = 0.0,
     bool ThermalDerateActive = false,
     int LastLpsCheckDay = 1,

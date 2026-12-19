@@ -1558,6 +1558,72 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-hvac-damper-test",
+      "displayName": "Nacelle HVAC Chiller & Damper Actuator Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Exercise nacelle intake louver dampers and active HVAC chiller compressor, revealing cumulative wear-hours since service and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "GEN",
+      "workOrderRoleCode": "HVCT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "seal",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-hvac-damper-test",
+      "displayName": "Fleet-Wide Nacelle HVAC & Damper Pre-Summer Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Nacelle HVAC Chiller & Damper Actuator Tests across all active turbines ahead of summer heatwaves, resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "GEN",
+      "workOrderRoleCode": "FHVC",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-hvac-damper-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
     }
   ],
   "initialCrewRoster": [

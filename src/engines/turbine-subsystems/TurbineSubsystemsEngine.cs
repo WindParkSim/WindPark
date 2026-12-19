@@ -461,6 +461,14 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 BladeHeaterLastCheckedDay: currentDay,
                 BladeHeaterFaulted: false,
                 HvacRecirculationMode: modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT ? HvacRecirculationMode.FRESH_AIR : prevUnit.HvacRecirculationMode,
+                HvacCoolingMode: modelCaps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER ? prevUnit.HvacCoolingMode : HvacCoolingMode.ECO_OFF,
+                AmbientThermalDeratePct: 0.0,
+                HvacDrawMw: 0.0,
+                HvacRuntimeHours: 0.0,
+                HvacHoursSinceLastService: 0.0,
+                HvacLastCheckedDay: currentDay,
+                HvacCoolingFaulted: false,
+                HvacDamperJammed: false,
                 LastLpsCheckDay: currentDay,
                 LpsReceptorIntegrityPct: 100.0,
                 CustomName: prevUnit.CustomName);
@@ -1139,28 +1147,35 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             InspectedSealIntegrityPct = current.HousingSealIntegrityPct,
                             InspectionBoostTicksRemaining = 240, // 4 game hours of longevity boost
                             BladeHeaterLastCheckedDay = currentDay,
+                            HvacLastCheckedDay = currentDay,
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin
                         };
 
                         string oilLabel = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lube" : "Gearbox Oil";
                         string htrNote = capabilities is null || capabilities.HasBladeHeaterSystem
-                            ? $" Blade Heater: {current.BladeHeaterHoursSinceService:F1}/720 hr since service ({(current.BladeHeaterFaulted ? "FAULTED — service required" : "OK")})."
+                            ? $" Blade Heater: {current.BladeHeaterHoursSinceService:F1}/720 hr since service ({(current.BladeHeaterFaulted ? "FAULTED" : "OK")})."
+                            : string.Empty;
+                        string hvacNote = capabilities is null || capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER
+                            ? $" Active HVAC: {current.HvacHoursSinceLastService:F1}/720 hr since service ({(current.HvacCoolingFaulted ? "CHILLER FAULT" : (current.HvacDamperJammed ? "DAMPER JAM" : "OK"))})."
                             : string.Empty;
                         string sealNote = current.HousingSealIntegrityPct < 75.0
-                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}"
-                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote} Longevity boost applied.";
+                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}{hvacNote}"
+                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote}{hvacNote} Longevity boost applied.";
+                        bool anyFinding = current.HousingSealIntegrityPct < 75.0
+                            || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
+                            || current.BladeHeaterFaulted
+                            || current.HvacCoolingFaulted
+                            || current.HvacDamperJammed;
                         events.Add(new EventEnvelope(
                             EventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
                             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                             TargetEntityId: current.TurbineId,
                             EventType: "INSPECTION_REPORT_READY",
-                            Severity: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct || current.BladeHeaterFaulted
-                                ? AlarmSeverity.WARNING
-                                : AlarmSeverity.INFO,
+                            Severity: anyFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct || current.BladeHeaterFaulted ? "CMS-305" : "CMS-100",
+                            AlarmCode: anyFinding ? "CMS-305" : "CMS-100",
                             Summary: $"{current.TurbineId}: {sealNote}",
                             Metadata: new Dictionary<string, string>
                             {
@@ -1168,7 +1183,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                                 ["targetSubsystem"] = subsystem ?? "YAW_TOWER_NACELLE",
                                 ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
                                 ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
-                                ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}"
+                                ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}",
+                                ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}"
                             }));
                     }
                 }
@@ -1268,22 +1284,135 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.GENERATOR_STATOR), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? genTpl);
+                    if (string.Equals(genTpl, "pw-hvac-damper-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        CoolingFlowPct = 100.0,
-                        IntakeFilterDeltaPPa = 60.0,
-                        GeneratorWearPct = 0.0,
-                        GeneratorLastServiceDay = currentDay
-                    };
-                    current = current with
+                        var coolType = capabilities?.NacelleCoolingType ?? NacelleCoolingType.ACTIVE_HVAC_CHILLER;
+                        if (coolType == NacelleCoolingType.PASSIVE_VENT)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-test-na-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_TEST_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-105",
+                                Summary: $"{current.TurbineId}: HVAC/damper test skipped — model {current.ModelId} uses passive louver ventilation.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)"
+                                }));
+                        }
+                        else
+                        {
+                            bool chillerFault = current.HvacCoolingFaulted;
+                            bool damperJam = current.HvacDamperJammed;
+                            int daysUnchecked = Math.Max(0, currentDay - current.HvacLastCheckedDay);
+                            if (daysUnchecked > 90)
+                            {
+                                if (coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault && input.Rng.NextUnitDouble() < 0.30)
+                                {
+                                    chillerFault = true;
+                                    events.Add(new EventEnvelope(
+                                        EventId: $"hvac-401-test-{current.TurbineId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                        TargetEntityId: current.TurbineId,
+                                        EventType: "HVAC_CHILLER_FAULT",
+                                        Severity: AlarmSeverity.CRITICAL,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: "HVAC-401",
+                                        Summary: $"{current.TurbineId}: Active HVAC chiller failed to start during damper/cooling test ({daysUnchecked}d untested). Cooling service required.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                            ["sensorId"] = $"{current.TurbineId}-HVAC-HRS",
+                                            ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({current.TurbineId}-IO-NENV)"
+                                        }));
+                                }
+                                if (!damperJam && input.Rng.NextUnitDouble() < 0.30)
+                                {
+                                    damperJam = true;
+                                    events.Add(new EventEnvelope(
+                                        EventId: $"hvac-402-test-{current.TurbineId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                        TargetEntityId: current.TurbineId,
+                                        EventType: "HVAC_DAMPER_JAMMED",
+                                        Severity: AlarmSeverity.CRITICAL,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: "HVAC-402",
+                                        Summary: $"{current.TurbineId}: Nacelle intake louver damper actuator jammed during exercise test ({daysUnchecked}d untested). Cooling filter/damper service required.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                            ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                            ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                        }));
+                                }
+                            }
+
+                            double addHrs = coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault ? 0.5 : 0.0;
+                            double nextRun = Math.Round(current.HvacRuntimeHours + addHrs, 3);
+                            double nextSvc = Math.Round(current.HvacHoursSinceLastService + addHrs, 3);
+                            current = current with
+                            {
+                                HvacRuntimeHours = nextRun,
+                                HvacHoursSinceLastService = nextSvc,
+                                HvacLastCheckedDay = currentDay,
+                                HvacCoolingFaulted = chillerFault,
+                                HvacDamperJammed = damperJam,
+                                LastServiceDay = currentDay,
+                                LastServiceMinuteOfDay = currentMin
+                            };
+
+                            if (!chillerFault && !damperJam)
+                            {
+                                double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvc, 1));
+                                events.Add(new EventEnvelope(
+                                    EventId: $"hvac-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "HVAC_DAMPER_TEST_COMPLETED",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HVAC-105",
+                                    Summary: $"{current.TurbineId}: Nacelle HVAC & damper actuator test PASSED ({nextSvc:F1}/720 hr wear since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)",
+                                        ["hvacServiceHours"] = $"{nextSvc:F1}"
+                                    }));
+                            }
+                        }
+                    }
+                    else
                     {
-                        IntakeFilterFoulingPct = 0.0,
-                        ThermalDerateActive = false,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 28.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with
+                        {
+                            CoolingFlowPct = 100.0,
+                            IntakeFilterDeltaPPa = 60.0,
+                            GeneratorWearPct = 0.0,
+                            GeneratorLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            IntakeFilterFoulingPct = 0.0,
+                            ThermalDerateActive = false,
+                            AmbientThermalDeratePct = 0.0,
+                            HvacHoursSinceLastService = 0.0,
+                            HvacLastCheckedDay = currentDay,
+                            HvacCoolingFaulted = false,
+                            HvacDamperJammed = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 28.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.BRAKING_SPEED), StringComparison.OrdinalIgnoreCase))
                 {
@@ -1646,7 +1775,66 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (cmd.Payload.TryGetValue("mode", out string? rawHvacMode)
                         && Enum.TryParse<HvacRecirculationMode>(rawHvacMode, true, out var parsedHvac))
                     {
+                        if (current.HvacDamperJammed)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-jam-blk-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_JAM_BLOCKED",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-402",
+                                Summary: $"{current.TurbineId}: Intake damper actuator jammed — cannot switch airflow to {parsedHvac} until cooling filter/damper service completes.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                }));
+                            break;
+                        }
+
+                        int damperUncheckedDays = Math.Max(0, currentDay - current.HvacLastCheckedDay);
+                        if (parsedHvac != current.HvacRecirculationMode
+                            && damperUncheckedDays > 90
+                            && input.Rng.NextUnitDouble() < 0.30)
+                        {
+                            current = current with { HvacDamperJammed = true };
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-402-cmd-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_JAMMED",
+                                Severity: AlarmSeverity.CRITICAL,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-402",
+                                Summary: $"{current.TurbineId}: Intake louver damper actuator jammed while switching to {parsedHvac} ({damperUncheckedDays}d since last test/service; > 90-day window).",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                }));
+                            break;
+                        }
+
                         current = current with { HvacRecirculationMode = parsedHvac };
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_HVAC_COOLING_MODE:
+                    if (capabilities is not null && capabilities.NacelleCoolingType != NacelleCoolingType.ACTIVE_HVAC_CHILLER)
+                    {
+                        current = current with { HvacCoolingMode = HvacCoolingMode.ECO_OFF };
+                        break;
+                    }
+                    if (cmd.Payload.TryGetValue("mode", out string? rawCoolMode)
+                        && Enum.TryParse<HvacCoolingMode>(rawCoolMode, true, out var parsedCool))
+                    {
+                        current = current with { HvacCoolingMode = parsedCool };
                     }
                     break;
 
@@ -2920,6 +3108,16 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 tick,
                 rng,
                 events);
+            var parkedHvac = EvaluateNacelleCoolingAndHvacStep(
+                turbine,
+                modelCaps,
+                weather,
+                turbine.IntakeFilterFoulingPct,
+                turbine.RatedPowerMw,
+                stepMinutes,
+                tick,
+                rng,
+                events);
             double parkedMelt = (parkedHtr.Engaged ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
             double parkedIce = Math.Round(Math.Clamp(turbine.BladeIceAccumulationPct - (parkedMelt * stepMinutes), 0.0, 100.0), 2);
             var stoppedTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
@@ -2938,6 +3136,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 BladeHeaterRuntimeHours = parkedHtr.RuntimeHours,
                 BladeHeaterHoursSinceService = parkedHtr.HoursSinceService,
                 BladeHeaterFaulted = parkedHtr.Faulted,
+                HvacDrawMw = parkedHvac.DrawMw,
+                HvacRuntimeHours = parkedHvac.RuntimeHours,
+                HvacHoursSinceLastService = parkedHvac.HoursSinceLastService,
+                HvacCoolingFaulted = parkedHvac.CoolingFaulted,
+                AmbientThermalDeratePct = 0.0,
                 BladeIceAccumulationPct = parkedIce,
                 Telemetry = stoppedTel
             };
@@ -3262,10 +3465,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double finalPowerMw = Math.Max(0.0, desiredPostDerateMw - heaterDrawMw);
         double loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
-        // BL-032: Smoke/dust intake filter fouling & HVAC Recirculation trade-off (-80% clogging at +6.5°C internal temp offset)
-        bool smokeRecircActive = turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
+        // BL-032 + BL-064: Smoke/dust intake filter fouling, cooling hardware class, active HVAC reliability & OEM ambient thermal derating (> 30 C)
+        bool smokeRecircActive = modelCaps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT
+            && turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
         double prevFoulingPct = turbine.IntakeFilterFoulingPct;
-        double airborneParticulateRate = (weather.SmokePlumeDensityRatio * 0.14) + (weather.DustStormIntensityRatio * 0.30);
+        double airborneParticulateRate = modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT
+            ? 0.0
+            : (weather.SmokePlumeDensityRatio * 0.14) + (weather.DustStormIntensityRatio * 0.30);
         double nextFoulingPct = Math.Round(Math.Clamp(prevFoulingPct + (airborneParticulateRate * (smokeRecircActive ? 0.20 : 1.0) * stepMinutes), 0.0, 100.0), 2);
         double nextIntakeDpPa = Math.Round(Math.Clamp(Math.Max(tel.IntakeFilterDeltaPPa, 60.0 + (nextFoulingPct * 3.6)), 55.0, 420.0), 1);
 
@@ -3289,10 +3495,30 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }));
         }
 
-        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC;
+        var hvacEval = EvaluateNacelleCoolingAndHvacStep(
+            turbine,
+            modelCaps,
+            weather,
+            nextFoulingPct,
+            ratedRef,
+            stepMinutes,
+            tick,
+            rng,
+            events);
+
+        // Apply smooth OEM ambient thermal envelope derating above modelCaps.AmbientDerateStartC and HVAC parasitic draw
+        double ambientThermalDeratePct = hvacEval.AmbientThermalDeratePct;
+        if (ambientThermalDeratePct > 0.0)
+        {
+            finalPowerMw = Math.Round(finalPowerMw * (1.0 - (ambientThermalDeratePct / 100.0)), 3);
+        }
+        finalPowerMw = Math.Max(0.0, Math.Round(finalPowerMw - hvacEval.DrawMw, 3));
+        loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
+
+        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC + hvacEval.InternalTempOffsetC;
         double nextStatorTempC = Math.Round(weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC, 1);
         double nextConvTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92), 1);
-        bool nextThermalDerate = false;
+        bool nextThermalDerate = ambientThermalDeratePct >= 1.0;
         bool thermalTripOccurred = false;
 
         if ((tel.StatorWindingTempC < 95.0 && nextStatorTempC >= 95.0) || (tel.ConverterTempC < 82.0 && nextConvTempC >= 82.0))
@@ -3730,6 +3956,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             YawTwistHangFault = autoTwistHang,
             IntakeFilterFoulingPct = nextFoulingPct,
             ThermalDerateActive = nextThermalDerate,
+            AmbientThermalDeratePct = ambientThermalDeratePct,
+            HvacDrawMw = hvacEval.DrawMw,
+            HvacRuntimeHours = hvacEval.RuntimeHours,
+            HvacHoursSinceLastService = hvacEval.HoursSinceLastService,
+            HvacCoolingFaulted = hvacEval.CoolingFaulted,
             BladeHeaterDrawMw = heaterDrawMw,
             BladeHeaterRuntimeHours = heaterEval.RuntimeHours,
             BladeHeaterHoursSinceService = heaterEval.HoursSinceService,
@@ -4232,6 +4463,136 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         double drawMw = Math.Round(Math.Max(0.01, modelCaps.BladeHeaterDrawKw / 1000.0), 4);
         return new BladeHeaterStepResult(true, drawMw, nextRuntimeHrs, nextServiceHrs, false);
+    }
+
+    private readonly record struct NacelleHvacStepResult(
+        double DrawMw,
+        double RuntimeHours,
+        double HoursSinceLastService,
+        bool CoolingFaulted,
+        double InternalTempOffsetC,
+        double AmbientThermalDeratePct);
+
+    /// <summary>
+    /// BL-064: Evaluates model-specific nacelle cooling hardware (PASSIVE_VENT / FORCED_AIR_FANS / ACTIVE_HVAC_CHILLER),
+    /// smooth OEM ambient high-temperature power curve derating (> ambientDerateStartC up to ambientTempMaxC),
+    /// mild-weather AUTO chiller trap (>= 22 C or SMOKE_RECIRC), 1.75x fouled-filter wear acceleration,
+    /// 90-day untested 30% fail-to-start risk, and the 720..2,160 hr linear 0..75% burnout curve (HVAC-401).
+    /// </summary>
+    private static NacelleHvacStepResult EvaluateNacelleCoolingAndHvacStep(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        WeatherSiteState weather,
+        double foulingPct,
+        double ratedRefMw,
+        int stepMinutes,
+        long tick,
+        ISeededRng rng,
+        List<EventEnvelope> events)
+    {
+        double derateStartC = modelCaps.AmbientDerateStartC;
+        double tempMaxC = Math.Max(derateStartC + 1.0, modelCaps.AmbientTempMaxC);
+        double overRatio = weather.AmbientTempC > derateStartC
+            ? Math.Clamp((weather.AmbientTempC - derateStartC) / (tempMaxC - derateStartC), 0.0, 1.0)
+            : 0.0;
+
+        if (modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
+        {
+            double passiveDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 55.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 4.5, passiveDeratePct);
+        }
+
+        if (modelCaps.NacelleCoolingType == NacelleCoolingType.FORCED_AIR_FANS)
+        {
+            bool fansRunning = !turbine.LotoLocked && (weather.AmbientTempC >= 24.0 || turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC);
+            double fanDraw = fansRunning ? 0.02 : 0.0;
+            double fanDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 42.0, 1) : 0.0;
+            double starvedFanPenaltyC = foulingPct >= 45.0 ? 3.5 : 0.0;
+            return new NacelleHvacStepResult(fanDraw, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, starvedFanPenaltyC, fanDeratePct);
+        }
+
+        // ACTIVE_HVAC_CHILLER
+        bool smokeRecirc = turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
+        bool wantsChiller = !turbine.LotoLocked
+            && turbine.HvacCoolingMode == HvacCoolingMode.AUTO
+            && (weather.AmbientTempC >= 22.0 || smokeRecirc);
+
+        if (turbine.HvacCoolingFaulted)
+        {
+            double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
+        }
+
+        if (!wantsChiller)
+        {
+            double ecoDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 40.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 2.0, ecoDeratePct);
+        }
+
+        bool wasRunning = turbine.HvacDrawMw > 0.025;
+        int currentDay = Math.Max(1, weather.DayNumber);
+        if (!wasRunning)
+        {
+            int daysSinceChecked = Math.Max(0, currentDay - turbine.HvacLastCheckedDay);
+            if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"hvac-401-90d-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "HVAC_CHILLER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HVAC-401",
+                    Summary: $"{turbine.TurbineId}: Active nacelle HVAC chiller failed to start ({daysSinceChecked}d since last test/service; > 90-day window). +14 °C thermal penalty until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
+                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-HRS",
+                        ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({turbine.TurbineId}-IO-NENV)"
+                    }));
+                double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+                return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
+            }
+        }
+
+        double deltaHours = Math.Max(1, stepMinutes) / 60.0;
+        double foulingWearMult = foulingPct >= 45.0 ? 1.75 : 1.0;
+        double nextRunHrs = Math.Round(turbine.HvacRuntimeHours + deltaHours, 4);
+        double nextSvcHrs = Math.Round(turbine.HvacHoursSinceLastService + (deltaHours * foulingWearMult), 4);
+
+        if (nextSvcHrs > 720.0)
+        {
+            double progress = Math.Clamp((nextSvcHrs - 720.0) / 1440.0, 0.0, 1.0);
+            double dx = (deltaHours * foulingWearMult) / 1440.0;
+            double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
+            if (rng.NextUnitDouble() < pFailStep)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"hvac-401-wear-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "HVAC_CHILLER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HVAC-401",
+                    Summary: $"{turbine.TurbineId}: Active nacelle HVAC chiller compressor burnout detected. +14 °C thermal penalty active until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
+                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-HRS",
+                        ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({turbine.TurbineId}-IO-NENV)"
+                    }));
+                double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+                return new NacelleHvacStepResult(0.0, nextRunHrs, nextSvcHrs, true, 14.0, faultDeratePct);
+            }
+        }
+
+        double chillerDrawMw = Math.Round(Math.Clamp(0.05 + (ratedRefMw * 0.003), 0.05, 0.08), 4);
+        double activeDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 22.0, 1) : 0.0;
+        return new NacelleHvacStepResult(chillerDrawMw, nextRunHrs, nextSvcHrs, false, -5.5, activeDeratePct);
     }
 
     public static double ComputeAcousticNoiseDba(

@@ -721,6 +721,23 @@ public static class SensorOemAlertCatalog
                     Make(canonical, "HTR-401", AlarmSeverity.CRITICAL, "Heater Fault", "Electro-thermal blade anti-ice heater element burnout or contactor fault; de-icing disabled until serviced")
                 ];
             }
+
+            if (lower.EndsWith("-HVAC-HRS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "Active nacelle HVAC chiller failed to start or burned out; nacelle thermal penalty active until serviced")
+                ];
+            }
+
+            if (lower.EndsWith("-AIR-FILT", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "COOL-201", AlarmSeverity.WARNING, ">= 220 Pa ΔP", "Nacelle intake air filter fouling differential pressure elevated"),
+                    Make(canonical, "HVAC-402", AlarmSeverity.CRITICAL, "Damper Jammed", "Nacelle intake air damper actuator jammed; airflow mode locked until serviced")
+                ];
+            }
         }
 
         return Array.Empty<SensorOemAlertDefinition>();
@@ -817,6 +834,7 @@ public static class SensorCatalog
         bool includeOilDebris = capabilities is null ? true : capabilities.HasOilDebrisMonitor;
         bool includeIntakeFilter = capabilities is null ? true : capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
         bool includeBladeHeaters = capabilities is null ? true : capabilities.HasBladeHeaterSystem;
+        bool includeActiveHvac = capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER;
 
         var list = new List<SensorHealthRecord>
         {
@@ -1670,7 +1688,26 @@ public static class SensorCatalog
                 StrainDescription: "Blade Anti-Ice Contactor Cumulative Runtime Hour Meter (~11 mo service life)",
                 RecommendedServiceIntervalDays: 90,
                 ComponentKey: "cms",
-                ControllerModuleId: $"{turbineId}-RTU-CMS")
+                ControllerModuleId: $"{turbineId}-RTU-CMS"),
+
+            // BL-064: Active Nacelle HVAC Chiller Runtime Hour Meter (ACTIVE_HVAC_CHILLER models only)
+            new(
+                SensorId: $"{turbineId}-HVAC-HRS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle HVAC Chiller Runtime Hours ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 330,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "hr",
+                WarningThreshold: 720.0,
+                CriticalThreshold: 1440.0,
+                StrainDescription: "Active Nacelle Chiller Compressor Runtime Hour Meter (~11 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV")
         };
 
         if (!includeOilDebris)
@@ -1686,6 +1723,11 @@ public static class SensorCatalog
         if (!includeBladeHeaters)
         {
             list.RemoveAll(s => s.SensorId.EndsWith("-HTR-HRS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeActiveHvac)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase));
         }
 
         return list;

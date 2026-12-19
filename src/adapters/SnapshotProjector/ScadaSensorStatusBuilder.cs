@@ -709,7 +709,7 @@ public static class ScadaSensorStatusBuilder
             snapshot: snapshot,
             archetype: unit.Archetype));
 
-        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-HTR-HRS"))
+        if (healthMap.ContainsKey($"{uid}-HTR-HRS"))
         {
             var htrHrsLevel = unit.BladeHeaterFaulted
                 ? ScadaSensorHealthLevel.CRITICAL
@@ -869,7 +869,7 @@ public static class ScadaSensorStatusBuilder
             healthMap,
             componentKey: "generator"));
 
-        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-OIL-DEBRIS"))
+        if (healthMap.ContainsKey($"{uid}-OIL-DEBRIS"))
         {
             var debrisLevel = tel.OilDebrisPpm >= 120.0 ? ScadaSensorHealthLevel.CRITICAL
                 : (tel.OilDebrisPpm >= 65.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
@@ -970,19 +970,37 @@ public static class ScadaSensorStatusBuilder
             healthMap,
             componentKey: "cms"));
 
-        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-AIR-FILT"))
+        if (healthMap.ContainsKey($"{uid}-AIR-FILT"))
         {
-            var airFiltLevel = tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
+            var airFiltLevel = unit.HvacDamperJammed || tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
                 : (tel.IntakeFilterDeltaPPa >= 220.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
             list.Add(MakeSensor(
                 $"{uid}-AIR-FILT", "Safety",
                 $"Nacelle Intake Air Filter ΔP Monitor ({uid})",
-                airFiltLevel, airFiltLevel.ToString(),
+                airFiltLevel, unit.HvacDamperJammed ? "DAMPER JAM" : airFiltLevel.ToString(),
                 baseMs: 196, jitterMs: 22, tick,
                 owner: EngineId.TURBINE_SUBSYSTEMS,
                 hostEntityId: uid,
                 numericVal: tel.IntakeFilterDeltaPPa,
                 valDisplay: $"{tel.IntakeFilterDeltaPPa:F0} Pa ΔP",
+                healthMap,
+                componentKey: "seal"));
+        }
+
+        if (healthMap.ContainsKey($"{uid}-HVAC-HRS"))
+        {
+            var hvacHrsLevel = unit.HvacCoolingFaulted || unit.HvacRuntimeHours >= 1440.0
+                ? ScadaSensorHealthLevel.CRITICAL
+                : (unit.HvacRuntimeHours >= 720.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+            list.Add(MakeSensor(
+                $"{uid}-HVAC-HRS", "Safety",
+                $"Nacelle HVAC Chiller Runtime Hours ({uid})",
+                hvacHrsLevel, unit.HvacCoolingFaulted ? "CHILLER FAULT" : hvacHrsLevel.ToString(),
+                baseMs: 204, jitterMs: 24, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.HvacRuntimeHours,
+                valDisplay: $"{unit.HvacRuntimeHours:F1} hr",
                 healthMap,
                 componentKey: "seal"));
         }

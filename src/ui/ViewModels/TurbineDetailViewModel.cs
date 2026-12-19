@@ -141,6 +141,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private string _installedCapabilitiesSummary = string.Empty;
     private bool _hasBladeHeaterHardware = true;
     private bool _supportsIntakeDamper = true;
+    private bool _hasActiveHvacHardware = true;
+    private HvacCoolingMode? _pendingHvacCoolingMode;
     private string _bladeHeaterHardwareNote = string.Empty;
     private string _nacelleCoolingHardwareNote = string.Empty;
     private string _turbineSensorsCountDisplay = "0 Sensors";
@@ -330,6 +332,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanUnitEmergencyStop);
         SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
         SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
+        SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()));
         SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()));
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
@@ -426,6 +429,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public string InstalledCapabilitiesSummary { get => _installedCapabilitiesSummary; private set => SetProperty(ref _installedCapabilitiesSummary, value); }
     public bool HasBladeHeaterHardware { get => _hasBladeHeaterHardware; private set => SetProperty(ref _hasBladeHeaterHardware, value); }
     public bool SupportsIntakeDamper { get => _supportsIntakeDamper; private set => SetProperty(ref _supportsIntakeDamper, value); }
+    public bool HasActiveHvacHardware { get => _hasActiveHvacHardware; private set => SetProperty(ref _hasActiveHvacHardware, value); }
     public string BladeHeaterHardwareNote { get => _bladeHeaterHardwareNote; private set => SetProperty(ref _bladeHeaterHardwareNote, value); }
     public string NacelleCoolingHardwareNote { get => _nacelleCoolingHardwareNote; private set => SetProperty(ref _nacelleCoolingHardwareNote, value); }
     public string TurbineSensorsCountDisplay { get => _turbineSensorsCountDisplay; private set => SetProperty(ref _turbineSensorsCountDisplay, value); }
@@ -458,6 +462,9 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public RelayCommand UnitEmergencyStopCommand { get; }
     public RelayCommand SetBladeHeaterModeCommand { get; }
     public RelayCommand SetHvacModeCommand { get; }
+    public RelayCommand SetHvacCoolingModeCommand { get; }
+    public ScadaButtonVisualState HvacCoolAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState HvacCoolEcoOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public RelayCommand SetHighWindModeCommand { get; }
     public RelayCommand SetYawOffsetCommand { get; }
     public RelayCommand YawUntwistCommand { get; }
@@ -799,6 +806,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         InstalledCapabilitiesSummary = modelCaps.BuildCompactSummary();
         HasBladeHeaterHardware = modelCaps.HasBladeHeaterSystem;
         SupportsIntakeDamper = modelCaps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
+        HasActiveHvacHardware = modelCaps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER;
         BladeHeaterHardwareNote = modelCaps.HasBladeHeaterSystem
             ? $"Equipped: Electro-thermal blade anti-icing system ({modelCaps.BladeHeaterDrawKw:F0} kW draw)."
             : $"Not Equipped on {modelPreset?.DisplayName ?? unit.ModelId} (passive ice shedding only; repower to a heater-equipped OEM model for active de-icing).";
@@ -1327,18 +1335,35 @@ public sealed class TurbineDetailViewModel : ObservableBase
         {
             _pendingHvacMode = null;
         }
+        if (_pendingHvacCoolingMode.HasValue && unit.HvacCoolingMode == _pendingHvacCoolingMode.Value)
+        {
+            _pendingHvacCoolingMode = null;
+        }
         HvacRecirculationMode shownHvac = _pendingHvacMode ?? unit.HvacRecirculationMode;
         bool hvacExec = _pendingHvacMode.HasValue && _pendingHvacMode.Value != unit.HvacRecirculationMode;
+        HvacCoolingMode shownCool = _pendingHvacCoolingMode ?? unit.HvacCoolingMode;
+        bool coolExec = _pendingHvacCoolingMode.HasValue && _pendingHvacCoolingMode.Value != unit.HvacCoolingMode;
         string hvacLabel = _pendingHvacMode.HasValue ? $"SWITCHING → {_pendingHvacMode.Value}..." : unit.HvacRecirculationMode.ToString();
-        HvacStatusText = $"Nacelle HVAC: {hvacLabel}  •  Filter Fouling: {unit.IntakeFilterFoulingPct:F0}% ({tel.IntakeFilterDeltaPPa:F0} Pa){(unit.ThermalDerateActive ? "  •  THERMAL DERATE" : string.Empty)}";
-        HvacStatusBrush = unit.ThermalDerateActive ? CriticalBrush
+        string coolPart = HasActiveHvacHardware
+            ? (unit.HvacCoolingFaulted
+                ? "  •  Chiller: FAULTED (HVAC-401, +14°C)"
+                : $"  •  Active Chiller: {(_pendingHvacCoolingMode.HasValue ? $"SWITCHING → {_pendingHvacCoolingMode.Value}..." : $"{unit.HvacCoolingMode} ({(unit.HvacDrawMw > 0.025 ? $"ON, {unit.HvacDrawMw * 1000.0:F0} kW" : "IDLE, 0 kW")})")} • Runtime: {unit.HvacRuntimeHours:F1} hr")
+            : string.Empty;
+        string jamPart = unit.HvacDamperJammed ? "  •  DAMPER JAMMED (HVAC-402)" : string.Empty;
+        string ambDeratePart = unit.AmbientThermalDeratePct >= 0.5 ? $"  •  OEM Ambient Derate: -{unit.AmbientThermalDeratePct:F1}%" : (unit.ThermalDerateActive ? "  •  THERMAL DERATE" : string.Empty);
+        HvacStatusText = $"Intake Damper: {hvacLabel}  •  Filter: {unit.IntakeFilterFoulingPct:F0}% ({tel.IntakeFilterDeltaPPa:F0} Pa){coolPart}{jamPart}{ambDeratePart}";
+        HvacStatusBrush = unit.HvacCoolingFaulted || unit.HvacDamperJammed || unit.ThermalDerateActive ? CriticalBrush
             : (unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : (shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? InfoBrush : NominalBrush));
         HvacFreshBorder = shownHvac == HvacRecirculationMode.FRESH_AIR ? NominalBrush : NeutralBorderBrush;
         HvacRecircBorder = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? NominalBrush : NeutralBorderBrush;
         HvacFreshVisualState = shownHvac == HvacRecirculationMode.FRESH_AIR ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
         HvacRecircVisualState = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HvacCoolAutoVisualState = HasActiveHvacHardware && shownCool == HvacCoolingMode.AUTO ? (coolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HvacCoolEcoOffVisualState = HasActiveHvacHardware && shownCool == HvacCoolingMode.ECO_OFF ? (coolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
         OnPropertyChanged(nameof(HvacFreshVisualState));
         OnPropertyChanged(nameof(HvacRecircVisualState));
+        OnPropertyChanged(nameof(HvacCoolAutoVisualState));
+        OnPropertyChanged(nameof(HvacCoolEcoOffVisualState));
 
         if (_pendingYawOffsetDeg.HasValue && Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue)
         {
@@ -1746,6 +1771,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
                 : (daysSinceHtr > 90 ? WarningBrush : NominalBrush);
             next.Add(new("Blade Anti-Ice Heaters", FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay), "90-Day Test / 720 hr", htrLedgerStatus, htrLedgerBrush));
         }
+        if (HasActiveHvacHardware)
+        {
+            int daysSinceHvac = Math.Max(0, currentDay - unit.HvacLastCheckedDay);
+            string hvacLedgerStatus = unit.HvacCoolingFaulted
+                ? "CHILLER FAULT (HVAC-401)"
+                : (unit.HvacDamperJammed
+                    ? "DAMPER JAM (HVAC-402)"
+                    : (daysSinceHvac > 90 ? $"TEST OVERDUE ({daysSinceHvac}d)" : $"{unit.HvacRuntimeHours:F1} hr RUN"));
+            Brush hvacLedgerBrush = unit.HvacCoolingFaulted || unit.HvacDamperJammed
+                ? CriticalBrush
+                : (daysSinceHvac > 90 ? WarningBrush : NominalBrush);
+            next.Add(new("Nacelle HVAC Chiller & Dampers", FormatServiceDay(unit.HvacLastCheckedDay, currentDay), "90-Day Test / 720 hr", hvacLedgerStatus, hvacLedgerBrush));
+        }
         SyncListInPlace(UnitMaintenanceLedger, next);
     }
 
@@ -1759,7 +1797,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
         PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;
 
-        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0 || unit.BladeHeaterFaulted;
+        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0 || unit.BladeHeaterFaulted || unit.HvacCoolingFaulted || unit.HvacDamperJammed;
         bool thermalWarn = unit.BladeIceAccumulationPct >= 20.0 || unit.IntakeFilterFoulingPct >= 45.0;
         ThermalTabAlertVisibility = (thermalCrit || thermalWarn) ? Visibility.Visible : Visibility.Collapsed;
         ThermalTabAlertBrush = thermalCrit ? CriticalBrush : WarningBrush;
@@ -2205,6 +2243,36 @@ public sealed class TurbineDetailViewModel : ObservableBase
         else
         {
             DispatchStatus = res.RejectionReason ?? "HVAC mode command rejected.";
+        }
+    }
+
+    private void SetHvacCoolingMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacCoolingMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-hvac-cool-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_HVAC_COOLING_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingHvacCoolingMode = parsed;
+            DispatchStatus = parsed == HvacCoolingMode.ECO_OFF
+                ? $"[{_turbineId}] Active HVAC Chiller → ECO-OFF (0 kW draw; saves mild-weather chiller wear)."
+                : $"[{_turbineId}] Active HVAC Chiller → AUTO (engages >= 22°C or during SMOKE RECIRC).";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "Active cooling mode command rejected.";
         }
     }
 
