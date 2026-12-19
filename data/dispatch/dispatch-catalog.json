@@ -1723,6 +1723,44 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "ec-turbine-oem-retrofit",
+      "displayName": "OEM Hardware Retrofit Package Installation",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 22000,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 120,
+      "description": "External OEM specialist crew installs an eligible hardware retrofit package (Serrated Blades, ProBlade LEP, Ultrasonic Bat Deterrent, High-Temp Cooling Loop, Radar Aviation Strobe, Yaw Storm Backup Battery, or Oil Debris CMS) onto a commissioned turbine (Requires Turbine LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "RTRF",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "rotor",
+        "cms",
+        "yaw",
+        "seal",
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 15
     }
   ],
   "initialCrewRoster": [

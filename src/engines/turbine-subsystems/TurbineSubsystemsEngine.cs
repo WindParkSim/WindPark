@@ -1042,6 +1042,57 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     Telemetry = current.SafeTelemetry with { SmokeDetected = false }
                 };
             }
+            else if (ev.EventType == "TURBINE_RETROFIT_INSTALLED"
+                && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("retrofitId", out string? installedRtrf)
+                && !string.IsNullOrWhiteSpace(installedRtrf))
+            {
+                string normId = installedRtrf.Trim().ToUpperInvariant();
+                var list = current.SafeInstalledRetrofits.ToList();
+                if (!list.Contains(normId, StringComparer.OrdinalIgnoreCase))
+                {
+                    list.Add(normId);
+                    var nextCaps = capabilities ?? TurbineModelCapabilities.DefaultFor(current.Archetype);
+                    var effectiveCaps = nextCaps with
+                    {
+                        HasYawBackupBattery = nextCaps.HasYawBackupBattery || list.Contains("YAW_BACKUP_BATTERY", StringComparer.OrdinalIgnoreCase),
+                        HasOilDebrisMonitor = nextCaps.HasOilDebrisMonitor || list.Contains("OIL_DEBRIS_CMS", StringComparer.OrdinalIgnoreCase)
+                    };
+                    var reconciledSensors = SensorCatalog.EnsureAllTurbineSensors(
+                        current.Sensors,
+                        current.TurbineId,
+                        current.Archetype,
+                        currentDay,
+                        effectiveCaps);
+                    current = current with
+                    {
+                        InstalledRetrofits = list,
+                        Sensors = reconciledSensors,
+                        LepCoatingActive = current.LepCoatingActive || string.Equals(normId, "PROBLADE_LEP", StringComparison.OrdinalIgnoreCase),
+                        YawBackupBatterySocPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatterySocPct,
+                        YawBackupBatteryHealthPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatteryHealthPct,
+                        YawBackupBatteryLastTestedDay = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? currentDay : current.YawBackupBatteryLastTestedDay,
+                        LastServiceDay = currentDay,
+                        LastServiceMinuteOfDay = currentMin
+                    };
+                    var rSpec = TurbineRetrofitCatalog.Find(normId);
+                    events.Add(new EventEnvelope(
+                        EventId: $"rtrf-ok-{current.TurbineId}-{normId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: current.TurbineId,
+                        EventType: "TURBINE_RETROFIT_COMMISSIONED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "RETROFIT-101",
+                        Summary: $"{current.TurbineId}: OEM Hardware Retrofit [{rSpec?.DisplayName ?? normId}] commissioned and active.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["retrofitId"] = normId,
+                            ["sensorSource"] = "OEM Hardware Retrofit Sign-Off"
+                        }));
+                }
+            }
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
@@ -1956,6 +2007,42 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         {
                             current = current with { HighWindOperationMode = parsedHw };
                         }
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_ENV_OVERRIDES:
+                    {
+                        var ov = current.SafeEnvironmentalOverrides;
+                        bool nextInherit = ov.InheritFleet;
+                        bool nextNightQuiet = ov.NightLowNoiseEnabled;
+                        var nextShadow = ov.ShadowFlickerOverride;
+                        var nextBat = ov.BatCurtailmentOverride;
+
+                        if (cmd.Payload.TryGetValue("inheritFleet", out string? rawInh) && bool.TryParse(rawInh, out bool parsedInh))
+                        {
+                            nextInherit = parsedInh;
+                        }
+                        if (cmd.Payload.TryGetValue("nightLowNoiseEnabled", out string? rawQuiet) && bool.TryParse(rawQuiet, out bool parsedQuiet))
+                        {
+                            nextNightQuiet = parsedQuiet;
+                        }
+                        if (cmd.Payload.TryGetValue("shadowFlickerOverride", out string? rawShad) && Enum.TryParse<ComplianceOverrideSetting>(rawShad, true, out var parsedShad))
+                        {
+                            nextShadow = parsedShad;
+                        }
+                        if (cmd.Payload.TryGetValue("batCurtailmentOverride", out string? rawBat) && Enum.TryParse<ComplianceOverrideSetting>(rawBat, true, out var parsedBat))
+                        {
+                            nextBat = parsedBat;
+                        }
+
+                        current = current with
+                        {
+                            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(
+                                InheritFleet: nextInherit,
+                                NightLowNoiseEnabled: nextNightQuiet,
+                                ShadowFlickerOverride: nextShadow,
+                                BatCurtailmentOverride: nextBat)
+                        };
                     }
                     break;
 
@@ -3455,7 +3542,26 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             };
         }
 
-        if (weather.WildlifeCurtailmentActive || (weather.ShadowFlickerWindowActive && weather.ShadowFlickerCurtailmentEnabled))
+        // BL-075: Per-turbine environmental overrides & Ultrasonic Bat Deterrent retrofit evaluation
+        var envOv = turbine.SafeEnvironmentalOverrides;
+        bool unitShadowEnabled = !envOv.InheritFleet && envOv.ShadowFlickerOverride != ComplianceOverrideSetting.INHERIT
+            ? envOv.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON
+            : weather.ShadowFlickerCurtailmentEnabled;
+        bool unitShadowCurtail = weather.ShadowFlickerWindowActive && unitShadowEnabled;
+
+        bool batOnlyWindow = weather.WildlifeCurtailmentActive && weather.AvianFlockActivityRatio < 0.35 && weather.BatActivityRatio >= 0.30;
+        bool unitWildlifeCurtail = weather.WildlifeCurtailmentActive;
+        if (batOnlyWindow && turbine.HasRetrofit("ULTRASONIC_BAT"))
+        {
+            // Ultrasonic bat deterrent array keeps unit online during bat-only curtailment windows!
+            unitWildlifeCurtail = false;
+        }
+        else if (!envOv.InheritFleet && envOv.BatCurtailmentOverride != ComplianceOverrideSetting.INHERIT && batOnlyWindow)
+        {
+            unitWildlifeCurtail = envOv.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON;
+        }
+
+        if (unitWildlifeCurtail || unitShadowCurtail)
         {
             double curtQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
             var curtTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
@@ -3640,7 +3746,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double maxPowerCeiling = ratedRef * Math.Max(
             turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
             derateFactor);
-        double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor;
+        // BL-075: Per-turbine Nighttime Low-Noise compliance mode & Serrated Blades retrofit
+        bool isNightWindow = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
+        bool nightLowNoiseActive = isNightWindow && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        double retrofitAeroFactor = (turbine.HasRetrofit("SERRATED_BLADES") ? 0.996 : 1.0)
+            * (nightLowNoiseActive ? 0.92 : 1.0);
+        double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor * retrofitAeroFactor;
         double desiredPostDerateMw = derateFactor > 1.0
             ? Math.Min(maxPowerCeiling, scaledAeroMw * derateFactor) * postureFactor * startupRampFactor
             : Math.Min(maxPowerCeiling, scaledAeroMw) * postureFactor * derateFactor * startupRampFactor;
@@ -3896,13 +4007,15 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + spallingVibExtra + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
 
         double rainErosionBoost = weather.PrecipitationMmph >= 1.0 ? 1.6 : 1.0;
-        double lepProtectionScale = turbine.LepCoatingActive ? 0.55 : 1.0;
+        double lepProtectionScale = turbine.HasRetrofit("PROBLADE_LEP")
+            ? 0.45
+            : (turbine.LepCoatingActive ? 0.55 : 1.0);
         double nextLeadingEdgeErosion = Math.Clamp(tel.LeadingEdgeErosionPct + (0.0014 * stepMinutes * exposureWearFactor * highWindFactor * rainErosionBoost * lepProtectionScale), 0.0, 100.0);
         double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult) + spallingWearExtra, 0.0, 100.0);
         double nextOilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5) + (nextMicroPitting * 1.85), 1);
         double nextLubeFilterDpBar = Math.Round(0.35 + (nextGearWear * 0.018) + (nextMicroPitting * 0.014), 2);
 
-        if (modelCaps.HasOilDebrisMonitor && tel.OilDebrisPpm < 65.0 && nextOilDebrisPpm >= 65.0)
+        if ((modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS")) && tel.OilDebrisPpm < 65.0 && nextOilDebrisPpm >= 65.0)
         {
             events.Add(new EventEnvelope(
                 EventId: $"gear-205-{turbine.TurbineId}-t{tick}",
@@ -3954,6 +4067,39 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             gearVibMmS,
             turbine.PitchAlgorithm,
             isDirectDrive);
+        if (turbine.HasRetrofit("SERRATED_BLADES"))
+        {
+            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 5.2), 1);
+        }
+        if (nightLowNoiseActive)
+        {
+            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 8.0), 1);
+        }
+
+        // BL-075: Onshore nighttime residential acoustic permit monitoring (> 100.0 dBA emits NOISE-201 & erodes sentiment)
+        if (isNightWindow
+            && weather.SiteAccessMode == SiteAccessMode.ONSHORE
+            && finalPowerMw > 0.1
+            && acousticNoiseDba > 100.0
+            && tel.AcousticNoiseDba <= 100.0)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"noise-201-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "NIGHTTIME_ACOUSTIC_BREACH",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "NOISE-201",
+                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit. Enable Night Low-Noise mode or install Serrated Blades retrofit.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                    ["sensorId"] = $"{turbine.TurbineId}-ROTOR-ACOUST",
+                    ["sensorSource"] = $"Rotor Acoustic Noise Monitor ({turbine.TurbineId}-PLC-PTCH)"
+                }));
+        }
         double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear + (turbine.YawBrakeDragActive ? 0.12 * stepMinutes : 0.0), 0.0, 100.0), 2);
         double yawDragHeatC = turbine.YawBrakeDragActive ? Math.Min(32.0, 14.0 + (tel.YawWearPct * 0.45)) : 0.0;
         double nextNacelleTempC = Math.Round(weather.AmbientTempC + 9.0 + yawDragHeatC + (nextFire ? 95.0 : 0.0), 1);
@@ -4739,8 +4885,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         ISeededRng rng,
         List<EventEnvelope> events)
     {
-        double derateStartC = modelCaps.AmbientDerateStartC;
-        double tempMaxC = Math.Max(derateStartC + 1.0, modelCaps.AmbientTempMaxC);
+        double derateStartC = modelCaps.AmbientDerateStartC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 5.0 : 0.0);
+        double highTempBonusC = turbine.HasRetrofit("HIGH_TEMP_COOLING") ? -4.0 : 0.0;
+        double tempMaxC = Math.Max(derateStartC + 1.0, modelCaps.AmbientTempMaxC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 3.0 : 0.0));
         double overRatio = weather.AmbientTempC > derateStartC
             ? Math.Clamp((weather.AmbientTempC - derateStartC) / (tempMaxC - derateStartC), 0.0, 1.0)
             : 0.0;
@@ -4748,7 +4895,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         if (modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
         {
             double passiveDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 55.0, 1) : 0.0;
-            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 4.5, passiveDeratePct);
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 4.5 + highTempBonusC, passiveDeratePct);
         }
 
         if (modelCaps.NacelleCoolingType == NacelleCoolingType.FORCED_AIR_FANS)
@@ -4757,7 +4904,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             double fanDraw = fansRunning ? 0.02 : 0.0;
             double fanDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 42.0, 1) : 0.0;
             double starvedFanPenaltyC = foulingPct >= 45.0 ? 3.5 : 0.0;
-            return new NacelleHvacStepResult(fanDraw, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, starvedFanPenaltyC, fanDeratePct);
+            return new NacelleHvacStepResult(fanDraw, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, starvedFanPenaltyC + highTempBonusC, fanDeratePct);
         }
 
         // ACTIVE_HVAC_CHILLER
@@ -4915,7 +5062,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             return turbine;
         }
 
-        bool hasBatt = modelCaps.HasYawBackupBattery;
+        bool hasBatt = modelCaps.HasYawBackupBattery || turbine.HasRetrofit("YAW_BACKUP_BATTERY");
+        double extendedEnduranceScale = (modelCaps.HasYawBackupBattery && turbine.HasRetrofit("YAW_BACKUP_BATTERY")) ? 0.50 : 1.0;
         int currentDay = Math.Max(1, weather.DayNumber);
         int daysSinceTest = Math.Max(0, currentDay - turbine.YawBackupBatteryLastTestedDay);
         double nextHealthPct = turbine.YawBackupBatteryHealthPct;
@@ -4950,7 +5098,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         if (hasBatt && turbine.YawBackupBatterySocPct > 0.5)
         {
             double healthScale = 100.0 / Math.Max(35.0, nextHealthPct);
-            double drain = 0.55 * stepMinutes * healthScale;
+            double drain = 0.55 * stepMinutes * healthScale * extendedEnduranceScale;
             double prevSoc = turbine.YawBackupBatterySocPct;
             double nextSoc = Math.Round(Math.Clamp(prevSoc - drain, 0.0, 100.0), 2);
 

@@ -380,8 +380,21 @@ public sealed class ChaosEngine : ISimulationEngine
         {
             nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.5 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
         }
+        foreach (var ev in input.IncomingEvents.Where(e =>
+            e.Tick == input.Tick - 1
+            && e.EventType == "NIGHTTIME_ACOUSTIC_BREACH"))
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (1.8 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+        }
 
         bool isNighttime = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
+        int radarStrobeUnits = isNighttime && weather.SiteAccessMode == SiteAccessMode.ONSHORE
+            ? turbines.Count(static t => t.HasRetrofit("RADAR_AVIATION_STROBE"))
+            : 0;
+        if (radarStrobeUnits > 0 && nextPublicSentiment < 100.0)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment + (radarStrobeUnits * 0.25 * daysElapsed), 0.0, 100.0);
+        }
         int noisyNightUnits = isNighttime
             ? turbines.Count(static t => t.ActivePowerMw > 0.1 && t.SafeTelemetry.AcousticNoiseDba >= 52.0)
             : 0;

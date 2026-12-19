@@ -51,6 +51,17 @@ public sealed record TurbineMaintenanceLedgerRowItem(
     string StatusLabel,
     Brush StatusBrush);
 
+public sealed record TurbineRetrofitItemViewModel(
+    string RetrofitId,
+    string DisplayName,
+    string BenefitSummary,
+    string CostDisplay,
+    string StatusLabel,
+    Brush StatusBrush,
+    bool CanOrder,
+    string OrderButtonText,
+    RelayCommand OrderCommand);
+
 public sealed record TurbineComponentDetailRow(
     string ComponentKey,
     string ComponentName,
@@ -273,6 +284,9 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private Brush _yawStatusBrush = NominalBrush;
     private string _yawBackupBatteryStatusText = string.Empty;
     private Brush _yawBackupBatteryStatusBrush = NominalBrush;
+    private string _envOverrideStatusText = string.Empty;
+    private Brush _envOverrideStatusBrush = NominalBrush;
+    private bool _envOverrideCustomEnabled;
 
     private string _hazardBannerText = string.Empty;
     private Visibility _hazardBannerVisibility = Visibility.Collapsed;
@@ -352,6 +366,10 @@ public sealed class TurbineDetailViewModel : ObservableBase
         SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()));
         SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()));
         SetReactiveModeCommand = new RelayCommand(p => SetReactiveMode(p?.ToString()));
+        SetEnvInheritCommand = new RelayCommand(p => SetEnvOverride(inheritFleet: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
+        SetNightLowNoiseCommand = new RelayCommand(p => SetEnvOverride(nightLowNoise: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
+        SetShadowOverrideCommand = new RelayCommand(p => SetEnvOverride(shadowOverride: p?.ToString()));
+        SetBatOverrideCommand = new RelayCommand(p => SetEnvOverride(batOverride: p?.ToString()));
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
 
@@ -373,6 +391,22 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();
     public ObservableCollection<TurbineWorkOrderRowItem> UnitOpenWorkOrders { get; } = new();
     public ObservableCollection<TurbineMaintenanceLedgerRowItem> UnitMaintenanceLedger { get; } = new();
+    public ObservableCollection<TurbineRetrofitItemViewModel> AvailableRetrofits { get; } = new();
+    public RelayCommand SetEnvInheritCommand { get; }
+    public RelayCommand SetNightLowNoiseCommand { get; }
+    public RelayCommand SetShadowOverrideCommand { get; }
+    public RelayCommand SetBatOverrideCommand { get; }
+    public string EnvOverrideStatusText { get => _envOverrideStatusText; private set => SetProperty(ref _envOverrideStatusText, value); }
+    public Brush EnvOverrideStatusBrush { get => _envOverrideStatusBrush; private set => SetProperty(ref _envOverrideStatusBrush, value); }
+    public bool EnvOverrideCustomEnabled { get => _envOverrideCustomEnabled; private set => SetProperty(ref _envOverrideCustomEnabled, value); }
+    public ScadaButtonVisualState EnvInheritVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState EnvCustomVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState NightNoiseOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState NightNoiseOffVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState ShadowOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState ShadowOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState BatOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState BatOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ObservableCollection<string> InstalledCapabilityBadges { get; } = new();
     public RelayCommand PreviousTurbineCommand { get; }
     public RelayCommand NextTurbineCommand { get; }
@@ -1768,6 +1802,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         RefreshTurbineSensors(snapshot);
         RefreshUnitAlarmsAndWorkOrders(snapshot, unit);
         RefreshMaintenanceLedger(unit, tel, currentDay);
+        RefreshEnvironmentalOverridesAndRetrofits(snapshot, unit, tel, modelCaps);
         RefreshTabAlertIndicators(unit, tel, nextComponents);
     }
 
@@ -2379,6 +2414,107 @@ public sealed class TurbineDetailViewModel : ObservableBase
         {
             DispatchStatus = res.RejectionReason ?? "Reactive mode command rejected.";
         }
+    }
+
+    private void RefreshEnvironmentalOverridesAndRetrofits(
+        ScadaSnapshot snapshot,
+        TurbineUnitState unit,
+        TurbineComponentTelemetry tel,
+        TurbineModelCapabilities modelCaps)
+    {
+        var ov = unit.SafeEnvironmentalOverrides;
+        EnvOverrideCustomEnabled = !ov.InheritFleet;
+        EnvInheritVisualState = ov.InheritFleet ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        EnvCustomVisualState = !ov.InheritFleet ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        NightNoiseOnVisualState = ov.NightLowNoiseEnabled ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        NightNoiseOffVisualState = !ov.NightLowNoiseEnabled ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        ShadowOnVisualState = !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        ShadowOffVisualState = !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        BatOnVisualState = !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        BatOffVisualState = !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(EnvInheritVisualState));
+        OnPropertyChanged(nameof(EnvCustomVisualState));
+        OnPropertyChanged(nameof(NightNoiseOnVisualState));
+        OnPropertyChanged(nameof(NightNoiseOffVisualState));
+        OnPropertyChanged(nameof(ShadowOnVisualState));
+        OnPropertyChanged(nameof(ShadowOffVisualState));
+        OnPropertyChanged(nameof(BatOnVisualState));
+        OnPropertyChanged(nameof(BatOffVisualState));
+
+        bool isNight = snapshot.WeatherSite.MinuteOfDay < 360 || snapshot.WeatherSite.MinuteOfDay >= 1320;
+        bool onshoreLoud = isNight && snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.ONSHORE && unit.ActivePowerMw > 0.1 && tel.AcousticNoiseDba > 100.0;
+        string policyTxt = ov.InheritFleet ? "Inherit Fleet Policy" : $"Unit Override (Shadow: {ov.ShadowFlickerOverride}, Bat: {ov.BatCurtailmentOverride})";
+        EnvOverrideStatusText = $"Policy: {policyTxt}  •  Night Low-Noise: {(ov.NightLowNoiseEnabled ? "ON" : "OFF")}  •  Live Acoustic: {tel.AcousticNoiseDba:F1} dBA (Night Limit 100.0 dBA)";
+        EnvOverrideStatusBrush = onshoreLoud ? WarningBrush : (ov.NightLowNoiseEnabled ? InfoBrush : NominalBrush);
+
+        var openRetrofitWos = (snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
+            .Where(w => string.Equals(w.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+                && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED)
+            .Select(static w => w.MajorComponentName ?? string.Empty)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var nextRetrofits = new List<TurbineRetrofitItemViewModel>();
+        foreach (string rId in modelCaps.EligibleRetrofits ?? Array.Empty<string>())
+        {
+            var spec = TurbineRetrofitCatalog.Find(rId);
+            if (spec is null) continue;
+            bool installed = unit.HasRetrofit(spec.RetrofitId);
+            bool inProgress = !installed && openRetrofitWos.Contains(spec.RetrofitId);
+            string capturedId = spec.RetrofitId;
+            nextRetrofits.Add(new TurbineRetrofitItemViewModel(
+                RetrofitId: spec.RetrofitId,
+                DisplayName: spec.DisplayName,
+                BenefitSummary: spec.BenefitSummary,
+                CostDisplay: $"${spec.CapexUsd:N0}",
+                StatusLabel: installed ? "INSTALLED" : (inProgress ? "WO ACTIVE" : "AVAILABLE"),
+                StatusBrush: installed ? NominalBrush : (inProgress ? InfoBrush : WarningBrush),
+                CanOrder: !installed && !inProgress,
+                OrderButtonText: installed ? "Installed" : (inProgress ? "In Progress" : $"Order (${spec.CapexUsd / 1000.0:F0}k)"),
+                OrderCommand: new RelayCommand(_ => OrderRetrofit(capturedId))));
+        }
+        SyncListInPlace(AvailableRetrofits, nextRetrofits);
+    }
+
+    private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)
+    {
+        var payload = new Dictionary<string, string>();
+        if (inheritFleet.HasValue) payload["inheritFleet"] = inheritFleet.Value ? "true" : "false";
+        if (nightLowNoise.HasValue) payload["nightLowNoiseEnabled"] = nightLowNoise.Value ? "true" : "false";
+        if (!string.IsNullOrWhiteSpace(shadowOverride)) payload["shadowFlickerOverride"] = shadowOverride;
+        if (!string.IsNullOrWhiteSpace(batOverride)) payload["batCurtailmentOverride"] = batOverride;
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-envov-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_ENV_OVERRIDES,
+            Payload: payload));
+
+        DispatchStatus = res.IsValid
+            ? $"[{_turbineId}] Environmental compliance override updated."
+            : (res.RejectionReason ?? "Environmental override command rejected.");
+        if (res.IsValid) ApplySnapshot(_session.CurrentSnapshot);
+    }
+
+    private void OrderRetrofit(string retrofitId)
+    {
+        var spec = TurbineRetrofitCatalog.Find(retrofitId);
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-rtrf-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.ORDER_TURBINE_RETROFIT,
+            Payload: new Dictionary<string, string> { ["retrofitId"] = retrofitId }));
+
+        DispatchStatus = res.IsValid
+            ? $"[{_turbineId}] Ordered OEM Hardware Retrofit [{spec?.DisplayName ?? retrofitId}] (${spec?.CapexUsd:N0}; requires Turbine LOTO)."
+            : (res.RejectionReason ?? "Retrofit order rejected.");
+        if (res.IsValid) ApplySnapshot(_session.CurrentSnapshot);
     }
 
     private void SetHvacMode(string? rawMode)

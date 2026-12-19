@@ -607,6 +607,31 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
+
+                        <!-- PER-TURBINE ENVIRONMENTAL & ACOUSTIC COMPLIANCE OVERRIDES (BL-075) -->
+                        <Border x:Name="WP_TDET_ENV_OVERRIDES_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
+                                debug:DebugTag.Info="[WP-TDET-ENV-OVERRIDES-CARD] Per-Turbine Acoustic Night Low-Noise, Shadow Flicker &amp; Bat Curtailment Overrides">
+                            <StackPanel>
+                                <TextBlock Text="PER-TURBINE ENVIRONMENTAL &amp; ACOUSTIC COMPLIANCE (BL-075)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="WP_TDET_ENV_OVERRIDES_STATUS" Text="{Binding EnvOverrideStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding EnvOverrideStatusBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock Text="Policy Source:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button x:Name="WP_TDET_ENV_INHERIT_BTN" Content="Inherit Fleet" Command="{Binding SetEnvInheritCommand}" CommandParameter="true" theme:ScadaControlState.VisualState="{Binding EnvInheritVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0" />
+                                    <Button x:Name="WP_TDET_ENV_CUSTOM_BTN" Content="Unit Override" Command="{Binding SetEnvInheritCommand}" CommandParameter="false" theme:ScadaControlState.VisualState="{Binding EnvCustomVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,14,0" />
+                                    <TextBlock Text="Night Low-Noise (22:00–06:00):" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button x:Name="WP_TDET_NOISE_ON_BTN" Content="ON (-8 dBA)" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="true" theme:ScadaControlState.VisualState="{Binding NightNoiseOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" Margin="0,0,6,0" />
+                                    <Button x:Name="WP_TDET_NOISE_OFF_BTN" Content="OFF" Command="{Binding SetNightLowNoiseCommand}" CommandParameter="false" theme:ScadaControlState.VisualState="{Binding NightNoiseOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="10,4" />
+                                </WrapPanel>
+                                <WrapPanel>
+                                    <TextBlock Text="Shadow Flicker:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button x:Name="WP_TDET_SHAD_ON_BTN" Content="Force Curtail" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding EnvOverrideCustomEnabled}" theme:ScadaControlState.VisualState="{Binding ShadowOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="9,4" Margin="0,0,5,0" />
+                                    <Button x:Name="WP_TDET_SHAD_OFF_BTN" Content="Ignore" Command="{Binding SetShadowOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding EnvOverrideCustomEnabled}" theme:ScadaControlState.VisualState="{Binding ShadowOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="9,4" Margin="0,0,14,0" />
+                                    <TextBlock Text="Bat Curtailment:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Button x:Name="WP_TDET_BAT_ON_BTN" Content="Force Curtail" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_ON" IsEnabled="{Binding EnvOverrideCustomEnabled}" theme:ScadaControlState.VisualState="{Binding BatOnVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="9,4" Margin="0,0,5,0" />
+                                    <Button x:Name="WP_TDET_BAT_OFF_BTN" Content="Ignore" Command="{Binding SetBatOverrideCommand}" CommandParameter="FORCE_OFF" IsEnabled="{Binding EnvOverrideCustomEnabled}" theme:ScadaControlState.VisualState="{Binding BatOffVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="9,4" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -943,6 +968,36 @@
                                         </DataGridTemplateColumn>
                                     </DataGrid.Columns>
                                 </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- INSTALLABLE OEM HARDWARE RETROFITS (BL-075) -->
+                        <Border x:Name="WP_TDET_RETROFITS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,8,0,0"
+                                debug:DebugTag.Info="[WP-TDET-RETROFITS-CARD] Installable OEM Hardware Retrofit Packages Gated By Turbine Platform">
+                            <StackPanel>
+                                <TextBlock Text="INSTALLABLE OEM HARDWARE RETROFITS (BL-075)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,2" />
+                                <TextBlock Text="Upgrade this commissioned turbine via an External Contractor LOTO work order without a full tower repower." FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                <ItemsControl x:Name="WP_TDET_RETROFITS_LIST" ItemsSource="{Binding AvailableRetrofits}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#131B24" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,5">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                        <ColumnDefinition Width="120" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
+                                                        <TextBlock Text="{Binding BenefitSummary}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                                                    <Button Grid.Column="2" Content="{Binding OrderButtonText}" Command="{Binding OrderCommand}" IsEnabled="{Binding CanOrder}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="8,4" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </StackPanel>

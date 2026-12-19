@@ -762,6 +762,14 @@ public static class SensorOemAlertCatalog
                     Make(canonical, "YAW-405", AlarmSeverity.CRITICAL, "Broadside Lockout", "Blackout broadside storm gust structural damage; yaw & tower service required")
                 ];
             }
+
+            if (lower.EndsWith("-ROTOR-ACOUST", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA (Night)", "Onshore nighttime residential acoustic permit exceeded; enable Night Low-Noise or install Serrated Blades")
+                ];
+            }
         }
 
         return Array.Empty<SensorOemAlertDefinition>();

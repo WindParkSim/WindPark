@@ -181,6 +181,34 @@
           "type": "boolean",
           "description": "True when blackout broadside storm gusts (>35 deg yaw misalignment at >=18 m/s) caused structural damage and YAW-405 lockout until yaw service completes (BL-074)."
         },
+        "environmentalOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-turbine environmental & acoustic compliance overrides allowing unit-level low-noise, shadow-flicker, and bat-curtailment control (BL-075).",
+          "properties": {
+            "inheritFleet": { "type": "boolean" },
+            "nightLowNoiseEnabled": { "type": "boolean" },
+            "shadowFlickerOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] },
+            "batCurtailmentOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] }
+          }
+        },
+        "installedRetrofits": {
+          "type": "array",
+          "description": "Installable OEM hardware retrofit package IDs installed on this commissioned turbine via CMMS work orders (BL-075).",
+          "items": {
+            "type": "string",
+            "enum": [
+              "SERRATED_BLADES",
+              "PROBLADE_LEP",
+              "ULTRASONIC_BAT",
+              "HIGH_TEMP_COOLING",
+              "RADAR_AVIATION_STROBE",
+              "YAW_BACKUP_BATTERY",
+              "OIL_DEBRIS_CMS"
+            ]
+          },
+          "uniqueItems": true
+        },
         "lotoLocked": { "type": "boolean" },
         "breakerClosed": { "type": "boolean" },
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },

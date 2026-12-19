@@ -181,6 +181,43 @@ public sealed record TurbineModelCapabilities(
     }
 }
 
+public sealed record TurbineRetrofitSpec(
+    string RetrofitId,
+    string DisplayName,
+    string ShortBadge,
+    double CapexUsd,
+    int WorkDurationTicks,
+    string BenefitSummary);
+
+/// <summary>
+/// Canonical catalog of installable OEM hardware retrofit packages for commissioned turbines (BL-075).
+/// </summary>
+public static class TurbineRetrofitCatalog
+{
+    public static IReadOnlyList<TurbineRetrofitSpec> All { get; } =
+    [
+        new("SERRATED_BLADES", "Low-Noise Serrated Trailing Edges (DinoTails)", "Serrated Blades", 28_000.0, 120,
+            "-5.2 dBA rotor acoustic noise with <0.5% AEP loss — keeps onshore units quiet at night without deep derating."),
+        new("PROBLADE_LEP", "Polymeric Leading-Edge Armor (ProBlade Ultra LEP)", "ProBlade LEP", 22_000.0, 120,
+            "-55% leading-edge rain/sand erosion wear rate with superior composite blade longevity."),
+        new("ULTRASONIC_BAT", "Nacelle Ultrasonic Bat Deterrent Array", "Ultrasonic Bat", 18_000.0, 90,
+            "Allows continued generation during warm-evening bat curtailment windows while preserving USFWS compliance."),
+        new("HIGH_TEMP_COOLING", "High-Temp Nacelle Cooling Loop Upgrade", "High-Temp Cooling", 34_000.0, 150,
+            "Raises ambient high-temp derate threshold by +5 °C and lowers stator/converter operating temperature by -4 °C."),
+        new("RADAR_AVIATION_STROBE", "Radar-Activated Aviation Strobe (InteliLight)", "Radar Strobe", 16_000.0, 75,
+            "Night-sky friendly onshore strobe improving community sentiment and cutting beacon burnout wear by 60%."),
+        new("YAW_BACKUP_BATTERY", "Extended Yaw Storm Backup Battery Pack", "Yaw Storm Batt", 32_000.0, 120,
+            "Equips blackout storm-yaw protection (registers -YAW-BATT sensor) or doubles endurance on battery-equipped models."),
+        new("OIL_DEBRIS_CMS", "Online Ferrous Oil Debris Particle Counter", "Oil Debris CMS", 14_000.0, 90,
+            "Installs inductive ferrous wear particle monitoring (-OIL-DEBRIS / GEAR-205) for early bearing micro-pitting detection.")
+    ];
+
+    public static TurbineRetrofitSpec? Find(string? retrofitId) =>
+        string.IsNullOrWhiteSpace(retrofitId)
+            ? null
+            : All.FirstOrDefault(r => string.Equals(r.RetrofitId, retrofitId.Trim(), StringComparison.OrdinalIgnoreCase));
+}
+
 public sealed record TurbineModelPreset(
     string SchemaVersion,
     string ModelId,

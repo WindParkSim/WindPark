@@ -266,6 +266,69 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.ORDER_TURBINE_RETROFIT
+                && !string.IsNullOrWhiteSpace(cmd.TargetEntityId)
+                && cmd.Payload.TryGetValue("retrofitId", out string? rawRetrofitId))
+            {
+                var spec = TurbineRetrofitCatalog.Find(rawRetrofitId);
+                var targetUnit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                if (spec is not null
+                    && targetUnit is not null
+                    && !targetUnit.HasRetrofit(spec.RetrofitId)
+                    && !orders.Any(w =>
+                        string.Equals(w.TargetEntityId, targetUnit.TurbineId, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(w.MajorComponentName, spec.RetrofitId, StringComparison.OrdinalIgnoreCase)
+                        && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED))
+                {
+                    orderIndex++;
+                    string woId = $"MNT-RTRF-{targetUnit.TurbineId}-{orderIndex:D3}";
+                    int leadTicks = Math.Max(30, 180);
+                    orders.Add(new WorkOrderRecord(
+                        WorkOrderId: woId,
+                        TargetEntityId: targetUnit.TurbineId,
+                        TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
+                        WorkType: WorkOrderType.PREVENTIVE,
+                        SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                        Status: WorkOrderStatus.SCHEDULED,
+                        RequiresLoto: true,
+                        RemainingWorkTicks: spec.WorkDurationTicks,
+                        EstimatedCostUsd: spec.CapexUsd,
+                        ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                        Priority: DispatchPriority.NORMAL,
+                        EmergencyAgency: EmergencyAgencyType.NONE,
+                        EmergencyRole: EmergencyUnitRole.NONE,
+                        TemplateId: "ec-turbine-oem-retrofit",
+                        DisplayTitle: $"OEM Retrofit: {spec.DisplayName}",
+                        ScheduledArrivalTick: input.Tick + leadTicks,
+                        LotoScope: LotoScope.TURBINE,
+                        BaseCostUsd: spec.CapexUsd,
+                        MajorComponentName: spec.RetrofitId,
+                        TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                        ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                        JobActionType: DispatchJobActionType.SERV,
+                        CreatedAtTick: input.Tick,
+                        ArrivalSequence: orderIndex));
+
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"wo-rtrf-queued-{woId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: targetUnit.TurbineId,
+                        EventType: "WORK_ORDER_CREATED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "WO-100",
+                        Summary: $"{targetUnit.TurbineId}: Ordered OEM Hardware Retrofit [{spec.DisplayName}] (${spec.CapexUsd:N0}, LOTO required, WO {woId}).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["workOrderId"] = woId,
+                            ["retrofitId"] = spec.RetrofitId
+                        }));
+                }
+                continue;
+            }
+
             if (cmd.CommandType is CommandType.CREATE_WORK_ORDER or CommandType.BOOK_INSPECTION_SERVICE or CommandType.DISPATCH_EMERGENCY_SERVICE
                 && !string.IsNullOrWhiteSpace(cmd.TargetEntityId))
             {
@@ -1087,6 +1150,26 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                             {
                                 ["workOrderId"] = wo.WorkOrderId,
                                 ["rackId"] = wo.TargetEntityId
+                            }));
+                    }
+
+                    if (string.Equals(wo.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(wo.MajorComponentName))
+                    {
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"rtrf-done-{wo.WorkOrderId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                            TargetEntityId: wo.TargetEntityId,
+                            EventType: "TURBINE_RETROFIT_INSTALLED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                            AlarmCode: null,
+                            Summary: $"{wo.TargetEntityId}: OEM hardware retrofit {wo.MajorComponentName} installation completed.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["workOrderId"] = wo.WorkOrderId,
+                                ["retrofitId"] = wo.MajorComponentName
                             }));
                     }
 

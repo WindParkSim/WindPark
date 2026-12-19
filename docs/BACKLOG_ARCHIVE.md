@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-029]` Lightning Strike Events, Blade LPS Receptor Health & Grounding Resistance Inspections
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented deterministic convective thunderstorm & lightning-wrench direct strike mechanics: visible strike counting on `{uid}-LPS-CNT` (`{uid}-RTU-CMS`), hidden Blade LPS receptor/down-conductor integrity (`LpsReceptorIntegrityPct`), tiered strike outcomes (`LPS-101` intact shunt → `LPS-201` degraded converter surge trip → `LPS-401` / `FIRE-901` compromised shattered composite blade tip with subsurface delamination & 20% fire risk), automatic LPS continuity verification & refurbishment (`LPS-102`) during 30-day Routine Compliance & `pw-cms-sensor-calibration`, and promoted `atlantic-noreaster-cyclone.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.19.0`), `DomainStates.cs`, and `TurbineSubsystemsEngine.cs`. Verified by `Wave3LightningAndLpsTests` (136/136 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-032]` Thermal & Cooling Loop Management (Heat-Wave Derating, Smoke-Clogged Intakes & Transformer Oil Alerts)
 - **Status:** Complete
 - **Priority:** 🔵 Medium

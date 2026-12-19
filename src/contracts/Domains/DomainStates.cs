@@ -228,6 +228,22 @@ public enum PitchFeatherAlgorithm
         STOPPED_ROTOR_STATCOM
     }
 
+    public enum ComplianceOverrideSetting
+    {
+        INHERIT,
+        FORCE_ON,
+        FORCE_OFF
+    }
+
+    public sealed record TurbineEnvironmentalOverrides(
+        bool InheritFleet = true,
+        bool NightLowNoiseEnabled = false,
+        ComplianceOverrideSetting ShadowFlickerOverride = ComplianceOverrideSetting.INHERIT,
+        ComplianceOverrideSetting BatCurtailmentOverride = ComplianceOverrideSetting.INHERIT)
+    {
+        public static readonly TurbineEnvironmentalOverrides Default = new();
+    }
+
     public enum WildlifeCurtailmentPolicy
     {
         MANUAL,
@@ -831,11 +847,17 @@ public sealed record TurbineUnitState(
     double YawBackupBatterySocPct = 100.0,
     double YawBackupBatteryHealthPct = 100.0,
     int YawBackupBatteryLastTestedDay = 1,
-    bool StormBroadsideDamageActive = false)
+    bool StormBroadsideDamageActive = false,
+    TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
+    IReadOnlyList<string>? InstalledRetrofits = null)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
     public TurbineSecurityPacsState SafeSecurityPacs => SecurityPacs ?? TurbineSecurityPacsState.Default;
+    public TurbineEnvironmentalOverrides SafeEnvironmentalOverrides => EnvironmentalOverrides ?? TurbineEnvironmentalOverrides.Default;
+    public IReadOnlyList<string> SafeInstalledRetrofits => InstalledRetrofits ?? Array.Empty<string>();
+    public bool HasRetrofit(string retrofitId) =>
+        InstalledRetrofits is not null && InstalledRetrofits.Contains(retrofitId, StringComparer.OrdinalIgnoreCase);
 
     public static string? SanitizeCustomName(string? raw)
     {
