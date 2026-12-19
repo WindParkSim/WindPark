@@ -32,6 +32,7 @@ public static class ScadaPcmToneSynthesizer
             ScadaAudioSoundId.INFO_ADVISORY => SynthInfoElectronicBell(),
             ScadaAudioSoundId.UI_BREAKER_SWITCH => SynthBreakerMechanicalClunk(),
             ScadaAudioSoundId.UI_ALARM_ACK => SynthAckTactileClick(),
+            ScadaAudioSoundId.STARTUP_CHIME => SynthStartupChime(),
             _ => SynthInfoElectronicBell()
         };
 
@@ -467,6 +468,54 @@ public static class ScadaPcmToneSynthesizer
         }
 
         return 1.0;
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. [STARTUP] SCADA Control Room Power-On Telemetry Link-Up Chime (1.55s)
+    // -------------------------------------------------------------------------
+    private static double[] SynthStartupChime()
+    {
+        const double totalSec = 1.55;
+        var buf = new double[(int)(totalSec * SampleRateHz)];
+
+        // Subtle console relay energize click at t = 0.02s
+        int clickStart = (int)(0.02 * SampleRateHz);
+        int clickLen = (int)(0.032 * SampleRateHz);
+        for (int i = 0; i < clickLen && (clickStart + i) < buf.Length; i++)
+        {
+            double t = i / (double)SampleRateHz;
+            double env = Math.Exp(-t * 115.0);
+            buf[clickStart + i] += env * 0.24 * Math.Sin(TwoPi * 240.0 * t);
+        }
+
+        // Three-note ascending clean control-room harmonic triad (D4 -> A4 -> D5 + warm fifth shimmer)
+        (double StartSec, double DurSec, double FreqHz, double Amp)[] notes =
+        [
+            (0.06, 0.55, 293.66, 0.42),
+            (0.24, 0.62, 440.00, 0.48),
+            (0.44, 1.05, 587.33, 0.58),
+            (0.44, 1.05, 880.00, 0.22)
+        ];
+
+        foreach (var note in notes)
+        {
+            int startIdx = (int)(note.StartSec * SampleRateHz);
+            int len = (int)(note.DurSec * SampleRateHz);
+            for (int i = 0; i < len && (startIdx + i) < buf.Length; i++)
+            {
+                double t = i / (double)SampleRateHz;
+                double attack = Math.Min(1.0, t / 0.018);
+                double decay = Math.Exp(-t * (note.DurSec > 0.8 ? 2.6 : 4.8));
+                double env = attack * decay;
+                double tone =
+                    0.74 * Math.Sin(TwoPi * note.FreqHz * t) +
+                    0.20 * Math.Sin(TwoPi * note.FreqHz * 2.0 * t) +
+                    0.06 * Math.Sin(TwoPi * note.FreqHz * 3.0 * t);
+                buf[startIdx + i] += note.Amp * env * tone;
+            }
+        }
+
+        return NormalizePeak(buf, 0.80);
     }
 
     private static double SoftClip(double value, double drive) => Math.Tanh(value * drive) / Math.Tanh(drive);

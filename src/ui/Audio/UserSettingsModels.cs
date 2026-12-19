@@ -149,18 +149,29 @@ public sealed class DeveloperPreferences
     };
 }
 
+public sealed class StartupPreferences
+{
+    public bool EnableStartupOnlineSequence { get; set; } = true;
+
+    public StartupPreferences Clone() => new()
+    {
+        EnableStartupOnlineSequence = EnableStartupOnlineSequence
+    };
+}
+
 /// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.2.0";
+    public const string CurrentSchemaVersion = "1.3.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
     public AutosavePreferences Autosave { get; set; } = new();
     public DeveloperPreferences Developer { get; set; } = new();
+    public StartupPreferences Startup { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -173,6 +184,7 @@ public sealed class UserSettingsDocument
         Autosave ??= new AutosavePreferences();
         Autosave.EnsureDefaults();
         Developer ??= new DeveloperPreferences();
+        Startup ??= new StartupPreferences();
     }
 
     public UserSettingsDocument Clone()
@@ -183,7 +195,8 @@ public sealed class UserSettingsDocument
             SchemaVersion = SchemaVersion,
             Audio = Audio.Clone(),
             Autosave = Autosave.Clone(),
-            Developer = Developer.Clone()
+            Developer = Developer.Clone(),
+            Startup = Startup.Clone()
         };
     }
 }

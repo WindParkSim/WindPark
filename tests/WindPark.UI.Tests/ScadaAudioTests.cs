@@ -60,7 +60,7 @@ public sealed class ScadaAudioTests
     [Fact]
     public void Synthesizer_ProducesValidDistinctDeterministicPcmWavBuffers_ForAll11Sounds()
     {
-        Assert.Equal(11, ScadaAudioCatalog.All.Count);
+        Assert.Equal(12, ScadaAudioCatalog.All.Count);
 
         var hashes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var def in ScadaAudioCatalog.All)
@@ -148,9 +148,9 @@ public sealed class ScadaAudioTests
             var afterRevert = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
             Assert.Equal(ScadaAudioSourceKind.PACK_WAV, afterRevert.SourceKind);
 
-            // Export built-in WAVs writes all 11 valid files
+            // Export built-in WAVs writes all 12 valid files
             int exported = resolver.ExportBuiltInWavs(exportDir);
-            Assert.Equal(11, exported);
+            Assert.Equal(12, exported);
             foreach (var def in ScadaAudioCatalog.All)
             {
                 string exportedFile = Path.Combine(exportDir, def.WavFileName);
@@ -371,7 +371,7 @@ public sealed class ScadaAudioTests
                 Assert.Equal(3, settingsVm.Sections.Count);
                 Assert.Equal("audio", settingsVm.Sections[0].SectionId);
                 Assert.Equal(9, settingsVm.AudioSection.AlarmSounds.Count);
-                Assert.Equal(2, settingsVm.AudioSection.TactileSounds.Count);
+                Assert.Equal(3, settingsVm.AudioSection.TactileSounds.Count);
 
                 settingsVm.AudioSection.MasterVolumePct = 50;
                 var infoRow = settingsVm.AudioSection.AlarmSounds.Single(r => r.SoundId == ScadaAudioSoundId.INFO_ADVISORY);

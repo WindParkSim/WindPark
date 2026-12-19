@@ -1688,5 +1688,109 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <!-- STANDBY / OFFLINE BACKDROP OVERLAY (BL-054: Visible only while no career is loaded) -->
+        <Border x:Name="WP_STANDBY_OVERLAY"
+                Grid.Row="0"
+                Grid.RowSpan="3"
+                Background="#780B1016"
+                Visibility="Collapsed"
+                IsHitTestVisible="True"
+                Panel.ZIndex="40">
+            <Border Background="#E6131B24"
+                    BorderBrush="#263445"
+                    BorderThickness="1.5"
+                    CornerRadius="6"
+                    Padding="22,14"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,0,28">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="9" Height="9" Fill="#8B9EB0" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock Text="SCADA CONTROL CONSOLE IN OFFLINE STANDBY  •  SELECT OR CREATE A WIND PARK TO BRING TELEMETRY ONLINE"
+                               FontFamily="Consolas"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#CBD5E1"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- UI-ONLY STAGGERED "PLANT COMING ONLINE" HYDRATION OVERLAY (BL-054) -->
+        <Border x:Name="WP_BOOT_HYDRATION_OVERLAY"
+                Grid.Row="0"
+                Grid.RowSpan="3"
+                Background="#A60B1016"
+                Visibility="Collapsed"
+                Cursor="Hand"
+                MouseLeftButtonDown="BootHydrationOverlay_MouseLeftButtonDown"
+                Panel.ZIndex="50">
+            <Border Background="#F2131B24"
+                    BorderBrush="#2DD4BF"
+                    BorderThickness="1.5"
+                    CornerRadius="6"
+                    Padding="24,18"
+                    Width="580"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock Text="WINDPARK // PLANT TELEMETRY LINK-UP"
+                                   FontSize="12.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource ScadaNominalBrush}"
+                                   DockPanel.Dock="Left" />
+                        <TextBlock Text="SIMULATION PAUSED"
+                                   FontFamily="Consolas"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#8B9EB0"
+                                   DockPanel.Dock="Right" />
+                    </DockPanel>
+                    <TextBlock x:Name="WP_BOOT_WAVE_TITLE"
+                               Text="WAVE 1/4 // SCADA MASTER &amp; METEOROLOGICAL MAST"
+                               FontFamily="Consolas"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="#E6EDF3"
+                               Margin="0,4,0,4" />
+                    <TextBlock x:Name="WP_BOOT_WAVE_DETAIL"
+                               Text="Establishing control-room historian handshake and MET-001 anemometer polling..."
+                               FontSize="11"
+                               Foreground="#8B9EB0"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12" />
+                    <ProgressBar x:Name="WP_BOOT_PROGRESS"
+                                 Height="7"
+                                 Minimum="0"
+                                 Maximum="100"
+                                 Value="22"
+                                 Foreground="#2DD4BF"
+                                 Background="#0B1016"
+                                 BorderThickness="0"
+                                 Margin="0,0,0,12" />
+                    <UniformGrid Columns="4" Margin="0,0,0,10">
+                        <Border x:Name="WP_BOOT_PILL_1" Background="#164E56" BorderBrush="#2DD4BF" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,6,0">
+                            <TextBlock Text="1. SCADA &amp; MET" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#E6EDF3" HorizontalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="WP_BOOT_PILL_2" Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,6,0">
+                            <TextBlock Text="2. 138 kV POI" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#8B9EB0" HorizontalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="WP_BOOT_PILL_3" Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,6,0">
+                            <TextBlock Text="3. MV &amp; BESS" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#8B9EB0" HorizontalAlignment="Center" />
+                        </Border>
+                        <Border x:Name="WP_BOOT_PILL_4" Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="6,4">
+                            <TextBlock Text="4. FLEET OT" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#8B9EB0" HorizontalAlignment="Center" />
+                        </Border>
+                    </UniformGrid>
+                    <TextBlock Text="Click anywhere or press Esc to skip link-up sequence"
+                               FontFamily="Consolas"
+                               FontSize="10"
+                               Foreground="#64748B"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </Window>

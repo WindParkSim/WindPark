@@ -282,6 +282,12 @@ public sealed class ScadaAudioService : IDisposable
 
     public void PlayAckClickCue() => PlayChannelBCue(ScadaAudioSoundId.UI_ALARM_ACK);
 
+    /// <summary>
+    /// Plays the SCADA Control Room startup chime on Channel B (honoring MasterEnabled, MasterVolumePct,
+    /// per-sound startup_chime setting, and custom WAV overrides; continues cleanly after splash closes).
+    /// </summary>
+    public void PlayStartupChime() => PlayChannelBCue(ScadaAudioSoundId.STARTUP_CHIME);
+
     public void PreviewSound(ScadaAudioSoundId soundId)
     {
         if (_disposed) return;

@@ -11,6 +11,7 @@ namespace WindPark.Adapters.Session;
 /// </summary>
 public interface ISimulationSessionHost : IAsyncDisposable
 {
+    bool IsStandbyMode => false;
     string MapTitle { get; }
     string MapId { get; }
     string? CustomPlantName => null;

@@ -1263,6 +1263,7 @@ public sealed class ScadaMainViewModel : ObservableBase
         set => SetProperty(ref _selectedWorkMode, value);
     }
 
+    public bool IsStandbyMode => _session.IsStandbyMode;
     public string TickDisplay { get => _tickDisplay; private set => SetProperty(ref _tickDisplay, value); }
     public string WindDisplay { get => _windDisplay; private set => SetProperty(ref _windDisplay, value); }
     public string WeatherSummaryDisplay { get => _weatherSummaryDisplay; private set => SetProperty(ref _weatherSummaryDisplay, value); }
@@ -1469,7 +1470,9 @@ public sealed class ScadaMainViewModel : ObservableBase
         int mins = Math.Clamp(snapshot.WeatherSite.MinuteOfDay, 0, 1439);
         int hh = mins / 60;
         int mm = mins % 60;
-        TickDisplay = $"Day {snapshot.WeatherSite.DayNumber} {hh:D2}:{mm:D2} (T+{snapshot.Tick:D4})";
+        TickDisplay = _session.IsStandbyMode
+            ? "STANDBY // OFFLINE"
+            : $"Day {snapshot.WeatherSite.DayNumber} {hh:D2}:{mm:D2} (T+{snapshot.Tick:D4})";
         WindDisplay = $"{snapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s @ {snapshot.WeatherSite.WindDirectionDeg:F0}°";
         string skyCode = NwsWeatherBulletinFormatter.FormatSkyCoverCode(snapshot.WeatherSite.CloudCoverPct);
         WeatherSummaryDisplay = $"{snapshot.WeatherSite.AmbientTempC:F1}°C • RH {snapshot.WeatherSite.RelativeHumidityPct:F0}% • {skyCode} {snapshot.WeatherSite.CloudCoverPct:F0}%";

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using WindPark.Adapters.Demo;
@@ -23,6 +24,7 @@ public partial class App : Application
 {
     private SaveSlotRepository? _saveRepository;
     private ScadaAudioService? _audioService;
+    private SingleInstanceGuard? _singleInstanceGuard;
     private LaunchOptions _launchOptions = new(false);
     private bool _debugUiModeEnabled;
     private ISimulationSessionHost? _sessionHost;
@@ -37,6 +39,27 @@ public partial class App : Application
         try
         {
             _launchOptions = LaunchOptions.Parse(e.Args);
+            bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
+                || _launchOptions.ListCaptureTargets
+                || _launchOptions.DemoMode;
+
+            // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
+            if (!isAutomatedCliMode)
+            {
+                _singleInstanceGuard = new SingleInstanceGuard();
+                if (!_singleInstanceGuard.IsPrimaryInstance)
+                {
+                    SingleInstanceGuard.TryBringExistingWindowToFront();
+                    MessageBox.Show(
+                        "WindPark is already running.\n\nThe existing SCADA control room window has been brought to the foreground.",
+                        "WindPark — Already Running",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    Shutdown(0);
+                    return;
+                }
+            }
+
             if (_launchOptions.CleanStart && !_launchOptions.DemoMode)
             {
                 LocalUserDataCleaner.Purge();
@@ -66,23 +89,7 @@ public partial class App : Application
                 return;
             }
 
-            var savedSettings = _audioService.SettingsStore.Load();
-            _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
-            DebugTag.SetEnabled(_debugUiModeEnabled);
-
-            var menu = new GameMenuWindow(
-                _saveRepository,
-                activeSlotId: null,
-                isStartupLaunch: true,
-                audioService: _audioService,
-                onDebugModeChanged: enabled => _debugUiModeEnabled = enabled);
-            if (menu.ShowDialog() != true || menu.Result.Action == GameMenuAction.EXIT_APP)
-            {
-                Shutdown(0);
-                return;
-            }
-
-            StartOrResumeSlot(menu.Result);
+            _ = RunPolishedInteractiveStartupAsync();
         }
         catch (Exception ex)
         {
@@ -98,6 +105,101 @@ public partial class App : Application
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+            Shutdown(1);
+        }
+    }
+
+    private async Task RunPolishedInteractiveStartupAsync()
+    {
+        const int MinimumSplashDisplayMs = 1500;
+        SplashScreenWindow? splash = null;
+
+        try
+        {
+            var savedSettings = _audioService!.SettingsStore.Load();
+            _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
+            DebugTag.SetEnabled(_debugUiModeEnabled);
+
+            // BL-054 Stage 2: Immediate lightweight splash screen + audible startup chime.
+            var splashWatch = Stopwatch.StartNew();
+            splash = new SplashScreenWindow();
+            splash.Show();
+            _audioService.PlayStartupChime();
+
+            await Task.Yield();
+            splash.UpdateStatus(
+                "Preparing Standby SCADA Operations Console...",
+                "Loading theme resources, 4-tier OT catalog & 5-slot save repository",
+                64);
+
+            // BL-054 Stage 3: Build read-only Standby / Offline MainWindow backdrop ($0, 0 turbines, paused, zero disk writes).
+            var standbySession = new StandbySimulationSessionHost(_debugUiModeEnabled);
+            _sessionHost = standbySession;
+            var mainWindow = new MainWindow(
+                standbySession,
+                _debugUiModeEnabled,
+                _saveRepository,
+                HandleMenuSelectionFromActiveSession,
+                _audioService);
+
+            mainWindow.Closed += (_, _) =>
+            {
+                if (!_isSwitchingSlots && ReferenceEquals(mainWindow, _activeMainWindow))
+                {
+                    Shutdown(0);
+                }
+            };
+
+            _activeMainWindow = mainWindow;
+            MainWindow = mainWindow;
+
+            splash.UpdateStatus(
+                "SCADA Control Console Ready — Entering Standby...",
+                "Opening Career & Save Slot Manager",
+                100);
+
+            int remainingMs = MinimumSplashDisplayMs - (int)splashWatch.ElapsedMilliseconds;
+            if (remainingMs > 0)
+            {
+                await Task.Delay(remainingMs);
+            }
+
+            mainWindow.Show();
+            splash.Close();
+            splash = null;
+            mainWindow.Activate();
+
+            // BL-054 Stage 4 & 5: Strict modal GameMenuWindow owned by the standby SCADA backdrop.
+            var menu = new GameMenuWindow(
+                _saveRepository!,
+                activeSlotId: null,
+                isStartupLaunch: true,
+                audioService: _audioService,
+                onDebugModeChanged: enabled =>
+                {
+                    _debugUiModeEnabled = enabled;
+                    standbySession.SetDebugUiEnabled(enabled);
+                })
+            {
+                Owner = mainWindow
+            };
+
+            if (menu.ShowDialog() != true || menu.Result.Action == GameMenuAction.EXIT_APP)
+            {
+                Shutdown(0);
+                return;
+            }
+
+            await StartOrResumeSlotAsync(menu.Result);
+        }
+        catch (Exception ex)
+        {
+            splash?.Close();
+            MessageBox.Show(
+                $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
+                "WindPark — Critical Startup Failure",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
             Shutdown(1);
         }
     }
@@ -329,7 +431,7 @@ public partial class App : Application
             enforceWallClockWatchdog: true);
     }
 
-    private void StartOrResumeSlot(GameMenuSelection selection)
+    private async Task StartOrResumeSlotAsync(GameMenuSelection selection)
     {
         if (selection.Action == GameMenuAction.EXIT_APP)
         {
@@ -363,10 +465,12 @@ public partial class App : Application
 
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
+        bool runHydration = true;
         if (_audioService is not null)
         {
-            var autosavePrefs = _audioService.SettingsStore.Load().Autosave;
-            session.ConfigureAutosave(autosavePrefs.Enabled, autosavePrefs.IntervalHours, autosavePrefs.SaveOnExit);
+            var prefs = _audioService.SettingsStore.Load();
+            session.ConfigureAutosave(prefs.Autosave.Enabled, prefs.Autosave.IntervalHours, prefs.Autosave.SaveOnExit);
+            runHydration = prefs.Startup.EnableStartupOnlineSequence;
         }
 
         if (loadedDoc is null)
@@ -374,28 +478,48 @@ public partial class App : Application
             session.SaveNow(selection.SlotId);
         }
 
+        var oldSession = _sessionHost;
         _audioService?.ResetSessionTracking();
         _sessionHost = session;
-        var window = new MainWindow(
-            session,
-            _debugUiModeEnabled,
-            saveRepo,
-            HandleMenuSelectionFromActiveSession,
-            _audioService);
 
-        window.Closed += (_, _) =>
+        // BL-054 Stage 6: Reuse the already-open MainWindow cleanly without window-close flicker!
+        if (_activeMainWindow is not null)
         {
-            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
-            {
-                Shutdown(0);
-            }
-        };
+            _activeMainWindow.AttachSession(
+                session,
+                saveRepo,
+                runOnlineHydration: runHydration,
+                autoStartSession: true);
+            _activeMainWindow.Activate();
+        }
+        else
+        {
+            var window = new MainWindow(
+                session,
+                _debugUiModeEnabled,
+                saveRepo,
+                HandleMenuSelectionFromActiveSession,
+                _audioService);
 
-        _activeMainWindow = window;
-        MainWindow = window;
-        window.Show();
-        window.Activate();
-        session.Start();
+            window.Closed += (_, _) =>
+            {
+                if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+                {
+                    Shutdown(0);
+                }
+            };
+
+            _activeMainWindow = window;
+            MainWindow = window;
+            window.Show();
+            window.Activate();
+            session.Start();
+        }
+
+        if (oldSession is not null && !ReferenceEquals(oldSession, session))
+        {
+            await oldSession.DisposeAsync();
+        }
     }
 
     private async void HandleMenuSelectionFromActiveSession(GameMenuSelection selection)
@@ -408,24 +532,13 @@ public partial class App : Application
         _isSwitchingSlots = true;
         try
         {
-            var oldWindow = _activeMainWindow;
-            var oldSession = _sessionHost;
-            _activeMainWindow = null;
-            _sessionHost = null;
-
-            oldWindow?.Close();
-            if (oldSession is not null)
-            {
-                await oldSession.DisposeAsync();
-            }
-
             if (selection.Action == GameMenuAction.EXIT_APP)
             {
                 Shutdown(0);
                 return;
             }
 
-            StartOrResumeSlot(selection);
+            await StartOrResumeSlotAsync(selection);
         }
         finally
         {
@@ -443,6 +556,9 @@ public partial class App : Application
 
         _audioService?.Dispose();
         _audioService = null;
+
+        _singleInstanceGuard?.Dispose();
+        _singleInstanceGuard = null;
 
         base.OnExit(e);
     }

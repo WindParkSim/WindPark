@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-006]` Expanded Chaos Engine Multi-Layered Diagnostic Scenarios (Wave 1 Chains & Catalog Promotion)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Completed all 6 Wave-1 multi-layered hidden diagnostic chains and site crises integrated with the deterministic Chaos Engine & strict Chaos Visibility Firewall: (1) Yaw Brake Drag & Heat Cascade (`yaw-brake-drag-heat-cascade`), (2) Substation Transformer Cooling & DGA Creep (`substation-xfmr-cooling-dga-creep` via `BL-032`), (3) Multi-Trigger Wildfire Front (`brush-wildfire-front`, `FIRE-405`, 730-day regrowth cooldown, and Fire/SAR `HasQualifyingEmergency` qualification cleanly separated from off-site smoke plumes), (4) Perimeter Intrusion & Sabotage (`BL-024` + `community-protest-escalation`), (5) Cold-Mist Asymmetric Rime-Icing Rotor Imbalance (`rime-icing-rotor-imbalance`, deceptive `VIB-401` with nominal oil debris), and (6) Fatigued-Crew Latent Maintenance Defects (`0%` risk for rested crews `> 20%` stamina; exact `2%..25%` curve for `<= 20%` stamina seeding `IMPROPER_TORQUE_ALIGNMENT` / `INCOMPLETE_SEAL` manifesting at `>= 75%` load via `VIB-302`) plus non-spoiling qualitative field crew diagnostic observations (`INSP-105`), utility blackout / PSPS event wiring (`GRID-401`/`PSPS-401`), and catalog promotion bringing **41/41 Events** and **33/34 Wrenches** live (`SHIPPED_READY` / active; leaving only `aviation-beacon-strobe-burnout` for Wave 4 `BL-033`).
+- **Technical Notes:** Updated `DomainStates.cs`, `WeatherSiteEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `ChaosEngine.cs`, and promoted 6 remaining Phase-C2 catalog Markdowns/JSON presets. Verified by `Wave3ChaosMultiLayeredChainsTests` (144/144 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-028]` Wildlife & Avian/Bat Smart Curtailment (Raptor Radar, Raised Cut-In Speed & Hidden Public Sentiment)
 - **Status:** Complete
 - **Priority:** 🔵 Medium

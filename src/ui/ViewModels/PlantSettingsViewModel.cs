@@ -18,6 +18,7 @@ public sealed class PlantSettingsViewModel : ObservableBase
     private string _plantNameInput;
     private string _defaultMapTitle;
     private bool _debugAndTestModeEnabled;
+    private bool _enableStartupOnlineSequence;
 
     public PlantSettingsViewModel(
         ISimulationSessionHost? session,
@@ -32,10 +33,12 @@ public sealed class PlantSettingsViewModel : ObservableBase
         _defaultMapTitle = session?.MapTitle ?? "No Active Career Loaded";
         _plantNameInput = session?.EffectivePlantName ?? string.Empty;
 
-        bool persistedDebug = settingsStore?.Load().Developer.DebugAndTestModeEnabled ?? false;
+        var loadedDoc = settingsStore?.Load();
+        bool persistedDebug = loadedDoc?.Developer.DebugAndTestModeEnabled ?? false;
         _debugAndTestModeEnabled = session is not null
             ? session.DebugUiEnabled
             : (persistedDebug || DebugTag.IsEnabled);
+        _enableStartupOnlineSequence = loadedDoc?.Startup.EnableStartupOnlineSequence ?? true;
 
         ApplyPlantNameCommand = new RelayCommand(_ => ApplyPlantName(), _ => HasActiveSession);
         ResetPlantNameCommand = new RelayCommand(_ => ResetPlantName(), _ => HasActiveSession);
@@ -69,6 +72,32 @@ public sealed class PlantSettingsViewModel : ObservableBase
     public string DebugModeStatusHint => _debugAndTestModeEnabled
         ? "Status: Enabled (manage \"Debug...\" and \"Debug Tags\" in the lower-right corner of the main window)."
         : "Status: Off (standard operator console view).";
+
+    public bool EnableStartupOnlineSequence
+    {
+        get => _enableStartupOnlineSequence;
+        set
+        {
+            if (SetProperty(ref _enableStartupOnlineSequence, value))
+            {
+                PersistStartupSequence(value);
+            }
+        }
+    }
+
+    private void PersistStartupSequence(bool enabled)
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Startup.EnableStartupOnlineSequence = enabled;
+            _settingsStore.Save(doc);
+        }
+
+        _reportStatus(enabled
+            ? "Staggered SCADA \"Plant Coming Online\" startup hydration enabled."
+            : "Staggered startup hydration disabled. Loaded careers will display immediately.");
+    }
 
     public RelayCommand ApplyPlantNameCommand { get; }
     public RelayCommand ResetPlantNameCommand { get; }
