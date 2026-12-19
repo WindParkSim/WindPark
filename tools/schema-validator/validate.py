@@ -20,6 +20,7 @@ SCHEMAS_DIR = REPO_ROOT / "schemas"
 DATA_DIR = REPO_ROOT / "data"
 CATALOG_DIR = REPO_ROOT / "docs" / "catalog"
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
+DEMO_SCREENSHOTS_DIR = REPO_ROOT / "tools" / "demo-screenshots"
 
 EXPECTED_DRAFT = "https://json-schema.org/draft/2020-12/schema"
 FORBIDDEN_SCADA_TOKENS = (
@@ -473,7 +474,119 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
             rel = str(df.relative_to(REPO_ROOT))
             validate_instance(doc, schema_cache[dispatch_schema_path], dispatch_schema_path, schema_cache, rel, errs)
 
+    # 8. Strict release boundary: demo scenarios/manifests must NEVER live under data/
+    if DATA_DIR.exists():
+        for data_item in DATA_DIR.rglob("*"):
+            rel_lower = str(data_item.relative_to(DATA_DIR)).replace("\\", "/").lower()
+            if (
+                rel_lower.startswith("demo/")
+                or rel_lower == "demo"
+                or "demo-screenshot" in rel_lower
+                or "demo-save" in rel_lower
+                or "screenshot-manifest" in rel_lower
+            ):
+                errs.add(
+                    f"Release boundary violation: '{data_item.relative_to(REPO_ROOT)}' must live under "
+                    f"tools/demo-screenshots/ (never data/) so demo assets are never packaged into releases"
+                )
+
+    # 9. Dev-tooling Demo Scenarios & Screenshot Manifests (tools/demo-screenshots/)
+    validate_demo_screenshots(schema_cache, map_ids, turbine_ids, errs)
+
     return count
+
+
+def validate_demo_screenshots(
+    schema_cache: dict[Path, Any],
+    map_ids: set[str],
+    turbine_ids: set[str],
+    errs: ValidationErrorList,
+) -> None:
+    if not DEMO_SCREENSHOTS_DIR.exists():
+        return
+
+    scenario_schema_path = (SCHEMAS_DIR / "presets" / "demo-scenario.schema.json").resolve()
+    manifest_schema_path = (SCHEMAS_DIR / "presets" / "screenshot-manifest.schema.json").resolve()
+    scenario_ids: set[str] = set()
+
+    scenarios_dir = DEMO_SCREENSHOTS_DIR / "scenarios"
+    if scenarios_dir.exists() and scenario_schema_path in schema_cache:
+        for sf in sorted(scenarios_dir.glob("*.json")):
+            doc = load_json(sf, errs)
+            if doc is None:
+                continue
+            rel = str(sf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[scenario_schema_path], scenario_schema_path, schema_cache, rel, errs)
+            if isinstance(doc, dict):
+                sid = doc.get("scenarioId")
+                if isinstance(sid, str):
+                    if sid != sf.stem:
+                        errs.add(f"{rel}: scenarioId '{sid}' must match filename stem '{sf.stem}'")
+                    if sid in scenario_ids:
+                        errs.add(f"{rel}: duplicate scenarioId '{sid}'")
+                    scenario_ids.add(sid)
+                mid = doc.get("mapId")
+                if isinstance(mid, str) and map_ids and mid not in map_ids:
+                    errs.add(f"{rel}: unknown mapId '{mid}'")
+                for idx, action in enumerate(doc.get("actions", [])):
+                    if isinstance(action, dict):
+                        model_id = action.get("modelId")
+                        if isinstance(model_id, str) and turbine_ids and model_id not in turbine_ids:
+                            errs.add(f"{rel}.actions[{idx}]: unknown modelId '{model_id}'")
+
+    manifests_dir = DEMO_SCREENSHOTS_DIR / "manifests"
+    if manifests_dir.exists() and manifest_schema_path in schema_cache:
+        seen_manifest_ids: set[str] = set()
+        seen_shot_ids: set[str] = set()
+        seen_outputs: set[str] = set()
+        seen_readme_outputs: set[str] = set()
+        for mf in sorted(manifests_dir.glob("*.json")):
+            raw_text = mf.read_text(encoding="utf-8")
+            doc = load_json(mf, errs)
+            if doc is None:
+                continue
+            rel = str(mf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[manifest_schema_path], manifest_schema_path, schema_cache, rel, errs)
+            for token in FORBIDDEN_SCADA_TOKENS:
+                if token in raw_text:
+                    errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in {rel}")
+            if isinstance(doc, dict):
+                man_id = doc.get("manifestId")
+                if isinstance(man_id, str):
+                    if man_id in seen_manifest_ids:
+                        errs.add(f"{rel}: duplicate manifestId '{man_id}'")
+                    seen_manifest_ids.add(man_id)
+                for idx, shot in enumerate(doc.get("shots", [])):
+                    if not isinstance(shot, dict):
+                        continue
+                    sp = f"{rel}.shots[{idx}]"
+                    shot_id = shot.get("id")
+                    if isinstance(shot_id, str):
+                        if shot_id in seen_shot_ids:
+                            errs.add(f"{sp}: duplicate shot id '{shot_id}' across manifests")
+                        seen_shot_ids.add(shot_id)
+                    demo_sid = shot.get("demoScenarioId")
+                    if isinstance(demo_sid, str) and scenario_ids and demo_sid not in scenario_ids:
+                        errs.add(f"{sp}: unknown demoScenarioId '{demo_sid}'")
+                    cat = shot.get("categoryFolder", "")
+                    fname = shot.get("filename", "")
+                    if ".." in cat.split("/"):
+                        errs.add(f"{sp}: categoryFolder must not contain '..'")
+                    out_key = f"{cat.strip('/')}/{fname}".lower()
+                    if out_key in seen_outputs:
+                        errs.add(f"{sp}: duplicate output path '{out_key}' across manifests")
+                    seen_outputs.add(out_key)
+                    target_kind = shot.get("targetKind")
+                    if target_kind == "DIALOG" and not shot.get("dialogKey"):
+                        errs.add(f"{sp}: targetKind='DIALOG' requires dialogKey")
+                    if target_kind == "ELEMENT" and not shot.get("elementName"):
+                        errs.add(f"{sp}: targetKind='ELEMENT' requires elementName")
+                    readme_path = shot.get("readmeOutputPath")
+                    if isinstance(readme_path, str):
+                        rk = readme_path.lower()
+                        if rk in seen_readme_outputs:
+                            errs.add(f"{sp}: duplicate readmeOutputPath '{readme_path}'")
+                        seen_readme_outputs.add(rk)
 
 
 def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) -> None:

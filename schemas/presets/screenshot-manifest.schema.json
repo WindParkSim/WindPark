@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windparksim.org/schemas/presets/screenshot-manifest.schema.json",
+  "title": "WindPark Automated Screenshot Manifest (Developer Tooling Only)",
+  "description": "Declarative manifest under tools/demo-screenshots/manifests/ defining full-window, dialog, cropped WP_* element, and auto-tracked tutorial callout captures. Never packaged under data/ or shipped in releases.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "manifestId",
+    "description",
+    "shots"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "manifestId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 400
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "demoScenarioId",
+          "categoryFolder",
+          "filename",
+          "targetKind",
+          "description",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "demoScenarioId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+          },
+          "categoryFolder": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9/_-]{0,63}$"
+          },
+          "filename": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,79}\\.png$"
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "MAIN_WINDOW",
+              "DIALOG",
+              "ELEMENT"
+            ]
+          },
+          "dialogKey": {
+            "type": "string",
+            "enum": [
+              "TURBINE_DETAIL",
+              "BESS_GRID_CONTROL",
+              "DISPATCH_ORDER",
+              "FINANCIAL_REPORT",
+              "FARM_EXPANSION",
+              "TURBINE_UPGRADE",
+              "GLOBAL_FEATHERING",
+              "ALERTS_MANAGEMENT",
+              "SENSOR_DETAIL",
+              "WORK_ORDER_DETAIL",
+              "CREW_RESOURCE_STATUS",
+              "LOGISTICS_STATUS",
+              "SETTINGS",
+              "GAME_MENU",
+              "MAP_SELECTOR",
+              "CONTROL_ROOM_HELP",
+              "CONFIRM_ACTION",
+              "ADD_LOG_NOTE",
+              "DEBUG_CONTROLS"
+            ]
+          },
+          "elementName": {
+            "type": "string",
+            "pattern": "^WP_[A-Z0-9_]+$"
+          },
+          "paddingPx": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64
+          },
+          "windowSetup": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 800,
+                "maximum": 3840
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 2160
+              },
+              "mapTab": {
+                "type": "string",
+                "enum": [
+                  "SITE_OVERVIEW",
+                  "PLANT_MIMIC",
+                  "MARKET_FORECAST"
+                ]
+              },
+              "bottomTab": {
+                "type": "string",
+                "enum": [
+                  "TURBINE_MATRIX",
+                  "SENSORS",
+                  "WATCHLIST",
+                  "OPERATIONAL_LOG",
+                  "WORK_ORDERS",
+                  "ALARM_HISTORY"
+                ]
+              },
+              "wakeMode": {
+                "type": "string",
+                "enum": [
+                  "ALL",
+                  "SELECTED_ONLY",
+                  "OFF"
+                ]
+              },
+              "selectedTurbineId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "selectedAlarmIndex": {
+                "type": "integer",
+                "minimum": -1,
+                "maximum": 50
+              },
+              "dialogTargetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96
+              },
+              "dialogSubTab": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "enableDebugTags": {
+                "type": "boolean"
+              }
+            }
+          },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "targetElement"
+              ],
+              "properties": {
+                "targetElement": {
+                  "type": "string",
+                  "pattern": "^WP_[A-Z0-9_]+$"
+                },
+                "style": {
+                  "type": "string",
+                  "enum": [
+                    "BOX",
+                    "RING",
+                    "SPOTLIGHT"
+                  ]
+                },
+                "colorToken": {
+                  "type": "string",
+                  "enum": [
+                    "ACCENT_TEAL",
+                    "AMBER",
+                    "CRITICAL_RED",
+                    "NOMINAL_GREEN",
+                    "PURPLE"
+                  ]
+                },
+                "badgeText": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "labelPosition": {
+                  "type": "string",
+                  "enum": [
+                    "TOP_LEFT",
+                    "TOP_RIGHT",
+                    "BOTTOM_LEFT",
+                    "BOTTOM_RIGHT"
+                  ]
+                }
+              }
+            }
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 600
+          },
+          "featuredControls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 120
+            }
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+            }
+          },
+          "readmeOutputPath": {
+            "type": "string",
+            "pattern": "^docs/images/[a-z0-9][a-z0-9_-]*\\.(png|jpg)$",
+            "description": "Optional README image destination synced only when --sync-readme is explicitly passed."
+          }
+        }
+      }
+    }
+  }
+}
