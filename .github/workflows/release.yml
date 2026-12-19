@@ -38,7 +38,7 @@ jobs:
       attestations: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -82,7 +82,7 @@ jobs:
           Write-Host "Draft              : $isDraft"
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
 
@@ -90,12 +90,12 @@ jobs:
         run: python tools/schema-validator/validate.py
 
       - name: Setup .NET 10 LTS SDK
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: "10.0.x"
 
       - name: Restore dependencies
-        run: dotnet restore WindPark.sln
+        run: dotnet restore WindPark.sln --locked-mode
 
       - name: Build solution (Release, warnings as errors)
         run: dotnet build WindPark.sln --no-restore -c Release
@@ -142,9 +142,23 @@ jobs:
           Write-Host "Microsoft Defender scan PASSED (0 threats found)."
 
       - name: Generate SLSA Build Provenance Attestation
-        uses: actions/attest-build-provenance@v4
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: "dist/${{ steps.meta.outputs.zip_name }}"
+
+      - name: Stage Sigstore provenance bundle for release attachment
+        shell: pwsh
+        env:
+          ATTEST_BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+        run: |
+          if (-not $env:ATTEST_BUNDLE_PATH -or -not (Test-Path -LiteralPath $env:ATTEST_BUNDLE_PATH)) {
+            throw "SLSA attestation bundle not found at '$($env:ATTEST_BUNDLE_PATH)'."
+          }
+          $bundleDest = "dist/$($env:ZIP_NAME).sigstore.json"
+          Copy-Item -LiteralPath $env:ATTEST_BUNDLE_PATH -Destination $bundleDest -Force
+          Write-Host "Staged Sigstore SLSA provenance bundle: $bundleDest"
 
       - name: Compose playtester release notes
         shell: pwsh
@@ -203,10 +217,12 @@ jobs:
           $tag = "${{ steps.meta.outputs.tag }}"
           $version = "${{ steps.meta.outputs.version }}"
           $zipPath = "dist/${{ steps.meta.outputs.zip_name }}"
+          $bundlePath = "dist/${{ steps.meta.outputs.zip_name }}.sigstore.json"
 
           $ghArgs = @(
             "release", "create", $tag,
             $zipPath,
+            $bundlePath,
             "dist/RELEASE-MANIFEST.txt",
             "dist/SHA256SUMS.txt",
             "--title", "WindPark v$version (Windows 11)",
