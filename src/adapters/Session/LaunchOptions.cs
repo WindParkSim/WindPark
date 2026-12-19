@@ -18,7 +18,11 @@ public sealed record LaunchOptions(
     string? ScreenshotOutputDir = null,
     int ScreenshotScale = 1,
     string? ScreenshotOnlyFilter = null,
-    bool ListCaptureTargets = false)
+    bool ListCaptureTargets = false,
+    bool StressTestMode = false,
+    int StressTestTicks = 1440,
+    ulong? StressTestSeed = null,
+    int StressTestSpeed = 100)
 {
     public static LaunchOptions Parse(
         IEnumerable<string>? args,
@@ -35,6 +39,10 @@ public sealed record LaunchOptions(
         int scale = 1;
         string? onlyFilter = null;
         bool listTargets = false;
+        bool stressTestMode = false;
+        int stressTicks = 1440;
+        ulong? stressSeed = null;
+        int stressSpeed = 100;
 
         if (args is not null)
         {
@@ -141,6 +149,41 @@ public sealed record LaunchOptions(
                         scale = parsedDpi >= 144 ? 2 : 1;
                     }
                 }
+                else if (string.Equals(arg, "--stress-test", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-stress-test", StringComparison.OrdinalIgnoreCase))
+                {
+                    stressTestMode = true;
+                }
+                else if (string.Equals(arg, "--ticks", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawTicks = NextValue();
+                    if (int.TryParse(rawTicks, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedTicks))
+                    {
+                        stressTicks = Math.Clamp(parsedTicks, 10, 100_000);
+                    }
+                }
+                else if (string.Equals(arg, "--seed", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawSeed = NextValue();
+                    if (ulong.TryParse(rawSeed, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong parsedSeed))
+                    {
+                        stressSeed = parsedSeed;
+                    }
+                }
+                else if (string.Equals(arg, "--speed", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawSpeed = NextValue();
+                    if (int.TryParse(rawSpeed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedSpeed))
+                    {
+                        stressSpeed = parsedSpeed switch
+                        {
+                            <= 1 => 1,
+                            <= 10 => 10,
+                            <= 50 => 50,
+                            _ => 100
+                        };
+                    }
+                }
             }
         }
 
@@ -177,6 +220,10 @@ public sealed record LaunchOptions(
             ScreenshotOutputDir: outputDir,
             ScreenshotScale: scale,
             ScreenshotOnlyFilter: onlyFilter,
-            ListCaptureTargets: listTargets);
+            ListCaptureTargets: listTargets,
+            StressTestMode: stressTestMode,
+            StressTestTicks: stressTicks,
+            StressTestSeed: stressSeed,
+            StressTestSpeed: stressSpeed);
     }
 }

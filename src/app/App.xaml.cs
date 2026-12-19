@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Supervision;
+using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Engines.Chaos;
@@ -41,7 +44,8 @@ public partial class App : Application
             _launchOptions = LaunchOptions.Parse(e.Args);
             bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
                 || _launchOptions.ListCaptureTargets
-                || _launchOptions.DemoMode;
+                || _launchOptions.DemoMode
+                || _launchOptions.StressTestMode;
 
             // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
             if (!isAutomatedCliMode)
@@ -80,6 +84,12 @@ public partial class App : Application
             if (_launchOptions.CaptureScreenshots)
             {
                 _ = RunAutomatedScreenshotCaptureAsync();
+                return;
+            }
+
+            if (_launchOptions.StressTestMode)
+            {
+                StartInteractiveStressTest();
                 return;
             }
 
@@ -202,6 +212,104 @@ public partial class App : Application
                 MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    private void StartInteractiveStressTest()
+    {
+        _debugUiModeEnabled = _launchOptions.DebugUiOverride == true;
+        DebugTag.SetEnabled(_debugUiModeEnabled);
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+        string outputDir = _launchOptions.ScreenshotOutputDir
+            ?? Path.Combine(repoRoot, "dist", "stress-reports");
+        ulong seed = _launchOptions.StressTestSeed ?? StressTestScenarioBuilder.DefaultStressSeed;
+
+        var (bundle, world) = StressTestScenarioBuilder.BuildPeakScaleWorld(dataDir);
+        var orchestrator = CreateOrchestrator(
+            bundle: bundle,
+            worldState: world,
+            seed: seed,
+            minutesPerTick: bundle.Map.SimulatedMinutesPerTick,
+            bypassChaosHolds: true,
+            enableTickProfiling: true);
+
+        StressTestScenarioBuilder.EnqueuePeakLoadStressors(orchestrator, baseTick: 0);
+
+        var session = new SimulationSessionHost(
+            mapTitle: $"{bundle.Map.DisplayName} [STRESS-TEST 48-UNIT]",
+            orchestrator: orchestrator,
+            mapId: bundle.Map.MapId,
+            saveRepository: null,
+            activeSaveSlotId: null,
+            autosaveIntervalTicks: 0,
+            debugUiEnabled: _debugUiModeEnabled,
+            readOnlyDemoMode: true);
+
+        StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
+        session.SetSpeedMultiplier(_launchOptions.StressTestSpeed);
+
+        var profiler = new StressTestProfiler("WPF_UI", bundle.Map.MapId, seed);
+        long lastFrameStamp = Stopwatch.GetTimestamp();
+        double latestFrameMs = 0.0;
+        int cachedSensorCount = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot).Count;
+
+        void OnRenderFrame(object? sender, EventArgs e)
+        {
+            long now = Stopwatch.GetTimestamp();
+            latestFrameMs = Stopwatch.GetElapsedTime(lastFrameStamp, now).TotalMilliseconds;
+            lastFrameStamp = now;
+        }
+
+        CompositionTarget.Rendering += OnRenderFrame;
+        session.SnapshotUpdated += snap =>
+        {
+            profiler.RecordSample(
+                tick: snap.Tick,
+                totalTickMs: 0.0,
+                engineTimingsMs: null,
+                projectionMs: 0.0,
+                turbineCount: snap.TurbineFleet.Turbines.Count,
+                sensorCount: cachedSensorCount,
+                controllerCount: snap.SystemHealth.Count,
+                activeAlarmCount: snap.ActiveAlarms.Count,
+                workOrderCount: snap.WorkEmergency.ActiveWorkOrderCount,
+                wrenchHistoryCount: 0,
+                uiFrameMs: latestFrameMs);
+        };
+
+        _audioService?.ResetSessionTracking();
+        _sessionHost = session;
+        var window = new MainWindow(
+            session,
+            _debugUiModeEnabled,
+            saveRepository: null,
+            onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
+            audioService: _audioService);
+
+        window.Closed += (_, _) =>
+        {
+            CompositionTarget.Rendering -= OnRenderFrame;
+            try
+            {
+                profiler.ExportReports(outputDir, "stress-ui");
+            }
+            catch
+            {
+                // Best-effort telemetry export on interactive stress-test exit.
+            }
+
+            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+            {
+                Shutdown(0);
+            }
+        };
+
+        _activeMainWindow = window;
+        MainWindow = window;
+        window.Show();
+        window.Activate();
+        session.Start();
     }
 
     private void StartInteractiveDemoSave()
@@ -406,7 +514,9 @@ public partial class App : Application
         WindPark.Contracts.Presets.LoadedMapBundle bundle,
         WindPark.Contracts.Domains.SimulationWorldState worldState,
         ulong seed,
-        int minutesPerTick)
+        int minutesPerTick,
+        bool bypassChaosHolds = false,
+        bool enableTickProfiling = false)
     {
         ISimulationEngine[] engines =
         [
@@ -414,7 +524,8 @@ public partial class App : Application
             new ChaosEngine(
                 events: bundle.Events.Values,
                 wrenches: bundle.Wrenches.Values,
-                map: bundle.Map),
+                map: bundle.Map,
+                bypassHoldPeriods: bypassChaosHolds),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
             new PlantBessGridEngine(
@@ -428,7 +539,8 @@ public partial class App : Application
             simulatedMinutesPerTick: minutesPerTick,
             initialState: worldState,
             engines: engines,
-            enforceWallClockWatchdog: true);
+            enforceWallClockWatchdog: !bypassChaosHolds,
+            enableTickProfiling: enableTickProfiling);
     }
 
     private async Task StartOrResumeSlotAsync(GameMenuSelection selection)

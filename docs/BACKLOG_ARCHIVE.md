@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-033]` Shadow Flicker Envelopes & Synchronized FAA Aviation Obstruction Lighting Compliance
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Implemented onshore clear-sky sunrise/sunset shadow flicker envelopes (strictly disabled on `OFFSHORE` maps), optional **Auto Shadow-Flicker Curtailment** inside the consolidated `GlobalFeatheringWindow`, annual 30-hour residential permit allowance with `FLICK-301` (`\$12,000` fine + `PublicSentimentScore` erosion), 4-tier tracked FAA/ICAO Aviation Obstruction Beacon sensors (`{uid}-AVIA-LGT` under `{uid}-RTU-CMS`, 31 sensors/turbine) with `AVIA-201` burnout warning and **48-hour FAA repair grace window** (`AVIA-401` `\$20,000` fine if overdue), and promoted `aviation-beacon-strobe-burnout.md` & `faa-compliance-audit-sweep.md` to `SHIPPED_READY` achieving **100% live catalog readiness (41/41 Events & 34/34 Wrenches)**!
+- **Technical Notes:** Updated `schemas/domains/weather-site.schema.json`, `schemas/domains/turbine.schema.json` + paired skills, `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave4ShadowFlickerAndFaaBeaconsTests` (146/146 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-006]` Expanded Chaos Engine Multi-Layered Diagnostic Scenarios (Wave 1 Chains & Catalog Promotion)
 - **Status:** Complete
 - **Priority:** 🟠 High

@@ -30,9 +30,11 @@ public sealed class PropertyBasedFuzzTests
 
         var parsed = LaunchOptions.Parse(rawArgs, GetEnv);
         // Invariants: EnableDebugTags aligns with DebugUiOverride == true, scale stays within [1, 2],
-        // and CaptureScreenshots/ListCaptureTargets always imply DemoMode.
+        // stress-test bounds stay clamped, and CaptureScreenshots/ListCaptureTargets always imply DemoMode.
         return parsed.EnableDebugTags == (parsed.DebugUiOverride == true)
             && parsed.ScreenshotScale is >= 1 and <= 2
+            && parsed.StressTestTicks is >= 10 and <= 100_000
+            && parsed.StressTestSpeed is 1 or 10 or 50 or 100
             && (!parsed.CaptureScreenshots || parsed.DemoMode)
             && (!parsed.ListCaptureTargets || parsed.DemoMode);
     }

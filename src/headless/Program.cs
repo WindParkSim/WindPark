@@ -1,6 +1,9 @@
+using System.Diagnostics;
+using WindPark.Adapters.Demo;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Supervision;
+using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Engines.Chaos;
@@ -18,6 +21,12 @@ public static class Program
         if (args.Any(a => string.Equals(a, "--generate-demo-saves", StringComparison.OrdinalIgnoreCase)))
         {
             return await RunDemoSaveGenerationAsync(args).ConfigureAwait(false);
+        }
+
+        if (args.Any(a => string.Equals(a, "--stress-test", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(a, "-stress-test", StringComparison.OrdinalIgnoreCase)))
+        {
+            return await RunHeadlessStressTestAsync(args).ConfigureAwait(false);
         }
 
         int ticksToRun = args.Length > 0 && int.TryParse(args[0], out int parsedTicks) ? parsedTicks : 12;
@@ -92,6 +101,84 @@ public static class Program
 
         Console.WriteLine($"Generated {summaries.Count} deterministic demo save(s) in '{outputDir}'.");
         return 0;
+    }
+
+    private static async Task<int> RunHeadlessStressTestAsync(string[] args)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+        int ticksToRun = int.TryParse(GetOptionValue(args, "--ticks"), out int parsedTicks)
+            ? Math.Clamp(parsedTicks, 10, 100_000)
+            : 1440;
+        ulong seed = ulong.TryParse(GetOptionValue(args, "--seed"), out ulong parsedSeed)
+            ? parsedSeed
+            : StressTestScenarioBuilder.DefaultStressSeed;
+        string outputDir = GetOptionValue(args, "--out")
+            ?? Path.Combine(repoRoot, "dist", "stress-reports");
+
+        var (bundle, world) = StressTestScenarioBuilder.BuildPeakScaleWorld(dataDir);
+
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: true),
+            new ChaosEngine(
+                events: bundle.Events.Values,
+                wrenches: bundle.Wrenches.Values,
+                map: bundle.Map,
+                bypassHoldPeriods: true),
+            new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+            new PlantBessGridEngine(
+                economyProfile: bundle.Map.EconomyProfile,
+                marketProfile: bundle.Map.SafeMarketProfile,
+                mapMaxPads: bundle.Map.MaxPads)
+        ];
+
+        await using var orchestrator = new SimulationOrchestrator(
+            masterSeed: seed,
+            simulatedMinutesPerTick: bundle.Map.SimulatedMinutesPerTick,
+            initialState: world,
+            engines: engines,
+            enforceWallClockWatchdog: false,
+            enableTickProfiling: true);
+
+        StressTestScenarioBuilder.EnqueuePeakLoadStressors(orchestrator, baseTick: 0);
+
+        var profiler = new StressTestProfiler("HEADLESS", bundle.Map.MapId, seed);
+        int cachedSensorCount = 0;
+
+        Console.WriteLine($"WindPark At-Scale Stress Test — Map={bundle.Map.MapId}, Turbines={world.TurbineFleet.Turbines.Count}, Seed={seed}, Ticks={ticksToRun}");
+        for (int i = 0; i < ticksToRun; i++)
+        {
+            var report = await orchestrator.StepTickAsync().ConfigureAwait(false);
+
+            long projStart = Stopwatch.GetTimestamp();
+            var snapshot = ScadaSnapshotProjector.Project(report.WorldState, report.EmittedEvents, report.SupervisionRecords);
+            if (i == 0 || (i + 1) % 60 == 0)
+            {
+                cachedSensorCount = ScadaSensorStatusBuilder.BuildAllSensors(snapshot).Count;
+            }
+            double projMs = Stopwatch.GetElapsedTime(projStart).TotalMilliseconds;
+
+            profiler.RecordSample(
+                tick: report.Tick,
+                totalTickMs: report.TotalTickMs,
+                engineTimingsMs: report.EngineTimingsMs,
+                projectionMs: projMs,
+                turbineCount: snapshot.TurbineFleet.Turbines.Count,
+                sensorCount: cachedSensorCount,
+                controllerCount: snapshot.SystemHealth.Count,
+                activeAlarmCount: snapshot.ActiveAlarms.Count,
+                workOrderCount: snapshot.WorkEmergency.ActiveWorkOrderCount,
+                wrenchHistoryCount: report.WorldState.ChaosInternal.WrenchHistory?.Count ?? 0);
+        }
+
+        var (jsonPath, csvPath) = profiler.ExportReports(outputDir, "stress-headless");
+        var summaryReport = profiler.BuildReport();
+        Console.WriteLine(StressTestProfiler.FormatConsoleSummary(summaryReport));
+        Console.WriteLine($"Exported JSON: {jsonPath}");
+        Console.WriteLine($"Exported CSV : {csvPath}");
+        return summaryReport.AllRingBuffersBounded ? 0 : 2;
     }
 
     private static string? GetOptionValue(string[] args, string flagName)

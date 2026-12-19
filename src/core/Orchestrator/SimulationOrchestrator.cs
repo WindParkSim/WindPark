@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -11,7 +12,9 @@ public sealed record TickExecutionReport(
     long Tick,
     SimulationWorldState WorldState,
     IReadOnlyList<EventEnvelope> EmittedEvents,
-    IReadOnlyList<SubsystemSupervisionRecord> SupervisionRecords);
+    IReadOnlyList<SubsystemSupervisionRecord> SupervisionRecords,
+    double TotalTickMs = 0.0,
+    IReadOnlyDictionary<EngineId, double>? EngineTimingsMs = null);
 
 /// <summary>
 /// Deterministic 4-stage simulation orchestrator executing the 5 discrete engines
@@ -35,6 +38,7 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
     private readonly LatencyDelayQueue<EngineTickOutput> _latencyQueue = new();
     private readonly Queue<CommandEnvelope> _commandQueue = new();
     private readonly List<EventEnvelope> _previousTickEvents = new();
+    private readonly bool _enableTickProfiling;
     private int _disposed;
 
     public SimulationOrchestrator(
@@ -42,10 +46,12 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         int simulatedMinutesPerTick,
         SimulationWorldState initialState,
         IEnumerable<ISimulationEngine> engines,
-        bool enforceWallClockWatchdog = true)
+        bool enforceWallClockWatchdog = true,
+        bool enableTickProfiling = false)
     {
         _masterSeed = masterSeed;
         _simulatedMinutesPerTick = simulatedMinutesPerTick;
+        _enableTickProfiling = enableTickProfiling;
         _store = new CanonicalStateStore(initialState);
 
         foreach (var engine in engines)
@@ -82,6 +88,9 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
 
     public async Task<TickExecutionReport> StepTickAsync(CancellationToken cancellationToken = default)
     {
+        long tickStartStamp = _enableTickProfiling ? Stopwatch.GetTimestamp() : 0L;
+        Dictionary<EngineId, double>? engineTimings = _enableTickProfiling ? new Dictionary<EngineId, double>(5) : null;
+
         long nextTick = _store.Snapshot.Tick + 1;
         _store.Commit(s => s with { Tick = nextTick });
 
@@ -113,7 +122,12 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
                 IncomingEvents: _previousTickEvents.Concat(tickEvents).ToList(),
                 Rng: rng);
 
+            long engStartStamp = _enableTickProfiling ? Stopwatch.GetTimestamp() : 0L;
             var result = await host.DispatchAsync(nextTick, input, cancellationToken).ConfigureAwait(false);
+            if (engineTimings is not null)
+            {
+                engineTimings[engineId] = Stopwatch.GetElapsedTime(engStartStamp).TotalMilliseconds;
+            }
             supervisionRecords.Add(result.SupervisionRecord);
 
             if (result.FaultEvent is not null)
@@ -147,11 +161,17 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         _previousTickEvents.Clear();
         _previousTickEvents.AddRange(tickEvents);
 
+        double totalTickMs = _enableTickProfiling
+            ? Stopwatch.GetElapsedTime(tickStartStamp).TotalMilliseconds
+            : 0.0;
+
         return new TickExecutionReport(
             Tick: nextTick,
             WorldState: _store.Snapshot,
             EmittedEvents: tickEvents,
-            SupervisionRecords: supervisionRecords);
+            SupervisionRecords: supervisionRecords,
+            TotalTickMs: totalTickMs,
+            EngineTimingsMs: engineTimings);
     }
 
     public async ValueTask DisposeAsync()
