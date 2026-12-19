@@ -979,12 +979,9 @@ public partial class MainWindow : Window
             }
         }
 
-        // Meteorological wind downstream vector in screen coordinates (Y inverted).
-        double rad = _latestSnapshot.WeatherSite.WindDirectionDeg * (Math.PI / 180.0);
-        double downX = -Math.Sin(rad);
-        double downYScreen = Math.Cos(rad);
-        double perpX = -downYScreen;
-        double perpY = downX;
+        // Canonical screen-space projection (+X East, +Y South) of WakeConeGeometry.ComputeWorldWakeBasis
+        // so visual wake-cone yaw deflection stays strictly 1:1 aligned with WeatherSiteEngine wake physics.
+        var (downX, downYScreen, perpX, perpY) = WakeConeGeometry.ComputeScreenWakeBasis(_latestSnapshot.WeatherSite.WindDirectionDeg);
 
         // Draw dynamic wake cones for spinning turbines using the exact shared WakeConeGeometry contract!
         if (_wakeConeMode != 2)

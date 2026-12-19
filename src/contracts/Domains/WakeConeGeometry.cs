@@ -31,6 +31,29 @@ public static class WakeConeGeometry
     public const double WakeSteeringDeflectionFactor = 0.65;
 
     /// <summary>
+    /// Computes the canonical world-space (+X East, +Y North) downstream wind unit vector and its
+    /// left-hand perpendicular (+90° CCW) from a meteorological wind direction (degrees from North).
+    /// </summary>
+    public static (double DownX, double DownY, double PerpX, double PerpY) ComputeWorldWakeBasis(double windDirectionDeg)
+    {
+        double rad = windDirectionDeg * (Math.PI / 180.0);
+        double downX = -Math.Sin(rad);
+        double downY = -Math.Cos(rad);
+        return (downX, downY, -downY, downX);
+    }
+
+    /// <summary>
+    /// Computes the exact screen-space (+X East, +Y South / inverted Y) projection of
+    /// <see cref="ComputeWorldWakeBasis"/> so 2D SCADA wake-cone polygons and physical yaw wake
+    /// steering stay strictly 1:1 aligned across all wind directions and yaw offsets.
+    /// </summary>
+    public static (double DownX, double DownYScreen, double PerpX, double PerpYScreen) ComputeScreenWakeBasis(double windDirectionDeg)
+    {
+        var (downX, downY, perpX, perpY) = ComputeWorldWakeBasis(windDirectionDeg);
+        return (downX, -downY, perpX, -perpY);
+    }
+
+    /// <summary>
     /// Rotates the downstream wake orthonormal basis by the upstream turbine's deliberate yaw-steering offset
     /// (-15°..+15°, Jimenez lateral wake deflection) so physics and 2D SCADA wake rendering stay 1:1 aligned.
     /// </summary>

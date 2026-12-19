@@ -563,12 +563,8 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 Metadata: fcstMeta));
         }
 
-        // Directional wake geometry.
-        double rad = nextDir * (Math.PI / 180.0);
-        double downX = -Math.Sin(rad);
-        double downY = -Math.Cos(rad);
-        double perpX = -downY;
-        double perpY = downX;
+        // Directional wake geometry (canonical world-space basis shared with 2D SCADA renderer).
+        var (downX, downY, perpX, perpY) = WakeConeGeometry.ComputeWorldWakeBasis(nextDir);
 
         var turbines = input.ReadOnlyWorld.TurbineFleet.Turbines;
         var samples = new Dictionary<string, TurbineWindSample>(turbines.Count);
