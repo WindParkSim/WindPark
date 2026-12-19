@@ -120,6 +120,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private Brush _headerBorderBrush = NeutralBorderBrush;
     private string _lotoButtonLabel = "Engage LOTO";
     private bool _canToggleLoto;
+    private bool _canEngageLoto;
+    private bool _canRemoveLoto;
     private TurbineSupervisoryEvaluation? _lastEval;
     private bool _canDerate70;
     private bool _canFull100;
@@ -131,6 +133,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private string _full100ToolTip = string.Empty;
     private string _parkToolTip = string.Empty;
     private string _lotoToolTip = string.Empty;
+    private string _engageLotoToolTip = string.Empty;
+    private string _removeLotoToolTip = string.Empty;
     private string _restartToolTip = string.Empty;
     private string _rebootPlcToolTip = string.Empty;
     private string _unitEmergencyStopToolTip = string.Empty;
@@ -183,15 +187,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
             }
         }, _ => _lastEval?.CanSelectDerateChoice == true);
         ParkCommand = new RelayCommand(_ =>
-            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_turbineId}."),
-            _ => CanPark);
+        {
+            if (_lastEval is null || !_lastEval.CanPark) return;
+            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>(), $"Spin-down & park issued for {_turbineId}.");
+        }, _ => CanPark);
         ToggleLotoCommand = new RelayCommand(_ => ExecuteToggleLoto(), _ => CanToggleLoto);
+        EngageLotoCommand = new RelayCommand(_ => ExecuteEngageLoto(), _ => CanEngageLoto);
+        RemoveLotoCommand = new RelayCommand(_ => ExecuteRemoveLoto(), _ => CanRemoveLoto);
         RestartCommand = new RelayCommand(_ =>
-            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>(), $"Restart command issued for {_turbineId}."),
-            _ => CanRestart);
+        {
+            if (_lastEval is null || !_lastEval.CanRestart) return;
+            DispatchDirectUnitCommand(CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>(), $"Spin-Up / Run command issued for {_turbineId}.");
+        }, _ => CanRestart);
         RebootPlcCommand = new RelayCommand(_ =>
-            DispatchDirectUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_turbineId}."),
-            _ => CanRebootPlc);
+        {
+            if (_lastEval is null || !_lastEval.CanRebootPlc) return;
+            DispatchDirectUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_turbineId}.");
+        }, _ => CanRebootPlc);
         UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanUnitEmergencyStop);
         SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
         SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
@@ -216,6 +228,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public RelayCommand DerateCommand { get; }
     public RelayCommand ParkCommand { get; }
     public RelayCommand ToggleLotoCommand { get; }
+    public RelayCommand EngageLotoCommand { get; }
+    public RelayCommand RemoveLotoCommand { get; }
     public RelayCommand RestartCommand { get; }
     public RelayCommand RebootPlcCommand { get; }
     public RelayCommand UnitEmergencyStopCommand { get; }
@@ -245,7 +259,9 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public ScadaButtonVisualState Derate100VisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState ParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState LotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState RestartVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState EngageLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState RemoveLotoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState RestartVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState RebootPlcVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState YawM15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState YawM10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -315,6 +331,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public bool CanDerate70 { get => _canDerate70; private set => SetProperty(ref _canDerate70, value); }
     public bool CanFull100 { get => _canFull100; private set => SetProperty(ref _canFull100, value); }
     public bool CanPark { get => _canPark; private set => SetProperty(ref _canPark, value); }
+    public bool CanEngageLoto { get => _canEngageLoto; private set => SetProperty(ref _canEngageLoto, value); }
+    public bool CanRemoveLoto { get => _canRemoveLoto; private set => SetProperty(ref _canRemoveLoto, value); }
     public bool CanRestart { get => _canRestart; private set => SetProperty(ref _canRestart, value); }
     public bool CanRebootPlc { get => _canRebootPlc; private set => SetProperty(ref _canRebootPlc, value); }
     public bool CanUnitEmergencyStop { get => _canUnitEmergencyStop; private set => SetProperty(ref _canUnitEmergencyStop, value); }
@@ -322,6 +340,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public string Full100ToolTip { get => _full100ToolTip; private set => SetProperty(ref _full100ToolTip, value); }
     public string ParkToolTip { get => _parkToolTip; private set => SetProperty(ref _parkToolTip, value); }
     public string LotoToolTip { get => _lotoToolTip; private set => SetProperty(ref _lotoToolTip, value); }
+    public string EngageLotoToolTip { get => _engageLotoToolTip; private set => SetProperty(ref _engageLotoToolTip, value); }
+    public string RemoveLotoToolTip { get => _removeLotoToolTip; private set => SetProperty(ref _removeLotoToolTip, value); }
     public string RestartToolTip { get => _restartToolTip; private set => SetProperty(ref _restartToolTip, value); }
     public string RebootPlcToolTip { get => _rebootPlcToolTip; private set => SetProperty(ref _rebootPlcToolTip, value); }
     public string UnitEmergencyStopToolTip { get => _unitEmergencyStopToolTip; private set => SetProperty(ref _unitEmergencyStopToolTip, value); }
@@ -446,21 +466,49 @@ public sealed class TurbineDetailViewModel : ObservableBase
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
 
+        bool isParkPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK;
+        bool isRestartPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_RESTART;
+        bool isRebootPending = _pendingUnitAction?.ActionType == CommandType.REBOOT_TURBINE_CONTROLLER;
+        bool isLotoPendingOn = _pendingUnitAction?.TargetLoto == true;
+        bool isLotoPendingOff = _pendingUnitAction?.TargetLoto == false;
+        bool lotoPending = isLotoPendingOn || isLotoPendingOff;
+
+        bool isParkedSelected = eval.IsParkedSelected && !isRestartPending && !isRebootPending && !lotoPending;
+        bool isRunningSelected = eval.IsRunningSelected && !isParkPending && !isRebootPending && !lotoPending;
+        bool isLotoOnSelected = eval.IsLotoOnSelected && !isLotoPendingOff;
+        bool isLotoOffSelected = eval.IsLotoOffSelected && !isLotoPendingOn;
+
         CanDerate70 = eval.CanSelectDerateChoice;
         CanFull100 = eval.CanSelectDerateChoice;
-        CanPark = eval.CanPark;
-        CanRestart = eval.CanRestart;
-        CanRebootPlc = eval.CanRebootPlc;
+        CanPark = (!isParkPending && eval.CanPark) || isParkedSelected;
+        CanRestart = (!isRestartPending && eval.CanRestart) || isRunningSelected;
+        CanEngageLoto = !lotoPending && (eval.CanEngageLoto || isLotoOnSelected);
+        CanRemoveLoto = !lotoPending && (eval.CanRemoveLoto || isLotoOffSelected);
+        CanRebootPlc = !isRebootPending && eval.CanRebootPlc;
         CanUnitEmergencyStop = eval.CanEmergencyStop;
 
         Derate70ToolTip = eval.CanDerate70
             ? $"Cap {unit.TurbineId} output at 70% rated power."
-            : (eval.IsDerate70Selected ? $"{unit.TurbineId} is currently capped at 70% rated output." : eval.Derate70DisabledReason);
+            : (eval.IsDerate70Selected ? $"Active setting: {unit.TurbineId} is capped at 70% rated output." : eval.Derate70DisabledReason);
         Full100ToolTip = eval.CanFull100
             ? $"Restore {unit.TurbineId} rated power limit to 100%."
-            : (eval.IsFull100Selected ? $"{unit.TurbineId} is currently set to 100% rated output." : eval.Full100DisabledReason);
-        ParkToolTip = eval.CanPark ? $"Command aerodynamic pitch-to-feather spin-down and park on {unit.TurbineId}." : eval.ParkDisabledReason;
-        RestartToolTip = eval.CanRestart ? $"Clear park state and resume staged grid resync on {unit.TurbineId}." : eval.RestartDisabledReason;
+            : (eval.IsFull100Selected ? $"Active setting: {unit.TurbineId} is set to 100% rated output." : eval.Full100DisabledReason);
+        ParkToolTip = eval.CanPark
+            ? $"Command aerodynamic pitch-to-feather spin-down and park on {unit.TurbineId}."
+            : (isParkedSelected ? $"Active state: {unit.TurbineId} is spun down and parked." : eval.ParkDisabledReason);
+        RestartToolTip = eval.CanRestart
+            ? $"Clear park state and resume staged spin-up and grid resync on {unit.TurbineId}."
+            : (isRunningSelected ? $"Active state: {unit.TurbineId} is online and running." : eval.RestartDisabledReason);
+        EngageLotoToolTip = isLotoPendingOn
+            ? "LOTO ON transition pending PLC confirmation."
+            : (eval.CanEngageLoto
+                ? $"Engage LOTO isolation on parked {unit.TurbineId}."
+                : (isLotoOnSelected ? $"Active state: LOTO isolation is engaged on {unit.TurbineId}." : eval.EngageLotoDisabledReason));
+        RemoveLotoToolTip = isLotoPendingOff
+            ? "LOTO OFF transition pending PLC confirmation."
+            : (eval.CanRemoveLoto
+                ? $"Remove LOTO isolation on {unit.TurbineId} (confirmation required)."
+                : (isLotoOffSelected ? $"Active state: LOTO isolation is off on {unit.TurbineId}." : eval.RemoveLotoDisabledReason));
         RebootPlcToolTip = eval.CanRebootPlc ? $"Reboot local turbine PLC controller on {unit.TurbineId}." : eval.RebootPlcDisabledReason;
         UnitEmergencyStopToolTip = eval.CanEmergencyStop
             ? $"Engage emergency mechanical holding brake and lock out {unit.TurbineId} (confirmation required)."
@@ -484,6 +532,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
         DerateCommand.RaiseCanExecuteChanged();
         ParkCommand.RaiseCanExecuteChanged();
         ToggleLotoCommand.RaiseCanExecuteChanged();
+        EngageLotoCommand.RaiseCanExecuteChanged();
+        RemoveLotoCommand.RaiseCanExecuteChanged();
         RestartCommand.RaiseCanExecuteChanged();
         RebootPlcCommand.RaiseCanExecuteChanged();
         UnitEmergencyStopCommand.RaiseCanExecuteChanged();
@@ -597,16 +647,22 @@ public sealed class TurbineDetailViewModel : ObservableBase
             or TurbineTransitionPhase.STARTING_GRID_SYNC;
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
 
-        ParkVisualState = (_pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK || isSpinningDown)
+        ParkVisualState = (isParkPending || isSpinningDown)
+            ? ScadaButtonVisualState.Executing
+            : (isParkedSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        LotoVisualState = lotoPending
             ? ScadaButtonVisualState.Executing
             : ScadaButtonVisualState.Normal;
-        LotoVisualState = _pendingUnitAction?.TargetLoto.HasValue == true
+        EngageLotoVisualState = isLotoPendingOn
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        RestartVisualState = (_pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_RESTART || isStarting)
+            : (isLotoOnSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        RemoveLotoVisualState = isLotoPendingOff
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        RebootPlcVisualState = (_pendingUnitAction?.ActionType == CommandType.REBOOT_TURBINE_CONTROLLER || isRebootingPlc)
+            : (isLotoOffSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        RestartVisualState = (isRestartPending || isStarting)
+            ? ScadaButtonVisualState.Executing
+            : (isRunningSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        RebootPlcVisualState = (isRebootPending || isRebootingPlc)
             ? ScadaButtonVisualState.Executing
             : ScadaButtonVisualState.Normal;
 
@@ -614,6 +670,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
         OnPropertyChanged(nameof(Derate100VisualState));
         OnPropertyChanged(nameof(ParkVisualState));
         OnPropertyChanged(nameof(LotoVisualState));
+        OnPropertyChanged(nameof(EngageLotoVisualState));
+        OnPropertyChanged(nameof(RemoveLotoVisualState));
         OnPropertyChanged(nameof(RestartVisualState));
         OnPropertyChanged(nameof(RebootPlcVisualState));
 
@@ -1171,9 +1229,9 @@ public sealed class TurbineDetailViewModel : ObservableBase
             PendingUnitAction? pending = type switch
             {
                 CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
-                CommandType.COMMAND_TURBINE_RESTART => new(type, "RESTART ORDERED", "Command queued: Restart and grid sync sent. Awaiting brake release.", snap.Tick),
-                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", "Command queued: Engage LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
-                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", "Command queued: Remove LOTO sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
+                CommandType.COMMAND_TURBINE_RESTART => new(type, "SPIN-UP ORDERED", "Command queued: Spin-Up / Run sent. Awaiting brake release.", snap.Tick),
+                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", "Command queued: LOTO ON sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
+                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", "Command queued: LOTO OFF sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
                 CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
                 CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
                 CommandType.SET_TURBINE_DERATE_CAP when payload.TryGetValue("derateCapPct", out string? raw)
@@ -1192,6 +1250,30 @@ public sealed class TurbineDetailViewModel : ObservableBase
         DispatchStatus = res.IsValid ? okMessage : (res.RejectionReason ?? "Command rejected.");
     }
 
+    private void ExecuteEngageLoto()
+    {
+        if (_lastEval is null || !_lastEval.CanEngageLoto) return;
+        DispatchDirectUnitCommand(
+            CommandType.ENGAGE_TURBINE_LOTO,
+            new Dictionary<string, string>(),
+            $"Lock-Out / Tag-Out (LOTO ON) engaged on {_turbineId}.");
+    }
+
+    private void ExecuteRemoveLoto()
+    {
+        if (_lastEval is null || !_lastEval.CanRemoveLoto) return;
+        if (ConfirmRemoveLoto is not null && !ConfirmRemoveLoto(_turbineId))
+        {
+            DispatchStatus = $"LOTO OFF on {_turbineId} cancelled.";
+            return;
+        }
+
+        DispatchDirectUnitCommand(
+            CommandType.REMOVE_TURBINE_LOTO,
+            new Dictionary<string, string>(),
+            $"Lock-Out / Tag-Out (LOTO OFF) removed from {_turbineId}.");
+    }
+
     private void ExecuteToggleLoto()
     {
         if (!CanToggleLoto) return;
@@ -1200,23 +1282,11 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         if (!unit.LotoLocked)
         {
-            DispatchDirectUnitCommand(
-                CommandType.ENGAGE_TURBINE_LOTO,
-                new Dictionary<string, string>(),
-                $"Lock-Out / Tag-Out (LOTO) engaged on {_turbineId}.");
+            ExecuteEngageLoto();
             return;
         }
 
-        if (ConfirmRemoveLoto is not null && !ConfirmRemoveLoto(_turbineId))
-        {
-            DispatchStatus = $"LOTO removal on {_turbineId} cancelled.";
-            return;
-        }
-
-        DispatchDirectUnitCommand(
-            CommandType.REMOVE_TURBINE_LOTO,
-            new Dictionary<string, string>(),
-            $"Lock-Out / Tag-Out (LOTO) removed from {_turbineId}.");
+        ExecuteRemoveLoto();
     }
 
     private void ExecuteUnitEmergencyStop()
