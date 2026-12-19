@@ -63,14 +63,22 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, rLoto.WorldState.TurbineFleet.Turbines[0].OperationalState);
 
         // 4. Wait for work order to finish hands-on work, demobilization (LOTO-102 fires when entering RETURNING), and return to bay; unit STAYS in LOTO until manual removal!
-        bool sawCrewClear = false;
+        EventEnvelope? woCompleteEvent = null;
+        EventEnvelope? crewClearEvent = null;
         for (int i = 0; i < 60; i++)
         {
             var r = await orch.StepTickAsync();
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "LOTO-102")) sawCrewClear = true;
+            woCompleteEvent ??= r.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "WO-200");
+            crewClearEvent ??= r.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "LOTO-102");
             if (orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status == WorkOrderStatus.COMPLETED) break;
         }
-        Assert.True(sawCrewClear, "Expected LOTO-102 notification that crew is clear and ready for LOTO removal.");
+        Assert.NotNull(woCompleteEvent);
+        Assert.DoesNotContain("hold LOTO", woCompleteEvent!.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Safe to remove LOTO", woCompleteEvent.Summary, StringComparison.OrdinalIgnoreCase);
+
+        Assert.NotNull(crewClearEvent);
+        Assert.Contains("Zero personnel in LOTO zone", crewClearEvent!.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Safe to remove LOTO", crewClearEvent.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(WorkOrderStatus.COMPLETED, orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status);
         Assert.True(orch.CurrentState.TurbineFleet.Turbines[0].LotoLocked, "Turbine must stay in LOTO until operator removes it.");
 

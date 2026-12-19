@@ -1107,7 +1107,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.ADVISORY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "BESS-203",
-                    Summary: "BES-001: Instant BESS block expansion has been replaced by 3-day sequential BESS rack construction. Order the next rack bay via Construction...",
+                    Summary: "BES-001: Legacy instant BESS expansion command deprecated. Sequential 3-day BESS rack construction active.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = "BES-001-PLC-BMS",

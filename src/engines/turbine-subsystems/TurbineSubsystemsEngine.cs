@@ -1557,7 +1557,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             Severity: AlarmSeverity.ADVISORY,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-202",
-                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Manual spin-down and park required.",
+                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Unit not parked (rotor energized/spinning).",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"

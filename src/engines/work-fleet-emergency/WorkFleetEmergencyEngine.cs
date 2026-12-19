@@ -1027,8 +1027,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
                     string lotoClearNote = wo.RequiresLoto
                         ? (demobTicks > 0
-                            ? " Crew exited work zone and is packing up equipment; hold LOTO until crew is en route to maintenance bay."
-                            : " All personnel & tools clear of work zone.")
+                            ? " Crew exited work zone; equipment pack-up and demobilization in progress."
+                            : " All personnel and tools clear of work zone.")
                         : string.Empty;
 
                     var completedMeta = new Dictionary<string, string>
@@ -1113,7 +1113,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-102",
-                            Summary: $"{wo.TargetEntityId}: Crew signed off and clear of hazard zone ({wo.WorkOrderId}). Safe to remove LOTO.",
+                            Summary: $"{wo.TargetEntityId}: Crew signed off and clear of hazard zone ({wo.WorkOrderId}). Zero personnel in LOTO zone.",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Field Crew Safety Tag / Site LOTO Registry",
@@ -1177,7 +1177,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-102",
-                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed demobilization and is en route to maintenance bay ({wo.WorkOrderId}). Safe to remove LOTO.",
+                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? "Crew"} completed demobilization and departed site ({wo.WorkOrderId}). Zero personnel in LOTO zone.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Field Crew Safety Tag / Site LOTO Registry",
@@ -1871,7 +1871,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             WorkOrderStatus.STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} staging" : "Staging")} (~{FormatCompactEta(stagingTicks)}), on-site ETA ~{FormatCompactEta(totalEtaMin)}.",
             WorkOrderStatus.EN_ROUTE_STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} en route" : "En route")}. ETA ~{FormatCompactEta(travelTicks)}.",
             WorkOrderStatus.WAITING_PARTS_OR_CRANE => $" Parts shipment ({majorComponentName}) and {(requiresHeavyCrane ? (weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? "Jack-Up Vessel" : "Heavy Crane") : "staging")} booked. Status: WAITING_PARTS_OR_CRANE.",
-            WorkOrderStatus.WAITING_OFFLINE_WINDOW => $" Waiting for operator to isolate & engage {(lotoScope == LotoScope.ELECTRICAL_ASSET ? "Electrical" : "Turbine")} LOTO.",
+            WorkOrderStatus.WAITING_OFFLINE_WINDOW => $" Status: WAITING_OFFLINE_WINDOW ({(lotoScope == LotoScope.ELECTRICAL_ASSET ? "Electrical" : "Turbine")} LOTO not active).",
             WorkOrderStatus.WAITING_WEATHER_GATE => " Holding for clear weather & zero WARNING/CRITICAL alerts.",
             _ => string.Empty
         };
@@ -4565,7 +4565,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-203",
                 Summary: currentTier <= 0
-                    ? $"SITE: Construction order rejected. Build a Tier 1 Substation before constructing Pad #{nextPad.PadIndex} ({nextPad.TurbineId})."
+                    ? $"SITE: Construction order rejected. Substation Tier 1 not present for Pad #{nextPad.PadIndex} ({nextPad.TurbineId})."
                     : $"SITE: Construction order rejected. Pad #{nextPad.PadIndex} ({nextPad.TurbineId}) requires Substation Tier {Math.Max(requiredTier, currentTier + 1)} (current: Tier {currentTier}, cap {tierTurbineCap} turbines)."));
             return;
         }
@@ -5128,7 +5128,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-100",
-            Summary: $"{targetUnit.TurbineId}: Funded phased repowering from {retiredLabel} to {targetModel.DisplayName} (Net CAPEX: ${netCapex:N0} after ${salvageCredit:N0} salvage credit). Engage Park + LOTO to begin Stage 1/4.",
+            Summary: $"{targetUnit.TurbineId}: Funded phased repowering from {retiredLabel} to {targetModel.DisplayName} (Net CAPEX: ${netCapex:N0} after ${salvageCredit:N0} salvage credit). Stage 1/4 status: awaiting Park + LOTO isolation.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Repowering Desk",
@@ -5361,7 +5361,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "BESS-203",
                 Summary: currentTier <= 0
-                    ? $"BES-001: Rack {nextSlot.RackId} construction rejected. Build Substation Tier 1 before installing BESS racks."
+                    ? $"BES-001: Rack {nextSlot.RackId} construction rejected. Substation Tier 1 not present."
                     : $"BES-001: Rack {nextSlot.RackId} construction rejected. Requires Substation Tier {nextSlot.RequiredSubstationTier} (current: Tier {currentTier})."));
             return;
         }
@@ -5529,11 +5529,11 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         var parts = new List<string>(2);
         if (!socCleared)
         {
-            parts.Add($"Discharge all BESS racks to <= {BessRackTelemetry.ConstructionMaxSocPct:F0}% storage SoC (current max: {maxSoc:F1}%)");
+            parts.Add($"BESS rack SoC exceeds {BessRackTelemetry.ConstructionMaxSocPct:F0}% limit (current max: {maxSoc:F1}%)");
         }
         if (!lotoCleared)
         {
-            parts.Add("Isolate BES-001 (Breaker OPEN) & engage Electrical LOTO");
+            parts.Add("BES-001 Electrical LOTO not active (breaker closed or unlocked)");
         }
         return (socCleared, lotoCleared, string.Join(" AND ", parts) + ".");
     }
@@ -5640,7 +5640,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     AlarmCode: "EXP-101",
                     Summary: $"{project.TurbineId}: Stage 2/4: Heavy Crane & Blade Corridor Transit ready." +
                         (project.RequiredCorridorShutdownUnitIds.Count > 0
-                            ? $" Park haul-corridor units: {string.Join(", ", project.RequiredCorridorShutdownUnitIds)}."
+                            ? $" Haul-corridor units not parked: {string.Join(", ", project.RequiredCorridorShutdownUnitIds)}."
                             : " Haul corridor clear.")));
                 return;
             }
@@ -5724,7 +5724,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     Stage = ConstructionStage.ELECTRICAL_TIE_IN,
                     StageTicksRemaining = 3,
                     GateBlockedReason = project.RequiresFullFarmOutage
-                        ? "Requires full-farm electrical shutdown (Open SUB-001 POI breaker OR park all existing turbines)."
+                        ? "Full-farm electrical isolation not active (SUB-001 POI breaker closed and turbines energized)."
                         : null
                 };
                 emitted.Add(new EventEnvelope(

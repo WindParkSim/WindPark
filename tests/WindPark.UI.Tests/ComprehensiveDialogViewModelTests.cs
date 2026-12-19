@@ -644,13 +644,15 @@ public sealed class ComprehensiveDialogViewModelTests
 
         var vmDemob = new WorkOrderDetailViewModel(session, demobLotoOrder.WorkOrderId);
         Assert.Equal("DEMOBILIZING", vmDemob.StatusBadge);
-        Assert.Contains("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay);
+        Assert.Contains("LOTO Zone Occupied", vmDemob.ScheduleAndEtaDisplay);
+        Assert.DoesNotContain("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmDemob.CanEditPriority);
         Assert.False(vmDemob.CanCancelOrder);
 
         var vmReturn = new WorkOrderDetailViewModel(session, returningLotoOrder.WorkOrderId);
         Assert.Equal("EN ROUTE TO BAY", vmReturn.StatusBadge);
-        Assert.Contains("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay);
+        Assert.Contains("LOTO Zone Clear", vmReturn.ScheduleAndEtaDisplay);
+        Assert.DoesNotContain("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmReturn.CanEditPriority);
         Assert.False(vmReturn.CanCancelOrder);
     }

@@ -425,15 +425,15 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
             }
             else if (_order.Status == WorkOrderStatus.DEMOBILIZING)
             {
-                string lotoWarn = _order.RequiresLoto
-                    ? " • HOLD LOTO until En Route to Bay (early removal triggers OSHA procedural fine)"
+                string lotoStatus = _order.RequiresLoto
+                    ? " • LOTO Zone Occupied: Equipment Pack-Up Active"
                     : string.Empty;
-                ScheduleAndEtaDisplay = $"Demobilizing / Packing Up: ~{FormatMinutes(_order.RemainingDemobTicks)} • Return Transit: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoWarn}";
+                ScheduleAndEtaDisplay = $"Demobilizing / Packing Up: ~{FormatMinutes(_order.RemainingDemobTicks)} • Return Transit: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoStatus}";
             }
             else if (_order.Status == WorkOrderStatus.RETURNING)
             {
-                string lotoSafe = _order.RequiresLoto ? " • Safe to remove LOTO" : string.Empty;
-                ScheduleAndEtaDisplay = $"En Route to Maintenance Bay: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoSafe}";
+                string lotoStatus = _order.RequiresLoto ? " • LOTO Zone Clear: Crew Departed Site" : string.Empty;
+                ScheduleAndEtaDisplay = $"En Route to Maintenance Bay: ~{FormatMinutes(_order.RemainingReturnTicks)}{lotoStatus}";
             }
             else if (_order.RemainingTravelTicks > 0)
             {

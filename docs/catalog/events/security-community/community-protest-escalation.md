@@ -71,7 +71,7 @@ backlogDependencies:
 ## 4. SCADA Telemetry, Alarms & Non-Spoiling Clues (Firewall-Compliant)
 - **Physical Telemetry & Alarms:** `gate-south-pacs` repeated access-denial/hold warnings; if splinter trespass spawns, `fence-*-pids` / thermal cameras trigger live intrusion alarms.
 - **Non-Sensor Signals:** `SEC-210` Field Personnel Security Observation (*"Roughly 30 demonstrators with banners blocking South Entry Gate driveway; service trucks unable to enter safely."*), `OPS-301` Access Disruption advisory, and press/regulatory notice in Operational Log. *(Never mentions `publicSentimentScore` or Chaos Engine!)*
-- **Qualitative Crew Clues:** *"Local residents and wildlife advocates outside Gate 1 specifically citing persistent night turbine noise and recent raptor incidents; county sheriff recommends maintaining peaceful perimeter sentry and addressing curtailment complaints."*
+- **Qualitative Crew Clues:** *"Local residents and wildlife advocates outside Gate 1 citing persistent night turbine noise and recent raptor incidents; county sheriff logged peaceful demonstration status at perimeter gate."*
 
 ## 5. Operator Actions & Resolution Conditions
 - **Recommended Response:**
