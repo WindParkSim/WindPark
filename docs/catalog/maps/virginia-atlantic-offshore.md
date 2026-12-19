@@ -11,6 +11,7 @@ startingArchetype: "STARTER_CAREER"
 defaultSeed: 77108
 startingCashUsd: 5500000
 startingDieselFuelPct: 88.0
+chaosHoldDays: 3
 startingTurbineCount: 4
 maxPads: 32
 maxFeeders: 4

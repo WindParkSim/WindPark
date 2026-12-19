@@ -13,6 +13,7 @@
   "simulatedMinutesPerTick": 1,
   "startingCashUsd": 2750000.0,
   "startingDieselFuelPct": 82.0,
+  "chaosHoldDays": 7,
   "startingTurbineCount": 6,
   "maxPads": 48,
   "maxFeeders": 8,

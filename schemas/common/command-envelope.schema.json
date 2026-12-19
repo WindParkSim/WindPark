@@ -105,7 +105,9 @@
         "DEBUG_SET_SENSOR_STATE",
         "DEBUG_WORKFORCE_OVERRIDE",
         "DEBUG_GRID_ECONOMY_OVERRIDE",
-        "DEBUG_SECURITY_OVERRIDE"
+        "DEBUG_SECURITY_OVERRIDE",
+        "DEBUG_TRIGGER_EVENT",
+        "DEBUG_TRIGGER_WRENCH"
       ]
     },
     "payload": {

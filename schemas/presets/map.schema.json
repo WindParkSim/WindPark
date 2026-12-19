@@ -69,6 +69,25 @@
     "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
     "startingCashUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
     "startingDieselFuelPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Map-unique starting reserve percentage (0..100%) in the 10,000-gallon backup diesel generator bulk tank (e.g., California 25%, Texas 82%)." },
+    "chaosHoldDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "default": 0,
+      "description": "INTERNAL_ONLY map onboarding grace window in simulated days during which autonomous Chaos Engine Events and Wrenches are suppressed (e.g., Texas 7, Virginia 3, others 0). Never projected into player UI (BL-056)."
+    },
+    "dayOneTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "INTERNAL_ONLY optional Day-1 opening challenge rule (e.g., California Coastal Basin) that deterministically fires one eligible non-catastrophic Event or Wrench during Day 1. Never projected into player UI (BL-056).",
+      "required": ["enabled", "earliestHour", "latestHour", "excludeCatastrophic"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "earliestHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "latestHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "excludeCatastrophic": { "type": "boolean" }
+      }
+    },
     "startingTurbineCount": { "type": "integer", "minimum": 0, "maximum": 64 },
     "maxPads": { "type": "integer", "minimum": 1, "maximum": 64 },
     "maxFeeders": { "type": "integer", "minimum": 1, "maximum": 12 },

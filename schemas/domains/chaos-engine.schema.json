@@ -32,6 +32,18 @@
         "publicSentimentScore": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "INTERNAL_ONLY hidden community sentiment (0-100); eroded by chronic wildlife strikes, noise, or flicker, increasing protest/trespass/vandalism likelihood."
+        },
+        "dayOneTriggerFired": {
+          "type": "boolean",
+          "default": false,
+          "description": "INTERNAL_ONLY one-shot flag tracking whether a map's Day-1 opening Chaos challenge has already triggered (BL-056)."
+        },
+        "dayOneTargetMinuteOfDay": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 1439 },
+            { "type": "null" }
+          ],
+          "description": "INTERNAL_ONLY deterministically scheduled minute-of-day (0..1439) for a map's Day-1 opening Chaos challenge (BL-056)."
         }
       }
     },

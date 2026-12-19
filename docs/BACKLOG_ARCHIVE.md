@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-028]` Wildlife & Avian/Bat Smart Curtailment (Raptor Radar, Raised Cut-In Speed & Hidden Public Sentiment)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented Avian/Raptor Surveillance Radar (`MET-001-AVIAN-RDR`, `WILD-201`) and Ultrasonic Acoustic Bat Detector (`MET-001-BAT-DET`, `WILD-202`) linked to `MET-001-RTU` with 100% 4-tier OT/SCADA parity, seasonal/diurnal migration & warm-evening bat activity windows, Manual vs. Automated Wildlife Smart Curtailment (`SET_CURTAILMENT_MODE`: `MANUAL | AUTO_SMART`) inside the consolidated `GlobalFeatheringWindow`, realistic fail-open curtailment whenever the avian radar or bat detector is faulted, strictly `INTERNAL_ONLY` latent wildlife strike accumulation & delayed grounds carcass discovery (`WILD-301` USFWS fine settled in `PlantBessGridEngine` + sharp `PublicSentimentScore` erosion chaining into community protests), and promoted `migratory-raptor-peak-window.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.10.0`), `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave3WildlifeCurtailmentAndSentimentTests` (139/139 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-030]` Yaw System Mechanics: Down-Tower Cable-Twist Untwist Cycles & Yaw-Offset Wake Steering
 - **Status:** Complete
 - **Priority:** 🔵 Medium

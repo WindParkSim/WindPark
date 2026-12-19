@@ -293,6 +293,33 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 }));
         }
 
+        // 0b. Forward DEBUG_TOOLS Chaos Event/Wrench injection commands via INTERNAL_BUS_ONLY handoff
+        // (preserving CommandRouter / schema invariant that CHAOS_ENGINE is never a command targetEngine, BL-056).
+        foreach (var cmd in input.Commands.Where(static c =>
+            c.Issuer == CommandIssuer.DEBUG_TOOLS
+            && c.CommandType is CommandType.DEBUG_TRIGGER_EVENT or CommandType.DEBUG_TRIGGER_WRENCH))
+        {
+            var meta = new Dictionary<string, string>(cmd.Payload, StringComparer.OrdinalIgnoreCase)
+            {
+                ["triggerKind"] = cmd.CommandType == CommandType.DEBUG_TRIGGER_EVENT ? "EVENT" : "WRENCH"
+            };
+            if (!string.IsNullOrWhiteSpace(cmd.TargetEntityId))
+            {
+                meta["targetEntityId"] = cmd.TargetEntityId;
+            }
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-dbg-chaos-{cmd.CommandId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: cmd.TargetEntityId ?? "site-wide",
+                EventType: "INTERNAL_DEBUG_CHAOS_TRIGGER",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Internal debug Chaos trigger handoff bypassing map hold periods.",
+                Metadata: meta));
+        }
+
         // 1. Handle explicit DEBUG_SET_WEATHER commands first.
         foreach (var cmd in input.Commands.Where(static c => c.CommandType == CommandType.DEBUG_SET_WEATHER))
         {

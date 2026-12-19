@@ -46,6 +46,14 @@ public static class SaveGameMigrator
         {
             nextState = nextState with { TurbineFleet = fleet with { Turbines = normalizedTurbines } };
         }
+        // BL-056: Prevent migrated saves past Day 1 from retroactively firing a map's Day-1 opening trigger.
+        if (normalizedWeather.DayNumber > 1 && !nextState.ChaosInternal.DayOneTriggerFired)
+        {
+            nextState = nextState with
+            {
+                ChaosInternal = nextState.ChaosInternal with { DayOneTriggerFired = true }
+            };
+        }
 
         var current = document with
         {

@@ -1244,7 +1244,9 @@ public sealed record ChaosInternalState(
     IReadOnlyList<HiddenPropertyRecord>? HiddenProperties = null,
     double PublicSentimentScore = 100.0,
     IReadOnlyList<EventRuntimeTracker>? EventTrackers = null,
-    IReadOnlyList<WrenchHistoryRecord>? WrenchHistory = null);
+    IReadOnlyList<WrenchHistoryRecord>? WrenchHistory = null,
+    bool DayOneTriggerFired = false,
+    int? DayOneTargetMinuteOfDay = null);
 
 public sealed record SimulationWorldState(
     long Tick,

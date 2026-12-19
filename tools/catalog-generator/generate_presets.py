@@ -478,6 +478,7 @@ def generate_maps() -> int:
             "simulatedMinutesPerTick": 1,
             "startingCashUsd": float(fm["startingCashUsd"]),
             "startingDieselFuelPct": float(fm.get("startingDieselFuelPct", 80.0)),
+            "chaosHoldDays": int(fm.get("chaosHoldDays", 0)),
             "startingTurbineCount": int(fm["startingTurbineCount"]),
             "maxPads": int(fm["maxPads"]),
             "maxFeeders": int(fm["maxFeeders"]),
@@ -498,6 +499,14 @@ def generate_maps() -> int:
             "engineReadiness": fm["engineReadiness"],
             "backlogDependencies": fm.get("backlogDependencies", []),
         }
+        if fm.get("dayOneTrigger"):
+            d1 = fm["dayOneTrigger"]
+            doc["dayOneTrigger"] = {
+                "enabled": bool(d1.get("enabled", False)),
+                "earliestHour": int(d1.get("earliestHour", 8)),
+                "latestHour": int(d1.get("latestHour", 14)),
+                "excludeCatastrophic": bool(d1.get("excludeCatastrophic", True)),
+            }
         (out_dir / f"{fm['mapId']}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         count += 1
     return count

@@ -159,7 +159,7 @@ public sealed class Wave2MapsEventsWrenchesRuntimeTests
         ISimulationEngine[] engines =
         [
             new WeatherSiteEngine(enableDynamicRainFronts: false),
-            new ChaosEngine(events: [boostedBoat, boostedCableChain], wrenches: [], map: bundle.Map),
+            new ChaosEngine(events: [boostedBoat, boostedCableChain], wrenches: [], map: bundle.Map, bypassHoldPeriods: true),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
             new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile)

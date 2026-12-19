@@ -13,6 +13,7 @@
   "simulatedMinutesPerTick": 1,
   "startingCashUsd": 2100000.0,
   "startingDieselFuelPct": 25.0,
+  "chaosHoldDays": 0,
   "startingTurbineCount": 18,
   "maxPads": 24,
   "maxFeeders": 4,
@@ -683,5 +684,11 @@
     "BL-032",
     "BL-033",
     "BL-041"
-  ]
+  ],
+  "dayOneTrigger": {
+    "enabled": true,
+    "earliestHour": 8,
+    "latestHour": 14,
+    "excludeCatastrophic": true
+  }
 }

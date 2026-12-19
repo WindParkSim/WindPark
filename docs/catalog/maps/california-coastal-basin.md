@@ -11,6 +11,12 @@ startingArchetype: "AGED_LEGACY_FARM"
 defaultSeed: 84512
 startingCashUsd: 2100000
 startingDieselFuelPct: 25.0
+chaosHoldDays: 0
+dayOneTrigger:
+  enabled: true
+  earliestHour: 8
+  latestHour: 14
+  excludeCatastrophic: true
 startingTurbineCount: 18
 maxPads: 24
 maxFeeders: 4

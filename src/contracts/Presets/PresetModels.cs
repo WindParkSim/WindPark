@@ -586,6 +586,12 @@ public sealed record BessExpansionSlotPreset(
     bool IsStarterRack,
     double InitialCellHealthPct = 99.0);
 
+public sealed record MapDayOneTriggerConfig(
+    bool Enabled = false,
+    int EarliestHour = 8,
+    int LatestHour = 14,
+    bool ExcludeCatastrophic = true);
+
 /// <summary>
 /// Canonical US-State Map preset validated by schemas/presets/map.schema.json (BL-046).
 /// </summary>
@@ -622,7 +628,9 @@ public sealed record MapPreset(
     double? MaxRotorDiameterM = null,
     bool AllowMegaTurbines = false,
     double StartingDieselFuelPct = 80.0,
-    WindRegimeProfile? WindRegimeProfile = null)
+    WindRegimeProfile? WindRegimeProfile = null,
+    int ChaosHoldDays = 0,
+    MapDayOneTriggerConfig? DayOneTrigger = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
