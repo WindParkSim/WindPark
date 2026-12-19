@@ -180,6 +180,23 @@
           "enum": ["AUTO", "MANUAL_ON", "OFF"]
         },
         "bladeHeaterDrawMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bladeHeaterRuntimeHours": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Cumulative live electro-thermal blade heater runtime hours exposed via single-value sensor {uid}-HTR-HRS (BL-063)."
+        },
+        "bladeHeaterHoursSinceService": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "INTERNAL_ONLY cumulative blade heater runtime hours since last service driving the 720..2160 hr failure curve; stripped from player SCADA snapshots and revealed only via inspection reports (BL-063)."
+        },
+        "bladeHeaterLastCheckedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the turbine blade heater system was inspected, tested, or serviced; >90 days incurs a 30% fail-to-engage risk (BL-063)."
+        },
+        "bladeHeaterFaulted": {
+          "type": "boolean",
+          "description": "True when the electro-thermal blade heater element or contactor has failed (HTR-401) and draws 0 kW until serviced (BL-063)."
+        },
         "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "inspectedLeadingEdgeErosionPct": {
           "oneOf": [

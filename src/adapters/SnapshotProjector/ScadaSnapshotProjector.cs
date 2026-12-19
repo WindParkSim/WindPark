@@ -55,11 +55,21 @@ public static class ScadaSnapshotProjector
             ? world.WeatherSite
             : world.WeatherSite with { InternalWeatherQueue = null };
 
+        // Strip INTERNAL_ONLY hidden subsystem wear counters before projecting to player-visible SCADA snapshot!
+        var projectedFleet = world.TurbineFleet with
+        {
+            Turbines = world.TurbineFleet.Turbines
+                .Select(static t => t.BladeHeaterHoursSinceService > 0.0
+                    ? t with { BladeHeaterHoursSinceService = 0.0 }
+                    : t)
+                .ToList()
+        };
+
         return new ScadaSnapshot(
             SchemaVersion: "0.2.0",
             Tick: world.Tick,
             WeatherSite: projectedWeather,
-            TurbineFleet: world.TurbineFleet,
+            TurbineFleet: projectedFleet,
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
             ActiveAlarms: playerAlarms,

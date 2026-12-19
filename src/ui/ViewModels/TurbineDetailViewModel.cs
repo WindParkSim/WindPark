@@ -1303,9 +1303,14 @@ public sealed class TurbineDetailViewModel : ObservableBase
         BladeHeaterMode shownHeater = _pendingHeaterMode ?? unit.BladeHeaterMode;
         string heaterStateTxt = _pendingHeaterMode.HasValue
             ? $"SWITCHING → {_pendingHeaterMode.Value}..."
-            : $"{unit.BladeHeaterMode} ({(tel.HeatersActive ? $"ON, {unit.BladeHeaterDrawMw * 1000.0:F0} kW" : "OFF, 0 kW")})";
-        BladeHeaterStatusText = $"Blade Heaters: {heaterStateTxt}  •  Blade Ice Accretion: {unit.BladeIceAccumulationPct:F1}%";
-        BladeHeaterStatusBrush = unit.BladeIceAccumulationPct >= 45.0 ? CriticalBrush
+            : (unit.BladeHeaterFaulted
+                ? $"FAULTED (HTR-401, 0 kW — Service Required)"
+                : $"{unit.BladeHeaterMode} ({(tel.HeatersActive ? $"ON, {unit.BladeHeaterDrawMw * 1000.0:F0} kW" : "OFF, 0 kW")})");
+        string heaterRunSuffix = HasBladeHeaterHardware
+            ? $"  •  Runtime: {unit.BladeHeaterRuntimeHours:F1} hr  •  Last Check: {FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay)}"
+            : string.Empty;
+        BladeHeaterStatusText = $"Blade Heaters: {heaterStateTxt}  •  Ice: {unit.BladeIceAccumulationPct:F1}%{heaterRunSuffix}";
+        BladeHeaterStatusBrush = unit.BladeHeaterFaulted || unit.BladeIceAccumulationPct >= 45.0 ? CriticalBrush
             : (unit.BladeIceAccumulationPct >= 20.0 ? WarningBrush : (tel.HeatersActive ? InfoBrush : NominalBrush));
         bool heaterExec = _pendingHeaterMode.HasValue && _pendingHeaterMode.Value != unit.BladeHeaterMode;
         HeaterAutoBorder = shownHeater == BladeHeaterMode.AUTO ? NominalBrush : NeutralBorderBrush;
@@ -1730,6 +1735,17 @@ public sealed class TurbineDetailViewModel : ObservableBase
             new("Nacelle Intake Filter & Enclosure", FormatServiceDay(tel.SealLastServiceDay, currentDay), "90-Day / Smoke Event", unit.IntakeFilterFoulingPct >= 45.0 ? $"FOULED ({unit.IntakeFilterFoulingPct:F0}%)" : "NOMINAL", unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : NominalBrush),
             new("Lightning Protection (LPS) & CMS", FormatServiceDay(unit.LastLpsCheckDay, currentDay), "30-Day / Post-Strike", tel.LpsIntact ? "INTACT" : "CHECK LPS", tel.LpsIntact ? NominalBrush : WarningBrush)
         };
+        if (HasBladeHeaterHardware)
+        {
+            int daysSinceHtr = Math.Max(0, currentDay - unit.BladeHeaterLastCheckedDay);
+            string htrLedgerStatus = unit.BladeHeaterFaulted
+                ? "FAULTED (HTR-401)"
+                : (daysSinceHtr > 90 ? $"TEST OVERDUE ({daysSinceHtr}d)" : $"{unit.BladeHeaterRuntimeHours:F1} hr RUN");
+            Brush htrLedgerBrush = unit.BladeHeaterFaulted
+                ? CriticalBrush
+                : (daysSinceHtr > 90 ? WarningBrush : NominalBrush);
+            next.Add(new("Blade Anti-Ice Heaters", FormatServiceDay(unit.BladeHeaterLastCheckedDay, currentDay), "90-Day Test / 720 hr", htrLedgerStatus, htrLedgerBrush));
+        }
         SyncListInPlace(UnitMaintenanceLedger, next);
     }
 
@@ -1743,7 +1759,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
         PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;
 
-        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0;
+        bool thermalCrit = unit.ThermalDerateActive || unit.BladeIceAccumulationPct >= 45.0 || unit.BladeHeaterFaulted;
         bool thermalWarn = unit.BladeIceAccumulationPct >= 20.0 || unit.IntakeFilterFoulingPct >= 45.0;
         ThermalTabAlertVisibility = (thermalCrit || thermalWarn) ? Visibility.Visible : Visibility.Collapsed;
         ThermalTabAlertBrush = thermalCrit ? CriticalBrush : WarningBrush;

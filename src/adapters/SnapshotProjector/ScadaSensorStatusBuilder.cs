@@ -694,19 +694,42 @@ public static class ScadaSensorStatusBuilder
             snapshot: snapshot,
             archetype: unit.Archetype));
 
+        var heatRlyLevel = unit.BladeHeaterFaulted ? ScadaSensorHealthLevel.CRITICAL : ScadaSensorHealthLevel.ONLINE;
         list.Add(MakeSensor(
             $"{uid}-HEAT-RLY", "Safety",
             $"Blade Anti-Ice Heater Relay Status ({uid})",
-            ScadaSensorHealthLevel.ONLINE, tel.HeatersActive ? "ON" : "OFF",
+            heatRlyLevel, unit.BladeHeaterFaulted ? "FAULT" : (tel.HeatersActive ? "ON" : "OFF"),
             baseMs: 214, jitterMs: 28, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
             hostEntityId: uid,
-            numericVal: tel.HeatersActive ? 1.0 : 0.0,
-            valDisplay: tel.HeatersActive ? "ON" : "OFF",
+            numericVal: unit.BladeHeaterFaulted ? 3.0 : (tel.HeatersActive ? 1.0 : 0.0),
+            valDisplay: unit.BladeHeaterFaulted ? "FAULT" : (tel.HeatersActive ? "ON" : "OFF"),
             healthMap,
             componentKey: "rotor",
             snapshot: snapshot,
             archetype: unit.Archetype));
+
+        if (unit.Sensors is null || healthMap.ContainsKey($"{uid}-HTR-HRS"))
+        {
+            var htrHrsLevel = unit.BladeHeaterFaulted
+                ? ScadaSensorHealthLevel.CRITICAL
+                : (unit.BladeHeaterRuntimeHours >= 1440.0
+                    ? ScadaSensorHealthLevel.CRITICAL
+                    : (unit.BladeHeaterRuntimeHours >= 720.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE));
+            list.Add(MakeSensor(
+                $"{uid}-HTR-HRS", "Safety",
+                $"Blade Heater Runtime Hours ({uid})",
+                htrHrsLevel, unit.BladeHeaterFaulted ? "FAULT" : htrHrsLevel.ToString(),
+                baseMs: 222, jitterMs: 28, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.BladeHeaterRuntimeHours,
+                valDisplay: $"{unit.BladeHeaterRuntimeHours:F1} hr",
+                healthMap,
+                componentKey: "cms",
+                snapshot: snapshot,
+                archetype: unit.Archetype));
+        }
 
         // --- NACELLE MET SENSOR (~420 ms) ---
         var nacWindLevel = localWind >= 22.0

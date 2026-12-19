@@ -1426,6 +1426,138 @@
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 0
+    },
+    {
+      "templateId": "pw-blade-heater-test",
+      "displayName": "Blade Heater Pre-Winter Load Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Briefly energize and verify electro-thermal blade anti-ice contactors and heating circuits, revealing cumulative hours since last service and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "HTRT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "cms",
+        "rotor"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-blade-heater-service",
+      "displayName": "Blade Heater Element & Contactor Service",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 950,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Inspect and replace worn electro-thermal blade anti-ice contactors, slip-ring brushes, and thermal fuses. Clears HTR-401 faults and resets the 30-day (720 hr) safe runtime wear window (Requires Turbine LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "HTRS",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "cms",
+        "rotor"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-fleet-blade-heater-test",
+      "displayName": "Fleet-Wide Blade Heater Pre-Winter Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Blade Heater Pre-Winter Load Tests across all active turbines, verifying contactor health and resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "FHTR",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-blade-heater-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-blade-heater-service",
+      "displayName": "Fleet-Wide Blade Heater Contactor Service Campaign",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Master fleet-wide work order spawning Blade Heater Element & Contactor Service jobs across all active turbines, resetting 720-hour safe runtime windows and clearing HTR-401 faults (Requires Turbine LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "FHTS",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "plantWideChildTemplateId": "pw-blade-heater-service",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
     }
   ],
   "initialCrewRoster": [

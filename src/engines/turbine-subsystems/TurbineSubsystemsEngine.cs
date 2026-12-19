@@ -456,6 +456,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 Sensors: migratedSensors,
                 SecurityPacs: TurbineSecurityPacsState.Default,
                 BladeHeaterMode: modelCaps.HasBladeHeaterSystem ? prevUnit.BladeHeaterMode : BladeHeaterMode.OFF,
+                BladeHeaterRuntimeHours: 0.0,
+                BladeHeaterHoursSinceService: 0.0,
+                BladeHeaterLastCheckedDay: currentDay,
+                BladeHeaterFaulted: false,
                 HvacRecirculationMode: modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT ? HvacRecirculationMode.FRESH_AIR : prevUnit.HvacRecirculationMode,
                 LastLpsCheckDay: currentDay,
                 LpsReceptorIntegrityPct: 100.0,
@@ -1134,32 +1138,37 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         {
                             InspectedSealIntegrityPct = current.HousingSealIntegrityPct,
                             InspectionBoostTicksRemaining = 240, // 4 game hours of longevity boost
+                            BladeHeaterLastCheckedDay = currentDay,
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin
                         };
 
                         string oilLabel = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lube" : "Gearbox Oil";
+                        string htrNote = capabilities is null || capabilities.HasBladeHeaterSystem
+                            ? $" Blade Heater: {current.BladeHeaterHoursSinceService:F1}/720 hr since service ({(current.BladeHeaterFaulted ? "FAULTED — service required" : "OK")})."
+                            : string.Empty;
                         string sealNote = current.HousingSealIntegrityPct < 75.0
-                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%."
-                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%. Longevity boost applied.";
+                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}"
+                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote} Longevity boost applied.";
                         events.Add(new EventEnvelope(
                             EventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
                             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                             TargetEntityId: current.TurbineId,
                             EventType: "INSPECTION_REPORT_READY",
-                            Severity: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
+                            Severity: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct || current.BladeHeaterFaulted
                                 ? AlarmSeverity.WARNING
                                 : AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct ? "CMS-305" : "CMS-100",
+                            AlarmCode: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct || current.BladeHeaterFaulted ? "CMS-305" : "CMS-100",
                             Summary: $"{current.TurbineId}: {sealNote}",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Manual Field Inspection Report (Nacelle Crew)",
                                 ["targetSubsystem"] = subsystem ?? "YAW_TOWER_NACELLE",
                                 ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
-                                ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%"
+                                ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
+                                ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}"
                             }));
                     }
                 }
@@ -1247,6 +1256,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             PitchTripCount = 0,
                             PitchLockoutActive = false,
                             PitchSealSeepageRate = 0.0,
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 18.0),
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin,
@@ -1348,20 +1360,133 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.CMS_ANCILLARY), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? cmsTpl);
+                    if (string.Equals(cmsTpl, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        LpsIntact = true,
-                        CmsLastServiceDay = currentDay
-                    };
-                    current = current with
+                        bool hasHeaters = capabilities is null || capabilities.HasBladeHeaterSystem;
+                        if (!hasHeaters)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"htr-test-na-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "BLADE_HEATER_TEST_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HTR-105",
+                                Summary: $"{current.TurbineId}: Blade heater test skipped — model {current.ModelId} is not equipped with electro-thermal blade heaters.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)"
+                                }));
+                        }
+                        else
+                        {
+                            bool testFailed = current.BladeHeaterFaulted;
+                            int daysUnchecked = Math.Max(0, currentDay - current.BladeHeaterLastCheckedDay);
+                            if (!testFailed && daysUnchecked > 90 && input.Rng.NextUnitDouble() < 0.30)
+                            {
+                                testFailed = true;
+                                events.Add(new EventEnvelope(
+                                    EventId: $"htr-401-test-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "BLADE_HEATER_FAULT",
+                                    Severity: AlarmSeverity.CRITICAL,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HTR-401",
+                                    Summary: $"{current.TurbineId}: Blade heater contactor failed to engage during pre-winter load test ({daysUnchecked}d untested). Heater service required.",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
+                                        ["sensorId"] = $"{current.TurbineId}-HTR-HRS",
+                                        ["sensorSource"] = $"Blade Heater Runtime Hours ({current.TurbineId}-RTU-CMS)"
+                                    }));
+                            }
+
+                            double nextRunHrs = testFailed ? current.BladeHeaterRuntimeHours : Math.Round(current.BladeHeaterRuntimeHours + 0.5, 3);
+                            double nextSvcHrs = testFailed ? current.BladeHeaterHoursSinceService : Math.Round(current.BladeHeaterHoursSinceService + 0.5, 3);
+                            current = current with
+                            {
+                                BladeHeaterRuntimeHours = nextRunHrs,
+                                BladeHeaterHoursSinceService = nextSvcHrs,
+                                BladeHeaterLastCheckedDay = currentDay,
+                                BladeHeaterFaulted = testFailed,
+                                LastServiceDay = currentDay,
+                                LastServiceMinuteOfDay = currentMin
+                            };
+
+                            if (!testFailed)
+                            {
+                                double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvcHrs, 1));
+                                events.Add(new EventEnvelope(
+                                    EventId: $"htr-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "BLADE_HEATER_TEST_COMPLETED",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HTR-105",
+                                    Summary: $"{current.TurbineId}: Blade heater load test PASSED (0.5 hr run; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)",
+                                        ["bladeHeaterServiceHours"] = $"{nextSvcHrs:F1}"
+                                    }));
+                            }
+                        }
+                    }
+                    else if (string.Equals(cmsTpl, "pw-blade-heater-service", StringComparison.OrdinalIgnoreCase))
                     {
-                        LastLpsCheckDay = currentDay,
-                        LpsReceptorIntegrityPct = 100.0,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 20.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with { CmsLastServiceDay = currentDay };
+                        current = current with
+                        {
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"htr-svc-done-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "BLADE_HEATER_SERVICED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "HTR-106",
+                            Summary: $"{current.TurbineId}: Blade heater element & contactor service complete. 30-day (720 hr) safe runtime window reset and any HTR-401 fault cleared.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Field Crew Service Sign-Off (Blade Anti-Ice)"
+                            }));
+                    }
+                    else
+                    {
+                        tel = tel with
+                        {
+                            LpsIntact = true,
+                            CmsLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            LastLpsCheckDay = currentDay,
+                            LpsReceptorIntegrityPct = 100.0,
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 20.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else
                 {
@@ -2776,16 +2901,30 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             }
         }
 
+        TurbineModelCapabilities modelCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
+        TurbineModelPreset? resolvedModel = null;
+        if (models is not null && models.TryGetValue(turbine.ModelId, out var matchedModel))
+        {
+            resolvedModel = matchedModel;
+            modelCaps = matchedModel.EffectiveCapabilities;
+        }
+
         if (turbine.ParkedByOperator || !turbine.BreakerClosed)
         {
-            bool parkedHeaterOn = !turbine.LotoLocked
-                && (turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
-                    || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && turbine.BladeIceAccumulationPct > 0.5));
-            double parkedMelt = (parkedHeaterOn ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
+            var parkedHtr = EvaluateBladeHeaterStep(
+                turbine,
+                modelCaps,
+                weather,
+                turbine.BladeIceAccumulationPct,
+                stepMinutes,
+                tick,
+                rng,
+                events);
+            double parkedMelt = (parkedHtr.Engaged ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
             double parkedIce = Math.Round(Math.Clamp(turbine.BladeIceAccumulationPct - (parkedMelt * stepMinutes), 0.0, 100.0), 2);
             var stoppedTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
             {
-                HeatersActive = parkedHeaterOn
+                HeatersActive = parkedHtr.Engaged
             };
             var stoppedOpState = !turbine.ParkedByOperator && turbine.OperationalState == TurbineOperationalState.FAULT_TRIP
                 ? TurbineOperationalState.FAULT_TRIP
@@ -2795,7 +2934,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 OperationalState = stoppedOpState,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
-                BladeHeaterDrawMw = parkedHeaterOn ? 0.12 : 0.0,
+                BladeHeaterDrawMw = parkedHtr.DrawMw,
+                BladeHeaterRuntimeHours = parkedHtr.RuntimeHours,
+                BladeHeaterHoursSinceService = parkedHtr.HoursSinceService,
+                BladeHeaterFaulted = parkedHtr.Faulted,
                 BladeIceAccumulationPct = parkedIce,
                 Telemetry = stoppedTel
             };
@@ -2809,14 +2951,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ? turbine.RatedPowerMw
             : (turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 6.0 : 3.0);
 
-        TurbineModelCapabilities modelCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
-        if (models is not null && models.TryGetValue(turbine.ModelId, out var model))
+        if (resolvedModel is not null)
         {
-            cutIn = model.CutInWindSpeedMps;
-            cutOut = model.CutOutWindSpeedMps;
-            reCutIn = model.ReCutInWindSpeedMps;
-            modelCaps = model.EffectiveCapabilities;
-            rawPowerMw = model.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
+            cutIn = resolvedModel.CutInWindSpeedMps;
+            cutOut = resolvedModel.CutOutWindSpeedMps;
+            reCutIn = resolvedModel.ReCutInWindSpeedMps;
+            rawPowerMw = resolvedModel.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
         }
         else
         {
@@ -3031,12 +3171,20 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ? 1.0 + (boostExcessRatio * 6.5) + (boostExcessRatio * boostExcessRatio * 10.0)
             : 1.0;
         double boostThermalPenaltyC = boostExcessRatio * 85.0;
-        // BL-026: Blade Icing Accumulation & Electro-Thermal Anti-Icing / De-Icing Physics
+        // BL-026 + BL-063: Blade Icing Accumulation & Electro-Thermal Anti-Icing / Reliability Physics
         double prevIcePct = turbine.BladeIceAccumulationPct;
         bool icingWeatherActive = weather.AmbientTempC <= 1.5 && (weather.PrecipitationMmph >= 0.3 || wind.BladeIceAccumulationPct >= 2.0);
-        bool bladeHeatersEngaged = turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
-            || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && (icingWeatherActive || prevIcePct > 1.0));
-        double heaterDrawMw = bladeHeatersEngaged ? 0.12 : 0.0;
+        var heaterEval = EvaluateBladeHeaterStep(
+            turbine,
+            modelCaps,
+            weather,
+            prevIcePct,
+            stepMinutes,
+            tick,
+            rng,
+            events);
+        bool bladeHeatersEngaged = heaterEval.Engaged;
+        double heaterDrawMw = heaterEval.DrawMw;
         double iceAccretionPerMin = icingWeatherActive
             ? (0.18 + Math.Min(0.45, weather.PrecipitationMmph * 0.07))
             : 0.0;
@@ -3583,6 +3731,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             IntakeFilterFoulingPct = nextFoulingPct,
             ThermalDerateActive = nextThermalDerate,
             BladeHeaterDrawMw = heaterDrawMw,
+            BladeHeaterRuntimeHours = heaterEval.RuntimeHours,
+            BladeHeaterHoursSinceService = heaterEval.HoursSinceService,
+            BladeHeaterFaulted = heaterEval.Faulted,
             BladeIceAccumulationPct = nextIcePct,
             BoostAutoBackoffActive = boostBackedOff,
             HighWindCutOutLatched = nextHighWindLatched,
@@ -3975,9 +4126,113 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             HoldingBrakeEngaged = holdingBrake,
             TowerVibrationMmS = 0.2,
             NacelleAmbientTempC = Math.Round(weather.AmbientTempC + (fireActive ? 110.0 : 4.0), 1),
-            HeatersActive = weather.AmbientTempC < 5.0,
+            HeatersActive = false,
             AcousticNoiseDba = Math.Round(32.0 + Math.Clamp(weather.FreeStreamWindSpeedMps * 0.45, 0.0, 12.0), 1)
         };
+
+    private readonly record struct BladeHeaterStepResult(
+        bool Engaged,
+        double DrawMw,
+        double RuntimeHours,
+        double HoursSinceService,
+        bool Faulted);
+
+    /// <summary>
+    /// BL-063: Evaluates electro-thermal blade heater engagement (including dry-cold AUTO false-activation at &lt;= 2.0 C),
+    /// model-scaled draw (bladeHeaterDrawKw), cumulative runtime hours, 90-day calendar 30% fail-to-engage risk,
+    /// and the 30-day (720 hr) safe floor -> 90-day (2,160 hr) linear 75% runtime wear failure curve.
+    /// </summary>
+    private static BladeHeaterStepResult EvaluateBladeHeaterStep(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        WeatherSiteState weather,
+        double prevIcePct,
+        int stepMinutes,
+        long tick,
+        ISeededRng rng,
+        List<EventEnvelope> events)
+    {
+        if (!modelCaps.HasBladeHeaterSystem)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, false);
+        }
+
+        bool wantsHeater = !turbine.LotoLocked
+            && (turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
+                || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && (weather.AmbientTempC <= 2.0 || prevIcePct > 1.0)));
+
+        if (!wantsHeater)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, turbine.BladeHeaterFaulted);
+        }
+
+        if (turbine.BladeHeaterFaulted)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
+        }
+
+        bool wasEngaged = turbine.SafeTelemetry.HeatersActive || turbine.BladeHeaterDrawMw > 0.001;
+        int currentDay = Math.Max(1, weather.DayNumber);
+        if (!wasEngaged)
+        {
+            int daysSinceChecked = Math.Max(0, currentDay - turbine.BladeHeaterLastCheckedDay);
+            if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"htr-401-90d-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "BLADE_HEATER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HTR-401",
+                    Summary: $"{turbine.TurbineId}: Blade heater contactor failed to engage ({daysSinceChecked}d since last test/service; > 90-day window). Drawing 0 kW until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-RTU-CMS",
+                        ["sensorId"] = $"{turbine.TurbineId}-HTR-HRS",
+                        ["sensorSource"] = $"Blade Heater Runtime Hours ({turbine.TurbineId}-RTU-CMS)"
+                    }));
+                return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
+            }
+        }
+
+        double deltaHours = Math.Max(1, stepMinutes) / 60.0;
+        double nextRuntimeHrs = Math.Round(turbine.BladeHeaterRuntimeHours + deltaHours, 4);
+        double nextServiceHrs = Math.Round(turbine.BladeHeaterHoursSinceService + deltaHours, 4);
+
+        // 30-day safe floor (720 hr) -> linear 0%..75% cumulative failure probability across 720..2,160 hr (step-size invariant hazard rate)
+        if (nextServiceHrs > 720.0)
+        {
+            double progress = Math.Clamp((nextServiceHrs - 720.0) / 1440.0, 0.0, 1.0);
+            double dx = deltaHours / 1440.0;
+            double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
+            if (rng.NextUnitDouble() < pFailStep)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"htr-401-wear-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "BLADE_HEATER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HTR-401",
+                    Summary: $"{turbine.TurbineId}: Blade anti-ice heater element/contactor burnout fault detected. De-icing disabled (0 kW) until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-RTU-CMS",
+                        ["sensorId"] = $"{turbine.TurbineId}-HTR-HRS",
+                        ["sensorSource"] = $"Blade Heater Runtime Hours ({turbine.TurbineId}-RTU-CMS)"
+                    }));
+                return new BladeHeaterStepResult(false, 0.0, nextRuntimeHrs, nextServiceHrs, true);
+            }
+        }
+
+        double drawMw = Math.Round(Math.Max(0.01, modelCaps.BladeHeaterDrawKw / 1000.0), 4);
+        return new BladeHeaterStepResult(true, drawMw, nextRuntimeHrs, nextServiceHrs, false);
+    }
 
     public static double ComputeAcousticNoiseDba(
         double rotorRpm,

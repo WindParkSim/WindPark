@@ -82,7 +82,7 @@ public sealed class Wave3BladeIcingTests
 
         var t1DeIced = orch.CurrentState.TurbineFleet.Turbines[0];
         Assert.Equal(BladeHeaterMode.MANUAL_ON, t1DeIced.BladeHeaterMode);
-        Assert.Equal(0.12, t1DeIced.BladeHeaterDrawMw, precision: 3);
+        Assert.Equal(0.14, t1DeIced.BladeHeaterDrawMw, precision: 3);
         Assert.True(t1DeIced.BladeIceAccumulationPct < icedPeak - 10.0,
             $"Expected parked de-icing to melt heavy ice rapidly ({icedPeak:F1}% -> {t1DeIced.BladeIceAccumulationPct:F1}%)");
     }

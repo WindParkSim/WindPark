@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-040]` Expanded Real-World Utility SCADA Sensor Suite (Phases 1–3 Complete)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Completed all 3 phases of WindPark's IEC 61400-25 utility SCADA sensor suite: Phase 1 (`ad3b7a4`, 20 BESS Bank/4-Rack & Substation sensors + scalable `WP-TAB-SENSORS` filter bar) plus Phases 2 & 3 (12 new per-turbine sensors raising each unit to 30 tracked sensors: `-CONV-DC`, `-CONV-AC`, `-CONV-COOL`, `-PAD-XFMR`, `-GEN-PHASES`, `-GEN-BRG-DE`, `-OIL-DEBRIS`, `-PITCH-ASYM`, `-PITCH-RESV`, `-BLD-STRAIN`, `-LPS-CNT`, `-AIR-FILT`), all 100% linked to the 8 tracked Tier-3 turbine controllers with automatic legacy save backfilling via `EnsureAllTurbineSensors`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.14.0`), `TurbineComponentTelemetry`, `SensorCatalog`, `TurbineSubsystemsEngine.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3ExpandedTurbineSensorsTests` (128/128 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-042]` BESS PCS Automatic Plant-Demand Mode (`AUTO_PLANT_BALANCE`)
 - **Status:** Complete
 - **Priority:** ⚪ Low

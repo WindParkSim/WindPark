@@ -713,6 +713,14 @@ public static class SensorOemAlertCatalog
                     Make(canonical, "AVIA-201", AlarmSeverity.WARNING, "Strobe Fault", "FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window)")
                 ];
             }
+
+            if (lower.EndsWith("-HTR-HRS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "HTR-401", AlarmSeverity.CRITICAL, "Heater Fault", "Electro-thermal blade anti-ice heater element burnout or contactor fault; de-icing disabled until serviced")
+                ];
+            }
         }
 
         return Array.Empty<SensorOemAlertDefinition>();
@@ -808,6 +816,7 @@ public static class SensorCatalog
         bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         bool includeOilDebris = capabilities is null ? true : capabilities.HasOilDebrisMonitor;
         bool includeIntakeFilter = capabilities is null ? true : capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
+        bool includeBladeHeaters = capabilities is null ? true : capabilities.HasBladeHeaterSystem;
 
         var list = new List<SensorHealthRecord>
         {
@@ -1642,6 +1651,25 @@ public static class SensorCatalog
                 StrainDescription: "Synchronized Red/White Nacelle Aviation Strobe & Photocell (~10 mo service life; 48h FAA repair grace)",
                 RecommendedServiceIntervalDays: 180,
                 ComponentKey: "cms",
+                ControllerModuleId: $"{turbineId}-RTU-CMS"),
+
+            // BL-063: Electro-Thermal Blade Heater Cumulative Runtime Hour Meter (heater-equipped models only)
+            new(
+                SensorId: $"{turbineId}-HTR-HRS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Blade Heater Runtime Hours ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 330,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "hr",
+                WarningThreshold: 720.0,
+                CriticalThreshold: 1440.0,
+                StrainDescription: "Blade Anti-Ice Contactor Cumulative Runtime Hour Meter (~11 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "cms",
                 ControllerModuleId: $"{turbineId}-RTU-CMS")
         };
 
@@ -1653,6 +1681,11 @@ public static class SensorCatalog
         if (!includeIntakeFilter)
         {
             list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeBladeHeaters)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-HTR-HRS", StringComparison.OrdinalIgnoreCase));
         }
 
         return list;

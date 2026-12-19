@@ -64,11 +64,13 @@ public sealed class TurbineModelCapabilitiesTests
         var v52Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-099", v52.Archetype, 1, v52.EffectiveCapabilities);
         Assert.DoesNotContain(v52Sensors, s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(v52Sensors, s => s.SensorId.EndsWith("-OIL-DEBRIS", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(v52Sensors, s => s.SensorId.EndsWith("-HTR-HRS", StringComparison.OrdinalIgnoreCase));
 
         var v172 = bundle.TurbineModels["mega-onshore-7p5mw"];
         var v172Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-099", v172.Archetype, 1, v172.EffectiveCapabilities);
         Assert.Contains(v172Sensors, s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(v172Sensors, s => s.SensorId.EndsWith("-OIL-DEBRIS", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(v172Sensors, s => s.SensorId.EndsWith("-HTR-HRS", StringComparison.OrdinalIgnoreCase));
         Assert.True(v172Sensors.Count > v52Sensors.Count);
 
         var dd6 = bundle.TurbineModels["direct-drive-6mw"];
@@ -85,6 +87,6 @@ public sealed class TurbineModelCapabilitiesTests
         Assert.Contains("HWRT", delta);
         Assert.Contains("WindFREE", delta);
         Assert.Contains("Boost 110%", delta);
-        Assert.Contains("+2 OT sensors", delta);
+        Assert.Contains($"+{v172Sensors.Count - v52Sensors.Count} OT sensors", delta);
     }
 }
