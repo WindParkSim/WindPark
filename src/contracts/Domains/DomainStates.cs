@@ -208,6 +208,12 @@ public enum PitchFeatherAlgorithm
         SMOKE_RECIRC
     }
 
+    public enum HighWindOperationMode
+    {
+        STANDARD_CUTOUT,
+        HIGH_WIND_RIDE_THROUGH
+    }
+
     public enum WildlifeCurtailmentPolicy
     {
         MANUAL,
@@ -788,7 +794,10 @@ public sealed record TurbineUnitState(
     long? AviationBeaconFaultTick = null,
     bool AviationBeaconFineLevied = false,
     string? CustomName = null,
-    bool BoostAutoBackoffActive = false)
+    bool BoostAutoBackoffActive = false,
+    HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
+    bool HighWindCutOutLatched = false,
+    bool HwrtActive = false)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;

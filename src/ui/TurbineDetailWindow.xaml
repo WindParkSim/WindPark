@@ -268,8 +268,10 @@
                                                                    RatedPowerMw="{Binding CurveRatedPowerMw}"
                                                                    DerateCapPct="{Binding CurveDerateCapPct}"
                                                                    ThermalDerateActive="{Binding CurveThermalDerateActive}"
+                                                                   HwrtRampStartMps="{Binding CurveHwrtRampStartMps}"
+                                                                   HwrtFinalCutOutMps="{Binding CurveHwrtFinalCutOutMps}"
                                                                    OperatingDotBrush="{Binding CurveOperatingDotBrush}"
-                                                                   debug:DebugTag.Info="[WP-TDET-CURVE-CANVAS] Vector OEM Power Curve With Cut-In, Cut-Out, Re-Cut-In &amp; Live Operating Dot" />
+                                                                   debug:DebugTag.Info="[WP-TDET-CURVE-CANVAS] Vector OEM Power Curve With Cut-In, Cut-Out, Re-Cut-In, HWRT &amp; Live Operating Dot" />
                                 <TextBlock Text="{Binding CurveEnvelopeSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding WindExposureNote}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                             </StackPanel>
@@ -412,6 +414,22 @@
                                             debug:DebugTag.Info="[WP-TDET-ACT-BOOST-105] Engage Power Optimised Boost (+5% Over-Rating)" />
                                     <Button x:Name="WP_TDET_ACT_BOOST_110" Content="Max Boost 110%" Style="{StaticResource ScadaButtonStyle}" IsEnabled="{Binding CanBoost110}" theme:ScadaControlState.VisualState="{Binding Boost110VisualState}" Command="{Binding DerateCommand}" CommandParameter="110" ToolTip="{Binding Boost110ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,4" Padding="10,5"
                                             debug:DebugTag.Info="[WP-TDET-ACT-BOOST-110] Engage Max Power Boost (+10% Over-Rating)" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- HIGH-WIND OPERATION (HWRT & RE-CUT-IN HYSTERESIS, BL-071) -->
+                        <Border x:Name="WP_TDET_HWRT_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,0,0,8"
+                                debug:DebugTag.Info="[WP-TDET-HWRT-CARD] High-Wind Ride-Through &amp; Re-Cut-In Hysteresis Controls">
+                            <StackPanel>
+                                <TextBlock Text="HIGH-WIND OPERATION &amp; RE-CUT-IN HYSTERESIS (BL-071)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,3" />
+                                <TextBlock x:Name="WP_TDET_HWRT_STATUS" Text="{Binding HighWindStatusText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding HighWindStatusBrush}" Margin="0,0,0,7" TextWrapping="Wrap"
+                                           debug:DebugTag.Info="[WP-TDET-HWRT-STATUS] Live High-Wind Ride-Through &amp; Hysteresis Latch Status" />
+                                <WrapPanel>
+                                    <Button x:Name="WP_TDET_HWRT_STD_BTN" Content="Standard Cut-Out" Command="{Binding SetHighWindModeCommand}" CommandParameter="STANDARD_CUTOUT" theme:ScadaControlState.VisualState="{Binding HighWindStdVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="11,4" Margin="0,0,6,0"
+                                            debug:DebugTag.Info="[WP-TDET-HWRT-STD-BTN] Cut Out At Nominal High-Wind Threshold" />
+                                    <Button x:Name="WP_TDET_HWRT_ON_BTN" Content="High-Wind Ride-Through" Command="{Binding SetHighWindModeCommand}" CommandParameter="HIGH_WIND_RIDE_THROUGH" IsEnabled="{Binding SupportsHwrt}" ToolTip="{Binding HwrtDisabledToolTip}" ToolTipService.ShowOnDisabled="True" theme:ScadaControlState.VisualState="{Binding HighWindHwrtVisualState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="11,4"
+                                            debug:DebugTag.Info="[WP-TDET-HWRT-ON-BTN] Enable Progressive High-Wind Ride-Through Power Tapering (HWRT-Capable Models Only)" />
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

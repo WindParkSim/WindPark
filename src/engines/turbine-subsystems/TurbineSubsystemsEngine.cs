@@ -1525,6 +1525,23 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     }
                     break;
 
+                case CommandType.SET_TURBINE_HIGH_WIND_MODE:
+                    if (cmd.Payload.TryGetValue("mode", out string? rawHwMode)
+                        && Enum.TryParse<HighWindOperationMode>(rawHwMode, true, out var parsedHw))
+                    {
+                        if (parsedHw == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH
+                            && capabilities is not null
+                            && !capabilities.HighWindRideThroughSupported)
+                        {
+                            current = current with { HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT };
+                        }
+                        else
+                        {
+                            current = current with { HighWindOperationMode = parsedHw };
+                        }
+                    }
+                    break;
+
                 case CommandType.RENAME_TURBINE:
                 {
                     cmd.Payload.TryGetValue("customName", out string? rawCustomName);
@@ -2786,15 +2803,19 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         double cutIn = 3.0;
         double cutOut = 25.0;
+        double reCutIn = 20.0;
         double rawPowerMw;
         double ratedRef = turbine.RatedPowerMw > 0.0
             ? turbine.RatedPowerMw
             : (turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 6.0 : 3.0);
 
+        TurbineModelCapabilities modelCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
         if (models is not null && models.TryGetValue(turbine.ModelId, out var model))
         {
             cutIn = model.CutInWindSpeedMps;
             cutOut = model.CutOutWindSpeedMps;
+            reCutIn = model.ReCutInWindSpeedMps;
+            modelCaps = model.EffectiveCapabilities;
             rawPowerMw = model.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
         }
         else
@@ -2803,6 +2824,51 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             rawPowerMw = wind.EffectiveWindSpeedMps < cutIn || wind.EffectiveWindSpeedMps >= cutOut
                 ? 0.0
                 : ratedRef * normalized;
+        }
+
+        // BL-071: High-Wind Ride-Through (HWRT) progressive power taper & true re-cut-in hysteresis
+        bool hwrtEnabled = turbine.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH
+            && modelCaps.HighWindRideThroughSupported
+            && modelCaps.HwrtRampStartMps.HasValue
+            && modelCaps.HwrtFinalCutOutMps.HasValue
+            && modelCaps.HwrtFinalCutOutMps.Value > modelCaps.HwrtRampStartMps.Value;
+        double effectiveCutOut = hwrtEnabled ? modelCaps.HwrtFinalCutOutMps!.Value : cutOut;
+        bool nextHighWindLatched = turbine.HighWindCutOutLatched;
+        if (wind.EffectiveWindSpeedMps >= effectiveCutOut)
+        {
+            nextHighWindLatched = true;
+        }
+        else if (nextHighWindLatched && wind.EffectiveWindSpeedMps <= reCutIn)
+        {
+            nextHighWindLatched = false;
+        }
+
+        bool hwrtActiveNow = false;
+        double hwrtPitchExtraDeg = 0.0;
+        double hwrtFatigueFactor = 1.0;
+        double hwrtTowerVibExtra = 0.0;
+        if (!nextHighWindLatched && hwrtEnabled && wind.EffectiveWindSpeedMps >= modelCaps.HwrtRampStartMps!.Value && wind.EffectiveWindSpeedMps < effectiveCutOut)
+        {
+            hwrtActiveNow = true;
+            double rampStart = modelCaps.HwrtRampStartMps!.Value;
+            double taperRatio = Math.Clamp((effectiveCutOut - wind.EffectiveWindSpeedMps) / Math.Max(0.5, effectiveCutOut - rampStart), 0.08, 1.0);
+            rawPowerMw = ratedRef * taperRatio;
+            hwrtPitchExtraDeg = (1.0 - taperRatio) * 32.0;
+            hwrtFatigueFactor = 1.35;
+            hwrtTowerVibExtra = 0.40 * (1.0 - taperRatio);
+            if (!turbine.HwrtActive)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"wind-105-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_HWRT_ACTIVE",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WIND-105",
+                    Summary: $"{turbine.TurbineId}: High-Wind Ride-Through active ({wind.EffectiveWindSpeedMps:F1} m/s). Progressively tapering output to {taperRatio * 100.0:F0}% rated."));
+            }
         }
 
         // BL-029: Deterministic convective thunderstorm direct lightning strike evaluation
@@ -2827,7 +2893,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         // BL-031: Compound Blackout / High-Wind Cut-Out Overspeed Crisis (ROTOR-501).
         // Healthy pitch backup (> 60% reserve) safely feathers blades; degraded reserve (<= 60%) risks uncontrolled rotor overspeed!
-        if ((utilityBlackoutActive || wind.EffectiveWindSpeedMps >= cutOut)
+        if ((utilityBlackoutActive || wind.EffectiveWindSpeedMps >= effectiveCutOut)
             && wind.EffectiveWindSpeedMps >= cutIn
             && tel.PitchReservePct <= 60.0)
         {
@@ -2871,13 +2937,15 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             };
         }
 
-        if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || wind.EffectiveWindSpeedMps >= cutOut)
+        if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || nextHighWindLatched || wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
             return turbine with
             {
                 OperationalState = TurbineOperationalState.HIGH_WIND_WARN,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
+                HighWindCutOutLatched = nextHighWindLatched,
+                HwrtActive = false,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false)
             };
         }
@@ -3156,7 +3224,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double oilStressFactor = tel.GearboxOilLevelPct <= CriticalGearOilThresholdPct
             ? 3.5
             : (tel.GearboxOilLevelPct <= LowGearOilThresholdPct ? 1.65 : 1.0);
-        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * boostWearFactor * (0.4 + (0.6 * Math.Min(1.0, derateFactor)));
+        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * boostWearFactor * hwrtFatigueFactor * (0.4 + (0.6 * Math.Min(1.0, derateFactor)));
         if (turbine.InspectionBoostTicksRemaining > 0)
         {
             wearMult *= 0.60;
@@ -3246,7 +3314,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double basePitch = wind.EffectiveWindSpeedMps > 11.5
             ? Math.Clamp((wind.EffectiveWindSpeedMps - 11.0) * 1.9, 2.0, 26.0)
             : 1.5 + (1.0 - derateFactor) * 14.0;
-        double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg, 0.0, 45.0), 1);
+        double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg + hwrtPitchExtraDeg, 0.0, 72.0), 1);
         double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
@@ -3472,7 +3540,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             YawAngleDeg = Math.Round(desiredYawDeg, 1),
             YawErrorDeg = Math.Round(yawErr + turbine.WakeSteeringOffsetDeg, 2),
             CableTwistTurns = nextCableTwist,
-            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045), 2),
+            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra, 2),
             YawWearPct = Math.Round(nextYawWear, 2),
             SmokeDetected = nextSmoke,
             ConverterTempC = nextConvTempC,
@@ -3517,6 +3585,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             BladeHeaterDrawMw = heaterDrawMw,
             BladeIceAccumulationPct = nextIcePct,
             BoostAutoBackoffActive = boostBackedOff,
+            HighWindCutOutLatched = nextHighWindLatched,
+            HwrtActive = hwrtActiveNow,
             Telemetry = nextTel
         };
     }

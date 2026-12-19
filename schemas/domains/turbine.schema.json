@@ -130,6 +130,19 @@
           "type": "boolean",
           "description": "True when the turbine PLC automatically backed off Power Boost to 100% Rated due to thermal, oil, vibration, or health protection limits (BL-070)."
         },
+        "highWindOperationMode": {
+          "type": "string",
+          "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"],
+          "description": "High-wind protection curve selection: abrupt nominal cut-out vs. progressive High-Wind Ride-Through tapering on capable models (BL-071)."
+        },
+        "highWindCutOutLatched": {
+          "type": "boolean",
+          "description": "True while unit is latched in high-wind cut-out awaiting local wind to subside below reCutInWindSpeedMps hysteresis threshold (BL-071)."
+        },
+        "hwrtActive": {
+          "type": "boolean",
+          "description": "True while turbine is actively tapering power across its High-Wind Ride-Through band (BL-071)."
+        },
         "wakeSteeringOffsetDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
         "targetWakeSteeringOffsetDeg": {
           "oneOf": [

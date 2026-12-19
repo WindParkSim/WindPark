@@ -49,7 +49,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ### Recommended Autonomous Implementation Order
 - **Waves 1–4 (Core 5-Engine Simulation, Grid Markets, Expansion, 8-Map Texas Realignment, 14-Model OEM Catalog & Release Tooling) — ✅ COMPLETE** *(see [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
-- **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth):** `BL-066` ✅ **COMPLETE** (6-Tab Turbine Detail Console Overhaul, Live Power Curve & Dedicated Turbine Sensors Tab) → `BL-069` ✅ **COMPLETE** (Capability-Driven Turbine Model Schema, Sensor Suites & Construction/Repower Discovery) → `BL-070` ✅ **COMPLETE** (Flexible Power Rating & Power Boost) → `BL-071` (High-Wind Ride-Through & Re-Cut-In Hysteresis) → `BL-064` (OEM Ambient Thermal Envelopes `> 30°C` & Nacelle Cooling/HVAC Rework) + `BL-063` (Blade Heater Reliability & Runtime Sensor) + `BL-073` (Predictive Oil Debris & CMS Diagnostics) → `BL-072` (`WindFREE™` Stopped-Rotor Reactive Power & POI Voltage Support) → `BL-074` (Battery-Backed Storm Yaw Survival) → `BL-075` (Per-Turbine Compliance Overrides & Installable OEM Hardware Retrofits).
+- **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth):** `BL-066` ✅ **COMPLETE** (6-Tab Turbine Detail Console Overhaul, Live Power Curve & Dedicated Turbine Sensors Tab) → `BL-069` ✅ **COMPLETE** (Capability-Driven Turbine Model Schema, Sensor Suites & Construction/Repower Discovery) → `BL-070` ✅ **COMPLETE** (Flexible Power Rating & Power Boost) → `BL-071` ✅ **COMPLETE** (High-Wind Ride-Through & Re-Cut-In Hysteresis) → `BL-064` (OEM Ambient Thermal Envelopes `> 30°C` & Nacelle Cooling/HVAC Rework) + `BL-063` (Blade Heater Reliability & Runtime Sensor) + `BL-073` (Predictive Oil Debris & CMS Diagnostics) → `BL-072` (`WindFREE™` Stopped-Rotor Reactive Power & POI Voltage Support) → `BL-074` (Battery-Backed Storm Yaw Survival) → `BL-075` (Per-Turbine Compliance Overrides & Installable OEM Hardware Retrofits).
 - **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-067` (Global Posture Consolidation into Fleet Policies) + `BL-068` (Plant-Wide Hero KPI Styling).
 - **Wave 7 (Startup Polish, Media Automation & Scale Profiling):** `BL-053` ✅ **COMPLETE** (Automated Demo Mode, Shared Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline) → `BL-054` (Polished Startup Experience: Single-Instance Guard, Audio Splash, Standby Shell & Staggered Online Sequence) → `BL-057` (At-Scale Stress-Test Mode & Performance Telemetry Profiler — reuses `BL-053`'s `ScenarioBuildoutHelper`) + `BL-065` (Plant-Wide Equipment Inspections & Testing Compliance Tracker).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program — awaits feature stability & `BL-053` screenshots) and `BL-061` (All 50 US States + Puerto Rico Map Expansion & Searchable Map Selector — temporary placeholder).
@@ -63,20 +63,6 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## 📋 Planned
-
-### 🟠 [HIGH] [BL-071] High-Wind Ride-Through (HWRT), Gradual Pitch Taper & Re-Cut-In Hysteresis
-- **Status:** Planned
-- **Priority:** 🟠 High
-- **Approximate Effort:** Medium
-- **Details:** Eliminate unrealistic all-or-nothing `25.0 m/s` storm cliffs across the wind farm by implementing authentic OEM **Re-Cut-In Hysteresis** across all turbines and **High-Wind Ride-Through (HWRT)** progressive power tapering on capable models (modeled after Vestas High Wind Operation / EnVentus and Siemens Gamesa NetConverter® HWRT):
-  - **True Re-Cut-In Hysteresis (All Models):** Wire each model's existing `reCutInWindSpeedMps` (e.g., `20–23 m/s`) into `TurbineSubsystemsEngine` via a persistent `highWindCutOutLatched` state so once a turbine cuts out in extreme gusts, it remains safely feathered in `HIGH_WIND_WARN` until local wind subsides below `reCutInWindSpeedMps`—preventing rapid on/off oscillation across storms.
-  - **Progressive High-Wind Ride-Through (HWRT-Capable Models via `BL-069`):** On HWRT-equipped models (Standard Class IA/Desert/Offshore, Heavy Utility, and Mega-Class), allow operators to toggle `High-Wind Operation` between **`Standard Cut-Out`** (conservative, cuts out at nominal `25 m/s`) and **`High-Wind Ride-Through`** (progressively feathers pitch and linearly tapers active power from `hwrtRampStartMps` down to `hwrtFinalCutOutMps`, e.g., `25 → 30–32 m/s`, emitting `WIND-105` advisory).
-  - **Strategic Storm Trade-Off & Power Curve Display:** Riding through high-wind storms captures valuable storm MWh and prevents sudden fleet-wide POI ramp trips, at the cost of elevated tower fore-aft vibration and blade-root/pitch cyclic fatigue. Visualizes the live HWRT taper curve and re-cut-in hysteresis band directly on `BL-066`'s `Overview & Curve` canvas.
-- **Technical Notes:**
-  - **Schema & Engine (`schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/persistence/SaveGameMigrator.cs`):** Add `highWindOperationMode` (`STANDARD_CUTOUT | HIGH_WIND_RIDE_THROUGH`), `highWindCutOutLatched` (`bool`), and `hwrtActive` (`bool`) on `TurbineUnitState`, plus `SET_TURBINE_HIGH_WIND_MODE` command. Gate HWRT execution strictly on `model.Capabilities.HighWindRideThroughSupported`; evaluate `ROTOR-501` overspeed risk against the active cut-out threshold when pitch backup reserve is degraded (`<= 60%`).
-  - **UI & Tests (`src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/GlobalFeatheringWindow.xaml`, `tests/`):** Add two-button `Standard Cut-Out` / `Ride-Through` toggle in `Power, Pitch & Grid` (and fleet bulk toggle for HWRT-equipped units), render HWRT ramp + hysteresis shading on `TurbinePowerCurveControl`, and add deterministic headless storm-front tests verifying hysteresis latch/release, smooth HWRT tapering, and non-HWRT model enforcement.
-
----
 
 ### 🔵 [MEDIUM] [BL-052] Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
 - **Status:** Planned
@@ -326,6 +312,13 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ## ✅ Complete
 
+### ✅ `[BL-071]` High-Wind Ride-Through (HWRT), Gradual Pitch Taper & Re-Cut-In Hysteresis
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Implemented true `reCutInWindSpeedMps` re-cut-in hysteresis (`highWindCutOutLatched`) across all 14 OEM models—eliminating abrupt `25 m/s` on/off storm oscillation—paired with model-gated **High-Wind Ride-Through (HWRT)** progressive pitch feathering and linear power tapering (`hwrtRampStartMps` → `hwrtFinalCutOutMps`, emitting `WIND-105` advisory and trading storm MWh capture against `1.35x` storm fatigue and elevated tower sway). Surfaced two-button `Standard Cut-Out` / `High-Wind Ride-Through` controls in `TurbineDetailWindow` (`Power, Pitch & Grid`) and live HWRT taper + hysteresis shading on `TurbinePowerCurveControl`.
+- **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-turbine` `0.26.0`, `schema-common` `0.24.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `TurbineDetailViewModel.cs`, and `TurbineDetailWindow.xaml`. Verified by `HighWindRideThroughAndHysteresisTests`, `226/226` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`286/286` total), `validate.py`, and Release build `0w/0e`.
+
 ### ✅ `[BL-070]` Flexible Power Rating, Load-Optimised Curves & Health-Gated Power Boost Mode
 - **Status:** Complete
 - **Priority:** 🟠 High
@@ -504,10 +497,3 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Approximate Effort:** High
 - **Details:** Completed all 3 phases of WindPark's IEC 61400-25 utility SCADA sensor suite: Phase 1 (`ad3b7a4`, 20 BESS Bank/4-Rack & Substation sensors + scalable `WP-TAB-SENSORS` filter bar) plus Phases 2 & 3 (12 new per-turbine sensors raising each unit to 30 tracked sensors: `-CONV-DC`, `-CONV-AC`, `-CONV-COOL`, `-PAD-XFMR`, `-GEN-PHASES`, `-GEN-BRG-DE`, `-OIL-DEBRIS`, `-PITCH-ASYM`, `-PITCH-RESV`, `-BLD-STRAIN`, `-LPS-CNT`, `-AIR-FILT`), all 100% linked to the 8 tracked Tier-3 turbine controllers with automatic legacy save backfilling via `EnsureAllTurbineSensors`.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.14.0`), `TurbineComponentTelemetry`, `SensorCatalog`, `TurbineSubsystemsEngine.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3ExpandedTurbineSensorsTests` (128/128 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
-
-### ✅ `[BL-042]` BESS PCS Automatic Plant-Demand Mode (`AUTO_PLANT_BALANCE`)
-- **Status:** Complete
-- **Priority:** ⚪ Low
-- **Approximate Effort:** Low
-- **Details:** Added `AUTO_PLANT_BALANCE` PCS mode with live `AutoBalanceSubState` (`CHARGING`, `IDLE`, `DISCHARGING`, `INHIBITED`): automatically charges on excess generation (`< 95%` SoC), holds `IDLE` standby at `>= 95%` SoC, discharges into demand deficits when the full `BES-001` → `SUB-001` electrical path and tracked BMS/PCS/POI controllers are healthy, and immediately inhibits cycling if any breaker, LOTO, fault, thermal lockout, blackout, or controller fault interrupts continuity. Exposed via `[WP-SYS-BESS-AUTO]` in `MainWindow.xaml` (with immediate UI feedback and dynamic rated-MW labels) and `[WP-BESS-AUTO-BALANCE-BTN]` in `BessGridControlWindow`.
-- **Technical Notes:** Updated `PlantBessGridEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml`, and `BessGridControlViewModel.cs`. Verified by `Wave3AutoPlantBalanceBessTests` (127/127 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.

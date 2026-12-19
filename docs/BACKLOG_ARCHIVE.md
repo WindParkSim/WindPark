@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-042]` BESS PCS Automatic Plant-Demand Mode (`AUTO_PLANT_BALANCE`)
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Low
+- **Details:** Added `AUTO_PLANT_BALANCE` PCS mode with live `AutoBalanceSubState` (`CHARGING`, `IDLE`, `DISCHARGING`, `INHIBITED`): automatically charges on excess generation (`< 95%` SoC), holds `IDLE` standby at `>= 95%` SoC, discharges into demand deficits when the full `BES-001` → `SUB-001` electrical path and tracked BMS/PCS/POI controllers are healthy, and immediately inhibits cycling if any breaker, LOTO, fault, thermal lockout, blackout, or controller fault interrupts continuity. Exposed via `[WP-SYS-BESS-AUTO]` in `MainWindow.xaml` (with immediate UI feedback and dynamic rated-MW labels) and `[WP-BESS-AUTO-BALANCE-BTN]` in `BessGridControlWindow`.
+- **Technical Notes:** Updated `PlantBessGridEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml`, and `BessGridControlViewModel.cs`. Verified by `Wave3AutoPlantBalanceBessTests` (127/127 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-045]` Realistic Wind-Paired BESS Rebalance & Modular Containerized Capacity Scaling
 - **Status:** Complete
 - **Priority:** 🔵 Medium

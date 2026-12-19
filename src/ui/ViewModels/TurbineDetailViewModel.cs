@@ -123,6 +123,13 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private Brush _activeUnitAlarmBadgeBrush = NominalBrush;
     private TurbineModelPreset? _activeModelPreset;
     private double _curveLocalWindMps;
+    private double? _curveHwrtRampStartMps;
+    private double? _curveHwrtFinalCutOutMps;
+    private HighWindOperationMode? _pendingHighWindMode;
+    private bool _supportsHwrt;
+    private string _highWindStatusText = string.Empty;
+    private string _hwrtDisabledToolTip = string.Empty;
+    private Brush _highWindStatusBrush = NominalBrush;
     private double _curveActivePowerMw;
     private double _curveRatedPowerMw = 3.0;
     private double _curveDerateCapPct = 100.0;
@@ -323,6 +330,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanUnitEmergencyStop);
         SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
         SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
+        SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()));
         SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
         YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
 
@@ -399,6 +407,14 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
     public double CurveLocalWindMps { get => _curveLocalWindMps; private set => SetProperty(ref _curveLocalWindMps, value); }
+    public double? CurveHwrtRampStartMps { get => _curveHwrtRampStartMps; private set => SetProperty(ref _curveHwrtRampStartMps, value); }
+    public double? CurveHwrtFinalCutOutMps { get => _curveHwrtFinalCutOutMps; private set => SetProperty(ref _curveHwrtFinalCutOutMps, value); }
+    public bool SupportsHwrt { get => _supportsHwrt; private set => SetProperty(ref _supportsHwrt, value); }
+    public string HighWindStatusText { get => _highWindStatusText; private set => SetProperty(ref _highWindStatusText, value); }
+    public string HwrtDisabledToolTip { get => _hwrtDisabledToolTip; private set => SetProperty(ref _hwrtDisabledToolTip, value); }
+    public Brush HighWindStatusBrush { get => _highWindStatusBrush; private set => SetProperty(ref _highWindStatusBrush, value); }
+    public ScadaButtonVisualState HighWindStdVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState HighWindHwrtVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public double CurveActivePowerMw { get => _curveActivePowerMw; private set => SetProperty(ref _curveActivePowerMw, value); }
     public double CurveRatedPowerMw { get => _curveRatedPowerMw; private set => SetProperty(ref _curveRatedPowerMw, value); }
     public double CurveDerateCapPct { get => _curveDerateCapPct; private set => SetProperty(ref _curveDerateCapPct, value); }
@@ -442,6 +458,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public RelayCommand UnitEmergencyStopCommand { get; }
     public RelayCommand SetBladeHeaterModeCommand { get; }
     public RelayCommand SetHvacModeCommand { get; }
+    public RelayCommand SetHighWindModeCommand { get; }
     public RelayCommand SetYawOffsetCommand { get; }
     public RelayCommand YawUntwistCommand { get; }
 
@@ -639,6 +656,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         _pendingUnitAction = null;
         _pendingHeaterMode = null;
         _pendingHvacMode = null;
+        _pendingHighWindMode = null;
         _pendingYawOffsetDeg = null;
         _hasPendingCustomName = false;
         _pendingCustomName = null;
@@ -873,6 +891,32 @@ public sealed class TurbineDetailViewModel : ObservableBase
         double cutOutDisplay = modelPreset?.CutOutWindSpeedMps ?? 25.0;
         double reCutDisplay = modelPreset?.ReCutInWindSpeedMps ?? 20.0;
         CurveEnvelopeSummary = $"Envelope: Cut-In {cutInDisplay:F1} m/s • Rated {ratedWDisplay:F1} m/s • Re-Cut-In {reCutDisplay:F1} m/s • Cut-Out {cutOutDisplay:F1} m/s  |  Cap {unit.DerateCapPct:F0}%";
+        SupportsHwrt = modelCaps.HighWindRideThroughSupported;
+        bool hwrtModeSelected = unit.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && modelCaps.HighWindRideThroughSupported;
+        CurveHwrtRampStartMps = hwrtModeSelected ? modelCaps.HwrtRampStartMps : null;
+        CurveHwrtFinalCutOutMps = hwrtModeSelected ? modelCaps.HwrtFinalCutOutMps : null;
+        if (_pendingHighWindMode.HasValue && unit.HighWindOperationMode == _pendingHighWindMode.Value)
+        {
+            _pendingHighWindMode = null;
+        }
+        var shownHwMode = _pendingHighWindMode ?? unit.HighWindOperationMode;
+        bool hwExec = _pendingHighWindMode.HasValue && _pendingHighWindMode.Value != unit.HighWindOperationMode;
+        HighWindStdVisualState = shownHwMode == HighWindOperationMode.STANDARD_CUTOUT
+            ? (hwExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
+            : ScadaButtonVisualState.Normal;
+        HighWindHwrtVisualState = shownHwMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && modelCaps.HighWindRideThroughSupported
+            ? (hwExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
+            : ScadaButtonVisualState.Normal;
+        OnPropertyChanged(nameof(HighWindStdVisualState));
+        OnPropertyChanged(nameof(HighWindHwrtVisualState));
+
+        HwrtDisabledToolTip = modelCaps.HighWindRideThroughSupported
+            ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
+            : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).";
+        string latchTxt = unit.HighWindCutOutLatched ? $"  •  HYSTERESIS LATCHED (awaits <= {reCutDisplay:F0} m/s)" : string.Empty;
+        string activeHwrtTxt = unit.HwrtActive ? "  •  HWRT TAPERING ACTIVE" : string.Empty;
+        HighWindStatusText = $"Mode: {(hwrtModeSelected ? $"Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s)" : $"Standard Cut-Out ({cutOutDisplay:F0} m/s)")}  •  Re-Cut-In: {reCutDisplay:F0} m/s{activeHwrtTxt}{latchTxt}";
+        HighWindStatusBrush = unit.HighWindCutOutLatched ? CriticalBrush : (unit.HwrtActive ? InfoBrush : NominalBrush);
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
@@ -2085,6 +2129,38 @@ public sealed class TurbineDetailViewModel : ObservableBase
         else
         {
             DispatchStatus = res.RejectionReason ?? "Blade heater command rejected.";
+        }
+    }
+
+    private void SetHighWindMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HighWindOperationMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+        if (parsed == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && !SupportsHwrt)
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"tdet-hwrt-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: _turbineId,
+            CommandType: CommandType.SET_TURBINE_HIGH_WIND_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingHighWindMode = parsed;
+            DispatchStatus = $"[{_turbineId}] High-Wind Operation → {parsed} queued.";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            DispatchStatus = res.RejectionReason ?? "High-wind mode command rejected.";
         }
     }
 
