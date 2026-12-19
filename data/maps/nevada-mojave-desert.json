@@ -2,7 +2,7 @@
   "schemaVersion": "0.3.0",
   "mapId": "nevada-mojave-desert",
   "displayName": "Nevada - Mojave High Desert Mesa",
-  "description": "Build a utility-scale wind farm completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.",
+  "description": "Build a utility-scale Wind Power Plant completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.",
   "usState": "Nevada",
   "regionCode": "US_NEVADA_MOJAVE_DESERT",
   "biome": "ARID_DESERT",

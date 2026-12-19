@@ -755,7 +755,7 @@ public sealed class FarmExpansionViewModel : ObservableBase
         ConstructionStage.FOUNDATION_STAGING => "1/4 Foundation & Staging (Adjacent LOTO)",
         ConstructionStage.CRANE_TRANSIT => "2/4 Heavy Machinery & Crane Corridor Transit",
         ConstructionStage.TOWER_ERECTION => "3/4 Tower Erection & Rotor Lift (Wind/Crane Gated)",
-        ConstructionStage.ELECTRICAL_TIE_IN => "4/4 Electrical Tie-In & Commissioning (Full-Farm Outage)",
+        ConstructionStage.ELECTRICAL_TIE_IN => "4/4 Electrical Tie-In & Commissioning (Full-Plant Outage)",
         _ => "Commissioned"
     };
 

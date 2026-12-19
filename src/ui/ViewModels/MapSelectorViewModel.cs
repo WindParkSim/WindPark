@@ -51,7 +51,7 @@ public sealed class MapSelectorViewModel : ObservableBase
             string archetypeLabel = m.StartingArchetype switch
             {
                 "FROM_SCRATCH" => "0 UNITS • FROM SCRATCH",
-                "AGED_LEGACY_FARM" => $"{m.StartingTurbineCount} UNITS • AGED LEGACY FARM",
+                "AGED_LEGACY_FARM" => $"{m.StartingTurbineCount} UNITS • AGED LEGACY PLANT",
                 _ => $"{m.StartingTurbineCount} STARTER UNITS"
             };
             string geomLabel = m.GeometryType.Replace('_', ' ');

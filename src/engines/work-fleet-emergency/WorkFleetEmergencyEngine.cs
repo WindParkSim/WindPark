@@ -5734,7 +5734,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     Stage = ConstructionStage.ELECTRICAL_TIE_IN,
                     StageTicksRemaining = 3,
                     GateBlockedReason = project.RequiresFullFarmOutage
-                        ? "Full-farm electrical isolation not active (SUB-001 POI breaker closed and turbines energized)."
+                        ? "Full-plant electrical isolation not active (SUB-001 POI breaker closed and turbines energized)."
                         : null
                 };
                 emitted.Add(new EventEnvelope(
@@ -5762,7 +5762,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     bool allParked = turbines.All(IsTurbineSafelyParked);
                     if (!subIsolated && !allParked)
                     {
-                        project = project with { GateBlockedReason = "Requires full-farm electrical shutdown (Open SUB-001 POI breaker OR park all existing turbines)." };
+                        project = project with { GateBlockedReason = "Requires full-plant electrical shutdown (Open SUB-001 POI breaker OR park all existing turbines)." };
                         return;
                     }
                 }

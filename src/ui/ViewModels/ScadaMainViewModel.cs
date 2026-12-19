@@ -1863,7 +1863,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             RestartTurbineCommand.RaiseCanExecuteChanged();
             RebootControllerCommand.RaiseCanExecuteChanged();
             EmergencyStopTurbineCommand.RaiseCanExecuteChanged();
-            SelectedTurbineClueSummary = "No turbines commissioned. Open Farm Expansion to build Pad #1.";
+            SelectedTurbineClueSummary = "No turbines commissioned. Open Construction... to build Pad #1.";
             return;
         }
         if (!string.Equals(_selectedTurbineId, unit.TurbineId, StringComparison.Ordinal))

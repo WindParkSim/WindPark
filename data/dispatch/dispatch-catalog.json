@@ -1211,7 +1211,7 @@
       "normalPlanningHoursMax": 16,
       "emergencyStagingMin": 18,
       "workDurationTicks": 90,
-      "description": "Creates a Fleet-Wide Master Audit + linked per-turbine CMS, LPS grounding, and FAA/ICAO obstruction beacon verification tickets across the entire wind farm.",
+      "description": "Creates a Fleet-Wide Master Audit + linked per-turbine CMS, LPS grounding, and FAA/ICAO obstruction beacon verification tickets across the entire Wind Power Plant.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "FAAB",
       "workOrderGroup": "Inspections & Compliance",

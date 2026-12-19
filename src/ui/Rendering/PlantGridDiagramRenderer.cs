@@ -308,7 +308,7 @@ public sealed class PlantGridDiagramRenderer
         if (extFeedMw > 0.05 && !snapshot.PlantBessGrid.UtilityBlackoutActive)
         {
             double extY = topY + (switchH * 0.86);
-            DrawFlowLine(canvas, midColX + midColW, extY, rightColX, extY, AccentBlue, true, "WP-DIAG-EXT-GRID-LINE", $"External Utility Grid Feed: +{extFeedMw:F1} MW supplemental power (non-farm revenue)");
+            DrawFlowLine(canvas, midColX + midColW, extY, rightColX, extY, AccentBlue, true, "WP-DIAG-EXT-GRID-LINE", $"External Utility Grid Feed: +{extFeedMw:F1} MW supplemental power (non-plant revenue)");
             AddCenteredLabel(canvas, $"Ext +{extFeedMw:F1} MW", (midColX + midColW + rightColX) * 0.5, extY - 14, 9, AccentBlue);
         }
 

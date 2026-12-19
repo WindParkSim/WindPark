@@ -29,7 +29,7 @@ backlogDependencies: []
 # Wrench: <Display Name>
 
 ## 1. Summary & Operational Realism
-Explain this everyday operational problem and how it makes the wind farm feel alive and unpredictable without overwhelming the player.
+Explain this everyday operational problem and how it makes the Wind Power Plant feel alive and unpredictable without overwhelming the player.
 
 ## 2. Target, 4-Tier OT/SCADA Mapping & Map Modifiers
 - **Target & 4-Tier Chain:** Exact Tier-2 host, Tier-3 supervised controller, and Tier-4 affected sensors (including `COMMS_LOSS` cascades if Tier-3).

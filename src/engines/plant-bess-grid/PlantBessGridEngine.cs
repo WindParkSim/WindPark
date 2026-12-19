@@ -1077,7 +1077,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-103",
-                        Summary: "SUB-001: Sequential Ramp-In initiated. Staging farm export to 138 kV POI over 10 min."));
+                        Summary: "SUB-001: Sequential Ramp-In initiated. Staging plant export to 138 kV POI over 10 min."));
                 }
             }
             else if (cmd.CommandType == CommandType.SET_PLANT_POSTURE
@@ -1696,7 +1696,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-104",
-                    Summary: "SUB-001: Sequential Ramp-In complete. Farm export synchronized with 138 kV POI."));
+                    Summary: "SUB-001: Sequential Ramp-In complete. Plant export synchronized with 138 kV POI."));
             }
         }
 

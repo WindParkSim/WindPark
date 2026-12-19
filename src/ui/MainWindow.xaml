@@ -1461,7 +1461,7 @@
                                     debug:DebugTag.Info="[WP-DETAIL-EMPTY-FLEET-CARD] 0-Turbine From-Scratch Placeholder Card">
                                 <StackPanel>
                                     <TextBlock Text="NO TURBINES COMMISSIONED YET" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                                    <TextBlock Text="Starter crew payroll is waived until Turbine #1 is ordered. Open Farm Expansion to begin phased construction on your first pre-engineered pad." FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="Starter crew payroll is waived until Turbine #1 is ordered. Open Construction... to begin phased construction on your first pre-engineered pad." FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
 
