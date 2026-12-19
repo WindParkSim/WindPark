@@ -354,10 +354,19 @@ public sealed class DispatchOrderViewModel : ObservableBase
         set
         {
             string normalized = string.IsNullOrWhiteSpace(value) ? AllJobActionsLabel : value;
-            if (SetProperty(ref _selectedJobActionFilter, normalized) && !_suppressCascade)
+            if (SetProperty(ref _selectedJobActionFilter, normalized))
             {
-                RebuildTemplatesForAction(_selectedTemplate?.TemplateId);
-                RefreshPreview();
+                if (!_suppressCascade)
+                {
+                    RebuildTemplatesForAction(_selectedTemplate?.TemplateId);
+                    RefreshPreview();
+                }
+            }
+            else if (value is null || !string.Equals(value, normalized, StringComparison.Ordinal))
+            {
+                // If WPF's TwoWay ComboBox binding pushed null/empty while ItemsSource refreshed,
+                // re-assert the canonical filter value so the dropdown never stays visually blank.
+                OnPropertyChanged(nameof(SelectedJobActionFilter));
             }
         }
     }
@@ -647,7 +656,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
             OnPropertyChanged(nameof(SelectedLocation));
             RebuildControllersAndSensors(preferredControllerId, preferredSensorId);
-            RebuildRespondersAndJobs(preferredResponder, preferredTemplateId);
+            RebuildRespondersAndJobs(preferredResponder, preferredTemplateId, narrowFilterToPreferredTemplate: !string.IsNullOrWhiteSpace(preferredTemplateId));
             NotifySelectionVisuals();
         }
         finally
@@ -658,136 +667,207 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
     private void RebuildControllersAndSensors(string? preferredControllerId, string? preferredSensorId)
     {
-        AvailableControllers.Clear();
-        AvailableSensors.Clear();
-        _selectedController = null;
-        _selectedSensor = null;
-
-        if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM)
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            var healthMap = _session.CurrentSnapshot.SystemHealth
-                .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
+            AvailableControllers.Clear();
+            AvailableSensors.Clear();
+            _selectedController = null;
+            _selectedSensor = null;
 
-            foreach (var mod in GetControllersForHost(_selectedLocation.LocationId))
+            if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM)
             {
-                var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
-                    ? rec.HealthState
-                    : SupervisionHealthState.ONLINE;
-                AvailableControllers.Add(new DispatchControllerChoice(
-                    ControllerModuleId: mod.ControllerModuleId,
-                    ComponentKey: mod.ComponentKey,
-                    DisplayName: mod.DisplayName,
-                    HealthState: state,
-                    DisplayLabel: $"[{mod.ControllerModuleId} • {state}] {mod.DisplayName}"));
+                var healthMap = _session.CurrentSnapshot.SystemHealth
+                    .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
+
+                foreach (var mod in GetControllersForHost(_selectedLocation.LocationId))
+                {
+                    var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
+                        ? rec.HealthState
+                        : SupervisionHealthState.ONLINE;
+                    AvailableControllers.Add(new DispatchControllerChoice(
+                        ControllerModuleId: mod.ControllerModuleId,
+                        ComponentKey: mod.ComponentKey,
+                        DisplayName: mod.DisplayName,
+                        HealthState: state,
+                        DisplayLabel: $"[{mod.ControllerModuleId} • {state}] {mod.DisplayName}"));
+                }
+
+                _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
+                    ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
+                    : null) ?? AvailableControllers.FirstOrDefault();
+            }
+            else if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.SENSOR)
+            {
+                foreach (var sens in _allSensors
+                    .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
+                {
+                    AvailableSensors.Add(new DispatchSensorChoice(
+                        SensorId: sens.SensorId,
+                        ControllerModuleId: sens.ControllerModuleId,
+                        ComponentKey: sens.ComponentKey,
+                        SensorName: sens.SensorName,
+                        StatusLabel: sens.StatusLabel,
+                        DisplayLabel: $"[{sens.SensorId} • {sens.StatusLabel}] {sens.SensorName}"));
+                }
+
+                _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)
+                    ? AvailableSensors.FirstOrDefault(s => string.Equals(s.SensorId, preferredSensorId, StringComparison.OrdinalIgnoreCase))
+                    : null) ?? AvailableSensors.FirstOrDefault();
             }
 
-            _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
-                ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
-                : null) ?? AvailableControllers.FirstOrDefault();
+            OnPropertyChanged(nameof(SelectedController));
+            OnPropertyChanged(nameof(SelectedSensor));
         }
-        else if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.SENSOR)
+        finally
         {
-            foreach (var sens in _allSensors
-                .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
+            _suppressCascade = prevSuppress;
+        }
+    }
+
+    private void RebuildRespondersAndJobs(
+        DispatchResponderGroup? preferredResponder,
+        string? preferredTemplateId,
+        bool narrowFilterToPreferredTemplate = false)
+    {
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
+        {
+            var eligibleForScope = GetTemplatesEligibleForCurrentTarget();
+            var eligibleGroups = eligibleForScope
+                .Select(static t => t.EffectiveResponderGroup)
+                .Distinct()
+                .ToHashSet();
+
+            if (preferredResponder.HasValue && eligibleGroups.Contains(preferredResponder.Value))
             {
-                AvailableSensors.Add(new DispatchSensorChoice(
-                    SensorId: sens.SensorId,
-                    ControllerModuleId: sens.ControllerModuleId,
-                    ComponentKey: sens.ComponentKey,
-                    SensorName: sens.SensorName,
-                    StatusLabel: sens.StatusLabel,
-                    DisplayLabel: $"[{sens.SensorId} • {sens.StatusLabel}] {sens.SensorName}"));
+                _selectedResponderGroup = preferredResponder.Value;
+            }
+            else if (!eligibleGroups.Contains(_selectedResponderGroup))
+            {
+                _selectedResponderGroup = eligibleGroups.FirstOrDefault();
             }
 
-            _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)
-                ? AvailableSensors.FirstOrDefault(s => string.Equals(s.SensorId, preferredSensorId, StringComparison.OrdinalIgnoreCase))
-                : null) ?? AvailableSensors.FirstOrDefault();
-        }
+            if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
+            {
+                _selectedPriority = DispatchPriority.EMERGENCY;
+                OnPropertyChanged(nameof(SelectedPriority));
+            }
 
-        OnPropertyChanged(nameof(SelectedController));
-        OnPropertyChanged(nameof(SelectedSensor));
+            OnPropertyChanged(nameof(SelectedResponderGroup));
+            OnPropertyChanged(nameof(SelectedResourceType));
+            RebuildJobActionsAndTemplates(preferredTemplateId, narrowFilterToPreferredTemplate);
+        }
+        finally
+        {
+            _suppressCascade = prevSuppress;
+        }
     }
 
-    private void RebuildRespondersAndJobs(DispatchResponderGroup? preferredResponder, string? preferredTemplateId)
+    private void RebuildJobActionsAndTemplates(string? preferredTemplateId, bool narrowFilterToPreferredTemplate = false)
     {
-        var eligibleForScope = GetTemplatesEligibleForCurrentTarget();
-        var eligibleGroups = eligibleForScope
-            .Select(static t => t.EffectiveResponderGroup)
-            .Distinct()
-            .ToHashSet();
-
-        if (preferredResponder.HasValue && eligibleGroups.Contains(preferredResponder.Value))
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            _selectedResponderGroup = preferredResponder.Value;
+            var forResponder = GetTemplatesEligibleForCurrentTarget()
+                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
+                .ToList();
+
+            var prefMatch = narrowFilterToPreferredTemplate && !string.IsNullOrWhiteSpace(preferredTemplateId)
+                ? forResponder.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
+                : null;
+            string nextFilter = prefMatch is not null
+                ? FormatJobActionFilterLabel(prefMatch.EffectiveJobActionType)
+                : AllJobActionsLabel;
+
+            // Keep "All Job Actions" permanently pinned at index 0 so switching responder teams
+            // never clears index 0 (which would cause WPF ComboBox.SelectedItem to drop to blank).
+            if (AvailableJobActionFilters.Count == 0)
+            {
+                AvailableJobActionFilters.Add(AllJobActionsLabel);
+            }
+            else if (!string.Equals(AvailableJobActionFilters[0], AllJobActionsLabel, StringComparison.Ordinal))
+            {
+                AvailableJobActionFilters.Insert(0, AllJobActionsLabel);
+            }
+
+            // Move selection onto pinned index 0 BEFORE removing previous responder actions at index >= 1
+            // so WPF never removes the currently selected item from under the ComboBox.
+            if (!string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.Ordinal))
+            {
+                _selectedJobActionFilter = AllJobActionsLabel;
+                OnPropertyChanged(nameof(SelectedJobActionFilter));
+            }
+
+            for (int i = AvailableJobActionFilters.Count - 1; i >= 1; i--)
+            {
+                AvailableJobActionFilters.RemoveAt(i);
+            }
+
+            foreach (var act in forResponder
+                .Select(static t => t.EffectiveJobActionType)
+                .Distinct()
+                .OrderBy(static a => a.ToString(), StringComparer.Ordinal))
+            {
+                AvailableJobActionFilters.Add(FormatJobActionFilterLabel(act));
+            }
+
+            _selectedJobActionFilter = nextFilter;
+            OnPropertyChanged(nameof(SelectedJobActionFilter));
+            OnPropertyChanged(nameof(SelectedWorkOrderType));
+
+            RebuildTemplatesForAction(preferredTemplateId);
         }
-        else if (!eligibleGroups.Contains(_selectedResponderGroup))
+        finally
         {
-            _selectedResponderGroup = eligibleGroups.FirstOrDefault();
+            _suppressCascade = prevSuppress;
         }
-
-        if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
-        {
-            _selectedPriority = DispatchPriority.EMERGENCY;
-            OnPropertyChanged(nameof(SelectedPriority));
-        }
-
-        OnPropertyChanged(nameof(SelectedResponderGroup));
-        OnPropertyChanged(nameof(SelectedResourceType));
-        RebuildJobActionsAndTemplates(preferredTemplateId);
-    }
-
-    private void RebuildJobActionsAndTemplates(string? preferredTemplateId)
-    {
-        var forResponder = GetTemplatesEligibleForCurrentTarget()
-            .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-            .ToList();
-
-        AvailableJobActionFilters.Clear();
-        AvailableJobActionFilters.Add(AllJobActionsLabel);
-        foreach (var act in forResponder
-            .Select(static t => t.EffectiveJobActionType)
-            .Distinct()
-            .OrderBy(static a => a.ToString(), StringComparer.Ordinal))
-        {
-            AvailableJobActionFilters.Add(FormatJobActionFilterLabel(act));
-        }
-
-        var prefMatch = !string.IsNullOrWhiteSpace(preferredTemplateId)
-            ? forResponder.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
-            : null;
-        _selectedJobActionFilter = prefMatch is not null
-            ? FormatJobActionFilterLabel(prefMatch.EffectiveJobActionType)
-            : AllJobActionsLabel;
-        OnPropertyChanged(nameof(SelectedJobActionFilter));
-        OnPropertyChanged(nameof(SelectedWorkOrderType));
-
-        RebuildTemplatesForAction(preferredTemplateId);
     }
 
     private void RebuildTemplatesForAction(string? preferredTemplateId)
     {
-        var forResponder = GetTemplatesEligibleForCurrentTarget()
-            .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-            .Where(t => string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(FormatJobActionFilterLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(static t => t.EffectiveJobActionType.ToString(), StringComparer.Ordinal)
-            .ThenBy(static t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        AvailableTemplates.Clear();
-        foreach (var t in forResponder)
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            AvailableTemplates.Add(t);
+            var forResponder = GetTemplatesEligibleForCurrentTarget()
+                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
+                .Where(t => string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(FormatJobActionFilterLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(static t => t.EffectiveJobActionType.ToString(), StringComparer.Ordinal)
+                .ThenBy(static t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // Clear SelectedTemplate before resetting AvailableTemplates so WPF ComboBox cleanly re-selects
+            // even when the same DispatchOrderTemplate reference remains selected after a filter change.
+            if (_selectedTemplate is not null)
+            {
+                _selectedTemplate = null;
+                OnPropertyChanged(nameof(SelectedTemplate));
+            }
+
+            AvailableTemplates.Clear();
+            foreach (var t in forResponder)
+            {
+                AvailableTemplates.Add(t);
+            }
+
+            _selectedTemplate = (!string.IsNullOrWhiteSpace(preferredTemplateId)
+                ? AvailableTemplates.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
+                : null) ?? AvailableTemplates.FirstOrDefault();
+
+            OnPropertyChanged(nameof(SelectedTemplate));
+            OnPropertyChanged(nameof(SelectedResourceType));
+            OnPropertyChanged(nameof(CanDispatch));
         }
-
-        _selectedTemplate = (!string.IsNullOrWhiteSpace(preferredTemplateId)
-            ? AvailableTemplates.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
-            : null) ?? AvailableTemplates.FirstOrDefault();
-
-        OnPropertyChanged(nameof(SelectedTemplate));
-        OnPropertyChanged(nameof(SelectedResourceType));
-        OnPropertyChanged(nameof(CanDispatch));
+        finally
+        {
+            _suppressCascade = prevSuppress;
+        }
     }
 
     private IReadOnlyList<DispatchOrderTemplate> GetTemplatesEligibleForCurrentTarget()
