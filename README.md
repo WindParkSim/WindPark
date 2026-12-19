@@ -113,6 +113,14 @@ Technical architecture, repository layout, the five-engine Event Bus and Chaos V
 
 ---
 
+## Code Signing and Privacy
+
+WindPark is an offline, zero-telemetry Windows 11 simulation that stores saves and settings strictly locally under `%LOCALAPPDATA%\WindPark\`. For build provenance, artifact verification, and SignPath Foundation open-source code signing details, see **[`docs/release/CODE_SIGNING_POLICY.md`](docs/release/CODE_SIGNING_POLICY.md)**.
+
+*Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).*
+
+---
+
 ## License
 
 WindPark is licensed under the **[MIT License](LICENSE)**. Copyright © 2026 WindParkSim Contributors.
