@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "texas-market-negative-lmp",
+  "displayName": "West Texas Overnight Negative-LMP & BESS Arbitrage Window",
+  "description": "Overnight low-demand power market window on West Texas showing the 24-hour Grid Market & Forecast curve, BESS arbitrage charging, and curtailment economics.",
+  "mapId": "texas-high-plains",
+  "seed": 20260315,
+  "customPlantName": "Panhandle Grid & Storage Station",
+  "buildoutPreset": "MID_EXPANSION",
+  "targetTurbineCount": 14,
+  "targetSubstationTier": 2,
+  "targetBessRackCount": 8,
+  "hireTargetCrewCount": 6,
+  "prewarmTicks": 2580,
+  "actions": [
+    {
+      "actionType": "ACK_ALL_ALARMS"
+    },
+    {
+      "actionType": "GRID_ECONOMY_OVERRIDE",
+      "mode": "SET_BESS_SOC",
+      "valueNumber": 34.0
+    },
+    {
+      "actionType": "SET_BESS_MODE",
+      "bessMode": "CHARGE_ARBITRAGE",
+      "note": "Charge battery yard during cheap overnight wind hours."
+    },
+    {
+      "actionType": "SET_CURTAILMENT_LIMIT",
+      "curtailmentLimitMw": 28.0,
+      "note": "Active manual POI export ceiling for market showcase."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 30
+    }
+  ],
+  "tags": [
+    "promo",
+    "market",
+    "bess",
+    "tutorial"
+  ]
+}

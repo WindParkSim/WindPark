@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "virginia-offshore-buildout",
+  "displayName": "Virginia Atlantic Offshore — Marine Mega-Turbine Operations",
+  "description": "Atlantic offshore platform array with high-capacity offshore mega-turbines, steady marine winds, BESS grid firming, and active offshore operations.",
+  "mapId": "virginia-atlantic-offshore",
+  "seed": 20260909,
+  "customPlantName": "Chesapeake Atlantic Offshore Array",
+  "buildoutPreset": "MID_EXPANSION",
+  "targetTurbineCount": 12,
+  "targetSubstationTier": 4,
+  "targetBessRackCount": 6,
+  "cashOverrideUsd": 85000000,
+  "hireTargetCrewCount": 8,
+  "prewarmTicks": 1680,
+  "actions": [
+    {
+      "actionType": "ACK_ALL_ALARMS"
+    },
+    {
+      "actionType": "SET_BESS_MODE",
+      "bessMode": "AUTO_PLANT_BALANCE"
+    },
+    {
+      "actionType": "ORDER_TURBINE_CONSTRUCTION",
+      "modelId": "offshore-mega-15mw",
+      "note": "Active offshore mega-turbine construction project for marine logistics & jack-up vessel visibility."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 18
+    }
+  ],
+  "tags": [
+    "promo",
+    "offshore",
+    "virginia"
+  ]
+}

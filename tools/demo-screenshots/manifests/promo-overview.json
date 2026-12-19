@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-overview-vistas",
+  "description": "Full-console promotional vistas spanning 48-turbine Nebraska peak scale, animated Plant & Grid Mimic, 24-hour Grid Market & Forecast, California wildfire crisis, and Virginia Atlantic Offshore.",
+  "shots": [
+    {
+      "id": "promo-nebraska-48-mega-farm",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/overview",
+      "filename": "nebraska-48-turbine-mega-storm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": 0
+      },
+      "description": "Peak-scale 48-turbine Nebraska Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors) operating through an active Plains rain front with dense overlapping wake cones and live multi-crew operations.",
+      "featuredControls": [
+        "48-Turbine Array Across 8 Medium-Voltage Feeders",
+        "Overlapping Directional Wake Cones & Rain Front Telemetry",
+        "Live Alarm Detail Card & Active Field Operations"
+      ],
+      "tags": [
+        "promo",
+        "scale",
+        "bl-057",
+        "nebraska"
+      ]
+    },
+    {
+      "id": "promo-plant-grid-mimic",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "plant-and-consumer-grid-mimic.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "PLANT_MIMIC",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Animated Plant & Consumer Grid Mimic illustrating live power flow from turbines and the modular BESS yard through the 138 kV POI substation to downstream residential and industrial grid consumers, paired with the live SCADA Sensors table.",
+      "featuredControls": [
+        "Plant & Consumer Grid Single-Line Mimic",
+        "4-Tier OT/SCADA Physical Sensors Table"
+      ],
+      "tags": [
+        "promo",
+        "mimic",
+        "sensors"
+      ]
+    },
+    {
+      "id": "promo-market-forecast-negative-lmp",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/overview",
+      "filename": "grid-market-24h-forecast.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "MARKET_FORECAST",
+        "bottomTab": "WATCHLIST",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1
+      },
+      "description": "24-Hour Grid Market & Forecast dashboard displaying wholesale spot LMP curves, PPA split, diurnal consumer demand, BESS arbitrage charging, and optimal maintenance window hints.",
+      "featuredControls": [
+        "24-Hour Wholesale Spot LMP & Demand Forecast Chart",
+        "Maintenance Window Hint Strip",
+        "Pinned Watchlist Panel"
+      ],
+      "tags": [
+        "promo",
+        "market",
+        "bess"
+      ]
+    },
+    {
+      "id": "promo-california-crisis-console",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/overview",
+      "filename": "california-wildfire-alarm-cascade.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "WORK_ORDERS",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-002",
+        "selectedAlarmIndex": 0
+      },
+      "description": "High-stakes California Coastal Basin crisis shift showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, severity-coded SCADA Alarms rail with selected detail card, and active CMMS work orders.",
+      "featuredControls": [
+        "Multi-Severity SCADA Alarms Rail & Detail Card",
+        "LOTO & Fault Badges on 2D Site Map",
+        "Active Work Orders Queue"
+      ],
+      "tags": [
+        "promo",
+        "crisis",
+        "california"
+      ]
+    },
+    {
+      "id": "promo-virginia-offshore-console",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/overview",
+      "filename": "virginia-atlantic-offshore-array.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Virginia Atlantic Offshore marine wind farm featuring offshore mega-class turbines, steady marine wind corridors, and active offshore expansion operations.",
+      "featuredControls": [
+        "Virginia Atlantic Offshore Site Layout",
+        "Offshore Mega-Class Turbine Fleet Telemetry"
+      ],
+      "tags": [
+        "promo",
+        "offshore",
+        "virginia"
+      ]
+    }
+  ]
+}

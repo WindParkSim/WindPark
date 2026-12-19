@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "california-crisis-cascade",
+  "displayName": "California Coastal Basin — Wildfire Smoke, Faults & Emergency Dispatch",
+  "description": "High-stakes California shift with wildfire smoke plume, heat dome, electrical ground fault, low gearbox oil warning, LOTO-isolated unit, and active SCADA alarm cascade.",
+  "mapId": "california-coastal-basin",
+  "seed": 20260704,
+  "customPlantName": "Altamont Ridge Legacy Wind Station",
+  "buildoutPreset": "STARTER",
+  "prewarmTicks": 1620,
+  "actions": [
+    {
+      "actionType": "ACK_ALL_ALARMS"
+    },
+    {
+      "actionType": "SET_WEATHER",
+      "weatherPreset": "HEAT_WAVE"
+    },
+    {
+      "actionType": "SET_WEATHER",
+      "weatherPreset": "SMOKE_PLUME"
+    },
+    {
+      "actionType": "ENGAGE_TURBINE_LOTO",
+      "targetEntityId": "TUR-003",
+      "note": "Show live LOTO-isolated unit badge on map & matrix."
+    },
+    {
+      "actionType": "INJECT_TURBINE_FAULT",
+      "targetEntityId": "TUR-002",
+      "faultType": "GROUND_FAULT"
+    },
+    {
+      "actionType": "INJECT_TURBINE_FAULT",
+      "targetEntityId": "TUR-005",
+      "faultType": "DRAIN_OIL_LOW"
+    },
+    {
+      "actionType": "INJECT_TURBINE_FAULT",
+      "targetEntityId": "TUR-007",
+      "faultType": "ROUTINE_MAINT_DUE"
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "TUR-002",
+      "jobActionId": "pw-converter-electrical-repair",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "URGENT",
+      "notes": "Urgent ground-fault isolation and repair."
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "TUR-005",
+      "jobActionId": "pw-gearbox-oil-service",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "NORMAL",
+      "notes": "Top up and inspect gearbox lubrication loop."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 12
+    }
+  ],
+  "tags": [
+    "promo",
+    "crisis",
+    "california",
+    "tutorial"
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-operational-dialogs",
+  "description": "Crisp native-resolution promotional captures of WindPark's core operational control-room dialogs.",
+  "shots": [
+    {
+      "id": "dialog-bess-switchgear",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/dialogs",
+      "filename": "bess-and-switchgear-control.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_GRID_CONTROL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "BESS & Switchyard Control Console showing PCS operating modes, EMS arbitrage thresholds, 138 kV POI & MV collector feeder breakers, electrical LOTO interlocks, and modular battery rack health.",
+      "featuredControls": [
+        "PCS Mode Selector & EMS Arbitrage Rules",
+        "34.5 kV MV Feeder & 138 kV POI Switchgear Breakers",
+        "Tracked Substation IED & BMS PLC Health"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "bess"
+      ]
+    },
+    {
+      "id": "dialog-financial-report",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "financial-ledger-and-pnl.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FINANCIAL_REPORT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, crew payroll, contractor spend, CapEx, and Lost-MWh attribution.",
+      "featuredControls": [
+        "Daily Financial Ledger Table",
+        "Revenue vs. OpEx & Lost-MWh Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "finance"
+      ]
+    },
+    {
+      "id": "dialog-farm-expansion",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/dialogs",
+      "filename": "farm-expansion-and-construction.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FARM_EXPANSION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Farm Expansion & Capital Construction console showing Substation Tier upgrades, modular BESS rack expansion slots, 14-model OEM turbine ordering, and active multi-phase buildout progress.",
+      "featuredControls": [
+        "Substation Tier & Modular BESS Expansion Cards",
+        "OEM Turbine Catalog & Active Construction Tracker"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "expansion"
+      ]
+    },
+    {
+      "id": "dialog-turbine-repower",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-repowering-upgrade.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_UPGRADE",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001"
+      },
+      "description": "Dedicated Turbine Repowering / Upgrade dialog displaying health-scaled salvage credits, gross/salvage/net CAPEX breakdown, and phased pad reuse specs.",
+      "featuredControls": [
+        "Commissioned Unit Selector & Health-Scaled Salvage Credit",
+        "Gross / Salvage / Net CAPEX Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "repower"
+      ]
+    },
+    {
+      "id": "dialog-fleet-supervisory-feathering",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "fleet-supervisory-and-feathering.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "GLOBAL_FEATHERING",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Fleet Policies & Prop Feathering console featuring the 8-button Fleet Supervisory Commands card (Derate, Park, Engage/Remove Fleet LOTO, Restart, PLC Reboot, Fleet Emergency) alongside fleet-wide pitch feathering algorithms.",
+      "featuredControls": [
+        "Fleet Supervisory Commands Card (8 Interlocked Controls)",
+        "Global Prop Feathering Profile & Actuation Matrix"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "fleet"
+      ]
+    },
+    {
+      "id": "dialog-alerts-management",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "alerts-management-custom-rules.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "ALERTS_MANAGEMENT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Alerts Management console showing custom operator threshold rules (USR-*), OEM sensor alert silencing controls, and 4-tier sensor alert bindings.",
+      "featuredControls": [
+        "Custom User Threshold Alerts (USR-*)",
+        "OEM Sensor Alert Silencing & Copy-to-Similar"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "alerts"
+      ]
+    },
+    {
+      "id": "dialog-sensor-detail",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "sensor-detail-and-history.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SENSOR_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-GEAR-OIL-T"
+      },
+      "description": "Individual Physical Sensor Detail dialog showing live value history chart, parent tracked OT controller chain, OEM threshold bounds, Watchlist pinning, and remote sensor reboot.",
+      "featuredControls": [
+        "Single-Value Physical Sensor Telemetry & History Sparkline",
+        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "sensors"
+      ]
+    },
+    {
+      "id": "dialog-map-selector",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "us-state-map-selector.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "MAP_SELECTOR",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "8-Map US-State Career Selector showcasing West Texas (Beginner default), Nebraska Great Plains, California Coastal Basin, Nevada Mojave, Colorado Front Range, Utah Redrock Canyon, Michigan Upper Peninsula, and Virginia Atlantic Offshore.",
+      "featuredControls": [
+        "8 Playable US-State Maps & Difficulty Tiers",
+        "Site Environment, Economy & Turbine Eligibility Specs"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "maps"
+      ]
+    }
+  ]
+}
