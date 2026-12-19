@@ -234,6 +234,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "NACL",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -489,6 +491,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "COMP",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -514,6 +518,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "SAFE",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -743,6 +749,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "DRON",
       "workOrderGroup": "Inspections & Surveys",
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SURV",
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 0
@@ -1146,8 +1154,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "INSP",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": "pw-grounds-facility-check",
       "plantWideChildScope": "PERIMETER_ZONES",
       "requiresVehicleExit": true,
@@ -1178,7 +1186,7 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "COMPLIANCE_SAFETY",
+      "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "COMP",
       "plantWideChildTemplateId": "pw-routine-compliance",
       "plantWideChildScope": "ALL_TURBINES",
@@ -1210,8 +1218,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "COMPLIANCE_SAFETY",
-      "jobActionType": "TEST",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "plantWideChildTemplateId": "pw-cms-sensor-calibration",
       "plantWideChildScope": "ALL_TURBINES",
       "requiresVehicleExit": true,
@@ -1242,8 +1250,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "ANLZ",
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": "ec-blade-drone-inspect",
       "plantWideChildScope": "ALL_TURBINES",
       "requiresVehicleExit": false,
@@ -1275,8 +1283,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "ANLZ",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": null,
       "plantWideChildScope": null,
       "requiresVehicleExit": false,

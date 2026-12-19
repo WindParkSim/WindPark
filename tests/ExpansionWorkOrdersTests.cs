@@ -176,7 +176,7 @@ public sealed class ExpansionWorkOrdersTests
             {
                 ["templateId"] = "pw-fleet-compliance-sweep",
                 ["targetTier"] = "PLANT_WIDE",
-                ["responderGroup"] = "COMPLIANCE_SAFETY",
+                ["responderGroup"] = "PLANT_WORKFORCE",
                 ["jobActionType"] = "COMP",
                 ["dispatchPriority"] = "SCHEDULE",
                 ["scheduledLeadDays"] = "3"
@@ -189,7 +189,7 @@ public sealed class ExpansionWorkOrdersTests
 
         Assert.Equal("SITE-WIDE", master.TargetEntityId);
         Assert.Equal(turbineCount, children.Count);
-        Assert.Equal(DispatchResponderGroup.COMPLIANCE_SAFETY, master.ResponderGroup);
+        Assert.Equal(DispatchResponderGroup.PLANT_WORKFORCE, master.ResponderGroup);
         Assert.Equal(DispatchJobActionType.COMP, master.JobActionType);
         Assert.Contains($"[0/{turbineCount} Done]", master.DisplayTitle ?? string.Empty);
 

@@ -202,13 +202,13 @@
           },
           "responderGroup": {
             "type": "string",
-            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "SURVEY_DIAGNOSTICS", "COMPLIANCE_SAFETY", "EMERGENCY_SERVICES"],
-            "description": "CMMS Responder role grouping displayed in the Dispatch Console (mapped onto the 3 underlying crew pools)."
+            "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"],
+            "description": "Primary CMMS Responder group displayed in the Dispatch Console (matching the 3 main Crew Status Report pools: Plant Crew, Contractor, 911 / USCG)."
           },
           "jobActionType": {
             "type": "string",
-            "enum": ["INSP", "ANLZ", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
-            "description": "Standardized real-world CMMS job action verb."
+            "enum": ["SURV", "INSP", "ANLZ", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
+            "description": "Standardized real-world CMMS job action verb (SURV = Survey / Diagnosis, COMP = Compliance Inspection)."
           },
           "isMasterWorkOrder": {
             "type": "boolean",

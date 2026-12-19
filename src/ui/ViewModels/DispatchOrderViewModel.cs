@@ -56,8 +56,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
     private static readonly Brush AmberBgBrush = Freeze(Color.FromRgb(54, 42, 12));
     private static readonly Brush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
     private static readonly Brush RedBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush PurpleBrush = Freeze(Color.FromRgb(192, 132, 252));
-    private static readonly Brush PurpleBgBrush = Freeze(Color.FromRgb(46, 23, 66));
     private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
     private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(54, 62, 74));
     private static readonly Brush DefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
@@ -131,13 +129,17 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
         SelectResponderGroupCommand = new RelayCommand(p =>
         {
-            if (p is string raw && Enum.TryParse<DispatchResponderGroup>(raw, true, out var parsed) && IsResponderGroupEligible(parsed))
+            if (p is string raw && Enum.TryParse<DispatchResponderGroup>(raw, true, out var parsed))
             {
-                SelectedResponderGroup = parsed;
+                var normalized = DispatchOrderTemplate.NormalizeResponderGroup(parsed, MapResponderToResourceType(parsed));
+                if (IsResponderGroupEligible(normalized))
+                {
+                    SelectedResponderGroup = normalized;
+                }
             }
         });
 
-        // Legacy compatibility command mapping onto the 5 CMMS responder groups
+        // Legacy compatibility command mapping onto the 3 primary Crew Status Report groups
         SelectResourceCommand = new RelayCommand(p =>
         {
             if (p is string raw && Enum.TryParse<DispatchResourceType>(raw, true, out var parsed))
@@ -207,7 +209,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
             _selectedTargetTier = DispatchTargetTier.ASSET_LOCATION;
         }
 
-        if (!prefResponder.HasValue)
+        if (prefResponder.HasValue)
+        {
+            var fallbackRes = foundTemplate?.ResourceType ?? prepopulate?.ResourceType ?? MapResponderToResourceType(prefResponder.Value);
+            prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(prefResponder.Value, fallbackRes);
+        }
+        else
         {
             if (foundTemplate is not null)
             {
@@ -215,12 +222,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
             else if (prepopulate?.ResourceType is DispatchResourceType resType)
             {
-                prefResponder = resType switch
-                {
-                    DispatchResourceType.EMERGENCY_SERVICES => DispatchResponderGroup.EMERGENCY_SERVICES,
-                    DispatchResourceType.EXTERNAL_CONTRACTOR => DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-                    _ => DispatchResponderGroup.PLANT_WORKFORCE
-                };
+                prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(null, resType);
             }
         }
 
@@ -454,23 +456,17 @@ public sealed class DispatchOrderViewModel : ObservableBase
     public ScadaButtonVisualState TierControllerVisualState => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState TierSensorVisualState => SelectedTargetTier == DispatchTargetTier.SENSOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
 
-    // Responder enablement & highlight borders (filtered live by Target Scope!)
+    // Responder enablement & highlight borders (filtered live by Target Scope across the 3 primary Crew Status Report groups)
     public bool CanSelectPlantCrew => IsResponderGroupEligible(DispatchResponderGroup.PLANT_WORKFORCE);
     public bool CanSelectContractor => IsResponderGroupEligible(DispatchResponderGroup.EXTERNAL_CONTRACTOR);
-    public bool CanSelectSurvey => IsResponderGroupEligible(DispatchResponderGroup.SURVEY_DIAGNOSTICS);
-    public bool CanSelectCompliance => IsResponderGroupEligible(DispatchResponderGroup.COMPLIANCE_SAFETY);
     public bool CanSelectEmergency => IsResponderGroupEligible(DispatchResponderGroup.EMERGENCY_SERVICES);
 
     public Brush PlantResourceBorder => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? TealBrush : DefaultBorderBrush;
     public Brush ContractorResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? TealBrush : DefaultBorderBrush;
-    public Brush SurveyResourceBorder => SelectedResponderGroup == DispatchResponderGroup.SURVEY_DIAGNOSTICS ? TealBrush : DefaultBorderBrush;
-    public Brush ComplianceResourceBorder => SelectedResponderGroup == DispatchResponderGroup.COMPLIANCE_SAFETY ? TealBrush : DefaultBorderBrush;
     public Brush EmergencyResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? RedBrush : DefaultBorderBrush;
 
     public ScadaButtonVisualState PlantResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState ContractorResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState SurveyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.SURVEY_DIAGNOSTICS ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ComplianceResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.COMPLIANCE_SAFETY ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState EmergencyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? ScadaButtonVisualState.EmergencySelected : ScadaButtonVisualState.Normal;
 
     public bool CanSelectNonEmergencyPriority => SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES;
@@ -894,18 +890,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
         OnPropertyChanged(nameof(TierSensorVisualState));
         OnPropertyChanged(nameof(CanSelectPlantCrew));
         OnPropertyChanged(nameof(CanSelectContractor));
-        OnPropertyChanged(nameof(CanSelectSurvey));
-        OnPropertyChanged(nameof(CanSelectCompliance));
         OnPropertyChanged(nameof(CanSelectEmergency));
         OnPropertyChanged(nameof(PlantResourceBorder));
         OnPropertyChanged(nameof(ContractorResourceBorder));
-        OnPropertyChanged(nameof(SurveyResourceBorder));
-        OnPropertyChanged(nameof(ComplianceResourceBorder));
         OnPropertyChanged(nameof(EmergencyResourceBorder));
         OnPropertyChanged(nameof(PlantResourceVisualState));
         OnPropertyChanged(nameof(ContractorResourceVisualState));
-        OnPropertyChanged(nameof(SurveyResourceVisualState));
-        OnPropertyChanged(nameof(ComplianceResourceVisualState));
         OnPropertyChanged(nameof(EmergencyResourceVisualState));
         OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
         OnPropertyChanged(nameof(MaintenanceWindowHintVisibility));
@@ -930,8 +920,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
         (PreviewProviderBadge, PreviewProviderBrush, PreviewProviderBg) = SelectedResponderGroup switch
         {
             DispatchResponderGroup.EXTERNAL_CONTRACTOR => ("SPECIALIST CONTRACTOR", BlueBrush, BlueBgBrush),
-            DispatchResponderGroup.SURVEY_DIAGNOSTICS => ("SURVEY & DIAGNOSTICS", PurpleBrush, PurpleBgBrush),
-            DispatchResponderGroup.COMPLIANCE_SAFETY => ("COMPLIANCE & SAFETY", AmberBrush, AmberBgBrush),
             DispatchResponderGroup.EMERGENCY_SERVICES => ("EMERGENCY SERVICES (911)", RedBrush, RedBgBrush),
             _ => ("ON-SITE PLANT CREW", TealBrush, TealBgBrush)
         };

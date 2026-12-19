@@ -31,15 +31,19 @@ public sealed class CmmsDispatchConsoleViewModelTests
         await using var session = CreateSession("nebraska-great-plains", 950511UL);
         var vm = new DispatchOrderViewModel(session);
 
-        // 1. Tier 1 (Plant-Wide): exposes Plant-Wide Master templates (Security Sweep, Wildlife/Grounds Survey, Compliance Sweep, FAA Audit, Fleet Drone Survey)
+        // 1. Tier 1 (Plant-Wide): exposes Plant-Wide Master templates across Plant Crew & Contractor (911 disabled)
         vm.SelectTargetTierCommand.Execute("PLANT_WIDE");
         Assert.Equal(DispatchTargetTier.PLANT_WIDE, vm.SelectedTargetTier);
         Assert.True(vm.CanSelectPlantCrew);
-        Assert.True(vm.CanSelectSurvey);
-        Assert.True(vm.CanSelectCompliance);
+        Assert.True(vm.CanSelectContractor);
         Assert.False(vm.CanSelectEmergency);
 
-        vm.SelectResponderGroupCommand.Execute("COMPLIANCE_SAFETY");
+        vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        Assert.Contains("[COMP] Compliance Inspection", vm.AvailableJobActionFilters);
+        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
+
+        // Filtering Plant-Wide + Plant Crew by Compliance Inspection surfaces both fleet compliance templates
+        vm.SelectedJobActionFilter = "[COMP] Compliance Inspection";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-compliance-sweep");
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-faa-beacon-audit");
 
@@ -48,8 +52,36 @@ public sealed class CmmsDispatchConsoleViewModelTests
         Assert.NotNull(pwCmd);
         Assert.Equal("SITE-WIDE", pwCmd!.TargetEntityId);
         Assert.Equal("PLANT_WIDE", pwCmd.Payload["targetTier"]);
-        Assert.Equal("COMPLIANCE_SAFETY", pwCmd.Payload["responderGroup"]);
+        Assert.Equal("PLANT_WORKFORCE", pwCmd.Payload["responderGroup"]);
         Assert.Equal("COMP", pwCmd.Payload["jobActionType"]);
+
+        // Filtering Plant-Wide + Plant Crew by Survey / Diagnosis surfaces grounds survey & NWS forecast briefing
+        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-site-grounds-wildlife-survey");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-nws-weather-forecast-briefing");
+
+        // Selecting Contractor at Tier 1 surfaces Fleet-Wide UAV Drone Survey under Survey / Diagnosis
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "ec-fleet-drone-blade-survey");
+
+        // 1b. Tier 2 (Asset / Unit -> Turbine): Plant Crew exposes Survey / Diagnosis & Compliance Inspection; Contractor exposes UAV Drone under Survey / Diagnosis
+        vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
+        vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
+        vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
+        Assert.Contains("[COMP] Compliance Inspection", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-nacelle-inspection");
+        vm.SelectedJobActionFilter = "[COMP] Compliance Inspection";
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-routine-compliance");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-emergency-safety-inspection");
+
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "ec-blade-drone-inspect");
 
         // 2. Tier 3 (Controller / Subsystem): selecting TUR-001 -> Hub Pitch PLC filters directly to Pitch Hydraulics service!
         vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");

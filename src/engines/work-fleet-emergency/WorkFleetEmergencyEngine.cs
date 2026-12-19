@@ -1612,11 +1612,11 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     : DispatchTargetTier.ASSET_LOCATION));
         DispatchResponderGroup? responderGroup = cmd.Payload.TryGetValue("responderGroup", out var rawGrp)
             && Enum.TryParse<DispatchResponderGroup>(rawGrp, true, out var parsedGrp)
-            ? parsedGrp
+            ? DispatchOrderTemplate.NormalizeResponderGroup(parsedGrp, resourceType)
             : template?.EffectiveResponderGroup;
         DispatchJobActionType? jobActionType = cmd.Payload.TryGetValue("jobActionType", out var rawAct)
             && Enum.TryParse<DispatchJobActionType>(rawAct, true, out var parsedAct)
-            ? parsedAct
+            ? (parsedAct is DispatchJobActionType.INSP or DispatchJobActionType.ANLZ ? DispatchJobActionType.SURV : parsedAct)
             : template?.EffectiveJobActionType;
         string displayTitle = template?.DisplayName ?? $"{workType} ({subsystem})";
         if (!string.IsNullOrWhiteSpace(targetSensorId) && !displayTitle.Contains(targetSensorId, StringComparison.OrdinalIgnoreCase))
