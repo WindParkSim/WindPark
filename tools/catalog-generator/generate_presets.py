@@ -477,6 +477,7 @@ def generate_maps() -> int:
             "defaultSeed": int(fm["defaultSeed"]),
             "simulatedMinutesPerTick": 1,
             "startingCashUsd": float(fm["startingCashUsd"]),
+            "startingDieselFuelPct": float(fm.get("startingDieselFuelPct", 80.0)),
             "startingTurbineCount": int(fm["startingTurbineCount"]),
             "maxPads": int(fm["maxPads"]),
             "maxFeeders": int(fm["maxFeeders"]),

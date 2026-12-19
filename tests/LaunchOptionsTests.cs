@@ -66,4 +66,39 @@ public sealed class LaunchOptionsTests
         Assert.True(explicitOn.EnableDebugTags);
         Assert.Equal(true, explicitOn.DebugUiOverride);
     }
+
+    [Fact]
+    public void Parse_SupportsDemoModeAndScreenshotCaptureFlags()
+    {
+        var demo = LaunchOptions.Parse(["--demo-mode", "--save", "dist/demo-saves/texas.save.json"], _ => null);
+        Assert.True(demo.DemoMode);
+        Assert.Equal("dist/demo-saves/texas.save.json", demo.DemoSavePath);
+        Assert.False(demo.CaptureScreenshots);
+        Assert.Equal(1, demo.ScreenshotScale);
+
+        var capture = LaunchOptions.Parse(
+            [
+                "--capture-screenshots",
+                "--manifest", "tools/demo-screenshots/manifests",
+                "--saves-dir", "dist/demo-saves",
+                "--out", "dist/screenshots",
+                "--dpi", "192",
+                "--only", "readme"
+            ],
+            _ => null);
+        Assert.True(capture.DemoMode);
+        Assert.True(capture.CaptureScreenshots);
+        Assert.Equal("tools/demo-screenshots/manifests", capture.ScreenshotManifestPath);
+        Assert.Equal("dist/demo-saves", capture.DemoSavesDir);
+        Assert.Equal("dist/screenshots", capture.ScreenshotOutputDir);
+        Assert.Equal(2, capture.ScreenshotScale);
+        Assert.Equal("readme", capture.ScreenshotOnlyFilter);
+
+        var scaleClamped = LaunchOptions.Parse(["--capture-screenshots", "--scale", "99"], _ => null);
+        Assert.Equal(2, scaleClamped.ScreenshotScale);
+
+        var listTargets = LaunchOptions.Parse(["--list-targets"], _ => null);
+        Assert.True(listTargets.ListCaptureTargets);
+        Assert.True(listTargets.DemoMode);
+    }
 }

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "texas-expansion-repower",
+  "displayName": "West Texas Tier-4 Expansion & Turbine Repowering Showcase",
+  "description": "West Texas station upgraded to Substation Tier 4 with healthy CapEx reserves and an active multi-phase turbine buildout ready to showcase Farm Expansion, Turbine Repowering salvage pricing, and Crane/Freight Logistics.",
+  "mapId": "texas-high-plains",
+  "seed": 20261111,
+  "customPlantName": "Llano Estacado Expansion Station",
+  "buildoutPreset": "MID_EXPANSION",
+  "targetTurbineCount": 10,
+  "targetSubstationTier": 4,
+  "targetBessRackCount": 8,
+  "cashOverrideUsd": 52000000,
+  "hireTargetCrewCount": 8,
+  "prewarmTicks": 1500,
+  "actions": [
+    {
+      "actionType": "ACK_ALL_ALARMS"
+    },
+    {
+      "actionType": "ORDER_TURBINE_CONSTRUCTION",
+      "modelId": "mega-onshore-7p5mw",
+      "note": "Start an active Tier-4 mega-turbine construction project on the next expansion pad."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 15
+    }
+  ],
+  "tags": [
+    "promo",
+    "expansion",
+    "repower",
+    "tutorial"
+  ]
+}

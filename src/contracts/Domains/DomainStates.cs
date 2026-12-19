@@ -884,7 +884,11 @@ public sealed record PlantBessSubstationTelemetry(
     double BessThermalCamMaxTempC = 28.0,
     SecuritySensorStatus SubstationOtIdsStatus = SecuritySensorStatus.SECURE,
     SecuritySensorStatus BessOtIdsStatus = SecuritySensorStatus.SECURE,
-    double BessOffGasCoPpm = 0.0)
+    double BessOffGasCoPpm = 0.0,
+    double DieselTempC = 22.0,
+    double DieselOilPressureBar = 0.0,
+    int DieselRunState = 0,
+    double DieselTotalRuntimeHours = 0.0)
 {
     public static readonly IReadOnlyList<BessRackTelemetry> DefaultRacks =
     [
@@ -1017,7 +1021,15 @@ public sealed record PlantBessGridState(
     double SystemChargeCurrentA = 0.0,
     double SystemDischargeCurrentA = 0.0,
     double SystemAvgTempC = 25.4,
-    double SystemAvgVoltageV = 1320.0)
+    double SystemAvgVoltageV = 1320.0,
+    double DieselTankCapacityGal = 10_000.0,
+    double DieselTotalRuntimeHours = 0.0,
+    double DieselHoursSinceLastService = 0.0,
+    double DieselHealthPct = 100.0,
+    int DieselLastTestDay = 1,
+    int DieselLastTestMinuteOfDay = 360,
+    bool DieselFailedToStartLocked = false,
+    int DieselTestRunTicksRemaining = 0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
@@ -1043,7 +1055,9 @@ public sealed record DailyFinancialSummary(
     double BessCapturedCurtailmentMwh = 0.0,
     double CapexSpendUsd = 0.0,
     double CashAdjustmentsUsd = 0.0,
-    double ClosingCashBalanceUsd = 0.0);
+    double ClosingCashBalanceUsd = 0.0,
+    double ImportedMwh = 0.0,
+    double GridImportRevenueUsd = 0.0);
 
 public sealed record WorkEmergencyState(
     string SchemaVersion,

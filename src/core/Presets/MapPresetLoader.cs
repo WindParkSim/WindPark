@@ -415,11 +415,19 @@ public static class MapPresetLoader
         double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
         double initSysAvgTempC = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackTempC), 1) : 22.0;
         double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
+        double initDieselFuelPct = Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
+        double initDieselHours = isFromScratch ? 0.0 : (isAgedLegacy ? 142.0 : 12.0);
+        double initDieselTempC = Math.Round(Math.Max(18.0, initialAmbientTempC + 4.0), 1);
         var initialSubTel = PlantBessSubstationTelemetry.Default with
         {
             BessRacks = initialRacks,
             BessBankDcVoltageV = initSysAvgVoltV,
-            BessBankDcCurrentA = 0.0
+            BessBankDcCurrentA = 0.0,
+            DieselFuelReservePct = initDieselFuelPct,
+            DieselTempC = initDieselTempC,
+            DieselOilPressureBar = 0.0,
+            DieselRunState = 0,
+            DieselTotalRuntimeHours = initDieselHours
         };
 
         var plant = new PlantBessGridState(
@@ -440,6 +448,7 @@ public static class MapPresetLoader
             BessRatedPowerMw: startBessPowerMw,
             BessCapacityMwh: startBessCapMwh,
             EmsArbitrageRules: BessEmsRules.Default,
+            DieselFuelReservePct: initDieselFuelPct,
             SubstationTier: initialSubstationTier,
             MaxExportMw: market.TransmissionLineCapMw,
             EffectivePoiCapMw: market.TransmissionLineCapMw,
@@ -456,7 +465,15 @@ public static class MapPresetLoader
             SystemChargeCurrentA: 0.0,
             SystemDischargeCurrentA: 0.0,
             SystemAvgTempC: initSysAvgTempC,
-            SystemAvgVoltageV: initSysAvgVoltV);
+            SystemAvgVoltageV: initSysAvgVoltV,
+            DieselTankCapacityGal: DispatchPricingPolicy.DieselTankCapacityGal,
+            DieselTotalRuntimeHours: initDieselHours,
+            DieselHoursSinceLastService: 0.0,
+            DieselHealthPct: 100.0,
+            DieselLastTestDay: 1,
+            DieselLastTestMinuteOfDay: 360,
+            DieselFailedToStartLocked: false,
+            DieselTestRunTicksRemaining: 0);
 
         var work = new WorkEmergencyState(
             SchemaVersion: "0.1.0",

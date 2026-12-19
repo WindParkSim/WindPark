@@ -378,7 +378,7 @@ if (-not (Test-Path $ExePath)) {
 }
 
 $ProhibitedExtensions = @(".pdb", ".xml", ".cs", ".csproj", ".sln", ".md", ".py", ".vdf", ".suo", ".user")
-$ProhibitedSegments = @("schemas", "docs", "tests", "tools", ".git", ".agents", "obj", "bin")
+$ProhibitedSegments = @("schemas", "docs", "tests", "tools", ".git", ".agents", "obj", "bin", "demo", "demo-screenshots", "demo-saves", "screenshots")
 $StagedFilesPreManifest = @(Get-ChildItem -Path $PublishDir -File -Recurse)
 foreach ($f in $StagedFilesPreManifest) {
     $rel = Get-RelativeUnixPath -BaseDir $PublishDir -FullPath $f.FullName
@@ -386,7 +386,7 @@ foreach ($f in $StagedFilesPreManifest) {
     if ($ProhibitedExtensions -contains $ext) {
         throw "Prohibited file extension '$ext' found in release staging: $rel"
     }
-    if ($f.Name -ieq "AGENTS.md" -or $f.Name -like "*.Tests.*") {
+    if ($f.Name -ieq "AGENTS.md" -or $f.Name -like "*.Tests.*" -or $f.Name -like "*.save.json" -or $f.Name -like "*screenshot-manifest*" -or $f.Name -like "*demo-scenario*") {
         throw "Prohibited file found in release staging: $rel"
     }
     $segments = $rel.Split('/')

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "readme-hero-shots",
+  "description": "Curated hero screenshots embedded directly in README.md and synced into docs/images/ when running capture-screenshots.ps1 -SyncReadme.",
+  "shots": [
+    {
+      "id": "readme-scada-overview",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "readme",
+      "filename": "windpark-scada-overview.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Full 1080p WindPark SCADA console on West Texas showing 2D wind-farm layout with directional wake cones and yaw steering, live Historian curves, Turbine Fleet Matrix, vertical SCADA Alarms rail, and selected unit detail drawer.",
+      "featuredControls": [
+        "2D Site Overview Map with Wake Cones & Yaw Steering",
+        "Live Historian Power & Wind Sparkline",
+        "Turbine Fleet Status Matrix",
+        "Vertical SCADA Alarms Rail & Top KPI Strip"
+      ],
+      "tags": [
+        "readme",
+        "promo",
+        "hero"
+      ],
+      "readmeOutputPath": "docs/images/windpark-scada-overview.jpg"
+    },
+    {
+      "id": "readme-dispatch-console",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "readme",
+      "filename": "windpark-dispatch-console.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002"
+      },
+      "description": "Hierarchy-driven 4-tier CMMS Dispatch Console showing responder team selection, standardized job action catalog, crew stamina, LOTO safety gates, ETA, and live cost preview.",
+      "featuredControls": [
+        "4-Tier CMMS Scope & Location Selectors",
+        "Plant Workforce / External Contractor / 911 Responder Teams",
+        "Live Cost, ETA, Crew Stamina & LOTO Preview Card"
+      ],
+      "tags": [
+        "readme",
+        "promo",
+        "dispatch"
+      ],
+      "readmeOutputPath": "docs/images/windpark-dispatch-console.png"
+    },
+    {
+      "id": "readme-turbine-detail",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "readme",
+      "filename": "windpark-turbine-detail.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004"
+      },
+      "description": "Turbine Detail inspection window displaying live aerodynamic exposure, supervisory commands (derate, park, LOTO, blade heaters, HVAC, PLC reboot), prop feathering profile, and tracked PLC/RTU subsystem diagnostics.",
+      "featuredControls": [
+        "Supervisory Controls & LOTO Interlock",
+        "Prop Feathering Algorithm & Yaw Steering",
+        "7 Pluggable Subsystems with Tracked PLC/RTU Modules"
+      ],
+      "tags": [
+        "readme",
+        "promo",
+        "turbine"
+      ],
+      "readmeOutputPath": "docs/images/windpark-turbine-detail.jpg"
+    }
+  ]
+}

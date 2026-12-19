@@ -56,8 +56,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
     private static readonly Brush AmberBgBrush = Freeze(Color.FromRgb(54, 42, 12));
     private static readonly Brush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
     private static readonly Brush RedBgBrush = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush PurpleBrush = Freeze(Color.FromRgb(192, 132, 252));
-    private static readonly Brush PurpleBgBrush = Freeze(Color.FromRgb(46, 23, 66));
     private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
     private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(54, 62, 74));
     private static readonly Brush DefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
@@ -131,13 +129,17 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
         SelectResponderGroupCommand = new RelayCommand(p =>
         {
-            if (p is string raw && Enum.TryParse<DispatchResponderGroup>(raw, true, out var parsed) && IsResponderGroupEligible(parsed))
+            if (p is string raw && Enum.TryParse<DispatchResponderGroup>(raw, true, out var parsed))
             {
-                SelectedResponderGroup = parsed;
+                var normalized = DispatchOrderTemplate.NormalizeResponderGroup(parsed, MapResponderToResourceType(parsed));
+                if (IsResponderGroupEligible(normalized))
+                {
+                    SelectedResponderGroup = normalized;
+                }
             }
         });
 
-        // Legacy compatibility command mapping onto the 5 CMMS responder groups
+        // Legacy compatibility command mapping onto the 3 primary Crew Status Report groups
         SelectResourceCommand = new RelayCommand(p =>
         {
             if (p is string raw && Enum.TryParse<DispatchResourceType>(raw, true, out var parsed))
@@ -207,7 +209,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
             _selectedTargetTier = DispatchTargetTier.ASSET_LOCATION;
         }
 
-        if (!prefResponder.HasValue)
+        if (prefResponder.HasValue)
+        {
+            var fallbackRes = foundTemplate?.ResourceType ?? prepopulate?.ResourceType ?? MapResponderToResourceType(prefResponder.Value);
+            prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(prefResponder.Value, fallbackRes);
+        }
+        else
         {
             if (foundTemplate is not null)
             {
@@ -215,12 +222,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
             else if (prepopulate?.ResourceType is DispatchResourceType resType)
             {
-                prefResponder = resType switch
-                {
-                    DispatchResourceType.EMERGENCY_SERVICES => DispatchResponderGroup.EMERGENCY_SERVICES,
-                    DispatchResourceType.EXTERNAL_CONTRACTOR => DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-                    _ => DispatchResponderGroup.PLANT_WORKFORCE
-                };
+                prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(null, resType);
             }
         }
 
@@ -352,10 +354,19 @@ public sealed class DispatchOrderViewModel : ObservableBase
         set
         {
             string normalized = string.IsNullOrWhiteSpace(value) ? AllJobActionsLabel : value;
-            if (SetProperty(ref _selectedJobActionFilter, normalized) && !_suppressCascade)
+            if (SetProperty(ref _selectedJobActionFilter, normalized))
             {
-                RebuildTemplatesForAction(_selectedTemplate?.TemplateId);
-                RefreshPreview();
+                if (!_suppressCascade)
+                {
+                    RebuildTemplatesForAction(_selectedTemplate?.TemplateId);
+                    RefreshPreview();
+                }
+            }
+            else if (value is null || !string.Equals(value, normalized, StringComparison.Ordinal))
+            {
+                // If WPF's TwoWay ComboBox binding pushed null/empty while ItemsSource refreshed,
+                // re-assert the canonical filter value so the dropdown never stays visually blank.
+                OnPropertyChanged(nameof(SelectedJobActionFilter));
             }
         }
     }
@@ -454,23 +465,17 @@ public sealed class DispatchOrderViewModel : ObservableBase
     public ScadaButtonVisualState TierControllerVisualState => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState TierSensorVisualState => SelectedTargetTier == DispatchTargetTier.SENSOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
 
-    // Responder enablement & highlight borders (filtered live by Target Scope!)
+    // Responder enablement & highlight borders (filtered live by Target Scope across the 3 primary Crew Status Report groups)
     public bool CanSelectPlantCrew => IsResponderGroupEligible(DispatchResponderGroup.PLANT_WORKFORCE);
     public bool CanSelectContractor => IsResponderGroupEligible(DispatchResponderGroup.EXTERNAL_CONTRACTOR);
-    public bool CanSelectSurvey => IsResponderGroupEligible(DispatchResponderGroup.SURVEY_DIAGNOSTICS);
-    public bool CanSelectCompliance => IsResponderGroupEligible(DispatchResponderGroup.COMPLIANCE_SAFETY);
     public bool CanSelectEmergency => IsResponderGroupEligible(DispatchResponderGroup.EMERGENCY_SERVICES);
 
     public Brush PlantResourceBorder => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? TealBrush : DefaultBorderBrush;
     public Brush ContractorResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? TealBrush : DefaultBorderBrush;
-    public Brush SurveyResourceBorder => SelectedResponderGroup == DispatchResponderGroup.SURVEY_DIAGNOSTICS ? TealBrush : DefaultBorderBrush;
-    public Brush ComplianceResourceBorder => SelectedResponderGroup == DispatchResponderGroup.COMPLIANCE_SAFETY ? TealBrush : DefaultBorderBrush;
     public Brush EmergencyResourceBorder => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? RedBrush : DefaultBorderBrush;
 
     public ScadaButtonVisualState PlantResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState ContractorResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState SurveyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.SURVEY_DIAGNOSTICS ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ComplianceResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.COMPLIANCE_SAFETY ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState EmergencyResourceVisualState => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES ? ScadaButtonVisualState.EmergencySelected : ScadaButtonVisualState.Normal;
 
     public bool CanSelectNonEmergencyPriority => SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES;
@@ -651,7 +656,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
             OnPropertyChanged(nameof(SelectedLocation));
             RebuildControllersAndSensors(preferredControllerId, preferredSensorId);
-            RebuildRespondersAndJobs(preferredResponder, preferredTemplateId);
+            RebuildRespondersAndJobs(preferredResponder, preferredTemplateId, narrowFilterToPreferredTemplate: !string.IsNullOrWhiteSpace(preferredTemplateId));
             NotifySelectionVisuals();
         }
         finally
@@ -662,136 +667,207 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
     private void RebuildControllersAndSensors(string? preferredControllerId, string? preferredSensorId)
     {
-        AvailableControllers.Clear();
-        AvailableSensors.Clear();
-        _selectedController = null;
-        _selectedSensor = null;
-
-        if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM)
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            var healthMap = _session.CurrentSnapshot.SystemHealth
-                .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
+            AvailableControllers.Clear();
+            AvailableSensors.Clear();
+            _selectedController = null;
+            _selectedSensor = null;
 
-            foreach (var mod in GetControllersForHost(_selectedLocation.LocationId))
+            if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM)
             {
-                var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
-                    ? rec.HealthState
-                    : SupervisionHealthState.ONLINE;
-                AvailableControllers.Add(new DispatchControllerChoice(
-                    ControllerModuleId: mod.ControllerModuleId,
-                    ComponentKey: mod.ComponentKey,
-                    DisplayName: mod.DisplayName,
-                    HealthState: state,
-                    DisplayLabel: $"[{mod.ControllerModuleId} • {state}] {mod.DisplayName}"));
+                var healthMap = _session.CurrentSnapshot.SystemHealth
+                    .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
+
+                foreach (var mod in GetControllersForHost(_selectedLocation.LocationId))
+                {
+                    var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
+                        ? rec.HealthState
+                        : SupervisionHealthState.ONLINE;
+                    AvailableControllers.Add(new DispatchControllerChoice(
+                        ControllerModuleId: mod.ControllerModuleId,
+                        ComponentKey: mod.ComponentKey,
+                        DisplayName: mod.DisplayName,
+                        HealthState: state,
+                        DisplayLabel: $"[{mod.ControllerModuleId} • {state}] {mod.DisplayName}"));
+                }
+
+                _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
+                    ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
+                    : null) ?? AvailableControllers.FirstOrDefault();
+            }
+            else if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.SENSOR)
+            {
+                foreach (var sens in _allSensors
+                    .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
+                {
+                    AvailableSensors.Add(new DispatchSensorChoice(
+                        SensorId: sens.SensorId,
+                        ControllerModuleId: sens.ControllerModuleId,
+                        ComponentKey: sens.ComponentKey,
+                        SensorName: sens.SensorName,
+                        StatusLabel: sens.StatusLabel,
+                        DisplayLabel: $"[{sens.SensorId} • {sens.StatusLabel}] {sens.SensorName}"));
+                }
+
+                _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)
+                    ? AvailableSensors.FirstOrDefault(s => string.Equals(s.SensorId, preferredSensorId, StringComparison.OrdinalIgnoreCase))
+                    : null) ?? AvailableSensors.FirstOrDefault();
             }
 
-            _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
-                ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
-                : null) ?? AvailableControllers.FirstOrDefault();
+            OnPropertyChanged(nameof(SelectedController));
+            OnPropertyChanged(nameof(SelectedSensor));
         }
-        else if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.SENSOR)
+        finally
         {
-            foreach (var sens in _allSensors
-                .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
+            _suppressCascade = prevSuppress;
+        }
+    }
+
+    private void RebuildRespondersAndJobs(
+        DispatchResponderGroup? preferredResponder,
+        string? preferredTemplateId,
+        bool narrowFilterToPreferredTemplate = false)
+    {
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
+        {
+            var eligibleForScope = GetTemplatesEligibleForCurrentTarget();
+            var eligibleGroups = eligibleForScope
+                .Select(static t => t.EffectiveResponderGroup)
+                .Distinct()
+                .ToHashSet();
+
+            if (preferredResponder.HasValue && eligibleGroups.Contains(preferredResponder.Value))
             {
-                AvailableSensors.Add(new DispatchSensorChoice(
-                    SensorId: sens.SensorId,
-                    ControllerModuleId: sens.ControllerModuleId,
-                    ComponentKey: sens.ComponentKey,
-                    SensorName: sens.SensorName,
-                    StatusLabel: sens.StatusLabel,
-                    DisplayLabel: $"[{sens.SensorId} • {sens.StatusLabel}] {sens.SensorName}"));
+                _selectedResponderGroup = preferredResponder.Value;
+            }
+            else if (!eligibleGroups.Contains(_selectedResponderGroup))
+            {
+                _selectedResponderGroup = eligibleGroups.FirstOrDefault();
             }
 
-            _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)
-                ? AvailableSensors.FirstOrDefault(s => string.Equals(s.SensorId, preferredSensorId, StringComparison.OrdinalIgnoreCase))
-                : null) ?? AvailableSensors.FirstOrDefault();
-        }
+            if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
+            {
+                _selectedPriority = DispatchPriority.EMERGENCY;
+                OnPropertyChanged(nameof(SelectedPriority));
+            }
 
-        OnPropertyChanged(nameof(SelectedController));
-        OnPropertyChanged(nameof(SelectedSensor));
+            OnPropertyChanged(nameof(SelectedResponderGroup));
+            OnPropertyChanged(nameof(SelectedResourceType));
+            RebuildJobActionsAndTemplates(preferredTemplateId, narrowFilterToPreferredTemplate);
+        }
+        finally
+        {
+            _suppressCascade = prevSuppress;
+        }
     }
 
-    private void RebuildRespondersAndJobs(DispatchResponderGroup? preferredResponder, string? preferredTemplateId)
+    private void RebuildJobActionsAndTemplates(string? preferredTemplateId, bool narrowFilterToPreferredTemplate = false)
     {
-        var eligibleForScope = GetTemplatesEligibleForCurrentTarget();
-        var eligibleGroups = eligibleForScope
-            .Select(static t => t.EffectiveResponderGroup)
-            .Distinct()
-            .ToHashSet();
-
-        if (preferredResponder.HasValue && eligibleGroups.Contains(preferredResponder.Value))
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            _selectedResponderGroup = preferredResponder.Value;
+            var forResponder = GetTemplatesEligibleForCurrentTarget()
+                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
+                .ToList();
+
+            var prefMatch = narrowFilterToPreferredTemplate && !string.IsNullOrWhiteSpace(preferredTemplateId)
+                ? forResponder.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
+                : null;
+            string nextFilter = prefMatch is not null
+                ? FormatJobActionFilterLabel(prefMatch.EffectiveJobActionType)
+                : AllJobActionsLabel;
+
+            // Keep "All Job Actions" permanently pinned at index 0 so switching responder teams
+            // never clears index 0 (which would cause WPF ComboBox.SelectedItem to drop to blank).
+            if (AvailableJobActionFilters.Count == 0)
+            {
+                AvailableJobActionFilters.Add(AllJobActionsLabel);
+            }
+            else if (!string.Equals(AvailableJobActionFilters[0], AllJobActionsLabel, StringComparison.Ordinal))
+            {
+                AvailableJobActionFilters.Insert(0, AllJobActionsLabel);
+            }
+
+            // Move selection onto pinned index 0 BEFORE removing previous responder actions at index >= 1
+            // so WPF never removes the currently selected item from under the ComboBox.
+            if (!string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.Ordinal))
+            {
+                _selectedJobActionFilter = AllJobActionsLabel;
+                OnPropertyChanged(nameof(SelectedJobActionFilter));
+            }
+
+            for (int i = AvailableJobActionFilters.Count - 1; i >= 1; i--)
+            {
+                AvailableJobActionFilters.RemoveAt(i);
+            }
+
+            foreach (var act in forResponder
+                .Select(static t => t.EffectiveJobActionType)
+                .Distinct()
+                .OrderBy(static a => a.ToString(), StringComparer.Ordinal))
+            {
+                AvailableJobActionFilters.Add(FormatJobActionFilterLabel(act));
+            }
+
+            _selectedJobActionFilter = nextFilter;
+            OnPropertyChanged(nameof(SelectedJobActionFilter));
+            OnPropertyChanged(nameof(SelectedWorkOrderType));
+
+            RebuildTemplatesForAction(preferredTemplateId);
         }
-        else if (!eligibleGroups.Contains(_selectedResponderGroup))
+        finally
         {
-            _selectedResponderGroup = eligibleGroups.FirstOrDefault();
+            _suppressCascade = prevSuppress;
         }
-
-        if (_selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES)
-        {
-            _selectedPriority = DispatchPriority.EMERGENCY;
-            OnPropertyChanged(nameof(SelectedPriority));
-        }
-
-        OnPropertyChanged(nameof(SelectedResponderGroup));
-        OnPropertyChanged(nameof(SelectedResourceType));
-        RebuildJobActionsAndTemplates(preferredTemplateId);
-    }
-
-    private void RebuildJobActionsAndTemplates(string? preferredTemplateId)
-    {
-        var forResponder = GetTemplatesEligibleForCurrentTarget()
-            .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-            .ToList();
-
-        AvailableJobActionFilters.Clear();
-        AvailableJobActionFilters.Add(AllJobActionsLabel);
-        foreach (var act in forResponder
-            .Select(static t => t.EffectiveJobActionType)
-            .Distinct()
-            .OrderBy(static a => a.ToString(), StringComparer.Ordinal))
-        {
-            AvailableJobActionFilters.Add(FormatJobActionFilterLabel(act));
-        }
-
-        var prefMatch = !string.IsNullOrWhiteSpace(preferredTemplateId)
-            ? forResponder.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
-            : null;
-        _selectedJobActionFilter = prefMatch is not null
-            ? FormatJobActionFilterLabel(prefMatch.EffectiveJobActionType)
-            : AllJobActionsLabel;
-        OnPropertyChanged(nameof(SelectedJobActionFilter));
-        OnPropertyChanged(nameof(SelectedWorkOrderType));
-
-        RebuildTemplatesForAction(preferredTemplateId);
     }
 
     private void RebuildTemplatesForAction(string? preferredTemplateId)
     {
-        var forResponder = GetTemplatesEligibleForCurrentTarget()
-            .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-            .Where(t => string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(FormatJobActionFilterLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(static t => t.EffectiveJobActionType.ToString(), StringComparer.Ordinal)
-            .ThenBy(static t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        AvailableTemplates.Clear();
-        foreach (var t in forResponder)
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
         {
-            AvailableTemplates.Add(t);
+            var forResponder = GetTemplatesEligibleForCurrentTarget()
+                .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
+                .Where(t => string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(FormatJobActionFilterLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(static t => t.EffectiveJobActionType.ToString(), StringComparer.Ordinal)
+                .ThenBy(static t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            // Clear SelectedTemplate before resetting AvailableTemplates so WPF ComboBox cleanly re-selects
+            // even when the same DispatchOrderTemplate reference remains selected after a filter change.
+            if (_selectedTemplate is not null)
+            {
+                _selectedTemplate = null;
+                OnPropertyChanged(nameof(SelectedTemplate));
+            }
+
+            AvailableTemplates.Clear();
+            foreach (var t in forResponder)
+            {
+                AvailableTemplates.Add(t);
+            }
+
+            _selectedTemplate = (!string.IsNullOrWhiteSpace(preferredTemplateId)
+                ? AvailableTemplates.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
+                : null) ?? AvailableTemplates.FirstOrDefault();
+
+            OnPropertyChanged(nameof(SelectedTemplate));
+            OnPropertyChanged(nameof(SelectedResourceType));
+            OnPropertyChanged(nameof(CanDispatch));
         }
-
-        _selectedTemplate = (!string.IsNullOrWhiteSpace(preferredTemplateId)
-            ? AvailableTemplates.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
-            : null) ?? AvailableTemplates.FirstOrDefault();
-
-        OnPropertyChanged(nameof(SelectedTemplate));
-        OnPropertyChanged(nameof(SelectedResourceType));
-        OnPropertyChanged(nameof(CanDispatch));
+        finally
+        {
+            _suppressCascade = prevSuppress;
+        }
     }
 
     private IReadOnlyList<DispatchOrderTemplate> GetTemplatesEligibleForCurrentTarget()
@@ -894,18 +970,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
         OnPropertyChanged(nameof(TierSensorVisualState));
         OnPropertyChanged(nameof(CanSelectPlantCrew));
         OnPropertyChanged(nameof(CanSelectContractor));
-        OnPropertyChanged(nameof(CanSelectSurvey));
-        OnPropertyChanged(nameof(CanSelectCompliance));
         OnPropertyChanged(nameof(CanSelectEmergency));
         OnPropertyChanged(nameof(PlantResourceBorder));
         OnPropertyChanged(nameof(ContractorResourceBorder));
-        OnPropertyChanged(nameof(SurveyResourceBorder));
-        OnPropertyChanged(nameof(ComplianceResourceBorder));
         OnPropertyChanged(nameof(EmergencyResourceBorder));
         OnPropertyChanged(nameof(PlantResourceVisualState));
         OnPropertyChanged(nameof(ContractorResourceVisualState));
-        OnPropertyChanged(nameof(SurveyResourceVisualState));
-        OnPropertyChanged(nameof(ComplianceResourceVisualState));
         OnPropertyChanged(nameof(EmergencyResourceVisualState));
         OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
         OnPropertyChanged(nameof(MaintenanceWindowHintVisibility));
@@ -930,8 +1000,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
         (PreviewProviderBadge, PreviewProviderBrush, PreviewProviderBg) = SelectedResponderGroup switch
         {
             DispatchResponderGroup.EXTERNAL_CONTRACTOR => ("SPECIALIST CONTRACTOR", BlueBrush, BlueBgBrush),
-            DispatchResponderGroup.SURVEY_DIAGNOSTICS => ("SURVEY & DIAGNOSTICS", PurpleBrush, PurpleBgBrush),
-            DispatchResponderGroup.COMPLIANCE_SAFETY => ("COMPLIANCE & SAFETY", AmberBrush, AmberBgBrush),
             DispatchResponderGroup.EMERGENCY_SERVICES => ("EMERGENCY SERVICES (911)", RedBrush, RedBgBrush),
             _ => ("ON-SITE PLANT CREW", TealBrush, TealBgBrush)
         };
@@ -1021,11 +1089,29 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 : 1_300_000.0;
             estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
         }
+        else if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+        {
+            var (_, bulkTotalUsd) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
+                snap.PlantBessGrid.DieselFuelReservePct,
+                snap.PlantBessGrid.DieselTankCapacityGal,
+                SelectedPriority,
+                ScheduledLeadDays);
+            estCost = bulkTotalUsd;
+        }
         else
         {
             estCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(SelectedTemplate, SelectedPriority, ScheduledLeadDays) * multiplier;
         }
         string scaleSuffix = expandsPlantWideChildren ? $" (across {multiplier} child tickets)" : string.Empty;
+        if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
+        {
+            var (gallonsNeeded, _) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
+                snap.PlantBessGrid.DieselFuelReservePct,
+                snap.PlantBessGrid.DieselTankCapacityGal,
+                SelectedPriority,
+                ScheduledLeadDays);
+            scaleSuffix = $" ({gallonsNeeded:N0} gal @ ${DispatchPricingPolicy.DieselBulkPricePerGallonUsd:F2}/gal bulk + delivery)";
+        }
 
         if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
         {

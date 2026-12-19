@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-047]` Realistic Diurnal/Seasonal Power Demand, External Grid Feed, POI Curtailment, PPC Ramp Control & Expanded Settlement
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Replaced unlimited green-energy demand with regional RTO/ISO 24-hour seasonal demand & wholesale spot price curves (Spring/Fall, Summer, Winter; including overnight negative pricing) persisted durably in all 7 `docs/catalog/maps/*.md` files, multi-month secular demand growth, an External Utility Grid Feed keeping consumers `NOMINAL_STEADY` on the Plant & Grid mimic diagram during calm wind while strictly settling farm-only PPA + Spot revenue (including negative-price exposure), 3-cause POI `maxExportMW` curtailment (`AGC_GRID_ORDER`, `TRANSMISSION_CONGESTION`, `ECONOMIC_FLOOR`, plus `MANUAL_POI_CAP`), PPC smooth pitch-to-feather spinning derating, POI ramp-rate clamping & `GRID-208` penalties, BESS curtailment capture & DoD/C-rate/thermal SoH degradation, 24-hour `Forecast24h` projection, and zero-double-count 6-bucket Lost-MWh attribution (`Wind Deficit`, `Grid Curtailment (AGC)`, `Transmission Congestion`, `Economic Curtailment`, `Faults/Derates`, `Maintenance/LOTO`).
+- **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-tick-save`, `schema-plant-bess-grid`, `schema-common`), all 7 `docs/catalog/maps/*.md`, `tools/catalog-generator/generate_presets.py`, `PlantBessGridEngine.cs`, `TurbineSubsystemsEngine.cs`, `ConsumerGridPowerEvaluator.cs`, `PlantGridDiagramRenderer.cs`, and `FinancialLedgerStore.cs`. Verified by `validate.py`, `Wave3MarketDemandCurtailmentTests` (122/122 core tests), 19/19 UI tests, and Release build 0w/0e.
+
 ### ✅ `[BL-014]` Core 5-Engine Deterministic Kernel, 4-Stage Loop & Chaos Visibility Firewall
 - **Status:** Complete
 - **Priority:** 🟣 MVP

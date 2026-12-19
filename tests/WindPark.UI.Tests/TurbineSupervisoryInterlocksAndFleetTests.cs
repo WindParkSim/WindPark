@@ -393,22 +393,33 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         Assert.Empty(session.SubmittedCommands);
 
         Assert.True(detailVm.ParkCommand.CanExecute(null));
-        Assert.False(detailVm.ToggleLotoCommand.CanExecute(null));
-        Assert.False(detailVm.RestartCommand.CanExecute(null));
+        Assert.False(detailVm.EngageLotoCommand.CanExecute(null));
+        Assert.True(detailVm.RemoveLotoCommand.CanExecute(null)); // Active LOTO OFF choice stays enabled (no-op) so Teal Selected border renders cleanly
+        Assert.Equal(ScadaButtonVisualState.Selected, detailVm.RemoveLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, detailVm.EngageLotoVisualState);
+        Assert.True(detailVm.RestartCommand.CanExecute(null)); // Active Spin-Up / Run choice stays enabled (no-op) so Teal Selected border renders cleanly
+        Assert.Equal(ScadaButtonVisualState.Selected, detailVm.RestartVisualState);
+        detailVm.RestartCommand.Execute(null);
+        detailVm.RemoveLotoCommand.Execute(null);
+        Assert.Empty(session.SubmittedCommands);
         Assert.True(detailVm.RebootPlcCommand.CanExecute(null));
         Assert.True(detailVm.UnitEmergencyStopCommand.CanExecute(null));
         Assert.Contains("100% rated output", detailVm.Full100ToolTip);
 
-        // Switch to LOTO-locked TUR-002: only Remove LOTO enabled, and choice selections clear to Normal.
+        // Switch to LOTO-locked TUR-002: ONLY LOTO ON is Selected (no-op), LOTO OFF is enabled to unlock, and all other controls (including Spin-Down / Park) are disabled & Normal!
         detailVm.SwitchTurbine("TUR-002", snap);
         Assert.False(detailVm.DerateCommand.CanExecute("70"));
         Assert.False(detailVm.DerateCommand.CanExecute("100"));
         Assert.Equal(ScadaButtonVisualState.Normal, detailVm.Derate70VisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, detailVm.Derate100VisualState);
         Assert.False(detailVm.ParkCommand.CanExecute(null));
-        Assert.True(detailVm.ToggleLotoCommand.CanExecute(null));
-        Assert.Equal("Remove LOTO", detailVm.LotoButtonLabel);
+        Assert.Equal(ScadaButtonVisualState.Normal, detailVm.ParkVisualState);
+        Assert.True(detailVm.EngageLotoCommand.CanExecute(null)); // Active LOTO ON choice stays enabled (no-op)
+        Assert.Equal(ScadaButtonVisualState.Selected, detailVm.EngageLotoVisualState);
+        Assert.True(detailVm.RemoveLotoCommand.CanExecute(null));
+        Assert.Equal(ScadaButtonVisualState.Normal, detailVm.RemoveLotoVisualState);
         Assert.False(detailVm.RestartCommand.CanExecute(null));
+        Assert.Equal(ScadaButtonVisualState.Normal, detailVm.RestartVisualState);
         Assert.False(detailVm.RebootPlcCommand.CanExecute(null));
         Assert.False(detailVm.UnitEmergencyStopCommand.CanExecute(null));
         Assert.Contains("LOTO", detailVm.UnitEmergencyStopToolTip);
@@ -455,12 +466,13 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         var session = new FakeSessionHost(initialSnap);
         var vm = new TurbineDetailViewModel(session, "TUR-001");
 
-        // Initial resting state: Full 100% Selected (Teal), all other supervisory buttons Normal
+        // Initial resting state for nominal running unit: Full 100%, Spin-Up / Run, and LOTO OFF Selected (Teal); others Normal
         Assert.Equal(ScadaButtonVisualState.Selected, vm.Derate100VisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.Derate70VisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.LotoVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.EngageLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.RebootPlcVisualState);
 
         // 1. Derate 70%: immediately enters Executing (slow-flashing teal), then settles into Selected on confirming snapshot
@@ -474,9 +486,10 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         Assert.Equal(ScadaButtonVisualState.Selected, vm.Derate70VisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.Derate100VisualState);
 
-        // 2. Spin-Down / Park: immediately Executing on click, stays Executing during SPINNING_DOWN_PITCH, settles Normal when parked
+        // 2. Spin-Down / Park: immediately Executing on click, stays Executing during SPINNING_DOWN_PITCH, settles Selected when parked
         vm.ParkCommand.Execute(null);
         Assert.Equal(ScadaButtonVisualState.Executing, vm.ParkVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
 
         var spinningDownSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.PITCH_TO_FEATHER, derateCapPct: 70.0, transition: TurbineTransitionPhase.SPINNING_DOWN_PITCH)], tick: 12);
         session.CurrentSnapshot = spinningDownSnap;
@@ -487,42 +500,56 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         var parkedSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.PITCH_TO_FEATHER, derateCapPct: 70.0, breakerClosed: false, parked: true)], tick: 15);
         session.CurrentSnapshot = parkedSnap;
         vm.ApplySnapshot(parkedSnap);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
-        Assert.True(vm.ToggleLotoCommand.CanExecute(null));
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.ParkVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.EngageLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
+        Assert.True(vm.EngageLotoCommand.CanExecute(null));
 
-        // 3. Engage LOTO: immediately Executing on click, settles Normal when confirmed LOTO-locked
-        vm.ToggleLotoCommand.Execute(null);
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.LotoVisualState);
+        // 3. LOTO ON: immediately Executing on click; when confirmed LOTO-locked, ONLY LOTO ON is Selected (Spin-Down / Park dims to Normal/Disabled)
+        vm.EngageLotoCommand.Execute(null);
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.EngageLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.RemoveLotoVisualState);
 
         var lotoSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.LOTO_MAINTENANCE, derateCapPct: 70.0, breakerClosed: false, parked: true, loto: true)], tick: 16);
         session.CurrentSnapshot = lotoSnap;
         vm.ApplySnapshot(lotoSnap);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.LotoVisualState);
-        Assert.Equal("Remove LOTO", vm.LotoButtonLabel);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.EngageLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.RemoveLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
+        Assert.False(vm.ParkCommand.CanExecute(null));
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.Derate70VisualState);
+        Assert.True(vm.RemoveLotoCommand.CanExecute(null));
 
-        // 4. Remove LOTO -> Executing -> Parked -> Restart Unit -> Executing during STARTING_GRID_SYNC -> Normal when online
+        // 4. LOTO OFF -> Executing -> settles Selected on LOTO OFF + Spin-Down / Park -> Spin-Up / Run -> Executing during STARTING_GRID_SYNC -> Selected when online
         vm.ConfirmRemoveLoto = _ => true;
-        vm.ToggleLotoCommand.Execute(null);
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.LotoVisualState);
+        vm.RemoveLotoCommand.Execute(null);
+        Assert.Equal(ScadaButtonVisualState.Executing, vm.RemoveLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.EngageLotoVisualState);
 
         session.CurrentSnapshot = parkedSnap with { Tick = 17 };
         vm.ApplySnapshot(session.CurrentSnapshot);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.LotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.EngageLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.ParkVisualState);
         Assert.True(vm.RestartCommand.CanExecute(null));
 
         vm.RestartCommand.Execute(null);
         Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
 
         var startingSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.PITCH_TO_FEATHER, derateCapPct: 70.0, transition: TurbineTransitionPhase.STARTING_GRID_SYNC)], tick: 18);
         session.CurrentSnapshot = startingSnap;
         vm.ApplySnapshot(startingSnap);
         Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
 
-        // 5. Reboot PLC: immediately Executing on click, stays Executing during PLC_REBOOTING, settles Normal once done
+        // 5. Online settled -> Spin-Up / Run Selected; Reboot PLC -> Executing during PLC_REBOOTING -> settles back to Normal once done
         var onlineSnap = CreateSnapshot([MakeUnit("TUR-001", state: TurbineOperationalState.NOMINAL, derateCapPct: 70.0)], tick: 20);
         session.CurrentSnapshot = onlineSnap;
         vm.ApplySnapshot(onlineSnap);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
+        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
 
         vm.RebootPlcCommand.Execute(null);
         Assert.Equal(ScadaButtonVisualState.Executing, vm.RebootPlcVisualState);
@@ -535,6 +562,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         session.CurrentSnapshot = onlineSnap with { Tick = 23 };
         vm.ApplySnapshot(session.CurrentSnapshot);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.RebootPlcVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
     }
 
     [Fact]
@@ -563,6 +591,11 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
             Assert.True(vm.FleetFull100Command.CanExecute(null));
             Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetFull100VisualState);
             Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetDerate70VisualState);
+            // Mixed run/park state leaves BOTH Spin-Down / Park and Spin-Up / Run unselected (Normal); all unlocked leaves LOTO OFF Selected!
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetParkVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetRestartVisualState);
+            Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetRemoveLotoVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetEngageLotoVisualState);
 
             bool confirmCalled = false;
             vm.ConfirmFleetSupervisoryAction = _ =>
@@ -571,10 +604,11 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
                 return true;
             };
             vm.FleetFull100Command.Execute(null);
+            vm.FleetRemoveLotoCommand.Execute(null);
             Assert.False(confirmCalled);
             Assert.Empty(session.SubmittedCommands);
 
-            // ELEC-402 unparked TUR-002 MUST be eligible for Spin-Down / Park and SKIPPED for Engage Fleet LOTO!
+            // ELEC-402 unparked TUR-002 MUST be eligible for Spin-Down / Park and SKIPPED for LOTO ON!
             var parkPlan = vm.GetFleetPlan(FleetSupervisoryAction.PARK);
             Assert.Equal(["TUR-001", "TUR-002"], parkPlan.EligibleTurbineIds);
 
@@ -588,11 +622,46 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
             Assert.Equal(2, session.SubmittedCommands.Count);
             Assert.All(session.SubmittedCommands, c => Assert.Equal(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, c.CommandType));
 
-            // Executing Reboot Fleet PLC sets FleetRebootPlcVisualState to Executing immediately
+            // Executing Reboot PLC sets FleetRebootPlcVisualState to Executing immediately
             session.SubmittedCommands.Clear();
             vm.FleetRebootPlcCommand.Execute(null);
             Assert.Equal(ScadaButtonVisualState.Executing, vm.FleetRebootPlcVisualState);
             Assert.Equal(3, session.SubmittedCommands.Count);
+
+            // 2. Uniformly running nominal fleet: Full 100%, Spin-Up / Run, and LOTO OFF are Selected; clicking them is a clean no-op
+            var uniformOnlineSnap = CreateSnapshot(
+                turbines:
+                [
+                    MakeUnit("TUR-001", state: TurbineOperationalState.NOMINAL, derateCapPct: 100.0),
+                    MakeUnit("TUR-002", state: TurbineOperationalState.NOMINAL, derateCapPct: 100.0)
+                ],
+                tick: 40);
+            session.CurrentSnapshot = uniformOnlineSnap;
+            vm.ApplySnapshot(uniformOnlineSnap);
+            Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetFull100VisualState);
+            Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetRestartVisualState);
+            Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetRemoveLotoVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetParkVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetEngageLotoVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetRebootPlcVisualState);
+
+            // 3. Uniformly LOTO-locked fleet: ONLY LOTO ON is Selected (Spin-Down / Park and Power Limit dimmed/Normal)
+            var uniformLotoSnap = CreateSnapshot(
+                turbines:
+                [
+                    MakeUnit("TUR-001", state: TurbineOperationalState.LOTO_MAINTENANCE, breakerClosed: false, parked: true, loto: true),
+                    MakeUnit("TUR-002", state: TurbineOperationalState.LOTO_MAINTENANCE, breakerClosed: false, parked: true, loto: true)
+                ],
+                tick: 45);
+            session.CurrentSnapshot = uniformLotoSnap;
+            vm.ApplySnapshot(uniformLotoSnap);
+            Assert.Equal(ScadaButtonVisualState.Selected, vm.FleetEngageLotoVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetRemoveLotoVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetParkVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetRestartVisualState);
+            Assert.Equal(ScadaButtonVisualState.Normal, vm.FleetFull100VisualState);
+            Assert.False(vm.FleetParkCommand.CanExecute(null));
+            Assert.True(vm.FleetRemoveLotoCommand.CanExecute(null));
         }
         finally
         {

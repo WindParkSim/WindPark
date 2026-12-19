@@ -4,10 +4,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - CMMS Ticketing &amp; Dispatch"
-        Width="760"
-        Height="700"
-        MinWidth="680"
+        Title="WindPark SCADA - Dispatch &amp; CMMS Ticketing"
+        Width="980"
+        Height="840"
+        MinWidth="800"
         MinHeight="600"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
@@ -23,7 +23,7 @@
         <!-- HEADER (STACKED, UNCROWDED) -->
         <StackPanel x:Name="WP_DISP_HEADER" Grid.Row="0" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Hierarchy-First Dispatch Console Title &amp; Instructions Header">
-            <TextBlock x:Name="WP_DISP_TITLE" Text="CMMS TICKETING &amp; DISPATCH"
+            <TextBlock x:Name="WP_DISP_TITLE" Text="DISPATCH &amp; CMMS TICKETING"
                        FontSize="15.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}"
                        debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
             <TextBlock x:Name="WP_DISP_SUBTITLE" Text="1. Select target scope (Plant-Wide → Asset/Unit → Controller → Sensor)  •  2. Pick qualified responder team  •  3. Choose job action &amp; timing"
@@ -133,7 +133,7 @@
                     <StackPanel>
                         <TextBlock x:Name="WP_DISP_RES_HEADER" Text="2. RESPONDER / RESOURCE TEAM (WHO?)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,7"
                                    debug:DebugTag.Info="[WP-DISP-RES-HEADER] Responder Team Section Header" />
-                        <UniformGrid Columns="5">
+                        <UniformGrid Columns="3">
                             <Button x:Name="WP_DISP_RES_PLANT"
                                     Content="Plant Crew"
                                     IsEnabled="{Binding CanSelectPlantCrew}"
@@ -142,9 +142,11 @@
                                     Command="{Binding SelectResponderGroupCommand}"
                                     CommandParameter="PLANT_WORKFORCE"
                                     FontWeight="SemiBold"
-                                    FontSize="11"
-                                    Padding="4,7"
-                                    Margin="0,0,4,0"
+                                    FontSize="11.5"
+                                    Padding="8,7"
+                                    Margin="0,0,6,0"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="On-Site Plant Field Crew (Plant Workforce Pool)"
                                     debug:DebugTag.Info="[WP-DISP-RES-PLANT] On-Site Plant Field Crew (Plant Workforce Pool)" />
                             <Button x:Name="WP_DISP_RES_CONTRACTOR"
                                     Content="Contractor"
@@ -154,34 +156,12 @@
                                     Command="{Binding SelectResponderGroupCommand}"
                                     CommandParameter="EXTERNAL_CONTRACTOR"
                                     FontWeight="SemiBold"
-                                    FontSize="11"
-                                    Padding="4,7"
-                                    Margin="2,0,2,0"
-                                    debug:DebugTag.Info="[WP-DISP-RES-CONTRACTOR] Specialist External Contractor (Heavy Crane, HV, BESS OEM, Rope-Access, Civil)" />
-                            <Button x:Name="WP_DISP_RES_SURVEY"
-                                    Content="Survey / Diag"
-                                    IsEnabled="{Binding CanSelectSurvey}"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    theme:ScadaControlState.VisualState="{Binding SurveyResourceVisualState}"
-                                    Command="{Binding SelectResponderGroupCommand}"
-                                    CommandParameter="SURVEY_DIAGNOSTICS"
-                                    FontWeight="SemiBold"
-                                    FontSize="11"
-                                    Padding="4,7"
-                                    Margin="2,0,2,0"
-                                    debug:DebugTag.Info="[WP-DISP-RES-SURVEY] Survey &amp; Diagnostics Team (UAV Drone Blade Scans, Nacelle &amp; Grounds Surveys)" />
-                            <Button x:Name="WP_DISP_RES_COMPLIANCE"
-                                    Content="Compliance"
-                                    IsEnabled="{Binding CanSelectCompliance}"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    theme:ScadaControlState.VisualState="{Binding ComplianceResourceVisualState}"
-                                    Command="{Binding SelectResponderGroupCommand}"
-                                    CommandParameter="COMPLIANCE_SAFETY"
-                                    FontWeight="SemiBold"
-                                    FontSize="11"
-                                    Padding="4,7"
-                                    Margin="2,0,2,0"
-                                    debug:DebugTag.Info="[WP-DISP-RES-COMPLIANCE] Compliance &amp; Safety Audit Team (30-Day Routine, Post-Incident, FAA Beacon Audits)" />
+                                    FontSize="11.5"
+                                    Padding="8,7"
+                                    Margin="3,0,3,0"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="External Specialist Contractor (Heavy Crane, HV, BESS OEM, UAV Drone, Rope-Access, Civil)"
+                                    debug:DebugTag.Info="[WP-DISP-RES-CONTRACTOR] Specialist External Contractor (Heavy Crane, HV, BESS OEM, UAV Drone, Rope-Access, Civil)" />
                             <Button x:Name="WP_DISP_RES_EMERGENCY"
                                     Content="911 / USCG"
                                     IsEnabled="{Binding CanSelectEmergency}"
@@ -191,9 +171,11 @@
                                     CommandParameter="EMERGENCY_SERVICES"
                                     FontWeight="Bold"
                                     Foreground="#FDA4AF"
-                                    FontSize="11"
-                                    Padding="4,7"
-                                    Margin="4,0,0,0"
+                                    FontSize="11.5"
+                                    Padding="8,7"
+                                    Margin="6,0,0,0"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Public Emergency Services (Police/USCG, Fire/Fireboat, EMS, SAR; requires Tier 2 Asset / Unit target)"
                                     debug:DebugTag.Info="[WP-DISP-RES-EMERGENCY] Public Emergency Services (Police/USCG, Fire/Fireboat, EMS, SAR)" />
                         </UniformGrid>
                     </StackPanel>
@@ -212,7 +194,7 @@
                                   ItemsSource="{Binding AvailableJobActionFilters}"
                                   SelectedItem="{Binding SelectedJobActionFilter}"
                                   Margin="0,0,0,10"
-                                  debug:DebugTag.Info="[WP-DISP-WOTYPE-COMBO] Filter Tickets by Standardized CMMS Job Action Verb (Inspect, Analyze, Compliance, Test, Calibrate, Service, Repair, Overhaul, Patrol, Emergency)" />
+                                  debug:DebugTag.Info="[WP-DISP-WOTYPE-COMBO] Filter Tickets by Standardized CMMS Job Action Verb (Survey / Diagnosis, Compliance Inspection, Test, Calibrate, Service, Repair, Overhaul, Patrol, Emergency)" />
 
                         <TextBlock x:Name="WP_DISP_ORDER_LABEL" Text="Work Order / Ticket Template:" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,0,0,4"
                                    debug:DebugTag.Info="[WP-DISP-ORDER-LABEL] Work Order Template Field Label" />

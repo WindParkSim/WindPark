@@ -64,11 +64,11 @@
   "corroboratingClues": [
     "gate-south-pacs repeated access-denial/hold warnings; if splinter trespass spawns, fence--pids / thermal cameras trigger live intrusion alarms.",
     "SEC-210 Field Personnel Security Observation (Roughly 30 demonstrators with banners blocking South Entry Gate driveway; service trucks unable to enter safely.), OPS-301 Access Disruption advisory, and press/regulatory no",
-    "Local residents and wildlife advocates outside Gate 1 specifically citing persistent night turbine noise and recent raptor incidents; county sheriff recommends maintaining peaceful perimeter sentry and addressing curtail"
+    "Local residents and wildlife advocates outside Gate 1 citing persistent night turbine noise and recent raptor incidents; county sheriff logged peaceful demonstration status at perimeter gate."
   ],
   "inspectionClueTemplates": [
     "Roughly 30 demonstrators with banners blocking South Entry Gate driveway; service trucks unable to enter safely.",
-    "Local residents and wildlife advocates outside Gate 1 specifically citing persistent night turbine noise and recent raptor incidents; county sheriff recommends maintaining peaceful perimeter sentry and addressing curtailment complaints."
+    "Local residents and wildlife advocates outside Gate 1 citing persistent night turbine noise and recent raptor incidents; county sheriff logged peaceful demonstration status at perimeter gate."
   ],
   "resolutionCriteria": {
     "requiredWorkOrderSubsystem": "CIVIL_ROAD_PAD",

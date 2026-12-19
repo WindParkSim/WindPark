@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "tutorial-ready-callouts",
+  "description": "Proof-of-concept cropped WP_* element shots and auto-tracked numbered callout overlays ready to expand across all 10 BL-055 Operator Training Program modules.",
+  "shots": [
+    {
+      "id": "tut-m02-top-bar-controls",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "tutorial/bl-055-preview",
+      "filename": "m02-top-control-bar.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_BAR",
+      "paddingPx": 10,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX"
+      },
+      "annotations": [
+        {
+          "targetElement": "WP_TOP_SPEED_10X",
+          "style": "BOX",
+          "colorToken": "ACCENT_TEAL",
+          "badgeText": "1",
+          "label": "Time Speed",
+          "labelPosition": "BOTTOM_LEFT"
+        },
+        {
+          "targetElement": "WP_TOP_POSTURE_COMBO",
+          "style": "BOX",
+          "colorToken": "AMBER",
+          "badgeText": "2",
+          "label": "Global Posture",
+          "labelPosition": "BOTTOM_LEFT"
+        },
+        {
+          "targetElement": "WP_TOP_KPI_CASH",
+          "style": "BOX",
+          "colorToken": "NOMINAL_GREEN",
+          "badgeText": "3",
+          "label": "Financial Ledger",
+          "labelPosition": "BOTTOM_RIGHT"
+        }
+      ],
+      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, Global Plant Posture selector, and clickable Cash Balance Financial Ledger button.",
+      "featuredControls": [
+        "WP_TOP_SPEED_10X (Speed Controls)",
+        "WP_TOP_POSTURE_COMBO (Global Posture)",
+        "WP_TOP_KPI_CASH (Financial Ledger Launcher)"
+      ],
+      "tags": [
+        "tutorial",
+        "bl-055-m02",
+        "element",
+        "callout"
+      ]
+    },
+    {
+      "id": "tut-m02-alarms-rail",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "tutorial/bl-055-preview",
+      "filename": "m02-scada-alarms-rail.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_ALARMS_PANEL",
+      "paddingPx": 10,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedAlarmIndex": 0
+      },
+      "annotations": [
+        {
+          "targetElement": "WP_ALARMS_LIST",
+          "style": "BOX",
+          "colorToken": "CRITICAL_RED",
+          "badgeText": "1",
+          "label": "Active Alarms",
+          "labelPosition": "TOP_LEFT"
+        },
+        {
+          "targetElement": "WP_ALARMS_ACK_ALL",
+          "style": "BOX",
+          "colorToken": "ACCENT_TEAL",
+          "badgeText": "2",
+          "label": "Acknowledge",
+          "labelPosition": "TOP_LEFT"
+        },
+        {
+          "targetElement": "WP_ALARMS_MANAGE_BTN",
+          "style": "BOX",
+          "colorToken": "PURPLE",
+          "badgeText": "3",
+          "label": "Custom Alerts",
+          "labelPosition": "BOTTOM_LEFT"
+        }
+      ],
+      "description": "Cropped vertical SCADA Alarms Rail showing active severity-coded alarms, selected alarm detail card, ACK/Silence buttons, and Alerts Management launcher with auto-tracked callout badges.",
+      "featuredControls": [
+        "WP_ALARMS_LIST (Active Alarm Feed)",
+        "WP_ALARMS_ACK_ALL (Acknowledge Alarms)",
+        "WP_ALARMS_MANAGE_BTN (Alerts Management)"
+      ],
+      "tags": [
+        "tutorial",
+        "bl-055-m02",
+        "bl-055-m03",
+        "element",
+        "callout"
+      ]
+    },
+    {
+      "id": "tut-m04-dispatch-callout",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "tutorial/bl-055-preview",
+      "filename": "m04-dispatch-workflow-callouts.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002"
+      },
+      "annotations": [
+        {
+          "targetElement": "WP_DISP_LOCATION_COMBO",
+          "style": "BOX",
+          "colorToken": "ACCENT_TEAL",
+          "badgeText": "1",
+          "label": "Target Asset",
+          "labelPosition": "TOP_RIGHT"
+        },
+        {
+          "targetElement": "WP_DISP_ORDER_COMBO",
+          "style": "BOX",
+          "colorToken": "AMBER",
+          "badgeText": "2",
+          "label": "Job Action",
+          "labelPosition": "TOP_RIGHT"
+        },
+        {
+          "targetElement": "WP_DISP_PREVIEW_CARD",
+          "style": "BOX",
+          "colorToken": "PURPLE",
+          "badgeText": "3",
+          "label": "Verify ETA, LOTO & Cost",
+          "labelPosition": "TOP_LEFT"
+        }
+      ],
+      "description": "Annotated CMMS Dispatch Console demonstrating the 3-step operator workflow (select target asset, choose standardized job action, verify LOTO/ETA/cost preview) with live WP_* callouts.",
+      "featuredControls": [
+        "WP_DISP_LOCATION_COMBO",
+        "WP_DISP_ORDER_COMBO",
+        "WP_DISP_PREVIEW_CARD"
+      ],
+      "tags": [
+        "tutorial",
+        "bl-055-m04",
+        "callout"
+      ]
+    }
+  ]
+}

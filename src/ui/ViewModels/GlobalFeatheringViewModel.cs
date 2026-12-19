@@ -1274,8 +1274,11 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         _fleetPlans[FleetSupervisoryAction.EMERGENCY_STOP] = emergencyPlan;
 
         // Compute fleet summary counts and visual states
+        int commissionedCount = 0;
         int activeCount = 0;
         int parkedCount = 0;
+        int parkedSelectedCount = 0;
+        int runningSelectedCount = 0;
         int lotoCount = 0;
         int hardLockedCount = 0;
         int faultedCount = 0;
@@ -1286,15 +1289,20 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         int at70Count = 0;
         int at100Count = 0;
 
+        bool stationAuxDeEnergized = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         foreach (var unit in turbines)
         {
             double? pendingDerate = _pendingFleetDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
             bool? pendingLoto = _pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
-            var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto);
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto, stationAuxDeEnergized: stationAuxDeEnergized);
             if (eval.IsUnderConstruction)
             {
                 continue;
             }
+
+            commissionedCount++;
+            if (eval.IsParkedSelected) parkedSelectedCount++;
+            if (eval.IsRunningSelected) runningSelectedCount++;
 
             if (eval.IsLotoLocked)
             {
@@ -1333,29 +1341,50 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             }
         }
 
-        bool uniformAt70 = nonLockedCapable > 0 && at70Count == nonLockedCapable;
-        bool uniformAt100 = nonLockedCapable > 0 && at100Count == nonLockedCapable;
+        bool fleetDerate70Exec = _pendingFleetAction?.Action == FleetSupervisoryAction.DERATE_70;
+        bool fleetFull100Exec = _pendingFleetAction?.Action == FleetSupervisoryAction.FULL_100;
+        bool fleetParkExec = _pendingFleetAction?.Action == FleetSupervisoryAction.PARK || spinningDownCount > 0;
+        bool fleetRunExec = _pendingFleetAction?.Action == FleetSupervisoryAction.RESTART || startingCount > 0;
+        bool fleetLotoOnExec = _pendingFleetAction?.Action == FleetSupervisoryAction.ENGAGE_LOTO;
+        bool fleetLotoOffExec = _pendingFleetAction?.Action == FleetSupervisoryAction.REMOVE_LOTO;
+        bool fleetRebootExec = _pendingFleetAction?.Action == FleetSupervisoryAction.REBOOT_PLC || rebootingPlcCount > 0;
 
-        // Choice-selector behavior: keep the active uniform fleet choice enabled so its Teal Selected border renders cleanly (repeat click is a no-op).
-        CanFleetDerate70 = derate70Plan.CanExecute || uniformAt70;
-        CanFleetFull100 = full100Plan.CanExecute || uniformAt100;
-        CanFleetPark = parkPlan.CanExecute;
-        CanFleetEngageLoto = engageLotoPlan.CanExecute;
-        CanFleetRemoveLoto = removeLotoPlan.CanExecute;
-        CanFleetRestart = restartPlan.CanExecute;
-        CanFleetRebootPlc = rebootPlcPlan.CanExecute;
+        // Uniform-only selection highlights across commissioned units (mixed fleets leave paired controls unselected so operators can align them).
+        bool uniformAt70 = nonLockedCapable > 0 && at70Count == nonLockedCapable && !fleetFull100Exec;
+        bool uniformAt100 = nonLockedCapable > 0 && at100Count == nonLockedCapable && !fleetDerate70Exec;
+        bool uniformParked = commissionedCount > 0 && parkedSelectedCount == commissionedCount && !fleetRunExec && !fleetLotoOnExec;
+        bool uniformRunning = commissionedCount > 0 && runningSelectedCount == commissionedCount && !fleetParkExec && !fleetLotoOnExec;
+        bool uniformLotoOn = commissionedCount > 0 && lotoCount == commissionedCount && !fleetLotoOffExec;
+        bool uniformLotoOff = commissionedCount > 0 && lotoCount == 0 && !fleetLotoOnExec;
+
+        // Choice-selector behavior: keep uniformly active fleet choices enabled so Teal Selected borders render cleanly (repeat click is a clean no-op).
+        CanFleetDerate70 = (!fleetDerate70Exec && derate70Plan.CanExecute) || (uniformAt70 && !fleetDerate70Exec);
+        CanFleetFull100 = (!fleetFull100Exec && full100Plan.CanExecute) || (uniformAt100 && !fleetFull100Exec);
+        CanFleetPark = (!fleetParkExec && parkPlan.CanExecute) || (uniformParked && !fleetParkExec);
+        CanFleetRestart = (!fleetRunExec && restartPlan.CanExecute) || (uniformRunning && !fleetRunExec);
+        CanFleetEngageLoto = (!fleetLotoOnExec && engageLotoPlan.CanExecute) || (uniformLotoOn && !fleetLotoOnExec);
+        CanFleetRemoveLoto = (!fleetLotoOffExec && removeLotoPlan.CanExecute) || (uniformLotoOff && !fleetLotoOffExec);
+        CanFleetRebootPlc = !fleetRebootExec && rebootPlcPlan.CanExecute;
         CanFleetEmergencyStop = emergencyPlan.CanExecute;
 
         FleetDerate70ToolTip = uniformAt70 && !derate70Plan.CanExecute
-            ? "Active selection: all eligible non-LOTO units are at 70% rated output."
+            ? "Active setting: all eligible non-LOTO units are at 70% rated output."
             : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(derate70Plan, "Cap eligible non-LOTO units at 70% rated output.");
         FleetFull100ToolTip = uniformAt100 && !full100Plan.CanExecute
-            ? "Active selection: all eligible non-LOTO units are at 100% rated output."
+            ? "Active setting: all eligible non-LOTO units are at 100% rated output."
             : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(full100Plan, "Restore 100% rated output limit on eligible non-LOTO units.");
-        FleetParkToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(parkPlan, "Spin down and park eligible active units.");
-        FleetEngageLotoToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(engageLotoPlan, "Engage LOTO isolation on safely parked units.");
-        FleetRemoveLotoToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(removeLotoPlan, "Remove LOTO isolation from locked-out units.");
-        FleetRestartToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(restartPlan, "Clear park state and resync eligible parked units.");
+        FleetParkToolTip = uniformParked && !parkPlan.CanExecute
+            ? "Active state: all commissioned units are spun down and parked."
+            : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(parkPlan, "Spin down and park eligible active units.");
+        FleetRestartToolTip = uniformRunning && !restartPlan.CanExecute
+            ? "Active state: all commissioned units are online and running."
+            : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(restartPlan, "Clear park state and resync eligible parked units.");
+        FleetEngageLotoToolTip = uniformLotoOn && !engageLotoPlan.CanExecute
+            ? "Active state: LOTO isolation is engaged across all commissioned units."
+            : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(engageLotoPlan, "Engage LOTO isolation on safely parked units.");
+        FleetRemoveLotoToolTip = uniformLotoOff && !removeLotoPlan.CanExecute
+            ? "Active state: LOTO isolation is off across all commissioned units."
+            : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(removeLotoPlan, "Remove LOTO isolation from locked-out units.");
         FleetRebootPlcToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(rebootPlcPlan, "Reboot local PLCs on eligible non-LOTO units.");
         FleetEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(emergencyPlan, "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
 
@@ -1400,25 +1429,25 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             FleetSupervisoryCardBorderBrush = SupervisoryDefaultBorderBrush;
         }
 
-        FleetDerate70VisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.DERATE_70
+        FleetDerate70VisualState = fleetDerate70Exec
             ? ScadaButtonVisualState.Executing
             : (uniformAt70 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetFull100VisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.FULL_100
+        FleetFull100VisualState = fleetFull100Exec
             ? ScadaButtonVisualState.Executing
             : (uniformAt100 ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        FleetParkVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.PARK || spinningDownCount > 0)
+        FleetParkVisualState = fleetParkExec
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        FleetEngageLotoVisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.ENGAGE_LOTO
+            : (uniformParked ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetEngageLotoVisualState = fleetLotoOnExec
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        FleetRemoveLotoVisualState = _pendingFleetAction?.Action == FleetSupervisoryAction.REMOVE_LOTO
+            : (uniformLotoOn ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetRemoveLotoVisualState = fleetLotoOffExec
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        FleetRestartVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.RESTART || startingCount > 0)
+            : (uniformLotoOff ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetRestartVisualState = fleetRunExec
             ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        FleetRebootPlcVisualState = (_pendingFleetAction?.Action == FleetSupervisoryAction.REBOOT_PLC || rebootingPlcCount > 0)
+            : (uniformRunning ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        FleetRebootPlcVisualState = fleetRebootExec
             ? ScadaButtonVisualState.Executing
             : ScadaButtonVisualState.Normal;
 
@@ -1446,15 +1475,16 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         var plan = TurbineSupervisoryEligibility.BuildFleetPlan(snap, action, _pendingFleetDerates, _pendingFleetLoto);
         if (!plan.CanExecute)
         {
-            if (action is FleetSupervisoryAction.DERATE_70 or FleetSupervisoryAction.FULL_100)
+            StatusMessage = action switch
             {
-                string pctLabel = action == FleetSupervisoryAction.DERATE_70 ? "70%" : "100%";
-                StatusMessage = $"All eligible non-LOTO units are already at {pctLabel} rated limit.";
-            }
-            else
-            {
-                StatusMessage = $"Fleet command unavailable. {plan.FormatSkippedSummary()}";
-            }
+                FleetSupervisoryAction.DERATE_70 => "All eligible non-LOTO units are already at 70% rated limit.",
+                FleetSupervisoryAction.FULL_100 => "All eligible non-LOTO units are already at 100% rated limit.",
+                FleetSupervisoryAction.PARK => $"Spin-Down / Park already active or unavailable. {plan.FormatSkippedSummary()}",
+                FleetSupervisoryAction.RESTART => $"Spin-Up / Run already active or unavailable. {plan.FormatSkippedSummary()}",
+                FleetSupervisoryAction.ENGAGE_LOTO => $"LOTO ON already active or unavailable. {plan.FormatSkippedSummary()}",
+                FleetSupervisoryAction.REMOVE_LOTO => $"LOTO OFF already active or unavailable. {plan.FormatSkippedSummary()}",
+                _ => $"Fleet command unavailable. {plan.FormatSkippedSummary()}"
+            };
             RefreshFleetSupervisoryState(snap);
             return;
         }
@@ -1471,10 +1501,10 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             FleetSupervisoryAction.DERATE_70 => (CommandType.SET_TURBINE_DERATE_CAP, "70", "Derate 70%"),
             FleetSupervisoryAction.FULL_100 => (CommandType.SET_TURBINE_DERATE_CAP, "100", "Full 100%"),
             FleetSupervisoryAction.PARK => (CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, null, "Spin-Down / Park"),
-            FleetSupervisoryAction.ENGAGE_LOTO => (CommandType.ENGAGE_TURBINE_LOTO, null, "Engage Fleet LOTO"),
-            FleetSupervisoryAction.REMOVE_LOTO => (CommandType.REMOVE_TURBINE_LOTO, null, "Remove Fleet LOTO"),
-            FleetSupervisoryAction.RESTART => (CommandType.COMMAND_TURBINE_RESTART, null, "Restart Fleet"),
-            FleetSupervisoryAction.REBOOT_PLC => (CommandType.REBOOT_TURBINE_CONTROLLER, null, "Reboot Fleet PLC"),
+            FleetSupervisoryAction.ENGAGE_LOTO => (CommandType.ENGAGE_TURBINE_LOTO, null, "LOTO ON"),
+            FleetSupervisoryAction.REMOVE_LOTO => (CommandType.REMOVE_TURBINE_LOTO, null, "LOTO OFF"),
+            FleetSupervisoryAction.RESTART => (CommandType.COMMAND_TURBINE_RESTART, null, "Spin-Up / Run"),
+            FleetSupervisoryAction.REBOOT_PLC => (CommandType.REBOOT_TURBINE_CONTROLLER, null, "Reboot PLC"),
             FleetSupervisoryAction.EMERGENCY_STOP => (CommandType.EMERGENCY_STOP_TURBINE, null, "FLEET EMERGENCY"),
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null)
         };

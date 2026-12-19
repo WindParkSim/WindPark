@@ -72,7 +72,7 @@ An off-site regional wildfire 40 miles upwind blankets the wind park in dense as
 ## 4. SCADA Telemetry, Alarms & Non-Spoiling Clues (Firewall-Compliant)
 - **Physical Telemetry & Alarms:** `{uid}-intake-dp` & `sub-intake-dp` trend upward (`COOL-201`); nacelle temps stay normal (confirming no real nacelle fire!).
 - **Non-Sensor Signals:** `WX-209` Regional Wildfire Smoke & Ash Advisory (clearly notes off-site regional source—no on-site flames).
-- **Qualitative Crew Clues:** *"Thick orange haze and falling white ash across the yard; no fire on property—recommend closing fresh-air intake dampers until wind shifts."*
+- **Qualitative Crew Clues:** *"Thick orange haze and falling white ash across the yard; no fire on property; ash accumulating on nacelle intake louvers."*
 
 ## 5. Operator Actions & Resolution Conditions
 - **Recommended Response:** Toggle **HVAC Smoke Recirculation** (`SMOKE_RECIRC`) in `SitePoliciesWindow` (`BL-032`) for the duration of the plume; do NOT dispatch 911 Fire trucks (no qualifying on-site fire); return to `FRESH_AIR` once smoke clears and schedule `pw-cooling-filter-service` on any clogged units.

@@ -279,8 +279,8 @@ public sealed class NwsWeatherQueueAndForecastTests
             {
                 ["templateId"] = "pw-nws-weather-forecast-briefing",
                 ["targetTier"] = nameof(DispatchTargetTier.PLANT_WIDE),
-                ["responderGroup"] = nameof(DispatchResponderGroup.SURVEY_DIAGNOSTICS),
-                ["jobActionType"] = nameof(DispatchJobActionType.ANLZ),
+                ["responderGroup"] = nameof(DispatchResponderGroup.PLANT_WORKFORCE),
+                ["jobActionType"] = nameof(DispatchJobActionType.SURV),
                 ["dispatchPriority"] = nameof(DispatchPriority.NORMAL)
             }));
 

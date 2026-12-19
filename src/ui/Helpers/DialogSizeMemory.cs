@@ -13,6 +13,12 @@ public static class DialogSizeMemory
     private static readonly HashSet<Window> ClosingWindows = new();
 
     /// <summary>
+    /// When true (e.g., during automated BL-053 screenshot capture), dialogs keep their deterministic
+    /// native design dimensions and do not mutate session size memory or nudge OS foreground Z-order.
+    /// </summary>
+    public static bool IsSuspended { get; set; }
+
+    /// <summary>
     /// Tracks an owner window (such as MainWindow) so closing child dialogs do not fight app shutdown or slot switches.
     /// </summary>
     public static void TrackOwnerWindow(Window ownerWindow)
@@ -29,6 +35,11 @@ public static class DialogSizeMemory
 
     public static void Attach(Window window, string dialogKey)
     {
+        if (IsSuspended)
+        {
+            return;
+        }
+
         if (SavedSizes.TryGetValue(dialogKey, out var saved))
         {
             var workArea = SystemParameters.WorkArea;

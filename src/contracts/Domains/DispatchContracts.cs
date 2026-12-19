@@ -24,7 +24,9 @@ public enum DispatchResponderGroup
 {
     PLANT_WORKFORCE,
     EXTERNAL_CONTRACTOR,
+    [Obsolete("Legacy responder group retained for save compatibility; normalized to PLANT_WORKFORCE or EXTERNAL_CONTRACTOR.")]
     SURVEY_DIAGNOSTICS,
+    [Obsolete("Legacy responder group retained for save compatibility; normalized to PLANT_WORKFORCE.")]
     COMPLIANCE_SAFETY,
     EMERGENCY_SERVICES
 }
@@ -32,6 +34,7 @@ public enum DispatchResponderGroup
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DispatchJobActionType
 {
+    SURV,
     INSP,
     ANLZ,
     COMP,
@@ -198,32 +201,38 @@ public sealed record DispatchOrderTemplate(
         }
     }
 
-    public DispatchResponderGroup EffectiveResponderGroup
+    public static DispatchResponderGroup NormalizeResponderGroup(
+        DispatchResponderGroup? group,
+        DispatchResourceType resourceType)
     {
-        get
+        if (group is DispatchResponderGroup.PLANT_WORKFORCE
+            or DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            or DispatchResponderGroup.EMERGENCY_SERVICES)
         {
-            if (ResponderGroup.HasValue) return ResponderGroup.Value;
-            if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return DispatchResponderGroup.EMERGENCY_SERVICES;
-            if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)
-                || TemplateId.Equals("pw-nacelle-inspection", StringComparison.OrdinalIgnoreCase))
-            {
-                return DispatchResponderGroup.SURVEY_DIAGNOSTICS;
-            }
-            if (MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION)
-            {
-                return DispatchResponderGroup.COMPLIANCE_SAFETY;
-            }
-            return ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
-                ? DispatchResponderGroup.EXTERNAL_CONTRACTOR
-                : DispatchResponderGroup.PLANT_WORKFORCE;
+            return group.Value;
         }
+
+        return resourceType switch
+        {
+            DispatchResourceType.EMERGENCY_SERVICES => DispatchResponderGroup.EMERGENCY_SERVICES,
+            DispatchResourceType.EXTERNAL_CONTRACTOR => DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+            _ => DispatchResponderGroup.PLANT_WORKFORCE
+        };
     }
+
+    public DispatchResponderGroup EffectiveResponderGroup =>
+        NormalizeResponderGroup(ResponderGroup, ResourceType);
 
     public DispatchJobActionType EffectiveJobActionType
     {
         get
         {
-            if (JobActionType.HasValue) return JobActionType.Value;
+            if (JobActionType.HasValue)
+            {
+                return JobActionType.Value is DispatchJobActionType.INSP or DispatchJobActionType.ANLZ
+                    ? DispatchJobActionType.SURV
+                    : JobActionType.Value;
+            }
             if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return DispatchJobActionType.EMRG;
             if (TemplateId.StartsWith("pw-security-patrol", StringComparison.OrdinalIgnoreCase)
                 || TemplateId.StartsWith("pw-security-sentry", StringComparison.OrdinalIgnoreCase))
@@ -231,12 +240,17 @@ public sealed record DispatchOrderTemplate(
                 return DispatchJobActionType.PTRL;
             }
             if (TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.TEST;
-            if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.ANLZ;
+            if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-nacelle-inspection", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase))
+            {
+                return DispatchJobActionType.SURV;
+            }
             if (TemplateId.Equals("pw-cms-sensor-calibration", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.CALB;
             return MappedWorkType switch
             {
                 WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION => DispatchJobActionType.COMP,
-                WorkOrderType.LONGEVITY_INSPECTION => DispatchJobActionType.INSP,
+                WorkOrderType.LONGEVITY_INSPECTION => DispatchJobActionType.SURV,
                 WorkOrderType.MAJOR_COMPONENT_SWAP => DispatchJobActionType.OVHL,
                 WorkOrderType.PREVENTIVE => DispatchJobActionType.SERV,
                 _ => DispatchJobActionType.REPR
@@ -268,8 +282,9 @@ public sealed record DispatchOrderTemplate(
 
     public static string FormatActionLabel(DispatchJobActionType action) => action switch
     {
-        DispatchJobActionType.INSP => "Inspect & Report",
-        DispatchJobActionType.ANLZ => "Analyze & Report",
+        DispatchJobActionType.SURV => "Survey / Diagnosis",
+        DispatchJobActionType.INSP => "Survey / Diagnosis",
+        DispatchJobActionType.ANLZ => "Survey / Diagnosis",
         DispatchJobActionType.COMP => "Compliance Inspection",
         DispatchJobActionType.TEST => "Test & Verify",
         DispatchJobActionType.CALB => "Calibrate / Tune",
@@ -285,10 +300,8 @@ public sealed record DispatchOrderTemplate(
     {
         DispatchResponderGroup.PLANT_WORKFORCE => "On-Site Plant Field Crew",
         DispatchResponderGroup.EXTERNAL_CONTRACTOR => "Specialist Contractor",
-        DispatchResponderGroup.SURVEY_DIAGNOSTICS => "Survey & Diagnostics Team",
-        DispatchResponderGroup.COMPLIANCE_SAFETY => "Compliance & Safety Audit Team",
         DispatchResponderGroup.EMERGENCY_SERVICES => "Emergency Services (911 / USCG)",
-        _ => group.ToString()
+        _ => "On-Site Plant Field Crew"
     };
 
     public static string FormatTierLabel(DispatchTargetTier tier) => tier switch
@@ -517,6 +530,37 @@ public static class DispatchPricingPolicy
     public const int PlantReturnTransitMaxMin = 20;
     public const int ContractorReturnTransitMinMin = 15;
     public const int ContractorReturnTransitMaxMin = 30;
+
+    // Backup Diesel Generator sizing, consumption, service & reliability constants
+    public const double DieselTankCapacityGal = 10_000.0;
+    public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
+    public const double DieselTestFuelBurnPct = 0.70;         // ~70 gal consumed per load test
+    public const double DieselTestRuntimeHours = 1.0;
+    public const double DieselServiceIntervalHours = 720.0;   // 30 days continuous operation without service
+    public const int DieselTestIntervalDays = 90;             // >90 days without test triggers 30% fail-to-start risk
+    public const double DieselUntestedFailToStartProbability = 0.30;
+    public const double DieselBulkPricePerGallonUsd = 3.25;   // Off-road dyed ULSD bulk pricing
+    public const double DieselDeliveryBaseFeeUsd = 450.0;
+
+    public static (double GallonsNeeded, double TotalCostUsd) ComputeDieselRefuelPricing(
+        double currentFuelPct,
+        double tankCapacityGal = DieselTankCapacityGal,
+        DispatchPriority priority = DispatchPriority.NORMAL,
+        int scheduledLeadDays = MinScheduledLeadDays)
+    {
+        double missingPct = Math.Clamp(100.0 - Math.Clamp(currentFuelPct, 0.0, 100.0), 0.0, 100.0);
+        double capacity = Math.Max(1_000.0, tankCapacityGal);
+        double gallons = Math.Round((missingPct / 100.0) * capacity, 0);
+        double deliveryMult = priority switch
+        {
+            DispatchPriority.SCHEDULE => ScheduleCostMultiplier * (1.0 - ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+            DispatchPriority.EMERGENCY => EmergencyCostMultiplier,
+            _ => NormalCostMultiplier
+        };
+        double fuelCost = gallons * DieselBulkPricePerGallonUsd;
+        double deliveryFee = DieselDeliveryBaseFeeUsd * deliveryMult;
+        return (gallons, Math.Round(fuelCost + deliveryFee, 0));
+    }
 
     public static int ComputeEffectiveWorkDurationTicks(int baseWorkDurationTicks, DispatchPriority priority)
     {

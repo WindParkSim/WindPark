@@ -10,6 +10,7 @@ difficulty: "CHALLENGE"
 startingArchetype: "STARTER_CAREER"
 defaultSeed: 61804
 startingCashUsd: 3200000
+startingDieselFuelPct: 74.0
 startingTurbineCount: 4
 maxPads: 30
 maxFeeders: 5

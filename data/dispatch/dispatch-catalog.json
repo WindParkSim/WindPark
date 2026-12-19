@@ -234,6 +234,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "NACL",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -489,6 +491,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "COMP",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -514,6 +518,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "SAFE",
       "workOrderGroup": "Inspections & Compliance",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12
@@ -743,6 +749,8 @@
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "DRON",
       "workOrderGroup": "Inspections & Surveys",
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SURV",
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 0
@@ -1146,8 +1154,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "INSP",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": "pw-grounds-facility-check",
       "plantWideChildScope": "PERIMETER_ZONES",
       "requiresVehicleExit": true,
@@ -1178,7 +1186,7 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "COMPLIANCE_SAFETY",
+      "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "COMP",
       "plantWideChildTemplateId": "pw-routine-compliance",
       "plantWideChildScope": "ALL_TURBINES",
@@ -1210,8 +1218,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "COMPLIANCE_SAFETY",
-      "jobActionType": "TEST",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "COMP",
       "plantWideChildTemplateId": "pw-cms-sensor-calibration",
       "plantWideChildScope": "ALL_TURBINES",
       "requiresVehicleExit": true,
@@ -1242,8 +1250,8 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "ANLZ",
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": "ec-blade-drone-inspect",
       "plantWideChildScope": "ALL_TURBINES",
       "requiresVehicleExit": false,
@@ -1275,10 +1283,146 @@
       "allowedTiers": [
         "PLANT_WIDE"
       ],
-      "responderGroup": "SURVEY_DIAGNOSTICS",
-      "jobActionType": "ANLZ",
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
       "plantWideChildTemplateId": null,
       "plantWideChildScope": null,
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
+    },
+    {
+      "templateId": "pw-diesel-gen-inspect",
+      "displayName": "Backup Diesel Generator Inspection",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "LONGEVITY_INSPECTION",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 250,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Inspect the substation backup diesel generator, oil condition, and fuel tank, reporting internal engine health, service interval hours, and last load test date (No LOTO).",
+      "workOrderTypeCode": "INS",
+      "workOrderRoleCode": "DSLI",
+      "workOrderGroup": "Inspections & Compliance",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
+      "allowedControllerKeys": [
+        "station-aux"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-diesel-gen-service",
+      "displayName": "Backup Diesel Generator Service & Oil Change",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 1450,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 6,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 120,
+      "description": "Perform lube oil, filter, fuel-rack, and starter service on the backup diesel generator. Resets the 30-day continuous service interval to 100% health and clears failed-start lockouts (No LOTO).",
+      "workOrderTypeCode": "ELC",
+      "workOrderRoleCode": "DSLS",
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "station-aux"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-diesel-gen-test",
+      "displayName": "Backup Diesel Generator Load Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 150,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 60,
+      "description": "Start and exercise the backup diesel generator under test load (~70 gal fuel consumed), logging runtime hours and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "ELC",
+      "workOrderRoleCode": "DSLT",
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "station-aux"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "ec-diesel-fuel-delivery",
+      "displayName": "Bulk Diesel Fuel Delivery & Tank Refill",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 16700,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 60,
+      "description": "Bulk off-road ULSD tanker delivery refilling the 10,000-gallon substation backup diesel tank to 100% (~14.9 days continuous runtime). Priced dynamically by gallons needed ($3.25/gal bulk + $450 delivery fee; No LOTO).",
+      "workOrderTypeCode": "ELC",
+      "workOrderRoleCode": "FUEL",
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "station-aux"
+      ],
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 0

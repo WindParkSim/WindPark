@@ -184,4 +184,107 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         Assert.True(tUnwound.BreakerClosed);
         Assert.Contains(events, e => e.AlarmCode == "YAW-104" && e.TargetEntityId == "TUR-001");
     }
+
+    [Fact]
+    public void ScreenWakeBasis_MatchesExactWorldToScreenProjection_AcrossAllWindDirectionsAndYawOffsets()
+    {
+        double[] yawOffsets = [-15.0, -10.0, 0.0, 10.0, 15.0];
+        for (int dir = 0; dir < 360; dir += 15)
+        {
+            var (wDownX, wDownY, wPerpX, wPerpY) = WakeConeGeometry.ComputeWorldWakeBasis(dir);
+            var (sDownX0, sDownY0, sPerpX0, sPerpY0) = WakeConeGeometry.ComputeScreenWakeBasis(dir);
+
+            foreach (double yaw in yawOffsets)
+            {
+                var (wdx, wdy, wpx, wpy) = WakeConeGeometry.ComputeSteeredWakeBasis(yaw, wDownX, wDownY, wPerpX, wPerpY);
+                var (sdx, sdy, spx, spy) = WakeConeGeometry.ComputeSteeredWakeBasis(yaw, sDownX0, sDownY0, sPerpX0, sPerpY0);
+
+                // Screen coordinate transform ToScreen(x, y) preserves +X and negates Y (+Y South).
+                Assert.Equal(wdx, sdx, precision: 12);
+                Assert.Equal(-wdy, sdy, precision: 12);
+                Assert.Equal(wpx, spx, precision: 12);
+                Assert.Equal(-wpy, spy, precision: 12);
+            }
+        }
+
+        // Verify visual screen-space deflection direction matches physical wake clearance on Texas (210° SSW wind):
+        // TUR-001 (100,100) -> TUR-004 (220,620). -15° yaw must move the screen-space wake cone AWAY from TUR-004
+        // AND drop physical deficit to 0; +15° yaw must sweep the screen-space cone ONTO TUR-004 AND increase deficit.
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+        var tur001 = world.TurbineFleet.Turbines.First(static t => t.TurbineId == "TUR-001");
+        var tur004 = world.TurbineFleet.Turbines.First(static t => t.TurbineId == "TUR-004");
+
+        var (txWDownX, txWDownY, txWPerpX, txWPerpY) = WakeConeGeometry.ComputeWorldWakeBasis(210.0);
+        var (txSDownX, txSDownY, txSPerpX, txSPerpY) = WakeConeGeometry.ComputeScreenWakeBasis(210.0);
+
+        // Screen-space displacement from TUR-001 to TUR-004 (dxScreen = +dx, dyScreen = -dy).
+        double dxScreen = tur004.Position.XM - tur001.Position.XM;
+        double dyScreen = -(tur004.Position.YM - tur001.Position.YM);
+
+        double ScreenCrossDistance(double yawDeg)
+        {
+            var (_, _, spx, spy) = WakeConeGeometry.ComputeSteeredWakeBasis(yawDeg, txSDownX, txSDownY, txSPerpX, txSPerpY);
+            return Math.Abs((dxScreen * spx) + (dyScreen * spy));
+        }
+
+        double cross0 = ScreenCrossDistance(0.0);
+        double crossNeg15 = ScreenCrossDistance(-15.0);
+        double crossPos15 = ScreenCrossDistance(+15.0);
+
+        double phys0 = WakeConeGeometry.EvaluateWakeDeficit(tur001 with { WakeSteeringOffsetDeg = 0.0 }, tur004, txWDownX, txWDownY, txWPerpX, txWPerpY);
+        double physNeg15 = WakeConeGeometry.EvaluateWakeDeficit(tur001 with { WakeSteeringOffsetDeg = -15.0 }, tur004, txWDownX, txWDownY, txWPerpX, txWPerpY);
+        double physPos15 = WakeConeGeometry.EvaluateWakeDeficit(tur001 with { WakeSteeringOffsetDeg = +15.0 }, tur004, txWDownX, txWDownY, txWPerpX, txWPerpY);
+
+        Assert.True(crossNeg15 > cross0 + 60.0, $"Expected -15° to deflect screen cone away from TUR-004 ({cross0:F1}m -> {crossNeg15:F1}m).");
+        Assert.Equal(0.0, physNeg15);
+        Assert.True(crossPos15 < cross0 - 60.0, $"Expected +15° to sweep screen cone onto TUR-004 ({cross0:F1}m -> {crossPos15:F1}m).");
+        Assert.True(physPos15 > phys0 + 0.04, $"Expected +15° to increase physical wake deficit ({phys0:F3} -> {physPos15:F3}).");
+    }
+
+    [Fact]
+    public async Task LiveOrchestrator_YawSteeringUpstreamTurbine_ClearsDownwindWakeAndIncreasesPower()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var initial = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.5);
+
+        await using var orch = new WindPark.Core.Orchestrator.SimulationOrchestrator(
+            masterSeed: 2026055UL,
+            simulatedMinutesPerTick: 1,
+            initialState: initial,
+            engines:
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels)
+            ],
+            enforceWallClockWatchdog: false);
+
+        // Baseline tick at 0° yaw steering -> TUR-004 experiences grazing wake from TUR-001.
+        await orch.StepTickAsync();
+        double baseWake004 = orch.CurrentState.WeatherSite.TurbineWindSamples["TUR-004"].WakeDeficitRatio;
+        double basePower004 = orch.CurrentState.TurbineFleet.Turbines.First(static t => t.TurbineId == "TUR-004").ActivePowerMw;
+        Assert.True(baseWake004 > 0.05, $"Expected baseline wake on TUR-004, got {baseWake004:F3}");
+
+        // Operator commands -15° yaw wake steering on leading-edge TUR-001.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "steer-tur001-neg15", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.SET_WAKE_STEERING_OFFSET,
+            new Dictionary<string, string> { ["offsetDeg"] = "-15.0" }));
+
+        // Advance 5 ticks so nacelle finishes slewing (5°/tick -> 3 ticks) and WeatherSite recomputes wake field.
+        for (int i = 0; i < 5; i++)
+        {
+            await orch.StepTickAsync();
+        }
+
+        var tur001After = orch.CurrentState.TurbineFleet.Turbines.First(static t => t.TurbineId == "TUR-001");
+        double steeredWake004 = orch.CurrentState.WeatherSite.TurbineWindSamples["TUR-004"].WakeDeficitRatio;
+        double steeredPower004 = orch.CurrentState.TurbineFleet.Turbines.First(static t => t.TurbineId == "TUR-004").ActivePowerMw;
+
+        Assert.Equal(-15.0, tur001After.WakeSteeringOffsetDeg);
+        Assert.Equal(0.0, steeredWake004);
+        Assert.True(steeredPower004 > basePower004, $"Expected TUR-004 power to rise once wake cleared ({basePower004:F2} MW -> {steeredPower004:F2} MW).");
+    }
 }

@@ -146,9 +146,61 @@ public sealed class BessGridControlViewModelTests
         Assert.Contains("Grid Import: 4.0 MW @ $18.00/MWh", bessVm.BessHeadlineSummary);
     }
 
+    [Fact]
+    public void NegativeSpotPrice_GridImportRevenue_SurfacesInBessAndFinancialReportViewModels()
+    {
+        var session = new StubBessSessionHost
+        {
+            Ledger =
+            [
+                new DailyFinancialSummary(
+                    DayNumber: 1,
+                    ExportedMwh: 0.0,
+                    RevenueUsd: 450.0,
+                    BaseAndPayrollOpexUsd: 229.0,
+                    MaintenanceSpendUsd: 0.0,
+                    PenaltiesUsd: 0.0,
+                    NetProfitUsd: 221.0,
+                    LostMwhCurtailment: 0.0,
+                    LostMwhFaultDerate: 0.0,
+                    LostMwhMaintenanceLoto: 0.0,
+                    ClosingCashBalanceUsd: 1_000_221.0,
+                    ImportedMwh: 20.0,
+                    GridImportRevenueUsd: 450.0)
+            ]
+        };
+
+        var negImportSnap = session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                PoiExportMw = 0.0,
+                PoiImportMw = 20.0,
+                SpotPriceUsdPerMwh = -22.50,
+                TickRevenueUsd = 7.50,
+                TickGridImportCostUsd = -7.50
+            }
+        };
+
+        var bessVm = new BessGridControlViewModel(session);
+        bessVm.RefreshFromSnapshot(negImportSnap);
+        Assert.Contains("Grid Import: 20.0 MW @ $-22.50/MWh (Earning +$450/hr)", bessVm.BessHeadlineSummary);
+
+        var finVm = new FinancialReportViewModel(session);
+        finVm.RefreshFromSnapshot(negImportSnap);
+        Assert.Contains("Neg-LMP Rev +$450/hr", finVm.SpotPriceDisplay);
+        Assert.Contains("Neg-LMP Grid Import Rev: +$450 (20.00 MWh)", finVm.BessCaptureVsSpillLine);
+        Assert.Equal("$450", finVm.TotalRevenueDisplay);
+
+        finVm.InspectDay(Assert.Single(finVm.DailyRows));
+        Assert.Contains("Grid Import 20.00 MWh (+$450.00 Neg-LMP Rev)", finVm.SelectedDayDetail);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
+        public IReadOnlyList<DailyFinancialSummary> Ledger { get; set; } = Array.Empty<DailyFinancialSummary>();
         public string MapTitle => "BESS Console Test";
         public string MapId => "nebraska-great-plains";
         public string? ActiveSaveSlotId => "slot-1";
@@ -201,7 +253,7 @@ public sealed class BessGridControlViewModelTests
         public bool IsOemSensorAlertSilenced(string sensorId, string alarmCode) => false;
         public bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced) => false;
         public IReadOnlySet<string> GetSilencedOemSensorAlertKeys() => new HashSet<string>();
-        public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() => Array.Empty<DailyFinancialSummary>();
+        public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() => Ledger;
         public void SetSpeedMultiplier(int multiplier) { }
         public void SetPaused(bool paused) { }
         public void Start() { }

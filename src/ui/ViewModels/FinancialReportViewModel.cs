@@ -98,7 +98,11 @@ public sealed class FinancialReportViewModel : ObservableBase
         double ledgerCash = _session.GetLedgerCashBalanceUsd();
 
         CashBalanceDisplay = $"${ledgerCash:N0}";
-        string importSuffix = plant.PoiImportMw > 0.05 ? $"  •  POI Import: {plant.PoiImportMw:F2} MW" : string.Empty;
+        string importSuffix = plant.PoiImportMw > 0.05
+            ? (plant.SpotPriceUsdPerMwh < 0.0
+                ? $"  •  POI Import: {plant.PoiImportMw:F2} MW (Neg-LMP Rev +${plant.PoiImportMw * Math.Abs(plant.SpotPriceUsdPerMwh):N0}/hr)"
+                : $"  •  POI Import: {plant.PoiImportMw:F2} MW")
+            : string.Empty;
         SpotPriceDisplay = $"Live Spot: ${plant.SpotPriceUsdPerMwh:F2}/MWh ({plant.SeasonPreset})  •  POI Export: {plant.PoiExportMw:F2} MW{importSuffix}  •  Ext Grid Feed: {plant.ExternalGridFeedMw:F2} MW";
 
         double sumRev = ledger.Sum(static d => d.RevenueUsd);
@@ -127,8 +131,13 @@ public sealed class FinancialReportViewModel : ObservableBase
         double totalAllBuckets = windDef + agc + txCong + econ + fault + loto;
         double estLostUsd = totalOperationalLost * Math.Max(20.0, plant.SpotPriceUsdPerMwh);
 
+        double sumImportMwh = ledger.Sum(static d => d.ImportedMwh);
+        double sumGridImportRev = ledger.Sum(static d => d.GridImportRevenueUsd);
+        string negLmpNote = sumGridImportRev > 0.005
+            ? $"  •  Neg-LMP Grid Import Rev: +${sumGridImportRev:N0} ({sumImportMwh:F2} MWh)"
+            : string.Empty;
         LostSummaryLine = $"Operational Lost Generation (excl. Wind Deficit): {totalOperationalLost:F2} MWh (~${estLostUsd:N0})  •  Total Capacity Gap (6 Buckets): {totalAllBuckets:F2} MWh";
-        BessCaptureVsSpillLine = $"Excess Wind Routing: BESS Captured {plant.BessCapturedCurtailmentMwh:F2} MWh  •  Unstored Spilled Excess {plant.SpilledExcessMwh:F2} MWh  •  POI Ramp Violations: {plant.RampRateViolationCount}";
+        BessCaptureVsSpillLine = $"Excess Wind Routing: BESS Captured {plant.BessCapturedCurtailmentMwh:F2} MWh  •  Unstored Spilled Excess {plant.SpilledExcessMwh:F2} MWh{negLmpNote}  •  POI Ramp Violations: {plant.RampRateViolationCount}";
         LostWindDeficitLabel = $"Wind Deficit: {windDef:F2} MWh";
         LostAgcLabel = $"Grid Curtail (AGC): {agc:F2} MWh";
         LostTxCongLabel = $"TX Congestion: {txCong:F2} MWh";
@@ -193,8 +202,11 @@ public sealed class FinancialReportViewModel : ObservableBase
         string adjNote = Math.Abs(d.CashAdjustmentsUsd) >= 0.01
             ? $" | Adj {(d.CashAdjustmentsUsd >= 0 ? "+" : "-")}${Math.Abs(d.CashAdjustmentsUsd):N2}"
             : string.Empty;
+        string importNote = d.ImportedMwh > 0.001 || d.GridImportRevenueUsd > 0.005
+            ? $" | Grid Import {d.ImportedMwh:F2} MWh{(d.GridImportRevenueUsd > 0.005 ? $" (+${d.GridImportRevenueUsd:N2} Neg-LMP Rev)" : string.Empty)}"
+            : string.Empty;
         SelectedDayDetail =
-            $"Day {d.DayNumber} P&L: Export {d.ExportedMwh:F2} MWh | Rev ${d.RevenueUsd:N2} | CapEx ${d.CapexSpendUsd:N2}{adjNote} | Net {(d.NetProfitUsd >= 0 ? "+" : "-")}${Math.Abs(d.NetProfitUsd):N2} | Balance ${d.ClosingCashBalanceUsd:N2} | " +
+            $"Day {d.DayNumber} P&L: Export {d.ExportedMwh:F2} MWh{importNote} | Rev ${d.RevenueUsd:N2} | CapEx ${d.CapexSpendUsd:N2}{adjNote} | Net {(d.NetProfitUsd >= 0 ? "+" : "-")}${Math.Abs(d.NetProfitUsd):N2} | Balance ${d.ClosingCashBalanceUsd:N2} | " +
             $"Lost MWh: Wind {d.LostMwhWindDeficit:F2} / AGC {d.LostMwhAgcCurtailment:F2} / TX {d.LostMwhTransmissionCongestion:F2} / Econ {d.LostMwhEconomicCurtailment:F2} / Fault {d.LostMwhFaultDerate:F2} / LOTO {d.LostMwhMaintenanceLoto:F2}";
     }
 

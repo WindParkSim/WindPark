@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "nebraska-48-mega-storm",
+  "displayName": "Nebraska 48-Turbine Peak-Scale Storm Track (BL-057 Shared World)",
+  "description": "Maximum-scale 48-turbine Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors, Tier-4 Substation, full modular BESS yard, 16 Plant Field Crews) under an active Plains rain front with overlapping wake cones, parallel non-LOTO work orders, active perimeter intrusion response, and custom alerts.",
+  "mapId": "nebraska-great-plains",
+  "seed": 484801,
+  "customPlantName": "Platte Valley 48-Unit Mega Station",
+  "buildoutPreset": "FULL_48_SCALE",
+  "cashOverrideUsd": 1000000000000,
+  "hireTargetCrewCount": 16,
+  "prewarmTicks": 1560,
+  "actions": [
+    {
+      "actionType": "ACK_ALL_ALARMS"
+    },
+    {
+      "actionType": "SET_BESS_MODE",
+      "bessMode": "AUTO_PLANT_BALANCE"
+    },
+    {
+      "actionType": "SET_WEATHER",
+      "weatherPreset": "RAIN",
+      "note": "Active Great Plains convective rain front across the 48-turbine array."
+    },
+    {
+      "actionType": "SET_YAW_STEERING",
+      "targetEntityId": "TUR-001",
+      "yawOffsetDeg": -15.0
+    },
+    {
+      "actionType": "SET_YAW_STEERING",
+      "targetEntityId": "TUR-002",
+      "yawOffsetDeg": -15.0
+    },
+    {
+      "actionType": "SET_YAW_STEERING",
+      "targetEntityId": "TUR-003",
+      "yawOffsetDeg": -15.0
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "SITE-WIDE",
+      "jobActionId": "pw-security-patrol",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "NORMAL",
+      "notes": "Routine west-corridor perimeter security sweep."
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "SITE-WIDE",
+      "jobActionId": "pw-grounds-facility-check",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "NORMAL",
+      "notes": "Drainage culvert & access road check during rain front."
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "TUR-012",
+      "jobActionId": "pw-cms-sensor-calibration",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "NORMAL",
+      "notes": "Non-LOTO CMS calibration check."
+    },
+    {
+      "actionType": "SECURITY_OVERRIDE",
+      "mode": "TRIGGER_INTRUSION",
+      "targetEntityId": "TUR-001",
+      "note": "Active perimeter intrusion for multi-responder emergency activity without halting generation."
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "SITE-WIDE",
+      "jobActionId": "es-police-squad",
+      "responderPool": "EMERGENCY_SERVICES",
+      "priorityTier": "EMERGENCY",
+      "notes": "County sheriff dispatch to west perimeter fence alarm."
+    },
+    {
+      "actionType": "ADD_USER_ALERT",
+      "sensorId": "MET-001-WSPD",
+      "condition": "ABOVE",
+      "threshold": 15.0,
+      "severity": "WARNING",
+      "label": "Plains Storm Wind Watch"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "MET-001-WSPD"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "SUB-001-POI-MW"
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 20
+    }
+  ],
+  "tags": [
+    "promo",
+    "stress-scale",
+    "bl-057",
+    "nebraska"
+  ]
+}

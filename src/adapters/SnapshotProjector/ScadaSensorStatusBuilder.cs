@@ -1446,12 +1446,70 @@ public static class ScadaSensorStatusBuilder
         list.Add(MakeSensor(
             "SUB-001-AUX-DSL", "Grid / BESS",
             "Black-Start Diesel Fuel Level",
-            dieselLevel, plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR ? "RUNNING" : dieselLevel.ToString(),
+            dieselLevel, subTel.DieselRunState == 1 ? "RUNNING" : dieselLevel.ToString(),
             baseMs: 920, jitterMs: 110, tick,
             owner: EngineId.PLANT_BESS_GRID,
             hostEntityId: "SUB-001",
             numericVal: subTel.DieselFuelReservePct,
             valDisplay: $"{subTel.DieselFuelReservePct:F1}%",
+            plantHealthMap));
+
+        var dieselTempLevel = subTel.DieselTempC >= 105.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselTempC >= 96.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "SUB-001-DSL-TEMP", "Grid / BESS",
+            "Backup Diesel Coolant Temperature",
+            dieselTempLevel, dieselTempLevel.ToString(),
+            baseMs: 840, jitterMs: 95, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: subTel.DieselTempC,
+            valDisplay: $"{subTel.DieselTempC:F1} °C",
+            plantHealthMap));
+
+        var dieselOilLevel = subTel.DieselRunState == 1
+            ? (subTel.DieselOilPressureBar <= 1.8
+                ? ScadaSensorHealthLevel.CRITICAL
+                : (subTel.DieselOilPressureBar <= 2.6 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE))
+            : ScadaSensorHealthLevel.ONLINE;
+        list.Add(MakeSensor(
+            "SUB-001-DSL-OILP", "Grid / BESS",
+            "Backup Diesel Oil Pressure",
+            dieselOilLevel, subTel.DieselRunState == 1 ? dieselOilLevel.ToString() : "IDLE",
+            baseMs: 820, jitterMs: 90, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: subTel.DieselOilPressureBar,
+            valDisplay: $"{subTel.DieselOilPressureBar:F2} bar",
+            plantHealthMap));
+
+        var dieselRunLevel = plant.DieselFailedToStartLocked
+            ? ScadaSensorHealthLevel.CRITICAL
+            : ScadaSensorHealthLevel.ONLINE;
+        string dieselRunLabel = subTel.DieselRunState == 1
+            ? "RUN (1)"
+            : (plant.DieselFailedToStartLocked ? "LOCKED (0)" : "OFF (0)");
+        list.Add(MakeSensor(
+            "SUB-001-DSL-RUN", "Grid / BESS",
+            "Backup Diesel Run State",
+            dieselRunLevel, dieselRunLabel,
+            baseMs: 780, jitterMs: 80, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: subTel.DieselRunState,
+            valDisplay: subTel.DieselRunState == 1 ? "1 (RUN)" : "0 (OFF)",
+            plantHealthMap));
+
+        list.Add(MakeSensor(
+            "SUB-001-DSL-HRS", "Grid / BESS",
+            "Backup Diesel Runtime Hours",
+            ScadaSensorHealthLevel.ONLINE, "LOGGED",
+            baseMs: 960, jitterMs: 100, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: subTel.DieselTotalRuntimeHours,
+            valDisplay: $"{subTel.DieselTotalRuntimeHours:F1} hr",
             plantHealthMap));
 
         var ptpLevel = subTel.PtpSyncOffsetNs >= 2000.0

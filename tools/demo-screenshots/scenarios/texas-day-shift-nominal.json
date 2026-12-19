@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0.0",
+  "scenarioId": "texas-day-shift-nominal",
+  "displayName": "West Texas High Plains — Nominal Day Shift & Yaw Steering",
+  "description": "Day 3 mid-afternoon nominal operations on the beginner West Texas map with 12 mixed-OEM turbines, crisp directional wake cones, active yaw wake steering, populated multi-day Historian & Financial P&L, custom USR-* alerts, Watchlist pins, and an active routine compliance work order.",
+  "mapId": "texas-high-plains",
+  "seed": 20260101,
+  "customPlantName": "Amarillo High Plains Wind Station",
+  "buildoutPreset": "MID_EXPANSION",
+  "targetTurbineCount": 12,
+  "targetSubstationTier": 2,
+  "targetBessRackCount": 6,
+  "hireTargetCrewCount": 6,
+  "prewarmTicks": 3240,
+  "actions": [
+    {
+      "actionType": "GRID_ECONOMY_OVERRIDE",
+      "mode": "RESTORE_GRID",
+      "note": "Ensure all switchyard breakers and substation state are nominal after prewarm."
+    },
+    {
+      "actionType": "ACK_ALL_ALARMS",
+      "note": "Clear early prewarm chatter so active alarms reflect crisp current shift state."
+    },
+    {
+      "actionType": "SET_BESS_MODE",
+      "bessMode": "AUTO_PLANT_BALANCE",
+      "note": "Engage automatic plant balancing on the BESS yard."
+    },
+    {
+      "actionType": "SET_YAW_STEERING",
+      "targetEntityId": "TUR-004",
+      "yawOffsetDeg": -15.0,
+      "note": "Steer wake cone off downwind row."
+    },
+    {
+      "actionType": "SET_YAW_STEERING",
+      "targetEntityId": "TUR-005",
+      "yawOffsetDeg": -12.0
+    },
+    {
+      "actionType": "ADD_USER_ALERT",
+      "sensorId": "TUR-001-GEAR-OIL-T",
+      "condition": "ABOVE",
+      "threshold": 74.0,
+      "severity": "WARNING",
+      "label": "TUR-001 Gearbox Oil Watch"
+    },
+    {
+      "actionType": "ADD_USER_ALERT",
+      "sensorId": "MET-001-WSPD",
+      "condition": "ABOVE",
+      "threshold": 16.5,
+      "severity": "WARNING",
+      "label": "High Wind Approach Alert"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "TUR-001-GEAR-OIL-T"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "MET-001-WSPD"
+    },
+    {
+      "actionType": "PIN_WATCHLIST",
+      "kind": "SENSOR",
+      "targetId": "SUB-001-POI-MW"
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "TUR-002",
+      "jobActionId": "pw-routine-compliance",
+      "responderPool": "PLANT_WORKFORCE",
+      "priorityTier": "NORMAL",
+      "notes": "Scheduled 30-day nacelle compliance inspection."
+    },
+    {
+      "actionType": "DISPATCH_WORK_ORDER",
+      "targetEntityId": "TUR-006",
+      "jobActionId": "ec-blade-drone-inspect",
+      "responderPool": "EXTERNAL_CONTRACTOR",
+      "priorityTier": "NORMAL",
+      "notes": "Aerial optical/thermal leading-edge survey."
+    },
+    {
+      "actionType": "ADVANCE_TICKS",
+      "ticks": 25,
+      "note": "Settle telemetry, historian curves, and active crew transit."
+    }
+  ],
+  "tags": [
+    "readme",
+    "promo",
+    "tutorial",
+    "texas"
+  ]
+}

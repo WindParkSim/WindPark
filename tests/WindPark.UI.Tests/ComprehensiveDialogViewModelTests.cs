@@ -10,6 +10,7 @@ using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 using Xunit;
 
@@ -292,8 +293,10 @@ public sealed class ComprehensiveDialogViewModelTests
         var vm = new TurbineDetailViewModel(session, tid);
 
         Assert.True(vm.ControlsUnlocked);
-        // Online turbine cannot immediately engage LOTO until parked
-        Assert.False(vm.CanToggleLoto);
+        // Online turbine cannot engage LOTO ON until parked; LOTO OFF and Spin-Up / Run are Selected
+        Assert.False(vm.CanEngageLoto);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RemoveLotoVisualState);
+        Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
 
         // Per-turbine Blade Heater, HVAC, Yaw Offset, Untwist, Derate
         vm.SetBladeHeaterModeCommand.Execute("MANUAL_ON");
@@ -644,13 +647,15 @@ public sealed class ComprehensiveDialogViewModelTests
 
         var vmDemob = new WorkOrderDetailViewModel(session, demobLotoOrder.WorkOrderId);
         Assert.Equal("DEMOBILIZING", vmDemob.StatusBadge);
-        Assert.Contains("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay);
+        Assert.Contains("LOTO Zone Occupied", vmDemob.ScheduleAndEtaDisplay);
+        Assert.DoesNotContain("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmDemob.CanEditPriority);
         Assert.False(vmDemob.CanCancelOrder);
 
         var vmReturn = new WorkOrderDetailViewModel(session, returningLotoOrder.WorkOrderId);
         Assert.Equal("EN ROUTE TO BAY", vmReturn.StatusBadge);
-        Assert.Contains("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay);
+        Assert.Contains("LOTO Zone Clear", vmReturn.ScheduleAndEtaDisplay);
+        Assert.DoesNotContain("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmReturn.CanEditPriority);
         Assert.False(vmReturn.CanCancelOrder);
     }

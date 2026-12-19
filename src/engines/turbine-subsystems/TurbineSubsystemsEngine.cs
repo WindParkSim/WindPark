@@ -1416,8 +1416,29 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         }
 
         // Apply operator unit & global commands.
+        bool stationAuxDeEnergized = input.ReadOnlyWorld.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         foreach (var cmd in input.Commands.Where(c => c.TargetEntityId is null || c.TargetEntityId == current.TurbineId))
         {
+            if (stationAuxDeEnergized && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"aux-blk-tur-{current.TurbineId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: current.TurbineId,
+                    EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-403",
+                    Summary: $"{current.TurbineId}: Remote command blocked. Substation auxiliary control bus de-energized (Station Blackout).",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                    }));
+                continue;
+            }
+
             switch (cmd.CommandType)
             {
                 case CommandType.SET_TURBINE_DERATE_CAP:
@@ -1557,7 +1578,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             Severity: AlarmSeverity.ADVISORY,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-202",
-                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Manual spin-down and park required.",
+                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Unit not parked (rotor energized/spinning).",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"

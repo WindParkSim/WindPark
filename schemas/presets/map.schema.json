@@ -68,6 +68,7 @@
     "defaultSeed": { "type": "integer", "minimum": 0 },
     "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
     "startingCashUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+    "startingDieselFuelPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Map-unique starting reserve percentage (0..100%) in the 10,000-gallon backup diesel generator bulk tank (e.g., California 25%, Texas 82%)." },
     "startingTurbineCount": { "type": "integer", "minimum": 0, "maximum": 64 },
     "maxPads": { "type": "integer", "minimum": 1, "maximum": 64 },
     "maxFeeders": { "type": "integer", "minimum": 1, "maximum": 12 },

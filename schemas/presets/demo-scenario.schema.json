@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windparksim.org/schemas/presets/demo-scenario.schema.json",
+  "title": "WindPark Demo Scenario Recipe (Developer Tooling Only)",
+  "description": "Deterministic headless demo-save recipe authored under tools/demo-screenshots/scenarios/ for BL-053 promotional/tutorial capture and BL-057 max-scale world generation. Never packaged under data/ or shipped in releases.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "displayName",
+    "description",
+    "mapId",
+    "seed",
+    "buildoutPreset",
+    "actions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+      "description": "Unique kebab-case identifier matching the scenario filename stem."
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 600
+    },
+    "mapId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+      "description": "Playable US-state mapId defined under data/maps/."
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "customPlantName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 64
+    },
+    "buildoutPreset": {
+      "type": "string",
+      "enum": [
+        "STARTER",
+        "MID_EXPANSION",
+        "FULL_48_SCALE"
+      ],
+      "description": "Programmatic baseline plant buildout applied before prewarm ticks and scripted actions."
+    },
+    "cashOverrideUsd": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Optional starting cash override applied after programmatic buildout (USD)."
+    },
+    "hireTargetCrewCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16
+    },
+    "targetSubstationTier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "targetBessRackCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "targetTurbineCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "prewarmTicks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 43200,
+      "description": "Ticks to run headlessly before executing scripted actions so Historian, Sensor History, and Financial Ledger buffers are populated."
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "actionType"
+        ],
+        "properties": {
+          "actionType": {
+            "type": "string",
+            "enum": [
+              "ADVANCE_TICKS",
+              "SET_WEATHER",
+              "SET_BESS_MODE",
+              "SET_CURTAILMENT_LIMIT",
+              "SET_YAW_STEERING",
+              "SET_TURBINE_DERATE",
+              "ENGAGE_TURBINE_LOTO",
+              "PARK_TURBINE",
+              "INJECT_TURBINE_FAULT",
+              "SET_SENSOR_STATE",
+              "GRID_ECONOMY_OVERRIDE",
+              "SECURITY_OVERRIDE",
+              "DISPATCH_WORK_ORDER",
+              "ORDER_TURBINE_CONSTRUCTION",
+              "ORDER_TURBINE_REPOWER",
+              "ADD_USER_ALERT",
+              "PIN_WATCHLIST",
+              "ACK_ALL_ALARMS",
+              "SET_GLOBAL_POSTURE"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "ticks": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 43200
+          },
+          "targetEntityId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "weatherPreset": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "LIGHT_RAIN_FORECAST",
+              "LIGHT_RAIN",
+              "RAIN",
+              "SEVERE_RAIN",
+              "FLOOD",
+              "HIGH_WIND",
+              "SEVERE_GALE",
+              "FREEZING_RAIN",
+              "HEAT_WAVE",
+              "SMOKE_PLUME",
+              "DUST_STORM",
+              "WILDLIFE_PEAK"
+            ]
+          },
+          "windSpeedMps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60
+          },
+          "windDirectionDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 360
+          },
+          "precipitationMmph": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "ambientTempC": {
+            "type": "number",
+            "minimum": -50,
+            "maximum": 65
+          },
+          "icingSeverityPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "dustSmokeIndex": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "lightningRiskPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "bessMode": {
+            "type": "string",
+            "enum": [
+              "IDLE",
+              "AUTO_PLANT_BALANCE",
+              "CHARGE_ARBITRAGE",
+              "CHARGE_CURTAILMENT",
+              "DISCHARGE_ARBITRAGE",
+              "DISCHARGE_FIRM",
+              "ISLANDED_BLACK_START"
+            ]
+          },
+          "curtailmentLimitMw": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000
+          },
+          "yawOffsetDeg": {
+            "type": "number",
+            "minimum": -25,
+            "maximum": 25
+          },
+          "deratePct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "faultCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "faultType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sensorState": {
+            "type": "string",
+            "enum": [
+              "NORMAL",
+              "DRIFT",
+              "STUCK",
+              "COMMS_LOSS"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "valueNumber": {
+            "type": "number"
+          },
+          "jobActionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "responderPool": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "priorityTier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "padId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "modelId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sensorId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "ABOVE",
+              "BELOW"
+            ]
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "INFO",
+              "WARNING",
+              "CRITICAL"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SENSOR",
+              "ALERT"
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "posture": {
+            "type": "string",
+            "enum": [
+              "NORMAL_AUTO_DISPATCH",
+              "STORM_HIGH_WIND_SAFE_MODE",
+              "CURTAILMENT_GRID_HOLD",
+              "EMERGENCY_PLANT_TRIP"
+            ]
+          }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+      },
+      "uniqueItems": true
+    }
+  }
+}
