@@ -827,7 +827,11 @@ public sealed record TurbineUnitState(
     bool HwrtActive = false,
     ReactivePowerMode ReactivePowerMode = ReactivePowerMode.UNITY_PF,
     double ReactivePowerTargetMvar = 0.0,
-    double ReactivePowerMvar = 0.0)
+    double ReactivePowerMvar = 0.0,
+    double YawBackupBatterySocPct = 100.0,
+    double YawBackupBatteryHealthPct = 100.0,
+    int YawBackupBatteryLastTestedDay = 1,
+    bool StormBroadsideDamageActive = false)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;

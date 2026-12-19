@@ -1028,6 +1028,23 @@ public static class ScadaSensorStatusBuilder
                 componentKey: "converter"));
         }
 
+        if (healthMap.ContainsKey($"{uid}-YAW-BATT"))
+        {
+            var ybLevel = unit.YawBackupBatterySocPct <= 15.0 ? ScadaSensorHealthLevel.CRITICAL
+                : (unit.YawBackupBatterySocPct <= 35.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+            list.Add(MakeSensor(
+                $"{uid}-YAW-BATT", "Safety",
+                $"Yaw Backup Battery State of Charge ({uid})",
+                ybLevel, unit.YawBackupBatterySocPct <= 15.0 ? "DEPLETED" : ybLevel.ToString(),
+                baseMs: 148, jitterMs: 20, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.YawBackupBatterySocPct,
+                valDisplay: $"{unit.YawBackupBatterySocPct:F0}% SoC",
+                healthMap,
+                componentKey: "yaw"));
+        }
+
         ApplyLiveControllerMetadata(list, startIndex, snapshot, unit.Archetype);
     }
 

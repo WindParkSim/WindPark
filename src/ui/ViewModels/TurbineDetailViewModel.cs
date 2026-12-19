@@ -271,6 +271,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private double? _pendingYawOffsetDeg;
     private string _yawStatusText = "Yaw Wake Steering: 0°  •  Cable Twist: 0.00 turns";
     private Brush _yawStatusBrush = NominalBrush;
+    private string _yawBackupBatteryStatusText = string.Empty;
+    private Brush _yawBackupBatteryStatusBrush = NominalBrush;
 
     private string _hazardBannerText = string.Empty;
     private Visibility _hazardBannerVisibility = Visibility.Collapsed;
@@ -498,6 +500,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
     public string YawStatusText { get => _yawStatusText; private set => SetProperty(ref _yawStatusText, value); }
     public Brush YawStatusBrush { get => _yawStatusBrush; private set => SetProperty(ref _yawStatusBrush, value); }
+    public string YawBackupBatteryStatusText { get => _yawBackupBatteryStatusText; private set => SetProperty(ref _yawBackupBatteryStatusText, value); }
+    public Brush YawBackupBatteryStatusBrush { get => _yawBackupBatteryStatusBrush; private set => SetProperty(ref _yawBackupBatteryStatusBrush, value); }
 
     public string BladeHeaterStatusText { get => _bladeHeaterStatusText; private set => SetProperty(ref _bladeHeaterStatusText, value); }
     public Brush BladeHeaterStatusBrush { get => _bladeHeaterStatusBrush; private set => SetProperty(ref _bladeHeaterStatusBrush, value); }
@@ -1492,8 +1496,26 @@ public sealed class TurbineDetailViewModel : ObservableBase
             ? $"  •  UNTWISTING ({unit.YawUntwistTicksRemaining}m left)"
             : (unit.YawTwistHangFault ? "  •  TWIST HANG FAULT" : string.Empty);
         YawStatusText = $"Yaw Wake Steering: {unit.WakeSteeringOffsetDeg:+0;-0;0}°{yawSlewNote}  •  Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns{untwistNote}";
-        YawStatusBrush = unit.YawTwistHangFault ? CriticalBrush
+        YawStatusBrush = unit.YawTwistHangFault || unit.StormBroadsideDamageActive ? CriticalBrush
             : (unit.YawUntwistTicksRemaining > 0 || Math.Abs(tel.CableTwistTurns) >= 2.2 ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
+
+        if (unit.StormBroadsideDamageActive)
+        {
+            YawBackupBatteryStatusText = "STORM BROADSIDE LOCKOUT (YAW-405) — Nacelle damaged during high-wind blackout; dispatch Yaw & Nacelle service.";
+            YawBackupBatteryStatusBrush = CriticalBrush;
+        }
+        else if (modelCaps.HasYawBackupBattery)
+        {
+            string auxState = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED ? "BLACKOUT ACTIVE" : "STANDBY / CHARGING";
+            YawBackupBatteryStatusText = $"Storm Yaw Backup Battery: {unit.YawBackupBatterySocPct:F0}% SoC ({auxState})  •  Last Tested: {FormatServiceDay(unit.YawBackupBatteryLastTestedDay, currentDay)}";
+            YawBackupBatteryStatusBrush = unit.YawBackupBatterySocPct <= 15.0 ? CriticalBrush
+                : (unit.YawBackupBatterySocPct <= 35.0 ? WarningBrush : NominalBrush);
+        }
+        else
+        {
+            YawBackupBatteryStatusText = $"Storm Yaw Backup Battery: Not Equipped on {modelDisplayName} (blackout storm yaw relies on BESS / Diesel station aux bus).";
+            YawBackupBatteryStatusBrush = Freeze(Color.FromRgb(139, 158, 176));
+        }
 
         // 30-Day Routine Compliance & Safety Inspection Card
         bool isEarlyWindow = unit.ComplianceRequestRaisedDay is null && currentDay < unit.NextComplianceDueDay;
@@ -1884,6 +1906,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
                 : (daysSinceHvac > 90 ? WarningBrush : NominalBrush);
             next.Add(new("Nacelle HVAC Chiller & Dampers", FormatServiceDay(unit.HvacLastCheckedDay, currentDay), "90-Day Test / 720 hr", hvacLedgerStatus, hvacLedgerBrush));
         }
+        if (ActiveModelPreset?.EffectiveCapabilities.HasYawBackupBattery == true)
+        {
+            int daysSinceYb = Math.Max(0, currentDay - unit.YawBackupBatteryLastTestedDay);
+            string ybStatus = unit.StormBroadsideDamageActive
+                ? "BROADSIDE LOCKOUT (YAW-405)"
+                : (unit.YawBackupBatterySocPct <= 35.0
+                    ? $"LOW SOC ({unit.YawBackupBatterySocPct:F0}%)"
+                    : (daysSinceYb > 90 ? $"TEST OVERDUE ({daysSinceYb}d)" : $"{unit.YawBackupBatterySocPct:F0}% SoC"));
+            Brush ybBrush = unit.StormBroadsideDamageActive || unit.YawBackupBatterySocPct <= 15.0
+                ? CriticalBrush
+                : (unit.YawBackupBatterySocPct <= 35.0 || daysSinceYb > 90 ? WarningBrush : NominalBrush);
+            next.Add(new("Storm Yaw Backup Battery", FormatServiceDay(unit.YawBackupBatteryLastTestedDay, currentDay), "90-Day Load Test", ybStatus, ybBrush));
+        }
         SyncListInPlace(UnitMaintenanceLedger, next);
     }
 
@@ -1892,7 +1927,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         TurbineComponentTelemetry tel,
         IReadOnlyList<TurbineComponentDetailRow> components)
     {
-        bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.EmergencyStopLockout;
+        bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.StormBroadsideDamageActive || unit.EmergencyStopLockout;
         bool powerWarn = Math.Abs(tel.CableTwistTurns) >= 2.2 || unit.DerateCapPct < 99.5;
         PowerTabAlertVisibility = (powerCrit || powerWarn) ? Visibility.Visible : Visibility.Collapsed;
         PowerTabAlertBrush = powerCrit ? CriticalBrush : WarningBrush;

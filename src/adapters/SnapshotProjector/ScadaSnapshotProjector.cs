@@ -59,8 +59,8 @@ public static class ScadaSnapshotProjector
         var projectedFleet = world.TurbineFleet with
         {
             Turbines = world.TurbineFleet.Turbines
-                .Select(static t => t.BladeHeaterHoursSinceService > 0.0 || t.HvacHoursSinceLastService > 0.0 || t.BearingMicroPittingStage > 0.0
-                    ? t with { BladeHeaterHoursSinceService = 0.0, HvacHoursSinceLastService = 0.0, BearingMicroPittingStage = 0.0 }
+                .Select(static t => t.BladeHeaterHoursSinceService > 0.0 || t.HvacHoursSinceLastService > 0.0 || t.BearingMicroPittingStage > 0.0 || t.YawBackupBatteryHealthPct < 100.0
+                    ? t with { BladeHeaterHoursSinceService = 0.0, HvacHoursSinceLastService = 0.0, BearingMicroPittingStage = 0.0, YawBackupBatteryHealthPct = 100.0 }
                     : t)
                 .ToList()
         };

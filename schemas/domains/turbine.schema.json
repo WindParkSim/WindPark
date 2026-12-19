@@ -164,6 +164,23 @@
           ]
         },
         "yawUntwistTicksRemaining": { "type": "integer", "minimum": 0 },
+        "yawBackupBatterySocPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Live state of charge (0..100%) of the external Yaw Control Power Backup battery exposed via single-value sensor {uid}-YAW-BATT on equipped/retrofitted models (BL-074)."
+        },
+        "yawBackupBatteryHealthPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY yaw backup battery capacity health (0..100%) degrading when unserviced past 90 days; stripped from player SCADA snapshots and revealed via test/inspection reports (BL-074)."
+        },
+        "yawBackupBatteryLastTestedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the yaw storm backup battery was tested or serviced (BL-074)."
+        },
+        "stormBroadsideDamageActive": {
+          "type": "boolean",
+          "description": "True when blackout broadside storm gusts (>35 deg yaw misalignment at >=18 m/s) caused structural damage and YAW-405 lockout until yaw service completes (BL-074)."
+        },
         "lotoLocked": { "type": "boolean" },
         "breakerClosed": { "type": "boolean" },
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },

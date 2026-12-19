@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-032]` Thermal & Cooling Loop Management (Heat-Wave Derating, Smoke-Clogged Intakes & Transformer Oil Alerts)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Implemented air-density aerodynamic scaling under heat waves (`AirDensityKgM3 / 1.225`), wildfire smoke plume (`WX-209`) & haboob dust storm (`WX-208`) intake filter fouling (`IntakeFilterFoulingPct`, `IntakeFilterDeltaPPa`, `COOL-201`), per-turbine & fleet-wide **HVAC Smoke/Dust Recirculation** (`SET_TURBINE_HVAC_MODE`: `FRESH_AIR` vs. `SMOKE_RECIRC` cutting particulate clogging by `-80%` at `+6.5°C` internal offset), progressive turbine cooling protection (`THERM-201` warning → automatic PLC soft thermal derating → `THERM-401` over-temp trip & winding wear), main 138 kV substation transformer radiator fouling / DGA H₂ escalation (`XFMR-201`/`XFMR-202` → thermal derate → `XFMR-401` trip), dispatchable `pw-cooling-filter-service` & `pw-substation-cooling`, UI controls inside the consolidated `GlobalFeatheringWindow` and `TurbineDetailWindow`, and promoted `wildfire-regional-smoke-plume.md` & `haboob-dust-storm.md` to `SHIPPED_READY`.
+- **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json`, `schemas/domains/weather-site.schema.json`, `schemas/domains/plant-bess-grid.schema.json` + all 4 paired skills, `data/dispatch/dispatch-catalog.json`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3ThermalCoolingAndSmokeTests` (135/135 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-031]` Pitch Hydraulic & Electric Actuator Reliability (High-Frequency Faults, Accumulator Pre-Charge & Asymmetry)
 - **Status:** Complete
 - **Priority:** 🔵 Medium

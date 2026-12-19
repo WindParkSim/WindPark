@@ -746,6 +746,22 @@ public static class SensorOemAlertCatalog
                     Make(canonical, "HVAC-402", AlarmSeverity.CRITICAL, "Damper Jammed", "Nacelle intake air damper actuator jammed; airflow mode locked until serviced")
                 ];
             }
+
+            if (lower.EndsWith("-YAW-BATT", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "YAW-205", AlarmSeverity.WARNING, "<= 35.0 % SoC", "Low yaw storm backup battery reserve; blackout storm survival endurance reduced")
+                ];
+            }
+
+            if (lower.EndsWith("-TWR-VIB", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "YAW-405", AlarmSeverity.CRITICAL, "Broadside Lockout", "Blackout broadside storm gust structural damage; yaw & tower service required")
+                ];
+            }
         }
 
         return Array.Empty<SensorOemAlertDefinition>();
@@ -844,6 +860,7 @@ public static class SensorCatalog
         bool includeBladeHeaters = capabilities is null ? true : capabilities.HasBladeHeaterSystem;
         bool includeActiveHvac = capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER;
         bool includeReactiveMvar = capabilities is null ? true : capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE;
+        bool includeYawBattery = capabilities is not null && capabilities.HasYawBackupBattery;
 
         var list = new List<SensorHealthRecord>
         {
@@ -1735,7 +1752,27 @@ public static class SensorCatalog
                 StrainDescription: "Grid-Side Converter Reactive Power / STATCOM Transducer (~10–11 mo service life)",
                 RecommendedServiceIntervalDays: 180,
                 ComponentKey: "converter",
-                ControllerModuleId: $"{turbineId}-PLC-CONV")
+                ControllerModuleId: $"{turbineId}-PLC-CONV"),
+
+            // BL-074: External Yaw Control Storm Backup Battery SoC Monitor (equipped/retrofitted models only)
+            new(
+                SensorId: $"{turbineId}-YAW-BATT",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Yaw Backup Battery State of Charge ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 300,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "%",
+                WarningThreshold: 35.0,
+                CriticalThreshold: 15.0,
+                ThresholdIsLowerBound: true,
+                StrainDescription: "External Storm Yaw Backup Battery Pack BMS SoC Monitor (~10 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "yaw",
+                ControllerModuleId: $"{turbineId}-PLC-YAWN")
         };
 
         if (!includeOilDebris)
@@ -1761,6 +1798,11 @@ public static class SensorCatalog
         if (!includeReactiveMvar)
         {
             list.RemoveAll(s => s.SensorId.EndsWith("-CONV-MVAR", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeYawBattery)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-YAW-BATT", StringComparison.OrdinalIgnoreCase));
         }
 
         return list;

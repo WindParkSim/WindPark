@@ -1658,6 +1658,71 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-yaw-battery-test",
+      "displayName": "Yaw Storm Backup Battery Load Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Discharge-test the external yaw storm backup battery pack and charger, reporting true battery health and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "YBTT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "yaw"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-yaw-battery-test",
+      "displayName": "Fleet-Wide Yaw Storm Backup Battery Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Yaw Storm Backup Battery Load Tests across all active turbines ahead of storm season, resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FYBT",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-yaw-battery-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
     }
   ],
   "initialCrewRoster": [
