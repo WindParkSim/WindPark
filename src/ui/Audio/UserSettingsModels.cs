@@ -214,13 +214,57 @@ public sealed class WalkthroughPreferences
     }
 }
 
+public sealed class WindowPreferences
+{
+    public bool HasSavedState { get; set; } = false;
+    public bool IsMaximized { get; set; } = true;
+    public double Width { get; set; } = 1540.0;
+    public double Height { get; set; } = 880.0;
+    public double? Left { get; set; }
+    public double? Top { get; set; }
+
+    public void EnsureDefaults()
+    {
+        if (!double.IsFinite(Width) || Width <= 0.0)
+        {
+            Width = 1540.0;
+        }
+        if (!double.IsFinite(Height) || Height <= 0.0)
+        {
+            Height = 880.0;
+        }
+        if (Left.HasValue && !double.IsFinite(Left.Value))
+        {
+            Left = null;
+        }
+        if (Top.HasValue && !double.IsFinite(Top.Value))
+        {
+            Top = null;
+        }
+    }
+
+    public WindowPreferences Clone()
+    {
+        EnsureDefaults();
+        return new WindowPreferences
+        {
+            HasSavedState = HasSavedState,
+            IsMaximized = IsMaximized,
+            Width = Width,
+            Height = Height,
+            Left = Left,
+            Top = Top
+        };
+    }
+}
+
 /// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.4.0";
+    public const string CurrentSchemaVersion = "1.5.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
@@ -228,6 +272,7 @@ public sealed class UserSettingsDocument
     public DeveloperPreferences Developer { get; set; } = new();
     public StartupPreferences Startup { get; set; } = new();
     public WalkthroughPreferences Walkthrough { get; set; } = new();
+    public WindowPreferences Window { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -243,6 +288,8 @@ public sealed class UserSettingsDocument
         Startup ??= new StartupPreferences();
         Walkthrough ??= new WalkthroughPreferences();
         Walkthrough.EnsureDefaults();
+        Window ??= new WindowPreferences();
+        Window.EnsureDefaults();
     }
 
     public UserSettingsDocument Clone()
@@ -255,7 +302,8 @@ public sealed class UserSettingsDocument
             Autosave = Autosave.Clone(),
             Developer = Developer.Clone(),
             Startup = Startup.Clone(),
-            Walkthrough = Walkthrough.Clone()
+            Walkthrough = Walkthrough.Clone(),
+            Window = Window.Clone()
         };
     }
 }

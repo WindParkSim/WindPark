@@ -22,8 +22,12 @@ public sealed record LaunchOptions(
     bool StressTestMode = false,
     int StressTestTicks = 1440,
     ulong? StressTestSeed = null,
-    int StressTestSpeed = 100)
+    int StressTestSpeed = 100,
+    int? FixedScreenWidth = null,
+    int? FixedScreenHeight = null)
 {
+    public bool HasFixedScreenSize => FixedScreenWidth.HasValue && FixedScreenHeight.HasValue;
+
     public static LaunchOptions Parse(
         IEnumerable<string>? args,
         Func<string, string?>? getEnvironmentVariable = null)
@@ -43,6 +47,8 @@ public sealed record LaunchOptions(
         int stressTicks = 1440;
         ulong? stressSeed = null;
         int stressSpeed = 100;
+        int? fixedScreenWidth = null;
+        int? fixedScreenHeight = null;
 
         if (args is not null)
         {
@@ -184,6 +190,27 @@ public sealed record LaunchOptions(
                         };
                     }
                 }
+                else if (arg.StartsWith("--fixed-screen-size=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-fixed-screen-size=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawSize = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    if (TryParseWidthByHeight(rawSize, out int parsedW, out int parsedH))
+                    {
+                        fixedScreenWidth = parsedW;
+                        fixedScreenHeight = parsedH;
+                    }
+                }
+                else if (string.Equals(arg, "--fixed-screen-size", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-fixed-screen-size", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawSize = NextValue();
+                    if (TryParseWidthByHeight(rawSize, out int parsedW, out int parsedH))
+                    {
+                        fixedScreenWidth = parsedW;
+                        fixedScreenHeight = parsedH;
+                    }
+                }
             }
         }
 
@@ -224,6 +251,49 @@ public sealed record LaunchOptions(
             StressTestMode: stressTestMode,
             StressTestTicks: stressTicks,
             StressTestSeed: stressSeed,
-            StressTestSpeed: stressSpeed);
+            StressTestSpeed: stressSpeed,
+            FixedScreenWidth: fixedScreenWidth,
+            FixedScreenHeight: fixedScreenHeight);
+    }
+
+    /// <summary>
+    /// Parses standard Width x Height notation (e.g. "1600x900" or "1920X1080").
+    /// Rejects non-positive or malformed dimensions cleanly.
+    /// </summary>
+    public static bool TryParseWidthByHeight(string? raw, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        string trimmed = raw.Trim();
+        int sepIdx = trimmed.IndexOfAny(['x', 'X']);
+        if (sepIdx <= 0 || sepIdx >= trimmed.Length - 1)
+        {
+            return false;
+        }
+
+        // Reject multiple separators such as "1920x1080x60".
+        if (trimmed.IndexOfAny(['x', 'X'], sepIdx + 1) >= 0)
+        {
+            return false;
+        }
+
+        string rawW = trimmed[..sepIdx].Trim();
+        string rawH = trimmed[(sepIdx + 1)..].Trim();
+        if (!int.TryParse(rawW, NumberStyles.Integer, CultureInfo.InvariantCulture, out int w)
+            || !int.TryParse(rawH, NumberStyles.Integer, CultureInfo.InvariantCulture, out int h)
+            || w <= 0
+            || h <= 0)
+        {
+            return false;
+        }
+
+        width = w;
+        height = h;
+        return true;
     }
 }

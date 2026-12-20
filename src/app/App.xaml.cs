@@ -142,6 +142,15 @@ public partial class App : Application
                 HandleMenuSelectionFromActiveSession,
                 _audioService);
 
+            var initialPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: savedSettings.Window,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(mainWindow, initialPlacement);
+            mainWindow.PersistWindowPlacementOnClose = initialPlacement.ShouldPersistOnClose;
+
             mainWindow.Closed += (_, _) =>
             {
                 if (!_isSwitchingSlots && ReferenceEquals(mainWindow, _activeMainWindow))
@@ -263,6 +272,17 @@ public partial class App : Application
             onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
             audioService: _audioService);
 
+        if (_launchOptions.HasFixedScreenSize)
+        {
+            var fixedPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: null,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(window, fixedPlacement);
+        }
+
         window.Closed += (_, _) =>
         {
             CompositionTarget.Rendering -= OnRenderFrame;
@@ -314,6 +334,17 @@ public partial class App : Application
             saveRepository: null,
             onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
             audioService: _audioService);
+
+        if (_launchOptions.HasFixedScreenSize)
+        {
+            var fixedPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: null,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(window, fixedPlacement);
+        }
 
         window.Closed += (_, _) =>
         {

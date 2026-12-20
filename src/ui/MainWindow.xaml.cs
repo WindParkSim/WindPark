@@ -55,6 +55,12 @@ public partial class MainWindow : Window
     private int _lastRenderedTurbineCount = -1;
     private int _wakeConeMode; // 0 = All, 1 = Selected Only, 2 = Off
 
+    /// <summary>
+    /// When true (interactive launches without --fixed-screen-size=WxH), persists window bounds and
+    /// maximized state to user-settings.json on window close (BL-079).
+    /// </summary>
+    public bool PersistWindowPlacementOnClose { get; set; }
+
     public MainWindow(
         ISimulationSessionHost session,
         bool enableDebugTags = false,
@@ -95,6 +101,22 @@ public partial class MainWindow : Window
 
         SubscribeToSession(_session);
         Loaded += (_, _) => RedrawVisuals();
+        Closing += (_, e) =>
+        {
+            if (!e.Cancel && PersistWindowPlacementOnClose && IsLoaded)
+            {
+                try
+                {
+                    var latest = _audioService.SettingsStore.Load();
+                    latest.Window = MainWindowPlacementHelper.CaptureFromWindow(this);
+                    _audioService.SettingsStore.Save(latest);
+                }
+                catch
+                {
+                    // Best-effort window placement persistence on shutdown.
+                }
+            }
+        };
         Closed += (_, _) =>
         {
             _diagramAnimationTimer.Stop();
