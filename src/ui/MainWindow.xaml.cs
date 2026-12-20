@@ -1168,10 +1168,15 @@ public partial class MainWindow : Window
 
     private void RedrawVisuals()
     {
+        if (_session is null || _latestSnapshot is null)
+        {
+            return;
+        }
+
         if (_session.IsStandbyMode || _bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
         {
-            SiteWakeCanvas.Children.Clear();
-            HistorianSparkCanvas.Children.Clear();
+            SiteWakeCanvas?.Children.Clear();
+            HistorianSparkCanvas?.Children.Clear();
             return;
         }
 

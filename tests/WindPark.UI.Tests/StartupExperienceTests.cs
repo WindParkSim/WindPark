@@ -385,4 +385,71 @@ public sealed class StartupExperienceTests
             if (Directory.Exists(tempParent)) Directory.Delete(tempParent, recursive: true);
         }
     }
+
+    [Fact]
+    public void StandbyMainWindow_And_GameMenuWindow_InstantiateCleanlyOnStaThread()
+    {
+        Exception? staException = null;
+        string tempDir = Path.Combine(Path.GetTempPath(), $"wp-sta-startup-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    if (System.Windows.Application.Current is null)
+                    {
+                        var app = new System.Windows.Application
+                        {
+                            ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown
+                        };
+                        app.Resources.MergedDictionaries.Add(new System.Windows.ResourceDictionary
+                        {
+                            Source = new Uri("pack://application:,,,/WindPark.UI;component/Theme/ScadaTheme.xaml", UriKind.Absolute)
+                        });
+                    }
+
+                    var store = new UserSettingsStore(Path.Combine(tempDir, "user-settings.json"));
+                    var resolver = new ScadaAudioAssetResolver(
+                        Path.Combine(tempDir, "u"),
+                        Path.Combine(tempDir, "p"),
+                        Path.Combine(tempDir, "c"));
+                    using var audio = new ScadaAudioService(store, resolver, new RecordingAudioBackend(), enableDispatcherTimer: false);
+                    var repo = new WindPark.Persistence.SaveSlotRepository(Path.Combine(tempDir, "saves"));
+                    var standby = new StandbySimulationSessionHost(false);
+
+                    var main = new MainWindow(standby, enableDebugTags: false, saveRepository: repo, audioService: audio);
+                    var placement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                        store.Load().Window,
+                        null,
+                        null,
+                        new System.Windows.Rect(0, 0, 1920, 1040),
+                        new System.Windows.Rect(0, 0, 1920, 1040));
+                    MainWindowPlacementHelper.ApplyToWindow(main, placement);
+
+                    var menu = new GameMenuWindow(repo, activeSlotId: null, isStartupLaunch: true, audioService: audio, showFirstRunWelcome: true);
+                    Assert.NotNull(menu);
+                    main.Close();
+                    menu.Close();
+                }
+                catch (Exception ex)
+                {
+                    staException = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+
+            if (staException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(staException).Throw();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }

@@ -54,7 +54,14 @@ public static class DebugTag
 
         foreach (var el in alive)
         {
-            ApplyToElement(el);
+            if (el.Dispatcher.CheckAccess())
+            {
+                ApplyToElement(el);
+            }
+            else if (!el.Dispatcher.HasShutdownStarted && !el.Dispatcher.HasShutdownFinished)
+            {
+                el.Dispatcher.BeginInvoke(() => ApplyToElement(el));
+            }
         }
     }
 
