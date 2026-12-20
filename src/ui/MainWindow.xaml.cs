@@ -141,6 +141,15 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// Immediately switches the informational top banner to a "LOADING ... PLEASE WAIT" message
+    /// right after the player clicks Start New Map / Load Map while map &amp; engine data initialize.
+    /// </summary>
+    public void ShowLoadingStatusBanner(bool isResuming)
+    {
+        _viewModel.SetLoadingBannerState(true, isResuming);
+    }
+
+    /// <summary>
     /// Reuses this MainWindow cleanly when transitioning from Standby to a career or switching save slots (BL-054).
     /// Eliminates window-close flicker and optionally plays the UI-only staggered "Plant Coming Online" hydration sequence.
     /// </summary>

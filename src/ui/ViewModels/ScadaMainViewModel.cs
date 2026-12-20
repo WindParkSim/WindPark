@@ -393,6 +393,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _plantEmergencyBannerText = string.Empty;
     private bool _isBootHydrating;
     private string? _bootHydrationBannerDetail;
+    private bool _isLoadingCareer;
+    private bool _isLoadingCareerResume;
     private bool? _pendingPlantEmergencyTarget;
     private long _pendingPlantEmergencyIssuedTick;
     private string _plantEmergencyStopToolTip = string.Empty;
@@ -1339,16 +1341,41 @@ public sealed class ScadaMainViewModel : ObservableBase
     public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
     public Visibility PlantEmergencyBannerVisibility { get => _plantEmergencyBannerVisibility; private set => SetProperty(ref _plantEmergencyBannerVisibility, value); }
     public string PlantEmergencyBannerText { get => _plantEmergencyBannerText; private set => SetProperty(ref _plantEmergencyBannerText, value); }
-    public Visibility StandbyStatusBannerVisibility => (IsStandbyMode || _isBootHydrating) ? Visibility.Visible : Visibility.Collapsed;
-    public string StandbyStatusBannerBadgeText => _isBootHydrating ? "LINKING ONLINE" : "OFFLINE STANDBY";
-    public string StandbyStatusBannerText => _isBootHydrating
-        ? (string.IsNullOrWhiteSpace(_bootHydrationBannerDetail)
-            ? "SCADA TELEMETRY COMING ONLINE // SYNCHRONIZING PLANT NETWORK CHANNELS..."
-            : $"SCADA TELEMETRY COMING ONLINE // {_bootHydrationBannerDetail.Trim().ToUpperInvariant()}")
-        : "SCADA CONTROL CONSOLE IN OFFLINE STANDBY // SELECT OR CREATE A WIND POWER PLANT TO BRING TELEMETRY ONLINE";
+    public Visibility StandbyStatusBannerVisibility => (IsStandbyMode || _isLoadingCareer || _isBootHydrating) ? Visibility.Visible : Visibility.Collapsed;
+    public string StandbyStatusBannerBadgeText => _isLoadingCareer
+        ? "LOADING"
+        : (_isBootHydrating ? "LINKING ONLINE" : "OFFLINE STANDBY");
+    public string StandbyStatusBannerText => _isLoadingCareer
+        ? (_isLoadingCareerResume
+            ? "SCADA LOADING // LOADING SAVED WIND POWER PLANT AND INITIALIZING SIMULATION. PLEASE WAIT..."
+            : "SCADA LOADING // LOADING MAP DATA AND INITIALIZING SIMULATION. PLEASE WAIT...")
+        : (_isBootHydrating
+            ? (string.IsNullOrWhiteSpace(_bootHydrationBannerDetail)
+                ? "SCADA TELEMETRY COMING ONLINE // SYNCHRONIZING PLANT NETWORK CHANNELS..."
+                : $"SCADA TELEMETRY COMING ONLINE // {_bootHydrationBannerDetail.Trim().ToUpperInvariant()}")
+            : "SCADA CONTROL CONSOLE IN OFFLINE STANDBY // SELECT OR CREATE A WIND POWER PLANT TO BRING TELEMETRY ONLINE");
+
+    public void SetLoadingBannerState(bool isLoading, bool isResuming = false)
+    {
+        _isLoadingCareer = isLoading;
+        _isLoadingCareerResume = isResuming;
+        if (isLoading)
+        {
+            LastCommandStatus = isResuming
+                ? "Loading saved wind power plant and initializing simulation. Please wait..."
+                : "Loading map data and initializing simulation. Please wait...";
+        }
+        OnPropertyChanged(nameof(StandbyStatusBannerVisibility));
+        OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
+        OnPropertyChanged(nameof(StandbyStatusBannerText));
+    }
 
     public void SetBootHydrationBannerState(bool isHydrating, string? liveDetail = null)
     {
+        if (isHydrating)
+        {
+            _isLoadingCareer = false;
+        }
         _isBootHydrating = isHydrating;
         _bootHydrationBannerDetail = isHydrating ? liveDetail : null;
         OnPropertyChanged(nameof(StandbyStatusBannerVisibility));

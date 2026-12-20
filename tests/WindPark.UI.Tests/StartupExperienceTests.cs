@@ -197,7 +197,17 @@ public sealed class StartupExperienceTests
         // Live/screenshot sessions without hydration hide the standby banner completely.
         Assert.Equal(System.Windows.Visibility.Collapsed, vm.StandbyStatusBannerVisibility);
 
-        // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; top informational banner shows LINKING ONLINE!
+        // Pre-hydration loading banner shows immediately after Proceed / Load Map with "PLEASE WAIT" cue!
+        vm.SetLoadingBannerState(true, isResuming: false);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
+        Assert.Equal("LOADING", vm.StandbyStatusBannerBadgeText);
+        Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
+
+        vm.SetLoadingBannerState(true, isResuming: true);
+        Assert.Contains("SAVED WIND POWER PLANT", vm.StandbyStatusBannerText);
+        Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
+
+        // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; top informational banner transitions to LINKING ONLINE!
         sequencer.Begin();
         Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
         Assert.Equal("LINKING ONLINE", vm.StandbyStatusBannerBadgeText);

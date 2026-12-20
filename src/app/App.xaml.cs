@@ -563,29 +563,44 @@ public partial class App : Application
             return;
         }
 
+        // Immediately show a "LOADING ... PLEASE WAIT" status in the top informational banner
+        // and let WPF paint a frame before heavy map/save/engine initialization runs.
+        bool isResuming = selection.Action == GameMenuAction.RESUME_SLOT;
+        if (_activeMainWindow is not null)
+        {
+            _activeMainWindow.ShowLoadingStatusBanner(isResuming);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Render);
+        }
+
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var saveRepo = _saveRepository ??= new SaveSlotRepository();
-        SaveGameDocument? loadedDoc = selection.Action == GameMenuAction.RESUME_SLOT
-            ? saveRepo.LoadSlot(selection.SlotId)
-            : null;
+        bool debugUiSnapshot = _debugUiModeEnabled;
 
-        string mapId = loadedDoc?.MapId ?? selection.MapId;
-        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
-        var worldState = loadedDoc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
-        ulong seed = loadedDoc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
-        int minutesPerTick = loadedDoc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
+        var (loadedDoc, session) = await Task.Run(() =>
+        {
+            SaveGameDocument? doc = isResuming
+                ? saveRepo.LoadSlot(selection.SlotId)
+                : null;
 
-        var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);
+            string mapId = doc?.MapId ?? selection.MapId;
+            var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+            var worldState = doc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
+            ulong seed = doc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
+            int minutesPerTick = doc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
 
-        var session = new SimulationSessionHost(
-            mapTitle: loadedDoc?.MapTitle ?? bundle.Map.DisplayName,
-            orchestrator: orchestrator,
-            mapId: bundle.Map.MapId,
-            saveRepository: saveRepo,
-            activeSaveSlotId: selection.SlotId,
-            restoredBuffers: loadedDoc?.SessionBuffers,
-            debugUiEnabled: _debugUiModeEnabled,
-            customPlantName: loadedDoc?.CustomPlantName);
+            var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);
+            var host = new SimulationSessionHost(
+                mapTitle: doc?.MapTitle ?? bundle.Map.DisplayName,
+                orchestrator: orchestrator,
+                mapId: bundle.Map.MapId,
+                saveRepository: saveRepo,
+                activeSaveSlotId: selection.SlotId,
+                restoredBuffers: doc?.SessionBuffers,
+                debugUiEnabled: debugUiSnapshot,
+                customPlantName: doc?.CustomPlantName);
+
+            return (doc, host);
+        });
 
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
