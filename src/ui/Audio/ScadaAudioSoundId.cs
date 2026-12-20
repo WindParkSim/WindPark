@@ -191,7 +191,7 @@ public static class ScadaAudioCatalog
             RepeatsWhenActive: false,
             RepeatIntervalMs: 0,
             DefaultVolumePct: 80,
-            TriggersSummary: "Played once on cold launch across the splash screen and startup menu into the control room",
+            TriggersSummary: "Played once on cold launch across the startup menu into the control room",
             AcousticDescription: "Shipped WindPark opening title theme WAV (30.2 s wind-turbine sweep & synth intro; user-overridable).")
     ];
 

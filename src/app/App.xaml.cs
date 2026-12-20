@@ -28,54 +28,11 @@ public partial class App : Application
     private SaveSlotRepository? _saveRepository;
     private ScadaAudioService? _audioService;
     private SingleInstanceGuard? _singleInstanceGuard;
-    private SplashScreen? _nativeSplash;
-    private Stopwatch? _splashWatch;
-    private bool _splashDismissed;
     private LaunchOptions _launchOptions = new(false);
-    private bool _hasPreParsedLaunchOptions;
     private bool _debugUiModeEnabled;
     private ISimulationSessionHost? _sessionHost;
     private MainWindow? _activeMainWindow;
     private bool _isSwitchingSlots;
-
-    public App()
-    {
-    }
-
-    public App(
-        LaunchOptions launchOptions,
-        SingleInstanceGuard? singleInstanceGuard,
-        SplashScreen? nativeSplash,
-        Stopwatch? splashWatch)
-    {
-        _launchOptions = launchOptions;
-        _hasPreParsedLaunchOptions = true;
-        _singleInstanceGuard = singleInstanceGuard;
-        _nativeSplash = nativeSplash;
-        _splashWatch = splashWatch;
-    }
-
-    private void DismissNativeSplash(TimeSpan fadeOutDuration)
-    {
-        if (_splashDismissed || _nativeSplash is null)
-        {
-            return;
-        }
-
-        _splashDismissed = true;
-        try
-        {
-            _nativeSplash.Close(fadeOutDuration);
-        }
-        catch
-        {
-            // Ignore splash fade-out errors if already dismissed.
-        }
-        finally
-        {
-            _nativeSplash = null;
-        }
-    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -84,18 +41,14 @@ public partial class App : Application
 
         try
         {
-            if (!_hasPreParsedLaunchOptions)
-            {
-                _launchOptions = LaunchOptions.Parse(e.Args);
-            }
-
+            _launchOptions = LaunchOptions.Parse(e.Args);
             bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
                 || _launchOptions.ListCaptureTargets
                 || _launchOptions.DemoMode
                 || _launchOptions.StressTestMode;
 
-            // Fallback single-instance check only if App was launched outside Program.Main.
-            if (!isAutomatedCliMode && _singleInstanceGuard is null)
+            // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
+            if (!isAutomatedCliMode)
             {
                 _singleInstanceGuard = new SingleInstanceGuard();
                 if (!_singleInstanceGuard.IsPrimaryInstance)
@@ -146,14 +99,10 @@ public partial class App : Application
                 return;
             }
 
-            // Start the opening title audio immediately while the native Win32 splash is already on screen!
-            _audioService.PlayStartupChime();
-
             _ = RunPolishedInteractiveStartupAsync();
         }
         catch (Exception ex)
         {
-            DismissNativeSplash(TimeSpan.Zero);
             if (_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets)
             {
                 Console.Error.WriteLine($"WindPark capture startup error: {ex}");
@@ -172,19 +121,16 @@ public partial class App : Application
 
     private async Task RunPolishedInteractiveStartupAsync()
     {
-        const int MinimumSplashDisplayMs = 1500;
-
         try
         {
             var savedSettings = _audioService!.SettingsStore.Load();
             _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
             DebugTag.SetEnabled(_debugUiModeEnabled);
 
-            var splashWatch = _splashWatch ?? Stopwatch.StartNew();
+            // Start the opening title audio immediately as the Standby SCADA console opens.
+            _audioService.PlayStartupChime();
 
-            await Task.Yield();
-
-            // BL-054 Stage 3: Build read-only Standby / Offline MainWindow backdrop ($0, 0 turbines, paused, zero disk writes).
+            // Build read-only Standby / Offline MainWindow backdrop ($0, 0 turbines, paused, zero disk writes).
             var standbySession = new StandbySimulationSessionHost(_debugUiModeEnabled);
             _sessionHost = standbySession;
             var mainWindow = new MainWindow(
@@ -204,18 +150,10 @@ public partial class App : Application
 
             _activeMainWindow = mainWindow;
             MainWindow = mainWindow;
-
-            int remainingMs = MinimumSplashDisplayMs - (int)splashWatch.ElapsedMilliseconds;
-            if (remainingMs > 0)
-            {
-                await Task.Delay(remainingMs);
-            }
-
             mainWindow.Show();
-            DismissNativeSplash(TimeSpan.FromMilliseconds(250));
             mainWindow.Activate();
 
-            // BL-054 Stage 4 & 5: Strict modal GameMenuWindow owned by the standby SCADA backdrop.
+            // Strict modal GameMenuWindow owned by the standby SCADA backdrop.
             var menu = new GameMenuWindow(
                 _saveRepository!,
                 activeSlotId: null,
@@ -240,7 +178,6 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            DismissNativeSplash(TimeSpan.Zero);
             MessageBox.Show(
                 $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
                 "WindPark — Critical Startup Failure",
@@ -699,8 +636,6 @@ public partial class App : Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
-        DismissNativeSplash(TimeSpan.Zero);
-
         if (_sessionHost is not null)
         {
             await _sessionHost.DisposeAsync();

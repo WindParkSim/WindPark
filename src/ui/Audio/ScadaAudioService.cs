@@ -285,7 +285,7 @@ public sealed class ScadaAudioService : IDisposable
     /// <summary>
     /// Plays the Opening Title / Startup audio track on its dedicated STARTUP_TITLE slot
     /// (honoring MasterEnabled, MasterVolumePct, per-sound startup_chime setting, and Tier 1/2/3 WAV resolution;
-    /// plays smoothly across splash, menu, and control-room entry without being interrupted by tactile clicks).
+    /// plays smoothly across standby menu and control-room entry without being interrupted by tactile clicks).
     /// </summary>
     public void PlayStartupChime()
     {
