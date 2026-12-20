@@ -19,6 +19,7 @@ using WindPark.UI;
 using WindPark.UI.Audio;
 using WindPark.UI.Capture;
 using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.App;
@@ -46,6 +47,7 @@ public partial class App : Application
                 || _launchOptions.ListCaptureTargets
                 || _launchOptions.DemoMode
                 || _launchOptions.StressTestMode;
+            UiWalkthroughCoordinator.IsSuppressed = isAutomatedCliMode;
 
             // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
             if (!isAutomatedCliMode)

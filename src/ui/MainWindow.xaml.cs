@@ -160,6 +160,11 @@ public partial class MainWindow : Window
         {
             StartBootHydrationSequence();
         }
+        else if (!_session.IsStandbyMode)
+        {
+            Dispatcher.BeginInvoke(() =>
+                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
+        }
     }
 
     private ScadaMainViewModel CreateBoundViewModel(ISimulationSessionHost session, bool enableDebugTags)
@@ -240,6 +245,7 @@ public partial class MainWindow : Window
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
+                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
             });
         };
         WP_BOOT_HYDRATION_OVERLAY.Visibility = Visibility.Visible;
@@ -455,6 +461,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(dialog, UiWalkthroughCatalog.DispatchConsoleSurfaceId, _session, _audioService.SettingsStore);
         if (dialog.ShowDialog() == true && dialog.BuiltCommand is not null)
         {
             _viewModel.SubmitBuiltDispatchCommand(dialog.BuiltCommand);
@@ -473,6 +480,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_crewStatusWindow, UiWalkthroughCatalog.CrewStatusSurfaceId, _session, _audioService.SettingsStore);
         _crewStatusWindow.Closed += (_, _) => _crewStatusWindow = null;
         _crewStatusWindow.Show();
     }
@@ -554,6 +562,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_bessGridControlWindow, UiWalkthroughCatalog.BessSwitchyardSurfaceId, _session, _audioService.SettingsStore);
         _bessGridControlWindow.Closed += (_, _) => _bessGridControlWindow = null;
         _bessGridControlWindow.Show();
     }
@@ -570,6 +579,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_globalFeatheringWindow, UiWalkthroughCatalog.FleetPoliciesSurfaceId, _session, _audioService.SettingsStore);
         _globalFeatheringWindow.Closed += (_, _) => _globalFeatheringWindow = null;
         _globalFeatheringWindow.Show();
     }
@@ -753,6 +763,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_farmExpansionWindow, UiWalkthroughCatalog.FarmExpansionSurfaceId, _session, _audioService.SettingsStore);
         _farmExpansionWindow.Closed += (_, _) => _farmExpansionWindow = null;
         _farmExpansionWindow.Show();
     }
@@ -828,6 +839,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_financialReportWindow, UiWalkthroughCatalog.FinancialReportSurfaceId, _session, _audioService.SettingsStore);
         _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
         _financialReportWindow.Show();
     }
@@ -844,6 +856,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_alertsManagementWindow, UiWalkthroughCatalog.AlertsManagementSurfaceId, _session, _audioService.SettingsStore);
         _alertsManagementWindow.Closed += (_, _) => _alertsManagementWindow = null;
         _alertsManagementWindow.Show();
     }
@@ -889,6 +902,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_detailWindow, UiWalkthroughCatalog.TurbineDetailSurfaceId, _session, _audioService.SettingsStore);
         _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
         _detailWindow.ActiveTurbineChanged = id =>
         {

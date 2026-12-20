@@ -68,6 +68,45 @@
                 </StackPanel>
             </Border>
 
+            <Border x:Name="WP_SETTINGS_WALKTHROUGH_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
+                    debug:DebugTag.Info="[WP-SETTINGS-WALKTHROUGH-CARD] Interactive Spotlight UI Walkthrough &amp; First-Time Orientation Preferences">
+                <StackPanel>
+                    <TextBlock Text="INTERACTIVE UI WALKTHROUGHS" FontSize="13" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="Highlight major SCADA console controls and sub-panels on first visit with step-by-step orientation callouts. The simulation automatically pauses while a walkthrough is active."
+                               FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                    <CheckBox x:Name="WP_SETTINGS_WALKTHROUGH_ENABLED"
+                              Content="Show interactive spotlight walkthroughs on first visit to the main console and sub-panels"
+                              IsChecked="{Binding EnableUiWalkthroughs, Mode=TwoWay}"
+                              Foreground="#F8FAFC"
+                              FontSize="12"
+                              Margin="0,0,0,10"
+                              debug:DebugTag.Info="[WP-SETTINGS-WALKTHROUGH-ENABLED] Toggle First-Time Interactive UI Walkthrough Overlays" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding WalkthroughProgressHint}"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <Button x:Name="WP_SETTINGS_WALKTHROUGH_RESET"
+                                Grid.Column="2"
+                                Content="Reset Walkthroughs"
+                                Command="{Binding ResetWalkthroughsCommand}"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                Padding="12,5"
+                                debug:DebugTag.Info="[WP-SETTINGS-WALKTHROUGH-RESET] Clear Completed Walkthrough Flags So Orientation Replays" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="WP_SETTINGS_DEBUG_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-DEBUG-CARD] Playtester Debug &amp; Test Mode Configuration Card">
                 <StackPanel>

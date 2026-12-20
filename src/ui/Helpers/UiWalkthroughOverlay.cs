@@ -1,0 +1,567 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using WindPark.Adapters.Session;
+using WindPark.UI.Audio;
+
+namespace WindPark.UI.Helpers;
+
+/// <summary>
+/// Headless-testable state machine governing one active spotlight UI walkthrough session,
+/// including automatic simulation pause on start and exact pause-state restoration on finish/skip (BL-077).
+/// </summary>
+public sealed class UiWalkthroughSession
+{
+    private readonly ISimulationSessionHost? _simulationSession;
+    private readonly UserSettingsStore? _settingsStore;
+    private readonly bool _wasPausedBeforeStart;
+    private bool _finished;
+
+    public UiWalkthroughSession(
+        UiWalkthroughDefinition definition,
+        ISimulationSessionHost? simulationSession = null,
+        UserSettingsStore? settingsStore = null)
+    {
+        Definition = definition ?? throw new ArgumentNullException(nameof(definition));
+        if (definition.Steps.Count == 0)
+        {
+            throw new ArgumentException("Walkthrough must define at least one step.", nameof(definition));
+        }
+
+        _simulationSession = simulationSession;
+        _settingsStore = settingsStore;
+        _wasPausedBeforeStart = simulationSession?.IsPaused ?? true;
+
+        if (_simulationSession is not null && !_simulationSession.IsPaused)
+        {
+            _simulationSession.SetPaused(true);
+        }
+    }
+
+    public UiWalkthroughDefinition Definition { get; }
+    public int CurrentIndex { get; private set; }
+    public int TotalSteps => Definition.Steps.Count;
+    public UiWalkthroughStep CurrentStep => Definition.Steps[CurrentIndex];
+    public bool IsLastStep => CurrentIndex >= TotalSteps - 1;
+    public bool IsActive => !_finished;
+    public bool WasPausedBeforeStart => _wasPausedBeforeStart;
+
+    public event Action? StepChanged;
+    public event Action<bool>? Completed; // true = finished all steps, false = skipped/closed early
+
+    public bool Next()
+    {
+        if (_finished) return false;
+        if (CurrentIndex < TotalSteps - 1)
+        {
+            CurrentIndex++;
+            StepChanged?.Invoke();
+            return true;
+        }
+
+        Finish(completedAllSteps: true);
+        return false;
+    }
+
+    public void Skip()
+    {
+        if (_finished) return;
+        Finish(completedAllSteps: false);
+    }
+
+    private void Finish(bool completedAllSteps)
+    {
+        if (_finished) return;
+        _finished = true;
+
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Walkthrough.MarkCompleted(Definition.SurfaceId);
+            _settingsStore.Save(doc);
+        }
+
+        if (_simulationSession is not null && !_simulationSession.IsStandbyMode)
+        {
+            _simulationSession.SetPaused(_wasPausedBeforeStart);
+        }
+
+        Completed?.Invoke(completedAllSteps);
+    }
+}
+
+/// <summary>
+/// Central coordinator for launching first-time interactive spotlight walkthroughs
+/// across MainWindow and operational sub-panels while suppressing them in automated CLI modes (BL-077).
+/// </summary>
+public static class UiWalkthroughCoordinator
+{
+    /// <summary>
+    /// Set to true by App.xaml.cs during --demo-mode, --capture-screenshots, or --stress-test
+    /// so automated runs never open interactive walkthrough overlays.
+    /// </summary>
+    public static bool IsSuppressed { get; set; }
+
+    public static bool ShouldStart(string surfaceId, UserSettingsStore? settingsStore)
+    {
+        if (IsSuppressed || settingsStore is null)
+        {
+            return false;
+        }
+
+        if (UiWalkthroughCatalog.FindBySurfaceId(surfaceId) is null)
+        {
+            return false;
+        }
+
+        var doc = settingsStore.Load();
+        return doc.Walkthrough.Enabled && !doc.Walkthrough.IsCompleted(surfaceId);
+    }
+
+    /// <summary>
+    /// Attaches a one-shot ContentRendered hook so a newly opened operational window
+    /// launches its first-time walkthrough once layout and visual trees are ready.
+    /// </summary>
+    public static void AttachOnFirstOpen(
+        Window window,
+        string surfaceId,
+        ISimulationSessionHost? session,
+        UserSettingsStore? settingsStore)
+    {
+        if (IsSuppressed || settingsStore is null) return;
+
+        void OnRendered(object? sender, EventArgs args)
+        {
+            window.ContentRendered -= OnRendered;
+            TryStart(window, surfaceId, session, settingsStore);
+        }
+
+        window.ContentRendered += OnRendered;
+    }
+
+    public static bool TryStart(
+        Window window,
+        string surfaceId,
+        ISimulationSessionHost? session,
+        UserSettingsStore? settingsStore)
+    {
+        if (!ShouldStart(surfaceId, settingsStore))
+        {
+            return false;
+        }
+
+        var def = UiWalkthroughCatalog.FindBySurfaceId(surfaceId);
+        if (def is null) return false;
+        if (window.Content is not UIElement rootElement) return false;
+
+        var layer = AdornerLayer.GetAdornerLayer(rootElement);
+        if (layer is null) return false;
+
+        // Avoid stacking duplicate walkthrough adorners on the same window.
+        var existing = layer.GetAdorners(rootElement);
+        if (existing is not null && existing.OfType<UiWalkthroughAdorner>().Any())
+        {
+            return false;
+        }
+
+        var wtSession = new UiWalkthroughSession(def, session, settingsStore);
+        var adorner = new UiWalkthroughAdorner(window, rootElement, wtSession);
+        layer.Add(adorner);
+        adorner.RefreshCurrentStep();
+
+        void Cleanup(bool _)
+        {
+            wtSession.Completed -= Cleanup;
+            window.SizeChanged -= OnWindowSizeChanged;
+            window.Closed -= OnWindowClosed;
+            window.PreviewKeyDown -= OnWindowPreviewKeyDown;
+            layer.Remove(adorner);
+        }
+
+        void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => adorner.RefreshCurrentStep();
+        void OnWindowClosed(object? sender, EventArgs e) => wtSession.Skip();
+        void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!wtSession.IsActive) return;
+            if (e.Key == Key.Escape)
+            {
+                e.Handled = true;
+                wtSession.Skip();
+            }
+            else if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                wtSession.Next();
+            }
+        }
+
+        wtSession.Completed += Cleanup;
+        window.SizeChanged += OnWindowSizeChanged;
+        window.Closed += OnWindowClosed;
+        window.PreviewKeyDown += OnWindowPreviewKeyDown;
+        return true;
+    }
+}
+
+/// <summary>
+/// WPF Adorner rendering a dimmed spotlight veil with a crisp cutout, thick #2DD4BF outline
+/// around the target UI element (auto-scrolling any ancestor ScrollViewer first), and an
+/// adjacent framed callout card with NEXT / SKIP controls (BL-077).
+/// </summary>
+internal sealed class UiWalkthroughAdorner : Adorner
+{
+    private const double CardWidth = 356.0;
+    private const double ViewportMargin = 14.0;
+    private const double SpotlightPadding = 4.0;
+    private const double CardGap = 14.0;
+
+    private static readonly Brush VeilBrush = Freeze(Color.FromArgb(148, 8, 12, 18));
+    private static readonly Brush OutlineBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush OuterHaloBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
+    private static readonly Brush CardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
+    private static readonly Brush CardBorderBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly Brush DividerBrush = Freeze(Color.FromRgb(36, 52, 71));
+    private static readonly Brush TextBrush = Freeze(Color.FromRgb(230, 237, 243));
+    private static readonly Brush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
+    private static readonly Brush ButtonBgBrush = Freeze(Color.FromRgb(30, 42, 56));
+    private static readonly Brush ButtonBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
+    private static readonly Brush NextButtonBgBrush = Freeze(Color.FromRgb(22, 78, 86));
+
+    private readonly Window _window;
+    private readonly UIElement _rootElement;
+    private readonly UiWalkthroughSession _session;
+    private readonly VisualCollection _visuals;
+    private readonly Canvas _overlayCanvas;
+    private readonly Border _calloutCard;
+    private readonly TextBlock _eyebrowText;
+    private readonly TextBlock _titleText;
+    private readonly TextBlock _bodyText;
+    private readonly Button _skipButton;
+    private readonly Button _nextButton;
+
+    private Rect _spotlightRect = Rect.Empty;
+
+    public UiWalkthroughAdorner(Window window, UIElement rootElement, UiWalkthroughSession session)
+        : base(rootElement)
+    {
+        _window = window;
+        _rootElement = rootElement;
+        _session = session;
+        _visuals = new VisualCollection(this);
+
+        _overlayCanvas = new Canvas
+        {
+            Background = Brushes.Transparent,
+            IsHitTestVisible = true
+        };
+
+        _eyebrowText = new TextBlock
+        {
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 10.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = OutlineBrush
+        };
+
+        _titleText = new TextBlock
+        {
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 15,
+            FontWeight = FontWeights.Bold,
+            Foreground = TextBrush,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+
+        var divider = new Border
+        {
+            Height = 1,
+            Background = DividerBrush,
+            Margin = new Thickness(0, 10, 0, 10)
+        };
+
+        _bodyText = new TextBlock
+        {
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 12.5,
+            LineHeight = 19,
+            Foreground = TextBrush,
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        _skipButton = BuildActionButton("SKIP", ButtonBgBrush, ButtonBorderBrush, MutedBrush);
+        _skipButton.Click += (_, _) => _session.Skip();
+
+        _nextButton = BuildActionButton("NEXT", NextButtonBgBrush, OutlineBrush, Brushes.White);
+        _nextButton.FontWeight = FontWeights.Bold;
+        _nextButton.Click += (_, _) => _session.Next();
+
+        var footerGrid = new Grid { Margin = new Thickness(0, 14, 0, 0) };
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_skipButton, 0);
+        Grid.SetColumn(_nextButton, 2);
+        footerGrid.Children.Add(_skipButton);
+        footerGrid.Children.Add(_nextButton);
+
+        var stack = new StackPanel();
+        stack.Children.Add(_eyebrowText);
+        stack.Children.Add(_titleText);
+        stack.Children.Add(divider);
+        stack.Children.Add(_bodyText);
+        stack.Children.Add(footerGrid);
+
+        _calloutCard = new Border
+        {
+            Width = CardWidth,
+            Background = CardBgBrush,
+            BorderBrush = CardBorderBrush,
+            BorderThickness = new Thickness(1.6),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(18, 15, 18, 15),
+            Child = stack,
+            Effect = new DropShadowEffect
+            {
+                Color = Colors.Black,
+                BlurRadius = 22,
+                ShadowDepth = 4,
+                Opacity = 0.72
+            }
+        };
+
+        _overlayCanvas.Children.Add(_calloutCard);
+        _visuals.Add(_overlayCanvas);
+
+        _session.StepChanged += RefreshCurrentStep;
+    }
+
+    protected override int VisualChildrenCount => _visuals.Count;
+    protected override Visual GetVisualChild(int index) => _visuals[index];
+
+    public void RefreshCurrentStep()
+    {
+        if (!_session.IsActive) return;
+
+        var step = _session.CurrentStep;
+        _eyebrowText.Text = $"{_session.Definition.DisplayName.ToUpperInvariant()}  •  STEP {_session.CurrentIndex + 1} OF {_session.TotalSteps}";
+        _titleText.Text = step.Title;
+        _bodyText.Text = step.Body;
+        _nextButton.Content = _session.IsLastStep ? "FINISH" : "NEXT";
+
+        var target = FindTargetElement(step.TargetElementName);
+        if (target is not null)
+        {
+            EnsureScrolledIntoView(target);
+            _window.UpdateLayout();
+            _spotlightRect = ComputeTargetRect(target);
+        }
+        else
+        {
+            _spotlightRect = Rect.Empty;
+        }
+
+        PositionCalloutCard();
+        InvalidateVisual();
+    }
+
+    private FrameworkElement? FindTargetElement(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (_window.FindName(name) is FrameworkElement direct)
+        {
+            return direct;
+        }
+
+        return FindInVisualTree(_rootElement, name);
+    }
+
+    private static FrameworkElement? FindInVisualTree(DependencyObject parent, string name)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is FrameworkElement fe && string.Equals(fe.Name, name, StringComparison.Ordinal))
+            {
+                return fe;
+            }
+            var found = FindInVisualTree(child, name);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    private static void EnsureScrolledIntoView(FrameworkElement target)
+    {
+        target.BringIntoView();
+
+        DependencyObject? current = VisualTreeHelper.GetParent(target);
+        while (current is not null)
+        {
+            if (current is ScrollViewer sv && sv.ScrollableHeight > 0.5)
+            {
+                try
+                {
+                    var relativeTopLeft = target.TransformToAncestor(sv).Transform(new Point(0, 0));
+                    double targetTopInContent = sv.VerticalOffset + relativeTopLeft.Y;
+                    double targetBottomInContent = targetTopInContent + target.ActualHeight;
+                    bool clippedTop = relativeTopLeft.Y < 16.0;
+                    bool clippedBottom = (relativeTopLeft.Y + target.ActualHeight) > (sv.ViewportHeight - 16.0);
+                    if (clippedTop || clippedBottom)
+                    {
+                        double centeredOffset = Math.Max(0.0, targetTopInContent - Math.Max(20.0, (sv.ViewportHeight - target.ActualHeight) * 0.35));
+                        sv.ScrollToVerticalOffset(Math.Min(sv.ScrollableHeight, centeredOffset));
+                        sv.UpdateLayout();
+                    }
+                }
+                catch
+                {
+                    // Fallback to BringIntoView already invoked above.
+                }
+            }
+            current = VisualTreeHelper.GetParent(current);
+        }
+    }
+
+    private Rect ComputeTargetRect(FrameworkElement target)
+    {
+        if (target.ActualWidth < 2 || target.ActualHeight < 2 || !target.IsVisible)
+        {
+            return Rect.Empty;
+        }
+
+        try
+        {
+            var transform = target.TransformToVisual(_rootElement);
+            var topLeft = transform.Transform(new Point(0, 0));
+            var raw = new Rect(topLeft, new Size(target.ActualWidth, target.ActualHeight));
+            var padded = new Rect(
+                Math.Max(2, raw.Left - SpotlightPadding),
+                Math.Max(2, raw.Top - SpotlightPadding),
+                Math.Min(Math.Max(10, _rootElement.RenderSize.Width - 4), raw.Width + (SpotlightPadding * 2)),
+                Math.Min(Math.Max(10, _rootElement.RenderSize.Height - 4), raw.Height + (SpotlightPadding * 2)));
+            return padded;
+        }
+        catch
+        {
+            return Rect.Empty;
+        }
+    }
+
+    private void PositionCalloutCard()
+    {
+        double viewW = Math.Max(400, _rootElement.RenderSize.Width);
+        double viewH = Math.Max(300, _rootElement.RenderSize.Height);
+
+        _calloutCard.Measure(new Size(CardWidth, viewH - (ViewportMargin * 2)));
+        double cardW = _calloutCard.DesiredSize.Width > 10 ? _calloutCard.DesiredSize.Width : CardWidth;
+        double cardH = _calloutCard.DesiredSize.Height > 10 ? _calloutCard.DesiredSize.Height : 210;
+
+        double left;
+        double top;
+
+        if (_spotlightRect.IsEmpty)
+        {
+            left = (viewW - cardW) * 0.5;
+            top = (viewH - cardH) * 0.5;
+        }
+        else
+        {
+            double spaceRight = viewW - _spotlightRect.Right - ViewportMargin;
+            double spaceLeft = _spotlightRect.Left - ViewportMargin;
+            double spaceBelow = viewH - _spotlightRect.Bottom - ViewportMargin;
+            double spaceAbove = _spotlightRect.Top - ViewportMargin;
+
+            if (spaceRight >= cardW + CardGap)
+            {
+                left = _spotlightRect.Right + CardGap;
+                top = _spotlightRect.Top;
+            }
+            else if (spaceLeft >= cardW + CardGap)
+            {
+                left = _spotlightRect.Left - CardGap - cardW;
+                top = _spotlightRect.Top;
+            }
+            else if (spaceBelow >= cardH + CardGap)
+            {
+                left = _spotlightRect.Left;
+                top = _spotlightRect.Bottom + CardGap;
+            }
+            else if (spaceAbove >= cardH + CardGap)
+            {
+                left = _spotlightRect.Left;
+                top = _spotlightRect.Top - CardGap - cardH;
+            }
+            else
+            {
+                // Target spans most of the viewport: dock cleanly to bottom-right inside safe margin.
+                left = viewW - cardW - ViewportMargin;
+                top = viewH - cardH - ViewportMargin;
+            }
+        }
+
+        left = Math.Clamp(left, ViewportMargin, Math.Max(ViewportMargin, viewW - cardW - ViewportMargin));
+        top = Math.Clamp(top, ViewportMargin, Math.Max(ViewportMargin, viewH - cardH - ViewportMargin));
+
+        Canvas.SetLeft(_calloutCard, left);
+        Canvas.SetTop(_calloutCard, top);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        _overlayCanvas.Arrange(new Rect(new Point(0, 0), finalSize));
+        PositionCalloutCard();
+        return finalSize;
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        var fullRect = new Rect(new Point(0, 0), RenderSize);
+        if (_spotlightRect.IsEmpty)
+        {
+            drawingContext.DrawRectangle(VeilBrush, null, fullRect);
+            return;
+        }
+
+        var fullGeo = new RectangleGeometry(fullRect);
+        var holeGeo = new RectangleGeometry(_spotlightRect, 5, 5);
+        var veilWithCutout = new CombinedGeometry(GeometryCombineMode.Exclude, fullGeo, holeGeo);
+        drawingContext.DrawGeometry(VeilBrush, null, veilWithCutout);
+
+        // Soft outer halo + crisp thick spotlight border around highlighted UI element
+        var haloRect = new Rect(
+            Math.Max(0, _spotlightRect.Left - 2.5),
+            Math.Max(0, _spotlightRect.Top - 2.5),
+            _spotlightRect.Width + 5,
+            _spotlightRect.Height + 5);
+        drawingContext.DrawRoundedRectangle(null, new Pen(OuterHaloBrush, 6.0), haloRect, 7, 7);
+        drawingContext.DrawRoundedRectangle(null, new Pen(OutlineBrush, 3.0), _spotlightRect, 5, 5);
+    }
+
+    private static Button BuildActionButton(string label, Brush bg, Brush border, Brush fg) =>
+        new()
+        {
+            Content = label,
+            MinWidth = 88,
+            Padding = new Thickness(14, 6, 14, 6),
+            Background = bg,
+            BorderBrush = border,
+            BorderThickness = new Thickness(1.4),
+            Foreground = fg,
+            FontFamily = new FontFamily("Segoe UI"),
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
+            Cursor = Cursors.Hand
+        };
+
+    private static SolidColorBrush Freeze(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+}

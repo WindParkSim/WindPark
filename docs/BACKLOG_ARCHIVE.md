@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-050]` Capital Expansion Master & Per-Phase Work Orders in SCADA Work Orders List
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Medium
+- **Details:** Wired **Turbine Construction** (`ORDER_NEW_TURBINE`) and **Substation Tier Upgrades** (`ORDER_SUBSTATION_UPGRADE`) in `WorkFleetEmergencyEngine` to automatically spawn a live-updating **Master Capital Work Order** plus linked **per-phase child Work Orders** (4 construction phases `P1..P4` for turbine builds; 2 phases `P1..P2` for `SUB-001` Substation Upgrades) directly in the main SCADA Work Orders list (`★ [MASTER]` / `↳` hierarchy with live `GATE:` blocker callouts). Enforced locked capital priority, surfaced exact LOTO/crane/weather gate blockers in `WorkOrderDetailWindow`, and added pre-Electrical-Tie-In project cancellation with 10% demobilization fee, child cascade, and heavy-crane release.
+- **Technical Notes:** Implemented on the shared `0.13.0` CMMS Work Order schema across `WorkFleetEmergencyEngine.cs`, `ScadaMainViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified by `ExpansionWorkOrdersTests` (`153/153` core tests), `31/31` UI tests, `validate.py`, and Release build `0w/0e`.
+
 ### ✅ `[BL-003]` Packaged Standalone Windows 11 Playtest & Steam-Ready Release Tooling
 - **Status:** Complete
 - **Priority:** 🟣 **MVP**

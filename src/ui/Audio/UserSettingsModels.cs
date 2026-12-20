@@ -161,19 +161,73 @@ public sealed class StartupPreferences
     };
 }
 
+public sealed class WalkthroughPreferences
+{
+    public bool Enabled { get; set; } = true;
+    public List<string> CompletedSurfaceIds { get; set; } = new();
+
+    public void EnsureDefaults()
+    {
+        CompletedSurfaceIds ??= new List<string>();
+        var distinct = new List<string>(CompletedSurfaceIds.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in CompletedSurfaceIds)
+        {
+            if (!string.IsNullOrWhiteSpace(id) && seen.Add(id.Trim()))
+            {
+                distinct.Add(id.Trim());
+            }
+        }
+        CompletedSurfaceIds = distinct;
+    }
+
+    public bool IsCompleted(string surfaceId)
+    {
+        EnsureDefaults();
+        return CompletedSurfaceIds.Any(id => string.Equals(id, surfaceId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool MarkCompleted(string surfaceId)
+    {
+        EnsureDefaults();
+        if (string.IsNullOrWhiteSpace(surfaceId) || IsCompleted(surfaceId))
+        {
+            return false;
+        }
+        CompletedSurfaceIds.Add(surfaceId.Trim());
+        return true;
+    }
+
+    public void ResetAll()
+    {
+        CompletedSurfaceIds = new List<string>();
+    }
+
+    public WalkthroughPreferences Clone()
+    {
+        EnsureDefaults();
+        return new WalkthroughPreferences
+        {
+            Enabled = Enabled,
+            CompletedSurfaceIds = new List<string>(CompletedSurfaceIds)
+        };
+    }
+}
+
 /// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.3.0";
+    public const string CurrentSchemaVersion = "1.4.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
     public AutosavePreferences Autosave { get; set; } = new();
     public DeveloperPreferences Developer { get; set; } = new();
     public StartupPreferences Startup { get; set; } = new();
+    public WalkthroughPreferences Walkthrough { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -187,6 +241,8 @@ public sealed class UserSettingsDocument
         Autosave.EnsureDefaults();
         Developer ??= new DeveloperPreferences();
         Startup ??= new StartupPreferences();
+        Walkthrough ??= new WalkthroughPreferences();
+        Walkthrough.EnsureDefaults();
     }
 
     public UserSettingsDocument Clone()
@@ -198,7 +254,8 @@ public sealed class UserSettingsDocument
             Audio = Audio.Clone(),
             Autosave = Autosave.Clone(),
             Developer = Developer.Clone(),
-            Startup = Startup.Clone()
+            Startup = Startup.Clone(),
+            Walkthrough = Walkthrough.Clone()
         };
     }
 }
