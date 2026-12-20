@@ -1881,17 +1881,15 @@ public sealed class TurbineDetailViewModel : ObservableBase
         {
             if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
             if (!string.Equals(wo.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            Brush stBrush = wo.Status switch
-            {
-                WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => WarningBrush,
-                WorkOrderStatus.IN_PROGRESS => NominalBrush,
-                _ => InfoBrush
-            };
+            var statusPres = WorkOrderStatusFormatter.Format(
+                wo,
+                snapshot.PlantBessGrid.PlantEmergencyActive,
+                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
             nextWos.Add(new TurbineWorkOrderRowItem(
                 WorkOrderId: wo.WorkOrderId,
                 Title: string.IsNullOrWhiteSpace(wo.DisplayTitle) ? wo.WorkType.ToString() : wo.DisplayTitle,
-                StatusLabel: wo.Status.ToString(),
-                StatusBrush: stBrush,
+                StatusLabel: statusPres.GridLabel,
+                StatusBrush: statusPres.ForegroundBrush,
                 PriorityLabel: wo.SchedulingMode == WorkSchedulingMode.EMERGENCY_EXPEDITED ? "EMERGENCY" : "SCHEDULED",
                 ResourceLabel: wo.ResourceType.ToString()));
         }

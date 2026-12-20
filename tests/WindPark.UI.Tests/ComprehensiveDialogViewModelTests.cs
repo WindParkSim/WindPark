@@ -642,18 +642,18 @@ public sealed class ComprehensiveDialogViewModelTests
         session.SetOverrideSnapshot(snap);
 
         var vmOnSite = new WorkOrderDetailViewModel(session, vehicleOnSiteOrder.WorkOrderId);
-        Assert.Equal("ON SITE", vmOnSite.StatusBadge);
+        Assert.Equal("On Site", vmOnSite.StatusBadge);
         Assert.Contains("Remaining On-Site Time", vmOnSite.ScheduleAndEtaDisplay);
 
         var vmDemob = new WorkOrderDetailViewModel(session, demobLotoOrder.WorkOrderId);
-        Assert.Equal("DEMOBILIZING", vmDemob.StatusBadge);
+        Assert.Equal("Demobilizing (LOTO)", vmDemob.StatusBadge);
         Assert.Contains("LOTO Zone Occupied", vmDemob.ScheduleAndEtaDisplay);
         Assert.DoesNotContain("HOLD LOTO", vmDemob.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmDemob.CanEditPriority);
         Assert.False(vmDemob.CanCancelOrder);
 
         var vmReturn = new WorkOrderDetailViewModel(session, returningLotoOrder.WorkOrderId);
-        Assert.Equal("EN ROUTE TO BAY", vmReturn.StatusBadge);
+        Assert.Equal("Returning to Bay", vmReturn.StatusBadge);
         Assert.Contains("LOTO Zone Clear", vmReturn.ScheduleAndEtaDisplay);
         Assert.DoesNotContain("Safe to remove LOTO", vmReturn.ScheduleAndEtaDisplay, StringComparison.OrdinalIgnoreCase);
         Assert.False(vmReturn.CanEditPriority);

@@ -1148,7 +1148,7 @@
                                               debug:DebugTag.Info="[WP-WORKORDERS-GRID] Modular Work Order &amp; Emergency Dispatch Table (Double-click row to manage order)">
                                         <DataGrid.RowStyle>
                                             <Style TargetType="DataGridRow" BasedOn="{StaticResource ScadaDataGridRowStyle}">
-                                                <Setter Property="ToolTip" Value="{Binding TitleDisplay}" />
+                                                <Setter Property="ToolTip" Value="{Binding RowToolTip}" />
                                             </Style>
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
@@ -1205,12 +1205,12 @@
                                             <DataGridTemplateColumn Header="Status" Width="*">
                                                 <DataGridTemplateColumn.HeaderStyle>
                                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
-                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-WO-COL-STATUS] Lifecycle State (SCHEDULED, EN_ROUTE_STAGING, QUEUED, LOTO_ISOLATION, IN_PROGRESS, COMPLETED, CANCELLED, ABORTED_FAILED)" />
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-WO-COL-STATUS] Plain-English Operational Status &amp; Active Hold / Blocker Reason" />
                                                     </Style>
                                                 </DataGridTemplateColumn.HeaderStyle>
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding StatusBrush}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding StatusDisplay}" Foreground="{Binding StatusBrush}" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>

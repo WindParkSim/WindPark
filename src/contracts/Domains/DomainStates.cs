@@ -359,6 +359,48 @@ public enum WorkOrderStatus
     ABORTED_FAILED
 }
 
+public enum WorkOrderStatusReason
+{
+    NONE,
+    AWAITING_LOTO_CLEARANCE,
+    AWAITING_ZERO_ENERGY_STATE,
+    AWAITING_BESS_SAFETY_GATE,
+    AWAITING_BESS_SOC_LIMIT,
+    AWAITING_ADJACENT_LOTO,
+    AWAITING_CORRIDOR_CLEAR,
+    AWAITING_PLANT_OUTAGE,
+    MASTER_LOTO_HOLD,
+    HELD_ACTIVE_PLANT_FAULT,
+    WEATHER_HOLD_WIND_RAIN,
+    HOLD_ICE_THROW_EXCLUSION,
+    WAITING_ROTOR_STOPPED,
+    WEATHER_HOLD_DRONE_LIMIT,
+    WEATHER_HOLD_ROPE_ACCESS,
+    WEATHER_HOLD_CRANE_WIND,
+    WEATHER_HOLD_SEA_STATE,
+    MASTER_WEATHER_HOLD,
+    WAITING_PARTS_SHIPMENT,
+    WAITING_CRANE_MOBILIZING,
+    WAITING_VESSEL_MOBILIZING,
+    WAITING_PARTS_AND_CRANE,
+    SECURITY_LOCKDOWN_HOLD,
+    WEATHER_HOLD_WIND_GUSTS,
+    QUEUED_CREWS_BUSY,
+    QUEUED_CONTRACTORS_BUSY,
+    QUEUED_CREWS_RESTING,
+    QUEUED_CREW_UNAVAILABLE,
+    WAITING_PRIOR_PHASE,
+    MANDATORY_SAFETY_HOLD,
+    EMERGENCY_HOLD_AWAITING_RESET,
+    CANCELLED_OPERATOR,
+    CANCELLED_WEATHER,
+    CANCELLED_LOTO_BREACH,
+    CANCELLED_NO_EMERGENCY,
+    CANCELLED_PLANT_EMERGENCY,
+    FAILED_CREW_FATIGUE,
+    ABORTED_FATIGUE_DAMAGE
+}
+
 public sealed record WorkOrderRecord(
     string WorkOrderId,
     string TargetEntityId,
@@ -409,7 +451,9 @@ public sealed record WorkOrderRecord(
     int RemainingDemobTicks = 0,
     int RemainingReturnTicks = 0,
     bool OshaProceduralViolationLogged = false,
-    WorkOrderStatus? PreEmergencyStatus = null);
+    WorkOrderStatus? PreEmergencyStatus = null,
+    WorkOrderStatusReason StatusReasonCode = WorkOrderStatusReason.NONE,
+    string? StatusReasonMetric = null);
 
 public enum CraneBookingStatus
 {

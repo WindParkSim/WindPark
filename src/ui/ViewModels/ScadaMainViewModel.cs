@@ -190,7 +190,13 @@ public sealed record WorkOrderRowItem(
     string EtaDisplay,
     string WorkDisplay,
     string CostDisplay,
-    bool IsTerminal);
+    bool IsTerminal,
+    string StatusTooltip = "")
+{
+    public string RowToolTip => string.IsNullOrWhiteSpace(StatusTooltip)
+        ? TitleDisplay
+        : $"{TitleDisplay}\n{StatusTooltip}";
+}
 
 public sealed record ElectricalAssetRowItem(
     string AssetId,
@@ -1681,7 +1687,11 @@ public sealed class ScadaMainViewModel : ObservableBase
                 .ThenByDescending(static o => o.CreatedAtTick)
                 .ThenByDescending(static o => o.WorkOrderId, StringComparer.OrdinalIgnoreCase))
             {
-                nextWorkOrders.Add(BuildWorkOrderRow(wo, snapshot.Tick));
+                nextWorkOrders.Add(BuildWorkOrderRow(
+                    wo,
+                    snapshot.Tick,
+                    snapshot.PlantBessGrid.PlantEmergencyActive,
+                    snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining));
             }
         }
         SyncCollectionInPlace(WorkOrders, nextWorkOrders);
@@ -2888,7 +2898,11 @@ public sealed class ScadaMainViewModel : ObservableBase
             : (res.RejectionReason ?? "Unable to save note.");
     }
 
-    private static WorkOrderRowItem BuildWorkOrderRow(WorkOrderRecord wo, long currentTick)
+    private static WorkOrderRowItem BuildWorkOrderRow(
+        WorkOrderRecord wo,
+        long currentTick,
+        bool plantEmergencyActive = false,
+        int plantEmergencyHoldMinutes = 0)
     {
         string resourceAbbrev = DispatchPricingPolicy.ResolveResourcePrefix(wo);
         Brush resBrush = wo.IsCapitalExpansion
@@ -2907,16 +2921,8 @@ public sealed class ScadaMainViewModel : ObservableBase
             _ => NominalBrush
         };
 
-        Brush statusBrush = wo.Status switch
-        {
-            WorkOrderStatus.SCHEDULED or WorkOrderStatus.IN_PROGRESS => NominalBrush,
-            WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.RETURNING => InfoAccentBrush,
-            WorkOrderStatus.DEMOBILIZING => wo.RequiresLoto ? WarningBrush : InfoAccentBrush,
-            WorkOrderStatus.QUEUED or WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => WarningBrush,
-            WorkOrderStatus.EMERGENCY_HOLD => CriticalBrush,
-            WorkOrderStatus.ABORTED_FAILED => CriticalBrush,
-            _ => MutedTextBrush
-        };
+        var statusPres = WorkOrderStatusFormatter.Format(wo, plantEmergencyActive, plantEmergencyHoldMinutes);
+        Brush statusBrush = statusPres.ForegroundBrush;
 
         string etaDisplay;
         int totalMobTicks = wo.RemainingStagingTicks + wo.RemainingTravelTicks;
@@ -2964,15 +2970,8 @@ public sealed class ScadaMainViewModel : ObservableBase
 
         bool isTerminal = wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED;
 
-        string statusDisplay = wo.Status switch
-        {
-            WorkOrderStatus.STAGING => "STAGING",
-            WorkOrderStatus.EN_ROUTE_STAGING => "EN_ROUTE",
-            WorkOrderStatus.IN_PROGRESS when !wo.RequiresVehicleExit && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => "ON_SITE",
-            WorkOrderStatus.DEMOBILIZING => "DEMOBILIZING",
-            WorkOrderStatus.RETURNING => "RETURNING",
-            _ => wo.Status.ToString()
-        };
+        string statusDisplay = statusPres.GridLabel;
+        string statusTooltip = statusPres.DetailTooltip;
 
         string workDisplay = wo.Status switch
         {
@@ -2998,7 +2997,8 @@ public sealed class ScadaMainViewModel : ObservableBase
             EtaDisplay: etaDisplay,
             WorkDisplay: workDisplay,
             CostDisplay: costDisplay,
-            IsTerminal: isTerminal);
+            IsTerminal: isTerminal,
+            StatusTooltip: statusTooltip);
     }
 
     private static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)

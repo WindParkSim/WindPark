@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-013]` Automated UI ViewModel & Dialog State Unit Tests
+- **Status:** Complete
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Details:** Expanded headless xUnit UI ViewModel coverage (`tests/WindPark.UI.Tests/` — 28 tests across 9 test files) to cover every major shipped and Wave 1–4 SCADA dialog without requiring an interactive desktop session: `GlobalFeatheringViewModel` (consolidated fleet policies, profiles, offshore shadow-flicker disable), `TurbineDetailViewModel` (direct heater/HVAC/yaw/untwist/derate controls, LOTO gating & immediate pending feedback), `GameMenuViewModel` (5-slot save management, custom plant names & deletion), `CrewResourceStatusViewModel` (hire/dismiss gating & immediate pending 24h Crew Rest feedback), `SensorDetailViewModel` & `AlertsManagementViewModel` (watch, reboot guard, OEM silence allow-list & `USR-*` CRUD), `WorkOrderDetailViewModel` (priority pricing, lead-days clamping, freight expedite & cancel commands), alongside `DispatchOrderViewModel`, `BessGridControlViewModel`, `FarmExpansionViewModel`, `FinancialReportViewModel`, `LogisticsStatusViewModel`, `MapSelectorViewModel`, `SettingsViewModel`, and `ScadaAudioService`.
+- **Technical Notes:** Added `tests/WindPark.UI.Tests/ComprehensiveDialogViewModelTests.cs` (strictly honoring `src/ui/` architectural separation with zero cross-engine imports). Verified by 28/28 `WindPark.UI.Tests`, 149/149 `WindPark.Tests`, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-043]` Expanded Settings Console (Rename Plant, Configurable Autosave & Operator Preferences)
 - **Status:** Complete
 - **Priority:** 🔵 Medium

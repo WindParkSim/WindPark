@@ -258,6 +258,58 @@
               { "type": "null" }
             ],
             "description": "Prior WorkOrderStatus preserved when an External Contractor job is placed into EMERGENCY_HOLD during Plant Emergency Shutdown so it resumes cleanly upon emergency reset (BL-076)."
+          },
+          "statusReasonCode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "AWAITING_LOTO_CLEARANCE",
+              "AWAITING_ZERO_ENERGY_STATE",
+              "AWAITING_BESS_SAFETY_GATE",
+              "AWAITING_BESS_SOC_LIMIT",
+              "AWAITING_ADJACENT_LOTO",
+              "AWAITING_CORRIDOR_CLEAR",
+              "AWAITING_PLANT_OUTAGE",
+              "MASTER_LOTO_HOLD",
+              "HELD_ACTIVE_PLANT_FAULT",
+              "WEATHER_HOLD_WIND_RAIN",
+              "HOLD_ICE_THROW_EXCLUSION",
+              "WAITING_ROTOR_STOPPED",
+              "WEATHER_HOLD_DRONE_LIMIT",
+              "WEATHER_HOLD_ROPE_ACCESS",
+              "WEATHER_HOLD_CRANE_WIND",
+              "WEATHER_HOLD_SEA_STATE",
+              "MASTER_WEATHER_HOLD",
+              "WAITING_PARTS_SHIPMENT",
+              "WAITING_CRANE_MOBILIZING",
+              "WAITING_VESSEL_MOBILIZING",
+              "WAITING_PARTS_AND_CRANE",
+              "SECURITY_LOCKDOWN_HOLD",
+              "WEATHER_HOLD_WIND_GUSTS",
+              "QUEUED_CREWS_BUSY",
+              "QUEUED_CONTRACTORS_BUSY",
+              "QUEUED_CREWS_RESTING",
+              "QUEUED_CREW_UNAVAILABLE",
+              "WAITING_PRIOR_PHASE",
+              "MANDATORY_SAFETY_HOLD",
+              "EMERGENCY_HOLD_AWAITING_RESET",
+              "CANCELLED_OPERATOR",
+              "CANCELLED_WEATHER",
+              "CANCELLED_LOTO_BREACH",
+              "CANCELLED_NO_EMERGENCY",
+              "CANCELLED_PLANT_EMERGENCY",
+              "FAILED_CREW_FATIGUE",
+              "ABORTED_FATIGUE_DAMAGE"
+            ],
+            "default": "NONE",
+            "description": "Typed diagnostic classification of why a work order is held, queued, paused, cancelled, or aborted (BL-080)."
+          },
+          "statusReasonMetric": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Optional non-LOTO, non-ETA structured metric context for status formatting (e.g., wind speed, precipitation, component name, phase index, or held child ticket count, BL-080)."
           }
         }
       }

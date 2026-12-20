@@ -483,7 +483,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         RemainingWorkTicks = 0,
                         RemainingDemobTicks = 0,
                         RemainingReturnTicks = 0,
-                        GateBlockedReason = "Cancelled by Plant Emergency Shutdown"
+                        StatusReasonCode = WorkOrderStatusReason.CANCELLED_PLANT_EMERGENCY,
+                        StatusReasonMetric = null,
+                        GateBlockedReason = null
                     };
                     ReleaseAssignedCrew(roster, ord, completedWork: false, input.Tick, emitted);
                     cancelledPlantCount++;
@@ -762,7 +764,14 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     if (!qualifying)
                     {
                         // Needless / false emergency dispatch!
-                        orders[i] = wo with { Status = WorkOrderStatus.CANCELLED, RemainingWorkTicks = 0, RemainingTravelTicks = 0 };
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.CANCELLED,
+                            RemainingWorkTicks = 0,
+                            RemainingTravelTicks = 0,
+                            StatusReasonCode = WorkOrderStatusReason.CANCELLED_NO_EMERGENCY,
+                            StatusReasonMetric = null
+                        };
                         ReleaseAssignedCrew(roster, wo, completedWork: false, input.Tick, emitted);
                         HandleFalseEmergencyDispatch(
                             wo,
@@ -816,7 +825,13 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 && wo.Status is WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS
                 && !IsLocationLotoReady(wo, targetTurbine, targetElec))
             {
-                orders[i] = wo with { Status = WorkOrderStatus.CANCELLED, RemainingWorkTicks = 0 };
+                orders[i] = wo with
+                {
+                    Status = WorkOrderStatus.CANCELLED,
+                    RemainingWorkTicks = 0,
+                    StatusReasonCode = WorkOrderStatusReason.CANCELLED_LOTO_BREACH,
+                    StatusReasonMetric = null
+                };
                 ReleaseAssignedCrew(roster, wo, completedWork: false, input.Tick, emitted, injured: true);
 
                 var breach = BuildLotoBreachScenario(wo);
@@ -879,7 +894,13 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             // 3D. Inclement weather cancels in-flight routine compliance inspections (unit stays in LOTO until operator clears).
             if (isRoutineOrder && !clearWeather && wo.Status is WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS)
             {
-                orders[i] = wo with { Status = WorkOrderStatus.CANCELLED, RemainingWorkTicks = 0 };
+                orders[i] = wo with
+                {
+                    Status = WorkOrderStatus.CANCELLED,
+                    RemainingWorkTicks = 0,
+                    StatusReasonCode = WorkOrderStatusReason.CANCELLED_WEATHER,
+                    StatusReasonMetric = null
+                };
                 ReleaseAssignedCrew(roster, wo, completedWork: false, input.Tick, emitted);
 
                 emitted.Add(new EventEnvelope(
@@ -1141,9 +1162,17 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         var staminaRng = input.Rng.DeriveSubstream($"crew-stamina-fail-{wo.WorkOrderId}");
                         if (staminaRng.NextUnitDouble() < failProb)
                         {
-                            orders[i] = wo with { Status = WorkOrderStatus.ABORTED_FAILED, RemainingWorkTicks = 0 };
-                            ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
                             bool equipDamage = staminaRng.NextUnitDouble() >= 0.50;
+                            orders[i] = wo with
+                            {
+                                Status = WorkOrderStatus.ABORTED_FAILED,
+                                RemainingWorkTicks = 0,
+                                StatusReasonCode = equipDamage
+                                    ? WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                                    : WorkOrderStatusReason.FAILED_CREW_FATIGUE,
+                                StatusReasonMetric = null
+                            };
+                            ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
                             if (equipDamage)
                             {
                                 emitted.Add(new EventEnvelope(
@@ -1503,6 +1532,23 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
         // Roll up any BL-051 Tier-1 Plant-Wide Master Work Orders from their linked child tickets.
         SyncPlantWideMasterWorkOrders(orders);
+
+        // BL-080: Deterministically classify typed StatusReasonCode & non-LOTO/non-ETA StatusReasonMetric on every active order.
+        int effectiveHoldMinutes = plantEmergencyInitiated
+            ? 30
+            : (plantEmergencyActive ? Math.Max(0, world.PlantBessGrid.PlantEmergencyHoldMinutesRemaining) : 0);
+        ClassifyActiveWorkOrderStatusReasons(
+            orders,
+            world,
+            turbines,
+            electricalAssets,
+            roster,
+            shipments,
+            cranes,
+            clearWeather,
+            otherWarningOrCriticalActive,
+            plantEmergencyActive,
+            effectiveHoldMinutes);
 
         int nominalPlantSlots = roster.Count(static c =>
             c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
@@ -2605,11 +2651,25 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     {
                         ReleaseReservedCrewWithoutFatigue(roster, child.AssignedCrewId);
                     }
-                    orders[oi] = child with { Status = WorkOrderStatus.CANCELLED, RemainingWorkTicks = 0, RemainingTravelTicks = 0 };
+                    orders[oi] = child with
+                    {
+                        Status = WorkOrderStatus.CANCELLED,
+                        RemainingWorkTicks = 0,
+                        RemainingTravelTicks = 0,
+                        StatusReasonCode = WorkOrderStatusReason.CANCELLED_OPERATOR,
+                        StatusReasonMetric = null
+                    };
                     cancelledChildren++;
                 }
             }
-            orders[idx] = wo with { Status = WorkOrderStatus.CANCELLED, RemainingWorkTicks = 0, RemainingTravelTicks = 0 };
+            orders[idx] = wo with
+            {
+                Status = WorkOrderStatus.CANCELLED,
+                RemainingWorkTicks = 0,
+                RemainingTravelTicks = 0,
+                StatusReasonCode = WorkOrderStatusReason.CANCELLED_OPERATOR,
+                StatusReasonMetric = null
+            };
             emitted.Add(new EventEnvelope(
                 EventId: $"wo-mstr-cxl-{wo.WorkOrderId}-t{input.Tick}",
                 Tick: input.Tick,
@@ -2655,7 +2715,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 Status = WorkOrderStatus.CANCELLED,
                 RemainingWorkTicks = 0,
-                RemainingTravelTicks = 0
+                RemainingTravelTicks = 0,
+                StatusReasonCode = WorkOrderStatusReason.CANCELLED_OPERATOR,
+                StatusReasonMetric = null
             };
 
             if (!string.IsNullOrWhiteSpace(wo.AssignedCrewId))
@@ -2698,7 +2760,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         {
             Status = WorkOrderStatus.CANCELLED,
             RemainingWorkTicks = 0,
-            RemainingTravelTicks = 0
+            RemainingTravelTicks = 0,
+            StatusReasonCode = WorkOrderStatusReason.CANCELLED_OPERATOR,
+            StatusReasonMetric = null
         };
 
         if (!string.IsNullOrWhiteSpace(wo.AssignedCrewId))
@@ -5522,7 +5586,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ExpansionProjectId: upgradeId,
             PhaseIndex: 1,
             PhaseTotalCount: 2,
-            GateBlockedReason: "Open SUB-001 breaker + engage Electrical LOTO in BESS & Switchyard."));
+            GateBlockedReason: "Required LOTO safety clearance is not verified."));
 
         orders.Add(new WorkOrderRecord(
             WorkOrderId: $"{upgradeId}-P2",
@@ -5547,7 +5611,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ExpansionProjectId: upgradeId,
             PhaseIndex: 2,
             PhaseTotalCount: 2,
-            GateBlockedReason: "Queued: waiting for Phase 1/2 SUB-001 Electrical LOTO."));
+            GateBlockedReason: "Queued: waiting for Phase 1/2 LOTO safety clearance."));
 
         emitted.Add(new EventEnvelope(
             EventId: $"exp-sub-start-t{input.Tick}",
@@ -5746,7 +5810,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ExpansionProjectId: projectId,
             PhaseIndex: 2,
             PhaseTotalCount: 2,
-            GateBlockedReason: gatesCleared ? null : "Queued: waiting for Phase 1/2 storage charge (<= 45% SoC) & BES-001 Electrical LOTO."));
+            GateBlockedReason: gatesCleared ? null : "Queued: waiting for Phase 1/2 BESS <=45% SoC & LOTO safety clearance."));
 
         emitted.Add(new EventEnvelope(
             EventId: $"exp-bess-start-{nextSlot.RackId}-t{input.Tick}",
@@ -5799,7 +5863,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         }
         if (!lotoCleared)
         {
-            parts.Add("BES-001 Electrical LOTO not active (breaker closed or unlocked)");
+            parts.Add("required LOTO safety clearance is not verified");
         }
         return (socCleared, lotoCleared, string.Join(" AND ", parts) + ".");
     }
@@ -5876,7 +5940,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     .ToList();
                 if (missingLoto.Count > 0)
                 {
-                    project = project with { GateBlockedReason = $"Requires Park + LOTO on adjacent units: {string.Join(", ", missingLoto)}" };
+                    project = project with { GateBlockedReason = "Adjacent work-zone LOTO clearance is not verified." };
                     return;
                 }
 
@@ -5918,7 +5982,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     .ToList();
                 if (spinningCorridor.Count > 0)
                 {
-                    project = project with { GateBlockedReason = $"Requires haul-corridor shutdown (Parked) on: {string.Join(", ", spinningCorridor)}" };
+                    project = project with { GateBlockedReason = "Haul-corridor shutdown clearance is not verified." };
                     return;
                 }
 
@@ -5955,7 +6019,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     .ToList();
                 if (missingLoto.Count > 0)
                 {
-                    project = project with { GateBlockedReason = $"Requires adjacent LOTO held during lift: {string.Join(", ", missingLoto)}" };
+                    project = project with { GateBlockedReason = "Adjacent work-zone LOTO clearance is not verified during lift." };
                     return;
                 }
 
@@ -5963,7 +6027,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 int craneIdx = cranes.FindIndex(c => string.Equals(c.WorkOrderId, projId, StringComparison.OrdinalIgnoreCase));
                 if (craneIdx >= 0 && cranes[craneIdx].Status == CraneBookingStatus.MOBILIZING)
                 {
-                    project = project with { GateBlockedReason = $"Awaiting {cranes[craneIdx].AssetLabel} mobilization ({cranes[craneIdx].MobilizationTicksRemaining / 60.0:F1}h ETA)" };
+                    project = project with { GateBlockedReason = $"Awaiting {cranes[craneIdx].AssetLabel} mobilization." };
                     return;
                 }
 
@@ -6018,7 +6082,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     bool allParked = turbines.All(IsTurbineSafelyParked);
                     if (!subIsolated && !allParked)
                     {
-                        project = project with { GateBlockedReason = "Requires full-plant electrical shutdown (Open SUB-001 POI breaker OR park all existing turbines)." };
+                        project = project with { GateBlockedReason = "Full-plant de-energization clearance is not verified." };
                         return;
                     }
                 }
@@ -6085,7 +6149,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         bool subLotoReady = sub is not null && !sub.BreakerClosed && sub.LotoLocked;
         if (upgrade.RequiresFullSubstationLoto && !subLotoReady)
         {
-            upgrade = upgrade with { GateBlockedReason = "Requires SUB-001 isolated (Breaker OPEN) + Electrical LOTO engaged." };
+            upgrade = upgrade with { GateBlockedReason = "Required LOTO safety clearance is not verified." };
             return;
         }
 
@@ -6269,7 +6333,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = subLotoReady
                         ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 SUB-001 Electrical LOTO." };
+                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 LOTO safety clearance." };
                 }
             }
             else if (projId.StartsWith("BESS-BUILD-", StringComparison.OrdinalIgnoreCase))
@@ -6306,7 +6370,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = bessGatesReady
                         ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = null }
-                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 <= 45% SoC & BES-001 Electrical LOTO." };
+                        : wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = activeBessConstruction.TicksRemaining, GateBlockedReason = "Queued: waiting for Phase 1/2 <=45% SoC & LOTO safety clearance." };
                 }
             }
         }
@@ -6363,13 +6427,14 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW))
             {
                 nextStatus = WorkOrderStatus.WAITING_OFFLINE_WINDOW;
-                var blocked = children.Where(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW).Select(static c => c.TargetEntityId).Take(4);
-                blocker = $"Awaiting Park/LOTO on: {string.Join(", ", blocked)}";
+                int blockedCount = children.Count(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW);
+                blocker = $"One or more child work orders are waiting on LOTO safety clearance ({blockedCount} ticket(s)).";
             }
             else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_WEATHER_GATE))
             {
                 nextStatus = WorkOrderStatus.WAITING_WEATHER_GATE;
-                blocker = "Weather gate hold on one or more child tickets.";
+                int blockedCount = children.Count(static c => c.Status == WorkOrderStatus.WAITING_WEATHER_GATE);
+                blocker = $"One or more child work orders are holding for weather or site gates ({blockedCount} ticket(s)).";
             }
             else if (children.Any(static c => c.Status == WorkOrderStatus.EN_ROUTE_STAGING))
             {
@@ -6399,6 +6464,258 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 DisplayTitle = $"{baseTitle} [{doneCount}/{children.Count} Done]",
                 GateBlockedReason = blocker
             };
+        }
+    }
+
+    private static void ClassifyActiveWorkOrderStatusReasons(
+        List<WorkOrderRecord> orders,
+        SimulationWorldState world,
+        IReadOnlyList<TurbineUnitState> turbines,
+        IReadOnlyList<ElectricalAssetState> electricalAssets,
+        List<CrewUnitState> roster,
+        List<PartsShipmentRecord> shipments,
+        List<CraneBookingRecord> cranes,
+        bool clearWeather,
+        bool otherWarningOrCriticalActive,
+        bool plantEmergencyActive,
+        int plantEmergencyHoldMinutes)
+    {
+        var weather = world.WeatherSite;
+        bool isOffshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        bool shelterInPlace = weather.SafeSiteSecurity.ShelterInPlaceActive;
+
+        for (int i = 0; i < orders.Count; i++)
+        {
+            var wo = orders[i];
+            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+            {
+                if (wo.Status == WorkOrderStatus.COMPLETED && wo.StatusReasonCode != WorkOrderStatusReason.NONE)
+                {
+                    orders[i] = wo with { StatusReasonCode = WorkOrderStatusReason.NONE, StatusReasonMetric = null };
+                }
+                continue;
+            }
+
+            WorkOrderStatusReason reason = WorkOrderStatusReason.NONE;
+            string? metric = null;
+
+            // 1. Plant Emergency Shutdown holds (BL-076 / BL-080)
+            if (wo.Status == WorkOrderStatus.EMERGENCY_HOLD
+                || (plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES && !wo.IsMasterWorkOrder))
+            {
+                reason = plantEmergencyHoldMinutes > 0
+                    ? WorkOrderStatusReason.MANDATORY_SAFETY_HOLD
+                    : WorkOrderStatusReason.EMERGENCY_HOLD_AWAITING_RESET;
+                orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = null };
+                continue;
+            }
+
+            // 2. Plant-Wide Master Work Order rollups (non-capital)
+            if (wo.IsMasterWorkOrder && !wo.IsCapitalExpansion)
+            {
+                if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW)
+                {
+                    int n = orders.Count(c => string.Equals(c.ParentWorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase) && c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW);
+                    reason = WorkOrderStatusReason.MASTER_LOTO_HOLD;
+                    metric = Math.Max(1, n).ToString(CultureInfo.InvariantCulture);
+                }
+                else if (wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
+                {
+                    int n = orders.Count(c => string.Equals(c.ParentWorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase) && c.Status == WorkOrderStatus.WAITING_WEATHER_GATE);
+                    reason = WorkOrderStatusReason.MASTER_WEATHER_HOLD;
+                    metric = Math.Max(1, n).ToString(CultureInfo.InvariantCulture);
+                }
+                orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = metric };
+                continue;
+            }
+
+            // 3. Capital Expansion Master & Per-Phase Work Orders
+            if (wo.IsCapitalExpansion)
+            {
+                string g = wo.GateBlockedReason ?? string.Empty;
+                if (wo.Status == WorkOrderStatus.QUEUED && wo.PhaseIndex is int pIdx && pIdx > 1)
+                {
+                    reason = WorkOrderStatusReason.WAITING_PRIOR_PHASE;
+                    metric = $"{pIdx - 1}/{wo.PhaseTotalCount ?? 4}";
+                }
+                else if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW)
+                {
+                    if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase) && g.Contains("LOTO", StringComparison.OrdinalIgnoreCase))
+                        reason = WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE;
+                    else if (g.Contains("SoC", StringComparison.OrdinalIgnoreCase))
+                        reason = WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT;
+                    else if (g.Contains("adjacent", StringComparison.OrdinalIgnoreCase))
+                        reason = WorkOrderStatusReason.AWAITING_ADJACENT_LOTO;
+                    else if (g.Contains("corridor", StringComparison.OrdinalIgnoreCase))
+                        reason = WorkOrderStatusReason.AWAITING_CORRIDOR_CLEAR;
+                    else if (g.Contains("full-plant", StringComparison.OrdinalIgnoreCase) || g.Contains("outage", StringComparison.OrdinalIgnoreCase) || g.Contains("de-energiz", StringComparison.OrdinalIgnoreCase))
+                        reason = WorkOrderStatusReason.AWAITING_PLANT_OUTAGE;
+                    else
+                        reason = WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE;
+                }
+                else if (wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
+                {
+                    reason = isOffshore ? WorkOrderStatusReason.WEATHER_HOLD_SEA_STATE : WorkOrderStatusReason.WEATHER_HOLD_CRANE_WIND;
+                    metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+                }
+                else if (wo.Status == WorkOrderStatus.WAITING_PARTS_OR_CRANE)
+                {
+                    reason = isOffshore ? WorkOrderStatusReason.WAITING_VESSEL_MOBILIZING : WorkOrderStatusReason.WAITING_CRANE_MOBILIZING;
+                }
+                orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = metric };
+                continue;
+            }
+
+            // 4. Standard Maintenance / Inspection / Emergency Work Orders
+            var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+            var targetElec = ResolveElectricalAssetForTarget(electricalAssets, wo.TargetEntityId);
+            bool isDeskCall = IsWeatherBureauForecastTemplate(wo.TemplateId);
+
+            if (shelterInPlace
+                && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
+                && !isDeskCall
+                && wo.Status is WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS)
+            {
+                reason = WorkOrderStatusReason.SECURITY_LOCKDOWN_HOLD;
+            }
+            else if (wo.Status == WorkOrderStatus.IN_PROGRESS && wo.RequiresHeavyCrane && !weather.CraneMobilizationAllowed)
+            {
+                reason = isOffshore ? WorkOrderStatusReason.WEATHER_HOLD_SEA_STATE : WorkOrderStatusReason.WEATHER_HOLD_CRANE_WIND;
+                metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+            }
+            else if (wo.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW)
+            {
+                if (string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool elecLotoOk = targetElec is not null && targetElec.LotoLocked && !targetElec.BreakerClosed;
+                    var racks = world.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+                    bool socOk = racks.All(static r => r.RackSocPct <= BessRackTelemetry.ConstructionMaxSocPct + 0.01);
+                    reason = (!socOk && !elecLotoOk)
+                        ? WorkOrderStatusReason.AWAITING_BESS_SAFETY_GATE
+                        : (!socOk ? WorkOrderStatusReason.AWAITING_BESS_SOC_LIMIT : WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE);
+                }
+                else if (targetTurbine is not null && targetTurbine.TransitionPhase != TurbineTransitionPhase.NONE)
+                {
+                    reason = WorkOrderStatusReason.AWAITING_ZERO_ENERGY_STATE;
+                }
+                else
+                {
+                    reason = WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE;
+                }
+            }
+            else if (wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
+            {
+                bool iceBlocked = weather.IceThrowExclusionActive
+                    && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
+                    && targetTurbine is not null
+                    && (targetTurbine.SafeTelemetry.RotorRpm > 1.0 || targetTurbine.BladeIceAccumulationPct >= 20.0);
+
+                if (string.Equals(wo.TemplateId, "ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool windPrecipBlocked = weather.PrecipitationMmph >= 0.5 || weather.FreeStreamWindSpeedMps >= 10.0;
+                    bool rotorSpinning = targetTurbine is not null && !targetTurbine.ParkedByOperator && targetTurbine.BreakerClosed;
+                    if (windPrecipBlocked)
+                    {
+                        reason = WorkOrderStatusReason.WEATHER_HOLD_DRONE_LIMIT;
+                        metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+                    }
+                    else if (rotorSpinning)
+                    {
+                        reason = WorkOrderStatusReason.WAITING_ROTOR_STOPPED;
+                    }
+                    else
+                    {
+                        reason = WorkOrderStatusReason.WEATHER_HOLD_DRONE_LIMIT;
+                        metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+                    }
+                }
+                else if (string.Equals(wo.TemplateId, "ec-blade-rope-access-repair", StringComparison.OrdinalIgnoreCase))
+                {
+                    reason = WorkOrderStatusReason.WEATHER_HOLD_ROPE_ACCESS;
+                    metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+                }
+                else if (iceBlocked)
+                {
+                    reason = WorkOrderStatusReason.HOLD_ICE_THROW_EXCLUSION;
+                }
+                else if (wo.WorkType == WorkOrderType.ROUTINE_COMPLIANCE && !clearWeather)
+                {
+                    reason = WorkOrderStatusReason.WEATHER_HOLD_WIND_RAIN;
+                    metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s, {weather.PrecipitationMmph:F1} mm/h";
+                }
+                else if (wo.WorkType == WorkOrderType.ROUTINE_COMPLIANCE && otherWarningOrCriticalActive)
+                {
+                    reason = WorkOrderStatusReason.HELD_ACTIVE_PLANT_FAULT;
+                }
+                else
+                {
+                    reason = WorkOrderStatusReason.WEATHER_HOLD_WIND_RAIN;
+                    metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s, {weather.PrecipitationMmph:F1} mm/h";
+                }
+            }
+            else if (wo.Status == WorkOrderStatus.WAITING_PARTS_OR_CRANE)
+            {
+                var ship = shipments.FirstOrDefault(s => string.Equals(s.WorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase));
+                var crane = cranes.FirstOrDefault(c => string.Equals(c.WorkOrderId, wo.WorkOrderId, StringComparison.OrdinalIgnoreCase));
+                bool partsReady = ship is null || ship.Arrived;
+                bool craneOnSite = !wo.RequiresHeavyCrane || (crane is not null && crane.Status is CraneBookingStatus.READY or CraneBookingStatus.LIFTING);
+                if (!partsReady && !craneOnSite)
+                {
+                    reason = WorkOrderStatusReason.WAITING_PARTS_AND_CRANE;
+                    metric = ship?.ComponentName ?? wo.MajorComponentName;
+                }
+                else if (!partsReady)
+                {
+                    reason = WorkOrderStatusReason.WAITING_PARTS_SHIPMENT;
+                    metric = ship?.ComponentName ?? wo.MajorComponentName;
+                }
+                else if (!craneOnSite)
+                {
+                    reason = isOffshore ? WorkOrderStatusReason.WAITING_VESSEL_MOBILIZING : WorkOrderStatusReason.WAITING_CRANE_MOBILIZING;
+                }
+                else if (wo.RequiresHeavyCrane && !weather.CraneMobilizationAllowed)
+                {
+                    reason = isOffshore ? WorkOrderStatusReason.WEATHER_HOLD_SEA_STATE : WorkOrderStatusReason.WEATHER_HOLD_CRANE_WIND;
+                    metric = $"{weather.FreeStreamWindSpeedMps:F1} m/s";
+                }
+            }
+            else if (wo.Status == WorkOrderStatus.QUEUED && string.IsNullOrWhiteSpace(wo.AssignedCrewId))
+            {
+                var matchingCrews = roster
+                    .Where(c => c.ResourceType == wo.ResourceType && !c.IsRemoteMutualAid && ContractorMatchesSubsystem(c, wo))
+                    .ToList();
+                var nominalCrews = matchingCrews.Where(static c => c.Status == CrewOperationalStatus.NOMINAL).ToList();
+                bool gustWindHeld = matchingCrews.Count > 0
+                    && matchingCrews.Any(c => weather.GustWindSpeedMps > c.WeatherWindLimitMps)
+                    && nominalCrews.All(c => weather.GustWindSpeedMps > c.WeatherWindLimitMps);
+                if (gustWindHeld)
+                {
+                    reason = WorkOrderStatusReason.WEATHER_HOLD_WIND_GUSTS;
+                    metric = $"{weather.GustWindSpeedMps:F1} m/s";
+                }
+                else if (nominalCrews.Count == 0 && matchingCrews.Count > 0)
+                {
+                    if (matchingCrews.Any(static c => c.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY))
+                    {
+                        reason = wo.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
+                            ? WorkOrderStatusReason.QUEUED_CONTRACTORS_BUSY
+                            : WorkOrderStatusReason.QUEUED_CREWS_BUSY;
+                    }
+                    else if (matchingCrews.Any(static c => c.Status is CrewOperationalStatus.CREW_REST or CrewOperationalStatus.FATIGUED))
+                    {
+                        reason = WorkOrderStatusReason.QUEUED_CREWS_RESTING;
+                    }
+                    else
+                    {
+                        reason = WorkOrderStatusReason.QUEUED_CREW_UNAVAILABLE;
+                    }
+                }
+            }
+
+            if (wo.StatusReasonCode != reason || !string.Equals(wo.StatusReasonMetric, metric, StringComparison.Ordinal))
+            {
+                orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = metric };
+            }
         }
     }
 
