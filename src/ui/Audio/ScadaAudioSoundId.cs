@@ -184,15 +184,15 @@ public static class ScadaAudioCatalog
         new(
             SoundId: ScadaAudioSoundId.STARTUP_CHIME,
             Key: "startup_chime",
-            DisplayName: "SCADA Control Room Startup Chime",
-            CategoryLabel: "STARTUP • CH-B",
+            DisplayName: "Opening Title / Startup Music",
+            CategoryLabel: "STARTUP • TITLE",
             Channel: ScadaAudioChannel.TACTILE_UI,
             Priority: 1,
             RepeatsWhenActive: false,
             RepeatIntervalMs: 0,
             DefaultVolumePct: 80,
-            TriggersSummary: "Played once on cold launch while the SCADA splash screen initializes the console",
-            AcousticDescription: "Warm ascending 3-note industrial control-room telemetry link-up chime (1.55 s) with subtle relay click.")
+            TriggersSummary: "Played once on cold launch across the splash screen and startup menu into the control room",
+            AcousticDescription: "Shipped WindPark opening title theme WAV (30.2 s wind-turbine sweep & synth intro; user-overridable).")
     ];
 
     private static readonly Dictionary<ScadaAudioSoundId, ScadaAudioSoundDefinition> ById =

@@ -4,6 +4,7 @@ public enum ScadaAudioPlaybackSlot
 {
     CHANNEL_A_ANNUNCIATOR,
     CHANNEL_B_TACTILE,
+    STARTUP_TITLE,
     PREVIEW
 }
 

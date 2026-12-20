@@ -200,15 +200,29 @@ public sealed class StartupExperienceTests
             audio.PlayStartupChime();
 
             Assert.Single(backend.Plays);
-            Assert.Equal(ScadaAudioPlaybackSlot.CHANNEL_B_TACTILE, backend.Plays[0].Slot);
+            Assert.Equal(ScadaAudioPlaybackSlot.STARTUP_TITLE, backend.Plays[0].Slot);
             Assert.True(backend.Plays[0].Volume > 0.1);
+
+            // Tactile clicks on CHANNEL_B_TACTILE must not share or overwrite STARTUP_TITLE slot!
+            audio.PlayAckClickCue();
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.Equal(ScadaAudioPlaybackSlot.CHANNEL_B_TACTILE, backend.Plays[1].Slot);
 
             // Disable master audio -> PlayStartupChime must respect mute!
             var muted = audio.CurrentAudioSettings;
             muted.MasterEnabled = false;
             audio.UpdateAudioSettings(muted);
             audio.PlayStartupChime();
-            Assert.Single(backend.Plays);
+            Assert.Equal(2, backend.Plays.Count);
+
+            // Verify the shipped Tier-2 pack WAV (data/audio/startup_chime.wav) resolves cleanly!
+            var defaultResolver = new ScadaAudioAssetResolver(
+                userAudioDirectory: Path.Combine(tempRoot, "empty-user-audio"),
+                synthCacheDirectory: Path.Combine(tempRoot, "empty-cache"));
+            var shipped = defaultResolver.Resolve(ScadaAudioSoundId.STARTUP_CHIME);
+            Assert.Equal(ScadaAudioSourceKind.PACK_WAV, shipped.SourceKind);
+            Assert.EndsWith("startup_chime.wav", shipped.FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(ScadaPcmToneSynthesizer.TryValidateWavFile(shipped.FilePath, out _));
         }
         finally
         {

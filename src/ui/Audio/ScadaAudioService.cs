@@ -283,10 +283,30 @@ public sealed class ScadaAudioService : IDisposable
     public void PlayAckClickCue() => PlayChannelBCue(ScadaAudioSoundId.UI_ALARM_ACK);
 
     /// <summary>
-    /// Plays the SCADA Control Room startup chime on Channel B (honoring MasterEnabled, MasterVolumePct,
-    /// per-sound startup_chime setting, and custom WAV overrides; continues cleanly after splash closes).
+    /// Plays the Opening Title / Startup audio track on its dedicated STARTUP_TITLE slot
+    /// (honoring MasterEnabled, MasterVolumePct, per-sound startup_chime setting, and Tier 1/2/3 WAV resolution;
+    /// plays smoothly across splash, menu, and control-room entry without being interrupted by tactile clicks).
     /// </summary>
-    public void PlayStartupChime() => PlayChannelBCue(ScadaAudioSoundId.STARTUP_CHIME);
+    public void PlayStartupChime()
+    {
+        if (_disposed || _suppressAllPlayback) return;
+        if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(ScadaAudioSoundId.STARTUP_CHIME))
+        {
+            return;
+        }
+
+        double vol = _settingsDocument.Audio.ComputeEffectiveVolume01(ScadaAudioSoundId.STARTUP_CHIME);
+        if (vol <= 0.0) return;
+
+        var resolved = _assetResolver.Resolve(ScadaAudioSoundId.STARTUP_CHIME);
+        _backend.Play(ScadaAudioPlaybackSlot.STARTUP_TITLE, resolved.FilePath, vol);
+    }
+
+    public void StopStartupChime()
+    {
+        if (_disposed) return;
+        _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
+    }
 
     public void PreviewSound(ScadaAudioSoundId soundId)
     {
@@ -325,8 +345,13 @@ public sealed class ScadaAudioService : IDisposable
         if (!_settingsDocument.Audio.MasterEnabled || _settingsDocument.Audio.MasterVolumePct <= 0)
         {
             _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+            _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
             _lastChannelAPriority = 0;
             _lastChannelASound = null;
+        }
+        else if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(ScadaAudioSoundId.STARTUP_CHIME))
+        {
+            _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
         }
 
         RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);
