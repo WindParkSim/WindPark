@@ -121,6 +121,7 @@ public sealed class PlantOverviewAndDashboardsTests
             var snap = BuildSnapshot(genMw: 28.4, ratedMw: 42.0, demandMw: 24.0, poiExportMw: 28.4, spotPrice: 46.5, bessSoc: 68.0, blackout: false, faultUnits: 0);
             var host = new StubDashboardSessionHost(snap);
             var win = new PlantDashboardsWindow(host, PlantDashboardTab.MarketAndPrices);
+            Assert.Equal(System.Windows.SizeToContent.Height, win.SizeToContent);
             win.SelectTab(PlantDashboardTab.Generation);
             win.SelectTab(PlantDashboardTab.DemandAndBess);
             win.SelectTab(PlantDashboardTab.Financials);

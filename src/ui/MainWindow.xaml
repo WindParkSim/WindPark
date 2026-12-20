@@ -1608,6 +1608,31 @@
                                             <TextBlock Grid.Column="2" Text="BESS &amp; Grid ↗" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
+
+                                    <!-- ROW 5: PLANT-WIDE GLOBAL COMMAND BUTTONS (CONSOLIDATED DIRECTLY UNDER STATUS BAR) -->
+                                    <WrapPanel x:Name="WP_GLOBAL_ACTIONS_CARD" Margin="0,8,0,0"
+                                               debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-CARD] Plant-Wide Global Fleet Policies, Construction &amp; Emergency Shutdown Controls">
+                                        <Button x:Name="WP_ACT_GLOBAL_FEATHERING" Content="Fleet Policies &amp; Pitch..." Style="{StaticResource ScadaButtonStyle}" Click="GlobalFeatheringButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
+                                                debug:DebugTag.PlayerTip="Configure fleet-wide blade heaters, ice-throw exclusion zone, prop feathering algorithms, and custom profiles"
+                                                debug:DebugTag.Info="[WP-ACT-GLOBAL-FEATHERING] Open Unified Global Turbine Fleet Policies &amp; Prop Feathering Manager" />
+                                        <Button x:Name="WP_ACT_FARM_EXPANSION" Content="Construction..." Style="{StaticResource ScadaButtonStyle}" Click="OpenFarmExpansionButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
+                                                debug:DebugTag.PlayerTip="Build or upgrade Substation Tiers, BESS storage blocks, wind turbine pads, and plant workforce capacity"
+                                                debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console (Substation, BESS, Turbines &amp; Workforce)" />
+                                        <Button x:Name="WP_ACT_PLANT_EMERGENCY" Content="{Binding PlantEmergencyButtonLabel}" Command="{Binding PlantEmergencyStopCommand}" ToolTip="{Binding PlantEmergencyStopToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,0,2"
+                                                debug:DebugTag.Info="[WP-ACT-PLANT-EMERGENCY] Plant Emergency Shutdown / Safety Inspection Hold / Reset Emergency System Control">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPlantEmergencyActive}" Value="True">
+                                                            <Setter Property="Background" Value="#1E2A38" />
+                                                            <Setter Property="BorderBrush" Value="#F43F5E" />
+                                                            <Setter Property="Foreground" Value="#FDA4AF" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
 
@@ -1850,37 +1875,6 @@
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
-
-                    <!-- GLOBAL FLEET COMMANDS -->
-                    <Border x:Name="WP_GLOBAL_ACTIONS_CARD" Background="#111923" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="3" Padding="7,6" Margin="0,0,0,8"
-                            debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-CARD] Plant-Wide Global Fleet Supervisory Actions">
-                        <StackPanel>
-                            <TextBlock x:Name="WP_GLOBAL_ACTIONS_LABEL" Text="GLOBAL COMMANDS (ALL UNITS)" Foreground="{StaticResource ScadaWarningBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,5"
-                                       debug:DebugTag.Info="[WP-GLOBAL-ACTIONS-LABEL] Fleet-Wide Global Supervisory Actions Header" />
-                            <WrapPanel>
-                                <Button x:Name="WP_ACT_GLOBAL_FEATHERING" Content="Fleet Policies &amp; Pitch..." Style="{StaticResource ScadaButtonStyle}" Click="GlobalFeatheringButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
-                                        debug:DebugTag.PlayerTip="Configure fleet-wide blade heaters, ice-throw exclusion zone, prop feathering algorithms, and custom profiles"
-                                        debug:DebugTag.Info="[WP-ACT-GLOBAL-FEATHERING] Open Unified Global Turbine Fleet Policies &amp; Prop Feathering Manager" />
-                                <Button x:Name="WP_ACT_FARM_EXPANSION" Content="Construction..." Style="{StaticResource ScadaButtonStyle}" Click="OpenFarmExpansionButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
-                                        debug:DebugTag.PlayerTip="Build or upgrade Substation Tiers, BESS storage blocks, wind turbine pads, and plant workforce capacity"
-                                        debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console (Substation, BESS, Turbines &amp; Workforce)" />
-                                <Button x:Name="WP_ACT_PLANT_EMERGENCY" Content="{Binding PlantEmergencyButtonLabel}" Command="{Binding PlantEmergencyStopCommand}" ToolTip="{Binding PlantEmergencyStopToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,2"
-                                        debug:DebugTag.Info="[WP-ACT-PLANT-EMERGENCY] Plant Emergency Shutdown / 30-Minute Safety Hold / Reset Emergency System Control">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsPlantEmergencyActive}" Value="True">
-                                                    <Setter Property="Background" Value="#1E2A38" />
-                                                    <Setter Property="BorderBrush" Value="#F43F5E" />
-                                                    <Setter Property="Foreground" Value="#FDA4AF" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
 
                     <!-- REWORKED MODULAR DISPATCH & CREW RESOURCE CONSOLE CARD -->
                     <Border x:Name="WP_WO_DISPATCH_CARD" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,0,0,8"

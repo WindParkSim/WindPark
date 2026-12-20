@@ -24,6 +24,8 @@ public partial class PlantDashboardsWindow : Window
         Action? openFinancialLedger = null)
     {
         InitializeComponent();
+        // Scale cleanly to fit all contents on first open while never overflowing shorter displays (e.g., 1280x720).
+        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 36.0);
         DialogSizeMemory.Attach(this, "PlantDashboardsWindow");
 
         _session = session;
