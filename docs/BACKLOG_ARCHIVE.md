@@ -6,6 +6,15 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-058]` Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Added a dedicated **`FLEET SUPERVISORY COMMANDS`** card (`WP_GFEATH_SUPERVISORY_CARD`) directly above `WP_GFEATH_FLEET_CARD` in `GlobalFeatheringWindow` (inside a vertically scrollable 3-row shell preserving the pinned `CLOSE` footer at `1280x720`) and unified supervisory command interlocks across fleet, detail, main SCADA, and engine layers:
+  - **8 Fleet Supervisory Controls:** `Derate 70%`, `Full 100%`, `Spin-Down / Park`, explicit **`Engage Fleet LOTO`** (strictly parked units only, never auto-parking spinning rotors) and **`Remove Fleet LOTO`** (neutral crew-safety confirmation targeting all LOTO-locked units), `Restart Fleet`, `Reboot Fleet PLC`, and right-aligned high-risk **`FLEET EMERGENCY`**. Every command opens `ConfirmActionDialog` with exact **Affected vs. Skipped** unit counts and reasons, dispatches strictly to eligible turbine IDs, and provides immediate ViewModel pending/executing visual feedback.
+  - **Centralized Supervisory Eligibility & Engine Safety Guards:** Unified `TurbineDetailViewModel`, `ScadaMainViewModel` (including `PLANT EMERGENCY` parity with `FLEET EMERGENCY`), and `GlobalFeatheringViewModel` on one shared `TurbineSupervisoryEligibility` evaluator covering LOTO-only removal, pre-staged derate caps on parked units, proactive `Reboot PLC` on healthy or fault-tripped non-LOTO units (disabled under LOTO/E-Stop/catastrophic/fire), pitch-safety lockout, and under-construction exclusion, paired with defense-in-depth engine-side LOTO guards in `TurbineSubsystemsEngine` for `COMMAND_TURBINE_SPIN_DOWN_PARK`, `EMERGENCY_STOP_TURBINE`, and `PLANT_EMERGENCY_STOP`.
+- **Technical Notes:** Added `src/ui/Helpers/TurbineSupervisoryEligibility.cs` and updated `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/MainWindow.xaml(.cs)`, and `src/ui/ViewModels/ScadaMainViewModel.cs`. Verified by `TurbineSupervisoryInterlocksAndFleetTests` (`43/43` `WindPark.UI.Tests`), `LotoSafetyAndBreachConsequencesTests` (`187/187` `WindPark.Tests`, `230/230` total), `validate.py`, and build `0w/0e`.
+
 ### ✅ `[BL-059]` 8-Map Realignment: West Texas (Southern High Plains) Beginner Default Map, Nebraska Intermediate Repositioning & Real 4-Seasons Climate Engine
 - **Status:** Complete
 - **Priority:** 🟠 High

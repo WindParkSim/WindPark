@@ -12,10 +12,10 @@ public sealed record UiWalkthroughDefinition(
     IReadOnlyList<UiWalkthroughStep> Steps);
 
 /// <summary>
-/// Canonical catalog of interactive spotlight UI walkthroughs for the main SCADA console
-/// and all 8 major operational sub-panels (BL-077).
-/// Written strictly in WindPark's Instructional voice (zero em-dashes, IEEE plant naming,
-/// zero Chaos internal leakage).
+/// Canonical catalog of streamlined default "short" interactive spotlight UI walkthroughs
+/// for the main SCADA console (5 steps) and all 8 operational sub-panels (2-3 steps each)
+/// (BL-077 / BL-082). Written strictly in WindPark's Instructional voice (zero em-dashes,
+/// IEEE plant naming, zero Chaos internal leakage).
 /// </summary>
 public static class UiWalkthroughCatalog
 {
@@ -38,37 +38,25 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_TOP_CONTROLS",
-                    "Control Room Clock & Speed",
-                    "Use Pause (Spacebar) and the 1X through 100X buttons to control simulation speed. High speeds automatically drop back to 1X whenever a Warning or Critical alarm arrives, giving you time to inspect the situation."),
-                new(
-                    "WP_TOP_KPI_CASH",
-                    "Plant Cash Balance & Financial Ledger",
-                    "Track your live operating funds here. Click the cash badge at any time to open the Financial Report, review electricity revenue against maintenance and capital costs, and spot lost generation."),
+                    "WP_TOP_BAR",
+                    "Control Room Bar, Clock & Cash",
+                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Track live wind and output here, click the Cash badge for financials, or press ? for Help."),
                 new(
                     "WP_ALARMS_PANEL",
                     "SCADA Alarms Annunciator",
-                    "Supervisory Control and Data Acquisition (SCADA) alarms appear here as sensors detect faults, weather hazards, or dispatch updates. Unread alarms stay bold until you click them to inspect details or acknowledge them."),
+                    "Live sensor faults, weather hazards, and dispatch updates appear here as they happen. Click any bold unread alarm to inspect details or acknowledge it."),
                 new(
                     "WP_MAP_CARD",
-                    "Site Overview, One-Line & Market Forecast",
-                    "Switch between the live Site Overview map (wind vectors and wake cones), the electrical Plant One-Line mimic diagram, and the 24-Hour Grid Market Forecast to time maintenance around low wholesale prices."),
+                    "Site Map, One-Line & Market Forecast",
+                    "Switch between the live Site Overview map, the electrical Plant One-Line diagram, and the 24-Hour Market Forecast. Click any turbine on the map to inspect it, or use the forecast to plan around wind and prices."),
                 new(
                     "WP_TABS_CARD",
-                    "Fleet Matrix, Sensors, Watchlist & Work Orders",
-                    "Inspect every turbine in the Fleet Matrix, monitor thousands of individual sensors, pin key readings to your Watchlist, and track active crew Work Orders. Double-click any row to open its full detail console."),
+                    "Fleet Matrix, Sensors & Work Orders",
+                    "Monitor every turbine, individual sensor, pinned Watchlist tag, and active crew Work Order across these tabs. Double-click any row to jump straight into its detail console."),
                 new(
                     "WP_PLANT_STATS_CARD",
-                    "Plant-Wide Operations Overview",
-                    "Compare live plant Generation against Grid Demand and wholesale Locational Marginal Pricing (LMP). This summary card also tracks fleet availability, storage charge, weather conditions, and main switchyard breakers."),
-                new(
-                    "WP_WO_DISPATCH_CARD",
-                    "Crew Dispatch, LOTO & Emergency Response",
-                    "Open the Dispatch Console to assign plant field crews, specialist contractors, or 911 emergency responders. Hazardous electrical and mechanical repairs require Lock-Out / Tag-Out (LOTO) safety isolation before crews enter the work zone."),
-                new(
-                    "WP_SYS_GRID_BESS_CARD",
-                    "BESS Storage & Quick-Start Next Steps",
-                    "Control your Battery Energy Storage System (BESS) modes or open BESS & Switchyard for breakers and arbitrage rules. To get comfortable on your first shift, try clicking any turbine on the map, opening the 24-hour Market Forecast, or exploring Fleet Policies & Pitch.")
+                    "Operations Overview, Dispatch & Storage",
+                    "Compare live Generation against Grid Demand and wholesale market prices here. Scroll down this right-hand rail for Turbine Details, Crew Dispatch (with Lock-Out / Tag-Out safety locks), and BESS & Switchyard controls.")
             ]),
 
         new(
@@ -79,20 +67,16 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_TDET_KPI_STRIP",
-                    "Live Unit Telemetry & Fleet Navigation",
-                    "Review live active power, reactive power, wind speed, rotor speed, and unit health in one strip. Use the Previous and Next arrows in the header to step across your turbine fleet without closing this console."),
+                    "Unit Telemetry & Fleet Navigation",
+                    "Check live active power, wind speed, rotor speed, and unit health here. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
-                    "Supervisory Controls & LOTO Interlocks",
-                    "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / LOTO OFF, or a remote Programmable Logic Controller (PLC) reboot here. Always bring a turbine to a safe stop before applying LOTO, and wait until crews clear the zone before removing it."),
-                new(
-                    "WP_TDET_CURVE_CARD",
-                    "Live OEM Power Curve & Capabilities",
-                    "Compare this turbine's actual output against its manufacturer power curve and installed hardware capabilities. Different turbine models support different features such as Power Boost, High-Wind Ride-Through, or active cooling."),
+                    "Supervisory Controls & LOTO",
+                    "Command Spin-Down / Park, Spin-Up / Run, LOTO ON / OFF, or a remote PLC reboot here. Always park a turbine before applying LOTO, and wait until crews clear the zone before removing it."),
                 new(
                     "WP_TDET_TABS",
-                    "Six-Tab Turbine Subsystems & Sensors",
-                    "Use these six tabs to tune flexible power ratings and pitch modes, manage thermal and yaw controls, inspect Condition Monitoring System (CMS) drivetrain diagnostics, browse this unit's dedicated Sensors tab, or order OEM retrofits.")
+                    "Power Curve, Subsystems & Unit Sensors",
+                    "Use these six tabs to inspect the live power curve, tune pitch and thermal settings, review drivetrain diagnostics, browse this turbine's dedicated Sensors tab, or order OEM upgrades.")
             ]),
 
         new(
@@ -103,24 +87,16 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_BESS_EMS_CARD",
-                    "BESS Arbitrage & Energy Management",
-                    "Configure automatic Energy Management System (EMS) rules to charge your Battery Energy Storage System when wholesale prices are low or negative, and discharge during high-price peak demand while preserving a reserve charge floor."),
-                new(
-                    "WP_BESS_CURTAILMENT_CARD",
-                    "Economic Curtailment & POI Export Cap",
-                    "Set an automatic price floor to curtail generation during negative wholesale pricing, or apply a manual megawatt export cap at the 138 kV Point of Interconnection (POI)."),
+                    "BESS Arbitrage & Curtailment",
+                    "Set Energy Management System (EMS) rules to charge your battery yard during low or negative prices and discharge at peak demand. Configure automatic economic curtailment and megawatt export caps right below."),
                 new(
                     "WP_BESS_BLACKSTART_CARD",
                     "Station Auxiliary Bus & Black-Start",
-                    "If the utility grid suffers a blackout, keep station controls alive using the Emergency Backup Diesel Generator or BESS Islanded mode. Once grid power returns and the main breaker closes, use Sequential Ramp-In to restore export smoothly."),
+                    "During a grid blackout, keep station controls online with the backup diesel generator or BESS Islanded mode. Once grid power returns and the main breaker closes, use Sequential Ramp-In to restore export smoothly."),
                 new(
                     "WP_BESS_SWITCHYARD_CARD",
-                    "Dynamic Switchyard & Electrical LOTO",
-                    "Open or close the 138 kV POI breaker, medium-voltage collector feeders, and BESS yard breakers here. Electrical LOTO locks must be engaged on isolated switchyard assets before crews perform high-voltage maintenance."),
-                new(
-                    "WP_BESS_CONTROLLERS_CARD",
-                    "Balance-of-Plant Controllers & Sensors",
-                    "Inspect the tracked PLCs, Remote Terminal Units (RTUs), and Intelligent Electronic Devices (IEDs) supervising your substation, feeders, and battery racks. Click Sensors on any row to jump directly to its live telemetry.")
+                    "Switchyard Breakers & Electrical LOTO",
+                    "Open or close the 138 kV POI breaker, collector feeders, and BESS breakers here. Engage LOTO on isolated switchyard equipment before dispatching crews for high-voltage work.")
             ]),
 
         new(
@@ -131,20 +107,16 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_DISP_TIER_CARD",
-                    "Step 1: Four-Tier Target Scope",
-                    "Choose the exact scope for your Computerized Maintenance Management System (CMMS) ticket: Plant-Wide sweep, Asset or Location, a specific Tracked OT Controller, or an individual Physical Sensor."),
-                new(
-                    "WP_DISP_RES_CARD",
-                    "Step 2: Qualified Responder Team",
-                    "Select On-Site Plant Field Crews for routine and mechanical maintenance, Specialist Contractors for heavy or specialized jobs, or Emergency Services (911) when an active fire, medical, or security emergency occurs."),
+                    "Target Scope & Responder Team",
+                    "Select the target scope (Plant-Wide, Asset, OT Controller, or Physical Sensor), then pick the right team below: Plant Crews for routine work, Contractors for heavy jobs, or 911 for active emergencies."),
                 new(
                     "WP_DISP_ORDER_CARD",
-                    "Step 3: Job Action & Work Template",
-                    "Filter by standardized CMMS job action (Inspect, Test, Calibrate, Service, Repair, Overhaul) and choose the matching work template. Check whether the job requires LOTO isolation or heavy lift equipment before dispatching."),
+                    "Job Action & Work Template",
+                    "Filter by job action (Inspect, Test, Calibrate, Service, Repair, Overhaul) and choose the matching work order. Check whether LOTO isolation or crane support is required before dispatching."),
                 new(
                     "WP_DISP_PRI_CARD",
-                    "Step 4: Response Priority & Scheduling",
-                    "Balance cost against response speed. Scheduled future windows reduce cost for non-urgent maintenance, Normal dispatches roll out promptly, and Emergency priority mobilizes immediately when downtime is expensive.")
+                    "Priority & Dispatch Timing",
+                    "Choose Scheduled windows to save cost on non-urgent work, Normal for prompt rollout, or Emergency for immediate mobilization when downtime is expensive.")
             ]),
 
         new(
@@ -155,20 +127,16 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_EXP_SUBSTATION_CARD",
-                    "Substation Capacity & Tier Upgrades",
-                    "Upgrade your main 138 kV substation to raise maximum grid export limits, support larger collector feeder layouts, and unlock Tier-4 mega-class wind turbines."),
-                new(
-                    "WP_BESS_EXPANSION_CARD",
-                    "Modular BESS Rack Expansion",
-                    "Add new containerized battery storage blocks to expand plant energy arbitrage capacity and back-up duration. Multi-rack additions require safe discharge and electrical isolation before tie-in."),
+                    "Substation & BESS Capacity Upgrades",
+                    "Upgrade your 138 kV substation to raise grid export limits and unlock mega-class turbines, or expand modular BESS battery racks below for deeper energy arbitrage and backup duration."),
                 new(
                     "WP_EXP_MODELS_CARD",
                     "Turbine Construction & Repowering",
-                    "Compare utility turbine models by rated megawatts, hardware capability badges, and sensor counts before ordering a new pad build, or click Repower / Upgrade to replace an aging turbine in place."),
+                    "Compare turbine models by rated output, hardware capability badges, and sensor counts before building on open pads. Use Repower / Upgrade to replace aging turbines in place."),
                 new(
                     "WP_EXP_CREW_CARD",
                     "Plant Workforce Expansion",
-                    "Hire additional full-time plant field crews as your wind power plant grows so concurrent inspections and repairs do not back up in the dispatch queue.")
+                    "Hire additional full-time plant crews as your facility grows so concurrent inspections and repairs stay moving without queuing up.")
             ]),
 
         new(
@@ -180,15 +148,15 @@ public static class UiWalkthroughCatalog
                 new(
                     "WP_GFEATH_SUPERVISORY_CARD",
                     "Fleet Supervisory Commands",
-                    "Issue coordinated fleet-wide commands such as Derate 70%, Full 100%, Spin-Down / Park, Restart, or PLC Reboot. Every bulk command previews exact affected and skipped units before you confirm."),
+                    "Issue coordinated fleet actions like Derate 70%, Full 100%, Spin-Down / Park, Restart, or PLC Reboot. Every command previews affected and skipped units before you confirm."),
                 new(
                     "WP_GFEATH_POLICIES_CARD",
                     "Thermal, Icing & Compliance Policies",
-                    "Manage fleet-wide blade heaters, ice-throw exclusion zones, nacelle ventilation (Fresh Air vs. Smoke/Dust Recirculation), active cooling modes, wildlife smart curtailment, and shadow flicker curtailment from one panel."),
+                    "Manage fleet blade heaters, ice-throw zones, nacelle ventilation, active cooling, wildlife curtailment, and shadow flicker rules from one place."),
                 new(
                     "WP_GFEATH_PROFILES_CARD",
-                    "Custom Blade Feathering Profiles",
-                    "Select, save, and apply fleet blade-pitch profiles to balance peak energy yield against drivetrain wear, acoustic noise, and storm loading.")
+                    "Blade Feathering Profiles",
+                    "Select, save, and apply fleet blade-pitch profiles to balance maximum energy yield against drivetrain wear, noise, and storm loads.")
             ]),
 
         new(
@@ -199,16 +167,12 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_FIN_KPI_STRIP",
-                    "Cumulative Financial Summary",
-                    "Review total electricity revenue, operating payroll, maintenance spend, capital outlays, regulatory penalties, and overall net profit at a glance."),
+                    "Plant Profit & Loss Summary",
+                    "Review cumulative electricity revenue, payroll, maintenance spend, capital outlays, penalties, and net profit at a glance, with day-by-day settlements listed in the ledger below."),
                 new(
                     "WP_FIN_LOSTMWH_CARD",
                     "Lost Generation Attribution",
-                    "See exactly where missed megawatt-hours went: low wind, grid or economic curtailment, equipment faults, or maintenance LOTO downtime. Use this breakdown to prioritize repairs and upgrades."),
-                new(
-                    "WP_FIN_LEDGER_GRID",
-                    "Daily Settlement Ledger",
-                    "Inspect day-by-day energy exports, grid imports, revenue, and expenses to evaluate how weather shifts and market prices affect plant profitability.")
+                    "See where missed megawatt-hours went across low wind, curtailment, faults, and maintenance downtime so you know which repairs and upgrades pay back fastest.")
             ]),
 
         new(
@@ -220,11 +184,11 @@ public static class UiWalkthroughCatalog
                 new(
                     "WP_ALRMGMT_GRID",
                     "OEM & Custom Sensor Alert Rules",
-                    "Review every built-in manufacturer alert threshold alongside your own custom USR-* alert rules. Eligible non-critical OEM alerts can be silenced here while keeping core safety alarms active."),
+                    "Review manufacturer sensor alert thresholds alongside your custom USR-* rules. Eligible non-critical OEM alerts can be silenced here while core safety alarms stay protected."),
                 new(
                     "WP_ALRMGMT_EDIT_CARD",
-                    "Alert Threshold & Rule Editor",
-                    "Customize operator thresholds, comparison operators, alarm severity, and Watchlist alerts to catch subtle temperature, vibration, or oil-debris trends early.")
+                    "Threshold & Watchlist Rule Editor",
+                    "Customize thresholds, operators, severity, and Watchlist alerts to catch subtle temperature, vibration, or oil-debris trends early.")
             ]),
 
         new(
@@ -235,12 +199,12 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_CREW_HEADER_CARD",
-                    "Crew Stamina, Shifts & Assignments",
-                    "Monitor live stamina, operational readiness, and active assignments across plant crews, specialist contractors, and mutual-aid emergency responders. Exhausted crews face rising task-failure and equipment-damage risk."),
+                    "Crew Stamina & Active Assignments",
+                    "Track live stamina, readiness, and active jobs across plant crews, contractors, and emergency responders. Exhausted crews carry higher task-failure and equipment-damage risk."),
                 new(
                     "WP_CREW_HIRE_BTN",
-                    "Workforce Hiring & Rest Management",
-                    "Hire or dismiss plant field crews and order mandatory 24-hour crew rest periods so technicians stay well-rested ahead of major maintenance campaigns or incoming storms.")
+                    "Hiring & Mandatory Rest",
+                    "Hire or dismiss plant crews and schedule 24-hour rest periods so technicians stay sharp ahead of major repairs or incoming storms.")
             ])
     ];
 

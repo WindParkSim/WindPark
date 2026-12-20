@@ -36,7 +36,15 @@ public sealed class UiWalkthroughTests
 
         foreach (var surface in UiWalkthroughCatalog.AllSurfaces)
         {
-            Assert.NotEmpty(surface.Steps);
+            if (surface.SurfaceId == UiWalkthroughCatalog.MainConsoleSurfaceId)
+            {
+                Assert.InRange(surface.Steps.Count, 4, 5);
+            }
+            else
+            {
+                Assert.InRange(surface.Steps.Count, 2, 3);
+            }
+
             string xamlPath = Path.Combine(uiDir, surface.TargetXamlFile);
             Assert.True(File.Exists(xamlPath), $"Expected XAML file '{xamlPath}' for walkthrough '{surface.SurfaceId}'.");
             string xaml = File.ReadAllText(xamlPath);
@@ -46,6 +54,7 @@ public sealed class UiWalkthroughTests
                 Assert.Contains($"x:Name=\"{step.TargetElementName}\"", xaml, StringComparison.Ordinal);
                 Assert.False(string.IsNullOrWhiteSpace(step.Title));
                 Assert.False(string.IsNullOrWhiteSpace(step.Body));
+                Assert.InRange(step.Body.Length, 40, 260);
                 Assert.DoesNotContain("—", step.Title);
                 Assert.DoesNotContain("—", step.Body);
                 Assert.DoesNotContain("wind farm", step.Body, StringComparison.OrdinalIgnoreCase);
@@ -110,6 +119,69 @@ public sealed class UiWalkthroughTests
                 // CLI suppression blocks launch cleanly.
                 UiWalkthroughCoordinator.IsSuppressed = true;
                 Assert.False(UiWalkthroughCoordinator.ShouldStart(def.SurfaceId, store));
+            }
+            finally
+            {
+                UiWalkthroughCoordinator.IsSuppressed = prevSuppressed;
+            }
+        }
+        finally
+        {
+            string? dir = Path.GetDirectoryName(tempSettingsPath);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void TryDisableAllTours_RespectsConfirmationCancelAndAccept_AndDirectsPlayerToSettings()
+    {
+        Assert.Contains("MENU -> Settings -> Plant & Simulation -> UI Walkthroughs", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.Ordinal);
+        Assert.Contains("Reset Walkthroughs", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("—", UiWalkthroughCoordinator.DisableAllToursImpactSummary);
+        Assert.DoesNotContain("wind farm", UiWalkthroughCoordinator.DisableAllToursImpactSummary, StringComparison.OrdinalIgnoreCase);
+
+        string tempSettingsPath = Path.Combine(Path.GetTempPath(), $"wp-wt-disable-{Guid.NewGuid():N}", "user-settings.json");
+        try
+        {
+            var store = new UserSettingsStore(tempSettingsPath);
+            var fakeSession = new MinimalPauseSession(initiallyPaused: false);
+            var mainDef = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.MainConsoleSurfaceId)!;
+
+            bool prevSuppressed = UiWalkthroughCoordinator.IsSuppressed;
+            try
+            {
+                UiWalkthroughCoordinator.IsSuppressed = false;
+                var wt = new UiWalkthroughSession(mainDef, fakeSession, store);
+                bool? completedAll = null;
+                wt.Completed += all => completedAll = all;
+
+                // Cancelling the confirmation dialog keeps the tour open and automatic tours enabled.
+                Assert.False(wt.TryDisableAllTours(() => false));
+                Assert.True(wt.IsActive);
+                Assert.Null(completedAll);
+                Assert.True(fakeSession.IsPaused);
+                Assert.True(store.Load().Walkthrough.Enabled);
+                Assert.True(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.MainConsoleSurfaceId, store));
+
+                // Accepting the confirmation dialog disables all future tours, ends the tour, and restores pause state.
+                Assert.True(wt.TryDisableAllTours(() => true));
+                Assert.False(wt.IsActive);
+                Assert.False(completedAll);
+                Assert.False(fakeSession.IsPaused);
+                Assert.False(store.Load().Walkthrough.Enabled);
+                Assert.False(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.MainConsoleSurfaceId, store));
+                Assert.False(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.TurbineDetailSurfaceId, store));
+
+                // Re-enabling and resetting from Plant Settings restores automatic tours.
+                var plantSettings = new PlantSettingsViewModel(null, _ => { }, store);
+                Assert.False(plantSettings.EnableUiWalkthroughs);
+                plantSettings.ResetWalkthroughsCommand.Execute(null);
+                Assert.True(plantSettings.EnableUiWalkthroughs);
+                Assert.True(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.MainConsoleSurfaceId, store));
+                Assert.True(UiWalkthroughCoordinator.ShouldStart(UiWalkthroughCatalog.TurbineDetailSurfaceId, store));
             }
             finally
             {

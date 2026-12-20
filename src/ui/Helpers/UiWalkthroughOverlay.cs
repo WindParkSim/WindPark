@@ -72,7 +72,23 @@ public sealed class UiWalkthroughSession
         Finish(completedAllSteps: false);
     }
 
-    private void Finish(bool completedAllSteps)
+    /// <summary>
+    /// Invokes <paramref name="confirmCallback"/> and, when confirmed, disables automatic
+    /// first-time UI walkthroughs across all screens in user settings, ends the active tour,
+    /// and restores the simulation's prior pause state (BL-082).
+    /// Returns false without mutating settings or closing the tour when cancelled.
+    /// </summary>
+    public bool TryDisableAllTours(Func<bool> confirmCallback)
+    {
+        ArgumentNullException.ThrowIfNull(confirmCallback);
+        if (_finished) return false;
+        if (!confirmCallback()) return false;
+
+        Finish(completedAllSteps: false, disableAllTours: true);
+        return true;
+    }
+
+    private void Finish(bool completedAllSteps, bool disableAllTours = false)
     {
         if (_finished) return;
         _finished = true;
@@ -80,6 +96,10 @@ public sealed class UiWalkthroughSession
         if (_settingsStore is not null)
         {
             var doc = _settingsStore.Load();
+            if (disableAllTours)
+            {
+                doc.Walkthrough.Enabled = false;
+            }
             doc.Walkthrough.MarkCompleted(Definition.SurfaceId);
             _settingsStore.Save(doc);
         }
@@ -99,6 +119,12 @@ public sealed class UiWalkthroughSession
 /// </summary>
 public static class UiWalkthroughCoordinator
 {
+    public const string DisableAllToursTitle = "DISABLE ALL UI WALKTHROUGHS";
+    public const string DisableAllToursTarget = "AUTOMATIC UI WALKTHROUGHS  ->  OFF FOR ALL SCREENS";
+    public const string DisableAllToursImpactSummary =
+        "Turn off automatic first-time UI walkthrough tours across the main console and all operational sub-panels. " +
+        "You can re-enable or replay walkthroughs at any time via MENU -> Settings -> Plant & Simulation -> UI Walkthroughs (or click Reset Walkthroughs).";
+
     /// <summary>
     /// Set to true by App.xaml.cs during --demo-mode, --capture-screenshots, or --stress-test
     /// so automated runs never open interactive walkthrough overlays.
@@ -213,7 +239,7 @@ public static class UiWalkthroughCoordinator
 /// </summary>
 internal sealed class UiWalkthroughAdorner : Adorner
 {
-    private const double CardWidth = 356.0;
+    private const double CardWidth = 396.0;
     private const double ViewportMargin = 14.0;
     private const double SpotlightPadding = 4.0;
     private const double CardGap = 14.0;
@@ -226,8 +252,6 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private static readonly Brush DividerBrush = Freeze(Color.FromRgb(36, 52, 71));
     private static readonly Brush TextBrush = Freeze(Color.FromRgb(230, 237, 243));
     private static readonly Brush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush ButtonBgBrush = Freeze(Color.FromRgb(30, 42, 56));
-    private static readonly Brush ButtonBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
     private static readonly Brush NextButtonBgBrush = Freeze(Color.FromRgb(22, 78, 86));
 
     private readonly Window _window;
@@ -239,6 +263,7 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private readonly TextBlock _eyebrowText;
     private readonly TextBlock _titleText;
     private readonly TextBlock _bodyText;
+    private readonly Button _disableAllButton;
     private readonly Button _skipButton;
     private readonly Button _nextButton;
 
@@ -298,21 +323,38 @@ internal sealed class UiWalkthroughAdorner : Adorner
             TextWrapping = TextWrapping.Wrap
         };
 
-        _skipButton = BuildActionButton("SKIP", ButtonBgBrush, ButtonBorderBrush, MutedBrush);
+        var scadaBtnStyle = _window.TryFindResource("ScadaButtonStyle") as Style;
+
+        _disableAllButton = BuildActionButton("Disable All Tours", scadaBtnStyle, bg: null, border: null, fg: MutedBrush, minWidth: 0, horizontalPadding: 10);
+        _disableAllButton.FontSize = 11;
+        _disableAllButton.ToolTip = "Disable automatic first-time walkthroughs across all screens (can be re-enabled in Settings).";
+        _disableAllButton.Click += (_, _) => _session.TryDisableAllTours(ConfirmDisableAllTours);
+
+        _skipButton = BuildActionButton("SKIP", scadaBtnStyle, bg: null, border: null, fg: MutedBrush, minWidth: 74, horizontalPadding: 12);
+        _skipButton.Margin = new Thickness(0, 0, 8, 0);
+        _skipButton.ToolTip = "Skip this screen's walkthrough (Esc)";
         _skipButton.Click += (_, _) => _session.Skip();
 
-        _nextButton = BuildActionButton("NEXT", NextButtonBgBrush, OutlineBrush, Brushes.White);
+        _nextButton = BuildActionButton("NEXT", scadaBtnStyle, bg: NextButtonBgBrush, border: OutlineBrush, fg: Brushes.White, minWidth: 86, horizontalPadding: 14);
         _nextButton.FontWeight = FontWeights.Bold;
         _nextButton.Click += (_, _) => _session.Next();
+
+        var rightActions = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        rightActions.Children.Add(_skipButton);
+        rightActions.Children.Add(_nextButton);
 
         var footerGrid = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(_skipButton, 0);
-        Grid.SetColumn(_nextButton, 2);
-        footerGrid.Children.Add(_skipButton);
-        footerGrid.Children.Add(_nextButton);
+        Grid.SetColumn(_disableAllButton, 0);
+        Grid.SetColumn(rightActions, 2);
+        footerGrid.Children.Add(_disableAllButton);
+        footerGrid.Children.Add(rightActions);
 
         var stack = new StackPanel();
         stack.Children.Add(_eyebrowText);
@@ -567,21 +609,56 @@ internal sealed class UiWalkthroughAdorner : Adorner
         drawingContext.DrawRoundedRectangle(null, new Pen(OutlineBrush, 3.0), _spotlightRect, 5, 5);
     }
 
-    private static Button BuildActionButton(string label, Brush bg, Brush border, Brush fg) =>
-        new()
+    private bool ConfirmDisableAllTours()
+    {
+        var dialog = new ConfirmActionDialog(
+            title: UiWalkthroughCoordinator.DisableAllToursTitle,
+            targetLine: UiWalkthroughCoordinator.DisableAllToursTarget,
+            impactSummary: UiWalkthroughCoordinator.DisableAllToursImpactSummary,
+            isHighRisk: true)
+        {
+            Owner = _window,
+            ShowInTaskbar = false
+        };
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private static Button BuildActionButton(
+        string label,
+        Style? baseStyle,
+        Brush? bg,
+        Brush? border,
+        Brush fg,
+        double minWidth = 88,
+        double horizontalPadding = 14)
+    {
+        var btn = new Button
         {
             Content = label,
-            MinWidth = 88,
-            Padding = new Thickness(14, 6, 14, 6),
-            Background = bg,
-            BorderBrush = border,
-            BorderThickness = new Thickness(1.4),
+            MinWidth = minWidth,
+            Padding = new Thickness(horizontalPadding, 6, horizontalPadding, 6),
             Foreground = fg,
             FontFamily = new FontFamily("Segoe UI"),
             FontSize = 11.5,
             FontWeight = FontWeights.SemiBold,
             Cursor = Cursors.Hand
         };
+        if (baseStyle is not null)
+        {
+            btn.Style = baseStyle;
+        }
+        if (bg is not null)
+        {
+            btn.Background = bg;
+        }
+        if (border is not null)
+        {
+            btn.BorderBrush = border;
+            btn.BorderThickness = new Thickness(1.4);
+        }
+        return btn;
+    }
 
     private static SolidColorBrush Freeze(Color c)
     {
