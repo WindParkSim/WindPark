@@ -58,6 +58,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced);
     IReadOnlySet<string> GetSilencedOemSensorAlertKeys();
     IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger();
+    IReadOnlyList<HistorianSample> GetPlantHistorian(int horizonHours) => CurrentSnapshot.RecentHistorian ?? Array.Empty<HistorianSample>();
     double GetLedgerCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     double GetLedgerOpeningCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     void SetSpeedMultiplier(int multiplier);

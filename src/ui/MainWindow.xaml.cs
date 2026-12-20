@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private DebugControlsWindow? _debugControlsWindow;
     private AlertsManagementWindow? _alertsManagementWindow;
     private FinancialReportWindow? _financialReportWindow;
+    private PlantDashboardsWindow? _plantDashboardsWindow;
     private ControlRoomHelpWindow? _helpWindow;
     private string? _lastShownAuthorityFineId;
     private bool _authorityFineDialogOpen;
@@ -261,6 +262,7 @@ public partial class MainWindow : Window
         _debugControlsWindow?.Close();
         _alertsManagementWindow?.Close();
         _financialReportWindow?.Close();
+        _plantDashboardsWindow?.Close();
         _helpWindow?.Close();
     }
 
@@ -303,15 +305,15 @@ public partial class MainWindow : Window
         _viewModel.SetBootVisibleTurbineLimit(0);
         SiteWakeCanvas.Children.Clear();
         HistorianSparkCanvas.Children.Clear();
+        WP_POWER_BALANCE_CANVAS?.Children.Clear();
+        WP_MARKET_PRICE_CANVAS?.Children.Clear();
 
         DimBootElement(WP_TABS_CARD, 0.22);
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
         DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_FLEET, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_BESS, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_WEATHER, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
         DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
@@ -354,10 +356,8 @@ public partial class MainWindow : Window
             WP_PLANT_STATS_CARD,
             WP_PLANT_STAT_GEN,
             WP_PLANT_STAT_DEMAND,
+            WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
-            WP_PLANT_STAT_FLEET,
-            WP_PLANT_STAT_BESS,
-            WP_PLANT_STAT_WEATHER,
             WP_PLANT_STAT_SWITCHYARD_BAR,
             WP_GLOBAL_ACTIONS_CARD,
             WP_WO_DISPATCH_CARD,
@@ -410,13 +410,12 @@ public partial class MainWindow : Window
             RevealBootElement(WP_PLANT_STATS_CARD, 120);
             RevealBootElement(WP_PLANT_STAT_GEN, 150);
             RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
-            RevealBootElement(WP_PLANT_STAT_MARKET, 150);
         }
         if (step.OverviewSubStep >= 2)
         {
-            RevealBootElement(WP_PLANT_STAT_FLEET, 150);
-            RevealBootElement(WP_PLANT_STAT_BESS, 150);
-            RevealBootElement(WP_PLANT_STAT_WEATHER, 150);
+            RevealBootElement(WP_PLANT_STAT_BALANCE, 150);
+            RevealBootElement(WP_PLANT_STAT_MARKET, 150);
+            DrawPlantOverviewVisuals();
         }
         if (step.OverviewSubStep >= 3)
         {
@@ -998,13 +997,57 @@ public partial class MainWindow : Window
             return;
         }
 
-        _financialReportWindow = new FinancialReportWindow(_session)
+        _financialReportWindow = new FinancialReportWindow(
+            _session,
+            openFinancialDashboard: () => OpenPlantDashboards(PlantDashboardTab.Financials))
         {
             Owner = this
         };
         UiWalkthroughCoordinator.AttachOnFirstOpen(_financialReportWindow, UiWalkthroughCatalog.FinancialReportSurfaceId, _session, _audioService.SettingsStore);
         _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
         _financialReportWindow.Show();
+    }
+
+    private void OpenPlantDashboardsButton_Click(object sender, RoutedEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.Generation);
+
+    private void PlantStatGenCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.Generation);
+
+    private void PlantStatDemandCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.DemandAndBess);
+
+    private void PlantStatMarketCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.MarketAndPrices);
+
+    private void PlantStatusStrip_Click(object sender, MouseButtonEventArgs e) =>
+        OpenBessGridControlButton_Click(sender, e);
+
+    private void PlantOverviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        DrawPlantOverviewVisuals();
+
+    private void OpenPlantDashboards(PlantDashboardTab initialTab)
+    {
+        if (_session is null || _session.IsStandbyMode) return;
+
+        if (_plantDashboardsWindow is not null && _plantDashboardsWindow.IsLoaded)
+        {
+            _plantDashboardsWindow.SelectTab(initialTab);
+            _plantDashboardsWindow.Activate();
+            return;
+        }
+
+        _plantDashboardsWindow = new PlantDashboardsWindow(
+            _session,
+            initialTab,
+            openFleetPolicies: () => GlobalFeatheringButton_Click(this, new RoutedEventArgs()),
+            openBessSwitchyard: () => OpenBessGridControlButton_Click(this, new RoutedEventArgs()),
+            openFinancialLedger: () => OpenFinancialReportButton_Click(this, new RoutedEventArgs()))
+        {
+            Owner = this
+        };
+        _plantDashboardsWindow.Closed += (_, _) => _plantDashboardsWindow = null;
+        _plantDashboardsWindow.Show();
     }
 
     private void OpenAlertsManagementButton_Click(object sender, RoutedEventArgs e)
@@ -1186,13 +1229,49 @@ public partial class MainWindow : Window
         {
             SiteWakeCanvas?.Children.Clear();
             HistorianSparkCanvas?.Children.Clear();
+            if (_session.IsStandbyMode)
+            {
+                WP_POWER_BALANCE_CANVAS?.Children.Clear();
+                WP_MARKET_PRICE_CANVAS?.Children.Clear();
+            }
             return;
         }
 
+        DrawPlantOverviewVisuals();
         DrawSiteWakeMap();
         DrawHistorianSparkline();
         DrawPlantDiagram();
         DrawMarketForecast();
+    }
+
+    private void DrawPlantOverviewVisuals()
+    {
+        if (_session is null || _latestSnapshot is null || _session.IsStandbyMode)
+        {
+            return;
+        }
+
+        if (WP_POWER_BALANCE_CANVAS is not null)
+        {
+            var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
+            PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
+        }
+
+        if (WP_MARKET_PRICE_CANVAS is not null)
+        {
+            var hist = _latestSnapshot.RecentHistorian;
+            var prices = hist is { Count: > 0 }
+                ? hist.Select(static s => s.SpotPriceUsdPerMwh).ToList()
+                : new List<double> { _latestSnapshot.PlantBessGrid.SpotPriceUsdPerMwh };
+            var priceInfo = _viewModel.LatestMarketPrice ?? PlantOverviewMetricsCalculator.ComputeMarketPrice(_latestSnapshot);
+            Color posColor = priceInfo.Tier switch
+            {
+                MarketPriceTier.LOW or MarketPriceTier.HIGH => Color.FromRgb(245, 158, 11),
+                MarketPriceTier.GRID_OFFLINE => Color.FromRgb(100, 116, 139),
+                _ => Color.FromRgb(45, 212, 191)
+            };
+            PlantOverviewVisualRenderer.RenderSplitPriceChart(WP_MARKET_PRICE_CANVAS, prices, posColor, compactMode: true);
+        }
     }
 
     private void DrawMarketForecast()

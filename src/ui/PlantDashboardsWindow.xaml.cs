@@ -1,0 +1,128 @@
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
+using WindPark.UI.ViewModels;
+
+namespace WindPark.UI;
+
+public partial class PlantDashboardsWindow : Window
+{
+    private readonly ISimulationSessionHost _session;
+    private readonly PlantDashboardsViewModel _viewModel;
+    private readonly Action? _openFleetPolicies;
+    private readonly Action? _openBessSwitchyard;
+    private readonly Action? _openFinancialLedger;
+
+    public PlantDashboardsWindow(
+        ISimulationSessionHost session,
+        PlantDashboardTab initialTab = PlantDashboardTab.Generation,
+        Action? openFleetPolicies = null,
+        Action? openBessSwitchyard = null,
+        Action? openFinancialLedger = null)
+    {
+        InitializeComponent();
+        DialogSizeMemory.Attach(this, "PlantDashboardsWindow");
+
+        _session = session;
+        _openFleetPolicies = openFleetPolicies;
+        _openBessSwitchyard = openBessSwitchyard;
+        _openFinancialLedger = openFinancialLedger;
+
+        _viewModel = new PlantDashboardsViewModel(session, initialTab);
+        DataContext = _viewModel;
+
+        _viewModel.ChartDataChanged += RenderActiveChart;
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        Loaded += (_, _) => RenderActiveChart();
+        Closed += (_, _) =>
+        {
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _viewModel.ChartDataChanged -= RenderActiveChart;
+        };
+    }
+
+    public void SelectTab(PlantDashboardTab tab) => _viewModel.ActiveTab = tab;
+
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
+        Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
+
+    private void TabButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && Enum.TryParse<PlantDashboardTab>(tag, out var tab))
+        {
+            _viewModel.ActiveTab = tab;
+        }
+    }
+
+    private void RangeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && int.TryParse(tag, out int hours))
+        {
+            _viewModel.HorizonHours = hours;
+        }
+    }
+
+    private void ChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderActiveChart();
+
+    private void RenderActiveChart()
+    {
+        if (!IsLoaded || WP_DASH_CHART_CANVAS is null) return;
+        var snap = _viewModel.LatestSnapshot;
+        var plant = snap.PlantBessGrid;
+        double ratedMw = snap.TurbineFleet.Turbines.Sum(static t => t.RatedPowerMw);
+
+        switch (_viewModel.ActiveTab)
+        {
+            case PlantDashboardTab.Generation:
+                PlantDashboardChartRenderer.RenderGenerationChart(
+                    WP_DASH_CHART_CANVAS,
+                    _viewModel.GetCurrentHistorianSeries(),
+                    ratedMw,
+                    plant.EffectivePoiCapMw);
+                break;
+
+            case PlantDashboardTab.DemandAndBess:
+                PlantDashboardChartRenderer.RenderDemandAndBessChart(
+                    WP_DASH_CHART_CANVAS,
+                    _viewModel.GetCurrentHistorianSeries(),
+                    ratedMw);
+                break;
+
+            case PlantDashboardTab.MarketAndPrices:
+                PlantDashboardChartRenderer.RenderMarketPriceChart(
+                    WP_DASH_CHART_CANVAS,
+                    _viewModel.GetCurrentHistorianSeries(),
+                    plant.PpaPriceUsdPerMwh);
+                break;
+
+            case PlantDashboardTab.Financials:
+                PlantDashboardChartRenderer.RenderFinancialsBarChart(
+                    WP_DASH_CHART_CANVAS,
+                    _viewModel.GetDailyFinancialLedger(),
+                    _viewModel.FinancialChartDayCount);
+                break;
+        }
+    }
+
+    private void ContextActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        switch (_viewModel.ActiveTab)
+        {
+            case PlantDashboardTab.Generation:
+                _openFleetPolicies?.Invoke();
+                break;
+            case PlantDashboardTab.DemandAndBess:
+                _openBessSwitchyard?.Invoke();
+                break;
+            case PlantDashboardTab.MarketAndPrices:
+            case PlantDashboardTab.Financials:
+                _openFinancialLedger?.Invoke();
+                break;
+        }
+    }
+
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+}

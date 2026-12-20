@@ -28,7 +28,15 @@ public sealed record HistorianSample(
     double FreeStreamWindSpeedMps,
     double PrecipitationMmph,
     double PoiExportMw,
-    double CashBalanceUsd);
+    double CashBalanceUsd,
+    double TotalGenerationMw = 0.0,
+    double GridDemandMw = 0.0,
+    double SpotPriceUsdPerMwh = 0.0,
+    double BessPowerMw = 0.0,
+    double BessSocPct = 0.0,
+    double CurtailedMw = 0.0,
+    double EffectivePoiCeilingMw = 0.0,
+    double NetHourlyCashflowUsd = 0.0);
 
 public sealed record AcknowledgedAlarmRecord(
     EventEnvelope Alarm,

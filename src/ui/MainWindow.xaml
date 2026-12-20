@@ -1424,96 +1424,189 @@
                               Padding="0,0,6,0"
                               debug:DebugTag.Info="[WP-DETAIL-SCROLL] Permanent Thin Vertical Scrollbar for Selected Turbine Detail &amp; Action Controls">
                     <StackPanel>
-                            <!-- EXPANDED PLANT-WIDE OPERATIONS & GRID STATS VIEW (ABOVE WP-DETAIL-TELEMETRY-BOX) -->
+                            <!-- REDESIGNED PLANT-WIDE OPERATIONS OVERVIEW: HYBRID 1 MOVING-PIP POWER BALANCE + LAYOUT 1B FULL-WIDTH SPLIT-COLOR PRICE (BL-068) -->
                             <Border x:Name="WP_PLANT_STATS_CARD"
                                     Background="#111923"
                                     BorderBrush="#2A3C52"
                                     BorderThickness="1.2"
-                                    CornerRadius="4"
-                                    Padding="9,8"
+                                    CornerRadius="5"
+                                    Padding="10,9"
                                     Margin="0,0,0,10"
-                                    debug:DebugTag.Info="[WP-PLANT-STATS-CARD] Expanded Plant-Wide Generation, Demand, Market, Fleet, BESS, Weather &amp; Switchyard Overview">
+                                    debug:DebugTag.Info="[WP-PLANT-STATS-CARD] Plant-Wide Operations Overview: Hero Generation, Grid Demand, Live Power Balance Push/Pull Bar, Full-Width Split-Color Market Price &amp; Status Strip (BL-068)">
+                                <Border.Resources>
+                                    <Style x:Key="HeroClickableCardStyle" TargetType="Border">
+                                        <Setter Property="Background" Value="#0E151E" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="CornerRadius" Value="4" />
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Style.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter Property="Background" Value="#162230" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Resources>
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,7">
+                                    <!-- HEADER: TITLE + ONLINE FLEET BADGE + DASHBOARDS LAUNCHER -->
+                                    <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="WP_PLANT_STATS_TITLE" Grid.Column="0" Text="PLANT-WIDE OPERATIONS OVERVIEW" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                   debug:DebugTag.Info="[WP-PLANT-STATS-TITLE] Expanded Plant-Wide Operations Overview Header" />
-                                        <Border Grid.Column="2" Background="#0E151E" BorderBrush="{Binding PlantOverviewBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                                            <TextBlock x:Name="WP_PLANT_STATS_BADGE" Text="{Binding PlantOverviewBadgeDisplay}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding PlantOverviewBadgeBrush}"
-                                                       debug:DebugTag.Info="[WP-PLANT-STATS-BADGE] Active Substation Tier &amp; Online Turbine Ratio" />
-                                        </Border>
+                                        <TextBlock x:Name="WP_PLANT_STATS_TITLE" Grid.Column="0" Text="PLANT-WIDE OPERATIONS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                   debug:DebugTag.Info="[WP-PLANT-STATS-TITLE] Plant-Wide Operations Overview Header" />
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="#0E151E" BorderBrush="{Binding PlantOverviewBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="WP_PLANT_STATS_BADGE" Text="{Binding PlantOverviewFleetBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding PlantOverviewBadgeBrush}"
+                                                           debug:DebugTag.Info="[WP-PLANT-STATS-BADGE] Live Online Turbine Fleet Ratio" />
+                                            </Border>
+                                            <Button x:Name="WP_PLANT_DASHBOARDS_BTN"
+                                                    Content="Dashboards..."
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    FontSize="10.5"
+                                                    FontWeight="SemiBold"
+                                                    Padding="8,2.5"
+                                                    Click="OpenPlantDashboardsButton_Click"
+                                                    debug:DebugTag.PlayerTip="Open Plant Analytics &amp; Historical Dashboards (Generation, Demand &amp; BESS, Market Prices, Financials)"
+                                                    debug:DebugTag.Info="[WP-PLANT-DASHBOARDS-BTN] Open Unified 4-Tab Plant Dashboards Window (BL-068)" />
+                                        </StackPanel>
                                     </Grid>
 
-                                    <UniformGrid Columns="3" Margin="0,0,0,6">
-                                        <!-- 1. GENERATION & CAPACITY -->
-                                        <Border x:Name="WP_PLANT_STAT_GEN" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="0,0,4,4"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-GEN] Live Plant Export vs Fleet Rated Capacity, Availability &amp; Capacity Factor">
+                                    <!-- ROW 1: GENERATION & GRID DEMAND HERO PAIR (CLICKABLE -> DASHBOARDS) -->
+                                    <UniformGrid Columns="2" Margin="0,0,0,7">
+                                        <!-- 1. GENERATION HERO -->
+                                        <Border x:Name="WP_PLANT_STAT_GEN"
+                                                Style="{StaticResource HeroClickableCardStyle}"
+                                                BorderBrush="{Binding PlantHeroGenBorderBrush}"
+                                                Padding="10,7"
+                                                Margin="0,0,4,0"
+                                                MouseLeftButtonUp="PlantStatGenCard_Click"
+                                                debug:DebugTag.PlayerTip="Live plant wind generation (MW). Click to open Generation &amp; Fleet historical dashboard."
+                                                debug:DebugTag.Info="[WP-PLANT-STAT-GEN] Clickable Hero Generation KPI Card">
                                             <StackPanel>
-                                                <TextBlock Text="GENERATION" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatGenValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatGenSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaNominalBrush}" TextTrimming="CharacterEllipsis" />
+                                                <Grid>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="▼" Foreground="{Binding PlantHeroGenPipBrush}" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                        <TextBlock Text="GENERATION" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="↗" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" />
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                    <TextBlock Text="{Binding PlantHeroGenNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="23" FontWeight="Bold" Foreground="{Binding PlantHeroGenBrush}" LineHeight="26" />
+                                                    <TextBlock Text="MW" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="5,0,0,3" />
+                                                </StackPanel>
                                             </StackPanel>
                                         </Border>
 
-                                        <!-- 2. DEMAND & EXTERNAL FEED -->
-                                        <Border x:Name="WP_PLANT_STAT_DEMAND" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="2,0,2,4"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-DEMAND] Live Grid Demand, Effective POI Ceiling &amp; External Utility Feed">
+                                        <!-- 2. GRID DEMAND HERO -->
+                                        <Border x:Name="WP_PLANT_STAT_DEMAND"
+                                                Style="{StaticResource HeroClickableCardStyle}"
+                                                BorderBrush="#233346"
+                                                Padding="10,7"
+                                                Margin="4,0,0,0"
+                                                MouseLeftButtonUp="PlantStatDemandCard_Click"
+                                                debug:DebugTag.PlayerTip="Live utility grid demand (MW). Click to open Grid Demand &amp; BESS historical dashboard."
+                                                debug:DebugTag.Info="[WP-PLANT-STAT-DEMAND] Clickable Hero Grid Demand KPI Card">
                                             <StackPanel>
-                                                <TextBlock Text="GRID DEMAND" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatDemandValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatDemandSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- 3. MARKET & NET CASHFLOW -->
-                                        <Border x:Name="WP_PLANT_STAT_MARKET" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="4,0,0,4"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-MARKET] Wholesale Spot LMP ($/MWh), Hourly Net Cashflow &amp; PPA Ratio">
-                                            <StackPanel>
-                                                <TextBlock Text="MARKET / NET" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatMarketValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding PlantStatMarketBrush}" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatMarketSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- 4. FLEET HEALTH & STATES -->
-                                        <Border x:Name="WP_PLANT_STAT_FLEET" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="0,2,4,0"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-FLEET] Fleet Online, Curtailed, LOTO &amp; Faulted Unit Breakdown">
-                                            <StackPanel>
-                                                <TextBlock Text="FLEET STATUS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatFleetValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding PlantStatFleetBrush}" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatFleetSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- 5. BESS & STATION AUX -->
-                                        <Border x:Name="WP_PLANT_STAT_BESS" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="2,2,2,0"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-BESS] BESS State-of-Charge, Rated Power, SoH &amp; Station Auxiliary Bus">
-                                            <StackPanel>
-                                                <TextBlock Text="BESS &amp; AUX" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatBessValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding PlantStatBessBrush}" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatBessSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- 6. WEATHER & ACTIVE OPS -->
-                                        <Border x:Name="WP_PLANT_STAT_WEATHER" Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="3" Padding="6,5" Margin="4,2,0,0"
-                                                debug:DebugTag.Info="[WP-PLANT-STAT-WEATHER] Site Ambient Temperature, Free-Stream Wind, Work Orders &amp; Active Curtailment">
-                                            <StackPanel>
-                                                <TextBlock Text="SITE &amp; OPS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding PlantStatWeatherValue}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,1" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding PlantStatWeatherSub}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                                <Grid>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="▲" Foreground="#38BDF8" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                                        <TextBlock Text="GRID DEMAND" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="↗" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" />
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                    <TextBlock Text="{Binding PlantHeroDemandNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="23" FontWeight="Bold" Foreground="#F8FAFC" LineHeight="26" />
+                                                    <TextBlock Text="MW" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="5,0,0,3" />
+                                                </StackPanel>
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
 
-                                    <!-- GLANCEABLE SWITCHYARD & ISOLATION STATUS STRIP -->
-                                    <Border x:Name="WP_PLANT_STAT_SWITCHYARD_BAR" Background="#0E151E" BorderBrush="{Binding PlantSwitchyardBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4"
-                                            debug:DebugTag.Info="[WP-PLANT-STAT-SWITCHYARD-BAR] Live Switchyard Breaker, LOTO Isolation &amp; Blackout Summary Bar">
-                                        <TextBlock Text="{Binding PlantSwitchyardSummary}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{Binding PlantSwitchyardBrush}" TextWrapping="Wrap" />
+                                    <!-- ROW 2: LIVE POWER BALANCE PUSH/PULL BAR (CALM NEUTRAL BORDER — RED ZEBRA + (LOSS) CARRIES NEGATIVE OVER-PRODUCTION) -->
+                                    <Border x:Name="WP_PLANT_STAT_BALANCE"
+                                            Style="{StaticResource HeroClickableCardStyle}"
+                                            BorderBrush="#233346"
+                                            Padding="10,7"
+                                            Margin="0,0,0,7"
+                                            MouseLeftButtonUp="PlantStatDemandCard_Click"
+                                            debug:DebugTag.PlayerTip="Live push/pull balance between moving Plant Supply (▼ GEN) and Grid Demand (▲ DEM) markers. Teal = profitable surplus, Red Zebra = unprofitable over-production during negative prices, Blue Zebra = grid demand deficit. Click for Demand &amp; BESS history."
+                                            debug:DebugTag.Info="[WP-PLANT-STAT-BALANCE] Clickable Live Power Balance Moving-Pip Push/Pull Card">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="8" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding PlantBalanceHeaderText}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Text="{Binding PlantBalanceBadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding PlantBalanceBadgeBrush}" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <Canvas x:Name="WP_POWER_BALANCE_CANVAS"
+                                                    Height="52"
+                                                    ClipToBounds="True"
+                                                    SizeChanged="PlantOverviewCanvas_SizeChanged"
+                                                    debug:DebugTag.Info="[WP-POWER-BALANCE-CANVAS] Vector Moving GEN/DEM Pip Power Balance Meter" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- ROW 3: FULL-WIDTH MARKET PRICE CARD (LAYOUT 1B — ONLY CARD BORDER TURNING RED ON NEGATIVE PRICE) -->
+                                    <Border x:Name="WP_PLANT_STAT_MARKET"
+                                            Style="{StaticResource HeroClickableCardStyle}"
+                                            BorderBrush="{Binding PlantHeroPriceBorderBrush}"
+                                            Padding="10,7"
+                                            Margin="0,0,0,7"
+                                            MouseLeftButtonUp="PlantStatMarketCard_Click"
+                                            debug:DebugTag.PlayerTip="Live wholesale spot price ($/MWh) and 2-hour split-color trend across the $0 break-even axis. Click to open Market &amp; Prices historical dashboard."
+                                            debug:DebugTag.Info="[WP-PLANT-STAT-MARKET] Clickable Full-Width Market Price &amp; Split-Color Trend Card">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="MARKET PRICE" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                                    <Border Background="#162230" BorderBrush="{Binding PlantHeroPriceBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding PlantHeroPriceTierLabel}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PlantHeroPriceNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="22" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" LineHeight="24" />
+                                                    <TextBlock Text="/MWh" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="3,0,6,2" />
+                                                    <TextBlock Text="↗" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Canvas x:Name="WP_MARKET_PRICE_CANVAS"
+                                                    Height="56"
+                                                    ClipToBounds="True"
+                                                    SizeChanged="PlantOverviewCanvas_SizeChanged"
+                                                    debug:DebugTag.Info="[WP-MARKET-PRICE-CANVAS] Full-Width Split-Color Market Price 2-Hour Sparkline" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- ROW 4: SLIM CLICKABLE STATUS & EXCEPTION STRIP (CALM SLATE WHEN NOMINAL; ELEVATES ONLY ON REAL EQUIPMENT/GRID/BESS EXCEPTIONS) -->
+                                    <Border x:Name="WP_PLANT_STAT_SWITCHYARD_BAR"
+                                            Background="{Binding PlantStatusStripBgBrush}"
+                                            BorderBrush="{Binding PlantStatusStripBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="4"
+                                            Padding="9,5"
+                                            Cursor="Hand"
+                                            MouseLeftButtonUp="PlantStatusStrip_Click"
+                                            debug:DebugTag.PlayerTip="Live switchyard, BESS, auxiliary bus, and fleet exception summary. Click to open BESS &amp; Switchyard Console."
+                                            debug:DebugTag.Info="[WP-PLANT-STAT-SWITCHYARD-BAR] Clickable Status &amp; Exception Summary Strip (Opens BESS &amp; Switchyard)">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding PlantStatusStripText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding PlantStatusStripFgBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="BESS &amp; Grid ↗" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Border>
                                 </StackPanel>
                             </Border>

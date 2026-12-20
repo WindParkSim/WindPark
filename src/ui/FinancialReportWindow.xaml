@@ -161,8 +161,13 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding SelectedDayDetail}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <Button x:Name="WP_FIN_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
-                        debug:DebugTag.Info="[WP-FIN-CLOSE-BTN] Close Financial Ledger &amp; P&amp;L Report Window" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="WP_FIN_DASHBOARD_BTN" Content="Financial Dashboard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Click="OpenFinancialDashboardButton_Click"
+                            debug:DebugTag.PlayerTip="Open visual revenue, operating cost, and historical telemetry charts in Plant Dashboards"
+                            debug:DebugTag.Info="[WP-FIN-DASHBOARD-BTN] Open Unified Plant Dashboards On Financials &amp; P&amp;L Tab" />
+                    <Button x:Name="WP_FIN_CLOSE_BTN" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+                            debug:DebugTag.Info="[WP-FIN-CLOSE-BTN] Close Financial Ledger &amp; P&amp;L Report Window" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

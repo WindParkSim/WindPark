@@ -246,6 +246,13 @@ public sealed class ScadaMainViewModel : ObservableBase
     private static readonly Brush MutedTextBrush = Freeze(Color.FromRgb(139, 158, 176));
     private static readonly Brush WhiteBrush = Freeze(Color.FromRgb(255, 255, 255));
     private static readonly Brush OfflineBrush = Freeze(Color.FromRgb(100, 116, 139));
+    private static readonly Brush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush HeroNeutralBorderBrush = Freeze(Color.FromRgb(35, 51, 70));
+    private static readonly Brush HeroTileBgBrush = Freeze(Color.FromRgb(14, 21, 30));
+    private static readonly Brush StatusWarnBgBrush = Freeze(Color.FromRgb(34, 28, 17));
+    private static readonly Brush StatusWarnFgBrush = Freeze(Color.FromRgb(252, 211, 77));
+    private static readonly Brush StatusCritBgBrush = Freeze(Color.FromRgb(42, 18, 25));
+    private static readonly Brush StatusCritFgBrush = Freeze(Color.FromRgb(253, 164, 175));
 
     // Unread (vivid color-matched 2px outline) vs. Read (substantially dimmed) SCADA alarm palettes
     private static readonly Brush UnreadCriticalBgBrush = Freeze(Color.FromRgb(110, 16, 32));
@@ -351,6 +358,26 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _plantStatWeatherSub = "WO 0 • Curt: NONE";
     private string _plantSwitchyardSummary = "Switchyard: ALL BREAKERS CLOSED • Manage Breakers & LOTO in BESS & Switchyard";
     private Brush _plantSwitchyardBrush = NominalBrush;
+    // Redesigned Hero KPI & Live Power Balance properties (BL-068)
+    private string _plantOverviewFleetBadgeText = "0/0 ONLINE";
+    private string _plantHeroGenNumber = "0.0";
+    private Brush _plantHeroGenBrush = WhiteBrush;
+    private Brush _plantHeroGenPipBrush = NominalBrush;
+    private Brush _plantHeroGenBorderBrush = HeroNeutralBorderBrush;
+    private string _plantHeroDemandNumber = "12.0";
+    private string _plantBalanceHeaderText = "LIVE POWER BALANCE";
+    private string _plantBalanceBadgeText = "BALANCED (±0.0 MW)";
+    private Brush _plantBalanceBadgeBrush = NominalBrush;
+    private string _plantHeroPriceNumber = "$42.0";
+    private string _plantHeroPriceTierLabel = "NOMINAL";
+    private Brush _plantHeroPriceBrush = NominalBrush;
+    private Brush _plantHeroPriceBorderBrush = HeroNeutralBorderBrush;
+    private string _plantStatusStripText = "Switchyard Nominal  •  BESS 50% (Standby)  •  GRID AUX";
+    private Brush _plantStatusStripBgBrush = HeroTileBgBrush;
+    private Brush _plantStatusStripBorderBrush = HeroNeutralBorderBrush;
+    private Brush _plantStatusStripFgBrush = MutedTextBrush;
+    private PowerBalanceMetrics? _latestPowerBalance;
+    private MarketPriceMetrics? _latestMarketPrice;
     private string _watchdogDisplay = "MODULES: INIT";
     private Brush _watchdogBrush = NominalBrush;
     private string _speedStatusDisplay = "1X LIVE";
@@ -1266,6 +1293,27 @@ public sealed class ScadaMainViewModel : ObservableBase
     public string PlantStatWeatherSub { get => _plantStatWeatherSub; private set => SetProperty(ref _plantStatWeatherSub, value); }
     public string PlantSwitchyardSummary { get => _plantSwitchyardSummary; private set => SetProperty(ref _plantSwitchyardSummary, value); }
     public Brush PlantSwitchyardBrush { get => _plantSwitchyardBrush; private set => SetProperty(ref _plantSwitchyardBrush, value); }
+
+    // Redesigned Hero KPI & Live Power Balance properties (BL-068)
+    public string PlantOverviewFleetBadgeText { get => _plantOverviewFleetBadgeText; private set => SetProperty(ref _plantOverviewFleetBadgeText, value); }
+    public string PlantHeroGenNumber { get => _plantHeroGenNumber; private set => SetProperty(ref _plantHeroGenNumber, value); }
+    public Brush PlantHeroGenBrush { get => _plantHeroGenBrush; private set => SetProperty(ref _plantHeroGenBrush, value); }
+    public Brush PlantHeroGenPipBrush { get => _plantHeroGenPipBrush; private set => SetProperty(ref _plantHeroGenPipBrush, value); }
+    public Brush PlantHeroGenBorderBrush { get => _plantHeroGenBorderBrush; private set => SetProperty(ref _plantHeroGenBorderBrush, value); }
+    public string PlantHeroDemandNumber { get => _plantHeroDemandNumber; private set => SetProperty(ref _plantHeroDemandNumber, value); }
+    public string PlantBalanceHeaderText { get => _plantBalanceHeaderText; private set => SetProperty(ref _plantBalanceHeaderText, value); }
+    public string PlantBalanceBadgeText { get => _plantBalanceBadgeText; private set => SetProperty(ref _plantBalanceBadgeText, value); }
+    public Brush PlantBalanceBadgeBrush { get => _plantBalanceBadgeBrush; private set => SetProperty(ref _plantBalanceBadgeBrush, value); }
+    public string PlantHeroPriceNumber { get => _plantHeroPriceNumber; private set => SetProperty(ref _plantHeroPriceNumber, value); }
+    public string PlantHeroPriceTierLabel { get => _plantHeroPriceTierLabel; private set => SetProperty(ref _plantHeroPriceTierLabel, value); }
+    public Brush PlantHeroPriceBrush { get => _plantHeroPriceBrush; private set => SetProperty(ref _plantHeroPriceBrush, value); }
+    public Brush PlantHeroPriceBorderBrush { get => _plantHeroPriceBorderBrush; private set => SetProperty(ref _plantHeroPriceBorderBrush, value); }
+    public string PlantStatusStripText { get => _plantStatusStripText; private set => SetProperty(ref _plantStatusStripText, value); }
+    public Brush PlantStatusStripBgBrush { get => _plantStatusStripBgBrush; private set => SetProperty(ref _plantStatusStripBgBrush, value); }
+    public Brush PlantStatusStripBorderBrush { get => _plantStatusStripBorderBrush; private set => SetProperty(ref _plantStatusStripBorderBrush, value); }
+    public Brush PlantStatusStripFgBrush { get => _plantStatusStripFgBrush; private set => SetProperty(ref _plantStatusStripFgBrush, value); }
+    public PowerBalanceMetrics? LatestPowerBalance => _latestPowerBalance;
+    public MarketPriceMetrics? LatestMarketPrice => _latestMarketPrice;
 
     public string SubstationBreakerLabel { get => _substationBreakerLabel; private set => SetProperty(ref _substationBreakerLabel, value); }
     public Brush SubstationBreakerBrush { get => _substationBreakerBrush; private set => SetProperty(ref _substationBreakerBrush, value); }
@@ -2752,6 +2800,64 @@ public sealed class ScadaMainViewModel : ObservableBase
             PlantSwitchyardSummary = $"Switchyard: ALL BREAKERS CLOSED (POI, BESS, {feederCount} Feeders)  •  Alarm Rail: {kpis.ActiveAlarmCount} active";
             PlantSwitchyardBrush = NominalBrush;
         }
+
+        // Compute BL-068 Hero KPIs, Hybrid 1 Moving-Pip Power Balance, Split-Color Price & Calm Status Strip
+        var balance = PlantOverviewMetricsCalculator.ComputePowerBalance(snapshot);
+        var price = PlantOverviewMetricsCalculator.ComputeMarketPrice(snapshot);
+        var strip = PlantOverviewMetricsCalculator.ComputeStatusStrip(snapshot);
+        _latestPowerBalance = balance;
+        _latestMarketPrice = price;
+
+        PlantOverviewFleetBadgeText = strip.FleetBadgeText;
+        PlantOverviewBadgeBrush = strip.FleetBadgeSeverity switch
+        {
+            OverviewStatusSeverity.CRITICAL => CriticalBrush,
+            OverviewStatusSeverity.WARNING => WarningBrush,
+            _ => NominalBrush
+        };
+
+        PlantHeroGenNumber = $"{balance.GenerationMw:F1}";
+        PlantHeroGenBrush = balance.IsBlackout
+            ? CriticalBrush
+            : (balance.IsCurtailed ? WarningBrush : WhiteBrush);
+        PlantHeroGenPipBrush = balance.ZoneKind == PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS || balance.IsBlackout
+            ? CriticalBrush
+            : (balance.IsCurtailed ? WarningBrush : NominalBrush);
+        PlantHeroGenBorderBrush = balance.IsBlackout
+            ? CriticalBrush
+            : (balance.IsCurtailed ? WarningBrush : HeroNeutralBorderBrush);
+
+        PlantHeroDemandNumber = $"{balance.GridDemandMw:F1}";
+        PlantBalanceHeaderText = balance.HeaderContextText;
+        PlantBalanceBadgeText = balance.BalanceBadgeText;
+        PlantBalanceBadgeBrush = balance.ZoneKind switch
+        {
+            PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS or PowerBalanceZoneKind.BLACKOUT_OFFLINE => CriticalBrush,
+            PowerBalanceZoneKind.DEFICIT_EXTERNAL => SkyBlueBrush,
+            _ => NominalBrush
+        };
+
+        PlantHeroPriceNumber = price.FormattedPrice;
+        PlantHeroPriceTierLabel = price.TierLabel;
+        PlantHeroPriceBrush = price.Tier switch
+        {
+            MarketPriceTier.NEGATIVE => CriticalBrush,
+            MarketPriceTier.LOW or MarketPriceTier.HIGH => WarningBrush,
+            MarketPriceTier.GRID_OFFLINE => OfflineBrush,
+            _ => NominalBrush
+        };
+        // Restrained exception border: ONLY Market Price card border turns red on negative LMP (or amber on high >= $85).
+        PlantHeroPriceBorderBrush = price.ShowRedCardBorder
+            ? CriticalBrush
+            : (price.ShowAmberCardBorder ? WarningBrush : HeroNeutralBorderBrush);
+
+        PlantStatusStripText = strip.SummaryText;
+        (PlantStatusStripBgBrush, PlantStatusStripBorderBrush, PlantStatusStripFgBrush) = strip.Severity switch
+        {
+            OverviewStatusSeverity.CRITICAL => (StatusCritBgBrush, CriticalBrush, StatusCritFgBrush),
+            OverviewStatusSeverity.WARNING => (StatusWarnBgBrush, WarningBrush, StatusWarnFgBrush),
+            _ => (HeroTileBgBrush, HeroNeutralBorderBrush, MutedTextBrush)
+        };
     }
 
     private static string FormatBessModeShort(BessPcsMode mode) => mode switch

@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-062]` Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Details:** Added the developer `--clean-start` / `-clean-start` CLI flag (plus `WINDPARK_CLEAN_START=1|true` env var and `--no-clean-start` override) to wipe all locally persisted player-created files under `%LOCALAPPDATA%\WindPark\` before repositories, audio caches, or UI windows initialize—guaranteeing a clean first-run environment for QA and regression testing while remaining composable with `--debug-ui`.
+- **Technical Notes:** Extended `src/adapters/Session/LaunchOptions.cs`, created `src/persistence/LocalUserDataCleaner.cs` with strict directory containment (rejecting root paths, non-`WindPark` folders, and repository roots), and wired immediate pre-init execution in `src/app/App.xaml.cs` before constructing `SaveSlotRepository` or `ScadaAudioService`. Verified by `LaunchOptionsTests` and `LocalUserDataCleanerTests` (`13/13` passing).
+
 ### ✅ `[BL-058]` Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
 - **Status:** Complete
 - **Priority:** 🔵 Medium
