@@ -50,8 +50,8 @@ public static class PlantOverviewVisualRenderer
 
         const double padX = 4.0;
         double trackW = Math.Max(40.0, w - (padX * 2.0));
-        double trackTop = Math.Round((h - 14.0) * 0.5);
-        const double trackH = 14.0;
+        const double trackH = 12.0;
+        double trackTop = Math.Round((h - trackH) * 0.5);
 
         double supplyX = Math.Round(padX + (metrics.SupplyRatio * trackW));
         double demandX = Math.Round(padX + (metrics.DemandRatio * trackW));
