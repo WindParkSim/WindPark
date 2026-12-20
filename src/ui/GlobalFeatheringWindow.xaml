@@ -134,12 +134,11 @@
 
         <!-- FLEET SUPERVISORY COMMANDS CARD (DIRECTLY ABOVE WP_GFEATH_FLEET_CARD; BL-058) -->
         <Border x:Name="WP_GFEATH_SUPERVISORY_CARD" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding FleetSupervisoryCardBorderBrush}" Margin="0,0,0,8" Padding="10"
-                debug:DebugTag.Info="[WP-GFEATH-SUPERVISORY-CARD] Fleet-Wide Supervisory Commands (Derate, Spin-Down/Park, Engage/Remove Fleet LOTO, Restart, PLC Reboot &amp; Fleet Emergency)">
+                debug:DebugTag.Info="[WP-GFEATH-SUPERVISORY-CARD] Fleet-Wide Supervisory Commands (Derate, Spin-Down/Park, Engage/Remove Fleet LOTO, Restart &amp; PLC Reboot)">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="134" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Border x:Name="WP_GFEATH_SUP_STATUS"
@@ -187,19 +186,6 @@
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-REBOOT-PLC] Reboot Local Turbine PLCs Across Eligible Non-LOTO Units (Confirmation Required)" />
                     </WrapPanel>
                 </StackPanel>
-
-                <Button x:Name="WP_GFEATH_SUP_EMERGENCY"
-                        Grid.Column="2"
-                        Content="FLEET EMERGENCY"
-                        Style="{StaticResource ScadaDangerButtonStyle}"
-                        Command="{Binding FleetEmergencyStopCommand}"
-                        ToolTip="{Binding FleetEmergencyStopToolTip}"
-                        ToolTipService.ShowOnDisabled="True"
-                        VerticalAlignment="Center"
-                        MinWidth="154"
-                        Padding="14,10"
-                        FontWeight="Bold"
-                        debug:DebugTag.Info="[WP-GFEATH-SUP-EMERGENCY] High-Risk Fleet Emergency Stop Across Eligible Active Units (Skips LOTO-Locked Units; Confirmation Required)" />
             </Grid>
         </Border>
 

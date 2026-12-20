@@ -195,7 +195,7 @@ public sealed class ImmediateUiFeedbackTests
     }
 
     [Fact]
-    public void PlantEmergencyShutdown_ShowsImmediateSafetyHoldAndReconcilesOnSnapshot()
+    public void PlantEmergencyShutdown_ShowsImmediateRedBannerAndReconcilesAcrossPhases()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10, posture: PlantPosture.NORMAL_AUTO_DISPATCH));
         var vm = new ScadaMainViewModel(session)
@@ -204,38 +204,57 @@ public sealed class ImmediateUiFeedbackTests
         };
 
         Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
         Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
 
         vm.PlantEmergencyStopCommand.Execute(null);
-        Assert.Equal("SAFETY HOLD (30m)", vm.PlantEmergencyButtonLabel);
+        Assert.Equal("ISOLATING PLANT...", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("PLANT EMERGENCY TRIP ACTIVE", vm.PlantEmergencyBannerText);
         Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Confirming snapshot with 25m remaining keeps button locked in safety hold.
-        var midTick = CreateSnapshot(tick: 15, posture: PlantPosture.EMERGENCY_PLANT_TRIP);
-        midTick = midTick with
+        // Step 8 awaiting safety inspection keeps banner visible and button locked.
+        var step8Tick = CreateSnapshot(tick: 18, posture: PlantPosture.EMERGENCY_PLANT_TRIP);
+        step8Tick = step8Tick with
         {
-            PlantBessGrid = midTick.PlantBessGrid with
+            PlantBessGrid = step8Tick.PlantBessGrid with
             {
                 PlantEmergencyActive = true,
                 PlantEmergencyInitiatedTick = 11,
-                PlantEmergencyHoldMinutesRemaining = 25
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                PlantSafetyInspectionPassed = false
             }
         };
-        session.CurrentSnapshot = midTick;
-        vm.ApplySnapshot(midTick);
-        Assert.Equal("SAFETY HOLD (25m)", vm.PlantEmergencyButtonLabel);
+        session.CurrentSnapshot = step8Tick;
+        vm.ApplySnapshot(step8Tick);
+        Assert.Equal("INSPECTION REQUIRED", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("SAFETY INSPECTION REQUIRED", vm.PlantEmergencyBannerText);
         Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Hold elapsed -> button unlocks as RESET EMERGENCY SYSTEM.
-        var readyTick = midTick with
+        // Safety inspection passed -> button unlocks as RESET EMERGENCY SYSTEM!
+        var readyTick = step8Tick with
         {
-            Tick = 41,
-            PlantBessGrid = midTick.PlantBessGrid with { PlantEmergencyHoldMinutesRemaining = 0 }
+            Tick = 95,
+            PlantBessGrid = step8Tick.PlantBessGrid with
+            {
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_READY_FOR_RESET,
+                PlantSafetyInspectionPassed = true
+            }
         };
         session.CurrentSnapshot = readyTick;
         vm.ApplySnapshot(readyTick);
         Assert.Equal("RESET EMERGENCY SYSTEM", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("READY FOR EMERGENCY SYSTEM RESET", vm.PlantEmergencyBannerText);
         Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
+
+        // Reset complete -> banner collapses cleanly!
+        var clearedTick = CreateSnapshot(tick: 98, posture: PlantPosture.NORMAL_AUTO_DISPATCH);
+        session.CurrentSnapshot = clearedTick;
+        vm.ApplySnapshot(clearedTick);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
+        Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
     }
 
     [Fact]

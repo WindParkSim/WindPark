@@ -57,9 +57,34 @@ public static class WorkOrderStatusFormatter
             case WorkOrderStatusReason.EMERGENCY_HOLD_AWAITING_RESET:
                 return new(
                     "Emergency Hold",
-                    "Plant Emergency Shutdown active. Mandatory safety hold elapsed; awaiting emergency system reset.",
+                    "Plant Emergency Shutdown active. Awaiting plant-wide safety inspection and emergency system reset.",
                     AmberBrush,
                     AmberBgBrush);
+
+            case WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE:
+                return new(
+                    "Shelter in Place",
+                    "Plant Emergency Shutdown active. Contractor crew paused and sheltering in place until emergency system reset.",
+                    RedBrush,
+                    RedBgBrush);
+
+            case WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING:
+                return new(
+                    string.IsNullOrEmpty(metric) ? "Safety Tour: En Route" : $"En Route: {metric}",
+                    string.IsNullOrEmpty(metric)
+                        ? "Plant-wide post-emergency safety inspection crew traveling to next inspection area."
+                        : $"Plant-wide post-emergency safety inspection crew en route to {metric}.",
+                    BlueBrush,
+                    BlueBgBrush);
+
+            case WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING:
+                return new(
+                    string.IsNullOrEmpty(metric) ? "Safety Tour: Inspecting" : $"Inspecting: {metric}",
+                    string.IsNullOrEmpty(metric)
+                        ? "Plant-wide post-emergency safety inspection in progress."
+                        : $"Plant-wide post-emergency visual safety inspection in progress at {metric}.",
+                    TealBrush,
+                    TealBgBrush);
 
             case WorkOrderStatusReason.AWAITING_LOTO_CLEARANCE:
                 return new(
@@ -284,8 +309,44 @@ public static class WorkOrderStatusFormatter
             case WorkOrderStatusReason.FAILED_CREW_FATIGUE:
                 return new("Failed: Crew Fatigue", "Work order aborted. Fatigued crew unable to complete task.", RedBrush, RedBgBrush);
 
+            case WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION:
+                return wo.Status == WorkOrderStatus.RETURNING
+                    ? new(
+                        "Evacuating -> Bay",
+                        "GENERAL ALARM evacuation active. Project aborted; dispatched crew returning immediately to maintenance bay.",
+                        RedBrush,
+                        RedBgBrush)
+                    : new(
+                        "Aborted: Evacuation",
+                        "Project aborted due to GENERAL ALARM plant evacuation.",
+                        RedBrush,
+                        RedBgBrush);
+
+            case WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD:
+                return wo.Status == WorkOrderStatus.RETURNING
+                    ? new(
+                        "Failed: Returning",
+                        string.IsNullOrEmpty(metric)
+                            ? "Plant-wide safety inspection failed due to an active hazard or 911 response. Crew returning to bay; restart inspection once clear."
+                            : $"Plant-wide safety inspection failed at {metric} due to an active hazard or 911 response. Crew returning to bay; restart inspection once clear.",
+                        RedBrush,
+                        RedBgBrush)
+                    : new(
+                        "Failed: Safety Hazard",
+                        string.IsNullOrEmpty(metric)
+                            ? "Plant-wide safety inspection failed due to an active hazard or 911 response. Restart inspection once clear."
+                            : $"Plant-wide safety inspection failed at {metric} due to an active hazard or 911 response. Restart inspection once clear.",
+                        RedBrush,
+                        RedBgBrush);
+
             case WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE:
-                return new("Aborted: Fatigue Damage", "Work order aborted. Fatigued crew caused accidental equipment damage.", RedBrush, RedBgBrush);
+                return wo.Status == WorkOrderStatus.RETURNING
+                    ? new(
+                        "Evacuating (Damage)",
+                        "Work order aborted with accidental equipment damage during evacuation. Crew returning to maintenance bay.",
+                        RedBrush,
+                        RedBgBrush)
+                    : new("Aborted: Fatigue Damage", "Work order aborted. Fatigued crew caused accidental equipment damage.", RedBrush, RedBgBrush);
         }
 
         // 2. Fallback & active progression states when StatusReasonCode == NONE.
@@ -327,9 +388,8 @@ public static class WorkOrderStatusFormatter
                 BlueBrush,
                 BlueBgBrush),
 
-            WorkOrderStatus.QUEUED when plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => plantEmergencyHoldMinutes > 0
-                ? new("Mandatory Safety Hold", "Plant Emergency Shutdown active. Mandatory safety hold in effect.", RedBrush, RedBgBrush)
-                : new("Emergency Hold", "Plant Emergency Shutdown active. Mandatory safety hold elapsed; awaiting emergency system reset.", AmberBrush, AmberBgBrush),
+            WorkOrderStatus.QUEUED when plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES =>
+                new("Emergency Hold", "Plant Emergency Shutdown active. Awaiting plant-wide safety inspection and emergency system reset.", AmberBrush, AmberBgBrush),
 
             WorkOrderStatus.QUEUED => new(
                 "Queued",
@@ -355,9 +415,8 @@ public static class WorkOrderStatusFormatter
                 AmberBrush,
                 AmberBgBrush),
 
-            WorkOrderStatus.EMERGENCY_HOLD => plantEmergencyHoldMinutes > 0
-                ? new("Mandatory Safety Hold", "Plant Emergency Shutdown active. Mandatory safety hold in effect.", RedBrush, RedBgBrush)
-                : new("Emergency Hold", "Plant Emergency Shutdown active. Mandatory safety hold elapsed; awaiting emergency system reset.", AmberBrush, AmberBgBrush),
+            WorkOrderStatus.EMERGENCY_HOLD =>
+                new("Shelter in Place", "Plant Emergency Shutdown active. Crew paused and sheltering in place until emergency system reset.", RedBrush, RedBgBrush),
 
             WorkOrderStatus.LOTO_ISOLATION => new(
                 "Entering LOTO Zone",

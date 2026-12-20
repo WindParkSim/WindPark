@@ -76,6 +76,22 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-081: Migrate active BL-076 emergency saves that predate PlantEmergencyPhase into STEP_8_AWAITING_SAFETY_INSPECTION.
+        var migratedPlant = nextState.PlantBessGrid;
+        if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = migratedPlant with
+                {
+                    PlantEmergencyPhase = migratedPlant.PlantSafetyInspectionPassed
+                        ? PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                        : PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                    PlantEmergencyHoldMinutesRemaining = 0
+                }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

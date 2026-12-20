@@ -21,6 +21,7 @@ public static class ScadaPcmToneSynthesizer
     {
         double[] samples = soundId switch
         {
+            ScadaAudioSoundId.GENERAL_EVACUATION_ALARM => SynthGeneralEvacuationKlaxon(),
             ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT => SynthLockdownKlaxon(),
             ScadaAudioSoundId.FIRE_EMERGENCY => SynthFireTemporal3Horn(),
             ScadaAudioSoundId.EMS_LIFE_SAFETY => SynthEmsRescueYelp(),
@@ -103,6 +104,46 @@ public static class ScadaPcmToneSynthesizer
             count++;
         }
         return count;
+    }
+
+    // -------------------------------------------------------------------------
+    // 0. [P11] Plant General Evacuation Alarm — ANSI S3.41 Temporal-3 Two-Tone Discordant Klaxon
+    //    Exact ANSI S3.41 cycle (4.000 s total):
+    //      0.0-0.5s ON, 0.5-1.0s OFF, 1.0-1.5s ON, 1.5-2.0s OFF, 2.0-2.5s ON, 2.5-4.0s OFF.
+    // -------------------------------------------------------------------------
+    private static double[] SynthGeneralEvacuationKlaxon()
+    {
+        const double totalSec = 4.0;
+        const double pulseSec = 0.5;
+        const double pulseStrideSec = 1.0; // 0.5 s ON + 0.5 s OFF
+        const int pulses = 3;
+        var buf = new double[(int)Math.Round(totalSec * SampleRateHz)];
+
+        for (int p = 0; p < pulses; p++)
+        {
+            int startIdx = (int)Math.Round(p * pulseStrideSec * SampleRateHz);
+            int len = (int)Math.Round(pulseSec * SampleRateHz);
+            for (int i = 0; i < len && (startIdx + i) < buf.Length; i++)
+            {
+                double t = i / (double)SampleRateHz;
+                // Two-tone discordant tritone pair (520 Hz + 735 Hz) with saturated electronic klaxon harmonics
+                double toneA =
+                    0.58 * Math.Sin(TwoPi * 520.0 * t) +
+                    0.34 * Math.Sin(TwoPi * 1040.0 * t) +
+                    0.24 * Math.Sin(TwoPi * 1560.0 * t) +
+                    0.14 * Math.Sin(TwoPi * 2080.0 * t);
+                double toneB =
+                    0.56 * Math.Sin(TwoPi * 735.0 * t) +
+                    0.30 * Math.Sin(TwoPi * 2205.0 * t) +
+                    0.18 * Math.Sin(TwoPi * 3675.0 * t);
+                double buzzMod = 1.0 + (0.08 * Math.Sin(TwoPi * 18.0 * t));
+                double klaxon = SoftClip((toneA + toneB) * 0.68 * buzzMod, 1.85);
+                double env = TrapezoidEnvelope(i, len, attackMs: 4, releaseMs: 4);
+                buf[startIdx + i] = env * klaxon;
+            }
+        }
+
+        return NormalizePeak(buf, 0.90);
     }
 
     // -------------------------------------------------------------------------

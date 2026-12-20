@@ -110,5 +110,26 @@ public sealed class WorkOrderStatusFormatterTests
             plantEmergencyHoldMinutes: 0);
         Assert.Equal("Emergency Hold", readyForReset.GridLabel);
         Assert.Contains("emergency system reset", readyForReset.DetailTooltip, StringComparison.OrdinalIgnoreCase);
+
+        var shelter = WorkOrderStatusFormatter.Format(
+            MakeOrder(WorkOrderStatus.EMERGENCY_HOLD, WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE, resource: DispatchResourceType.EXTERNAL_CONTRACTOR));
+        Assert.Equal("Shelter in Place", shelter.GridLabel);
+
+        var evacReturn = WorkOrderStatusFormatter.Format(
+            MakeOrder(WorkOrderStatus.RETURNING, WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION));
+        Assert.Equal("Evacuating -> Bay", evacReturn.GridLabel);
+
+        var inspTravel = WorkOrderStatusFormatter.Format(
+            MakeOrder(WorkOrderStatus.IN_PROGRESS, WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING, metric: "BESS Yard (4/7)"));
+        Assert.Equal("En Route: BESS Yard (4/7)", inspTravel.GridLabel);
+
+        var inspActive = WorkOrderStatusFormatter.Format(
+            MakeOrder(WorkOrderStatus.IN_PROGRESS, WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING, metric: "Central Switchyard (3/7)"));
+        Assert.Equal("Inspecting: Central Switchyard (3/7)", inspActive.GridLabel);
+
+        var inspFail = WorkOrderStatusFormatter.Format(
+            MakeOrder(WorkOrderStatus.ABORTED_FAILED, WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD, metric: "Wind Turbine Field"));
+        Assert.Equal("Failed: Safety Hazard", inspFail.GridLabel);
+        Assert.Contains("Wind Turbine Field", inspFail.DetailTooltip);
     }
 }

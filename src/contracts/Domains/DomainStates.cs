@@ -39,6 +39,18 @@ public enum PlantPosture
     EMERGENCY_PLANT_TRIP
 }
 
+public enum PlantEmergencyPhase
+{
+    NONE,
+    STEP_1_GENERAL_ALARM_EVACUATION,
+    STEP_4_BESS_IDLE,
+    STEP_5_TURBINE_SPIN_DOWN,
+    STEP_6_ISOLATE_SWITCHYARD,
+    STEP_7_NORMALIZE_CONTROLS,
+    STEP_8_AWAITING_SAFETY_INSPECTION,
+    STEP_8_READY_FOR_RESET
+}
+
 public enum AuxBusSource
 {
     GRID_STATION_SERVICE,
@@ -398,7 +410,12 @@ public enum WorkOrderStatusReason
     CANCELLED_NO_EMERGENCY,
     CANCELLED_PLANT_EMERGENCY,
     FAILED_CREW_FATIGUE,
-    ABORTED_FATIGUE_DAMAGE
+    ABORTED_FATIGUE_DAMAGE,
+    ABORTED_EMERGENCY_EVACUATION,
+    CONTRACTOR_SHELTER_IN_PLACE,
+    SAFETY_INSPECTION_TRAVELING,
+    SAFETY_INSPECTION_INSPECTING,
+    FAILED_SAFETY_INSPECTION_HAZARD
 }
 
 public sealed record WorkOrderRecord(
@@ -453,7 +470,11 @@ public sealed record WorkOrderRecord(
     bool OshaProceduralViolationLogged = false,
     WorkOrderStatus? PreEmergencyStatus = null,
     WorkOrderStatusReason StatusReasonCode = WorkOrderStatusReason.NONE,
-    string? StatusReasonMetric = null);
+    string? StatusReasonMetric = null,
+    int SafetyInspectionZoneIndex = 0,
+    bool SafetyInspectionInTransit = false,
+    string? SafetyInspectionZoneLabel = null,
+    int SafetyInspectionZoneTicksRemaining = 0);
 
 public enum CraneBookingStatus
 {
@@ -1166,7 +1187,9 @@ public sealed record PlantBessGridState(
     double AncillaryReactiveRevenueUsd = 0.0,
     bool PlantEmergencyActive = false,
     long? PlantEmergencyInitiatedTick = null,
-    int PlantEmergencyHoldMinutesRemaining = 0)
+    int PlantEmergencyHoldMinutesRemaining = 0,
+    PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
+    bool PlantSafetyInspectionPassed = false)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;

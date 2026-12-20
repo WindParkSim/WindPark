@@ -1418,7 +1418,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 $"Unit Emergency Stop triggered on {target}. Mechanical brake engaged and unit locked out."),
             CommandType.PLANT_EMERGENCY_STOP => (
                 OperationalLogCategory.EMERGENCY,
-                "Plant Emergency Shutdown initiated by operator. Mandatory 30-minute safety hold active."),
+                "GENERAL ALARM: Plant Emergency Shutdown initiated by operator. Sequential isolation and safety inspection required."),
             CommandType.RESET_PLANT_EMERGENCY => (
                 OperationalLogCategory.EMERGENCY,
                 "Plant Emergency System reset ordered by operator."),

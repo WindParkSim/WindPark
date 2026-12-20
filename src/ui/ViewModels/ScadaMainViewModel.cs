@@ -387,6 +387,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _plantEmergencyButtonLabel = "PLANT EMERGENCY";
     private bool _isPlantEmergencyActive;
     private bool _isPlantEmergencyResetReady;
+    private Visibility _plantEmergencyBannerVisibility = Visibility.Collapsed;
+    private string _plantEmergencyBannerText = string.Empty;
     private bool? _pendingPlantEmergencyTarget;
     private long _pendingPlantEmergencyIssuedTick;
     private string _plantEmergencyStopToolTip = string.Empty;
@@ -1331,6 +1333,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     public string PlantEmergencyButtonLabel { get => _plantEmergencyButtonLabel; private set => SetProperty(ref _plantEmergencyButtonLabel, value); }
     public bool IsPlantEmergencyActive { get => _isPlantEmergencyActive; private set => SetProperty(ref _isPlantEmergencyActive, value); }
     public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
+    public Visibility PlantEmergencyBannerVisibility { get => _plantEmergencyBannerVisibility; private set => SetProperty(ref _plantEmergencyBannerVisibility, value); }
+    public string PlantEmergencyBannerText { get => _plantEmergencyBannerText; private set => SetProperty(ref _plantEmergencyBannerText, value); }
     public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
         TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);
     public Brush SpeedPauseBorderBrush { get => _speedPauseBorderBrush; private set => SetProperty(ref _speedPauseBorderBrush, value); }
@@ -1767,7 +1771,12 @@ public sealed class ScadaMainViewModel : ObservableBase
 
         bool isStandby = snapshot.TurbineFleet.Turbines.Count == 0 && snapshot.PlantBessGrid.SubstationTier <= 0 && snapshot.Tick == 0;
         bool plantEmergActive = snapshot.PlantBessGrid.PlantEmergencyActive;
-        int holdMins = Math.Max(0, snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
+        var plantEmergPhase = snapshot.PlantBessGrid.PlantEmergencyPhase;
+        bool safetyInspPassed = snapshot.PlantBessGrid.PlantSafetyInspectionPassed;
+        var activeSafetyInsp = (snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>()).FirstOrDefault(static o =>
+            string.Equals(o.TemplateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
+            && o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED));
+
         if (_pendingPlantEmergencyTarget.HasValue
             && (plantEmergActive == _pendingPlantEmergencyTarget.Value || snapshot.Tick >= _pendingPlantEmergencyIssuedTick + 3))
         {
@@ -1778,44 +1787,76 @@ public sealed class ScadaMainViewModel : ObservableBase
         {
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
-            PlantEmergencyButtonLabel = "SAFETY HOLD (30m)";
+            PlantEmergencyBannerVisibility = Visibility.Visible;
+            PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
+            PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
-            PlantEmergencyStopToolTip = "Plant Emergency Shutdown queued. Mandatory 30-minute safety hold initializing.";
+            PlantEmergencyStopToolTip = "Plant Emergency Shutdown queued. General alarm, crew evacuation, and sequential isolation starting.";
         }
         else if (_pendingPlantEmergencyTarget == false && plantEmergActive)
         {
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
+            PlantEmergencyBannerVisibility = Visibility.Visible;
+            PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // RESETTING EMERGENCY SYSTEM...";
             PlantEmergencyButtonLabel = "RESETTING...";
             CanPlantEmergencyStop = false;
-            PlantEmergencyStopToolTip = "Plant Emergency System reset queued. Clearing emergency hold.";
+            PlantEmergencyStopToolTip = "Plant Emergency System reset queued. Clearing emergency isolation.";
         }
         else if (plantEmergActive)
         {
             IsPlantEmergencyActive = true;
-            IsPlantEmergencyResetReady = holdMins <= 0;
-            if (holdMins > 0)
+            PlantEmergencyBannerVisibility = Visibility.Visible;
+            bool resetReady = plantEmergPhase == PlantEmergencyPhase.STEP_8_READY_FOR_RESET && safetyInspPassed;
+            IsPlantEmergencyResetReady = resetReady;
+
+            if (resetReady)
             {
-                PlantEmergencyButtonLabel = $"SAFETY HOLD ({holdMins}m)";
+                PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION PASSED • READY FOR EMERGENCY SYSTEM RESET";
+                PlantEmergencyButtonLabel = "RESET EMERGENCY SYSTEM";
+                CanPlantEmergencyStop = true;
+                PlantEmergencyStopToolTip = "Reset the Plant Emergency System, release contractor shelter-in-place holds, and unlock plant operations.";
+            }
+            else if (plantEmergPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION)
+            {
+                if (activeSafetyInsp is not null && !string.IsNullOrWhiteSpace(activeSafetyInsp.SafetyInspectionZoneLabel))
+                {
+                    int areaNum = Math.Clamp(activeSafetyInsp.SafetyInspectionZoneIndex + 1, 1, 7);
+                    PlantEmergencyBannerText = $"PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION IN PROGRESS ({activeSafetyInsp.SafetyInspectionZoneLabel} • Area {areaNum}/7)";
+                    PlantEmergencyButtonLabel = $"INSPECTING ({areaNum}/7)";
+                }
+                else if (activeSafetyInsp is not null)
+                {
+                    PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION DISPATCHED (CREW MOBILIZING)";
+                    PlantEmergencyButtonLabel = "INSPECTION QUEUED";
+                }
+                else
+                {
+                    PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // PLANT-WIDE SAFETY INSPECTION REQUIRED BEFORE SYSTEM RESET";
+                    PlantEmergencyButtonLabel = "INSPECTION REQUIRED";
+                }
                 CanPlantEmergencyStop = false;
-                PlantEmergencyStopToolTip = $"Plant Emergency Shutdown active. Mandatory safety hold in effect ({holdMins} min remaining before reset unlocks).";
+                PlantEmergencyStopToolTip = "Plant Emergency Shutdown active. Dispatch and complete a Plant-Wide Safety Inspection (7 areas) via Dispatch Console before system reset unlocks.";
             }
             else
             {
-                PlantEmergencyButtonLabel = "RESET EMERGENCY SYSTEM";
-                CanPlantEmergencyStop = true;
-                PlantEmergencyStopToolTip = "Reset the Plant Emergency System, release contractor EMERGENCY_HOLD work orders, and unlock plant crew dispatch.";
+                PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
+                PlantEmergencyButtonLabel = "ISOLATING PLANT...";
+                CanPlantEmergencyStop = false;
+                PlantEmergencyStopToolTip = "Plant Emergency Shutdown isolation sequence in progress (evacuation -> BESS idle -> turbine spin-down -> switchyard isolation -> fleet normalization).";
             }
         }
         else
         {
             IsPlantEmergencyActive = false;
             IsPlantEmergencyResetReady = false;
+            PlantEmergencyBannerVisibility = Visibility.Collapsed;
+            PlantEmergencyBannerText = string.Empty;
             PlantEmergencyButtonLabel = "PLANT EMERGENCY";
             CanPlantEmergencyStop = !isStandby;
             PlantEmergencyStopToolTip = isStandby
                 ? "Plant Emergency Shutdown unavailable in standby mode."
-                : "Initiate controlled Plant Emergency Shutdown (Spin-Down / Park turbines, BESS IDLE, open electrical breakers, start backup diesel, hold contractors, mandatory 30-minute safety hold).";
+                : "Initiate Plant Emergency Shutdown (GENERAL ALARM klaxon, evacuate Plant Crews, shelter contractors, BESS IDLE, Spin-Down / Park turbines, isolate electrical stations, normalize controls). Requires 7-area Plant-Wide Safety Inspection before reset.";
         }
         PlantEmergencyStopCommand.RaiseCanExecuteChanged();
 
@@ -2234,10 +2275,11 @@ public sealed class ScadaMainViewModel : ObservableBase
         var snap = _session.CurrentSnapshot;
         if (snap.PlantBessGrid.PlantEmergencyActive)
         {
-            int holdRem = Math.Max(0, snap.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
-            if (holdRem > 0)
+            bool resetReady = snap.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                && snap.PlantBessGrid.PlantSafetyInspectionPassed;
+            if (!resetReady)
             {
-                LastCommandStatus = $"Emergency system reset locked during mandatory safety hold ({holdRem} min remaining).";
+                LastCommandStatus = "Emergency system reset locked. Complete a Plant-Wide Safety Inspection (7 areas) first.";
                 return;
             }
 
@@ -2245,7 +2287,7 @@ public sealed class ScadaMainViewModel : ObservableBase
                 Action: FleetSupervisoryAction.RESTART,
                 DialogTitle: "CONFIRM EMERGENCY SYSTEM RESET",
                 TargetLine: "PLANT EMERGENCY SYSTEM  ->  RESET TO NORMAL DISPATCH",
-                ImpactSummary: "Clear global Plant Emergency posture, release External Contractor jobs from EMERGENCY_HOLD, and allow Plant Crews to begin picking up queued work orders. Electrical isolation breakers and parked turbines remain isolated until manually restored.",
+                ImpactSummary: "Clear global Plant Emergency isolation, release External Contractor jobs from shelter-in-place hold, and unlock turbine starts, breaker closes, and plant crew dispatch. Electrical isolation breakers and parked turbines remain isolated until manually restored.",
                 IsHighRisk: false,
                 AffectedCount: snap.TurbineFleet.Turbines.Count,
                 SkippedCount: 0,
@@ -2291,7 +2333,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             Action: FleetSupervisoryAction.EMERGENCY_STOP,
             DialogTitle: "CONFIRM PLANT EMERGENCY SHUTDOWN",
             TargetLine: $"PLANT EMERGENCY SHUTDOWN  ->  ALL PLANT SYSTEMS ({affectedUnits} TURBINE(S))",
-            ImpactSummary: "Command controlled Spin-Down / Park across turbines, set BESS to IDLE, open all electrical isolation breakers, auto-start Emergency Backup Diesel Generator, cancel active Plant Crew jobs, place External Contractors on EMERGENCY_HOLD (911 responses remain active), normalize fleet HVAC/heaters/feathering/compliance, and preserve existing LOTO locks. Enforces a mandatory 30-minute safety hold before reset.",
+            ImpactSummary: "Sound GENERAL ALARM evacuation klaxon, evacuate Plant Crews (active projects fail with abandonment damage risk; field crews return to maintenance bay), shelter External Contractors in place (911 responses remain active), then sequentially place BESS in IDLE, Spin-Down / Park all turbines, isolate all electrical stations, and normalize fleet controls while preserving existing LOTO locks. Requires a 7-area Plant-Wide Safety Inspection before reset.",
             IsHighRisk: true,
             AffectedCount: affectedUnits,
             SkippedCount: lotoUnits,
@@ -2326,9 +2368,12 @@ public sealed class ScadaMainViewModel : ObservableBase
             _pendingPlantEmergencyIssuedTick = snap.Tick;
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
-            PlantEmergencyButtonLabel = "SAFETY HOLD (30m)";
+            PlantEmergencyBannerVisibility = Visibility.Visible;
+            PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
+            PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
-            LastCommandStatus = "Command queued: Plant Emergency Shutdown initiated. Mandatory 30-minute safety hold active.";
+            _audioService?.TriggerImmediateGeneralEvacuationAlarm();
+            LastCommandStatus = "GENERAL ALARM: Plant Emergency Shutdown initiated. Crews evacuating; sequential plant isolation in progress.";
         }
         else
         {

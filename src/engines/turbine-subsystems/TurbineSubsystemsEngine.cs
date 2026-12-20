@@ -53,11 +53,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         var childSupervision = new List<SubsystemSupervisionRecord>();
         var updatedTurbines = new List<TurbineUnitState>(input.ReadOnlyWorld.TurbineFleet.Turbines.Count);
         var weather = input.ReadOnlyWorld.WeatherSite;
-        bool plantEmergencyTriggered = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_INITIATED")
+        bool parkTurbinesNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES")
             || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
-        bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || plantEmergencyTriggered;
-        int emergencyParkedCount = 0;
-        int emergencyLotoPreservedCount = 0;
+        bool normalizeControlsNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS");
+        bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || parkTurbinesNow;
 
         foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
         {
@@ -70,28 +69,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
             TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps);
 
-            // BL-076: Controlled Plant Emergency Shutdown (Spin-Down / Park without brake-fire/E-Stop lockout, fleet normalization, zero yaw change, strict LOTO preservation).
-            if (plantEmergencyTriggered)
+            // BL-081 Step 5: Controlled Plant Emergency Spin-Down / Park (zero E-Stop lockout, zero yaw change, strict LOTO preservation).
+            if (parkTurbinesNow)
             {
-                var nextHvacMode = (caps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT || workingTurbine.HvacDamperJammed)
-                    ? workingTurbine.HvacRecirculationMode
-                    : HvacRecirculationMode.SMOKE_RECIRC;
-
-                workingTurbine = workingTurbine with
-                {
-                    BladeHeaterMode = BladeHeaterMode.OFF,
-                    HvacRecirculationMode = nextHvacMode,
-                    HvacCoolingMode = HvacCoolingMode.ECO_OFF,
-                    PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
-                    TargetPitchAlgorithm = null,
-                    PitchAlgorithmTransitionTicks = 0
-                };
-
-                if (workingTurbine.LotoLocked)
-                {
-                    emergencyLotoPreservedCount++;
-                }
-                else if (!workingTurbine.CatastrophicFailure && !workingTurbine.NacelleFireActive && !workingTurbine.EmergencyStopLockout)
+                if (!workingTurbine.LotoLocked && !workingTurbine.CatastrophicFailure && !workingTurbine.NacelleFireActive && !workingTurbine.EmergencyStopLockout)
                 {
                     bool alreadyStopped = workingTurbine.ParkedByOperator && workingTurbine.SafeTelemetry.RotorRpm <= 0.5 && !workingTurbine.BreakerClosed;
                     if (alreadyStopped)
@@ -113,8 +94,25 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             TransitionTicksRemaining = 2
                         };
                     }
-                    emergencyParkedCount++;
                 }
+            }
+
+            // BL-081 Step 7: Emergency fleet normalization (heaters OFF, vents closed where equipped, cooling ECO-OFF, feathering OEM default; zero yaw/LOTO changes).
+            if (normalizeControlsNow)
+            {
+                var nextHvacMode = (caps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT || workingTurbine.HvacDamperJammed)
+                    ? workingTurbine.HvacRecirculationMode
+                    : HvacRecirculationMode.SMOKE_RECIRC;
+
+                workingTurbine = workingTurbine with
+                {
+                    BladeHeaterMode = BladeHeaterMode.OFF,
+                    HvacRecirculationMode = nextHvacMode,
+                    HvacCoolingMode = HvacCoolingMode.ECO_OFF,
+                    PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
+                    TargetPitchAlgorithm = null,
+                    PitchAlgorithmTransitionTicks = 0
+                };
             }
 
             var activeModules = _subsystems
@@ -262,40 +260,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             updatedTurbines.Add(nextTurbine);
         }
 
-        if (plantEmergencyTriggered)
-        {
-            events.Add(new EventEnvelope(
-                EventId: $"plant-emerg-tur-park-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: "FLEET",
-                EventType: "PLANT_EMERGENCY_TURBINES_PARKED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EMERG-101",
-                Summary: $"FLEET: Controlled Spin-Down / Park commanded on {emergencyParkedCount} turbine(s). Existing LOTO locks preserved ({emergencyLotoPreservedCount} unit(s)); zero yaw action taken.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Fleet Supervisory PLC Controller",
-                    ["parkedCount"] = emergencyParkedCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    ["lotoPreservedCount"] = emergencyLotoPreservedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                }));
-
-            events.Add(new EventEnvelope(
-                EventId: $"plant-emerg-norm-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: "FLEET",
-                EventType: "PLANT_EMERGENCY_FLEET_NORMALIZED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EMERG-104",
-                Summary: "FLEET: Emergency fleet normalization complete. Blade heaters OFF, nacelle vents closed (SMOKE_RECIRC), active cooling ECO-OFF, feathering reset to OEM default.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Fleet Supervisory PLC Controller"
-                }));
-        }
+        // BL-081: Step 5 and Step 7 player-facing SCADA alerts are emitted in strict chronological sequence by PlantBessGridEngine.
 
         // BL-033 / BL-028 / BL-047: Real-world PPC Ramp-Rate Control for environmental curtailment
         // (Shadow Flicker & Wildlife Smart Curtailment) ramp-down and post-curtailment ramp-up.
@@ -2499,6 +2464,24 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.COMMAND_TURBINE_RESTART:
+                    if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive)
+                    {
+                        events.Add(new EventEnvelope(
+                            EventId: $"emerg-tur-blk-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "EMERG-202",
+                            Summary: $"{current.TurbineId}: Turbine start command failed. Plant Emergency isolation is active.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Plant Emergency Shutdown Controller"
+                            }));
+                        break;
+                    }
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);

@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-051]` 4-Tier Hierarchy-First CMMS Ticketing & Dispatch Console Redesign
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** High
+- **Details:** Rebuilt the Dispatch Console (`DispatchOrderWindow` / `DispatchOrderViewModel`) and `data/dispatch/dispatch-catalog.json` around an authentic 4-tier hierarchy-first utility CMMS ticketing flow aligned 1:1 with WindPark's **Rigid 4-Tier OT/SCADA Asset-to-Sensor Hierarchy**: (1) **Target Scope & Asset Hierarchy** (`Tier 1: Plant-Wide` → `Tier 2: Asset / Unit` → `Tier 3: Tracked OT Controller` with live `ControllerModuleCatalog` health badges → `Tier 4: Physical Sensor` with live status badges), (2) **Qualified Responder Team** (`On-Site Plant Field Crew`, `Specialist Contractor`, `Survey & Diagnostics Team`, `Compliance & Safety Audit Team`, `Emergency Services (911 / USCG)` mapped cleanly onto the existing 3 underlying crew pools), (3) **Standardized CMMS Job Action** (`INSP`, `ANLZ`, `COMP`, `TEST`, `CALB`, `SERV`, `REPR`, `OVHL`, `PTRL`, `EMRG`), and (4) **Tier-1 Plant-Wide Master + Child Expansion** (`pw-site-security-sweep`, `pw-site-grounds-wildlife-survey`, `pw-fleet-compliance-sweep`, `pw-fleet-faa-beacon-audit`, `ec-fleet-drone-blade-survey`) expanding automatically into 1 live-updating Master ticket plus linked per-unit / per-zone child tickets with cascading cancellation.
+- **Technical Notes:** Extended `schemas/domains/work-emergency.schema.json`, `schemas/presets/dispatch-catalog.schema.json`, `.agents/skills/schema-work-emergency/SKILL.md` (`0.13.0`), `DispatchContracts.cs`, `DomainStates.cs`, `WorkFleetEmergencyEngine.cs`, `DispatchOrderViewModel.cs`, and `DispatchOrderWindow.xaml`. Verified by `validate.py`, `ExpansionWorkOrdersTests` (`153/153` core tests), `CmmsDispatchConsoleViewModelTests` (`31/31` UI tests), and Release build `0w/0e`.
+
 ### ✅ `[BL-050]` Capital Expansion Master & Per-Phase Work Orders in SCADA Work Orders List
 - **Status:** Complete
 - **Priority:** 🟠 High

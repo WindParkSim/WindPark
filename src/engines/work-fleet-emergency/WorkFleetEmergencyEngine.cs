@@ -428,15 +428,20 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
-        // 1A-2. BL-076: Plant Emergency Shutdown workforce protocol (cancel Plant Crew jobs, place External Contractors
-        //       on EMERGENCY_HOLD, preserve 911 Emergency Services untouched, and release/resume upon reset).
-        bool plantEmergencyInitiated = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_INITIATED");
+        // 1A-2. BL-081 Steps 2 & 3: Plant Emergency Shutdown evacuation & workforce protocol:
+        //       - Plant Crews immediately evacuate: all projects fail (with abandonment equipment-damage risk for IN_PROGRESS jobs)
+        //         and all dispatched field crews immediately show RETURNING (En Route to Maintenance Bay) before finalizing ABORTED_FAILED.
+        //       - External Contractors & Capital Expansion immediately shelter in place (EMERGENCY_HOLD / CONTRACTOR_SHELTER_IN_PLACE).
+        //       - 911 Emergency Services continue all dispatched tasks without interruption.
+        bool plantEmergencyEvacuate = input.IncomingEvents.Any(static e =>
+            e.EventType is "INTERNAL_PLANT_EMERGENCY_EVACUATE" or "INTERNAL_PLANT_EMERGENCY_INITIATED");
         bool plantEmergencyReset = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_RESET");
-        bool plantEmergencyActive = (world.PlantBessGrid.PlantEmergencyActive || plantEmergencyInitiated) && !plantEmergencyReset;
+        bool plantEmergencyActive = (world.PlantBessGrid.PlantEmergencyActive || plantEmergencyEvacuate) && !plantEmergencyReset;
 
-        if (plantEmergencyInitiated)
+        if (plantEmergencyEvacuate)
         {
-            int cancelledPlantCount = 0;
+            int failedPlantCount = 0;
+            int evacuatingCrewsCount = 0;
             int heldContractorCount = 0;
             int active911Count = 0;
 
@@ -466,7 +471,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                         orders[oi] = ord with
                         {
                             PreEmergencyStatus = ord.Status,
-                            Status = WorkOrderStatus.EMERGENCY_HOLD
+                            Status = WorkOrderStatus.EMERGENCY_HOLD,
+                            StatusReasonCode = WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE,
+                            StatusReasonMetric = null
                         };
                         heldContractorCount++;
                     }
@@ -475,20 +482,93 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
                 if (ord.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
                 {
-                    orders[oi] = ord with
+                    bool wasInField = !IsWeatherBureauForecastTemplate(ord.TemplateId)
+                        && !string.IsNullOrWhiteSpace(ord.AssignedCrewId)
+                        && ord.Status is WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING;
+
+                    bool damagedDuringEvac = false;
+                    if (ord.Status == WorkOrderStatus.IN_PROGRESS && !IsWeatherBureauForecastTemplate(ord.TemplateId))
                     {
-                        Status = WorkOrderStatus.CANCELLED,
-                        RemainingStagingTicks = 0,
-                        RemainingTravelTicks = 0,
-                        RemainingWorkTicks = 0,
-                        RemainingDemobTicks = 0,
-                        RemainingReturnTicks = 0,
-                        StatusReasonCode = WorkOrderStatusReason.CANCELLED_PLANT_EMERGENCY,
-                        StatusReasonMetric = null,
-                        GateBlockedReason = null
-                    };
-                    ReleaseAssignedCrew(roster, ord, completedWork: false, input.Tick, emitted);
-                    cancelledPlantCount++;
+                        double assignedFatigue = roster.FirstOrDefault(c => string.Equals(c.CrewId, ord.AssignedCrewId, StringComparison.OrdinalIgnoreCase))?.FatiguePct ?? prev.CrewFatiguePct;
+                        double dmgProb = Math.Min(0.85, 0.12 + ComputeLowStaminaFailureProbability(assignedFatigue));
+                        var evacRng = input.Rng.DeriveSubstream($"evac-abandon-dmg-{ord.WorkOrderId}");
+                        if (evacRng.NextUnitDouble() < dmgProb)
+                        {
+                            damagedDuringEvac = true;
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"wo-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                TargetEntityId: ord.TargetEntityId,
+                                EventType: "CREW_FATIGUE_EQUIPMENT_DAMAGE",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "WO-302",
+                                Summary: $"{ord.TargetEntityId}: Emergency evacuation incident. {ord.AssignedCrewName ?? "Plant Crew"} abandoned active work ({ord.DisplayTitle ?? ord.WorkType.ToString()}) resulting in equipment damage.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Operations Safety & Quality Audit",
+                                    ["workOrderId"] = ord.WorkOrderId,
+                                    ["targetSubsystem"] = ord.TargetSubsystem.ToString(),
+                                    ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
+                                }));
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"int-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                TargetEntityId: ord.TargetEntityId,
+                                EventType: "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "Internal evacuation abandonment equipment damage handoff.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["targetSubsystem"] = ord.TargetSubsystem.ToString(),
+                                    ["healthPenaltyPct"] = "10.0"
+                                }));
+                        }
+                    }
+
+                    if (wasInField)
+                    {
+                        int retMin = ord.Status == WorkOrderStatus.RETURNING && ord.RemainingReturnTicks > 0
+                            ? ord.RemainingReturnTicks
+                            : Math.Clamp((int)Math.Round(6 * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.0)), 4, 12);
+                        orders[oi] = ord with
+                        {
+                            Status = WorkOrderStatus.RETURNING,
+                            RemainingStagingTicks = 0,
+                            RemainingTravelTicks = 0,
+                            RemainingWorkTicks = 0,
+                            RemainingDemobTicks = 0,
+                            RemainingReturnTicks = retMin,
+                            StatusReasonCode = damagedDuringEvac
+                                ? WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                                : WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION,
+                            StatusReasonMetric = null,
+                            GateBlockedReason = null
+                        };
+                        UpdateCrewTaskSummary(roster, ord.AssignedCrewId, $"Evacuating -> En Route to Maintenance Bay (from {ord.TargetEntityId})");
+                        evacuatingCrewsCount++;
+                    }
+                    else
+                    {
+                        orders[oi] = ord with
+                        {
+                            Status = WorkOrderStatus.ABORTED_FAILED,
+                            RemainingStagingTicks = 0,
+                            RemainingTravelTicks = 0,
+                            RemainingWorkTicks = 0,
+                            RemainingDemobTicks = 0,
+                            RemainingReturnTicks = 0,
+                            StatusReasonCode = WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION,
+                            StatusReasonMetric = null,
+                            GateBlockedReason = null
+                        };
+                        ReleaseAssignedCrew(roster, ord, completedWork: false, input.Tick, emitted);
+                    }
+                    failedPlantCount++;
                 }
                 else
                 {
@@ -500,6 +580,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     {
                         PreEmergencyStatus = priorStatus,
                         Status = WorkOrderStatus.EMERGENCY_HOLD,
+                        StatusReasonCode = WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE,
+                        StatusReasonMetric = null,
                         AssignedCrewId = null,
                         AssignedCrewName = null,
                         AssignedUnitCallsign = null
@@ -507,24 +589,6 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     heldContractorCount++;
                 }
             }
-
-            emitted.Add(new EventEnvelope(
-                EventId: $"plant-emerg-wf-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "OPS",
-                EventType: "PLANT_EMERGENCY_WORKFORCE_HELD",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EMERG-103",
-                Summary: $"OPS: Emergency workforce protocol executed. Cancelled {cancelledPlantCount} plant crew job(s); placed {heldContractorCount} contractor job(s) on EMERGENCY_HOLD; {active911Count} 911 emergency dispatch(es) remain active.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Workforce Dispatch & Emergency Operations Desk",
-                    ["cancelledPlantJobs"] = cancelledPlantCount.ToString(CultureInfo.InvariantCulture),
-                    ["heldContractorJobs"] = heldContractorCount.ToString(CultureInfo.InvariantCulture),
-                    ["active911Dispatches"] = active911Count.ToString(CultureInfo.InvariantCulture)
-                }));
         }
         else if (plantEmergencyReset || !plantEmergencyActive)
         {
@@ -547,7 +611,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 orders[oi] = ord with
                 {
                     Status = resumeStatus,
-                    PreEmergencyStatus = null
+                    PreEmergencyStatus = null,
+                    StatusReasonCode = WorkOrderStatusReason.NONE,
+                    StatusReasonMetric = null
                 };
                 resumedContractorCount++;
             }
@@ -563,7 +629,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EMERG-106",
-                    Summary: $"OPS: Plant Emergency reset acknowledged. Released {resumedContractorCount} contractor job(s) from EMERGENCY_HOLD; plant crew dispatch queue unlocked.",
+                    Summary: $"OPS: Plant Emergency reset acknowledged. Released {resumedContractorCount} contractor job(s) from shelter-in-place hold; plant crew dispatch queue unlocked.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Workforce Dispatch & Emergency Operations Desk",
@@ -664,9 +730,13 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 continue;
             }
-            if (plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
+            bool isEmergencySafetyInspection = IsPlantEmergencySafetyInspection(wo);
+            bool allowDuringPlantEmergency = wo.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
+                || wo.Status == WorkOrderStatus.RETURNING
+                || (isEmergencySafetyInspection && world.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION);
+            if (plantEmergencyActive && !allowDuringPlantEmergency)
             {
-                // Newly queued non-911 work orders wait until Plant Emergency System is reset (BL-076).
+                // Newly queued non-911 work orders wait until Plant Emergency System is reset (except Step 8 safety inspection and evacuating RETURNING crews).
                 continue;
             }
 
@@ -1061,6 +1131,23 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                             ["workOrderId"] = wo.WorkOrderId
                         }));
                 }
+                else if (isEmergencySafetyInspection)
+                {
+                    var zones = GetSafetyInspectionZones(weather.SiteAccessMode);
+                    var firstZone = zones[0];
+                    int firstTravel = Math.Max(1, (int)Math.Round(firstZone.BaseTravelMin * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.5)));
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.IN_PROGRESS,
+                        SafetyInspectionZoneIndex = 0,
+                        SafetyInspectionInTransit = true,
+                        SafetyInspectionZoneLabel = firstZone.DisplayLabel,
+                        SafetyInspectionZoneTicksRemaining = firstTravel,
+                        StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
+                        StatusReasonMetric = $"{firstZone.DisplayLabel} (1/{zones.Length})"
+                    };
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {firstZone.DisplayLabel} (1/{zones.Length})");
+                }
                 else
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.IN_PROGRESS };
@@ -1092,6 +1179,21 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
 
             if (wo.Status == WorkOrderStatus.IN_PROGRESS)
             {
+                if (isEmergencySafetyInspection)
+                {
+                    AdvancePlantSafetyInspectionOrder(
+                        orders,
+                        i,
+                        roster,
+                        world,
+                        weather,
+                        input.Tick,
+                        stepMinutes,
+                        debugForceCompleteAll,
+                        input.Rng,
+                        emitted);
+                    continue;
+                }
                 if (weather.SafeSiteSecurity.ShelterInPlaceActive
                     && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
                     && !IsWeatherBureauForecastTemplate(wo.TemplateId))
@@ -1462,8 +1564,15 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                     continue;
                 }
 
-                orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingReturnTicks = 0 };
-                ReleaseAssignedCrew(roster, wo, completedWork: true, input.Tick, emitted);
+                bool abortedReturn = wo.StatusReasonCode is WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION
+                    or WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                    or WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD;
+                orders[i] = wo with
+                {
+                    Status = abortedReturn ? WorkOrderStatus.ABORTED_FAILED : WorkOrderStatus.COMPLETED,
+                    RemainingReturnTicks = 0
+                };
+                ReleaseAssignedCrew(roster, wo, completedWork: !abortedReturn, input.Tick, emitted);
                 continue;
             }
         }
@@ -1533,10 +1642,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         // Roll up any BL-051 Tier-1 Plant-Wide Master Work Orders from their linked child tickets.
         SyncPlantWideMasterWorkOrders(orders);
 
-        // BL-080: Deterministically classify typed StatusReasonCode & non-LOTO/non-ETA StatusReasonMetric on every active order.
-        int effectiveHoldMinutes = plantEmergencyInitiated
-            ? 30
-            : (plantEmergencyActive ? Math.Max(0, world.PlantBessGrid.PlantEmergencyHoldMinutesRemaining) : 0);
+        // BL-080 / BL-081: Deterministically classify typed StatusReasonCode & non-LOTO/non-ETA StatusReasonMetric on every active order.
+        int effectiveHoldMinutes = 0;
         ClassifyActiveWorkOrderStatusReasons(
             orders,
             world,
@@ -2155,10 +2262,15 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             RequiresVehicleExit: requiresVehicleExit,
             StagingDelayMultiplier: stagingDelayMultiplier);
 
+        bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
+        bool allowSafetyInspectionNow = isSafetyInspectionCreated
+            && input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION;
         if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive
-            && resourceType != DispatchResourceType.EMERGENCY_SERVICES)
+            && resourceType != DispatchResourceType.EMERGENCY_SERVICES
+            && !allowSafetyInspectionNow)
         {
-            // BL-076: Allow operators to queue work orders during Plant Emergency Shutdown, but hold execution until reset.
+            // BL-081: Allow operators to queue work orders during Plant Emergency Shutdown; hold execution until reset
+            // (or Step 8 for the Plant-Wide Safety Inspection).
             if (!string.IsNullOrWhiteSpace(assignedCrewId))
             {
                 var releaseStub = created with { AssignedCrewId = assignedCrewId, AssignedCrewName = assignedCrewName };
@@ -2168,6 +2280,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 PreEmergencyStatus = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? initialStatus : null,
                 Status = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? WorkOrderStatus.EMERGENCY_HOLD : WorkOrderStatus.QUEUED,
+                StatusReasonCode = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE : WorkOrderStatusReason.NONE,
                 AssignedCrewId = null,
                 AssignedCrewName = null,
                 AssignedUnitCallsign = null
@@ -3045,6 +3158,14 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 if (existingOrder.Status == WorkOrderStatus.DEMOBILIZING)
                 {
                     // Do not pull crews mid-pack-up with loose tools/equipment still on the pad.
+                    continue;
+                }
+                if (existingOrder.Status == WorkOrderStatus.RETURNING
+                    && existingOrder.StatusReasonCode is WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION
+                        or WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                        or WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD)
+                {
+                    // Allow evacuating or aborted crews to finish returning safely to the maintenance bay.
                     continue;
                 }
             }
@@ -6228,7 +6349,12 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 if (wo.Status != WorkOrderStatus.EMERGENCY_HOLD)
                 {
-                    orders[i] = wo with { Status = WorkOrderStatus.EMERGENCY_HOLD };
+                    orders[i] = wo with
+                    {
+                        Status = WorkOrderStatus.EMERGENCY_HOLD,
+                        StatusReasonCode = WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE,
+                        StatusReasonMetric = null
+                    };
                 }
                 continue;
             }
@@ -6499,13 +6625,35 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             WorkOrderStatusReason reason = WorkOrderStatusReason.NONE;
             string? metric = null;
 
-            // 1. Plant Emergency Shutdown holds (BL-076 / BL-080)
-            if (wo.Status == WorkOrderStatus.EMERGENCY_HOLD
-                || (plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES && !wo.IsMasterWorkOrder))
+            // 1. Plant Emergency Shutdown holds, active evacuation returns, and 7-area safety inspection progress (BL-081)
+            if (wo.Status == WorkOrderStatus.RETURNING
+                && wo.StatusReasonCode is WorkOrderStatusReason.ABORTED_EMERGENCY_EVACUATION
+                    or WorkOrderStatusReason.ABORTED_FATIGUE_DAMAGE
+                    or WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD)
             {
-                reason = plantEmergencyHoldMinutes > 0
-                    ? WorkOrderStatusReason.MANDATORY_SAFETY_HOLD
+                continue;
+            }
+            if (IsPlantEmergencySafetyInspection(wo)
+                && wo.Status == WorkOrderStatus.IN_PROGRESS
+                && wo.StatusReasonCode is WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING
+                    or WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING)
+            {
+                continue;
+            }
+            if (wo.Status == WorkOrderStatus.EMERGENCY_HOLD)
+            {
+                reason = (wo.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR || wo.IsCapitalExpansion)
+                    ? WorkOrderStatusReason.CONTRACTOR_SHELTER_IN_PLACE
                     : WorkOrderStatusReason.EMERGENCY_HOLD_AWAITING_RESET;
+                orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = null };
+                continue;
+            }
+            if (plantEmergencyActive
+                && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
+                && !wo.IsMasterWorkOrder
+                && !(IsPlantEmergencySafetyInspection(wo) && world.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION))
+            {
+                reason = WorkOrderStatusReason.EMERGENCY_HOLD_AWAITING_RESET;
                 orders[i] = wo with { StatusReasonCode = reason, StatusReasonMetric = null };
                 continue;
             }
@@ -6735,6 +6883,397 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             return weather.PrecipitationMmph >= 0.5 || weather.FreeStreamWindSpeedMps >= 8.0;
         }
 
+        return false;
+    }
+
+    private sealed record SafetyInspectionZoneDef(string ZoneKey, string DisplayLabel, int BaseTravelMin);
+
+    private static readonly SafetyInspectionZoneDef[] OnshoreSafetyInspectionZones =
+    [
+        new("MAIN_GATE", "Main Access Gate", 3),
+        new("ADMIN_BUILDING", "Administrative Building", 3),
+        new("CENTRAL_SWITCHYARD", "Central Switchyard", 4),
+        new("BESS_YARD", "BESS Yard", 3),
+        new("COLLECTOR_FEEDERS", "Collector Feeders", 5),
+        new("WIND_TURBINE_FIELD", "Wind Turbine Field", 6),
+        new("AUXILIARY_GATE", "Auxiliary Access Gate", 5)
+    ];
+
+    private static readonly SafetyInspectionZoneDef[] OffshoreSafetyInspectionZones =
+    [
+        new("MAIN_GATE", "Main Marine Pier & Access", 3),
+        new("ADMIN_BUILDING", "Onshore Admin & Marine Control", 3),
+        new("BESS_YARD", "Onshore BESS & Cable Landing", 4),
+        new("AUXILIARY_GATE", "Auxiliary Helideck & Staging", 4),
+        new("CENTRAL_SWITCHYARD", "Offshore Substation Platform", 15),
+        new("COLLECTOR_FEEDERS", "Subsea Collector Feeders", 8),
+        new("WIND_TURBINE_FIELD", "Offshore Wind Turbine Field", 10)
+    ];
+
+    private static bool IsPlantEmergencySafetyInspection(WorkOrderRecord wo) =>
+        string.Equals(wo.TemplateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase);
+
+    private static SafetyInspectionZoneDef[] GetSafetyInspectionZones(SiteAccessMode accessMode) =>
+        accessMode == SiteAccessMode.OFFSHORE ? OffshoreSafetyInspectionZones : OnshoreSafetyInspectionZones;
+
+    private static void AdvancePlantSafetyInspectionOrder(
+        List<WorkOrderRecord> orders,
+        int orderIndex,
+        List<CrewUnitState> roster,
+        SimulationWorldState world,
+        WeatherSiteState weather,
+        long tick,
+        int stepMinutes,
+        bool debugForceCompleteAll,
+        ISeededRng rng,
+        List<EventEnvelope> emitted)
+    {
+        var wo = orders[orderIndex];
+        var zones = GetSafetyInspectionZones(weather.SiteAccessMode);
+
+        // Initialize zone 0 if not yet set (e.g., direct IN_PROGRESS entry from save/test).
+        if (string.IsNullOrWhiteSpace(wo.SafetyInspectionZoneLabel))
+        {
+            var z0 = zones[0];
+            int initTravel = Math.Max(1, (int)Math.Round(z0.BaseTravelMin * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.5)));
+            wo = wo with
+            {
+                SafetyInspectionZoneIndex = 0,
+                SafetyInspectionInTransit = true,
+                SafetyInspectionZoneLabel = z0.DisplayLabel,
+                SafetyInspectionZoneTicksRemaining = initTravel,
+                StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
+                StatusReasonMetric = $"{z0.DisplayLabel} (1/{zones.Length})"
+            };
+            orders[orderIndex] = wo;
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {z0.DisplayLabel} (1/{zones.Length})");
+            return;
+        }
+
+        int zIdx = Math.Clamp(wo.SafetyInspectionZoneIndex, 0, zones.Length - 1);
+        var zone = zones[zIdx];
+        int rem = debugForceCompleteAll ? 0 : Math.Max(0, wo.SafetyInspectionZoneTicksRemaining - stepMinutes);
+
+        if (wo.SafetyInspectionInTransit)
+        {
+            if (rem > 0)
+            {
+                orders[orderIndex] = wo with
+                {
+                    SafetyInspectionZoneTicksRemaining = rem,
+                    SafetyInspectionZoneLabel = zone.DisplayLabel,
+                    RemainingWorkTicks = Math.Max(1, ((zones.Length - 1 - zIdx) * 11) + rem + 7),
+                    StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
+                    StatusReasonMetric = $"{zone.DisplayLabel} ({zIdx + 1}/{zones.Length})"
+                };
+                return;
+            }
+
+            // Arrived at zone — check for active 911 services or major safety events immediately!
+            if (HasActiveSafetyHazardOr911InZone(zone.ZoneKey, world, orders, out string? arrivalHazard))
+            {
+                FailSafetyInspectionAtZone(orders, orderIndex, roster, weather, tick, zone, arrivalHazard!, emitted);
+                return;
+            }
+
+            var zoneRng = rng.DeriveSubstream($"safety-insp-{wo.WorkOrderId}-z{zIdx}");
+            int inspectMin = debugForceCompleteAll ? 1 : Math.Clamp(5 + (int)(zoneRng.NextUnitDouble() * 6.0), 5, 10);
+            orders[orderIndex] = wo with
+            {
+                SafetyInspectionInTransit = false,
+                SafetyInspectionZoneLabel = zone.DisplayLabel,
+                SafetyInspectionZoneTicksRemaining = inspectMin,
+                RemainingWorkTicks = Math.Max(1, ((zones.Length - 1 - zIdx) * 11) + inspectMin),
+                StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING,
+                StatusReasonMetric = $"{zone.DisplayLabel} ({zIdx + 1}/{zones.Length})"
+            };
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection: {zone.DisplayLabel} ({zIdx + 1}/{zones.Length})");
+            return;
+        }
+
+        // Actively inspecting this zone — verify no active 911 services or major safety events!
+        if (HasActiveSafetyHazardOr911InZone(zone.ZoneKey, world, orders, out string? activeHazard))
+        {
+            FailSafetyInspectionAtZone(orders, orderIndex, roster, weather, tick, zone, activeHazard!, emitted);
+            return;
+        }
+
+        if (rem > 0)
+        {
+            orders[orderIndex] = wo with
+            {
+                SafetyInspectionZoneTicksRemaining = rem,
+                SafetyInspectionZoneLabel = zone.DisplayLabel,
+                RemainingWorkTicks = Math.Max(1, ((zones.Length - 1 - zIdx) * 11) + rem),
+                StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING,
+                StatusReasonMetric = $"{zone.DisplayLabel} ({zIdx + 1}/{zones.Length})"
+            };
+            return;
+        }
+
+        // Current zone passed visual safety inspection!
+        emitted.Add(new EventEnvelope(
+            EventId: $"safe-insp-z{zIdx + 1}-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "PLANT",
+            EventType: "PLANT_SAFETY_INSPECTION_ZONE_CLEAR",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: $"SAFE-10{zIdx + 1}",
+            Summary: $"PLANT: Safety inspection clear at {zone.DisplayLabel} ({zIdx + 1}/{zones.Length}).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["zoneKey"] = zone.ZoneKey,
+                ["zoneLabel"] = zone.DisplayLabel
+            }));
+
+        if (zIdx + 1 < zones.Length)
+        {
+            var nextZone = zones[zIdx + 1];
+            int nextTravel = debugForceCompleteAll
+                ? 1
+                : Math.Max(1, (int)Math.Round(nextZone.BaseTravelMin * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.5)));
+            orders[orderIndex] = wo with
+            {
+                SafetyInspectionZoneIndex = zIdx + 1,
+                SafetyInspectionInTransit = true,
+                SafetyInspectionZoneLabel = nextZone.DisplayLabel,
+                SafetyInspectionZoneTicksRemaining = nextTravel,
+                RemainingWorkTicks = Math.Max(1, ((zones.Length - 2 - zIdx) * 11) + nextTravel + 7),
+                StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
+                StatusReasonMetric = $"{nextZone.DisplayLabel} ({zIdx + 2}/{zones.Length})"
+            };
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {nextZone.DisplayLabel} ({zIdx + 2}/{zones.Length})");
+            return;
+        }
+
+        // All 7 zones passed cleanly! Unlock Plant Emergency System reset!
+        orders[orderIndex] = wo with
+        {
+            Status = WorkOrderStatus.COMPLETED,
+            RemainingWorkTicks = 0,
+            RemainingDemobTicks = 0,
+            RemainingReturnTicks = 0,
+            SafetyInspectionZoneTicksRemaining = 0,
+            SafetyInspectionInTransit = false,
+            StatusReasonCode = WorkOrderStatusReason.NONE,
+            StatusReasonMetric = null
+        };
+        ReleaseAssignedCrew(roster, wo, completedWork: true, tick, emitted);
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"safe-insp-pass-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "PLANT",
+            EventType: "PLANT_SAFETY_INSPECTION_PASSED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SAFE-100",
+            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. Emergency system reset unlocked.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
+                ["workOrderId"] = wo.WorkOrderId
+            }));
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"int-safe-insp-pass-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "PLANT",
+            EventType: "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Internal bus broadcast: 7-area plant-wide safety inspection passed."));
+    }
+
+    private static void FailSafetyInspectionAtZone(
+        List<WorkOrderRecord> orders,
+        int orderIndex,
+        List<CrewUnitState> roster,
+        WeatherSiteState weather,
+        long tick,
+        SafetyInspectionZoneDef zone,
+        string hazardReason,
+        List<EventEnvelope> emitted)
+    {
+        var wo = orders[orderIndex];
+        int retTicks = Math.Clamp((int)Math.Round(5 * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.0)), 4, 10);
+        orders[orderIndex] = wo with
+        {
+            Status = WorkOrderStatus.RETURNING,
+            RemainingWorkTicks = 0,
+            RemainingDemobTicks = 0,
+            RemainingReturnTicks = retTicks,
+            SafetyInspectionZoneTicksRemaining = 0,
+            SafetyInspectionInTransit = false,
+            SafetyInspectionZoneLabel = zone.DisplayLabel,
+            StatusReasonCode = WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD,
+            StatusReasonMetric = zone.DisplayLabel
+        };
+        UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Inspection Failed ({zone.DisplayLabel}) -> Returning to Bay");
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"safe-insp-fail-{wo.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "PLANT",
+            EventType: "PLANT_SAFETY_INSPECTION_FAILED",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SAFE-301",
+            Summary: $"PLANT: Plant-wide safety inspection failed at {zone.DisplayLabel} ({hazardReason}). Resolve active hazard or 911 response and restart safety inspection.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["zoneKey"] = zone.ZoneKey,
+                ["zoneLabel"] = zone.DisplayLabel,
+                ["hazardReason"] = hazardReason
+            }));
+    }
+
+    private static bool HasActiveSafetyHazardOr911InZone(
+        string zoneKey,
+        SimulationWorldState world,
+        IReadOnlyList<WorkOrderRecord> orders,
+        out string? reason)
+    {
+        var active911 = orders.Where(static o =>
+            o.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
+            && o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)).ToList();
+
+        var security = world.WeatherSite.SafeSiteSecurity;
+        var unresolvedIncidents = security.ActiveIncidents.Where(static inc => inc.Unresolved).ToList();
+        var elecAssets = world.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+
+        static bool TargetMatches(string? targetId, params string[] prefixes)
+        {
+            if (string.IsNullOrWhiteSpace(targetId)) return false;
+            foreach (var p in prefixes)
+            {
+                if (targetId.Contains(p, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
+
+        switch (zoneKey)
+        {
+            case "MAIN_GATE":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GATE-MAIN", "MAIN-GATE", "PERIM", "PIER", "SITE-GATE", "PLANT")))
+                {
+                    reason = "active 911 emergency response in Main Access area";
+                    return true;
+                }
+                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "MAIN", "GATE", "PERIM") || i.ShelterInPlaceActive))
+                {
+                    reason = "active perimeter security incident or lockdown";
+                    return true;
+                }
+                break;
+
+            case "ADMIN_BUILDING":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "ADMIN", "OPS", "CTRL", "OFFICE")))
+                {
+                    reason = "active 911 emergency response at Administrative Building";
+                    return true;
+                }
+                if (security.ShelterInPlaceActive || unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "ADMIN", "OPS", "CTRL")))
+                {
+                    reason = "active security incident at Administrative Building";
+                    return true;
+                }
+                break;
+
+            case "CENTRAL_SWITCHYARD":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "SUB-")))
+                {
+                    reason = "active 911 emergency response at Central Switchyard";
+                    return true;
+                }
+                if (elecAssets.Any(a => a.AssetId.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                {
+                    reason = "active fire or emergency lockout at Central Switchyard";
+                    return true;
+                }
+                if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "SUB", "SWITCH") || TargetMatches(i.TargetEntityId, "SUB-")))
+                {
+                    reason = "active security incident at Central Switchyard";
+                    return true;
+                }
+                break;
+
+            case "BESS_YARD":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "BES-")))
+                {
+                    reason = "active 911 emergency response at BESS Yard";
+                    return true;
+                }
+                if (world.PlantBessGrid.BessOffGasDetected
+                    || world.PlantBessGrid.BessThermalLockoutActive
+                    || elecAssets.Any(a => a.AssetId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                {
+                    reason = "active BESS fire, off-gas, or thermal safety lockout";
+                    return true;
+                }
+                if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "BES") || TargetMatches(i.TargetEntityId, "BES-")))
+                {
+                    reason = "active security incident at BESS Yard";
+                    return true;
+                }
+                break;
+
+            case "COLLECTOR_FEEDERS":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "FDR-")))
+                {
+                    reason = "active 911 emergency response on Collector Feeders";
+                    return true;
+                }
+                if (elecAssets.Any(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && (a.FireActive || a.EmergencyLockout)))
+                {
+                    reason = "active collector feeder fire or emergency lockout";
+                    return true;
+                }
+                break;
+
+            case "WIND_TURBINE_FIELD":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "TUR-", "FLEET")))
+                {
+                    reason = "active 911 emergency response in Wind Turbine Field";
+                    return true;
+                }
+                if (world.TurbineFleet.Turbines.Any(static t => t.NacelleFireActive || t.CatastrophicFailure))
+                {
+                    reason = "active turbine nacelle fire or catastrophic structural failure";
+                    return true;
+                }
+                if (unresolvedIncidents.Any(i => TargetMatches(i.TargetEntityId, "TUR-")))
+                {
+                    reason = "active security incident in Wind Turbine Field";
+                    return true;
+                }
+                break;
+
+            case "AUXILIARY_GATE":
+                if (active911.Any(o => TargetMatches(o.TargetEntityId, "GATE-AUX", "AUX", "HELIDECK")))
+                {
+                    reason = "active 911 emergency response at Auxiliary Access Gate";
+                    return true;
+                }
+                if (unresolvedIncidents.Any(i => TargetMatches(i.ZoneId, "AUX", "HELIDECK", "REAR")))
+                {
+                    reason = "active security incident at Auxiliary Access Gate";
+                    return true;
+                }
+                break;
+        }
+
+        reason = null;
         return false;
     }
 }

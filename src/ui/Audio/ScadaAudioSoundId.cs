@@ -8,6 +8,7 @@ public enum ScadaAudioChannel
 
 public enum ScadaAudioSoundId
 {
+    GENERAL_EVACUATION_ALARM,
     LOCKDOWN_ARMED_THREAT,
     FIRE_EMERGENCY,
     EMS_LIFE_SAFETY,
@@ -49,6 +50,18 @@ public static class ScadaAudioCatalog
 {
     public static readonly IReadOnlyList<ScadaAudioSoundDefinition> All =
     [
+        new(
+            SoundId: ScadaAudioSoundId.GENERAL_EVACUATION_ALARM,
+            Key: "general_evacuation_alarm",
+            DisplayName: "Plant General Evacuation Alarm (ANSI S3.41)",
+            CategoryLabel: "EMERGENCY • P11",
+            Channel: ScadaAudioChannel.ANNUNCIATOR_ALARM,
+            Priority: 11,
+            RepeatsWhenActive: true,
+            RepeatIntervalMs: 4000,
+            DefaultVolumePct: 95,
+            TriggersSummary: "EMERG-400 operator-initiated Plant Emergency Shutdown & general evacuation",
+            AcousticDescription: "Jarring two-tone discordant electronic klaxon (520 + 735 Hz) in strict ANSI S3.41 temporal-3 cadence (3x 0.5 s ON / 0.5 s OFF + 1.5 s OFF = 4.0 s cycle)."),
         new(
             SoundId: ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT,
             Key: "lockdown_armed_threat",

@@ -1229,6 +1229,38 @@
       "demobilizationBaseMinutes": 12
     },
     {
+      "templateId": "pw-plant-emergency-safety-inspection",
+      "displayName": "Plant-Wide Post-Emergency Safety Inspection (7-Area Tour)",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "EMERGENCY_SAFETY_INSPECTION",
+      "mappedSubsystem": "CIVIL_ROAD_PAD",
+      "allowedLocationCategories": [
+        "ADMIN_BUILDING",
+        "GROUNDS_INFRASTRUCTURE",
+        "PERIMETER_SECURITY"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 0,
+      "normalPlanningHoursMax": 1,
+      "emergencyStagingMin": 5,
+      "workDurationTicks": 75,
+      "description": "Dispatches one Plant Field Crew on a sequential visual safety inspection across all 7 major plant areas (Main Access Gate, Admin Building, Central Switchyard, BESS Yard, Collector Feeders, Wind Turbine Field, and Auxiliary Gate; adapted for offshore maps). Required before Plant Emergency System reset. Fails immediately if active 911 responses or major hazards remain in any inspected area.",
+      "workOrderTypeCode": "SAF",
+      "workOrderRoleCode": "PLNT",
+      "workOrderGroup": "Inspections & Compliance",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 0.75,
+      "demobilizationBaseMinutes": 5
+    },
+    {
       "templateId": "pw-fleet-faa-beacon-audit",
       "displayName": "Fleet-Wide FAA Aviation Beacon & CMS Compliance Audit",
       "resourceType": "PLANT_WORKFORCE",

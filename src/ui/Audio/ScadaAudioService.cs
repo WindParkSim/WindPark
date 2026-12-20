@@ -15,6 +15,7 @@ public sealed class ScadaAudioService : IDisposable
     private const int EqualPriorityCoalesceMs = 450;
     private const int InfoBellDebounceMs = 1500;
     private const int ChannelAPlayingWindowMs = 1350;
+    private const string ImmediateGeneralEvacSyntheticId = "__immediate_general_evacuation__";
 
     private readonly UserSettingsStore _settingsStore;
     private readonly ScadaAudioAssetResolver _assetResolver;
@@ -98,6 +99,24 @@ public sealed class ScadaAudioService : IDisposable
     }
 
     /// <summary>
+    /// Immediately sounds the ANSI S3.41 General Evacuation Alarm (P11) upon confirming PLANT EMERGENCY,
+    /// even if the simulation is paused, and repeats every 4.0 s until silenced or EMERG-400 is acknowledged.
+    /// </summary>
+    public void TriggerImmediateGeneralEvacuationAlarm()
+    {
+        if (_disposed) return;
+
+        var def = ScadaAudioCatalog.Get(ScadaAudioSoundId.GENERAL_EVACUATION_ALARM);
+        var cls = new AlarmAudioClassification(def.SoundId, def.Priority, RepeatsWhenActive: true);
+        _activeAlarmClassifications[ImmediateGeneralEvacSyntheticId] = cls;
+        _silencedEventIds.Remove(ImmediateGeneralEvacSyntheticId);
+        _activeRepeatingSound = def.SoundId;
+
+        TryPlayChannelAAlarm(cls, isRepeatPulse: false);
+        RaiseStateChanged();
+    }
+
+    /// <summary>
     /// Processes the latest active alarm list from ScadaSnapshot (read-only delta inspection).
     /// </summary>
     public void ProcessSnapshotAlarms(IReadOnlyList<EventEnvelope>? activeAlarms)
@@ -126,6 +145,10 @@ public sealed class ScadaAudioService : IDisposable
         var activeIdSet = new HashSet<string>(StringComparer.Ordinal);
         var newlyArrived = new List<(EventEnvelope Event, AlarmAudioClassification Classification)>();
 
+        bool hasRealGeneralEvac = false;
+        bool wasSyntheticEvacSilenced = _silencedEventIds.Contains(ImmediateGeneralEvacSyntheticId);
+        bool hadSyntheticEvac = _activeAlarmClassifications.ContainsKey(ImmediateGeneralEvacSyntheticId);
+
         foreach (var ev in list)
         {
             if (string.IsNullOrWhiteSpace(ev.EventId)) continue;
@@ -137,12 +160,36 @@ public sealed class ScadaAudioService : IDisposable
                 _activeAlarmClassifications[ev.EventId] = cls;
             }
 
+            if (cls.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM)
+            {
+                hasRealGeneralEvac = true;
+            }
+
             if (_seenEventIds.Add(ev.EventId))
             {
-                // Brand-new alarm arrival (never seen before in this session) -> un-silenced by default.
-                _silencedEventIds.Remove(ev.EventId);
-                newlyArrived.Add((ev, cls));
+                if (cls.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM && hadSyntheticEvac)
+                {
+                    if (wasSyntheticEvacSilenced)
+                    {
+                        _silencedEventIds.Add(ev.EventId);
+                    }
+                    else
+                    {
+                        _silencedEventIds.Remove(ev.EventId);
+                    }
+                }
+                else
+                {
+                    // Brand-new alarm arrival (never seen before in this session) -> un-silenced by default.
+                    _silencedEventIds.Remove(ev.EventId);
+                    newlyArrived.Add((ev, cls));
+                }
             }
+        }
+
+        if (hadSyntheticEvac && !hasRealGeneralEvac)
+        {
+            activeIdSet.Add(ImmediateGeneralEvacSyntheticId);
         }
 
         // Prune alarms that were acknowledged or cleared from active list.

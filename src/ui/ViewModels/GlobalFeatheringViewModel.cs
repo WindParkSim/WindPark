@@ -505,7 +505,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         FleetRemoveLotoCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REMOVE_LOTO), _ => CanFleetRemoveLoto);
         FleetRestartCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.RESTART), _ => CanFleetRestart);
         FleetRebootPlcCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REBOOT_PLC), _ => CanFleetRebootPlc);
-        FleetEmergencyStopCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.EMERGENCY_STOP), _ => CanFleetEmergencyStop);
 
         RefreshProfiles();
         ApplySnapshot(session.CurrentSnapshot);
@@ -535,7 +534,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public RelayCommand FleetRemoveLotoCommand { get; }
     public RelayCommand FleetRestartCommand { get; }
     public RelayCommand FleetRebootPlcCommand { get; }
-    public RelayCommand FleetEmergencyStopCommand { get; }
 
     private sealed record PendingFleetAction(FleetSupervisoryAction Action, long IssuedTick, HashSet<string> TargetIds);
     private readonly Dictionary<string, double> _pendingFleetDerates = new(StringComparer.OrdinalIgnoreCase);
@@ -563,7 +561,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private bool _canFleetRemoveLoto;
     private bool _canFleetRestart;
     private bool _canFleetRebootPlc;
-    private bool _canFleetEmergencyStop;
     private string _fleetDerate70ToolTip = string.Empty;
     private string _fleetFull100ToolTip = string.Empty;
     private string _fleetParkToolTip = string.Empty;
@@ -571,7 +568,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private string _fleetRemoveLotoToolTip = string.Empty;
     private string _fleetRestartToolTip = string.Empty;
     private string _fleetRebootPlcToolTip = string.Empty;
-    private string _fleetEmergencyStopToolTip = string.Empty;
 
     public string FleetSupervisoryBadgeText { get => _fleetSupervisoryBadgeText; private set => SetProperty(ref _fleetSupervisoryBadgeText, value); }
     public Brush FleetSupervisoryBadgeBrush { get => _fleetSupervisoryBadgeBrush; private set => SetProperty(ref _fleetSupervisoryBadgeBrush, value); }
@@ -586,7 +582,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public bool CanFleetRemoveLoto { get => _canFleetRemoveLoto; private set => SetProperty(ref _canFleetRemoveLoto, value); }
     public bool CanFleetRestart { get => _canFleetRestart; private set => SetProperty(ref _canFleetRestart, value); }
     public bool CanFleetRebootPlc { get => _canFleetRebootPlc; private set => SetProperty(ref _canFleetRebootPlc, value); }
-    public bool CanFleetEmergencyStop { get => _canFleetEmergencyStop; private set => SetProperty(ref _canFleetEmergencyStop, value); }
 
     public string FleetDerate70ToolTip { get => _fleetDerate70ToolTip; private set => SetProperty(ref _fleetDerate70ToolTip, value); }
     public string FleetFull100ToolTip { get => _fleetFull100ToolTip; private set => SetProperty(ref _fleetFull100ToolTip, value); }
@@ -595,7 +590,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public string FleetRemoveLotoToolTip { get => _fleetRemoveLotoToolTip; private set => SetProperty(ref _fleetRemoveLotoToolTip, value); }
     public string FleetRestartToolTip { get => _fleetRestartToolTip; private set => SetProperty(ref _fleetRestartToolTip, value); }
     public string FleetRebootPlcToolTip { get => _fleetRebootPlcToolTip; private set => SetProperty(ref _fleetRebootPlcToolTip, value); }
-    public string FleetEmergencyStopToolTip { get => _fleetEmergencyStopToolTip; private set => SetProperty(ref _fleetEmergencyStopToolTip, value); }
 
     public ScadaButtonVisualState FleetDerate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState FleetFull100VisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -1310,7 +1304,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
         var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, _pendingFleetLoto);
         var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, _pendingFleetLoto);
-        var emergencyPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.EMERGENCY_STOP, _pendingFleetDerates, _pendingFleetLoto);
 
         _fleetPlans[FleetSupervisoryAction.DERATE_70] = derate70Plan;
         _fleetPlans[FleetSupervisoryAction.FULL_100] = full100Plan;
@@ -1319,7 +1312,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         _fleetPlans[FleetSupervisoryAction.REMOVE_LOTO] = removeLotoPlan;
         _fleetPlans[FleetSupervisoryAction.RESTART] = restartPlan;
         _fleetPlans[FleetSupervisoryAction.REBOOT_PLC] = rebootPlcPlan;
-        _fleetPlans[FleetSupervisoryAction.EMERGENCY_STOP] = emergencyPlan;
 
         // Compute fleet summary counts and visual states
         int commissionedCount = 0;
@@ -1413,7 +1405,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         CanFleetEngageLoto = (!fleetLotoOnExec && engageLotoPlan.CanExecute) || (uniformLotoOn && !fleetLotoOnExec);
         CanFleetRemoveLoto = (!fleetLotoOffExec && removeLotoPlan.CanExecute) || (uniformLotoOff && !fleetLotoOffExec);
         CanFleetRebootPlc = !fleetRebootExec && rebootPlcPlan.CanExecute;
-        CanFleetEmergencyStop = emergencyPlan.CanExecute;
 
         FleetDerate70ToolTip = uniformAt70 && !derate70Plan.CanExecute
             ? "Active setting: all eligible non-LOTO units are at 70% rated output."
@@ -1434,7 +1425,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             ? "Active state: LOTO isolation is off across all commissioned units."
             : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(removeLotoPlan, "Remove LOTO isolation from locked-out units.");
         FleetRebootPlcToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(rebootPlcPlan, "Reboot local PLCs on eligible non-LOTO units.");
-        FleetEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(emergencyPlan, "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
 
         bool hasUncommissionedPad = snapshot.WorkEmergency.ActiveConstructionProject is { Stage: not ConstructionStage.COMMISSIONED };
         string constructionNote = hasUncommissionedPad ? "  •  1 Construction" : string.Empty;
@@ -1514,7 +1504,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         FleetRemoveLotoCommand.RaiseCanExecuteChanged();
         FleetRestartCommand.RaiseCanExecuteChanged();
         FleetRebootPlcCommand.RaiseCanExecuteChanged();
-        FleetEmergencyStopCommand.RaiseCanExecuteChanged();
     }
 
     private void ExecuteFleetSupervisoryAction(FleetSupervisoryAction action)
