@@ -28,6 +28,24 @@
         "EMERGENCY_PLANT_TRIP"
       ]
     },
+    "plantEmergencyActive": {
+      "type": "boolean",
+      "default": false,
+      "description": "True while an operator-initiated Plant Emergency Shutdown is active until RESET_PLANT_EMERGENCY completes (BL-076)."
+    },
+    "plantEmergencyInitiatedTick": {
+      "oneOf": [
+        { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+        { "type": "null" }
+      ],
+      "description": "Simulation tick at which the active Plant Emergency Shutdown was initiated (BL-076)."
+    },
+    "plantEmergencyHoldMinutesRemaining": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Simulated minutes remaining in the mandatory 30-minute safety hold before RESET_PLANT_EMERGENCY is permitted (BL-076)."
+    },
     "ppc": {
       "type": "object",
       "additionalProperties": false,

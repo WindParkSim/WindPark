@@ -382,6 +382,11 @@ public sealed class ScadaMainViewModel : ObservableBase
     private bool _canRebootSelectedPlc;
     private bool _canEmergencyStopSelectedUnit;
     private bool _canPlantEmergencyStop;
+    private string _plantEmergencyButtonLabel = "PLANT EMERGENCY";
+    private bool _isPlantEmergencyActive;
+    private bool _isPlantEmergencyResetReady;
+    private bool? _pendingPlantEmergencyTarget;
+    private long _pendingPlantEmergencyIssuedTick;
     private string _plantEmergencyStopToolTip = string.Empty;
     private string _plantCrewSummaryDisplay = "Plant Field Crew Alpha: NOMINAL (Ready)";
     private Brush _plantCrewSummaryBrush = NominalBrush;
@@ -1395,6 +1400,9 @@ public sealed class ScadaMainViewModel : ObservableBase
         }
     }
     public string PlantEmergencyStopToolTip { get => _plantEmergencyStopToolTip; private set => SetProperty(ref _plantEmergencyStopToolTip, value); }
+    public string PlantEmergencyButtonLabel { get => _plantEmergencyButtonLabel; private set => SetProperty(ref _plantEmergencyButtonLabel, value); }
+    public bool IsPlantEmergencyActive { get => _isPlantEmergencyActive; private set => SetProperty(ref _isPlantEmergencyActive, value); }
+    public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
     public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
         TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);
     public Brush SpeedPauseBorderBrush { get => _speedPauseBorderBrush; private set => SetProperty(ref _speedPauseBorderBrush, value); }
@@ -1843,11 +1851,58 @@ public sealed class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(HasCommissionedTurbinesVisibility));
         OnPropertyChanged(nameof(EmptyFleetPlaceholderVisibility));
 
-        var plantEmergencyPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.EMERGENCY_STOP);
-        CanPlantEmergencyStop = plantEmergencyPlan.CanExecute;
-        PlantEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(
-            plantEmergencyPlan,
-            "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
+        bool isStandby = snapshot.TurbineFleet.Turbines.Count == 0 && snapshot.PlantBessGrid.SubstationTier <= 0 && snapshot.Tick == 0;
+        bool plantEmergActive = snapshot.PlantBessGrid.PlantEmergencyActive;
+        int holdMins = Math.Max(0, snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
+        if (_pendingPlantEmergencyTarget.HasValue
+            && (plantEmergActive == _pendingPlantEmergencyTarget.Value || snapshot.Tick >= _pendingPlantEmergencyIssuedTick + 3))
+        {
+            _pendingPlantEmergencyTarget = null;
+        }
+
+        if (_pendingPlantEmergencyTarget == true && !plantEmergActive)
+        {
+            IsPlantEmergencyActive = true;
+            IsPlantEmergencyResetReady = false;
+            PlantEmergencyButtonLabel = "SAFETY HOLD (30m)";
+            CanPlantEmergencyStop = false;
+            PlantEmergencyStopToolTip = "Plant Emergency Shutdown queued. Mandatory 30-minute safety hold initializing.";
+        }
+        else if (_pendingPlantEmergencyTarget == false && plantEmergActive)
+        {
+            IsPlantEmergencyActive = true;
+            IsPlantEmergencyResetReady = false;
+            PlantEmergencyButtonLabel = "RESETTING...";
+            CanPlantEmergencyStop = false;
+            PlantEmergencyStopToolTip = "Plant Emergency System reset queued. Clearing emergency hold.";
+        }
+        else if (plantEmergActive)
+        {
+            IsPlantEmergencyActive = true;
+            IsPlantEmergencyResetReady = holdMins <= 0;
+            if (holdMins > 0)
+            {
+                PlantEmergencyButtonLabel = $"SAFETY HOLD ({holdMins}m)";
+                CanPlantEmergencyStop = false;
+                PlantEmergencyStopToolTip = $"Plant Emergency Shutdown active. Mandatory safety hold in effect ({holdMins} min remaining before reset unlocks).";
+            }
+            else
+            {
+                PlantEmergencyButtonLabel = "RESET EMERGENCY SYSTEM";
+                CanPlantEmergencyStop = true;
+                PlantEmergencyStopToolTip = "Reset the Plant Emergency System, release contractor EMERGENCY_HOLD work orders, and unlock plant crew dispatch.";
+            }
+        }
+        else
+        {
+            IsPlantEmergencyActive = false;
+            IsPlantEmergencyResetReady = false;
+            PlantEmergencyButtonLabel = "PLANT EMERGENCY";
+            CanPlantEmergencyStop = !isStandby;
+            PlantEmergencyStopToolTip = isStandby
+                ? "Plant Emergency Shutdown unavailable in standby mode."
+                : "Initiate controlled Plant Emergency Shutdown (Spin-Down / Park turbines, BESS IDLE, open electrical breakers, start backup diesel, hold contractors, mandatory 30-minute safety hold).";
+        }
         PlantEmergencyStopCommand.RaiseCanExecuteChanged();
 
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId)
@@ -2263,62 +2318,107 @@ public sealed class ScadaMainViewModel : ObservableBase
     private void ExecutePlantEmergencyStop()
     {
         var snap = _session.CurrentSnapshot;
-        var plan = TurbineSupervisoryEligibility.BuildFleetPlan(snap, FleetSupervisoryAction.EMERGENCY_STOP);
-        if (!plan.CanExecute)
+        if (snap.PlantBessGrid.PlantEmergencyActive)
         {
-            LastCommandStatus = $"Plant Emergency Stop unavailable. {plan.FormatSkippedSummary()}";
+            int holdRem = Math.Max(0, snap.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
+            if (holdRem > 0)
+            {
+                LastCommandStatus = $"Emergency system reset locked during mandatory safety hold ({holdRem} min remaining).";
+                return;
+            }
+
+            var resetReq = new FleetSupervisoryConfirmRequest(
+                Action: FleetSupervisoryAction.RESTART,
+                DialogTitle: "CONFIRM EMERGENCY SYSTEM RESET",
+                TargetLine: "PLANT EMERGENCY SYSTEM  ->  RESET TO NORMAL DISPATCH",
+                ImpactSummary: "Clear global Plant Emergency posture, release External Contractor jobs from EMERGENCY_HOLD, and allow Plant Crews to begin picking up queued work orders. Electrical isolation breakers and parked turbines remain isolated until manually restored.",
+                IsHighRisk: false,
+                AffectedCount: snap.TurbineFleet.Turbines.Count,
+                SkippedCount: 0,
+                EligibleTurbineIds: snap.TurbineFleet.Turbines.Select(static t => t.TurbineId).ToList());
+
+            if (ConfirmFleetEmergencyStop is not null && !ConfirmFleetEmergencyStop(resetReq))
+            {
+                LastCommandStatus = "Emergency system reset cancelled.";
+                return;
+            }
+
+            var resetRes = _session.SubmitCommand(new CommandEnvelope(
+                CommandId: NextCommandId(),
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "SUB-001",
+                CommandType: CommandType.RESET_PLANT_EMERGENCY,
+                Payload: new Dictionary<string, string>()));
+
+            if (resetRes.IsValid)
+            {
+                _pendingPlantEmergencyTarget = false;
+                _pendingPlantEmergencyIssuedTick = snap.Tick;
+                PlantEmergencyButtonLabel = "RESETTING...";
+                CanPlantEmergencyStop = false;
+                IsPlantEmergencyResetReady = false;
+                LastCommandStatus = "Command queued: Plant Emergency System reset sent.";
+            }
+            else
+            {
+                LastCommandStatus = resetRes.RejectionReason ?? "Emergency system reset rejected.";
+            }
             return;
         }
 
+        int totalUnits = snap.TurbineFleet.Turbines.Count;
+        int lotoUnits = snap.TurbineFleet.Turbines.Count(static t => t.LotoLocked);
+        int affectedUnits = Math.Max(0, totalUnits - lotoUnits);
         double windMps = snap.WeatherSite.FreeStreamWindSpeedMps;
-        string unitWord = plan.EligibleCount == 1 ? "UNIT" : "UNITS";
-        var confirmReq = TurbineSupervisoryEligibility.BuildConfirmationRequest(plan, windMps) with
-        {
-            DialogTitle = "CONFIRM PLANT EMERGENCY STOP",
-            TargetLine = $"PLANT EMERGENCY STOP  ->  {plan.EligibleCount} ELIGIBLE {unitWord}"
-        };
+        var eligibleIds = snap.TurbineFleet.Turbines.Where(static t => !t.LotoLocked).Select(static t => t.TurbineId).ToList();
+        var confirmReq = new FleetSupervisoryConfirmRequest(
+            Action: FleetSupervisoryAction.EMERGENCY_STOP,
+            DialogTitle: "CONFIRM PLANT EMERGENCY SHUTDOWN",
+            TargetLine: $"PLANT EMERGENCY SHUTDOWN  ->  ALL PLANT SYSTEMS ({affectedUnits} TURBINE(S))",
+            ImpactSummary: "Command controlled Spin-Down / Park across turbines, set BESS to IDLE, open all electrical isolation breakers, auto-start Emergency Backup Diesel Generator, cancel active Plant Crew jobs, place External Contractors on EMERGENCY_HOLD (911 responses remain active), normalize fleet HVAC/heaters/feathering/compliance, and preserve existing LOTO locks. Enforces a mandatory 30-minute safety hold before reset.",
+            IsHighRisk: true,
+            AffectedCount: affectedUnits,
+            SkippedCount: lotoUnits,
+            EligibleTurbineIds: eligibleIds);
 
         if (ConfirmFleetEmergencyStop is not null)
         {
             if (!ConfirmFleetEmergencyStop(confirmReq))
             {
-                LastCommandStatus = "Plant Emergency Stop cancelled.";
+                LastCommandStatus = "Plant Emergency Shutdown cancelled.";
                 return;
             }
         }
-        else if (ConfirmPlantEmergencyStop is not null && !ConfirmPlantEmergencyStop(plan.EligibleCount, windMps))
+        else if (ConfirmPlantEmergencyStop is not null && !ConfirmPlantEmergencyStop(affectedUnits, windMps))
         {
-            LastCommandStatus = "Plant Emergency Stop cancelled.";
+            LastCommandStatus = "Plant Emergency Shutdown cancelled.";
             return;
         }
 
-        int sent = 0;
-        foreach (string turbineId in plan.EligibleTurbineIds)
-        {
-            var res = _session.SubmitCommand(new CommandEnvelope(
-                CommandId: NextCommandId(),
-                IssuedAtTick: snap.Tick,
-                Issuer: CommandIssuer.PLAYER_OPERATOR,
-                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbineId,
-                CommandType: CommandType.EMERGENCY_STOP_TURBINE,
-                Payload: new Dictionary<string, string>()));
-            if (res.IsValid)
-            {
-                sent++;
-            }
-        }
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: NextCommandId(),
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.PLANT_EMERGENCY_STOP,
+            Payload: new Dictionary<string, string>()));
 
-        if (sent > 0)
+        if (res.IsValid)
         {
-            string sentWord = sent == 1 ? "unit" : "units";
-            LastCommandStatus = plan.SkippedCount > 0
-                ? $"Command queued: Plant Emergency Stop sent to {sent} eligible {sentWord}. {plan.FormatSkippedSummary()}"
-                : $"Command queued: Plant Emergency Stop sent to all {sent} eligible {sentWord}.";
+            _pendingPlantEmergencyTarget = true;
+            _pendingPlantEmergencyIssuedTick = snap.Tick;
+            IsPlantEmergencyActive = true;
+            IsPlantEmergencyResetReady = false;
+            PlantEmergencyButtonLabel = "SAFETY HOLD (30m)";
+            CanPlantEmergencyStop = false;
+            LastCommandStatus = "Command queued: Plant Emergency Shutdown initiated. Mandatory 30-minute safety hold active.";
         }
         else
         {
-            LastCommandStatus = "Plant Emergency Stop rejected.";
+            LastCommandStatus = res.RejectionReason ?? "Plant Emergency Shutdown rejected.";
         }
     }
 
@@ -2813,6 +2913,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.RETURNING => InfoAccentBrush,
             WorkOrderStatus.DEMOBILIZING => wo.RequiresLoto ? WarningBrush : InfoAccentBrush,
             WorkOrderStatus.QUEUED or WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => WarningBrush,
+            WorkOrderStatus.EMERGENCY_HOLD => CriticalBrush,
             WorkOrderStatus.ABORTED_FAILED => CriticalBrush,
             _ => MutedTextBrush
         };

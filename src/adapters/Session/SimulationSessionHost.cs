@@ -1418,7 +1418,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 $"Unit Emergency Stop triggered on {target}. Mechanical brake engaged and unit locked out."),
             CommandType.PLANT_EMERGENCY_STOP => (
                 OperationalLogCategory.EMERGENCY,
-                "Plant Emergency Stop triggered across all turbines. Mechanical brakes engaged and fleet locked out."),
+                "Plant Emergency Shutdown initiated by operator. Mandatory 30-minute safety hold active."),
+            CommandType.RESET_PLANT_EMERGENCY => (
+                OperationalLogCategory.EMERGENCY,
+                "Plant Emergency System reset ordered by operator."),
             CommandType.CREATE_WORK_ORDER => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Dispatched {(cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK")} crew on {target} ({(cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT")}, {(cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED")})."),

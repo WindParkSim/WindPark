@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-043]` Expanded Settings Console (Rename Plant, Configurable Autosave & Operator Preferences)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Expanded the modular `SettingsWindow` console with two new sections alongside Audio & Alerts: **Plant & Career** (`PlantSettingsSection` / `PlantSettingsViewModel` — live plant renaming propagating into the SCADA console header, Operational Log, and `GameMenuWindow` save-slot cards, persisted as `CustomPlantName` in `SaveGameDocument`) and **Autosave & Persistence** (`AutosaveSettingsSection` / `AutosaveSettingsViewModel` — periodic autosave toggle, `3h / 6h / 12h / 24h` interval selector, save-on-exit toggle, and Save Now trigger persisted in `user-settings.json` and wired live into `SimulationSessionHost.ConfigureAutosave`).
+- **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` + `.agents/skills/schema-tick-save/SKILL.md` (`0.10.0`), `SaveGameModels.cs`, `SaveSlotRepository.cs`, `ISimulationSessionHost.cs`, `SimulationSessionHost.cs`, `UserSettingsModels.cs`, `SettingsViewModel.cs`, `SettingsWindow.xaml(.cs)`, `GameMenuWindow.xaml.cs`, `ScadaMainViewModel.cs`, `MainWindow.xaml.cs`, and `App.xaml.cs`. Verified by `SettingsConsoleViewModelTests` (22/22 UI tests), 149/149 core tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-044]` Low-Stamina Crew Task Failure & Equipment Damage Risk Curve
 - **Status:** Complete
 - **Priority:** 🔵 Medium

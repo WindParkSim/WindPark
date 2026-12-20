@@ -53,6 +53,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         var childSupervision = new List<SubsystemSupervisionRecord>();
         var updatedTurbines = new List<TurbineUnitState>(input.ReadOnlyWorld.TurbineFleet.Turbines.Count);
         var weather = input.ReadOnlyWorld.WeatherSite;
+        bool plantEmergencyTriggered = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_INITIATED")
+            || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
+        bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || plantEmergencyTriggered;
+        int emergencyParkedCount = 0;
+        int emergencyLotoPreservedCount = 0;
 
         foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
         {
@@ -64,6 +69,53 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
             TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps);
+
+            // BL-076: Controlled Plant Emergency Shutdown (Spin-Down / Park without brake-fire/E-Stop lockout, fleet normalization, zero yaw change, strict LOTO preservation).
+            if (plantEmergencyTriggered)
+            {
+                var nextHvacMode = (caps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT || workingTurbine.HvacDamperJammed)
+                    ? workingTurbine.HvacRecirculationMode
+                    : HvacRecirculationMode.SMOKE_RECIRC;
+
+                workingTurbine = workingTurbine with
+                {
+                    BladeHeaterMode = BladeHeaterMode.OFF,
+                    HvacRecirculationMode = nextHvacMode,
+                    HvacCoolingMode = HvacCoolingMode.ECO_OFF,
+                    PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
+                    TargetPitchAlgorithm = null,
+                    PitchAlgorithmTransitionTicks = 0
+                };
+
+                if (workingTurbine.LotoLocked)
+                {
+                    emergencyLotoPreservedCount++;
+                }
+                else if (!workingTurbine.CatastrophicFailure && !workingTurbine.NacelleFireActive && !workingTurbine.EmergencyStopLockout)
+                {
+                    bool alreadyStopped = workingTurbine.ParkedByOperator && workingTurbine.SafeTelemetry.RotorRpm <= 0.5 && !workingTurbine.BreakerClosed;
+                    if (alreadyStopped)
+                    {
+                        workingTurbine = workingTurbine with
+                        {
+                            ParkedByOperator = true,
+                            BreakerClosed = false,
+                            TransitionPhase = TurbineTransitionPhase.NONE,
+                            TransitionTicksRemaining = 0
+                        };
+                    }
+                    else if (workingTurbine.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
+                    {
+                        workingTurbine = workingTurbine with
+                        {
+                            BreakerClosed = false,
+                            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                            TransitionTicksRemaining = 2
+                        };
+                    }
+                    emergencyParkedCount++;
+                }
+            }
 
             var activeModules = _subsystems
                 .Where(m => !(workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS && m.SubsystemId == "drivetrain-gearbox"))
@@ -133,7 +185,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 events,
                 input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive,
                 input.ReadOnlyWorld.PlantBessGrid.PoiReactiveTargetMvar,
-                Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count));
+                Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count),
+                plantEmergencyActive);
 
             nextTurbine = EvaluateStormYawBackupStep(
                 nextTurbine,
@@ -207,6 +260,41 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 events);
 
             updatedTurbines.Add(nextTurbine);
+        }
+
+        if (plantEmergencyTriggered)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"plant-emerg-tur-park-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: "FLEET",
+                EventType: "PLANT_EMERGENCY_TURBINES_PARKED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EMERG-101",
+                Summary: $"FLEET: Controlled Spin-Down / Park commanded on {emergencyParkedCount} turbine(s). Existing LOTO locks preserved ({emergencyLotoPreservedCount} unit(s)); zero yaw action taken.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Fleet Supervisory PLC Controller",
+                    ["parkedCount"] = emergencyParkedCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    ["lotoPreservedCount"] = emergencyLotoPreservedCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                }));
+
+            events.Add(new EventEnvelope(
+                EventId: $"plant-emerg-norm-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: "FLEET",
+                EventType: "PLANT_EMERGENCY_FLEET_NORMALIZED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EMERG-104",
+                Summary: "FLEET: Emergency fleet normalization complete. Blade heaters OFF, nacelle vents closed (SMOKE_RECIRC), active cooling ECO-OFF, feathering reset to OEM default.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Fleet Supervisory PLC Controller"
+                }));
         }
 
         // BL-033 / BL-028 / BL-047: Real-world PPC Ramp-Rate Control for environmental curtailment
@@ -2308,13 +2396,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.EMERGENCY_STOP_TURBINE:
-                case CommandType.PLANT_EMERGENCY_STOP:
                     if (current.LotoLocked)
                     {
-                        if (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE)
-                        {
-                            EmitLotoBlockedAdvisory(events, current, input.Tick);
-                        }
+                        EmitLotoBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
                     if (current.EmergencyStopLockout)
@@ -2983,7 +3067,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         List<EventEnvelope> events,
         bool utilityBlackoutActive = false,
         double poiReactiveTargetMvar = 0.0,
-        int fleetUnitCount = 1)
+        int fleetUnitCount = 1,
+        bool plantEmergencyActive = false)
     {
         var tel = turbine.SafeTelemetry;
 
@@ -3140,7 +3225,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 || s.SensorId.EndsWith("-GND-IED", StringComparison.OrdinalIgnoreCase)));
 
         bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
-        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || posture == PlantPosture.EMERGENCY_PLANT_TRIP;
+        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
 
         // Execute realistic staged physical spin-down & park sequence (pitch -> breaker trip -> holding brake -> parked)
         // BEFORE non-catastrophic FAULT_TRIP short-circuits so operators can always spin down & park faulted units (e.g., ELEC-402) before engaging LOTO!

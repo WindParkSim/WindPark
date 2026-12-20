@@ -293,6 +293,30 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 }));
         }
 
+        // 0a-2. BL-076: Plant Emergency Shutdown compliance normalization (disable ice-throw, wildlife manual, shadow flicker off).
+        if (input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_INITIATED"))
+        {
+            nextIceExclusion = false;
+            nextWildlifePolicy = WildlifeCurtailmentPolicy.MANUAL;
+            nextWildlifeCurtailActive = false;
+            nextShadowFlickerEnabled = false;
+            emitted.Add(new EventEnvelope(
+                EventId: $"plant-emerg-wx-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: "MET-001",
+                EventType: "PLANT_EMERGENCY_COMPLIANCE_NORMALIZED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EMERG-105",
+                Summary: "MET-001: Emergency compliance normalization complete. Ice-throw exclusion disabled, wildlife curtailment set to MANUAL, shadow flicker curtailment disabled.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "MET-001-RTU",
+                    ["sensorSource"] = "Site Environmental Compliance Controller (MET-001-RTU)"
+                }));
+        }
+
         // 0b. Forward DEBUG_TOOLS Chaos Event/Wrench injection commands via INTERNAL_BUS_ONLY handoff
         // (preserving CommandRouter / schema invariant that CHAOS_ENGINE is never a command targetEngine, BL-056).
         foreach (var cmd in input.Commands.Where(static c =>

@@ -424,9 +424,11 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         Assert.False(detailVm.UnitEmergencyStopCommand.CanExecute(null));
         Assert.Contains("LOTO", detailVm.UnitEmergencyStopToolTip);
 
-        // 2. ScadaMainViewModel PLANT EMERGENCY matches FLEET EMERGENCY rules: skips LOTO-locked TUR-002.
+        // 2. ScadaMainViewModel PLANT EMERGENCY (BL-076): dispatches PLANT_EMERGENCY_STOP to PLANT_BESS_GRID,
+        //    preserves LOTO-locked units, enforces 30-min safety hold, and transitions to RESET EMERGENCY SYSTEM.
         var mainVm = new ScadaMainViewModel(session);
         Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
+        Assert.Equal("PLANT EMERGENCY", mainVm.PlantEmergencyButtonLabel);
 
         FleetSupervisoryConfirmRequest? plantConfirm = null;
         mainVm.ConfirmFleetEmergencyStop = req =>
@@ -436,27 +438,59 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         };
         mainVm.PlantEmergencyStopCommand.Execute(null);
         Assert.NotNull(plantConfirm);
-        Assert.Equal("CONFIRM PLANT EMERGENCY STOP", plantConfirm!.DialogTitle);
+        Assert.Equal("CONFIRM PLANT EMERGENCY SHUTDOWN", plantConfirm!.DialogTitle);
         Assert.True(plantConfirm.IsHighRisk);
         Assert.Equal(1, plantConfirm.AffectedCount);
         Assert.Equal(1, plantConfirm.SkippedCount);
-        Assert.Contains("LOTO-locked", plantConfirm.ImpactSummary);
+        Assert.Contains("30-minute safety hold", plantConfirm.ImpactSummary, StringComparison.OrdinalIgnoreCase);
 
         var estopCmd = Assert.Single(session.SubmittedCommands);
-        Assert.Equal(CommandType.EMERGENCY_STOP_TURBINE, estopCmd.CommandType);
-        Assert.Equal("TUR-001", estopCmd.TargetEntityId);
+        Assert.Equal(CommandType.PLANT_EMERGENCY_STOP, estopCmd.CommandType);
+        Assert.Equal(EngineId.PLANT_BESS_GRID, estopCmd.TargetEngine);
+        Assert.Equal("SAFETY HOLD (30m)", mainVm.PlantEmergencyButtonLabel);
+        Assert.False(mainVm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // 3. When all units are LOTO-locked or parked, PLANT EMERGENCY disables cleanly.
-        var allLockedSnap = CreateSnapshot(
+        // 3. During active safety hold (15m remaining), reset remains locked; once hold hits 0m, button becomes RESET EMERGENCY SYSTEM.
+        var holdingSnap = CreateSnapshot(
             turbines:
             [
                 MakeUnit("TUR-001", state: TurbineOperationalState.PITCH_TO_FEATHER, breakerClosed: false, parked: true),
                 MakeUnit("TUR-002", state: TurbineOperationalState.LOTO_MAINTENANCE, breakerClosed: false, parked: true, loto: true)
-            ]);
-        session.CurrentSnapshot = allLockedSnap;
-        mainVm.ApplySnapshot(allLockedSnap);
+            ],
+            tick: 15);
+        holdingSnap = holdingSnap with
+        {
+            PlantBessGrid = holdingSnap.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyInitiatedTick = 1,
+                PlantEmergencyHoldMinutesRemaining = 15
+            }
+        };
+        session.CurrentSnapshot = holdingSnap;
+        mainVm.ApplySnapshot(holdingSnap);
         Assert.False(mainVm.PlantEmergencyStopCommand.CanExecute(null));
-        Assert.Contains("Skipped:", mainVm.PlantEmergencyStopToolTip);
+        Assert.Equal("SAFETY HOLD (15m)", mainVm.PlantEmergencyButtonLabel);
+        Assert.Contains("15 min", mainVm.PlantEmergencyStopToolTip);
+
+        var resetReadySnap = holdingSnap with
+        {
+            Tick = 32,
+            PlantBessGrid = holdingSnap.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyHoldMinutesRemaining = 0
+            }
+        };
+        session.CurrentSnapshot = resetReadySnap;
+        mainVm.ApplySnapshot(resetReadySnap);
+        Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
+        Assert.Equal("RESET EMERGENCY SYSTEM", mainVm.PlantEmergencyButtonLabel);
+
+        mainVm.PlantEmergencyStopCommand.Execute(null);
+        Assert.Equal(2, session.SubmittedCommands.Count);
+        Assert.Equal(CommandType.RESET_PLANT_EMERGENCY, session.SubmittedCommands[1].CommandType);
+        Assert.Equal(EngineId.PLANT_BESS_GRID, session.SubmittedCommands[1].TargetEngine);
     }
 
     [Fact]

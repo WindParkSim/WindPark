@@ -111,6 +111,7 @@
               "WAITING_OFFLINE_WINDOW",
               "WAITING_WEATHER_GATE",
               "WAITING_PARTS_OR_CRANE",
+              "EMERGENCY_HOLD",
               "LOTO_ISOLATION",
               "IN_PROGRESS",
               "DEMOBILIZING",
@@ -250,6 +251,13 @@
               { "type": "null" }
             ],
             "description": "Explicit LOTO, crane, or weather gate blocker surfaced in the Work Orders list and Detail dialog."
+          },
+          "preEmergencyStatus": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Prior WorkOrderStatus preserved when an External Contractor job is placed into EMERGENCY_HOLD during Plant Emergency Shutdown so it resumes cleanly upon emergency reset (BL-076)."
           }
         }
       }

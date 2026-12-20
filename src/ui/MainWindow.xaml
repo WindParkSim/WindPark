@@ -1576,8 +1576,20 @@
                                 <Button x:Name="WP_ACT_FARM_EXPANSION" Content="Construction..." Style="{StaticResource ScadaButtonStyle}" Click="OpenFarmExpansionButton_Click" FontWeight="SemiBold" Margin="0,0,6,2"
                                         debug:DebugTag.PlayerTip="Build or upgrade Substation Tiers, BESS storage blocks, wind turbine pads, and plant workforce capacity"
                                         debug:DebugTag.Info="[WP-ACT-FARM-EXPANSION] Open Plant Construction &amp; Expansion Console (Substation, BESS, Turbines &amp; Workforce)" />
-                                <Button x:Name="WP_ACT_PLANT_EMERGENCY" Content="PLANT EMERGENCY" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding PlantEmergencyStopCommand}" ToolTip="{Binding PlantEmergencyStopToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,2"
-                                        debug:DebugTag.Info="[WP-ACT-PLANT-EMERGENCY] Red Global Plant Emergency Stop Across Eligible Active Turbines (Skips LOTO-Locked Units; Confirmation Required)" />
+                                <Button x:Name="WP_ACT_PLANT_EMERGENCY" Content="{Binding PlantEmergencyButtonLabel}" Command="{Binding PlantEmergencyStopCommand}" ToolTip="{Binding PlantEmergencyStopToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,2"
+                                        debug:DebugTag.Info="[WP-ACT-PLANT-EMERGENCY] Plant Emergency Shutdown / 30-Minute Safety Hold / Reset Emergency System Control">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ScadaDangerButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPlantEmergencyActive}" Value="True">
+                                                    <Setter Property="Background" Value="#1E2A38" />
+                                                    <Setter Property="BorderBrush" Value="#F43F5E" />
+                                                    <Setter Property="Foreground" Value="#FDA4AF" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </WrapPanel>
                         </StackPanel>
                     </Border>

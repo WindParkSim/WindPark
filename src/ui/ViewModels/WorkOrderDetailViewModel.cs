@@ -343,6 +343,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
                 WorkOrderStatus.QUEUED => ("QUEUED", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.WAITING_OFFLINE_WINDOW => ("WAITING LOTO", AmberBrush, AmberBgBrush),
                 WorkOrderStatus.WAITING_WEATHER_GATE => ("WEATHER HOLD", AmberBrush, AmberBgBrush),
+                WorkOrderStatus.EMERGENCY_HOLD => ("EMERGENCY HOLD", RedBrush, RedBgBrush),
                 WorkOrderStatus.LOTO_ISOLATION => ("LOTO ENTRY", BlueBrush, BlueBgBrush),
                 WorkOrderStatus.IN_PROGRESS when !_order.RequiresVehicleExit && _order.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => ("ON SITE", TealBrush, TealBgBrush),
                 WorkOrderStatus.IN_PROGRESS => ("IN PROGRESS", TealBrush, TealBgBrush),

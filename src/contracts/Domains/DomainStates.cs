@@ -349,6 +349,7 @@ public enum WorkOrderStatus
     WAITING_OFFLINE_WINDOW,
     WAITING_WEATHER_GATE,
     WAITING_PARTS_OR_CRANE,
+    EMERGENCY_HOLD,
     LOTO_ISOLATION,
     IN_PROGRESS,
     DEMOBILIZING,
@@ -407,7 +408,8 @@ public sealed record WorkOrderRecord(
     double StagingDelayMultiplier = 1.0,
     int RemainingDemobTicks = 0,
     int RemainingReturnTicks = 0,
-    bool OshaProceduralViolationLogged = false);
+    bool OshaProceduralViolationLogged = false,
+    WorkOrderStatus? PreEmergencyStatus = null);
 
 public enum CraneBookingStatus
 {
@@ -1117,7 +1119,10 @@ public sealed record PlantBessGridState(
     double PoiVoltagePu = 1.0,
     double PoiReactiveTargetMvar = 0.0,
     double PoiReactiveSupportMvar = 0.0,
-    double AncillaryReactiveRevenueUsd = 0.0)
+    double AncillaryReactiveRevenueUsd = 0.0,
+    bool PlantEmergencyActive = false,
+    long? PlantEmergencyInitiatedTick = null,
+    int PlantEmergencyHoldMinutesRemaining = 0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;

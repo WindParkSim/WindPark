@@ -47,6 +47,10 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         var posture = prev.PlantPosture;
         var targetPosture = prev.TargetPlantPosture;
         int postureTicksRemaining = prev.PostureTransitionTicksRemaining;
+        bool plantEmergencyActive = prev.PlantEmergencyActive;
+        long? plantEmergencyInitiatedTick = prev.PlantEmergencyInitiatedTick;
+        int plantEmergencyHoldMinutesRemaining = Math.Max(0, prev.PlantEmergencyHoldMinutesRemaining);
+        bool plantEmergencyJustInitiatedThisTick = false;
         var assets = prev.SubstationTier <= 0
             ? (prev.ElectricalAssets ?? Array.Empty<ElectricalAssetState>()).ToList()
             : (prev.ElectricalAssets is { Count: > 0 }
@@ -865,7 +869,9 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         {
             if (auxBusSource == AuxBusSource.DE_ENERGIZED
                 && cmd.Issuer != CommandIssuer.DEBUG_TOOLS
-                && cmd.CommandType != CommandType.SET_AUX_BLACK_START_SOURCE)
+                && cmd.CommandType != CommandType.SET_AUX_BLACK_START_SOURCE
+                && cmd.CommandType != CommandType.PLANT_EMERGENCY_STOP
+                && cmd.CommandType != CommandType.RESET_PLANT_EMERGENCY)
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"aux-blk-cmd-t{input.Tick}",
@@ -882,6 +888,170 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         ["controllerModuleId"] = "SUB-001-RTU-AUX",
                         ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
                     }));
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.PLANT_EMERGENCY_STOP)
+            {
+                if (!plantEmergencyActive)
+                {
+                    plantEmergencyActive = true;
+                    plantEmergencyInitiatedTick = input.Tick;
+                    plantEmergencyHoldMinutesRemaining = 30;
+                    plantEmergencyJustInitiatedThisTick = true;
+                    posture = PlantPosture.EMERGENCY_PLANT_TRIP;
+                    targetPosture = null;
+                    postureTicksRemaining = 0;
+                    bessMode = BessPcsMode.IDLE;
+                    nextRampInActive = false;
+                    nextRampInTicks = 0;
+
+                    int openedBreakers = 0;
+                    for (int ai = 0; ai < assets.Count; ai++)
+                    {
+                        if (assets[ai].BreakerClosed)
+                        {
+                            assets[ai] = assets[ai] with { BreakerClosed = false };
+                            openedBreakers++;
+                        }
+                    }
+
+                    // BL-076: Explicit copywriter carve-out — immediately alert operator with mandatory 30-min hold & reset guidance.
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"plant-emerg-init-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EMERG-400",
+                        Summary: "PLANT: Operator-initiated Plant Emergency Shutdown active. Mandatory 30-minute safety hold required before reset. Reset the emergency system after 30 minutes to restore plant operations.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Plant Emergency Shutdown Annunciator (SUB-001-IED-POI)",
+                            ["controllerModuleId"] = "SUB-001-IED-POI",
+                            ["holdMinutes"] = "30"
+                        }));
+
+                    bool dieselStarted = TryStartDieselGenerator("plant emergency shutdown");
+                    if (dieselStarted)
+                    {
+                        auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"plant-emerg-elec-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "SUB-001",
+                            EventType: "PLANT_EMERGENCY_ELECTRICAL_ISOLATED",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "EMERG-102",
+                            Summary: $"SUB-001: Plant Emergency electrical isolation complete. BESS placed in IDLE, {openedBreakers} isolation breaker(s) opened, emergency backup diesel generator started on station aux bus.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Substation Switchgear & Aux RTU (SUB-001-RTU-AUX)",
+                                ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                                ["openedBreakers"] = openedBreakers.ToString(CultureInfo.InvariantCulture)
+                            }));
+                    }
+                    else
+                    {
+                        auxBusSource = AuxBusSource.DE_ENERGIZED;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"plant-emerg-dsl-fail-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "SUB-001",
+                            EventType: "PLANT_EMERGENCY_DIESEL_START_FAILED",
+                            Severity: AlarmSeverity.CRITICAL,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "EMERG-401",
+                            Summary: $"SUB-001: Plant Emergency electrical isolation complete (BESS IDLE, {openedBreakers} breaker(s) opened). Emergency backup diesel generator failed to start; station auxiliary bus de-energized (plant blackout).",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)",
+                                ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                                ["openedBreakers"] = openedBreakers.ToString(CultureInfo.InvariantCulture)
+                            }));
+                    }
+
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"int-plant-emerg-init-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "PLANT",
+                        EventType: "INTERNAL_PLANT_EMERGENCY_INITIATED",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                        AlarmCode: null,
+                        Summary: "Internal bus broadcast: Plant Emergency Shutdown initiated.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["initiatedTick"] = input.Tick.ToString(CultureInfo.InvariantCulture)
+                        }));
+                }
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.RESET_PLANT_EMERGENCY)
+            {
+                if (!plantEmergencyActive)
+                {
+                    continue;
+                }
+                if (plantEmergencyHoldMinutesRemaining > 0)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"plant-emerg-rst-blk-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "SUB-001",
+                        EventType: "PLANT_EMERGENCY_RESET_BLOCKED",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EMERG-201",
+                        Summary: $"PLANT: Emergency system reset blocked. Mandatory safety hold active ({plantEmergencyHoldMinutesRemaining} min remaining).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Plant Emergency Shutdown Controller",
+                            ["remainingHoldMinutes"] = plantEmergencyHoldMinutesRemaining.ToString(CultureInfo.InvariantCulture)
+                        }));
+                    continue;
+                }
+
+                plantEmergencyActive = false;
+                plantEmergencyInitiatedTick = null;
+                plantEmergencyHoldMinutesRemaining = 0;
+                posture = PlantPosture.NORMAL_AUTO_DISPATCH;
+                targetPosture = null;
+                postureTicksRemaining = 0;
+
+                emitted.Add(new EventEnvelope(
+                    EventId: $"plant-emerg-rst-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "PLANT_EMERGENCY_SYSTEM_RESET",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "EMERG-100",
+                    Summary: "PLANT: Plant Emergency System reset by operator. Global emergency posture cleared; electrical breakers and turbines remain isolated/parked.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Plant Emergency Shutdown Controller"
+                    }));
+
+                emitted.Add(new EventEnvelope(
+                    EventId: $"int-plant-emerg-rst-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "PLANT",
+                    EventType: "INTERNAL_PLANT_EMERGENCY_RESET",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                    AlarmCode: null,
+                    Summary: "Internal bus broadcast: Plant Emergency System reset."));
                 continue;
             }
 
@@ -1454,7 +1624,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         var subAsset = assets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
         bool substationOpen = subAsset is not null && (!subAsset.BreakerClosed || subAsset.LotoLocked || subAsset.Faulted);
 
-        if (bessAsset is not null && (!bessAsset.BreakerClosed || bessAsset.LotoLocked || bessAsset.Faulted))
+        if (bessAsset is not null && (bessAsset.Faulted || bessAsset.LotoLocked || (!bessAsset.BreakerClosed && !plantEmergencyActive)))
         {
             bessMode = BessPcsMode.FAULT_ISOLATED;
         }
@@ -2383,6 +2553,27 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         // Advance persistent health & reboots for plant POI / BESS / Substation sensors (including dynamic per-rack sensors).
         int currentDay = Math.Max(1, input.ReadOnlyWorld.WeatherSite.DayNumber);
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
+        if (plantEmergencyActive && !plantEmergencyJustInitiatedThisTick && plantEmergencyHoldMinutesRemaining > 0)
+        {
+            plantEmergencyHoldMinutesRemaining = Math.Max(0, plantEmergencyHoldMinutesRemaining - stepMinutes);
+            if (plantEmergencyHoldMinutesRemaining == 0)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"plant-emerg-hold-done-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "PLANT_EMERGENCY_HOLD_ELAPSED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "EMERG-107",
+                    Summary: "PLANT: Mandatory 30-minute Plant Emergency safety hold elapsed. Emergency system reset unlocked.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Plant Emergency Shutdown Controller"
+                    }));
+            }
+        }
         var plantSensors = SensorCatalog.EnsureAllPlantSensors(prev.SensorHealth, currentDay, workingRacks);
         if (injectPlantSensorGlitch && plantSensors.Count > 0)
         {
@@ -3212,6 +3403,9 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             PoiReactiveTargetMvar = poiReactiveTargetMvar,
             PoiReactiveSupportMvar = poiReactiveSupportMvar,
             AncillaryReactiveRevenueUsd = ancillaryReactiveRevenueUsd,
+            PlantEmergencyActive = plantEmergencyActive,
+            PlantEmergencyInitiatedTick = plantEmergencyInitiatedTick,
+            PlantEmergencyHoldMinutesRemaining = plantEmergencyHoldMinutesRemaining,
             UpsChargePct = nextUpsChargePct,
             SequentialRampInActive = nextRampInActive,
             SequentialRampInRemainingTicks = nextRampInTicks,

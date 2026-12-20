@@ -428,20 +428,166 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
+        // 1A-2. BL-076: Plant Emergency Shutdown workforce protocol (cancel Plant Crew jobs, place External Contractors
+        //       on EMERGENCY_HOLD, preserve 911 Emergency Services untouched, and release/resume upon reset).
+        bool plantEmergencyInitiated = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_INITIATED");
+        bool plantEmergencyReset = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_RESET");
+        bool plantEmergencyActive = (world.PlantBessGrid.PlantEmergencyActive || plantEmergencyInitiated) && !plantEmergencyReset;
+
+        if (plantEmergencyInitiated)
+        {
+            int cancelledPlantCount = 0;
+            int heldContractorCount = 0;
+            int active911Count = 0;
+
+            for (int oi = 0; oi < orders.Count; oi++)
+            {
+                var ord = orders[oi];
+                if (ord.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+                {
+                    continue;
+                }
+
+                if (ord.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
+                {
+                    active911Count++;
+                    continue;
+                }
+
+                if (ord.IsMasterWorkOrder)
+                {
+                    continue;
+                }
+
+                if (ord.IsCapitalExpansion)
+                {
+                    if (ord.Status != WorkOrderStatus.EMERGENCY_HOLD)
+                    {
+                        orders[oi] = ord with
+                        {
+                            PreEmergencyStatus = ord.Status,
+                            Status = WorkOrderStatus.EMERGENCY_HOLD
+                        };
+                        heldContractorCount++;
+                    }
+                    continue;
+                }
+
+                if (ord.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
+                {
+                    orders[oi] = ord with
+                    {
+                        Status = WorkOrderStatus.CANCELLED,
+                        RemainingStagingTicks = 0,
+                        RemainingTravelTicks = 0,
+                        RemainingWorkTicks = 0,
+                        RemainingDemobTicks = 0,
+                        RemainingReturnTicks = 0,
+                        GateBlockedReason = "Cancelled by Plant Emergency Shutdown"
+                    };
+                    ReleaseAssignedCrew(roster, ord, completedWork: false, input.Tick, emitted);
+                    cancelledPlantCount++;
+                }
+                else
+                {
+                    var priorStatus = ord.Status == WorkOrderStatus.EMERGENCY_HOLD
+                        ? ord.PreEmergencyStatus
+                        : ord.Status;
+                    ReleaseAssignedCrew(roster, ord, completedWork: false, input.Tick, emitted);
+                    orders[oi] = ord with
+                    {
+                        PreEmergencyStatus = priorStatus,
+                        Status = WorkOrderStatus.EMERGENCY_HOLD,
+                        AssignedCrewId = null,
+                        AssignedCrewName = null,
+                        AssignedUnitCallsign = null
+                    };
+                    heldContractorCount++;
+                }
+            }
+
+            emitted.Add(new EventEnvelope(
+                EventId: $"plant-emerg-wf-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "OPS",
+                EventType: "PLANT_EMERGENCY_WORKFORCE_HELD",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EMERG-103",
+                Summary: $"OPS: Emergency workforce protocol executed. Cancelled {cancelledPlantCount} plant crew job(s); placed {heldContractorCount} contractor job(s) on EMERGENCY_HOLD; {active911Count} 911 emergency dispatch(es) remain active.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Workforce Dispatch & Emergency Operations Desk",
+                    ["cancelledPlantJobs"] = cancelledPlantCount.ToString(CultureInfo.InvariantCulture),
+                    ["heldContractorJobs"] = heldContractorCount.ToString(CultureInfo.InvariantCulture),
+                    ["active911Dispatches"] = active911Count.ToString(CultureInfo.InvariantCulture)
+                }));
+        }
+        else if (plantEmergencyReset || !plantEmergencyActive)
+        {
+            int resumedContractorCount = 0;
+            for (int oi = 0; oi < orders.Count; oi++)
+            {
+                var ord = orders[oi];
+                if (ord.Status != WorkOrderStatus.EMERGENCY_HOLD || ord.IsCapitalExpansion || ord.IsMasterWorkOrder)
+                {
+                    continue;
+                }
+
+                var resumeStatus = ord.PreEmergencyStatus switch
+                {
+                    WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING => WorkOrderStatus.QUEUED,
+                    WorkOrderStatus.EMERGENCY_HOLD or null => WorkOrderStatus.QUEUED,
+                    var s => s.Value
+                };
+
+                orders[oi] = ord with
+                {
+                    Status = resumeStatus,
+                    PreEmergencyStatus = null
+                };
+                resumedContractorCount++;
+            }
+
+            if (plantEmergencyReset)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"plant-emerg-wf-rst-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: "OPS",
+                    EventType: "PLANT_EMERGENCY_WORKFORCE_RESUMED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "EMERG-106",
+                    Summary: $"OPS: Plant Emergency reset acknowledged. Released {resumedContractorCount} contractor job(s) from EMERGENCY_HOLD; plant crew dispatch queue unlocked.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Workforce Dispatch & Emergency Operations Desk",
+                        ["resumedContractorJobs"] = resumedContractorCount.ToString(CultureInfo.InvariantCulture)
+                    }));
+            }
+        }
+
         // 1B. Advance in-transit major-component shipments & Heavy Crane / Jack-Up Vessel mobilization + weather-standby fees (BL-011).
         AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted);
 
         // 1C. Advance BL-041 4-Stage Phased Construction, 3-Day BESS Rack Construction, & Substation Tier Upgrade projects,
         //     and synchronize BL-050 Capital Expansion Master & Per-Phase Work Orders in the Work Orders list.
-        AdvanceConstructionProject(ref activeConstruction, turbines, electricalAssets, weather, cranes, input.Tick, emitted);
-        AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, input.Tick, emitted, ref effectiveMaxPlantCrews);
-        AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
-        SyncCapitalExpansionWorkOrders(orders, activeConstruction, activeSubstationUpgrade, activeBessConstruction, world.PlantBessGrid, electricalAssets);
+        if (!plantEmergencyActive)
+        {
+            AdvanceConstructionProject(ref activeConstruction, turbines, electricalAssets, weather, cranes, input.Tick, emitted);
+            AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, input.Tick, emitted, ref effectiveMaxPlantCrews);
+            AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
+        }
+        SyncCapitalExpansionWorkOrders(orders, activeConstruction, activeSubstationUpgrade, activeBessConstruction, world.PlantBessGrid, electricalAssets, plantEmergencyActive);
 
         // 2. Auto-start pending 30-day Routine Compliance inspections once the operator has parked (and engaged LOTO)
         //    during clear weather with no other WARNING/CRITICAL alerts in the system.
         foreach (var turbine in turbines)
         {
+            if (plantEmergencyActive) break;
             if (turbine.ComplianceRequestRaisedDay is null) continue;
             if (!IsTurbineSafelyParked(turbine)) continue;
             if (!clearWeather || otherWarningOrCriticalActive) continue;
@@ -508,12 +654,17 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         for (int i = 0; i < orders.Count; i++)
         {
             var wo = orders[i];
-            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED or WorkOrderStatus.EMERGENCY_HOLD)
             {
                 continue;
             }
             if (wo.IsCapitalExpansion || wo.IsMasterWorkOrder)
             {
+                continue;
+            }
+            if (plantEmergencyActive && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES)
+            {
+                // Newly queued non-911 work orders wait until Plant Emergency System is reset (BL-076).
                 continue;
             }
 
@@ -1957,6 +2108,25 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             RemainingStagingTicks: stagingTicks,
             RequiresVehicleExit: requiresVehicleExit,
             StagingDelayMultiplier: stagingDelayMultiplier);
+
+        if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive
+            && resourceType != DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            // BL-076: Allow operators to queue work orders during Plant Emergency Shutdown, but hold execution until reset.
+            if (!string.IsNullOrWhiteSpace(assignedCrewId))
+            {
+                var releaseStub = created with { AssignedCrewId = assignedCrewId, AssignedCrewName = assignedCrewName };
+                ReleaseAssignedCrew(roster, releaseStub, completedWork: false, input.Tick, emitted);
+            }
+            created = created with
+            {
+                PreEmergencyStatus = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? initialStatus : null,
+                Status = resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR ? WorkOrderStatus.EMERGENCY_HOLD : WorkOrderStatus.QUEUED,
+                AssignedCrewId = null,
+                AssignedCrewName = null,
+                AssignedUnitCallsign = null
+            };
+        }
 
         orders.Add(created);
 
@@ -5974,7 +6144,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
         SubstationUpgradeProjectRecord? activeSubstationUpgrade,
         BessConstructionProjectRecord? activeBessConstruction,
         PlantBessGridState plant,
-        IReadOnlyList<ElectricalAssetState> electricalAssets)
+        IReadOnlyList<ElectricalAssetState> electricalAssets,
+        bool plantEmergencyActive = false)
     {
         var sub = electricalAssets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
         bool subLotoReady = sub is not null && !sub.BreakerClosed && sub.LotoLocked;
@@ -5986,6 +6157,15 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             var wo = orders[i];
             if (!wo.IsCapitalExpansion || wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED)
             {
+                continue;
+            }
+
+            if (plantEmergencyActive)
+            {
+                if (wo.Status != WorkOrderStatus.EMERGENCY_HOLD)
+                {
+                    orders[i] = wo with { Status = WorkOrderStatus.EMERGENCY_HOLD };
+                }
                 continue;
             }
 
@@ -6175,6 +6355,10 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             else if (children.Any(static c => c.Status == WorkOrderStatus.RETURNING))
             {
                 nextStatus = WorkOrderStatus.RETURNING;
+            }
+            else if (children.Any(static c => c.Status == WorkOrderStatus.EMERGENCY_HOLD))
+            {
+                nextStatus = WorkOrderStatus.EMERGENCY_HOLD;
             }
             else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW))
             {

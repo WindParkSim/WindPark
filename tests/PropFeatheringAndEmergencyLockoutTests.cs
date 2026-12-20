@@ -174,10 +174,13 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
 
         await using var orch = new SimulationOrchestrator(42019UL, 1, initial, engines, enforceWallClockWatchdog: false);
 
-        // Execute PLANT_EMERGENCY_STOP -> locks out EVERY turbine in the fleet!
-        orch.EnqueueCommand(new CommandEnvelope(
-            "plant-estop", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
-            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+        // Execute EMERGENCY_STOP_TURBINE across every turbine in the fleet -> mechanical E-Stop lockout on each unit!
+        foreach (var unit in initial.TurbineFleet.Turbines)
+        {
+            orch.EnqueueCommand(new CommandEnvelope(
+                $"unit-estop-{unit.TurbineId}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, unit.TurbineId,
+                CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        }
         var rStopped = await orch.StepTickAsync();
 
         Assert.All(rStopped.WorldState.TurbineFleet.Turbines, t =>
@@ -281,13 +284,16 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             ],
             enforceWallClockWatchdog: false);
 
-        // 1. Trigger PLANT_EMERGENCY_STOP -> all turbines enter EmergencyStopLockout & FAULT_TRIP, posture = EMERGENCY_PLANT_TRIP!
+        // 1. Trigger EMERGENCY_STOP_TURBINE on all turbines + EMERGENCY_PLANT_TRIP posture -> all units enter EmergencyStopLockout & FAULT_TRIP!
+        foreach (var unit in world.TurbineFleet.Turbines)
+        {
+            orch.EnqueueCommand(new CommandEnvelope(
+                $"unit-estop-{unit.TurbineId}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, unit.TurbineId,
+                CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        }
         orch.EnqueueCommand(new CommandEnvelope(
-            "plant-estop", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
-            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
-        orch.EnqueueCommand(new CommandEnvelope(
-            "plant-estop-grid", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
-            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+            "posture-trip", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
+            CommandType.SET_PLANT_POSTURE, new Dictionary<string, string> { ["posture"] = nameof(PlantPosture.EMERGENCY_PLANT_TRIP) }));
         await orch.StepTickAsync();
 
         // 2. Engage LOTO on TUR-001 and dispatch EMERGENCY_SAFETY_INSPECTION while other units remain in FAULT_TRIP!
