@@ -85,6 +85,10 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
 
         ApplyDebugUiMode(enableDebugTags, redraw: false);
+        if (_session.IsStandbyMode)
+        {
+            SetBootStandbyState();
+        }
 
         _diagramAnimationTimer = new DispatcherTimer
         {
@@ -148,7 +152,8 @@ public partial class MainWindow : Window
     {
         ArgumentNullException.ThrowIfNull(newSession);
 
-        StopAndDisposeBootHydration();
+        bool willStartHydration = runOnlineHydration && !newSession.IsStandbyMode;
+        StopAndDisposeBootHydration(restoreVisuals: !willStartHydration);
         CloseAllChildWindows();
         UnsubscribeFromSession(_session);
         _viewModel.DetachAudioHandlers();
@@ -176,18 +181,20 @@ public partial class MainWindow : Window
             _session.Start();
         }
 
-        if (runOnlineHydration && !_session.IsStandbyMode)
+        if (willStartHydration)
         {
             StartBootHydrationSequence();
+        }
+        else if (_session.IsStandbyMode)
+        {
+            SetBootStandbyState();
+            RedrawVisuals();
         }
         else
         {
             RedrawVisuals();
-            if (!_session.IsStandbyMode)
-            {
-                Dispatcher.BeginInvoke(() =>
-                    UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
-            }
+            Dispatcher.BeginInvoke(() =>
+                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
         }
     }
 
@@ -253,7 +260,7 @@ public partial class MainWindow : Window
 
     private void StartBootHydrationSequence()
     {
-        StopAndDisposeBootHydration();
+        StopAndDisposeBootHydration(restoreVisuals: false);
         _bootRevealedElements.Clear();
 
         // Start non-alarm sections dimmed like dark standby telemetry channels awaiting network packets.
@@ -435,14 +442,17 @@ public partial class MainWindow : Window
         }
     }
 
-    private void StopAndDisposeBootHydration()
+    private void StopAndDisposeBootHydration(bool restoreVisuals = true)
     {
         if (_bootHydrationSequencer is not null)
         {
             _bootHydrationSequencer.Dispose();
             _bootHydrationSequencer = null;
         }
-        RestoreAllBootElementsImmediate();
+        if (restoreVisuals)
+        {
+            RestoreAllBootElementsImmediate();
+        }
         _viewModel?.SetBootVisibleTurbineLimit(null);
         _viewModel?.SetBootHydrationBannerState(false);
     }
@@ -1158,7 +1168,7 @@ public partial class MainWindow : Window
 
     private void RedrawVisuals()
     {
-        if (_bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
+        if (_session.IsStandbyMode || _bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
         {
             SiteWakeCanvas.Children.Clear();
             HistorianSparkCanvas.Children.Clear();
