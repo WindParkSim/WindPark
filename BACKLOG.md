@@ -52,7 +52,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth) — ✅ COMPLETE:** `BL-066`, `BL-069`, `BL-070`, `BL-071`, `BL-063`, `BL-064`, `BL-073`, `BL-072`, `BL-074`, and `BL-075` all shipped and verified.
 - **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` ✅ **COMPLETE** (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` ✅ **COMPLETE** (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-068` (Plant-Wide Hero KPI Styling).
 - **Wave 7 (Startup Polish, Media Automation & Scale Profiling):** `BL-053` ✅ **COMPLETE** (Automated Demo Mode, Shared Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline) → `BL-054` ✅ **COMPLETE** (Polished Startup Experience: Single-Instance Guard, Opening Title Audio, Standby Shell & Staggered Online Sequence) → `BL-057` ✅ **COMPLETE** (At-Scale Stress-Test Mode & Performance Telemetry Profiler — reuses `BL-053`'s `ScenarioBuildoutHelper`) + `BL-065` (Plant-Wide Equipment Inspections & Testing Compliance Tracker).
-- **Wave 8 (Playtest Onboarding UX, Plant Emergency Overhaul, Work Order Clarity & Header Declutter):** `BL-078` ✅ **COMPLETE** (Map Selector No Pre-Selection & Purple-to-Proceed Highlight) + `BL-079` (Initial Window Launch Sizing Evaluation) → `BL-076` ✅ **COMPLETE** (Plant Emergency Shutdown Overhaul) → `BL-081` ✅ **COMPLETE** (Plant Emergency Shutdown V2: Red Banner, ANSI S3.41 Klaxon, Ordered 8-Step Sequence, Global Interlocks & 7-Area Safety Inspection) → `BL-080` ✅ **COMPLETE** (Plain-English Work Order Status Messages & Blocker Diagnostics) → `BL-067` ✅ **COMPLETE** (Remove Legacy Top-Bar Global Posture Dropdown & Stuck-Loop Safeguards) → `BL-077` ✅ **COMPLETE** (Interactive Spotlight UI Walkthrough & First-Time Sub-Panel Orientation).
+- **Wave 8 (Playtest Onboarding UX, Plant Emergency Overhaul, Work Order Clarity & Header Declutter):** `BL-078` ✅ **COMPLETE** (Map Selector No Pre-Selection & Purple-to-Proceed Highlight) + `BL-079` (Initial Window Launch Sizing Evaluation) → `BL-076` ✅ **COMPLETE** (Plant Emergency Shutdown Overhaul) → `BL-081` ✅ **COMPLETE** (Plant Emergency Shutdown V2: Red Banner, ANSI S3.41 Klaxon, Ordered 8-Step Sequence, Global Interlocks & 7-Area Safety Inspection) → `BL-080` ✅ **COMPLETE** (Plain-English Work Order Status Messages & Blocker Diagnostics) → `BL-067` ✅ **COMPLETE** (Remove Legacy Top-Bar Global Posture Dropdown & Stuck-Loop Safeguards) → `BL-077` ✅ **COMPLETE** (Interactive Spotlight UI Walkthrough & First-Time Sub-Panel Orientation) → `BL-082` (Streamlined & Shorter UI Walkthrough Flows).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program — awaits feature stability & `BL-053` screenshots) and `BL-061` (All 50 US States + Puerto Rico Map Expansion & Searchable Map Selector — temporary placeholder).
 
 ---
@@ -64,6 +64,21 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## 📋 Planned
+
+### 🟠 [HIGH] [BL-082] Streamlined & Shorter Interactive UI Walkthrough Flows (4-5 Main Steps, 2-3 Sub-Panel Steps)
+- **Status:** Planned
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Details:** Playtesters reported that the initial `BL-077` interactive spotlight walkthrough (currently 8 steps on the Main Console and 3–4 steps on each of the 8 sub-panels, 35 steps total) feels tedious and slows down getting into gameplay. Refine and condense the walkthrough scripts so onboarding feels crisp, scannable, and respectful of player time:
+  - **Main Console (`main-console`):** Trim from 8 steps down to **4–5 punchy, high-value steps** covering only the essential control-room pillars (e.g., Top Clock/Speed & KPIs, SCADA Alarms strip, Interactive Site Map & Fleet/Work-Order tabs, and Quick-Action sub-panel launchers), folding redundant callouts together.
+  - **Sub-Panels (All 8 Windows):** Trim each first-time sub-panel tour (`TurbineDetailWindow`, `BessGridControlWindow`, `DispatchOrderWindow`, `FarmExpansionWindow`, `GlobalFeatheringWindow`, `FinancialReportWindow`, `AlertsManagementWindow`, `CrewResourceStatusWindow`) down to **2–3 focused steps** that explain what the sub-system controls and where to act without walking through every individual widget.
+  - **Tighter Copy & Frictionless Dismissal:** Shorten each callout card's body to 1–2 crisp sentences (zero walls of text, strictly honoring Instructional copywriter tone), keep `NEXT` / `FINISH` / `SKIP` (`Enter`/`Esc`) fast and responsive, and consider whether a single **"Skip All Tours"** option should be available alongside per-surface `SKIP` so experienced players can opt out immediately without visiting Settings.
+- **Technical Notes:**
+  - **Catalog & Copy (`src/ui/Helpers/UiWalkthroughCatalog.cs`):** Consolidate `AllSurfaces` step definitions to 4–5 steps for `MainConsoleSurfaceId` and 2–3 steps for each of the 8 sub-panel surfaces (targeting ~20–24 total steps instead of 35), preferring broader container `x:Name` spotlight targets where helpful so each step communicates an entire functional zone at once.
+  - **Overlay & Preferences (`src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Audio/UserSettingsModels.cs`):** Optionally wire a subtle `"Disable All Tours"` action in the walkthrough footer that persists `Walkthrough.Enabled = false` in `user-settings.json` (recoverable in Settings → Plant → **Reset Walkthroughs**).
+  - **Tests (`tests/WindPark.UI.Tests/UiWalkthroughTests.cs`):** Update expected step-count invariants (enforcing `4–5` steps on `main-console` and `2–3` steps on every sub-panel surface) while keeping static XAML `x:Name` target parity and Instructional voice checks green.
+
+---
 
 ### 🔵 [MEDIUM] [BL-079] Initial Window Launch Sizing Evaluation: Maximized Default vs. Windowed Startup
 - **Status:** Planned *(Design Review — Evaluate Maximized Startup & Window State Persistence)*
