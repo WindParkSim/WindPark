@@ -41,7 +41,7 @@ public partial class InspectionTrackerDialog : Window
     private InspectionTrackerType _selectedType = InspectionTrackerType.MAINTENANCE;
     private bool _startClockToday = true;
     private bool _descriptionEditedByUser;
-    private bool _suppressEvents;
+    private bool _suppressEvents = true;
     private int? _liveLastCompletedDay;
 
     public InspectionTrackerDialogResult? Result { get; private set; }
@@ -262,17 +262,16 @@ public partial class InspectionTrackerDialog : Window
 
     private void DescriptionBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (!_suppressEvents)
-        {
-            _descriptionEditedByUser = !string.IsNullOrWhiteSpace(WP_INSPDLG_DESC_BOX.Text);
-        }
+        if (_suppressEvents) return;
+        _descriptionEditedByUser = !string.IsNullOrWhiteSpace(WP_INSPDLG_DESC_BOX?.Text);
         ClearError();
     }
 
     private void IntervalBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        if (_suppressEvents) return;
         ClearError();
-        if (_existing is not null && !_suppressEvents)
+        if (_existing is not null)
         {
             RefreshEditStatusReadout();
         }
@@ -472,7 +471,7 @@ public partial class InspectionTrackerDialog : Window
 
     private void ClearError()
     {
-        if (WP_INSPDLG_ERROR_TEXT.Visibility == Visibility.Visible)
+        if (WP_INSPDLG_ERROR_TEXT is not null && WP_INSPDLG_ERROR_TEXT.Visibility == Visibility.Visible)
         {
             WP_INSPDLG_ERROR_TEXT.Visibility = Visibility.Collapsed;
         }

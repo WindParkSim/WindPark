@@ -237,6 +237,71 @@ public sealed class InspectionTrackerTests
         Assert.Contains(vm.Inspections, r => r.LocationDisplay == "FLEET (2)");
     }
 
+    [Fact]
+    public void DialogConstruction_AddEditAndDetailWindows_ConstructAndMeasureCleanlyInSta()
+    {
+        var snap = BuildSnapshot(
+            dayNumber: 25,
+            turbines:
+            [
+                BuildTurbine("TUR-001", "vestas-v126-345", lastCompDay: 1, nextCompDue: 30),
+                BuildTurbine("TUR-002", "vestas-v126-345", lastCompDay: 10, nextCompDue: 40)
+            ]);
+
+        var custom = new CustomInspectionTracker(
+            TrackerId: "INSP-001",
+            LocationId: "GAT-001",
+            Description: "South Gate Lock Inspection",
+            Type: InspectionTrackerType.SAFETY,
+            IntervalDays: 30,
+            LastCompletedDay: 10,
+            LinkedTemplateId: "pw-security-patrol",
+            Notes: "Check hinges and badge reader.");
+
+        var allRows = InspectionTrackerCatalog.BuildRows(
+            snap,
+            [custom],
+            new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase),
+            groupFleetSweeps: false);
+        var fleetRows = InspectionTrackerCatalog.BuildRows(
+            snap,
+            [custom],
+            new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase),
+            groupFleetSweeps: true);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            // 1. Add mode (WP_INSP_ADD_BTN click path)
+            var addDlg = new InspectionTrackerDialog(snap, defaultLocationId: "TUR-001");
+            Assert.Equal(System.Windows.SizeToContent.Height, addDlg.SizeToContent);
+            var addRoot = Assert.IsAssignableFrom<System.Windows.FrameworkElement>(addDlg.Content);
+            addRoot.Measure(new System.Windows.Size(addDlg.Width - 16.0, addDlg.MaxHeight));
+            addRoot.Arrange(new System.Windows.Rect(0, 0, addDlg.Width - 16.0, addRoot.DesiredSize.Height));
+            Assert.True(addRoot.DesiredSize.Height > 200.0);
+
+            // 2. Edit mode (double-clicking custom row)
+            var customRow = allRows.Single(r => r.RowKey == "custom:INSP-001");
+            var editDlg = new InspectionTrackerDialog(snap, defaultLocationId: customRow.RawLocationId, editRow: customRow);
+            var editRoot = Assert.IsAssignableFrom<System.Windows.FrameworkElement>(editDlg.Content);
+            editRoot.Measure(new System.Windows.Size(editDlg.Width - 16.0, editDlg.MaxHeight));
+            editRoot.Arrange(new System.Windows.Rect(0, 0, editDlg.Width - 16.0, editRoot.DesiredSize.Height));
+            Assert.True(editRoot.DesiredSize.Height > 200.0);
+
+            // 3. Built-in single-unit & fleet-grouped InspectionDetailWindow
+            var singleRow = allRows.Single(r => r.RowKey == "builtin:TUR-001:compliance");
+            var singleDetail = new InspectionDetailWindow(singleRow, _ => { }, _ => { });
+            var singleRoot = Assert.IsAssignableFrom<System.Windows.FrameworkElement>(singleDetail.Content);
+            singleRoot.Measure(new System.Windows.Size(singleDetail.Width - 16.0, singleDetail.MaxHeight));
+            Assert.True(singleRoot.DesiredSize.Height > 150.0);
+
+            var fleetRow = fleetRows.Single(r => r.RowKey == "fleet:pw-routine-compliance");
+            var fleetDetail = new InspectionDetailWindow(fleetRow, _ => { }, _ => { });
+            var fleetRoot = Assert.IsAssignableFrom<System.Windows.FrameworkElement>(fleetDetail.Content);
+            fleetRoot.Measure(new System.Windows.Size(fleetDetail.Width - 16.0, fleetDetail.MaxHeight));
+            Assert.True(fleetRoot.DesiredSize.Height > 200.0);
+        });
+    }
+
     private static TurbineModelPreset BuildModelPreset(string modelId, TurbineModelCapabilities caps) =>
         new(
             SchemaVersion: "0.1.0",
