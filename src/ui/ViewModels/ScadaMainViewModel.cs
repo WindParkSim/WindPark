@@ -1347,8 +1347,8 @@ public sealed class ScadaMainViewModel : ObservableBase
         : (_isBootHydrating ? "LINKING ONLINE" : "OFFLINE STANDBY");
     public string StandbyStatusBannerText => _isLoadingCareer
         ? (_isLoadingCareerResume
-            ? "SCADA LOADING // LOADING SAVED WIND POWER PLANT AND INITIALIZING SIMULATION. PLEASE WAIT..."
-            : "SCADA LOADING // LOADING MAP DATA AND INITIALIZING SIMULATION. PLEASE WAIT...")
+            ? "SCADA LOADING // LOADING SAVED WIND POWER PLANT AND INITIALIZING DATA ACQUISITION SYSTEMS. PLEASE WAIT..."
+            : "SCADA LOADING // LOADING MAP DATA AND INITIALIZING DATA ACQUISITION SYSTEMS. PLEASE WAIT...")
         : (_isBootHydrating
             ? (string.IsNullOrWhiteSpace(_bootHydrationBannerDetail)
                 ? "SCADA TELEMETRY COMING ONLINE // SYNCHRONIZING PLANT NETWORK CHANNELS..."
@@ -1362,8 +1362,8 @@ public sealed class ScadaMainViewModel : ObservableBase
         if (isLoading)
         {
             LastCommandStatus = isResuming
-                ? "Loading saved wind power plant and initializing simulation. Please wait..."
-                : "Loading map data and initializing simulation. Please wait...";
+                ? "Loading saved wind power plant and initializing data acquisition systems. Please wait..."
+                : "Loading map data and initializing data acquisition systems. Please wait...";
         }
         OnPropertyChanged(nameof(StandbyStatusBannerVisibility));
         OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));

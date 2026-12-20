@@ -201,10 +201,12 @@ public sealed class StartupExperienceTests
         vm.SetLoadingBannerState(true, isResuming: false);
         Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
         Assert.Equal("LOADING", vm.StandbyStatusBannerBadgeText);
+        Assert.Contains("INITIALIZING DATA ACQUISITION SYSTEMS", vm.StandbyStatusBannerText);
         Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
 
         vm.SetLoadingBannerState(true, isResuming: true);
         Assert.Contains("SAVED WIND POWER PLANT", vm.StandbyStatusBannerText);
+        Assert.Contains("INITIALIZING DATA ACQUISITION SYSTEMS", vm.StandbyStatusBannerText);
         Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
 
         // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; top informational banner transitions to LINKING ONLINE!
