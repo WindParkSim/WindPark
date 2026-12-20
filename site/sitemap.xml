@@ -2,56 +2,56 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://windparksim.github.io/WindPark/</loc>
+    <loc>https://windparksim.com/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/hero-scada-overview.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/hero-scada-overview.webp</image:loc>
       <image:title>WindPark Main SCADA Console (West Texas Day Shift)</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/crisis-california-alarms.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/crisis-california-alarms.webp</image:loc>
       <image:title>WindPark California Crisis Shift: SCADA Alarms, LOTO and Active Work Orders</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/market-24h-forecast.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/market-24h-forecast.webp</image:loc>
       <image:title>WindPark 24-Hour Grid Market and Negative Pricing Forecast</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/offshore-virginia-array.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/offshore-virginia-array.webp</image:loc>
       <image:title>WindPark Virginia Atlantic Offshore Array</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-turbine-detail.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-turbine-detail.webp</image:loc>
       <image:title>WindPark Six-Tab Turbine Detail and Live OEM Power Curve</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-bess-switchgear.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-bess-switchgear.webp</image:loc>
       <image:title>WindPark BESS Energy Arbitrage, Black-Start and Switchyard Console</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-dispatch-cmms.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-dispatch-cmms.webp</image:loc>
       <image:title>WindPark Four-Tier CMMS Dispatch and Ticketing Console</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-sensor-detail.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-sensor-detail.webp</image:loc>
       <image:title>WindPark Single-Value Physical Sensor Detail and Telemetry History</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-financial-ledger.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-financial-ledger.webp</image:loc>
       <image:title>WindPark Financial Ledger, P&amp;L Statements and Lost-MWh Attribution</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-expansion-buildout.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-expansion-buildout.webp</image:loc>
       <image:title>WindPark Plant Construction, Substation Tiers and Capacity Expansion</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-map-selector.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-map-selector.webp</image:loc>
       <image:title>WindPark Eight US-State Operating Regions Map Selector</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://windparksim.github.io/WindPark/assets/images/dialog-alerts-management.webp</image:loc>
+      <image:loc>https://windparksim.com/assets/images/dialog-alerts-management.webp</image:loc>
       <image:title>WindPark Alerts Management and Custom User SCADA Rules</image:title>
     </image:image>
   </url>
