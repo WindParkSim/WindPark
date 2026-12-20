@@ -31,12 +31,17 @@ public sealed class StartupExperienceTests
 
     private sealed class FakeLiveSessionHost : ISimulationSessionHost
     {
+        public FakeLiveSessionHost(ScadaSnapshot? snapshot = null)
+        {
+            CurrentSnapshot = snapshot ?? StandbySimulationSessionHost.BuildEmptyStandbySnapshot();
+        }
+
         public bool IsStandbyMode => false;
         public string MapTitle => "Texas - Southern High Plains Wind Station";
         public string MapId => "texas-high-plains";
         public string? ActiveSaveSlotId => "slot-1";
         public bool DebugUiEnabled => false;
-        public ScadaSnapshot CurrentSnapshot { get; } = StandbySimulationSessionHost.BuildEmptyStandbySnapshot();
+        public ScadaSnapshot CurrentSnapshot { get; }
         public int SpeedMultiplier { get; private set; } = 1;
         public bool IsPaused { get; private set; }
         public int SubmittedCommandCount { get; private set; }
@@ -105,55 +110,122 @@ public sealed class StartupExperienceTests
     }
 
     [Fact]
-    public void BootHydrationSequencer_AdvancesFourDeterministicWaves_HoldsPausedUntilOnline_AndSupportsSkip()
+    public void BootHydrationSequencer_RevealsSectionsInOrder_StaysWithin2To4Seconds_AndSupportsSkip()
     {
-        var session = new FakeLiveSessionHost();
+        // Build a 6-turbine snapshot with an active saved alarm so we verify alarms arrive at t=0 and matrix streams 1..6!
+        var baseSnap = StandbySimulationSessionHost.BuildEmptyStandbySnapshot();
+        var sixTurbines = Enumerable.Range(1, 6).Select(i => new TurbineUnitState(
+            TurbineId: $"TUR-{i:D3}",
+            ModelId: "ge-2.8-127",
+            Archetype: DrivetrainArchetype.GEARED_DFIG,
+            FeederId: "FDR-001",
+            Position: new Point2D(i * 400.0, 400.0),
+            OperationalState: TurbineOperationalState.NOMINAL,
+            ActivePowerMw: 1.9,
+            DerateCapPct: 100.0,
+            LotoLocked: false,
+            BreakerClosed: true,
+            HousingSealIntegrityPct: 98.0,
+            GroundFaultAlarm: false,
+            PlcHeartbeatOk: true,
+            NacelleMoistureAlert: false)).ToList();
+        var savedAlarm = new EventEnvelope(
+            EventId: "saved-alm-1",
+            Tick: 42,
+            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: "TUR-002",
+            EventType: "GEARBOX_OIL_LOW",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "GEAR-201",
+            Summary: "TUR-002: Gearbox oil level low.");
+        var richSnap = baseSnap with
+        {
+            Tick = 42,
+            TurbineFleet = baseSnap.TurbineFleet with { Turbines = sixTurbines },
+            ActiveAlarms = [savedAlarm]
+        };
+
+        var session = new FakeLiveSessionHost(richSnap);
+        var vm = new ScadaMainViewModel(session, false);
         long initialTick = session.CurrentSnapshot.Tick;
         int initialAlarmCount = session.CurrentSnapshot.ActiveAlarms.Count;
+
+        // Verify total duration is strictly between 2.0 s and 4.0 s for 0, 1, 6, 12, and 48 turbines!
+        foreach (int fleetSize in new[] { 0, 1, 6, 12, 48 })
+        {
+            var plan = ScadaBootHydrationSequencer.BuildStepSchedule(fleetSize);
+            int totalMs = plan.Sum(static s => s.HoldMs);
+            Assert.InRange(totalMs, ScadaBootHydrationSequencer.MinTotalDurationMs, ScadaBootHydrationSequencer.MaxTotalDurationMs - 1);
+        }
 
         var observedWaves = new List<ScadaBootHydrationWave>();
         bool completedFired = false;
 
         using var sequencer = new ScadaBootHydrationSequencer(session, resumeRunningOnComplete: true, useDispatcherTimer: false);
-        sequencer.WaveChanged += w => observedWaves.Add(w);
+        sequencer.StepChanged += step =>
+        {
+            if (observedWaves.Count == 0 || observedWaves[^1] != step.Wave)
+            {
+                observedWaves.Add(step.Wave);
+            }
+            if (step.Wave == ScadaBootHydrationWave.STAGE_1_ALARMS)
+            {
+                vm.SetBootVisibleTurbineLimit(0);
+            }
+            else if (step.Wave == ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX)
+            {
+                vm.SetBootVisibleTurbineLimit(step.VisibleTurbineCount);
+            }
+            else if (step.Wave == ScadaBootHydrationWave.ONLINE)
+            {
+                vm.SetBootVisibleTurbineLimit(null);
+            }
+        };
         sequencer.Completed += () => completedFired = true;
 
+        // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; matrix empty; overview/details/map off!
         sequencer.Begin();
         Assert.True(sequencer.IsHydrating);
         Assert.True(session.IsPaused);
-        Assert.Equal(ScadaBootHydrationWave.WAVE_1_SCADA_MASTER, sequencer.CurrentWave);
-        Assert.False(sequencer.IsSubstationLayerVisible);
+        Assert.Equal(ScadaBootHydrationWave.STAGE_1_ALARMS, sequencer.CurrentWave);
+        Assert.True(sequencer.IsAlarmsOnline);
+        Assert.Single(vm.ActiveAlarms);
+        Assert.Empty(vm.Turbines);
+        Assert.False(sequencer.IsOverviewOnline);
+        Assert.False(sequencer.IsTurbineDetailsOnline);
+        Assert.False(sequencer.IsSiteMapOnline);
 
-        sequencer.AdvanceWave();
-        Assert.Equal(ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI, sequencer.CurrentWave);
-        Assert.True(sequencer.IsSubstationLayerVisible);
-        Assert.False(sequencer.IsFeedersBessLayerVisible);
-        Assert.True(session.IsPaused);
+        // Stage 2: First turbine arrives -> auto-selected in matrix!
+        sequencer.AdvanceStep();
+        Assert.Equal(ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX, sequencer.CurrentWave);
+        Assert.Single(vm.Turbines);
+        Assert.Equal("TUR-001", vm.SelectedTurbineId);
+        Assert.NotNull(vm.SelectedTurbine);
+        Assert.Equal("TUR-001", vm.SelectedTurbine!.TurbineId);
 
-        sequencer.AdvanceWave();
-        Assert.Equal(ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS, sequencer.CurrentWave);
-        Assert.True(sequencer.IsFeedersBessLayerVisible);
-        Assert.False(sequencer.IsFleetSensorsLayerVisible);
-        Assert.True(session.IsPaused);
+        // Step through remaining matrix, overview, details, and map stages to ONLINE.
+        int safetyGuard = 0;
+        while (!sequencer.IsOnline && safetyGuard++ < 40)
+        {
+            sequencer.AdvanceStep();
+        }
 
-        sequencer.AdvanceWave();
-        Assert.Equal(ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS, sequencer.CurrentWave);
-        Assert.True(sequencer.IsFleetSensorsLayerVisible);
-        Assert.True(session.IsPaused);
-
-        sequencer.AdvanceWave();
-        Assert.Equal(ScadaBootHydrationWave.ONLINE, sequencer.CurrentWave);
         Assert.True(sequencer.IsOnline);
         Assert.False(sequencer.IsHydrating);
         Assert.True(completedFired);
         Assert.False(session.IsPaused);
+        Assert.Equal(6, vm.Turbines.Count);
+        Assert.Single(vm.ActiveAlarms);
 
+        // Exact ordered stage progression!
         Assert.Equal(
             [
-                ScadaBootHydrationWave.WAVE_1_SCADA_MASTER,
-                ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI,
-                ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS,
-                ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS,
+                ScadaBootHydrationWave.STAGE_1_ALARMS,
+                ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX,
+                ScadaBootHydrationWave.STAGE_3_OVERVIEW_PANELS,
+                ScadaBootHydrationWave.STAGE_4_TURBINE_DETAILS,
+                ScadaBootHydrationWave.STAGE_5_SITE_MAP,
                 ScadaBootHydrationWave.ONLINE
             ],
             observedWaves);
@@ -163,7 +235,7 @@ public sealed class StartupExperienceTests
         Assert.Equal(initialTick, session.CurrentSnapshot.Tick);
         Assert.Equal(initialAlarmCount, session.CurrentSnapshot.ActiveAlarms.Count);
 
-        // Verify instant Skip() transitions immediately from Wave 1 -> ONLINE and unpauses!
+        // Verify instant Skip() transitions immediately from Stage 1 -> ONLINE and unpauses!
         using var skipSeq = new ScadaBootHydrationSequencer(session, resumeRunningOnComplete: true, useDispatcherTimer: false);
         bool skipCompleted = false;
         skipSeq.Completed += () => skipCompleted = true;

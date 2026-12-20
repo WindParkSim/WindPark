@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
@@ -171,7 +172,6 @@ public partial class MainWindow : Window
 
         ApplyDebugUiMode(_debugUiEnabled, redraw: false);
         UpdateStandbyOverlayVisibility();
-        RedrawVisuals();
 
         if (autoStartSession && !_session.IsStandbyMode)
         {
@@ -182,10 +182,14 @@ public partial class MainWindow : Window
         {
             StartBootHydrationSequence();
         }
-        else if (!_session.IsStandbyMode)
+        else
         {
-            Dispatcher.BeginInvoke(() =>
-                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
+            RedrawVisuals();
+            if (!_session.IsStandbyMode)
+            {
+                Dispatcher.BeginInvoke(() =>
+                    UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
+            }
         }
     }
 
@@ -251,68 +255,186 @@ public partial class MainWindow : Window
         WP_STANDBY_OVERLAY.Visibility = _session.IsStandbyMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private const double BootStandbyDimOpacity = 0.10;
+    private readonly HashSet<UIElement> _bootRevealedElements = new();
+
     private void StartBootHydrationSequence()
     {
         StopAndDisposeBootHydration();
+        _bootRevealedElements.Clear();
+
+        // Start non-alarm sections dimmed like dark standby telemetry channels awaiting network packets.
+        // Alarms (WP_ALARMS_PANEL) & Top/Footer bars stay immediately live (1.0 opacity) with ZERO delay!
+        SetBootStandbyState();
+
         _bootHydrationSequencer = new ScadaBootHydrationSequencer(
             _session,
             resumeRunningOnComplete: true,
             useDispatcherTimer: true);
-        _bootHydrationSequencer.WaveChanged += ApplyBootHydrationVisualState;
+        _bootHydrationSequencer.StepChanged += ApplyBootHydrationStep;
         _bootHydrationSequencer.Completed += () =>
         {
             Dispatcher.BeginInvoke(() =>
             {
-                WP_BOOT_HYDRATION_OVERLAY.Visibility = Visibility.Collapsed;
+                RestoreAllBootElementsImmediate();
+                _viewModel.SetBootVisibleTurbineLimit(null);
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
                 UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
             });
         };
-        WP_BOOT_HYDRATION_OVERLAY.Visibility = Visibility.Visible;
         _bootHydrationSequencer.Begin();
     }
 
-    private void ApplyBootHydrationVisualState(ScadaBootHydrationWave wave)
+    private void SetBootStandbyState()
+    {
+        _viewModel.SetBootVisibleTurbineLimit(0);
+        SiteWakeCanvas.Children.Clear();
+        HistorianSparkCanvas.Children.Clear();
+
+        DimBootElement(WP_TABS_CARD, 0.22);
+        DimBootElement(WP_PLANT_STATS_CARD, 0.16);
+        DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_FLEET, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_BESS, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_WEATHER, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
+        DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_SYS_GRID_BESS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_DETAIL_HEADER_BLOCK, BootStandbyDimOpacity);
+        DimBootElement(WP_DETAIL_EMPTY_FLEET_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_MAP_CARD, 0.14);
+    }
+
+    private static void DimBootElement(UIElement? element, double opacity)
+    {
+        if (element is null) return;
+        element.BeginAnimation(OpacityProperty, null);
+        element.Opacity = opacity;
+    }
+
+    private void RevealBootElement(UIElement? element, int durationMs = 150)
+    {
+        if (element is null || !_bootRevealedElements.Add(element))
+        {
+            return;
+        }
+
+        double from = element.Opacity;
+        element.BeginAnimation(OpacityProperty, null);
+        element.Opacity = 1.0;
+        var anim = new DoubleAnimation(from, 1.0, TimeSpan.FromMilliseconds(durationMs))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        element.BeginAnimation(OpacityProperty, anim);
+    }
+
+    private void RestoreAllBootElementsImmediate()
+    {
+        UIElement?[] all =
+        [
+            WP_TABS_CARD,
+            WP_PLANT_STATS_CARD,
+            WP_PLANT_STAT_GEN,
+            WP_PLANT_STAT_DEMAND,
+            WP_PLANT_STAT_MARKET,
+            WP_PLANT_STAT_FLEET,
+            WP_PLANT_STAT_BESS,
+            WP_PLANT_STAT_WEATHER,
+            WP_PLANT_STAT_SWITCHYARD_BAR,
+            WP_GLOBAL_ACTIONS_CARD,
+            WP_WO_DISPATCH_CARD,
+            WP_SYS_GRID_BESS_CARD,
+            WP_DETAIL_HEADER_BLOCK,
+            WP_DETAIL_EMPTY_FLEET_CARD,
+            WP_MAP_CARD
+        ];
+        foreach (var el in all)
+        {
+            if (el is null) continue;
+            el.BeginAnimation(OpacityProperty, null);
+            el.Opacity = 1.0;
+        }
+        _bootRevealedElements.Clear();
+    }
+
+    private void ApplyBootHydrationStep(ScadaBootHydrationStep step)
     {
         if (_bootHydrationSequencer is null) return;
         if (!Dispatcher.CheckAccess())
         {
-            Dispatcher.BeginInvoke(() => ApplyBootHydrationVisualState(wave));
+            Dispatcher.BeginInvoke(() => ApplyBootHydrationStep(step));
             return;
         }
 
-        WP_BOOT_WAVE_TITLE.Text = _bootHydrationSequencer.WaveTitle;
-        WP_BOOT_WAVE_DETAIL.Text = _bootHydrationSequencer.WaveDetail;
-        WP_BOOT_PROGRESS.Value = _bootHydrationSequencer.ProgressPct;
+        _viewModel.SetStatusMessage(step.StatusMessage);
 
-        StyleBootPill(WP_BOOT_PILL_1, wave >= ScadaBootHydrationWave.WAVE_1_SCADA_MASTER);
-        StyleBootPill(WP_BOOT_PILL_2, wave >= ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI);
-        StyleBootPill(WP_BOOT_PILL_3, wave >= ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS);
-        StyleBootPill(WP_BOOT_PILL_4, wave >= ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS);
-    }
-
-    private static void StyleBootPill(Border pill, bool active)
-    {
-        pill.Background = active
-            ? new SolidColorBrush(Color.FromRgb(22, 78, 86))
-            : new SolidColorBrush(Color.FromRgb(14, 21, 30));
-        pill.BorderBrush = active
-            ? new SolidColorBrush(Color.FromRgb(45, 212, 191))
-            : new SolidColorBrush(Color.FromRgb(38, 52, 69));
-        if (pill.Child is TextBlock tb)
+        if (step.Wave == ScadaBootHydrationWave.ONLINE)
         {
-            tb.Foreground = active
-                ? new SolidColorBrush(Color.FromRgb(230, 237, 243))
-                : new SolidColorBrush(Color.FromRgb(139, 158, 176));
+            RestoreAllBootElementsImmediate();
+            _viewModel.SetBootVisibleTurbineLimit(null);
+            RedrawVisuals();
+            return;
         }
-    }
 
-    private void BootHydrationOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        _bootHydrationSequencer?.Skip();
-        e.Handled = true;
+        // Stage 2: Turbine Matrix streams in row-by-row/batch-by-batch (auto-selecting first turbine).
+        if (step.Wave >= ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX)
+        {
+            RevealBootElement(WP_TABS_CARD, 140);
+            _viewModel.SetBootVisibleTurbineLimit(step.VisibleTurbineCount);
+        }
+
+        // Stage 3: Overview panel parts come alive sequentially.
+        if (step.OverviewSubStep >= 1)
+        {
+            RevealBootElement(WP_PLANT_STATS_CARD, 120);
+            RevealBootElement(WP_PLANT_STAT_GEN, 150);
+            RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
+            RevealBootElement(WP_PLANT_STAT_MARKET, 150);
+        }
+        if (step.OverviewSubStep >= 2)
+        {
+            RevealBootElement(WP_PLANT_STAT_FLEET, 150);
+            RevealBootElement(WP_PLANT_STAT_BESS, 150);
+            RevealBootElement(WP_PLANT_STAT_WEATHER, 150);
+        }
+        if (step.OverviewSubStep >= 3)
+        {
+            RevealBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, 150);
+            RevealBootElement(WP_GLOBAL_ACTIONS_CARD, 160);
+        }
+        if (step.OverviewSubStep >= 4)
+        {
+            RevealBootElement(WP_WO_DISPATCH_CARD, 160);
+        }
+        if (step.OverviewSubStep >= 5)
+        {
+            RevealBootElement(WP_SYS_GRID_BESS_CARD, 160);
+        }
+
+        // Stage 4: Selected Turbine Details panel comes alive.
+        if (step.DetailsOnline)
+        {
+            RevealBootElement(WP_DETAIL_HEADER_BLOCK, 180);
+            RevealBootElement(WP_DETAIL_EMPTY_FLEET_CARD, 180);
+        }
+
+        // Stage 5: 2D Site Map & Historian render online last!
+        if (step.MapOnline)
+        {
+            bool newlyRevealed = !_bootRevealedElements.Contains(WP_MAP_CARD);
+            RevealBootElement(WP_MAP_CARD, 220);
+            if (newlyRevealed)
+            {
+                RedrawVisuals();
+            }
+        }
     }
 
     private void StopAndDisposeBootHydration()
@@ -322,7 +444,8 @@ public partial class MainWindow : Window
             _bootHydrationSequencer.Dispose();
             _bootHydrationSequencer = null;
         }
-        WP_BOOT_HYDRATION_OVERLAY.Visibility = Visibility.Collapsed;
+        RestoreAllBootElementsImmediate();
+        _viewModel?.SetBootVisibleTurbineLimit(null);
     }
 
     private void OnSessionSaved(string slotId)
@@ -1036,6 +1159,13 @@ public partial class MainWindow : Window
 
     private void RedrawVisuals()
     {
+        if (_bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
+        {
+            SiteWakeCanvas.Children.Clear();
+            HistorianSparkCanvas.Children.Clear();
+            return;
+        }
+
         DrawSiteWakeMap();
         DrawHistorianSparkline();
         DrawPlantDiagram();

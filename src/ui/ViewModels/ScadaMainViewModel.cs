@@ -311,6 +311,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private readonly Dictionary<string, PendingTurbineAction> _pendingTurbineActions = new(StringComparer.OrdinalIgnoreCase);
 
     private string _selectedTurbineId = "TUR-001";
+    private int? _bootVisibleTurbineLimit;
+    private ScadaSnapshot? _lastAppliedSnapshot;
     private TurbineRowItem? _selectedTurbine;
     private string? _selectedAlarmId;
     private AlarmRowItem? _selectedAlarm;
@@ -1482,60 +1484,24 @@ public sealed class ScadaMainViewModel : ObservableBase
         WatchdogDisplay = totalModules == 0 ? "WATCHDOG: STANDBY" : $"WATCHDOG: {okModules}/{totalModules} OK";
         WatchdogBrush = (totalModules > 0 && okModules < totalModules) ? CriticalBrush : NominalBrush;
 
+        _lastAppliedSnapshot = snapshot;
         var turbineIds = new HashSet<string>(StringComparer.Ordinal);
-        Turbines.Clear();
         foreach (var t in snapshot.TurbineFleet.Turbines)
         {
             turbineIds.Add(t.TurbineId);
-            double wakePct = snapshot.WeatherSite.TurbineWindSamples.TryGetValue(t.TurbineId, out var sample)
-                ? sample.WakeDeficitRatio * 100.0
-                : 0.0;
-
-            var clues = new List<string>();
-            if (t.NacelleFireActive) clues.Add("FIRE!");
-            else if (t.EmergencyStopLockout) clues.Add("E-LOCKOUT");
-            else if (t.CatastrophicFailure) clues.Add("SEIZURE");
-            if (t.SafeTelemetry.GearboxOilLevelPct <= 15.0) clues.Add("CRIT-OIL");
-            else if (t.SafeTelemetry.GearboxOilLevelPct <= 30.0) clues.Add("LOW-OIL");
-            if (t.ComplianceFineLeviedForCycle) clues.Add("FINE");
-            else if (t.ComplianceRequestRaisedDay is not null) clues.Add("MAINT-DUE");
-            if (t.GroundFaultAlarm) clues.Add("ELEC-402");
-            if (t.NacelleMoistureAlert) clues.Add("MOISTURE");
-            if (t.LotoLocked) clues.Add("LOTO");
-            if (!t.PlcHeartbeatOk) clues.Add("PLC-LOSS");
-
-            bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-            Turbines.Add(new TurbineRowItem(
-                TurbineId: t.TurbineId,
-                ModelId: t.ModelId,
-                ArchetypeShort: t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Direct-Drive" : "Geared DFIG",
-                FeederId: t.FeederId,
-                StateLabel: isLoto ? "LOTO" : t.OperationalState.ToString(),
-                PowerDisplay: $"{t.ActivePowerMw:F2} MW",
-                WakeDisplay: $"{wakePct:F1}%",
-                DerateDisplay: $"{t.DerateCapPct:F0}%",
-                CluesDisplay: clues.Count > 0 ? string.Join(", ", clues) : "Nominal",
-                StatusBrush: isLoto ? LotoBrush : GetStateBrush(t.OperationalState),
-                CluesBrush: clues.Count > 0 ? PrimaryTextBrush : MutedTextBrush,
-                RawState: t));
         }
 
-        int matrixTotal = snapshot.TurbineFleet.Turbines.Count;
-        int matrixOnline = snapshot.TurbineFleet.Turbines.Count(static t =>
-            t.OperationalState is TurbineOperationalState.NOMINAL
-                or TurbineOperationalState.POWER_MAX
-                or TurbineOperationalState.DERATED
-                or TurbineOperationalState.CURTAILMENT);
-        TurbineMatrixCountDisplay = matrixTotal == 0
-            ? "0 Turbines"
-            : $"{matrixOnline} / {matrixTotal} Online";
+        int visibleTurbineCap = _bootVisibleTurbineLimit.HasValue
+            ? Math.Clamp(_bootVisibleTurbineLimit.Value, 0, snapshot.TurbineFleet.Turbines.Count)
+            : snapshot.TurbineFleet.Turbines.Count;
 
-        _selectedTurbine = Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId) ?? Turbines.FirstOrDefault();
-        if (_selectedTurbine is not null)
+        Turbines.Clear();
+        for (int ti = 0; ti < visibleTurbineCap; ti++)
         {
-            _selectedTurbineId = _selectedTurbine.TurbineId;
+            Turbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
         }
-        OnPropertyChanged(nameof(SelectedTurbine));
+
+        UpdateTurbineMatrixCountAndSelection(snapshot);
 
         // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms.
         string? prevAlarmId = _selectedAlarmId;
@@ -2824,6 +2790,106 @@ public sealed class ScadaMainViewModel : ObservableBase
         {
             LastCommandStatus = message;
         }
+    }
+
+    /// <summary>
+    /// Purely UI-layer boot reveal helper: progressively exposes turbine matrix rows without
+    /// mutating simulation state, auto-selecting the first available turbine once built.
+    /// Pass null to restore normal full-fleet display.
+    /// </summary>
+    public void SetBootVisibleTurbineLimit(int? maxVisibleTurbines)
+    {
+        _bootVisibleTurbineLimit = maxVisibleTurbines;
+        var snapshot = _lastAppliedSnapshot ?? _session.CurrentSnapshot;
+        var allUnits = snapshot.TurbineFleet.Turbines;
+        int targetCount = maxVisibleTurbines.HasValue
+            ? Math.Clamp(maxVisibleTurbines.Value, 0, allUnits.Count)
+            : allUnits.Count;
+
+        if (targetCount < Turbines.Count)
+        {
+            while (Turbines.Count > targetCount)
+            {
+                Turbines.RemoveAt(Turbines.Count - 1);
+            }
+        }
+        else if (targetCount > Turbines.Count)
+        {
+            for (int ti = Turbines.Count; ti < targetCount; ti++)
+            {
+                Turbines.Add(BuildTurbineRowItem(allUnits[ti], snapshot));
+            }
+        }
+
+        UpdateTurbineMatrixCountAndSelection(snapshot);
+    }
+
+    private TurbineRowItem BuildTurbineRowItem(TurbineUnitState t, ScadaSnapshot snapshot)
+    {
+        double wakePct = snapshot.WeatherSite.TurbineWindSamples.TryGetValue(t.TurbineId, out var sample)
+            ? sample.WakeDeficitRatio * 100.0
+            : 0.0;
+
+        var clues = new List<string>();
+        if (t.NacelleFireActive) clues.Add("FIRE!");
+        else if (t.EmergencyStopLockout) clues.Add("E-LOCKOUT");
+        else if (t.CatastrophicFailure) clues.Add("SEIZURE");
+        if (t.SafeTelemetry.GearboxOilLevelPct <= 15.0) clues.Add("CRIT-OIL");
+        else if (t.SafeTelemetry.GearboxOilLevelPct <= 30.0) clues.Add("LOW-OIL");
+        if (t.ComplianceFineLeviedForCycle) clues.Add("FINE");
+        else if (t.ComplianceRequestRaisedDay is not null) clues.Add("MAINT-DUE");
+        if (t.GroundFaultAlarm) clues.Add("ELEC-402");
+        if (t.NacelleMoistureAlert) clues.Add("MOISTURE");
+        if (t.LotoLocked) clues.Add("LOTO");
+        if (!t.PlcHeartbeatOk) clues.Add("PLC-LOSS");
+
+        bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        return new TurbineRowItem(
+            TurbineId: t.TurbineId,
+            ModelId: t.ModelId,
+            ArchetypeShort: t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Direct-Drive" : "Geared DFIG",
+            FeederId: t.FeederId,
+            StateLabel: isLoto ? "LOTO" : t.OperationalState.ToString(),
+            PowerDisplay: $"{t.ActivePowerMw:F2} MW",
+            WakeDisplay: $"{wakePct:F1}%",
+            DerateDisplay: $"{t.DerateCapPct:F0}%",
+            CluesDisplay: clues.Count > 0 ? string.Join(", ", clues) : "Nominal",
+            StatusBrush: isLoto ? LotoBrush : GetStateBrush(t.OperationalState),
+            CluesBrush: clues.Count > 0 ? PrimaryTextBrush : MutedTextBrush,
+            RawState: t);
+    }
+
+    private void UpdateTurbineMatrixCountAndSelection(ScadaSnapshot snapshot)
+    {
+        int matrixTotal = snapshot.TurbineFleet.Turbines.Count;
+        if (_bootVisibleTurbineLimit.HasValue && matrixTotal > 0 && Turbines.Count < matrixTotal)
+        {
+            TurbineMatrixCountDisplay = $"Syncing {Turbines.Count} / {matrixTotal}...";
+        }
+        else
+        {
+            int matrixOnline = snapshot.TurbineFleet.Turbines.Count(static t =>
+                t.OperationalState is TurbineOperationalState.NOMINAL
+                    or TurbineOperationalState.POWER_MAX
+                    or TurbineOperationalState.DERATED
+                    or TurbineOperationalState.CURTAILMENT);
+            TurbineMatrixCountDisplay = matrixTotal == 0
+                ? "0 Turbines"
+                : $"{matrixOnline} / {matrixTotal} Online";
+        }
+
+        string? prevSelectedId = _selectedTurbine?.TurbineId;
+        _selectedTurbine = Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId) ?? Turbines.FirstOrDefault();
+        if (_selectedTurbine is not null)
+        {
+            bool idChanged = !string.Equals(_selectedTurbineId, _selectedTurbine.TurbineId, StringComparison.Ordinal);
+            _selectedTurbineId = _selectedTurbine.TurbineId;
+            if (idChanged || !string.Equals(prevSelectedId, _selectedTurbine.TurbineId, StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(SelectedTurbineId));
+            }
+        }
+        OnPropertyChanged(nameof(SelectedTurbine));
     }
 
     public void AddOperationalLogNote(string targetEntityId, string noteText)

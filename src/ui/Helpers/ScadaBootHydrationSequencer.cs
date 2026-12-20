@@ -6,119 +6,117 @@ namespace WindPark.UI.Helpers;
 public enum ScadaBootHydrationWave
 {
     STANDBY = 0,
-    WAVE_1_SCADA_MASTER = 1,
-    WAVE_2_SUBSTATION_POI = 2,
-    WAVE_3_FEEDERS_BESS = 3,
-    WAVE_4_FLEET_SENSORS = 4,
-    ONLINE = 5
+    STAGE_1_ALARMS = 1,
+    STAGE_2_TURBINE_MATRIX = 2,
+    STAGE_3_OVERVIEW_PANELS = 3,
+    STAGE_4_TURBINE_DETAILS = 4,
+    STAGE_5_SITE_MAP = 5,
+    ONLINE = 6
 }
 
+public sealed record ScadaBootHydrationStep(
+    ScadaBootHydrationWave Wave,
+    int VisibleTurbineCount,
+    int OverviewSubStep,
+    bool DetailsOnline,
+    bool MapOnline,
+    int HoldMs,
+    string StatusMessage);
+
 /// <summary>
-/// Purely UI-layer staged "Plant Coming Online" SCADA hydration sequencer (BL-054).
-/// Progressively reveals plant layers across 4 deterministic waves (~2.6s total) while holding
-/// the simulation paused until online (or instant Click/Esc skip), with zero simulation-state
-/// mutation and zero fake alarms or historian entries.
+/// Purely UI-layer staged SCADA network reporting sequencer.
+/// Brings the real main SCADA console alive section-by-section (zero modal overlay, zero simulation
+/// state mutation, zero fake alarms) in strictly 2.4 s – 3.1 s total:
+///   1. Alarms &amp; top bar live immediately at t = 0 ms (zero delay for active/saved alarms).
+///   2. Turbine Matrix grid streams in progressively (auto-selecting the first built turbine).
+///   3. Right-rail Overview panel groups light up sequentially (KPIs -> Switchyard/Global -> Dispatch -> BESS).
+///   4. Selected Turbine Details panel comes alive.
+///   5. 2D Site Map &amp; Historian render online.
 /// </summary>
 public sealed class ScadaBootHydrationSequencer : IDisposable
 {
-    public const int DefaultWaveIntervalMs = 650;
+    public const int OverviewSubStepCount = 5;
+    public const int MinTotalDurationMs = 2000;
+    public const int MaxTotalDurationMs = 4000;
 
     private readonly ISimulationSessionHost _session;
     private readonly bool _resumeRunningOnComplete;
     private readonly DispatcherTimer? _timer;
+    private readonly List<ScadaBootHydrationStep> _steps;
+    private int _stepIndex = -1;
     private bool _disposed;
 
     public ScadaBootHydrationSequencer(
         ISimulationSessionHost session,
         bool resumeRunningOnComplete = true,
-        bool useDispatcherTimer = true,
-        int waveIntervalMs = DefaultWaveIntervalMs)
+        bool useDispatcherTimer = true)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _resumeRunningOnComplete = resumeRunningOnComplete;
+        TotalTurbineCount = session.CurrentSnapshot.TurbineFleet.Turbines.Count;
+        _steps = BuildStepSchedule(TotalTurbineCount);
+        TotalPlannedDurationMs = _steps.Sum(static s => s.HoldMs);
         CurrentWave = ScadaBootHydrationWave.STANDBY;
 
         if (useDispatcherTimer)
         {
-            _timer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(Math.Max(150, waveIntervalMs))
-            };
-            _timer.Tick += (_, _) => AdvanceWave();
+            _timer = new DispatcherTimer(DispatcherPriority.Normal);
+            _timer.Tick += (_, _) => AdvanceStep();
         }
     }
 
-    public event Action<ScadaBootHydrationWave>? WaveChanged;
+    public event Action<ScadaBootHydrationStep>? StepChanged;
     public event Action? Completed;
 
+    public int TotalTurbineCount { get; }
+    public int TotalPlannedDurationMs { get; }
+    public IReadOnlyList<ScadaBootHydrationStep> PlannedSteps => _steps;
+
     public ScadaBootHydrationWave CurrentWave { get; private set; }
+    public ScadaBootHydrationStep? CurrentStep { get; private set; }
+    public int VisibleTurbineCount => CurrentStep?.VisibleTurbineCount ?? (IsOnline ? TotalTurbineCount : 0);
+    public int OverviewSubStep => CurrentStep?.OverviewSubStep ?? (IsOnline ? OverviewSubStepCount : 0);
+    public bool IsAlarmsOnline => CurrentWave >= ScadaBootHydrationWave.STAGE_1_ALARMS;
+    public bool IsTurbineMatrixOnline => CurrentWave >= ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX;
+    public bool IsOverviewOnline => CurrentWave >= ScadaBootHydrationWave.STAGE_3_OVERVIEW_PANELS;
+    public bool IsTurbineDetailsOnline => CurrentStep?.DetailsOnline == true || IsOnline;
+    public bool IsSiteMapOnline => CurrentStep?.MapOnline == true || IsOnline;
     public bool IsHydrating => CurrentWave is > ScadaBootHydrationWave.STANDBY and < ScadaBootHydrationWave.ONLINE;
     public bool IsOnline => CurrentWave == ScadaBootHydrationWave.ONLINE;
-    public bool IsSubstationLayerVisible => CurrentWave >= ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI;
-    public bool IsFeedersBessLayerVisible => CurrentWave >= ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS;
-    public bool IsFleetSensorsLayerVisible => CurrentWave >= ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS;
 
-    public double ProgressPct => CurrentWave switch
-    {
-        ScadaBootHydrationWave.STANDBY => 0.0,
-        ScadaBootHydrationWave.WAVE_1_SCADA_MASTER => 22.0,
-        ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI => 48.0,
-        ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS => 74.0,
-        ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS => 94.0,
-        _ => 100.0
-    };
-
-    public string WaveTitle => CurrentWave switch
-    {
-        ScadaBootHydrationWave.WAVE_1_SCADA_MASTER => "WAVE 1/4 // SCADA MASTER & METEOROLOGICAL MAST",
-        ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI => "WAVE 2/4 // 138 KV POI SUBSTATION & SWITCHYARD",
-        ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS => "WAVE 3/4 // MV COLLECTOR FEEDERS & BESS BMS/PCS",
-        ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS => "WAVE 4/4 // TURBINE PLCS, CONTROLLERS & OT SENSORS",
-        ScadaBootHydrationWave.ONLINE => "SCADA TELEMETRY LINK ONLINE",
-        _ => "OFFLINE STANDBY"
-    };
-
-    public string WaveDetail => CurrentWave switch
-    {
-        ScadaBootHydrationWave.WAVE_1_SCADA_MASTER => "Establishing control-room historian handshake and MET-001 anemometer polling...",
-        ScadaBootHydrationWave.WAVE_2_SUBSTATION_POI => "Syncing SUB-001 138 kV breaker status, transformer DGA, and regional LMP feed...",
-        ScadaBootHydrationWave.WAVE_3_FEEDERS_BESS => "Verifying MV feeder protection IEDs, BESS state-of-charge, and aux black-start bus...",
-        ScadaBootHydrationWave.WAVE_4_FLEET_SENSORS => "Bringing turbine nacelle PLCs, CMS monitors, and 4-tier OT sensor heartbeats online...",
-        ScadaBootHydrationWave.ONLINE => "All plant telemetry channels synchronized.",
-        _ => "Awaiting career selection."
-    };
+    public string StatusMessage => CurrentStep?.StatusMessage ?? (IsOnline ? "All plant telemetry channels synchronized." : "SCADA offline standby.");
 
     public void Begin()
     {
         if (_disposed) return;
 
-        // Hold simulation paused while the purely visual hydration sequence plays.
+        // Hold simulation paused while the purely visual network hydration sequence plays.
         _session.SetPaused(true);
-        CurrentWave = ScadaBootHydrationWave.WAVE_1_SCADA_MASTER;
-        WaveChanged?.Invoke(CurrentWave);
-        _timer?.Start();
+        _stepIndex = 0;
+        ApplyCurrentStep();
     }
 
-    public void AdvanceWave()
+    public void AdvanceStep()
     {
         if (_disposed || CurrentWave == ScadaBootHydrationWave.ONLINE)
         {
             return;
         }
 
-        if (CurrentWave == ScadaBootHydrationWave.STANDBY)
+        if (_stepIndex < 0)
         {
             Begin();
             return;
         }
 
-        CurrentWave = (ScadaBootHydrationWave)((int)CurrentWave + 1);
-        WaveChanged?.Invoke(CurrentWave);
-
-        if (CurrentWave >= ScadaBootHydrationWave.ONLINE)
+        _stepIndex++;
+        if (_stepIndex >= _steps.Count)
         {
-            FinishOnline();
+            TransitionToOnline();
+            return;
         }
+
+        ApplyCurrentStep();
     }
 
     public void Skip()
@@ -128,19 +126,145 @@ public sealed class ScadaBootHydrationSequencer : IDisposable
             return;
         }
 
-        CurrentWave = ScadaBootHydrationWave.ONLINE;
-        WaveChanged?.Invoke(CurrentWave);
-        FinishOnline();
+        TransitionToOnline();
     }
 
-    private void FinishOnline()
+    private void ApplyCurrentStep()
     {
         _timer?.Stop();
+        var step = _steps[_stepIndex];
+        CurrentStep = step;
+        CurrentWave = step.Wave;
+        StepChanged?.Invoke(step);
+
+        if (_timer is not null)
+        {
+            _timer.Interval = TimeSpan.FromMilliseconds(Math.Max(40, step.HoldMs));
+            _timer.Start();
+        }
+    }
+
+    private void TransitionToOnline()
+    {
+        _timer?.Stop();
+        _stepIndex = _steps.Count;
+        var onlineStep = new ScadaBootHydrationStep(
+            Wave: ScadaBootHydrationWave.ONLINE,
+            VisibleTurbineCount: TotalTurbineCount,
+            OverviewSubStep: OverviewSubStepCount,
+            DetailsOnline: true,
+            MapOnline: true,
+            HoldMs: 0,
+            StatusMessage: "All plant telemetry channels synchronized.");
+        CurrentStep = onlineStep;
+        CurrentWave = ScadaBootHydrationWave.ONLINE;
+        StepChanged?.Invoke(onlineStep);
+
         if (_resumeRunningOnComplete && !_session.IsStandbyMode)
         {
             _session.SetPaused(false);
         }
         Completed?.Invoke();
+    }
+
+    /// <summary>
+    /// Builds a deterministic step schedule strictly bounded between 2.0 s and 4.0 s total
+    /// regardless of whether the plant has 0, 6, 12, or 48 commissioned turbines.
+    /// </summary>
+    public static List<ScadaBootHydrationStep> BuildStepSchedule(int totalTurbines)
+    {
+        int count = Math.Max(0, totalTurbines);
+        var steps = new List<ScadaBootHydrationStep>(24)
+        {
+            // Stage 1 (t = 0 ms): Alarms & top bar pop in immediately with ZERO delay!
+            new(
+                Wave: ScadaBootHydrationWave.STAGE_1_ALARMS,
+                VisibleTurbineCount: 0,
+                OverviewSubStep: 0,
+                DetailsOnline: false,
+                MapOnline: false,
+                HoldMs: 220,
+                StatusMessage: "SCADA network polling: alarm annunciator link active...")
+        };
+
+        // Stage 2: Turbine Matrix streams in slowly (~900-960 ms when built; 480 ms empty-fleet poll when 0 units).
+        if (count == 0)
+        {
+            steps.Add(new(
+                Wave: ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX,
+                VisibleTurbineCount: 0,
+                OverviewSubStep: 0,
+                DetailsOnline: false,
+                MapOnline: false,
+                HoldMs: 480,
+                StatusMessage: "SCADA network polling: fleet matrix synced (0 commissioned turbines)..."));
+        }
+        else
+        {
+            int matrixBeats = Math.Clamp(count, 1, 12);
+            int targetMatrixMs = count <= 4 ? 720 : 940;
+            int perBeatMs = Math.Max(70, targetMatrixMs / matrixBeats);
+
+            for (int beat = 1; beat <= matrixBeats; beat++)
+            {
+                int visibleNow = beat == matrixBeats
+                    ? count
+                    : Math.Clamp((int)Math.Ceiling((beat / (double)matrixBeats) * count), 1, count);
+                steps.Add(new(
+                    Wave: ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX,
+                    VisibleTurbineCount: visibleNow,
+                    OverviewSubStep: 0,
+                    DetailsOnline: false,
+                    MapOnline: false,
+                    HoldMs: perBeatMs,
+                    StatusMessage: $"SCADA network polling: receiving turbine telemetry ({visibleNow}/{count})..."));
+            }
+        }
+
+        // Stage 3: Overview panel sections report in sequentially (5 beats x 160 ms = 800 ms).
+        string[] overviewLabels =
+        [
+            "SCADA network polling: POI generation, demand & market feeds online...",
+            "SCADA network polling: fleet health, BESS & site weather telemetry online...",
+            "SCADA network polling: switchyard bus & supervisory controls online...",
+            "SCADA network polling: workforce & CMMS dispatch desk online...",
+            "SCADA network polling: BESS PCS & auxiliary bus controls online..."
+        ];
+        for (int sub = 1; sub <= OverviewSubStepCount; sub++)
+        {
+            steps.Add(new(
+                Wave: ScadaBootHydrationWave.STAGE_3_OVERVIEW_PANELS,
+                VisibleTurbineCount: count,
+                OverviewSubStep: sub,
+                DetailsOnline: false,
+                MapOnline: false,
+                HoldMs: 160,
+                StatusMessage: overviewLabels[sub - 1]));
+        }
+
+        // Stage 4: Selected Turbine Details telemetry panel comes alive (440 ms).
+        steps.Add(new(
+            Wave: ScadaBootHydrationWave.STAGE_4_TURBINE_DETAILS,
+            VisibleTurbineCount: count,
+            OverviewSubStep: OverviewSubStepCount,
+            DetailsOnline: true,
+            MapOnline: false,
+            HoldMs: 440,
+            StatusMessage: count > 0
+                ? "SCADA network polling: selected turbine telemetry link active..."
+                : "SCADA network polling: site development status online..."));
+
+        // Stage 5: 2D Site Map & Historian render online (480 ms).
+        steps.Add(new(
+            Wave: ScadaBootHydrationWave.STAGE_5_SITE_MAP,
+            VisibleTurbineCount: count,
+            OverviewSubStep: OverviewSubStepCount,
+            DetailsOnline: true,
+            MapOnline: true,
+            HoldMs: 480,
+            StatusMessage: "SCADA network polling: rendering site wake map & historian..."));
+
+        return steps;
     }
 
     public void Dispose()
