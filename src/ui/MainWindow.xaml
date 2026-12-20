@@ -56,11 +56,6 @@
                             theme:ScadaControlState.VisualState="{Binding Speed100xVisualState}"
                             debug:DebugTag.PlayerTip="100X speed (1 game hr = 6 real sec; auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-100X] Set Simulation Speed to 100X Fast-Forward (1 game hr = 6 real sec; auto-resets to 1X on WARNING+ alert)" />
-                    <TextBlock x:Name="WP_TOP_POSTURE_LABEL" Text="GLOBAL POSTURE:" Foreground="{StaticResource ScadaMutedBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"
-                               debug:DebugTag.Info="[WP-TOP-POSTURE-LABEL] Global Plant Operational Posture Label" />
-                    <ComboBox x:Name="WP_TOP_POSTURE_COMBO" Width="195" ItemsSource="{Binding PlantPostures}" SelectedItem="{Binding SelectedPosture}" VerticalAlignment="Center"
-                              debug:DebugTag.PlayerTip="Select plant-wide global posture (confirmation required)"
-                              debug:DebugTag.Info="[WP-TOP-POSTURE-COMBO] Global Plant Posture Selector (Requires Confirmation Pop-Up)" />
                 </StackPanel>
 
                 <StackPanel x:Name="WP_TOP_KPIS" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"

@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-003]` Packaged Standalone Windows 11 Playtest & Steam-Ready Release Tooling
+- **Status:** Complete
+- **Priority:** 🟣 **MVP**
+- **Approximate Effort:** Medium
+- **Details:** Delivered the SteamPipe-aligned Windows 11 release packaging toolchain stamped at default version `0.5.0-playtest` (`src/app/WindPark.App.csproj`, `tools/publish-release.ps1`, `.gitignore` `dist/` exclusion, `docs/release/steampipe-app-build.vdf`, `docs/release/steampipe-depot-win64.vdf`, and `docs/release/RELEASE_PLAYBOOK.md`). `tools/publish-release.ps1` runs schema/preset validation, both xUnit test suites, self-contained multi-file `win-x64` publish (`PublishSingleFile=false`, zero `.pdb`), recursive `data/` bundling, `Launch-Debug-UI.cmd` & `Playtest-QuickStart.txt` generation, optional Authenticode code signing (`-CertThumbprint` / `-PfxPath`), portable `.zip` + SHA-256 packaging, and optional `-SmokeTest` / `-DryRun` verification.
+- **Technical Notes:** Per operator preference, `tools/publish-release.ps1` and `docs/release/` SteamPipe templates were authored and dry-run verified (`-Version "0.5.0-playtest" -DryRun`) without publishing into `dist/` yet; run `.\tools\publish-release.ps1` whenever ready to cut `dist/WindPark-win-x64/` and `dist/WindPark-v0.5.0-playtest-win-x64.zip`. Verified by dry-run execution, `validate.py`, 149/149 `WindPark.Tests`, 28/28 `WindPark.UI.Tests`, and Release build 0w/0e.
+
 ### ✅ `[BL-013]` Automated UI ViewModel & Dialog State Unit Tests
 - **Status:** Complete
 - **Priority:** ⚪ Low

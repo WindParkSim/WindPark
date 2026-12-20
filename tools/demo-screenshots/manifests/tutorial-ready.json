@@ -27,11 +27,11 @@
           "labelPosition": "BOTTOM_LEFT"
         },
         {
-          "targetElement": "WP_TOP_POSTURE_COMBO",
+          "targetElement": "WP_TOP_KPI_WIND",
           "style": "BOX",
           "colorToken": "AMBER",
           "badgeText": "2",
-          "label": "Global Posture",
+          "label": "Live Wind Telemetry",
           "labelPosition": "BOTTOM_LEFT"
         },
         {
@@ -43,10 +43,10 @@
           "labelPosition": "BOTTOM_RIGHT"
         }
       ],
-      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, Global Plant Posture selector, and clickable Cash Balance Financial Ledger button.",
+      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, live site wind telemetry, and clickable Cash Balance Financial Ledger button.",
       "featuredControls": [
         "WP_TOP_SPEED_10X (Speed Controls)",
-        "WP_TOP_POSTURE_COMBO (Global Posture)",
+        "WP_TOP_KPI_WIND (Live Wind Telemetry)",
         "WP_TOP_KPI_CASH (Financial Ledger Launcher)"
       ],
       "tags": [

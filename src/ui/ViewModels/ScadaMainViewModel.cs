@@ -306,8 +306,6 @@ public sealed class ScadaMainViewModel : ObservableBase
     // Immediate UI pending-command states (reconciled automatically once engine snapshots confirm delayed execution).
     private BessPcsMode? _pendingBessMode;
     private long _pendingBessIssuedTick;
-    private PlantPosture? _pendingPlantPosture;
-    private long _pendingPostureIssuedTick;
     private readonly Dictionary<string, (bool TargetClosed, long IssuedTick)> _pendingBreakerTargets = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (bool TargetLocked, long IssuedTick)> _pendingElectricalLotoTargets = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PendingTurbineAction> _pendingTurbineActions = new(StringComparer.OrdinalIgnoreCase);
@@ -317,10 +315,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string? _selectedAlarmId;
     private AlarmRowItem? _selectedAlarm;
     private readonly HashSet<string> _readAlarmEventIds = new(StringComparer.OrdinalIgnoreCase);
-    private PlantPosture _selectedPosture = PlantPosture.NORMAL_AUTO_DISPATCH;
     private WorkOrderSubsystem _selectedWorkSubsystem = WorkOrderSubsystem.CONVERTER_ELECTRICAL;
     private WorkSchedulingMode _selectedWorkMode = WorkSchedulingMode.PLANNED_WINDOW;
-    private bool _suppressPostureDispatch;
 
     private string _tickDisplay = "Day 1 06:00 (T+0000)";
     private string _windDisplay = "0.0 m/s @ 240°";
@@ -467,7 +463,6 @@ public sealed class ScadaMainViewModel : ObservableBase
         session.PlantNameChanged += newName => MapTitle = newName;
         _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
 
-        PlantPostures = Enum.GetValues<PlantPosture>();
         WorkSubsystems =
         [
             WorkOrderSubsystem.CONVERTER_ELECTRICAL,
@@ -694,21 +689,9 @@ public sealed class ScadaMainViewModel : ObservableBase
                 TargetEntityId: allUnits ? null : _selectedTurbineId,
                 CommandType: CommandType.DEBUG_CLEAR_TURBINE_FAULTS,
                 Payload: new Dictionary<string, string>()));
-            if (allUnits)
-            {
-                SelectedPosture = PlantPosture.NORMAL_AUTO_DISPATCH;
-            }
             LastCommandStatus = res.IsValid
-                ? (allUnits ? "[DEBUG] Cleared all turbine faults, restored 100% health & normal posture." : $"[DEBUG] Cleared faults & restored 100% health on {_selectedTurbineId}.")
+                ? (allUnits ? "[DEBUG] Cleared all turbine faults & restored 100% health." : $"[DEBUG] Cleared faults & restored 100% health on {_selectedTurbineId}.")
                 : (res.RejectionReason ?? "Rejected.");
-        });
-
-        DebugSetPostureCommand = new RelayCommand(p =>
-        {
-            if (p is string raw && Enum.TryParse<PlantPosture>(raw, out var posture))
-            {
-                SubmitGlobalPosture(posture, bypassConfirmation: true);
-            }
         });
 
         ToggleWatchSensorCommand = new RelayCommand(p =>
@@ -753,7 +736,6 @@ public sealed class ScadaMainViewModel : ObservableBase
         ApplySnapshot(session.CurrentSnapshot);
     }
 
-    public Func<PlantPosture, PlantPosture, bool>? ConfirmGlobalPostureChange { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }
     public Func<FleetSupervisoryConfirmRequest, bool>? ConfirmFleetEmergencyStop { get; set; }
@@ -785,7 +767,6 @@ public sealed class ScadaMainViewModel : ObservableBase
     {
         DebugControlsVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
     }
-    public IReadOnlyList<PlantPosture> PlantPostures { get; }
     public IReadOnlyList<WorkOrderSubsystem> WorkSubsystems { get; }
     public IReadOnlyList<WorkSchedulingMode> WorkSchedulingModes { get; }
 
@@ -1151,7 +1132,6 @@ public sealed class ScadaMainViewModel : ObservableBase
     public RelayCommand DebugSetWeatherCommand { get; }
     public RelayCommand DebugInjectFaultCommand { get; }
     public RelayCommand DebugClearUnitFaultsCommand { get; }
-    public RelayCommand DebugSetPostureCommand { get; }
     public RelayCommand ToggleWatchSensorCommand { get; }
     public RelayCommand RemoveWatchlistEntryCommand { get; }
     public RelayCommand ClearSensorsFilterCommand { get; }
@@ -1203,64 +1183,6 @@ public sealed class ScadaMainViewModel : ObservableBase
 
     public Visibility AlarmDetailVisibility => _selectedAlarm is not null ? Visibility.Visible : Visibility.Collapsed;
     public Visibility SelectedAlarmHasUnitVisibility => !string.IsNullOrWhiteSpace(_selectedAlarm?.TargetTurbineId) ? Visibility.Visible : Visibility.Collapsed;
-
-    public PlantPosture SelectedPosture
-    {
-        get => _selectedPosture;
-        set
-        {
-            if (value == _selectedPosture)
-            {
-                return;
-            }
-
-            if (_suppressPostureDispatch)
-            {
-                SetProperty(ref _selectedPosture, value);
-                return;
-            }
-
-            SubmitGlobalPosture(value, bypassConfirmation: false);
-        }
-    }
-
-    private void SubmitGlobalPosture(PlantPosture requested, bool bypassConfirmation)
-    {
-        if (!bypassConfirmation && ConfirmGlobalPostureChange is not null)
-        {
-            bool confirmed = ConfirmGlobalPostureChange(_selectedPosture, requested);
-            if (!confirmed)
-            {
-                LastCommandStatus = $"Global posture change to {requested} cancelled.";
-                OnPropertyChanged(nameof(SelectedPosture));
-                return;
-            }
-        }
-
-        if (SetProperty(ref _selectedPosture, requested, nameof(SelectedPosture)) || bypassConfirmation)
-        {
-            var snap = _session.CurrentSnapshot;
-            var res = _session.SubmitCommand(new CommandEnvelope(
-                CommandId: NextCommandId(),
-                IssuedAtTick: snap.Tick,
-                Issuer: CommandIssuer.PLAYER_OPERATOR,
-                TargetEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: null,
-                CommandType: CommandType.SET_PLANT_POSTURE,
-                Payload: new Dictionary<string, string> { ["posture"] = requested.ToString() }));
-            if (res.IsValid)
-            {
-                _pendingPlantPosture = requested;
-                _pendingPostureIssuedTick = snap.Tick;
-                LastCommandStatus = $"Ordered global plant posture → {requested} (transitioning plant controls).";
-            }
-            else
-            {
-                _pendingPlantPosture = null;
-                LastCommandStatus = res.RejectionReason ?? "Rejected.";
-            }
-        }
-    }
 
     public WorkOrderSubsystem SelectedWorkSubsystem
     {
@@ -1555,24 +1477,6 @@ public sealed class ScadaMainViewModel : ObservableBase
         int okModules = snapshot.SystemHealth.Count(h => h.HealthState == SupervisionHealthState.ONLINE);
         WatchdogDisplay = totalModules == 0 ? "WATCHDOG: STANDBY" : $"WATCHDOG: {okModules}/{totalModules} OK";
         WatchdogBrush = (totalModules > 0 && okModules < totalModules) ? CriticalBrush : NominalBrush;
-
-        // Reconcile pending plant posture once the engine confirms or overrides it.
-        if (_pendingPlantPosture.HasValue)
-        {
-            bool confirmed = snapshot.PlantBessGrid.PlantPosture == _pendingPlantPosture.Value;
-            bool overriddenByTrip = snapshot.PlantBessGrid.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP
-                && _pendingPlantPosture.Value != PlantPosture.EMERGENCY_PLANT_TRIP;
-            bool timedOut = !snapshot.PlantBessGrid.TargetPlantPosture.HasValue
-                && snapshot.Tick >= _pendingPostureIssuedTick + 3;
-            if (confirmed || overriddenByTrip || timedOut)
-            {
-                _pendingPlantPosture = null;
-            }
-        }
-
-        _suppressPostureDispatch = true;
-        SelectedPosture = _pendingPlantPosture ?? snapshot.PlantBessGrid.TargetPlantPosture ?? snapshot.PlantBessGrid.PlantPosture;
-        _suppressPostureDispatch = false;
 
         var turbineIds = new HashSet<string>(StringComparer.Ordinal);
         Turbines.Clear();

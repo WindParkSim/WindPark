@@ -119,7 +119,7 @@ public sealed class PlantGridDiagramRenderer
             midColX, topY, midColW, switchH,
             subLoto ? "SWITCHYARD & SUBSTATION [LOTO]" : "SWITCHYARD & SUBSTATION",
             "WP-DIAG-SWITCHYARD",
-            $"Main Step-Up Substation (34.5kV -> 138kV) | Posture: {snapshot.PlantBessGrid.PlantPosture} | Breaker: {(breakerClosed ? "CLOSED" : "OPEN")} | LOTO: {(subLoto ? "ENGAGED" : "CLEAR")}");
+            $"Main Step-Up Substation (34.5kV -> 138kV) | Emergency: {(snapshot.PlantBessGrid.PlantEmergencyActive ? "ACTIVE" : "CLEAR")} | Breaker: {(breakerClosed ? "CLOSED" : "OPEN")} | LOTO: {(subLoto ? "ENGAGED" : "CLEAR")}");
         if (subLoto)
         {
             switchBox.Background = Freeze(Color.FromRgb(64, 72, 84));

@@ -55,6 +55,27 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-067: Normalize legacy PlantPosture states (STORM_HIGH_WIND_SAFE_MODE, CURTAILMENT_GRID_HOLD, or
+        // orphaned EMERGENCY_PLANT_TRIP without an active BL-076 Plant Emergency Shutdown) so older saves
+        // cannot be trapped after the top-bar Global Posture dropdown is removed.
+        var plant = nextState.PlantBessGrid;
+        bool legacyPostureNeedsReset = plant.PlantPosture is PlantPosture.STORM_HIGH_WIND_SAFE_MODE or PlantPosture.CURTAILMENT_GRID_HOLD
+            || (plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP && !plant.PlantEmergencyActive)
+            || plant.TargetPlantPosture is PlantPosture.STORM_HIGH_WIND_SAFE_MODE or PlantPosture.CURTAILMENT_GRID_HOLD
+            || (plant.TargetPlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP && !plant.PlantEmergencyActive);
+        if (legacyPostureNeedsReset)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = plant with
+                {
+                    PlantPosture = plant.PlantEmergencyActive ? PlantPosture.EMERGENCY_PLANT_TRIP : PlantPosture.NORMAL_AUTO_DISPATCH,
+                    TargetPlantPosture = null,
+                    PostureTransitionTicksRemaining = 0
+                }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

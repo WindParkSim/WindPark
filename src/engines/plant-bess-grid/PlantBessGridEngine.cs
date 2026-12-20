@@ -1424,9 +1424,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         nextUtilityBlackout = true;
                         nextRampInActive = false;
                         nextRampInTicks = 0;
-                        posture = PlantPosture.EMERGENCY_PLANT_TRIP;
-                        targetPosture = null;
-                        postureTicksRemaining = 0;
+                        // BL-067: Match real utility blackouts (UtilityBlackoutActive + open SUB-001) without setting sticky EMERGENCY_PLANT_TRIP.
                         auxBusSource = AuxBusSource.UPS_BATTERY;
                         int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
                         if (subIdx >= 0)

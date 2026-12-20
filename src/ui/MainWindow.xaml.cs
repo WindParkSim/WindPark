@@ -166,7 +166,6 @@ public partial class MainWindow : Window
     {
         var vm = new ScadaMainViewModel(session, enableDebugTags, _audioService)
         {
-            ConfirmGlobalPostureChange = ConfirmGlobalPostureTransition,
             ConfirmUnitEmergencyStop = ConfirmUnitEmergencyStop,
             ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop,
             ConfirmRemoveLoto = ConfirmLotoRemoval,
@@ -384,48 +383,6 @@ public partial class MainWindow : Window
     private void OnSpeedAutoResetTo1x(WindPark.Contracts.Common.EventEnvelope triggerAlarm)
     {
         Dispatcher.BeginInvoke(() => _viewModel.NotifySpeedAutoResetTo1x(triggerAlarm));
-    }
-
-    private bool ConfirmGlobalPostureTransition(
-        WindPark.Contracts.Domains.PlantPosture currentPosture,
-        WindPark.Contracts.Domains.PlantPosture requestedPosture)
-    {
-        var (summary, highRisk) = requestedPosture switch
-        {
-            WindPark.Contracts.Domains.PlantPosture.NORMAL_AUTO_DISPATCH => (
-                "Resume automatic wind tracking and normal grid export across all healthy turbines with closed breakers.",
-                false),
-            WindPark.Contracts.Domains.PlantPosture.CURTAILMENT_GRID_HOLD => (
-                "Cap fleet active power output to 25% of available generation. Apply plant-wide curtailment hold.",
-                true),
-            WindPark.Contracts.Domains.PlantPosture.STORM_HIGH_WIND_SAFE_MODE => (
-                "Feather all turbine blades into storm safe mode. Drop fleet export to 0.0 MW until normal dispatch resumes.",
-                true),
-            WindPark.Contracts.Domains.PlantPosture.EMERGENCY_PLANT_TRIP => (
-                "Open 138 kV POI breaker. Trip all turbines offline (0.0 MW export). Disconnect all grid exports.",
-                true),
-            _ => (
-                $"Change global plant posture from {currentPosture} to {requestedPosture}.",
-                true)
-        };
-
-        var dialog = new ConfirmActionDialog(
-            title: "CONFIRM GLOBAL POSTURE CHANGE",
-            targetLine: $"{currentPosture}  →  {requestedPosture}",
-            impactSummary: summary,
-            isHighRisk: highRisk)
-        {
-            Owner = this
-        };
-
-        bool proceed = dialog.ShowDialog() == true;
-        if (!proceed)
-        {
-            // Ensure WPF ComboBox cleanly reverts its displayed selection to the active posture.
-            Dispatcher.BeginInvoke(() => WP_TOP_POSTURE_COMBO.SelectedItem = currentPosture);
-        }
-
-        return proceed;
     }
 
     private bool ConfirmUnitEmergencyStop(string turbineId, double currentWindMps)

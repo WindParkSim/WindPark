@@ -195,25 +195,47 @@ public sealed class ImmediateUiFeedbackTests
     }
 
     [Fact]
-    public void GlobalPosture_DoesNotSnapBackWhileEngineTransitionIsPending()
+    public void PlantEmergencyShutdown_ShowsImmediateSafetyHoldAndReconcilesOnSnapshot()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10, posture: PlantPosture.NORMAL_AUTO_DISPATCH));
-        var vm = new ScadaMainViewModel(session);
+        var vm = new ScadaMainViewModel(session)
+        {
+            ConfirmFleetEmergencyStop = _ => true
+        };
 
-        vm.SelectedPosture = PlantPosture.STORM_HIGH_WIND_SAFE_MODE;
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
+        Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Intermediate tick where engine is still transitioning from NORMAL_AUTO_DISPATCH -> dropdown must NOT snap back!
-        var midTick = CreateSnapshot(tick: 11, posture: PlantPosture.NORMAL_AUTO_DISPATCH, targetPosture: PlantPosture.STORM_HIGH_WIND_SAFE_MODE);
+        vm.PlantEmergencyStopCommand.Execute(null);
+        Assert.Equal("SAFETY HOLD (30m)", vm.PlantEmergencyButtonLabel);
+        Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
+
+        // Confirming snapshot with 25m remaining keeps button locked in safety hold.
+        var midTick = CreateSnapshot(tick: 15, posture: PlantPosture.EMERGENCY_PLANT_TRIP);
+        midTick = midTick with
+        {
+            PlantBessGrid = midTick.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyInitiatedTick = 11,
+                PlantEmergencyHoldMinutesRemaining = 25
+            }
+        };
         session.CurrentSnapshot = midTick;
         vm.ApplySnapshot(midTick);
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        Assert.Equal("SAFETY HOLD (25m)", vm.PlantEmergencyButtonLabel);
+        Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Final confirming tick
-        var doneTick = CreateSnapshot(tick: 12, posture: PlantPosture.STORM_HIGH_WIND_SAFE_MODE, targetPosture: null);
-        session.CurrentSnapshot = doneTick;
-        vm.ApplySnapshot(doneTick);
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        // Hold elapsed -> button unlocks as RESET EMERGENCY SYSTEM.
+        var readyTick = midTick with
+        {
+            Tick = 41,
+            PlantBessGrid = midTick.PlantBessGrid with { PlantEmergencyHoldMinutesRemaining = 0 }
+        };
+        session.CurrentSnapshot = readyTick;
+        vm.ApplySnapshot(readyTick);
+        Assert.Equal("RESET EMERGENCY SYSTEM", vm.PlantEmergencyButtonLabel);
+        Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
     }
 
     [Fact]
