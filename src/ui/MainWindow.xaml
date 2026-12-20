@@ -83,13 +83,14 @@
                                    FontWeight="Bold"
                                    Foreground="#FFFFFF" />
                     </Border>
-                    <TextBlock Text="{Binding StandbyStatusBannerText}"
-                               FontFamily="Consolas"
+                    <TextBlock FontFamily="Consolas"
                                FontSize="12"
                                FontWeight="Bold"
-                               Foreground="#FFFFFF"
                                VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
+                               TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding StandbyStatusBannerText, Mode=OneWay}" Foreground="#FFFFFF" />
+                        <Run Text="{Binding StandbyStatusBannerAccentText, Mode=OneWay}" Foreground="#38BDF8" />
+                    </TextBlock>
                 </DockPanel>
             </Border>
         </StackPanel>
@@ -1873,61 +1874,77 @@
                                 </Border>
                             </StackPanel>
 
-                    <!-- REWORKED MODULAR DISPATCH & CREW RESOURCE CONSOLE CARD -->
-                    <Border x:Name="WP_WO_DISPATCH_CARD" Background="{StaticResource ScadaPanelAltBrush}" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,0,0,8"
-                            debug:DebugTag.Info="[WP-WO-DISPATCH-CARD] Modular Dispatch Console, Crew Resource Status Report &amp; Emergency Services Launcher">
-                        <StackPanel>
-                            <TextBlock x:Name="WP_WO_DISPATCH_LABEL" Text="WORKFORCE, CONTRACTOR &amp; EMERGENCY DISPATCH" Foreground="{StaticResource ScadaMutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"
-                                       debug:DebugTag.Info="[WP-WO-DISPATCH-LABEL] Dispatch &amp; Crew Resources Section Header" />
-                            <Border Background="#0E151E" BorderBrush="{Binding PlantCrewSummaryBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,8">
-                                <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding PlantCrewSummaryDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{Binding PlantCrewSummaryBrush}" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-WO-CREW-SUMMARY] Live Status &amp; Fatigue Summary of On-Site Plant Workforce" />
-                            </Border>
-                            <WrapPanel>
-                                <Button x:Name="WP_WO_CREW_REPORT_BTN" Content="Crew Status Report..." Style="{StaticResource ScadaButtonStyle}" Click="CrewStatusReportButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
-                                        debug:DebugTag.PlayerTip="Inspect status, fatigue, cooldowns, and station ETAs for all plant crews, contractors, and Police/Fire/EMS/SAR units"
-                                        debug:DebugTag.Info="[WP-WO-CREW-REPORT-BTN] Open Detailed Crew &amp; Emergency Resource Status Report Window" />
-                                <Button x:Name="WP_WO_LOGISTICS_BTN" Content="Logistics &amp; Cranes..." Style="{StaticResource ScadaButtonStyle}" Click="OpenLogisticsStatusButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
-                                        debug:DebugTag.PlayerTip="Track in-transit major capital components, expedite freight, and monitor Heavy Crane / Jack-Up Vessel mobilization &amp; weather-standby fees"
-                                        debug:DebugTag.Info="[WP-WO-LOGISTICS-BTN] Open Major Parts Supply Chain &amp; Heavy Crane Logistics Console (BL-011)" />
-                                <Button x:Name="WP_WO_EMERGENCY_911_BTN" Content="Emergency Services (911)" Style="{StaticResource ScadaSoftDangerButtonStyle}" Click="OpenEmergencyDispatchButton_Click" Margin="0,0,0,4"
-                                        debug:DebugTag.PlayerTip="Open Emergency Services dispatch (Police, Fire, EMS, SAR, USCG)."
-                                        debug:DebugTag.Info="[WP-WO-EMERGENCY-911-BTN] Open Dispatch Console Pre-Selected to Emergency Services (Police/Fire/EMS/SAR)" />
-                            </WrapPanel>
-                            <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch &amp; Ticketing..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,2,0,0" Padding="8,5" Click="OpenDispatchConsoleButton_Click"
-                                    debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing for Plant Workforce, External Contractors, or Emergency Services."
-                                    debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
-                        </StackPanel>
-                    </Border>
+                    <!-- CONSOLIDATED RIGHT-RAIL OPERATIONS TABS: DISPATCH (DEFAULT) & SWITCHYARD -->
+                    <Border x:Name="WP_OPS_TABS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="8,6" Margin="0,0,0,2"
+                            debug:DebugTag.Info="[WP-OPS-TABS-CARD] Consolidated Right-Rail Operations Tabbed Console (Dispatch &amp; Switchyard)">
+                        <TabControl x:Name="WP_OPS_TABS_CONTROL"
+                                    SelectedIndex="0"
+                                    Background="Transparent"
+                                    BorderBrush="{StaticResource ScadaBorderBrush}"
+                                    debug:DebugTag.Info="[WP-OPS-TABS-CONTROL] Switch Between Dispatch and Switchyard Controls">
+                            <!-- TAB 1 (DEFAULT): DISPATCH -->
+                            <TabItem x:Name="WP_OPS_TAB_DISPATCH" Header="Dispatch"
+                                     debug:DebugTag.Info="[WP-OPS-TAB-DISPATCH] Default Tab: Workforce, Contractor &amp; Emergency Dispatch">
+                                <Border x:Name="WP_WO_DISPATCH_CARD" Background="#0E141C" Padding="9,8"
+                                        debug:DebugTag.Info="[WP-WO-DISPATCH-CARD] Modular Dispatch Console, Crew Resource Status Report &amp; Emergency Services Launcher">
+                                    <StackPanel>
+                                        <TextBlock x:Name="WP_WO_DISPATCH_LABEL" Text="WORKFORCE, CONTRACTOR &amp; EMERGENCY DISPATCH" Foreground="{StaticResource ScadaMutedBrush}" FontSize="10.5" FontWeight="SemiBold" Margin="0,0,0,4"
+                                                   debug:DebugTag.Info="[WP-WO-DISPATCH-LABEL] Dispatch &amp; Crew Resources Section Header" />
+                                        <Border Background="#0E151E" BorderBrush="{Binding PlantCrewSummaryBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,7">
+                                            <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding PlantCrewSummaryDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding PlantCrewSummaryBrush}" TextWrapping="Wrap"
+                                                       debug:DebugTag.Info="[WP-WO-CREW-SUMMARY] Live Status &amp; Fatigue Summary of On-Site Plant Workforce" />
+                                        </Border>
+                                        <WrapPanel>
+                                            <Button x:Name="WP_WO_CREW_REPORT_BTN" Content="Crew Status Report..." Style="{StaticResource ScadaButtonStyle}" Click="CrewStatusReportButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
+                                                    debug:DebugTag.PlayerTip="Inspect status, fatigue, cooldowns, and station ETAs for all plant crews, contractors, and Police/Fire/EMS/SAR units"
+                                                    debug:DebugTag.Info="[WP-WO-CREW-REPORT-BTN] Open Detailed Crew &amp; Emergency Resource Status Report Window" />
+                                            <Button x:Name="WP_WO_LOGISTICS_BTN" Content="Logistics &amp; Cranes..." Style="{StaticResource ScadaButtonStyle}" Click="OpenLogisticsStatusButton_Click" FontWeight="SemiBold" Margin="0,0,6,4"
+                                                    debug:DebugTag.PlayerTip="Track in-transit major capital components, expedite freight, and monitor Heavy Crane / Jack-Up Vessel mobilization &amp; weather-standby fees"
+                                                    debug:DebugTag.Info="[WP-WO-LOGISTICS-BTN] Open Major Parts Supply Chain &amp; Heavy Crane Logistics Console (BL-011)" />
+                                            <Button x:Name="WP_WO_EMERGENCY_911_BTN" Content="Emergency Services (911)" Style="{StaticResource ScadaSoftDangerButtonStyle}" Click="OpenEmergencyDispatchButton_Click" Margin="0,0,0,4"
+                                                    debug:DebugTag.PlayerTip="Open Emergency Services dispatch (Police, Fire, EMS, SAR, USCG)."
+                                                    debug:DebugTag.Info="[WP-WO-EMERGENCY-911-BTN] Open Dispatch Console Pre-Selected to Emergency Services (Police/Fire/EMS/SAR)" />
+                                        </WrapPanel>
+                                        <Button x:Name="WP_WO_DISPATCH_BTN" Content="Dispatch &amp; Ticketing..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,2,0,0" Padding="8,5" Click="OpenDispatchConsoleButton_Click"
+                                                debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing for Plant Workforce, External Contractors, or Emergency Services."
+                                                debug:DebugTag.Info="[WP-WO-DISPATCH-BTN] Open Full Modular Dispatch Order Dialog" />
+                                    </StackPanel>
+                                </Border>
+                            </TabItem>
 
-                    <!-- BATTERY STORAGE (BESS) & SWITCHYARD LAUNCHER -->
-                    <Border x:Name="WP_SYS_GRID_BESS_CARD" Background="#111923" BorderBrush="#243447" BorderThickness="1" CornerRadius="3" Padding="8,7" Margin="0,0,0,2"
-                            debug:DebugTag.Info="[WP-SYS-GRID-BESS-CARD] Battery Storage (BESS) Quick Modes &amp; Switchyard / Electrical LOTO Launcher">
-                        <StackPanel>
-                            <TextBlock x:Name="WP_SYS_BESS_LABEL" Text="BATTERY STORAGE (BESS PCS MODE)" Foreground="{StaticResource ScadaNominalBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,4"
-                                       debug:DebugTag.Info="[WP-SYS-BESS-LABEL] Battery Energy Storage System Operating Mode Header" />
-                            <Border Background="#0E151E" BorderBrush="{Binding BessSystemBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,5">
-                                <TextBlock x:Name="WP_SYS_BESS_STATUS" Text="{Binding BessSystemSummaryDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BessSystemBrush}" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-SYS-BESS-STATUS] Live BESS State-of-Charge, Operating Mode &amp; Station Aux Bus Source" />
-                            </Border>
-                            <UniformGrid Columns="5">
-                                <Button x:Name="WP_SYS_BESS_AUTO" Content="Auto" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessAutoVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="AUTO_PLANT_BALANCE" IsEnabled="{Binding CanCommandBess}" Margin="0,0,3,0" Padding="3,4" FontSize="11" FontWeight="SemiBold"
-                                        debug:DebugTag.PlayerTip="Automatic plant-demand balance: charges on excess wind (&lt;95% SoC), holds idle when full, discharges on demand deficit when BESS-to-POI path is healthy"
-                                        debug:DebugTag.Info="[WP-SYS-BESS-AUTO] Set BESS PCS To Automatic Plant-Demand Balance Mode (BL-042)" />
-                                <Button x:Name="WP_SYS_BESS_IDLE" Content="Idle" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessIdleVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="IDLE" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
-                                        debug:DebugTag.Info="[WP-SYS-BESS-IDLE] Set BESS PCS To Standby Idle Mode" />
-                                <Button x:Name="WP_SYS_BESS_CHARGE" Content="Charge" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessChargeVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="CHARGE_ARBITRAGE" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
-                                        debug:DebugTag.PlayerTip="Charge BESS to 100% SoC from plant wind or 138 kV grid import (earns revenue when wholesale spot price is negative)"
-                                        debug:DebugTag.Info="[WP-SYS-BESS-CHARGE] Charge BESS To 100% SoC From Plant Generation Or 138 kV Grid Import (Negative-LMP Arbitrage)" />
-                                <Button x:Name="WP_SYS_BESS_DISCHARGE" Content="Discharge" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessDischargeVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="DISCHARGE_FIRM" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
-                                        debug:DebugTag.Info="[WP-SYS-BESS-DISCHARGE] Discharge BESS Into 138kV POI Export Until Reserve Floor" />
-                                <Button x:Name="WP_SYS_BESS_BLACKSTART" Content="Blk-Start" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessBlackStartVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="ISLANDED_BLACK_START" IsEnabled="{Binding CanCommandBess}" Margin="3,0,0,0" Padding="3,4" FontSize="11"
-                                        debug:DebugTag.Info="[WP-SYS-BESS-BLACKSTART] Energize Station Auxiliary Bus From BESS In Islanded Black-Start Mode" />
-                            </UniformGrid>
-                            <Button x:Name="WP_SYS_BESS_CONSOLE_BTN" Content="BESS &amp; Switchyard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,6,0,0" Padding="8,5" Click="OpenBessGridControlButton_Click"
-                                    debug:DebugTag.PlayerTip="Open BESS Auto-Arbitrage, Curtailment, Black-Start Aux Bus, Switchyard Breakers &amp; 2-Step Electrical LOTO Console"
-                                    debug:DebugTag.Info="[WP-SYS-BESS-CONSOLE-BTN] Open BESS &amp; Switchyard Control Console (Breakers &amp; Electrical LOTO)" />
-                        </StackPanel>
+                            <!-- TAB 2: SWITCHYARD -->
+                            <TabItem x:Name="WP_OPS_TAB_SWITCHYARD" Header="Switchyard"
+                                     debug:DebugTag.Info="[WP-OPS-TAB-SWITCHYARD] Switchyard &amp; BESS Quick Control Tab">
+                                <Border x:Name="WP_SYS_GRID_BESS_CARD" Background="#0E141C" Padding="9,8"
+                                        debug:DebugTag.Info="[WP-SYS-GRID-BESS-CARD] Switchyard &amp; BESS Quick Modes and Switchyard / Electrical LOTO Launcher">
+                                    <StackPanel>
+                                        <TextBlock x:Name="WP_SYS_BESS_LABEL" Text="Switchyard &amp; BESS Control" Foreground="{StaticResource ScadaNominalBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"
+                                                   debug:DebugTag.Info="[WP-SYS-BESS-LABEL] Switchyard &amp; Battery Energy Storage System Control Header" />
+                                        <Border Background="#0E151E" BorderBrush="{Binding BessSystemBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,6">
+                                            <TextBlock x:Name="WP_SYS_BESS_STATUS" Text="{Binding BessSystemSummaryDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BessSystemBrush}" TextWrapping="Wrap"
+                                                       debug:DebugTag.Info="[WP-SYS-BESS-STATUS] Live BESS State-of-Charge, Operating Mode &amp; Station Aux Bus Source" />
+                                        </Border>
+                                        <UniformGrid Columns="5">
+                                            <Button x:Name="WP_SYS_BESS_AUTO" Content="Auto" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessAutoVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="AUTO_PLANT_BALANCE" IsEnabled="{Binding CanCommandBess}" Margin="0,0,3,0" Padding="3,4" FontSize="11" FontWeight="SemiBold"
+                                                    debug:DebugTag.PlayerTip="Automatic plant-demand balance: charges on excess wind (&lt;95% SoC), holds idle when full, discharges on demand deficit when BESS-to-POI path is healthy"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-AUTO] Set BESS PCS To Automatic Plant-Demand Balance Mode (BL-042)" />
+                                            <Button x:Name="WP_SYS_BESS_IDLE" Content="Idle" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessIdleVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="IDLE" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-IDLE] Set BESS PCS To Standby Idle Mode" />
+                                            <Button x:Name="WP_SYS_BESS_CHARGE" Content="Charge" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessChargeVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="CHARGE_ARBITRAGE" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
+                                                    debug:DebugTag.PlayerTip="Charge BESS to 100% SoC from plant wind or 138 kV grid import (earns revenue when wholesale spot price is negative)"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-CHARGE] Charge BESS To 100% SoC From Plant Generation Or 138 kV Grid Import (Negative-LMP Arbitrage)" />
+                                            <Button x:Name="WP_SYS_BESS_DISCHARGE" Content="Discharge" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessDischargeVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="DISCHARGE_FIRM" IsEnabled="{Binding CanCommandBess}" Margin="2,0,2,0" Padding="3,4" FontSize="11"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-DISCHARGE] Discharge BESS Into 138kV POI Export Until Reserve Floor" />
+                                            <Button x:Name="WP_SYS_BESS_BLACKSTART" Content="Blk-Start" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BessBlackStartVisualState}" Command="{Binding SetBessModeCommand}" CommandParameter="ISLANDED_BLACK_START" IsEnabled="{Binding CanCommandBess}" Margin="3,0,0,0" Padding="3,4" FontSize="11"
+                                                    debug:DebugTag.Info="[WP-SYS-BESS-BLACKSTART] Energize Station Auxiliary Bus From BESS In Islanded Black-Start Mode" />
+                                        </UniformGrid>
+                                        <Button x:Name="WP_SYS_BESS_CONSOLE_BTN" Content="BESS &amp; Switchyard..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Margin="0,7,0,0" Padding="8,5" Click="OpenBessGridControlButton_Click"
+                                                debug:DebugTag.PlayerTip="Open BESS Auto-Arbitrage, Curtailment, Black-Start Aux Bus, Switchyard Breakers &amp; 2-Step Electrical LOTO Console"
+                                                debug:DebugTag.Info="[WP-SYS-BESS-CONSOLE-BTN] Open BESS &amp; Switchyard Control Console (Breakers &amp; Electrical LOTO)" />
+                                    </StackPanel>
+                                </Border>
+                            </TabItem>
+                        </TabControl>
                     </Border>
                     </StackPanel>
                 </ScrollViewer>

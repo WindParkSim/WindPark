@@ -1465,13 +1465,15 @@ public sealed class ScadaMainViewModel : ObservableBase
         : (_isBootHydrating ? "LINKING ONLINE" : "OFFLINE STANDBY");
     public string StandbyStatusBannerText => _isLoadingCareer
         ? (_isLoadingCareerResume
-            ? "SCADA LOADING // LOADING SAVED WIND POWER PLANT AND INITIALIZING DATA ACQUISITION SYSTEMS. PLEASE WAIT..."
-            : "SCADA LOADING // LOADING MAP DATA AND INITIALIZING DATA ACQUISITION SYSTEMS. PLEASE WAIT...")
+            ? "SCADA LOADING // LOADING SAVED WIND POWER PLANT AND INITIALIZING DATA ACQUISITION SYSTEMS. "
+            : "SCADA LOADING // LOADING MAP DATA AND INITIALIZING DATA ACQUISITION SYSTEMS. ")
         : (_isBootHydrating
             ? (string.IsNullOrWhiteSpace(_bootHydrationBannerDetail)
                 ? "SCADA TELEMETRY COMING ONLINE // SYNCHRONIZING PLANT NETWORK CHANNELS..."
                 : $"SCADA TELEMETRY COMING ONLINE // {_bootHydrationBannerDetail.Trim().ToUpperInvariant()}")
             : "SCADA CONTROL CONSOLE IN OFFLINE STANDBY // SELECT OR CREATE A WIND POWER PLANT TO BRING TELEMETRY ONLINE");
+
+    public string StandbyStatusBannerAccentText => _isLoadingCareer ? "PLEASE WAIT..." : string.Empty;
 
     public void SetLoadingBannerState(bool isLoading, bool isResuming = false)
     {
@@ -1486,6 +1488,7 @@ public sealed class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(StandbyStatusBannerVisibility));
         OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
         OnPropertyChanged(nameof(StandbyStatusBannerText));
+        OnPropertyChanged(nameof(StandbyStatusBannerAccentText));
     }
 
     public void SetBootHydrationBannerState(bool isHydrating, string? liveDetail = null)
@@ -1499,6 +1502,7 @@ public sealed class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(StandbyStatusBannerVisibility));
         OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
         OnPropertyChanged(nameof(StandbyStatusBannerText));
+        OnPropertyChanged(nameof(StandbyStatusBannerAccentText));
     }
     public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
         TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);

@@ -197,22 +197,23 @@ public sealed class StartupExperienceTests
         // Live/screenshot sessions without hydration hide the standby banner completely.
         Assert.Equal(System.Windows.Visibility.Collapsed, vm.StandbyStatusBannerVisibility);
 
-        // Pre-hydration loading banner shows immediately after Proceed / Load Map with "PLEASE WAIT" cue!
+        // Pre-hydration loading banner shows immediately after Proceed / Load Map with blue "PLEASE WAIT..." cue!
         vm.SetLoadingBannerState(true, isResuming: false);
         Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
         Assert.Equal("LOADING", vm.StandbyStatusBannerBadgeText);
         Assert.Contains("INITIALIZING DATA ACQUISITION SYSTEMS", vm.StandbyStatusBannerText);
-        Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
+        Assert.Equal("PLEASE WAIT...", vm.StandbyStatusBannerAccentText);
 
         vm.SetLoadingBannerState(true, isResuming: true);
         Assert.Contains("SAVED WIND POWER PLANT", vm.StandbyStatusBannerText);
         Assert.Contains("INITIALIZING DATA ACQUISITION SYSTEMS", vm.StandbyStatusBannerText);
-        Assert.Contains("PLEASE WAIT", vm.StandbyStatusBannerText);
+        Assert.Equal("PLEASE WAIT...", vm.StandbyStatusBannerAccentText);
 
         // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; top informational banner transitions to LINKING ONLINE!
         sequencer.Begin();
         Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
         Assert.Equal("LINKING ONLINE", vm.StandbyStatusBannerBadgeText);
+        Assert.Equal(string.Empty, vm.StandbyStatusBannerAccentText);
         Assert.True(sequencer.IsHydrating);
         Assert.True(session.IsPaused);
         Assert.Equal(ScadaBootHydrationWave.STAGE_1_ALARMS, sequencer.CurrentWave);

@@ -316,6 +316,7 @@ public partial class MainWindow : Window
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
         DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_OPS_TABS_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_SYS_GRID_BESS_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_DETAIL_HEADER_BLOCK, BootStandbyDimOpacity);
@@ -360,6 +361,7 @@ public partial class MainWindow : Window
             WP_PLANT_STAT_MARKET,
             WP_PLANT_STAT_SWITCHYARD_BAR,
             WP_GLOBAL_ACTIONS_CARD,
+            WP_OPS_TABS_CARD,
             WP_WO_DISPATCH_CARD,
             WP_SYS_GRID_BESS_CARD,
             WP_DETAIL_HEADER_BLOCK,
@@ -424,6 +426,7 @@ public partial class MainWindow : Window
         }
         if (step.OverviewSubStep >= 4)
         {
+            RevealBootElement(WP_OPS_TABS_CARD, 160);
             RevealBootElement(WP_WO_DISPATCH_CARD, 160);
         }
         if (step.OverviewSubStep >= 5)
