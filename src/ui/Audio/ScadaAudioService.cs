@@ -15,6 +15,7 @@ public sealed class ScadaAudioService : IDisposable
     private const int EqualPriorityCoalesceMs = 450;
     private const int InfoBellDebounceMs = 1500;
     private const int ChannelAPlayingWindowMs = 1350;
+    private const string ImmediateGeneralEvacSyntheticId = "__immediate_general_evacuation__";
 
     private readonly UserSettingsStore _settingsStore;
     private readonly ScadaAudioAssetResolver _assetResolver;
@@ -98,6 +99,24 @@ public sealed class ScadaAudioService : IDisposable
     }
 
     /// <summary>
+    /// Immediately sounds the ANSI S3.41 General Evacuation Alarm (P11) upon confirming PLANT EMERGENCY,
+    /// even if the simulation is paused, and repeats every 4.0 s until silenced or EMERG-400 is acknowledged.
+    /// </summary>
+    public void TriggerImmediateGeneralEvacuationAlarm()
+    {
+        if (_disposed) return;
+
+        var def = ScadaAudioCatalog.Get(ScadaAudioSoundId.GENERAL_EVACUATION_ALARM);
+        var cls = new AlarmAudioClassification(def.SoundId, def.Priority, RepeatsWhenActive: true);
+        _activeAlarmClassifications[ImmediateGeneralEvacSyntheticId] = cls;
+        _silencedEventIds.Remove(ImmediateGeneralEvacSyntheticId);
+        _activeRepeatingSound = def.SoundId;
+
+        TryPlayChannelAAlarm(cls, isRepeatPulse: false);
+        RaiseStateChanged();
+    }
+
+    /// <summary>
     /// Processes the latest active alarm list from ScadaSnapshot (read-only delta inspection).
     /// </summary>
     public void ProcessSnapshotAlarms(IReadOnlyList<EventEnvelope>? activeAlarms)
@@ -126,6 +145,10 @@ public sealed class ScadaAudioService : IDisposable
         var activeIdSet = new HashSet<string>(StringComparer.Ordinal);
         var newlyArrived = new List<(EventEnvelope Event, AlarmAudioClassification Classification)>();
 
+        bool hasRealGeneralEvac = false;
+        bool wasSyntheticEvacSilenced = _silencedEventIds.Contains(ImmediateGeneralEvacSyntheticId);
+        bool hadSyntheticEvac = _activeAlarmClassifications.ContainsKey(ImmediateGeneralEvacSyntheticId);
+
         foreach (var ev in list)
         {
             if (string.IsNullOrWhiteSpace(ev.EventId)) continue;
@@ -137,12 +160,36 @@ public sealed class ScadaAudioService : IDisposable
                 _activeAlarmClassifications[ev.EventId] = cls;
             }
 
+            if (cls.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM)
+            {
+                hasRealGeneralEvac = true;
+            }
+
             if (_seenEventIds.Add(ev.EventId))
             {
-                // Brand-new alarm arrival (never seen before in this session) -> un-silenced by default.
-                _silencedEventIds.Remove(ev.EventId);
-                newlyArrived.Add((ev, cls));
+                if (cls.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM && hadSyntheticEvac)
+                {
+                    if (wasSyntheticEvacSilenced)
+                    {
+                        _silencedEventIds.Add(ev.EventId);
+                    }
+                    else
+                    {
+                        _silencedEventIds.Remove(ev.EventId);
+                    }
+                }
+                else
+                {
+                    // Brand-new alarm arrival (never seen before in this session) -> un-silenced by default.
+                    _silencedEventIds.Remove(ev.EventId);
+                    newlyArrived.Add((ev, cls));
+                }
             }
+        }
+
+        if (hadSyntheticEvac && !hasRealGeneralEvac)
+        {
+            activeIdSet.Add(ImmediateGeneralEvacSyntheticId);
         }
 
         // Prune alarms that were acknowledged or cleared from active list.
@@ -282,6 +329,32 @@ public sealed class ScadaAudioService : IDisposable
 
     public void PlayAckClickCue() => PlayChannelBCue(ScadaAudioSoundId.UI_ALARM_ACK);
 
+    /// <summary>
+    /// Plays the Opening Title / Startup audio track on its dedicated STARTUP_TITLE slot
+    /// (honoring MasterEnabled, MasterVolumePct, per-sound startup_chime setting, and Tier 1/2/3 WAV resolution;
+    /// plays smoothly across standby menu and control-room entry without being interrupted by tactile clicks).
+    /// </summary>
+    public void PlayStartupChime()
+    {
+        if (_disposed || _suppressAllPlayback) return;
+        if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(ScadaAudioSoundId.STARTUP_CHIME))
+        {
+            return;
+        }
+
+        double vol = _settingsDocument.Audio.ComputeEffectiveVolume01(ScadaAudioSoundId.STARTUP_CHIME);
+        if (vol <= 0.0) return;
+
+        var resolved = _assetResolver.Resolve(ScadaAudioSoundId.STARTUP_CHIME);
+        _backend.Play(ScadaAudioPlaybackSlot.STARTUP_TITLE, resolved.FilePath, vol);
+    }
+
+    public void StopStartupChime()
+    {
+        if (_disposed) return;
+        _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
+    }
+
     public void PreviewSound(ScadaAudioSoundId soundId)
     {
         if (_disposed) return;
@@ -319,8 +392,13 @@ public sealed class ScadaAudioService : IDisposable
         if (!_settingsDocument.Audio.MasterEnabled || _settingsDocument.Audio.MasterVolumePct <= 0)
         {
             _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+            _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
             _lastChannelAPriority = 0;
             _lastChannelASound = null;
+        }
+        else if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(ScadaAudioSoundId.STARTUP_CHIME))
+        {
+            _backend.Stop(ScadaAudioPlaybackSlot.STARTUP_TITLE);
         }
 
         RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);

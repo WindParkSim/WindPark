@@ -20,14 +20,84 @@ public static class SaveGameMigrator
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
 
+        var fleet = document.State.TurbineFleet;
+        bool fleetChanged = false;
+        var normalizedTurbines = new List<TurbineUnitState>(fleet.Turbines.Count);
+        foreach (var t in fleet.Turbines)
+        {
+            string? sanitizedName = TurbineUnitState.SanitizeCustomName(t.CustomName);
+            if (!string.Equals(t.CustomName, sanitizedName, StringComparison.Ordinal))
+            {
+                fleetChanged = true;
+                normalizedTurbines.Add(t with { CustomName = sanitizedName });
+            }
+            else
+            {
+                normalizedTurbines.Add(t);
+            }
+        }
+
+        var nextState = document.State;
+        if (!ReferenceEquals(normalizedWeather, wx))
+        {
+            nextState = nextState with { WeatherSite = normalizedWeather };
+        }
+        if (fleetChanged)
+        {
+            nextState = nextState with { TurbineFleet = fleet with { Turbines = normalizedTurbines } };
+        }
+        // BL-056: Prevent migrated saves past Day 1 from retroactively firing a map's Day-1 opening trigger.
+        if (normalizedWeather.DayNumber > 1 && !nextState.ChaosInternal.DayOneTriggerFired)
+        {
+            nextState = nextState with
+            {
+                ChaosInternal = nextState.ChaosInternal with { DayOneTriggerFired = true }
+            };
+        }
+
+        // BL-067: Normalize legacy PlantPosture states (STORM_HIGH_WIND_SAFE_MODE, CURTAILMENT_GRID_HOLD, or
+        // orphaned EMERGENCY_PLANT_TRIP without an active BL-076 Plant Emergency Shutdown) so older saves
+        // cannot be trapped after the top-bar Global Posture dropdown is removed.
+        var plant = nextState.PlantBessGrid;
+        bool legacyPostureNeedsReset = plant.PlantPosture is PlantPosture.STORM_HIGH_WIND_SAFE_MODE or PlantPosture.CURTAILMENT_GRID_HOLD
+            || (plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP && !plant.PlantEmergencyActive)
+            || plant.TargetPlantPosture is PlantPosture.STORM_HIGH_WIND_SAFE_MODE or PlantPosture.CURTAILMENT_GRID_HOLD
+            || (plant.TargetPlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP && !plant.PlantEmergencyActive);
+        if (legacyPostureNeedsReset)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = plant with
+                {
+                    PlantPosture = plant.PlantEmergencyActive ? PlantPosture.EMERGENCY_PLANT_TRIP : PlantPosture.NORMAL_AUTO_DISPATCH,
+                    TargetPlantPosture = null,
+                    PostureTransitionTicksRemaining = 0
+                }
+            };
+        }
+
+        // BL-081: Migrate active BL-076 emergency saves that predate PlantEmergencyPhase into STEP_8_AWAITING_SAFETY_INSPECTION.
+        var migratedPlant = nextState.PlantBessGrid;
+        if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = migratedPlant with
+                {
+                    PlantEmergencyPhase = migratedPlant.PlantSafetyInspectionPassed
+                        ? PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                        : PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                    PlantEmergencyHoldMinutesRemaining = 0
+                }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
             SimulatedMinutesPerTick = Math.Clamp(document.SimulatedMinutesPerTick <= 0 ? 1 : document.SimulatedMinutesPerTick, 1, 60),
             MapTitle = string.IsNullOrWhiteSpace(document.MapTitle) ? document.MapId : document.MapTitle,
-            State = ReferenceEquals(normalizedWeather, wx)
-                ? document.State
-                : document.State with { WeatherSite = normalizedWeather },
+            State = nextState,
             SessionBuffers = document.SessionBuffers ?? CreateEmptySessionBuffers()
         };
 

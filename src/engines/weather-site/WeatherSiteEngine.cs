@@ -1,6 +1,7 @@
 using System.Globalization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Supervision;
 
 namespace WindPark.Engines.WeatherSite;
@@ -101,15 +102,79 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             (_synopticWindOffsetMps * 0.985) + input.Rng.NextRange(-0.07, 0.07),
             -1.5,
             1.5);
-        _gustPerturbationMps = Math.Clamp(
-            (_gustPerturbationMps * 0.80) + input.Rng.NextRange(-0.38, 0.38),
-            -1.2,
-            1.2);
+        var regime = prev.SafeWindRegimeProfile;
+        var regimeRng = input.Rng.DeriveSubstream("wx-regime");
+        double daysElapsed = stepMinutes / 1440.0;
+        bool nextFrontFlipped = prev.SynopticFrontFlipped;
+        bool nextDesertLull = prev.DesertLullActive;
+        bool nextSustainedGale = prev.SustainedGaleActive;
+        int nextRegimePhaseMin = Math.Max(0, prev.RegimePhaseMinutesRemaining - stepMinutes);
 
-        double diurnalTargetWind = ComputeDiurnalWindTargetMps(hourOfDay, _diurnalPhaseShiftHours, _diurnalAmplitudeScale)
+        if (nextRegimePhaseMin <= 0)
+        {
+            // Transition synoptic frontal/monsoon flip, desert lull, or sustained Great Lakes gale cleanly on seeded PRNG!
+            if (nextFrontFlipped)
+            {
+                nextFrontFlipped = false;
+            }
+            else if (regime.FrontalFlipIntervalDays > 0.5 && regimeRng.NextUnitDouble() < (daysElapsed / regime.FrontalFlipIntervalDays))
+            {
+                nextFrontFlipped = true;
+                nextRegimePhaseMin = (int)Math.Round(regimeRng.NextRange(18.0, 48.0) * 60.0);
+            }
+
+            if (nextDesertLull)
+            {
+                nextDesertLull = false;
+            }
+            else if (regime.LullProbabilityPerDay > 0.01 && regimeRng.NextUnitDouble() < (regime.LullProbabilityPerDay * daysElapsed))
+            {
+                nextDesertLull = true;
+                nextRegimePhaseMin = Math.Max(nextRegimePhaseMin, (int)Math.Round(regimeRng.NextRange(3.0, 8.0) * 60.0));
+            }
+
+            if (nextSustainedGale)
+            {
+                nextSustainedGale = false;
+            }
+            else if (regime.RegimeType == WindRegimeType.SUSTAINED_LAKES_GALES && regimeRng.NextUnitDouble() < (0.14 * daysElapsed))
+            {
+                nextSustainedGale = true;
+                nextRegimePhaseMin = Math.Max(nextRegimePhaseMin, (int)Math.Round(regime.GalePersistenceHours * 60.0));
+            }
+        }
+
+        double prevSynopticBearing = prev.ActiveSynopticBearingDeg ?? prev.PrevailingWindCorridorDeg;
+        double desiredSynopticBearing = nextFrontFlipped ? regime.SecondaryWindDeg : prev.PrevailingWindCorridorDeg;
+        double bearingDelta = NormalizeSignedAngle(desiredSynopticBearing - prevSynopticBearing);
+        double maxBearingStep = Math.Max(1.0, (stepMinutes / 60.0) * 14.0);
+        double nextSynopticBearing = (prevSynopticBearing + Math.Clamp(bearingDelta, -maxBearingStep, maxBearingStep) + 360.0) % 360.0;
+
+        double gustScale = Math.Clamp(regime.GustVariabilityScale, 0.4, 2.5);
+        _gustPerturbationMps = Math.Clamp(
+            (_gustPerturbationMps * 0.80) + input.Rng.NextRange(-0.38 * gustScale, 0.38 * gustScale),
+            -1.2 * gustScale,
+            1.2 * gustScale);
+
+        double regimeDiurnalFactor = Math.Clamp(regime.DiurnalSpeedAmplitudeMps / 2.4, 0.75, 1.25);
+        double diurnalTargetWind = ComputeDiurnalWindTargetMps(hourOfDay, _diurnalPhaseShiftHours, _diurnalAmplitudeScale * regimeDiurnalFactor)
             + _synopticWindOffsetMps
             + _gustPerturbationMps;
-        diurnalTargetWind = Math.Clamp(diurnalTargetWind, 5.6, 13.5);
+        if (regime.RegimeType == WindRegimeType.MARINE_HIGH_CAPACITY)
+        {
+            diurnalTargetWind += 1.4;
+        }
+        else if (nextDesertLull)
+        {
+            diurnalTargetWind = Math.Clamp(2.2 + (_gustPerturbationMps * 0.35), 1.2, 3.2);
+        }
+        else if (nextSustainedGale)
+        {
+            diurnalTargetWind = Math.Clamp(16.8 + (_gustPerturbationMps * 0.9), 14.5, 20.5);
+        }
+        diurnalTargetWind = nextDesertLull
+            ? Math.Clamp(diurnalTargetWind, 1.2, 3.4)
+            : (nextSustainedGale ? Math.Clamp(diurnalTargetWind, 14.0, 21.0) : Math.Clamp(diurnalTargetWind, 5.6, 14.8));
 
         double nextWind = prev.FreeStreamWindSpeedMps;
         double nextPrecip = prev.PrecipitationMmph;
@@ -226,6 +291,42 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                     ["controllerModuleId"] = "MET-001-RTU",
                     ["sensorSource"] = "Site Weather & Ice-Throw Safety Controller (MET-001-RTU)"
                 }));
+        }
+
+        // 0a-2. BL-081 Step 7: Plant Emergency Shutdown compliance normalization (disable ice-throw, wildlife manual, shadow flicker off).
+        if (input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS"))
+        {
+            nextIceExclusion = false;
+            nextWildlifePolicy = WildlifeCurtailmentPolicy.MANUAL;
+            nextWildlifeCurtailActive = false;
+            nextShadowFlickerEnabled = false;
+        }
+
+        // 0b. Forward DEBUG_TOOLS Chaos Event/Wrench injection commands via INTERNAL_BUS_ONLY handoff
+        // (preserving CommandRouter / schema invariant that CHAOS_ENGINE is never a command targetEngine, BL-056).
+        foreach (var cmd in input.Commands.Where(static c =>
+            c.Issuer == CommandIssuer.DEBUG_TOOLS
+            && c.CommandType is CommandType.DEBUG_TRIGGER_EVENT or CommandType.DEBUG_TRIGGER_WRENCH))
+        {
+            var meta = new Dictionary<string, string>(cmd.Payload, StringComparer.OrdinalIgnoreCase)
+            {
+                ["triggerKind"] = cmd.CommandType == CommandType.DEBUG_TRIGGER_EVENT ? "EVENT" : "WRENCH"
+            };
+            if (!string.IsNullOrWhiteSpace(cmd.TargetEntityId))
+            {
+                meta["targetEntityId"] = cmd.TargetEntityId;
+            }
+            emitted.Add(new EventEnvelope(
+                EventId: $"int-dbg-chaos-{cmd.CommandId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WEATHER_SITE,
+                TargetEntityId: cmd.TargetEntityId ?? "site-wide",
+                EventType: "INTERNAL_DEBUG_CHAOS_TRIGGER",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: "Internal debug Chaos trigger handoff bypassing map hold periods.",
+                Metadata: meta));
         }
 
         // 1. Handle explicit DEBUG_SET_WEATHER commands first.
@@ -397,7 +498,10 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
                 default:
                     // Nominal weather: smooth dynamic diurnal wind + gentle gradual drying.
-                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, diurnalTargetWind, 0.48);
+                    double nominalWindStep = (nextDesertLull || nextSustainedGale)
+                        ? Math.Max(0.48, 0.35 * Math.Max(1.0, stepMinutes / 10.0))
+                        : 0.48;
+                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, diurnalTargetWind, nominalWindStep);
                     nextPrecip = Math.Max(0.0, Math.Round(prev.PrecipitationMmph - 0.22, 2));
                     break;
             }
@@ -410,18 +514,28 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             EmitAdvanceForecastAlert(emitted, input.Tick, nextDay, nextMinuteOfDay, _pendingArrivalEvent, _eventTicksRemaining * stepMinutes);
         }
 
-        // Reliable geo-engineered wind corridor anchored around PrevailingWindCorridorDeg (e.g. 240 deg WSW).
+        // BL-052: Map-specific wind direction anchored to PrevailingWindCorridorDeg + synoptic fronts / diurnal coastal swings / regional spread.
         if (!manualOverrideApplied)
         {
-            double corridor = prev.PrevailingWindCorridorDeg;
-            double offsetFromCorridor = NormalizeSignedAngle(prev.WindDirectionDeg - corridor);
-            double diurnalBreezeShift = 4.2 * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0));
-            double desiredOffset = diurnalBreezeShift;
-            double pullToCorridor = (desiredOffset - offsetFromCorridor) * 0.08;
-            double veerJitter = input.Rng.NextRange(-1.15, 1.15);
-            double maxCorridorSpread = _activeEvent == WeatherEventMode.SEVERE_GALE ? 26.0 : 17.5;
+            double baseBearing = nextSynopticBearing;
+            if (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE)
+            {
+                // Afternoon onshore sea breeze (~15:00) smoothly reversing toward overnight offshore drainage (~03:00)!
+                double onshoreWeight = 0.5 + (0.5 * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0)));
+                double swingDeg = NormalizeSignedAngle(regime.SecondaryWindDeg - prev.PrevailingWindCorridorDeg);
+                baseBearing = (prev.PrevailingWindCorridorDeg + ((1.0 - onshoreWeight) * swingDeg) + 360.0) % 360.0;
+            }
+            double offsetFromCorridor = NormalizeSignedAngle(prev.WindDirectionDeg - baseBearing);
+            double diurnalBreezeShift = (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 4.0 : Math.Min(28.0, regime.DiurnalDirectionSwingDeg * 0.45))
+                * Math.Sin((hourOfDay - 9.0) * (Math.PI / 12.0));
+            double pullToCorridor = (diurnalBreezeShift - offsetFromCorridor) * (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 0.25 : 0.12);
+            double veerScale = Math.Clamp(regime.DirectionalSpreadDeg / 17.5, 0.55, 2.8);
+            double veerJitter = input.Rng.NextRange(-1.15 * veerScale, 1.15 * veerScale);
+            double maxCorridorSpread = _activeEvent == WeatherEventMode.SEVERE_GALE
+                ? Math.Max(26.0, regime.DirectionalSpreadDeg + 10.0)
+                : regime.DirectionalSpreadDeg;
             double clampedOffset = Math.Clamp(offsetFromCorridor + pullToCorridor + veerJitter, -maxCorridorSpread, maxCorridorSpread);
-            nextDir = (corridor + clampedOffset + 360.0) % 360.0;
+            nextDir = (baseBearing + clampedOffset + 360.0) % 360.0;
         }
 
         // 2B. Maintain hidden 7-day rolling InternalWeatherQueue (INTERNAL_ONLY, stripped from ScadaSnapshot).
@@ -509,9 +623,9 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 : MoveToward(prev.CloudCoverPct, Math.Clamp(targetCloudPct, 0.0, 100.0), 0.90),
             1);
 
-        double gustSpread = _activeEvent == WeatherEventMode.SEVERE_GALE
+        double gustSpread = (_activeEvent == WeatherEventMode.SEVERE_GALE
             ? input.Rng.NextRange(1.8, 4.4)
-            : input.Rng.NextRange(0.7, 2.3);
+            : input.Rng.NextRange(0.7, 2.3)) * gustScale;
         double nextGust = Math.Max(nextWind, nextWind + gustSpread);
         if (queuedMinGustMps.HasValue)
         {
@@ -1180,7 +1294,12 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             RelativeHumidityPct = nextHumidityPct,
             CloudCoverPct = nextCloudCoverPct,
             MapId = prev.MapId,
-            InternalWeatherQueue = weatherQueue
+            InternalWeatherQueue = weatherQueue,
+            ActiveSynopticBearingDeg = Math.Round(nextSynopticBearing, 2),
+            SynopticFrontFlipped = nextFrontFlipped,
+            RegimePhaseMinutesRemaining = nextRegimePhaseMin,
+            DesertLullActive = nextDesertLull,
+            SustainedGaleActive = nextSustainedGale
         };
 
         var wxControllerRecords = new List<SubsystemSupervisionRecord>(ControllerModuleCatalog.WeatherModules.Count);

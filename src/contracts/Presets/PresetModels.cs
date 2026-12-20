@@ -5,6 +5,219 @@ namespace WindPark.Contracts.Presets;
 
 public sealed record PowerCurvePoint(double WindSpeedMps, double PowerMw);
 
+public enum NacelleCoolingType
+{
+    PASSIVE_VENT,
+    FORCED_AIR_FANS,
+    ACTIVE_HVAC_CHILLER
+}
+
+public enum ReactivePowerCapability
+{
+    NONE,
+    DYNAMIC_ONLINE_ONLY,
+    STOPPED_ROTOR_STATCOM
+}
+
+/// <summary>
+/// Declarative OEM hardware capabilities, operating envelopes, sensor presence gates,
+/// and eligible retrofit packages per turbine model (BL-069).
+/// </summary>
+public sealed record TurbineModelCapabilities(
+    NacelleCoolingType NacelleCoolingType = NacelleCoolingType.FORCED_AIR_FANS,
+    bool HasBladeHeaterSystem = true,
+    double BladeHeaterDrawKw = 120.0,
+    double FlexibleRatingMinPct = 70.0,
+    double FlexibleRatingMaxBoostPct = 100.0,
+    bool HighWindRideThroughSupported = false,
+    double? HwrtRampStartMps = null,
+    double? HwrtFinalCutOutMps = null,
+    ReactivePowerCapability ReactivePowerCapability = ReactivePowerCapability.DYNAMIC_ONLINE_ONLY,
+    double MaxReactiveMvar = 1.0,
+    bool HasYawBackupBattery = false,
+    bool HasOilDebrisMonitor = true,
+    double AmbientTempMinC = -15.0,
+    double AmbientDerateStartC = 30.0,
+    double AmbientTempMaxC = 40.0,
+    IReadOnlyList<string>? EligibleRetrofits = null)
+{
+    public static TurbineModelCapabilities DefaultFor(DrivetrainArchetype archetype) =>
+        archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? new(
+                NacelleCoolingType: NacelleCoolingType.ACTIVE_HVAC_CHILLER,
+                HasBladeHeaterSystem: true,
+                BladeHeaterDrawKw: 160.0,
+                FlexibleRatingMinPct: 50.0,
+                FlexibleRatingMaxBoostPct: 108.0,
+                HighWindRideThroughSupported: true,
+                HwrtRampStartMps: 24.0,
+                HwrtFinalCutOutMps: 30.0,
+                ReactivePowerCapability: ReactivePowerCapability.STOPPED_ROTOR_STATCOM,
+                MaxReactiveMvar: 2.5,
+                HasYawBackupBattery: true,
+                HasOilDebrisMonitor: false,
+                AmbientTempMinC: -20.0,
+                AmbientDerateStartC: 32.0,
+                AmbientTempMaxC: 45.0)
+            : new(HasOilDebrisMonitor: true);
+
+    public IReadOnlyList<string> BuildCapabilityBadges()
+    {
+        var badges = new List<string>(8)
+        {
+            NacelleCoolingType switch
+            {
+                NacelleCoolingType.PASSIVE_VENT => "Passive Vent",
+                NacelleCoolingType.ACTIVE_HVAC_CHILLER => "Active HVAC",
+                _ => "Forced Air Fans"
+            }
+        };
+
+        if (FlexibleRatingMaxBoostPct > 100.0)
+        {
+            badges.Add($"Boost {FlexibleRatingMaxBoostPct:F0}%");
+        }
+        else if (FlexibleRatingMinPct < 100.0)
+        {
+            badges.Add($"Flex {FlexibleRatingMinPct:F0}-100%");
+        }
+
+        if (HighWindRideThroughSupported && HwrtFinalCutOutMps.HasValue)
+        {
+            badges.Add($"HWRT {HwrtFinalCutOutMps.Value:F0} m/s");
+        }
+
+        if (ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM)
+        {
+            badges.Add("WindFREE STATCOM");
+        }
+        else if (ReactivePowerCapability == ReactivePowerCapability.DYNAMIC_ONLINE_ONLY)
+        {
+            badges.Add("Dynamic Q");
+        }
+
+        if (HasBladeHeaterSystem)
+        {
+            badges.Add("Blade Heaters");
+        }
+
+        if (HasYawBackupBattery)
+        {
+            badges.Add("Storm Yaw Batt");
+        }
+
+        if (HasOilDebrisMonitor)
+        {
+            badges.Add("Oil Debris CMS");
+        }
+
+        badges.Add($"{AmbientTempMinC:F0}°..+{AmbientTempMaxC:F0}°C");
+        return badges;
+    }
+
+    public string BuildCompactSummary() => string.Join(" • ", BuildCapabilityBadges());
+
+    public string BuildUpgradeDeltaSummary(TurbineModelCapabilities? current, int currentSensorCount, int targetSensorCount)
+    {
+        if (current is null) return string.Empty;
+        var gains = new List<string>();
+        var losses = new List<string>();
+
+        if (NacelleCoolingType > current.NacelleCoolingType)
+        {
+            gains.Add(NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER ? "+Active HVAC Chiller" : "+Forced Air Fans");
+        }
+        else if (NacelleCoolingType < current.NacelleCoolingType)
+        {
+            losses.Add("-Downgrades Cooling");
+        }
+
+        if (HighWindRideThroughSupported && !current.HighWindRideThroughSupported)
+        {
+            gains.Add($"+HWRT ({HwrtFinalCutOutMps ?? 30.0:F0} m/s)");
+        }
+
+        if (FlexibleRatingMaxBoostPct > current.FlexibleRatingMaxBoostPct)
+        {
+            gains.Add($"+Boost {FlexibleRatingMaxBoostPct:F0}%");
+        }
+
+        if (ReactivePowerCapability > current.ReactivePowerCapability)
+        {
+            gains.Add(ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM ? "+WindFREE™ STATCOM" : "+Dynamic Q");
+        }
+
+        if (HasBladeHeaterSystem && !current.HasBladeHeaterSystem)
+        {
+            gains.Add("+Blade Heaters");
+        }
+
+        if (HasYawBackupBattery && !current.HasYawBackupBattery)
+        {
+            gains.Add("+Storm Yaw Battery");
+        }
+
+        if (HasOilDebrisMonitor && !current.HasOilDebrisMonitor)
+        {
+            gains.Add("+Oil Debris CMS");
+        }
+
+        if (AmbientDerateStartC > current.AmbientDerateStartC + 0.5)
+        {
+            gains.Add($"+Heat Margin (>{AmbientDerateStartC:F0}°C)");
+        }
+
+        int sensorDelta = targetSensorCount - currentSensorCount;
+        string sensorNote = sensorDelta > 0
+            ? $" (+{sensorDelta} OT sensors)"
+            : (sensorDelta < 0 ? $" ({sensorDelta} OT sensors)" : string.Empty);
+
+        var parts = new List<string>();
+        if (gains.Count > 0) parts.Add($"Unlocks: {string.Join(", ", gains)}");
+        if (losses.Count > 0) parts.Add(string.Join(", ", losses));
+        return parts.Count == 0
+            ? (sensorDelta != 0 ? $"Instrumentation change:{sensorNote.TrimStart()}" : string.Empty)
+            : $"{string.Join("  |  ", parts)}{sensorNote}";
+    }
+}
+
+public sealed record TurbineRetrofitSpec(
+    string RetrofitId,
+    string DisplayName,
+    string ShortBadge,
+    double CapexUsd,
+    int WorkDurationTicks,
+    string BenefitSummary);
+
+/// <summary>
+/// Canonical catalog of installable OEM hardware retrofit packages for commissioned turbines (BL-075).
+/// </summary>
+public static class TurbineRetrofitCatalog
+{
+    public static IReadOnlyList<TurbineRetrofitSpec> All { get; } =
+    [
+        new("SERRATED_BLADES", "Low-Noise Serrated Trailing Edges (DinoTails)", "Serrated Blades", 28_000.0, 120,
+            "-5.2 dBA rotor acoustic noise with <0.5% AEP loss — keeps onshore units quiet at night without deep derating."),
+        new("PROBLADE_LEP", "Polymeric Leading-Edge Armor (ProBlade Ultra LEP)", "ProBlade LEP", 22_000.0, 120,
+            "-55% leading-edge rain/sand erosion wear rate with superior composite blade longevity."),
+        new("ULTRASONIC_BAT", "Nacelle Ultrasonic Bat Deterrent Array", "Ultrasonic Bat", 18_000.0, 90,
+            "Allows continued generation during warm-evening bat curtailment windows while preserving USFWS compliance."),
+        new("HIGH_TEMP_COOLING", "High-Temp Nacelle Cooling Loop Upgrade", "High-Temp Cooling", 34_000.0, 150,
+            "Raises ambient high-temp derate threshold by +5 °C and lowers stator/converter operating temperature by -4 °C."),
+        new("RADAR_AVIATION_STROBE", "Radar-Activated Aviation Strobe (InteliLight)", "Radar Strobe", 16_000.0, 75,
+            "Night-sky friendly onshore strobe improving community sentiment and cutting beacon burnout wear by 60%."),
+        new("YAW_BACKUP_BATTERY", "Extended Yaw Storm Backup Battery Pack", "Yaw Storm Batt", 32_000.0, 120,
+            "Equips blackout storm-yaw protection (registers -YAW-BATT sensor) or doubles endurance on battery-equipped models."),
+        new("OIL_DEBRIS_CMS", "Online Ferrous Oil Debris Particle Counter", "Oil Debris CMS", 14_000.0, 90,
+            "Installs inductive ferrous wear particle monitoring (-OIL-DEBRIS / GEAR-205) for early bearing micro-pitting detection.")
+    ];
+
+    public static TurbineRetrofitSpec? Find(string? retrofitId) =>
+        string.IsNullOrWhiteSpace(retrofitId)
+            ? null
+            : All.FirstOrDefault(r => string.Equals(r.RetrofitId, retrofitId.Trim(), StringComparison.OrdinalIgnoreCase));
+}
+
 public sealed record TurbineModelPreset(
     string SchemaVersion,
     string ModelId,
@@ -25,8 +238,11 @@ public sealed record TurbineModelPreset(
     string SiteAccessMode = "ONSHORE",
     string SizeClass = "STANDARD_UTILITY",
     int RequiredSubstationTier = 1,
-    double RepowerFoundationSpeedMultiplier = 0.5)
+    double RepowerFoundationSpeedMultiplier = 0.5,
+    TurbineModelCapabilities? Capabilities = null)
 {
+    public TurbineModelCapabilities EffectiveCapabilities =>
+        Capabilities ?? TurbineModelCapabilities.DefaultFor(Archetype);
     public bool IsMegaClass =>
         string.Equals(SizeClass, "MEGA_CLASS", StringComparison.OrdinalIgnoreCase)
         || RequiredSubstationTier >= 4;
@@ -294,6 +510,32 @@ public sealed record MapModifierProfile(
         };
 }
 
+public enum WindRegimeType
+{
+    PERSISTENT_CORRIDOR,
+    SYNOPTIC_FRONTAL_BIMODAL,
+    DIURNAL_COASTAL_BREEZE,
+    GUSTY_DESERT_LULLS,
+    SUSTAINED_LAKES_GALES,
+    MARINE_HIGH_CAPACITY,
+    CANYON_MONSOON_REVERSAL,
+    FRONT_RANGE_VARIABLE
+}
+
+public sealed record WindRegimeProfile(
+    WindRegimeType RegimeType = WindRegimeType.PERSISTENT_CORRIDOR,
+    double SecondaryWindDeg = 240.0,
+    double DirectionalSpreadDeg = 17.5,
+    double DiurnalSpeedAmplitudeMps = 1.6,
+    double DiurnalDirectionSwingDeg = 8.0,
+    double GustVariabilityScale = 1.0,
+    double LullProbabilityPerDay = 0.04,
+    double GalePersistenceHours = 8.0,
+    double FrontalFlipIntervalDays = 0.0)
+{
+    public static readonly WindRegimeProfile Default = new();
+}
+
 public sealed record MapSiteModifiers(
     double PrevailingWindDeg,
     string TerrainRoughnessClass,
@@ -344,6 +586,12 @@ public sealed record BessExpansionSlotPreset(
     bool IsStarterRack,
     double InitialCellHealthPct = 99.0);
 
+public sealed record MapDayOneTriggerConfig(
+    bool Enabled = false,
+    int EarliestHour = 8,
+    int LatestHour = 14,
+    bool ExcludeCatastrophic = true);
+
 /// <summary>
 /// Canonical US-State Map preset validated by schemas/presets/map.schema.json (BL-046).
 /// </summary>
@@ -379,10 +627,14 @@ public sealed record MapPreset(
     IReadOnlyList<BessExpansionSlotPreset>? BessExpansionSlots = null,
     double? MaxRotorDiameterM = null,
     bool AllowMegaTurbines = false,
-    double StartingDieselFuelPct = 80.0)
+    double StartingDieselFuelPct = 80.0,
+    WindRegimeProfile? WindRegimeProfile = null,
+    int ChaosHoldDays = 0,
+    MapDayOneTriggerConfig? DayOneTrigger = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
+    public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
 }
 
 public sealed record LoadedMapBundle(

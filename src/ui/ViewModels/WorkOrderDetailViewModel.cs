@@ -4,6 +4,7 @@ using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.UI.Helpers;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Theme;
 
@@ -335,26 +336,11 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
                 _ => ("PLANT WORKFORCE", TealBrush, TealBgBrush)
             };
 
-            (StatusBadge, StatusBrush, StatusBg) = _order.Status switch
-            {
-                WorkOrderStatus.SCHEDULED => ("SCHEDULED", TealBrush, TealBgBrush),
-                WorkOrderStatus.STAGING => ("STAGING", BlueBrush, BlueBgBrush),
-                WorkOrderStatus.EN_ROUTE_STAGING => ("EN ROUTE", BlueBrush, BlueBgBrush),
-                WorkOrderStatus.QUEUED => ("QUEUED", AmberBrush, AmberBgBrush),
-                WorkOrderStatus.WAITING_OFFLINE_WINDOW => ("WAITING LOTO", AmberBrush, AmberBgBrush),
-                WorkOrderStatus.WAITING_WEATHER_GATE => ("WEATHER HOLD", AmberBrush, AmberBgBrush),
-                WorkOrderStatus.LOTO_ISOLATION => ("LOTO ENTRY", BlueBrush, BlueBgBrush),
-                WorkOrderStatus.IN_PROGRESS when !_order.RequiresVehicleExit && _order.ResourceType != DispatchResourceType.EMERGENCY_SERVICES => ("ON SITE", TealBrush, TealBgBrush),
-                WorkOrderStatus.IN_PROGRESS => ("IN PROGRESS", TealBrush, TealBgBrush),
-                WorkOrderStatus.DEMOBILIZING => _order.RequiresLoto
-                    ? ("DEMOBILIZING", AmberBrush, AmberBgBrush)
-                    : ("DEMOBILIZING", BlueBrush, BlueBgBrush),
-                WorkOrderStatus.RETURNING => ("EN ROUTE TO BAY", BlueBrush, BlueBgBrush),
-                WorkOrderStatus.COMPLETED => ("COMPLETED", GreyBrush, GreyBgBrush),
-                WorkOrderStatus.CANCELLED => ("CANCELLED", GreyBrush, GreyBgBrush),
-                WorkOrderStatus.ABORTED_FAILED => ("ABORTED", RedBrush, RedBgBrush),
-                _ => (_order.Status.ToString(), GreyBrush, GreyBgBrush)
-            };
+            var statusPres = WorkOrderStatusFormatter.Format(
+                _order,
+                snapshot.PlantBessGrid.PlantEmergencyActive,
+                snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
+            (StatusBadge, StatusBrush, StatusBg) = (statusPres.GridLabel, statusPres.ForegroundBrush, statusPres.BackgroundBrush);
 
             if (_order.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
             {
@@ -394,9 +380,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase
             {
                 descParts.Add($"Target OT Controller: {_order.TargetControllerModuleId}");
             }
-            if (!string.IsNullOrWhiteSpace(_order.GateBlockedReason))
+            if (_order.StatusReasonCode != WorkOrderStatusReason.NONE || !string.IsNullOrWhiteSpace(statusPres.DetailTooltip))
             {
-                descParts.Add($"ACTIVE GATE / BLOCKER: {_order.GateBlockedReason}");
+                descParts.Add($"CURRENT STATUS: {statusPres.DetailTooltip}");
             }
             DescriptionDisplay = string.Join("\n", descParts);
             LocationDisplay = location is not null

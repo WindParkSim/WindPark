@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WindPark Operator Guide: Selected Turbine Summary Card</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0B1016;
+      color: #E6EDF3;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: #131B24; border: 1px solid #263445; border-radius: 8px; padding: 18px; }
+    .subcard { background: #0E151E; border: 1px solid #233346; border-radius: 6px; padding: 12px; }
+    .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: #8B9EB0; }
+    .eyebrow { color: #2DD4BF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { font-size: 20px; font-weight: 700; margin-top: 4px; color: #F8FAFC; }
+    h2 { font-size: 14px; font-weight: 700; color: #F8FAFC; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .grid-2col { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: start; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 860px) { .grid-2col, .grid-3 { grid-template-columns: 1fr; } }
+    button {
+      background: #1E2A38;
+      border: 1px solid #33465C;
+      color: #E6EDF3;
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { background: #29394C; border-color: #4B637E; }
+    button.active { background: #164E56; border-color: #2DD4BF; color: #FFFFFF; }
+    input[type="text"] {
+      width: 100%;
+      background: #0B1016;
+      border: 1px solid #33465C;
+      color: #E6EDF3;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+    }
+    input[type="range"] { width: 100%; accent-color: #2DD4BF; cursor: pointer; }
+    .preview-shell {
+      background: #0B1016;
+      border: 1px solid #263445;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px auto 0;
+      transition: max-width 200ms ease;
+    }
+    .zone-box { position: relative; transition: box-shadow 150ms ease; }
+    .zone-highlight { box-shadow: 0 0 0 2px #2DD4BF, 0 0 12px rgba(45, 212, 191, 0.45) !important; }
+    .pin-dot {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #164E56;
+      border: 1.5px solid #2DD4BF;
+      color: #FFFFFF;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .key-card {
+      background: #0E151E;
+      border: 1px solid #233346;
+      border-radius: 6px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .key-card:hover { border-color: #4B637E; }
+    .key-card.active { border-color: #2DD4BF; background: #13252C; }
+    .callout-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      background: #164E56;
+      border: 1px solid #2DD4BF;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .callout { background: #0E151E; border: 1px solid #263445; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 12px; }
+    @keyframes pulseTeal {
+      0%, 100% { background-color: #102930; }
+      50% { background-color: #164E56; }
+    }
+    .executing-pulse { animation: pulseTeal 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="row-between">
+        <span class="eyebrow">WindPark Control-Room Operator Guide</span>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;" class="muted">
+            <input id="toggle-pins" type="checkbox" checked onchange="renderAll()" />
+            <span>Show Numbered Pins</span>
+          </label>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span class="muted" style="font-size:12px;">Preview Width:</span>
+            <button id="width-wide" class="active" onclick="setRailWidth('wide')">Standard (1920px)</button>
+            <button id="width-narrow" onclick="setRailWidth('narrow')">Compact (1260px)</button>
+          </div>
+        </div>
+      </div>
+      <h1>Reading the Selected Turbine Summary Card</h1>
+      <p class="muted" style="margin-top:6px; max-width:820px;">
+        Whenever you click a wind turbine on the Site Overview map or in the Fleet Matrix, the <strong style="color:#E6EDF3;">Selected Turbine Summary</strong> card updates immediately in your right-hand rail. It focuses strictly on live operational essentials: identity, state, active power output against rated capacity, executing transitions, critical hazards, and safety interlocks. Click <strong style="color:#E6EDF3;">View Details...</strong> for full power curves, thermal cooling, drivetrain diagnostics, and individual sensors.
+      </p>
+    </header>
+
+    <div class="grid-2col">
+      <section class="card">
+        <h2>Interactive Card Preview</h2>
+        <p class="muted" style="font-size:12px; margin-top:2px;">Hover any item in the UX Element Key below to highlight its exact section on the card.</p>
+        <div class="preview-shell" id="preview-card"></div>
+        <div class="callout" id="live-callout"></div>
+      </section>
+
+      <aside class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <h2>Test Operating States &amp; Transitions</h2>
+          <p class="muted" style="font-size:12px; margin-top:2px;">Switch turbine states or drag the sliders to preview how borders, transitions, interlocks, and alerts behave.</p>
+        </div>
+
+        <div class="grid-2">
+          <button data-preset="nominal" class="preset-btn" onclick="applyPreset('nominal')">Nominal Output</button>
+          <button data-preset="transition" class="preset-btn" onclick="applyPreset('transition')">Spin-Down Transition</button>
+          <button data-preset="curtailed" class="preset-btn" onclick="applyPreset('curtailed')">Derated (70% Cap)</button>
+          <button data-preset="loto" class="preset-btn" onclick="applyPreset('loto')">LOTO Maintenance</button>
+          <button data-preset="hazard" class="preset-btn" onclick="applyPreset('hazard')">Critical Oil / Fault</button>
+          <button data-preset="plc" class="preset-btn" onclick="applyPreset('plc')">PLC Comms Loss</button>
+        </div>
+
+        <div style="border-top:1px solid #263445; padding-top:12px; display:flex; flex-direction:column; gap:6px;">
+          <label for="in-name" class="muted" style="font-size:12px; font-weight:600;">Turbine Display Name (Test Long-Name Truncation)</label>
+          <input id="in-name" type="text" value="Vestas V136-3.5 MW" oninput="onInputChange()" />
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button onclick="setName('Vestas V136-3.5')" style="font-size:11px; padding:3px 8px;">Short OEM</button>
+            <button onclick="setName('North Ridge Sentinel #1 - High Wind Prototype')" style="font-size:11px; padding:3px 8px;">Very Long Name</button>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid #263445; padding-top:12px; display:flex; flex-direction:column; gap:10px;">
+          <label>
+            <div class="row-between" style="font-size:12px; margin-bottom:4px;"><span class="muted">Active Power Output</span><span id="lbl-mw" class="mono" style="color:#2DD4BF; font-weight:700;">2.84 / 3.5 MW</span></div>
+            <input id="sl-mw" type="range" min="0" max="3.8" step="0.05" value="2.84" oninput="onSliderChange()" />
+          </label>
+          <label>
+            <div class="row-between" style="font-size:12px; margin-bottom:4px;"><span class="muted">Local Hub Wind Speed</span><span id="lbl-wind" class="mono" style="font-weight:700;">9.6 m/s</span></div>
+            <input id="sl-wind" type="range" min="0" max="28" step="0.2" value="9.6" oninput="onSliderChange()" />
+          </label>
+          <label>
+            <div class="row-between" style="font-size:12px; margin-bottom:4px;"><span class="muted">Blade Pitch Angle</span><span id="lbl-pitch" class="mono" style="font-weight:700;">2.4°</span></div>
+            <input id="sl-pitch" type="range" min="0" max="90" step="0.5" value="2.4" oninput="onSliderChange()" />
+          </label>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <h2>UX Element Key &amp; Operator Reference</h2>
+        <p class="muted" style="font-size:12px; margin-top:2px;">Hover or click any item below to highlight the matching control zone on the card preview above.</p>
+      </div>
+      <div class="grid-3" id="element-key-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const PRESETS = {
+      nominal: { id: 'TUR-001', name: 'Vestas V136-3.5 MW', state: 'NOMINAL', stateKind: 'nominal', mw: 2.84, rated: 3.5, capPct: 100, wind: 9.6, rpm: 12.1, pitch: 2.4, alarms: 0, transitionActive: false, statusBadge: 'NOMINAL', statusKind: 'nominal', statusText: 'Generating normally into collector feeder. All interlocks clear.', hazardText: '', breaker: 'CLOSED', loto: 'CLEAR', plc: 'OK' },
+      transition: { id: 'TUR-001', name: 'Vestas V136-3.5 MW', state: 'DERATED', stateKind: 'transition', mw: 1.15, rated: 3.5, capPct: 100, wind: 10.4, rpm: 6.2, pitch: 44.5, alarms: 0, transitionActive: true, statusBadge: 'SPINNING DOWN', statusKind: 'transition', statusText: 'Operator command executing: feathering blades to park safely.', hazardText: '', breaker: 'CLOSED', loto: 'CLEAR', plc: 'OK' },
+      curtailed: { id: 'TUR-004', name: 'North Ridge Unit 4', state: 'DERATED', stateKind: 'warning', mw: 2.45, rated: 3.5, capPct: 70, wind: 11.8, rpm: 10.8, pitch: 11.5, alarms: 1, transitionActive: false, statusBadge: 'DERATED 70%', statusKind: 'warning', statusText: 'Active power capped at 70% of rated capacity (2.45 MW limit).', hazardText: '', breaker: 'CLOSED', loto: 'CLEAR', plc: 'OK' },
+      loto: { id: 'TUR-002', name: 'GE 3.6-137 Sierra', state: 'LOTO', stateKind: 'loto', mw: 0.0, rated: 3.6, capPct: 100, wind: 8.8, rpm: 0.0, pitch: 88.0, alarms: 0, transitionActive: false, statusBadge: 'LOTO LOCKED', statusKind: 'loto', statusText: 'Unit parked, breaker open, and safety lockout engaged for maintenance.', hazardText: '', breaker: 'OPEN', loto: 'LOCKED', plc: 'OK' },
+      hazard: { id: 'TUR-007', name: 'Siemens SG 4.5-145', state: 'FAULT TRIP', stateKind: 'critical', mw: 0.0, rated: 4.5, capPct: 100, wind: 13.2, rpm: 0.0, pitch: 88.5, alarms: 3, transitionActive: false, statusBadge: 'FAULT TRIP', statusKind: 'critical', statusText: 'Protective trip active. Inspect drivetrain diagnostics and alarms before restart.', hazardText: 'CRITICAL OIL LEVEL (18%): Gearbox lubrication pressure drop detected. Inspect and service before returning unit to service.', breaker: 'OPEN', loto: 'CLEAR', plc: 'OK' },
+      plc: { id: 'TUR-003', name: 'Vestas V136-3.5 MW', state: 'COMMS LOSS', stateKind: 'critical', mw: 0.0, rated: 3.5, capPct: 100, wind: 9.1, rpm: 0.0, pitch: 0.0, alarms: 6, transitionActive: false, statusBadge: 'PLC FAULT', statusKind: 'critical', statusText: 'Nacelle controller heartbeat lost. Live turbine sensors are reporting COMMS LOSS.', hazardText: 'CONTROLLER COMMS LOSS: Nacelle PLC is offline. Try a remote PLC Reboot in View Details or dispatch a technician.', breaker: 'UNKNOWN', loto: 'CLEAR', plc: 'FAULT' }
+    };
+
+    const ELEMENT_KEY = [
+      { num: 1, zone: 'header', title: 'Turbine Identity & Operational State', desc: 'Displays the locked SCADA ID and display name ("TURBINE // ID - Name", truncated cleanly if long) alongside the live Operational State badge and an exception-only active alarm count pill.' },
+      { num: 2, zone: 'power', title: 'Active Output vs. Rated Capacity', desc: 'Shows live megawatt output against the unit rated ceiling with a visual capacity bar (and amber cap indicator when derated or curtailed). Click this tile to open the full Turbine Detail Console.' },
+      { num: 3, zone: 'status', title: 'Live Status & Command Transition Strip', desc: 'Tracks real-time operational state and executing operator commands (Spin-Down, Restart, LOTO Lock, or PLC Reboot). Pulses gently in teal while a physical transition is underway.' },
+      { num: 4, zone: 'hazard', title: 'Exception-Only Alert & Hazard Banner', desc: 'Hidden during normal operation so the console stays calm. Appears automatically in high-contrast red or amber for urgent hazards like low gearbox oil, fire, moisture intrusion, or PLC communications loss.' },
+      { num: 5, zone: 'telemetry', title: 'Basic Live Telemetry Trio', desc: 'Surfaces the three essential physical readings at the nacelle: Local Wind (m/s), Rotor Speed (RPM), and Blade Pitch angle (degrees). Deeper temperatures, CMS vibration, oil debris, and individual sensors live inside View Details.' },
+      { num: 6, zone: 'footer', title: 'Safety Interlock Pills & View Details', desc: 'At-a-glance status pills for the Unit Breaker (BRK), Lock-Out / Tag-Out (LOTO), and Nacelle Controller (PLC). Pills stay quiet slate when normal and highlight only when open, locked, or faulted.' }
+    ];
+
+    let state = { ...PRESETS.nominal }, activePreset = 'nominal', railWidth = 'wide', highlightedZone = null;
+
+    function getTheme(s) {
+      if (s.stateKind === 'critical') return { bg: '#181118', border: '#F43F5E', stateFg: '#F43F5E' };
+      if (s.stateKind === 'loto') return { bg: '#1D232B', border: '#9CA3AF', stateFg: '#9CA3AF' };
+      if (s.stateKind === 'warning') return { bg: '#111923', border: '#F59E0B', stateFg: '#F59E0B' };
+      return { bg: '#111923', border: '#2A3C52', stateFg: '#2DD4BF' };
+    }
+
+    function pin(num) { return document.getElementById('toggle-pins').checked ? `<span class="pin-dot">${num}</span>` : ''; }
+
+    function renderCard(s) {
+      const t = getTheme(s);
+      const pct = Math.round((s.mw / Math.max(0.1, s.rated)) * 100);
+      const fillPct = Math.max(0, Math.min(100, (s.mw / Math.max(0.1, s.rated)) * 100));
+      const isCapped = s.capPct < 99.5;
+      const barColor = s.stateKind === 'critical' ? '#F43F5E' : (isCapped ? '#F59E0B' : '#2DD4BF');
+      const pctLabel = s.plc === 'FAULT' ? 'NO DATA' : (isCapped ? `CAPPED ${s.capPct}%` : (pct > 100 ? `BOOST ${pct}%` : `${pct}% OF RATED`));
+      const pctColor = s.plc === 'FAULT' ? '#F43F5E' : (isCapped ? '#F59E0B' : (pct > 100 ? '#2DD4BF' : '#8B9EB0'));
+      const stBorder = s.statusKind === 'critical' ? '#F43F5E' : (s.statusKind === 'warning' ? '#F59E0B' : (s.statusKind === 'loto' ? '#9CA3AF' : (s.statusKind === 'transition' ? '#2DD4BF' : '#233346')));
+      const stBg = s.statusKind === 'critical' ? '#4A111D' : (s.statusKind === 'warning' ? '#2C210E' : (s.statusKind === 'loto' ? '#303742' : (s.statusKind === 'transition' ? '#164E56' : '#11262B')));
+      const stFg = s.statusKind === 'critical' ? '#FDA4AF' : (s.statusKind === 'warning' ? '#FCD34D' : (s.statusKind === 'loto' ? '#E5E7EB' : '#2DD4BF'));
+      const brkStyle = s.breaker === 'CLOSED' ? 'background:#0E151E; border:1px solid #263445; color:#8B9EB0;' : (s.breaker === 'UNKNOWN' ? 'background:#2A1219; border:1px solid #F43F5E; color:#FDA4AF;' : 'background:#221C11; border:1px solid #F59E0B; color:#FCD34D;');
+      const lotoStyle = s.loto === 'CLEAR' ? 'background:#0E151E; border:1px solid #263445; color:#8B9EB0;' : 'background:#303742; border:1px solid #9CA3AF; color:#F8FAFC;';
+      const plcStyle = s.plc === 'OK' ? 'background:#0E151E; border:1px solid #263445; color:#8B9EB0;' : 'background:#2A1219; border:1px solid #F43F5E; color:#FDA4AF;';
+      const zCls = n => `zone-box ${highlightedZone === n ? 'zone-highlight' : ''}`;
+
+      return `<div style="background:${t.bg}; border:1.4px solid ${t.border}; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+        <div class="${zCls('header')} row-between" style="border-radius:4px; padding:2px 4px; flex-wrap:nowrap;">
+          ${pin(1)}
+          <div style="display:flex; gap:5px; min-width:0; overflow:hidden; align-items:baseline;">
+            <span style="font-size:11.5px; font-weight:700; color:#2DD4BF; flex-shrink:0;">TURBINE // ${s.id}</span>
+            <span style="font-size:11.5px; font-weight:600; color:#E6EDF3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${s.name}">- ${s.name}</span>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0; align-items:center;">
+            ${s.alarms > 0 ? `<span class="mono" style="font-size:10px; font-weight:700; background:#2A1219; border:1px solid #F43F5E; color:#FDA4AF; padding:2px 6px; border-radius:3px;">⚠ ${s.alarms}</span>` : ''}
+            <span class="mono" style="font-size:10px; font-weight:700; background:#0E151E; border:1px solid ${t.stateFg}; color:${t.stateFg}; padding:2px 7px; border-radius:3px;">${s.state}</span>
+          </div>
+        </div>
+
+        <div class="${zCls('power')}" style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:8px 10px;">
+          ${pin(2)}
+          <div class="row-between" style="align-items:flex-end;">
+            <div>
+              <div class="muted" style="font-size:9.5px; font-weight:700;">ACTIVE OUTPUT</div>
+              <div class="mono" style="margin-top:2px;"><span style="font-size:22px; font-weight:700; color:${s.stateKind === 'critical' ? '#F43F5E' : '#F8FAFC'};">${s.plc === 'FAULT' ? '---' : s.mw.toFixed(2)}</span> <span class="muted" style="font-size:11.5px;">/ ${s.rated.toFixed(1)} MW</span></div>
+            </div>
+            <span class="mono" style="font-size:10.5px; font-weight:700; color:${pctColor};">${pctLabel}</span>
+          </div>
+          <div style="position:relative; height:7px; border-radius:3px; background:#1A2430; margin-top:7px;">
+            <div style="height:100%; border-radius:3px; width:${s.plc === 'FAULT' ? 0 : fillPct.toFixed(1)}%; background:${barColor}; transition:width 140ms ease;"></div>
+          </div>
+        </div>
+
+        <div class="${zCls('status')} ${s.transitionActive ? 'executing-pulse' : ''}" style="background:#0E151E; border:1px solid ${stBorder}; border-radius:4px; padding:7px 9px; display:flex; align-items:center; gap:9px;">
+          ${pin(3)}
+          <span class="mono" style="font-size:9.5px; font-weight:700; background:${stBg}; border:1px solid ${stBorder === '#233346' ? '#2DD4BF' : stBorder}; color:${stFg}; padding:2px 7px; border-radius:3px; flex-shrink:0;">${s.statusBadge}</span>
+          <span style="font-size:11px; font-weight:600; color:#F1F5F9;">${s.statusText}</span>
+        </div>
+
+        ${s.hazardText ? `<div class="${zCls('hazard')}" style="background:#4A111D; border:1.2px solid #F43F5E; border-radius:4px; padding:7px 10px; font-size:11px; font-weight:700; color:#FFFFFF;">${pin(4)}${s.hazardText}</div>` : (highlightedZone === 'hazard' ? `<div class="${zCls('hazard')}" style="background:#141C26; border:1px dashed #2DD4BF; border-radius:4px; padding:6px 10px; font-size:10.5px; color:#8B9EB0; font-style:italic;">${pin(4)}(Hazard Banner slot: hidden while nominal; appears automatically on low oil, fire, moisture, or PLC faults.)</div>` : '')}
+
+        <div class="${zCls('telemetry')} grid-3" style="gap:6px; border-radius:4px;">
+          ${pin(5)}
+          <div style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:6px 8px;"><div class="muted" style="font-size:9px; font-weight:700;">LOCAL WIND</div><div class="mono" style="font-size:12px; font-weight:700; margin-top:2px;">${s.plc === 'FAULT' ? '---' : s.wind.toFixed(1) + ' m/s'}</div></div>
+          <div style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:6px 8px;"><div class="muted" style="font-size:9px; font-weight:700;">ROTOR SPEED</div><div class="mono" style="font-size:12px; font-weight:700; margin-top:2px;">${s.plc === 'FAULT' ? '---' : s.rpm.toFixed(1) + ' RPM'}</div></div>
+          <div style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:6px 8px;"><div class="muted" style="font-size:9px; font-weight:700;">BLADE PITCH</div><div class="mono" style="font-size:12px; font-weight:700; margin-top:2px;">${s.plc === 'FAULT' ? '---' : (s.pitch >= 80 ? s.pitch.toFixed(0) + '° FEATH' : s.pitch.toFixed(1) + '°')}</div></div>
+        </div>
+
+        <div class="${zCls('footer')} row-between" style="border-radius:4px;">
+          ${pin(6)}
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <span class="mono" style="font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:3px; ${brkStyle}">BRK: ${s.breaker}</span>
+            <span class="mono" style="font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:3px; ${lotoStyle}">LOTO: ${s.loto}</span>
+            <span class="mono" style="font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:3px; ${plcStyle}">PLC: ${s.plc}</span>
+          </div>
+          <button style="font-size:11px; padding:5px 12px;">View Details...</button>
+        </div>
+      </div>`;
+    }
+
+    function renderAll() {
+      document.getElementById('lbl-mw').textContent = `${state.mw.toFixed(2)} / ${state.rated.toFixed(1)} MW`;
+      document.getElementById('lbl-wind').textContent = `${state.wind.toFixed(1)} m/s`;
+      document.getElementById('lbl-pitch').textContent = `${state.pitch.toFixed(1)}°`;
+      const shell = document.getElementById('preview-card');
+      shell.style.maxWidth = railWidth === 'narrow' ? '396px' : '520px';
+      shell.innerHTML = renderCard(state);
+      document.getElementById('live-callout').innerHTML = state.plc === 'FAULT'
+        ? '<strong>PLC Communications Loss:</strong> Telemetry displays "---", the PLC interlock pill turns red, and the exception-only Hazard Banner appears immediately.'
+        : (state.stateKind === 'loto' ? '<strong>LOTO Active:</strong> Card shifts to LOTO grey with BRK OPEN and LOTO LOCKED so safety isolation is unmistakable.'
+        : (state.transitionActive ? '<strong>Command Transition Active:</strong> Status bar pulses softly in teal while the turbine ramps to its commanded target.'
+        : '<strong>Nominal Operation:</strong> Outer borders and interlock pills stay calm neutral slate with zero artificial health percentage or wear multiplier clutter.'));
+      document.getElementById('element-key-grid').innerHTML = ELEMENT_KEY.map(item => `
+        <div class="key-card ${highlightedZone === item.zone ? 'active' : ''}" onmouseenter="setHighlight('${item.zone}')" onmouseleave="setHighlight(null)" onclick="setHighlight('${highlightedZone === item.zone ? '' : item.zone}')">
+          <div style="display:flex; align-items:center; gap:7px; margin-bottom:6px;"><span class="callout-badge">${item.num}</span><strong style="font-size:12px;">${item.title}</strong></div>
+          <p class="muted" style="font-size:12px;">${item.desc}</p>
+        </div>`).join('');
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === activePreset));
+    }
+
+    function applyPreset(k) { activePreset = k; state = { ...PRESETS[k] }; document.getElementById('in-name').value = state.name; document.getElementById('sl-mw').max = Math.max(4.5, +(state.rated * 1.1).toFixed(1)); document.getElementById('sl-mw').value = state.mw; document.getElementById('sl-wind').value = state.wind; document.getElementById('sl-pitch').value = state.pitch; renderAll(); }
+    function onInputChange() { state.name = document.getElementById('in-name').value || 'Unnamed Unit'; renderAll(); }
+    function setName(n) { state.name = n; document.getElementById('in-name').value = n; renderAll(); }
+    function onSliderChange() { activePreset = ''; state.mw = +document.getElementById('sl-mw').value; state.wind = +document.getElementById('sl-wind').value; state.pitch = +document.getElementById('sl-pitch').value; state.rpm = state.mw > 0.05 ? +(6.5 + (state.mw / state.rated) * 7.2).toFixed(1) : (state.pitch > 75 ? 0 : 2.1); if (state.plc === 'FAULT') state.plc = 'OK'; renderAll(); }
+    function setRailWidth(m) { railWidth = m; document.getElementById('width-wide').classList.toggle('active', m === 'wide'); document.getElementById('width-narrow').classList.toggle('active', m === 'narrow'); renderAll(); }
+    function setHighlight(z) { highlightedZone = z || null; renderAll(); }
+    applyPreset('nominal');
+  </script>
+</body>
+</html>

@@ -4,14 +4,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="WindPark - Main Game Menu and Save Slot Manager"
-        Width="860"
+        Width="880"
         Height="640"
-        MinWidth="720"
+        MinWidth="740"
         MinHeight="540"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-MENU-WINDOW] Main Game Menu &amp; 5-Slot Save Manager (Remembers Size Per Session)">
+        debug:DebugTag.Info="[WP-MENU-WINDOW] Main Game Menu &amp; Save Slot Manager (Unified Click-Anywhere Selection)">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,113 +21,151 @@
 
         <!-- HEADER -->
         <Border x:Name="WP_MENU_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,12"
-                debug:DebugTag.Info="[WP-MENU-HEADER] WindPark Title &amp; Save Slots Overview Header">
+                debug:DebugTag.Info="[WP-MENU-HEADER] WindPark Title &amp; Save Slots Instructions Header">
             <StackPanel>
                 <TextBlock Text="WINDPARK // INDUSTRIAL SCADA OPERATIONS SIMULATOR" FontSize="17" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
                 <TextBlock Text="{Binding HeaderSubtitle}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
-        <!-- 5 SAVE SLOTS LIST -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
-            <ItemsControl x:Name="WP_MENU_SLOTS_LIST" ItemsSource="{Binding Slots}"
-                          debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Five Local Save Slot Cards (slot-1 through slot-5)">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border x:Name="WP_MENU_SLOT_CARD"
-                                Background="{StaticResource ScadaPanelAltBrush}"
-                                BorderBrush="{StaticResource ScadaBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="12"
-                                Margin="0,0,0,10"
-                                debug:DebugTag.Info="[WP-MENU-SLOT-CARD] Career Save Slot Summary Card">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="92" />
-                                    <ColumnDefinition Width="14" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="14" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-
-                                <!-- SLOT BADGE -->
-                                <Border Grid.Column="0" Background="{Binding BadgeBackgroundBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1.2" CornerRadius="4" Padding="6,8" VerticalAlignment="Stretch">
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding SlotBadgeText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center" />
-                                        <TextBlock Text="{Binding StateBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" Margin="0,3,0,0" />
-                                    </StackPanel>
+        <!-- DYNAMIC GROWING SAVE SLOTS LIST (UNIFIED WITH MAP SELECTOR PURPLE SELECTION UX) -->
+        <ListBox x:Name="WP_MENU_SLOTS_LIST"
+                 Grid.Row="1"
+                 ItemsSource="{Binding Slots}"
+                 SelectedItem="{Binding SelectedSlot}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 ScrollViewer.VerticalScrollBarVisibility="Visible"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 MouseDoubleClick="SlotList_MouseDoubleClick"
+                 KeyDown="SlotList_KeyDown"
+                 debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Scrollable Career Save Slot Cards (Click Anywhere to Select, Double-Click to Launch)">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="0,0,8,10" />
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="CardRoot"
+                                        Background="{StaticResource ScadaPanelAltBrush}"
+                                        BorderBrush="#263547"
+                                        BorderThickness="1.4"
+                                        CornerRadius="4"
+                                        Padding="12">
+                                    <ContentPresenter />
                                 </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="CardRoot" Property="Background" Value="#1D2938" />
+                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="#4B637E" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="CardRoot" Property="Background" Value="#231836" />
+                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
+                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="2.2" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid x:Name="WP_MENU_SLOT_CARD"
+                          debug:DebugTag.Info="[WP-MENU-SLOT-CARD] Career Save Slot Summary Card">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="96" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
 
-                                <!-- DETAILS -->
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TitleText}" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding PrimaryMetaText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding SecondaryMetaText}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-
-                                <!-- ACTIONS -->
-                                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="{Binding PrimaryActionLabel}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            FontWeight="SemiBold"
-                                            MinWidth="136"
-                                            Padding="12,7"
-                                            Tag="{Binding}"
-                                            Click="PrimarySlotAction_Click"
-                                            debug:DebugTag.Info="[WP-MENU-SLOT-PRIMARY-BTN] Resume Occupied Slot Or Start New Game In Empty Slot" />
-                                    <Button Content="Delete"
-                                            Visibility="{Binding DeleteVisibility}"
-                                            Style="{StaticResource ScadaDangerButtonStyle}"
-                                            Padding="10,7"
-                                            Margin="8,0,0,0"
-                                            Tag="{Binding}"
-                                            Click="DeleteSlot_Click"
-                                            debug:DebugTag.Info="[WP-MENU-SLOT-DELETE-BTN] Delete Save Slot With Confirmation" />
-                                </StackPanel>
-                            </Grid>
+                        <!-- SLOT BADGE -->
+                        <Border Grid.Column="0" Background="{Binding BadgeBackgroundBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1.2" CornerRadius="4" Padding="6,10" VerticalAlignment="Stretch">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding SlotBadgeText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding StateBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                            </StackPanel>
                         </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+
+                        <!-- DETAILS & GUIDING SUBTEXT -->
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding TitleText}" FontSize="14.5" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PrimaryMetaText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SecondaryMetaText}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
 
         <!-- FOOTER -->
-        <Border x:Name="WP_MENU_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,12,0,0"
-                debug:DebugTag.Info="[WP-MENU-FOOTER] Save Slot Status Feedback &amp; Menu Actions">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button x:Name="WP_MENU_SETTINGS_BTN"
-                            Content="Settings..."
-                            Style="{StaticResource ScadaButtonStyle}"
-                            FontWeight="SemiBold"
-                            Padding="14,6"
-                            Margin="0,0,8,0"
-                            Click="SettingsButton_Click"
-                            debug:DebugTag.Info="[WP-MENU-SETTINGS-BTN] Open WindPark Settings &amp; Preferences Console (Audio &amp; Alerts)" />
-                    <Button x:Name="WP_MENU_RETURN_BTN"
-                            Content="Return to Game"
-                            Visibility="{Binding ReturnButtonVisibility}"
-                            Style="{StaticResource ScadaButtonStyle}"
-                            FontWeight="SemiBold"
-                            Padding="14,6"
-                            Margin="0,0,8,0"
-                            Click="ReturnButton_Click"
-                            debug:DebugTag.Info="[WP-MENU-RETURN-BTN] Close Menu And Return To Active SCADA Session" />
-                    <Button x:Name="WP_MENU_EXIT_BTN"
-                            Content="Exit WindPark"
-                            Style="{StaticResource ScadaButtonStyle}"
-                            Padding="14,6"
-                            Click="ExitButton_Click"
-                            debug:DebugTag.Info="[WP-MENU-EXIT-BTN] Save Active Session And Exit Application" />
-                </StackPanel>
-            </Grid>
+        <Border x:Name="WP_MENU_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,12,0,0"
+                debug:DebugTag.Info="[WP-MENU-FOOTER] Save Slot Status Prompt &amp; Menu Actions">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- LOWER-LEFT: EXIT WINDPARK + SETTINGS -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="WP_MENU_EXIT_BTN"
+                                Content="Exit WindPark"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                Padding="14,7"
+                                Margin="0,0,8,0"
+                                Click="ExitButton_Click"
+                                debug:DebugTag.Info="[WP-MENU-EXIT-BTN] Save Active Session And Exit Application" />
+                        <Button x:Name="WP_MENU_SETTINGS_BTN"
+                                Content="Settings..."
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontWeight="SemiBold"
+                                Padding="14,7"
+                                Click="SettingsButton_Click"
+                                debug:DebugTag.Info="[WP-MENU-SETTINGS-BTN] Open WindPark Settings &amp; Preferences Console" />
+                    </StackPanel>
+
+                    <!-- LOWER-RIGHT: DELETE (WHEN OCCUPIED SELECTED) + RETURN (IN-GAME) + START NEW MAP / LOAD MAP -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="WP_MENU_DELETE_BTN"
+                                Content="Delete"
+                                Visibility="{Binding DeleteSelectedVisibility}"
+                                IsEnabled="{Binding CanDeleteSelected}"
+                                Style="{StaticResource ScadaDangerButtonStyle}"
+                                Padding="12,7"
+                                Margin="0,0,8,0"
+                                Click="DeleteSelectedSlot_Click"
+                                debug:DebugTag.Info="[WP-MENU-DELETE-BTN] Delete Selected Save Slot With Confirmation" />
+                        <Button x:Name="WP_MENU_RETURN_BTN"
+                                Content="Return to Game"
+                                Visibility="{Binding ReturnButtonVisibility}"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontWeight="SemiBold"
+                                Padding="14,7"
+                                Margin="0,0,8,0"
+                                Click="ReturnButton_Click"
+                                debug:DebugTag.Info="[WP-MENU-RETURN-BTN] Close Menu And Return To Active SCADA Session" />
+                        <Button x:Name="WP_MENU_PROCEED_BTN"
+                                Content="{Binding ProceedButtonLabel}"
+                                IsEnabled="{Binding CanProceed}"
+                                ToolTip="{Binding ProceedButtonToolTip}"
+                                ToolTipService.ShowOnDisabled="True"
+                                Style="{StaticResource ScadaProceedButtonStyle}"
+                                MinWidth="140"
+                                Padding="18,7"
+                                Click="ProceedButton_Click"
+                                debug:DebugTag.Info="[WP-MENU-PROCEED-BTN] Start New Map On Empty Slot Or Load Map From Selected Save" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

@@ -1,4 +1,5 @@
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Presets;
 
 namespace WindPark.Contracts.Domains;
 
@@ -621,6 +622,14 @@ public static class SensorOemAlertCatalog
                 ];
             }
 
+            if (lower.EndsWith("-OIL-DEBRIS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "GEAR-205", AlarmSeverity.WARNING, ">= 65.0 ppm", "Gearbox oil ferrous wear debris advisory — early bearing micro-pitting detected ahead of CMS vibration spike")
+                ];
+            }
+
             if (lower.EndsWith("-CMS-VIB", StringComparison.Ordinal))
             {
                 return
@@ -712,6 +721,55 @@ public static class SensorOemAlertCatalog
                     Make(canonical, "AVIA-201", AlarmSeverity.WARNING, "Strobe Fault", "FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window)")
                 ];
             }
+
+            if (lower.EndsWith("-HTR-HRS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "HTR-401", AlarmSeverity.CRITICAL, "Heater Fault", "Electro-thermal blade anti-ice heater element burnout or contactor fault; de-icing disabled until serviced")
+                ];
+            }
+
+            if (lower.EndsWith("-HVAC-HRS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "Active nacelle HVAC chiller failed to start or burned out; nacelle thermal penalty active until serviced")
+                ];
+            }
+
+            if (lower.EndsWith("-AIR-FILT", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "COOL-201", AlarmSeverity.WARNING, ">= 220 Pa ΔP", "Nacelle intake air filter fouling differential pressure elevated"),
+                    Make(canonical, "HVAC-402", AlarmSeverity.CRITICAL, "Damper Jammed", "Nacelle intake air damper actuator jammed; airflow mode locked until serviced")
+                ];
+            }
+
+            if (lower.EndsWith("-YAW-BATT", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "YAW-205", AlarmSeverity.WARNING, "<= 35.0 % SoC", "Low yaw storm backup battery reserve; blackout storm survival endurance reduced")
+                ];
+            }
+
+            if (lower.EndsWith("-TWR-VIB", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "YAW-405", AlarmSeverity.CRITICAL, "Broadside Lockout", "Blackout broadside storm gust structural damage; yaw & tower service required")
+                ];
+            }
+
+            if (lower.EndsWith("-ROTOR-ACOUST", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA (Night)", "Onshore nighttime residential acoustic permit exceeded; enable Night Low-Noise or install Serrated Blades")
+                ];
+            }
         }
 
         return Array.Empty<SensorOemAlertDefinition>();
@@ -790,12 +848,30 @@ public static class SensorCatalog
     public static IReadOnlyList<SensorHealthRecord> CreateDefaultTurbineSensors(
         string turbineId,
         DrivetrainArchetype archetype,
-        int startDay = 1)
+        int startDay = 1) =>
+        CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities: null);
+
+    public static int CountTurbineSensors(
+        DrivetrainArchetype archetype,
+        TurbineModelCapabilities? capabilities = null) =>
+        CreateDefaultTurbineSensors("TUR-000", archetype, 1, capabilities).Count;
+
+    public static IReadOnlyList<SensorHealthRecord> CreateDefaultTurbineSensors(
+        string turbineId,
+        DrivetrainArchetype archetype,
+        int startDay,
+        TurbineModelCapabilities? capabilities)
     {
         bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+        bool includeOilDebris = capabilities is null ? true : capabilities.HasOilDebrisMonitor;
+        bool includeIntakeFilter = capabilities is null ? true : capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT;
+        bool includeBladeHeaters = capabilities is null ? true : capabilities.HasBladeHeaterSystem;
+        bool includeActiveHvac = capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER;
+        bool includeReactiveMvar = capabilities is null ? true : capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE;
+        bool includeYawBattery = capabilities is not null && capabilities.HasYawBackupBattery;
 
-        return
-        [
+        var list = new List<SensorHealthRecord>
+        {
             new(
                 SensorId: $"{turbineId}-GEAR-SPD",
                 HostEntityId: turbineId,
@@ -1627,8 +1703,117 @@ public static class SensorCatalog
                 StrainDescription: "Synchronized Red/White Nacelle Aviation Strobe & Photocell (~10 mo service life; 48h FAA repair grace)",
                 RecommendedServiceIntervalDays: 180,
                 ComponentKey: "cms",
-                ControllerModuleId: $"{turbineId}-RTU-CMS")
-        ];
+                ControllerModuleId: $"{turbineId}-RTU-CMS"),
+
+            // BL-063: Electro-Thermal Blade Heater Cumulative Runtime Hour Meter (heater-equipped models only)
+            new(
+                SensorId: $"{turbineId}-HTR-HRS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Blade Heater Runtime Hours ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 330,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "hr",
+                WarningThreshold: 720.0,
+                CriticalThreshold: 1440.0,
+                StrainDescription: "Blade Anti-Ice Contactor Cumulative Runtime Hour Meter (~11 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "cms",
+                ControllerModuleId: $"{turbineId}-RTU-CMS"),
+
+            // BL-064: Active Nacelle HVAC Chiller Runtime Hour Meter (ACTIVE_HVAC_CHILLER models only)
+            new(
+                SensorId: $"{turbineId}-HVAC-HRS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle HVAC Chiller Runtime Hours ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 330,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "hr",
+                WarningThreshold: 720.0,
+                CriticalThreshold: 1440.0,
+                StrainDescription: "Active Nacelle Chiller Compressor Runtime Hour Meter (~11 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
+            // BL-072: Converter Reactive Power Output Transducer (MVAr, reactive-capable models only)
+            new(
+                SensorId: $"{turbineId}-CONV-MVAR",
+                HostEntityId: turbineId,
+                Category: "Electrical",
+                DisplayName: $"Converter Reactive Power Output ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 320,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "MVAr",
+                WarningThreshold: 3.5,
+                CriticalThreshold: 5.5,
+                StrainDescription: "Grid-Side Converter Reactive Power / STATCOM Transducer (~10–11 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "converter",
+                ControllerModuleId: $"{turbineId}-PLC-CONV"),
+
+            // BL-074: External Yaw Control Storm Backup Battery SoC Monitor (equipped/retrofitted models only)
+            new(
+                SensorId: $"{turbineId}-YAW-BATT",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Yaw Backup Battery State of Charge ({turbineId})",
+                HealthPct: 99.0,
+                ExpectedLifespanDays: 300,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "%",
+                WarningThreshold: 35.0,
+                CriticalThreshold: 15.0,
+                ThresholdIsLowerBound: true,
+                StrainDescription: "External Storm Yaw Backup Battery Pack BMS SoC Monitor (~10 mo service life)",
+                RecommendedServiceIntervalDays: 90,
+                ComponentKey: "yaw",
+                ControllerModuleId: $"{turbineId}-PLC-YAWN")
+        };
+
+        if (!includeOilDebris)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-OIL-DEBRIS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeIntakeFilter)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeBladeHeaters)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-HTR-HRS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeActiveHvac)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeReactiveMvar)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-CONV-MVAR", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!includeYawBattery)
+        {
+            list.RemoveAll(s => s.SensorId.EndsWith("-YAW-BATT", StringComparison.OrdinalIgnoreCase));
+        }
+
+        return list;
     }
 
     /// <summary>
@@ -1639,8 +1824,9 @@ public static class SensorCatalog
         IReadOnlyList<SensorHealthRecord>? existing,
         string turbineId,
         DrivetrainArchetype archetype,
-        int startDay = 1) =>
-        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay));
+        int startDay = 1,
+        TurbineModelCapabilities? capabilities = null) =>
+        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
 
     public static IReadOnlyList<SensorHealthRecord> CreateDefaultWeatherSensors(int startDay = 1) =>
     [

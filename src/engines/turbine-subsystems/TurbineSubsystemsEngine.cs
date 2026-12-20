@@ -53,6 +53,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         var childSupervision = new List<SubsystemSupervisionRecord>();
         var updatedTurbines = new List<TurbineUnitState>(input.ReadOnlyWorld.TurbineFleet.Turbines.Count);
         var weather = input.ReadOnlyWorld.WeatherSite;
+        bool parkTurbinesNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES")
+            || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
+        bool normalizeControlsNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS");
+        bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || parkTurbinesNow;
 
         foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
         {
@@ -60,8 +64,56 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 ? sample
                 : new TurbineWindSample(weather.FreeStreamWindSpeedMps, 0.0, 0.1, 0.0);
 
+            var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
+
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
-            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events);
+            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps);
+
+            // BL-081 Step 5: Controlled Plant Emergency Spin-Down / Park (zero E-Stop lockout, zero yaw change, strict LOTO preservation).
+            if (parkTurbinesNow)
+            {
+                if (!workingTurbine.LotoLocked && !workingTurbine.CatastrophicFailure && !workingTurbine.NacelleFireActive && !workingTurbine.EmergencyStopLockout)
+                {
+                    bool alreadyStopped = workingTurbine.ParkedByOperator && workingTurbine.SafeTelemetry.RotorRpm <= 0.5 && !workingTurbine.BreakerClosed;
+                    if (alreadyStopped)
+                    {
+                        workingTurbine = workingTurbine with
+                        {
+                            ParkedByOperator = true,
+                            BreakerClosed = false,
+                            TransitionPhase = TurbineTransitionPhase.NONE,
+                            TransitionTicksRemaining = 0
+                        };
+                    }
+                    else if (workingTurbine.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
+                    {
+                        workingTurbine = workingTurbine with
+                        {
+                            BreakerClosed = false,
+                            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                            TransitionTicksRemaining = 2
+                        };
+                    }
+                }
+            }
+
+            // BL-081 Step 7: Emergency fleet normalization (heaters OFF, vents closed where equipped, cooling ECO-OFF, feathering OEM default; zero yaw/LOTO changes).
+            if (normalizeControlsNow)
+            {
+                var nextHvacMode = (caps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT || workingTurbine.HvacDamperJammed)
+                    ? workingTurbine.HvacRecirculationMode
+                    : HvacRecirculationMode.SMOKE_RECIRC;
+
+                workingTurbine = workingTurbine with
+                {
+                    BladeHeaterMode = BladeHeaterMode.OFF,
+                    HvacRecirculationMode = nextHvacMode,
+                    HvacCoolingMode = HvacCoolingMode.ECO_OFF,
+                    PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
+                    TargetPitchAlgorithm = null,
+                    PitchAlgorithmTransitionTicks = 0
+                };
+            }
 
             var activeModules = _subsystems
                 .Where(m => !(workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS && m.SubsystemId == "drivetrain-gearbox"))
@@ -129,7 +181,20 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-wear-oil"),
                 _turbineModels,
                 events,
-                input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive);
+                input.ReadOnlyWorld.PlantBessGrid.UtilityBlackoutActive,
+                input.ReadOnlyWorld.PlantBessGrid.PoiReactiveTargetMvar,
+                Math.Max(1, input.ReadOnlyWorld.TurbineFleet.Turbines.Count),
+                plantEmergencyActive);
+
+            nextTurbine = EvaluateStormYawBackupStep(
+                nextTurbine,
+                localWind,
+                weather,
+                input.ReadOnlyWorld.PlantBessGrid.AuxBusSource,
+                caps,
+                input.Tick,
+                Math.Max(1, input.SimulatedMinutesPerTick),
+                events);
 
             nextTurbine = EvaluateTurbineSensorHealth(
                 nextTurbine,
@@ -137,7 +202,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 weather,
                 input,
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-sensors"),
-                events);
+                events,
+                caps);
 
             // BL-033: Synchronized FAA/ICAO Aviation Beacon 48-hour (2880 simulated-minute) repair grace compliance!
             var aviaSensor = nextTurbine.Sensors?.FirstOrDefault(static s =>
@@ -193,6 +259,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
             updatedTurbines.Add(nextTurbine);
         }
+
+        // BL-081: Step 5 and Step 7 player-facing SCADA alerts are emitted in strict chronological sequence by PlantBessGridEngine.
 
         // BL-033 / BL-028 / BL-047: Real-world PPC Ramp-Rate Control for environmental curtailment
         // (Shadow Flicker & Wildlife Smart Curtailment) ramp-down and post-curtailment ramp-up.
@@ -366,9 +434,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 : _turbineModels?.Values.FirstOrDefault();
 
             var archetype = model?.Archetype ?? DrivetrainArchetype.GEARED_DFIG;
+            var modelCaps = model?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(archetype);
             double ratedMw = model?.RatedPowerMw ?? 3.0;
             int currentDay = Math.Max(1, weather.DayNumber);
-            var initialSensors = SensorCatalog.CreateDefaultTurbineSensors(turbineId, archetype, currentDay);
+            var initialSensors = SensorCatalog.CreateDefaultTurbineSensors(turbineId, archetype, currentDay, modelCaps);
 
             updatedTurbines.Add(new TurbineUnitState(
                 TurbineId: turbineId,
@@ -417,10 +486,11 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
             var prevUnit = updatedTurbines[idx];
             var archetype = model?.Archetype ?? prevUnit.Archetype;
+            var modelCaps = model?.EffectiveCapabilities ?? TurbineModelCapabilities.DefaultFor(archetype);
             double ratedMw = model?.RatedPowerMw ?? prevUnit.RatedPowerMw;
             double rotorDiameterM = model?.RotorDiameterM ?? prevUnit.RotorDiameterM;
             int currentDay = Math.Max(1, weather.DayNumber);
-            var migratedSensors = SensorCatalog.CreateDefaultTurbineSensors(prevUnit.TurbineId, archetype, currentDay);
+            var migratedSensors = SensorCatalog.CreateDefaultTurbineSensors(prevUnit.TurbineId, archetype, currentDay, modelCaps);
 
             updatedTurbines[idx] = new TurbineUnitState(
                 TurbineId: prevUnit.TurbineId,
@@ -450,10 +520,23 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 PitchAlgorithm: prevUnit.PitchAlgorithm,
                 Sensors: migratedSensors,
                 SecurityPacs: TurbineSecurityPacsState.Default,
-                BladeHeaterMode: prevUnit.BladeHeaterMode,
-                HvacRecirculationMode: prevUnit.HvacRecirculationMode,
+                BladeHeaterMode: modelCaps.HasBladeHeaterSystem ? prevUnit.BladeHeaterMode : BladeHeaterMode.OFF,
+                BladeHeaterRuntimeHours: 0.0,
+                BladeHeaterHoursSinceService: 0.0,
+                BladeHeaterLastCheckedDay: currentDay,
+                BladeHeaterFaulted: false,
+                HvacRecirculationMode: modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT ? HvacRecirculationMode.FRESH_AIR : prevUnit.HvacRecirculationMode,
+                HvacCoolingMode: modelCaps.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER ? prevUnit.HvacCoolingMode : HvacCoolingMode.ECO_OFF,
+                AmbientThermalDeratePct: 0.0,
+                HvacDrawMw: 0.0,
+                HvacRuntimeHours: 0.0,
+                HvacHoursSinceLastService: 0.0,
+                HvacLastCheckedDay: currentDay,
+                HvacCoolingFaulted: false,
+                HvacDamperJammed: false,
                 LastLpsCheckDay: currentDay,
-                LpsReceptorIntegrityPct: 100.0);
+                LpsReceptorIntegrityPct: 100.0,
+                CustomName: prevUnit.CustomName);
         }
 
         var nextFleet = input.ReadOnlyWorld.TurbineFleet with
@@ -472,11 +555,17 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ChildSupervisionRecords: childSupervision);
     }
 
+    private TurbineModelCapabilities ResolveModelCapabilities(string modelId, DrivetrainArchetype archetype) =>
+        _turbineModels is not null && _turbineModels.TryGetValue(modelId, out var preset)
+            ? preset.EffectiveCapabilities
+            : TurbineModelCapabilities.DefaultFor(archetype);
+
     private static TurbineUnitState ApplyLifecycleEventsAndCommands(
         TurbineUnitState turbine,
         EngineTickInput input,
         WeatherSiteState weather,
-        List<EventEnvelope> events)
+        List<EventEnvelope> events,
+        TurbineModelCapabilities? capabilities = null)
     {
         var current = turbine;
         var tel = current.SafeTelemetry;
@@ -515,7 +604,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(wCat, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase))
                 {
-                    var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay);
+                    var sensorList = SensorCatalog.EnsureAllTurbineSensors(current.Sensors, current.TurbineId, current.Archetype, currentDay, capabilities);
                     ev.Metadata.TryGetValue("wrenchId", out string? sWrenchId);
                     int sIdx = -1;
                     if (string.Equals(sWrenchId, "aviation-beacon-strobe-burnout", StringComparison.OrdinalIgnoreCase))
@@ -1006,6 +1095,57 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     Telemetry = current.SafeTelemetry with { SmokeDetected = false }
                 };
             }
+            else if (ev.EventType == "TURBINE_RETROFIT_INSTALLED"
+                && ev.Metadata is not null
+                && ev.Metadata.TryGetValue("retrofitId", out string? installedRtrf)
+                && !string.IsNullOrWhiteSpace(installedRtrf))
+            {
+                string normId = installedRtrf.Trim().ToUpperInvariant();
+                var list = current.SafeInstalledRetrofits.ToList();
+                if (!list.Contains(normId, StringComparer.OrdinalIgnoreCase))
+                {
+                    list.Add(normId);
+                    var nextCaps = capabilities ?? TurbineModelCapabilities.DefaultFor(current.Archetype);
+                    var effectiveCaps = nextCaps with
+                    {
+                        HasYawBackupBattery = nextCaps.HasYawBackupBattery || list.Contains("YAW_BACKUP_BATTERY", StringComparer.OrdinalIgnoreCase),
+                        HasOilDebrisMonitor = nextCaps.HasOilDebrisMonitor || list.Contains("OIL_DEBRIS_CMS", StringComparer.OrdinalIgnoreCase)
+                    };
+                    var reconciledSensors = SensorCatalog.EnsureAllTurbineSensors(
+                        current.Sensors,
+                        current.TurbineId,
+                        current.Archetype,
+                        currentDay,
+                        effectiveCaps);
+                    current = current with
+                    {
+                        InstalledRetrofits = list,
+                        Sensors = reconciledSensors,
+                        LepCoatingActive = current.LepCoatingActive || string.Equals(normId, "PROBLADE_LEP", StringComparison.OrdinalIgnoreCase),
+                        YawBackupBatterySocPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatterySocPct,
+                        YawBackupBatteryHealthPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatteryHealthPct,
+                        YawBackupBatteryLastTestedDay = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? currentDay : current.YawBackupBatteryLastTestedDay,
+                        LastServiceDay = currentDay,
+                        LastServiceMinuteOfDay = currentMin
+                    };
+                    var rSpec = TurbineRetrofitCatalog.Find(normId);
+                    events.Add(new EventEnvelope(
+                        EventId: $"rtrf-ok-{current.TurbineId}-{normId}-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: current.TurbineId,
+                        EventType: "TURBINE_RETROFIT_COMMISSIONED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "RETROFIT-101",
+                        Summary: $"{current.TurbineId}: OEM Hardware Retrofit [{rSpec?.DisplayName ?? normId}] commissioned and active.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["retrofitId"] = normId,
+                            ["sensorSource"] = "OEM Hardware Retrofit Sign-Off"
+                        }));
+                }
+            }
             else if (ev.EventType == "WORK_ORDER_COMPLETED" && ev.Metadata is not null)
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
@@ -1122,59 +1262,111 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         {
                             InspectedSealIntegrityPct = current.HousingSealIntegrityPct,
                             InspectionBoostTicksRemaining = 240, // 4 game hours of longevity boost
+                            BladeHeaterLastCheckedDay = currentDay,
+                            HvacLastCheckedDay = currentDay,
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin
                         };
 
                         string oilLabel = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lube" : "Gearbox Oil";
+                        string htrNote = capabilities is null || capabilities.HasBladeHeaterSystem
+                            ? $" Blade Heater: {current.BladeHeaterHoursSinceService:F1}/720 hr since service ({(current.BladeHeaterFaulted ? "FAULTED" : "OK")})."
+                            : string.Empty;
+                        string hvacNote = capabilities is null || capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER
+                            ? $" Active HVAC: {current.HvacHoursSinceLastService:F1}/720 hr since service ({(current.HvacCoolingFaulted ? "CHILLER FAULT" : (current.HvacDamperJammed ? "DAMPER JAM" : "OK"))})."
+                            : string.Empty;
                         string sealNote = current.HousingSealIntegrityPct < 75.0
-                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%."
-                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%. Longevity boost applied.";
+                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}{hvacNote}"
+                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote}{hvacNote} Longevity boost applied.";
+                        bool anyFinding = current.HousingSealIntegrityPct < 75.0
+                            || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
+                            || current.BladeHeaterFaulted
+                            || current.HvacCoolingFaulted
+                            || current.HvacDamperJammed;
                         events.Add(new EventEnvelope(
                             EventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
                             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                             TargetEntityId: current.TurbineId,
                             EventType: "INSPECTION_REPORT_READY",
-                            Severity: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
-                                ? AlarmSeverity.WARNING
-                                : AlarmSeverity.INFO,
+                            Severity: anyFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: current.HousingSealIntegrityPct < 75.0 || tel.GearboxOilLevelPct <= LowGearOilThresholdPct ? "CMS-305" : "CMS-100",
+                            AlarmCode: anyFinding ? "CMS-305" : "CMS-100",
                             Summary: $"{current.TurbineId}: {sealNote}",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Manual Field Inspection Report (Nacelle Crew)",
                                 ["targetSubsystem"] = subsystem ?? "YAW_TOWER_NACELLE",
                                 ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
-                                ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%"
+                                ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
+                                ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}",
+                                ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}"
                             }));
                     }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? gearTpl);
+                    if (string.Equals(gearTpl, "pw-gearbox-oil-flush", StringComparison.OrdinalIgnoreCase))
                     {
-                        GearboxOilLevelPct = 100.0,
-                        GearboxOilTempC = Math.Max(42.0, weather.AmbientTempC + 34.0),
-                        GearboxOilPressureBar = 3.3,
-                        GearboxVibrationMmS = 1.1,
-                        GearboxWearPct = 0.0,
-                        GearboxLastServiceDay = currentDay,
-                        SmokeDetected = false,
-                        FireSuppressionArmed = true
-                    };
-                    current = current with
+                        tel = tel with
+                        {
+                            OilDebrisPpm = 8.0,
+                            LubeFilterDeltaPBar = 0.35,
+                            GearboxVibrationMmS = Math.Min(tel.GearboxVibrationMmS, 1.35),
+                            GearboxLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            BearingMicroPittingStage = 0.0,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"gear-flush-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "GEARBOX_OIL_FLUSH_COMPLETED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GEAR-105",
+                            Summary: $"{current.TurbineId}: Gearbox kidney-loop oil flush & filtration complete. Ferrous wear debris cleared (8.0 ppm) and early bearing micro-pitting arrested.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Field Crew Service Sign-Off (Drivetrain Filtration)"
+                            }));
+                    }
+                    else
                     {
-                        CatastrophicFailure = false,
-                        NacelleFireActive = false,
-                        BreakerClosed = !current.LotoLocked && !current.ParkedByOperator,
-                        ParkedByOperator = current.LotoLocked,
-                        OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct + 45.0, 92.0)),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with
+                        {
+                            GearboxOilLevelPct = 100.0,
+                            GearboxOilTempC = Math.Max(42.0, weather.AmbientTempC + 34.0),
+                            GearboxOilPressureBar = 3.3,
+                            GearboxVibrationMmS = 1.1,
+                            GearboxWearPct = 0.0,
+                            OilDebrisPpm = 8.0,
+                            LubeFilterDeltaPBar = 0.35,
+                            GearboxLastServiceDay = currentDay,
+                            SmokeDetected = false,
+                            FireSuppressionArmed = true
+                        };
+                        current = current with
+                        {
+                            BearingMicroPittingStage = 0.0,
+                            CatastrophicFailure = false,
+                            NacelleFireActive = false,
+                            BreakerClosed = !current.LotoLocked && !current.ParkedByOperator,
+                            ParkedByOperator = current.LotoLocked,
+                            OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct + 45.0, 92.0)),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.ROTOR_BLADES_PITCH), StringComparison.OrdinalIgnoreCase))
                 {
@@ -1235,6 +1427,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             PitchTripCount = 0,
                             PitchLockoutActive = false,
                             PitchSealSeepageRate = 0.0,
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 18.0),
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin,
@@ -1244,22 +1439,135 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.GENERATOR_STATOR), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? genTpl);
+                    if (string.Equals(genTpl, "pw-hvac-damper-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        CoolingFlowPct = 100.0,
-                        IntakeFilterDeltaPPa = 60.0,
-                        GeneratorWearPct = 0.0,
-                        GeneratorLastServiceDay = currentDay
-                    };
-                    current = current with
+                        var coolType = capabilities?.NacelleCoolingType ?? NacelleCoolingType.ACTIVE_HVAC_CHILLER;
+                        if (coolType == NacelleCoolingType.PASSIVE_VENT)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-test-na-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_TEST_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-105",
+                                Summary: $"{current.TurbineId}: HVAC/damper test skipped — model {current.ModelId} uses passive louver ventilation.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)"
+                                }));
+                        }
+                        else
+                        {
+                            bool chillerFault = current.HvacCoolingFaulted;
+                            bool damperJam = current.HvacDamperJammed;
+                            int daysUnchecked = Math.Max(0, currentDay - current.HvacLastCheckedDay);
+                            if (daysUnchecked > 90)
+                            {
+                                if (coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault && input.Rng.NextUnitDouble() < 0.30)
+                                {
+                                    chillerFault = true;
+                                    events.Add(new EventEnvelope(
+                                        EventId: $"hvac-401-test-{current.TurbineId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                        TargetEntityId: current.TurbineId,
+                                        EventType: "HVAC_CHILLER_FAULT",
+                                        Severity: AlarmSeverity.CRITICAL,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: "HVAC-401",
+                                        Summary: $"{current.TurbineId}: Active HVAC chiller failed to start during damper/cooling test ({daysUnchecked}d untested). Cooling service required.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                            ["sensorId"] = $"{current.TurbineId}-HVAC-HRS",
+                                            ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({current.TurbineId}-IO-NENV)"
+                                        }));
+                                }
+                                if (!damperJam && input.Rng.NextUnitDouble() < 0.30)
+                                {
+                                    damperJam = true;
+                                    events.Add(new EventEnvelope(
+                                        EventId: $"hvac-402-test-{current.TurbineId}-t{input.Tick}",
+                                        Tick: input.Tick,
+                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                        TargetEntityId: current.TurbineId,
+                                        EventType: "HVAC_DAMPER_JAMMED",
+                                        Severity: AlarmSeverity.CRITICAL,
+                                        Visibility: EventVisibility.PLAYER_SCADA,
+                                        AlarmCode: "HVAC-402",
+                                        Summary: $"{current.TurbineId}: Nacelle intake louver damper actuator jammed during exercise test ({daysUnchecked}d untested). Cooling filter/damper service required.",
+                                        Metadata: new Dictionary<string, string>
+                                        {
+                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                            ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                            ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                        }));
+                                }
+                            }
+
+                            double addHrs = coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault ? 0.5 : 0.0;
+                            double nextRun = Math.Round(current.HvacRuntimeHours + addHrs, 3);
+                            double nextSvc = Math.Round(current.HvacHoursSinceLastService + addHrs, 3);
+                            current = current with
+                            {
+                                HvacRuntimeHours = nextRun,
+                                HvacHoursSinceLastService = nextSvc,
+                                HvacLastCheckedDay = currentDay,
+                                HvacCoolingFaulted = chillerFault,
+                                HvacDamperJammed = damperJam,
+                                LastServiceDay = currentDay,
+                                LastServiceMinuteOfDay = currentMin
+                            };
+
+                            if (!chillerFault && !damperJam)
+                            {
+                                double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvc, 1));
+                                events.Add(new EventEnvelope(
+                                    EventId: $"hvac-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "HVAC_DAMPER_TEST_COMPLETED",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HVAC-105",
+                                    Summary: $"{current.TurbineId}: Nacelle HVAC & damper actuator test PASSED ({nextSvc:F1}/720 hr wear since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)",
+                                        ["hvacServiceHours"] = $"{nextSvc:F1}"
+                                    }));
+                            }
+                        }
+                    }
+                    else
                     {
-                        IntakeFilterFoulingPct = 0.0,
-                        ThermalDerateActive = false,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 28.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with
+                        {
+                            CoolingFlowPct = 100.0,
+                            IntakeFilterDeltaPPa = 60.0,
+                            GeneratorWearPct = 0.0,
+                            GeneratorLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            IntakeFilterFoulingPct = 0.0,
+                            ThermalDerateActive = false,
+                            AmbientThermalDeratePct = 0.0,
+                            HvacHoursSinceLastService = 0.0,
+                            HvacLastCheckedDay = currentDay,
+                            HvacCoolingFaulted = false,
+                            HvacDamperJammed = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 28.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.BRAKING_SPEED), StringComparison.OrdinalIgnoreCase))
                 {
@@ -1280,26 +1588,79 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.YAW_TOWER_NACELLE), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? yawTpl);
+                    if (string.Equals(yawTpl, "pw-yaw-battery-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        YawErrorDeg = 0.0,
-                        CableTwistTurns = 0.0,
-                        YawWearPct = 0.0,
-                        YawLastServiceDay = currentDay,
-                        SmokeDetected = false,
-                        FireSuppressionArmed = true
-                    };
-                    current = current with
+                        bool hasBatt = capabilities is not null && capabilities.HasYawBackupBattery;
+                        if (!hasBatt)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"yaw-batt-na-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "YAW_BATTERY_TEST_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "YAW-105",
+                                Summary: $"{current.TurbineId}: Yaw backup battery test skipped — model {current.ModelId} does not have an external yaw storm backup battery.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Yaw Backup Battery)"
+                                }));
+                        }
+                        else
+                        {
+                            current = current with
+                            {
+                                YawBackupBatteryLastTestedDay = currentDay,
+                                LastServiceDay = currentDay,
+                                LastServiceMinuteOfDay = currentMin
+                            };
+                            events.Add(new EventEnvelope(
+                                EventId: $"yaw-batt-ok-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "YAW_BATTERY_TEST_COMPLETED",
+                                Severity: current.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "YAW-105",
+                                Summary: $"{current.TurbineId}: Yaw storm backup battery load test complete — SoC {current.YawBackupBatterySocPct:F0}%, Cell Health {current.YawBackupBatteryHealthPct:F0}% (90-day test window reset).",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Yaw Backup Battery)",
+                                    ["yawBatteryHealthPct"] = $"{current.YawBackupBatteryHealthPct:F0}%"
+                                }));
+                        }
+                    }
+                    else
                     {
-                        NacelleFireActive = false,
-                        YawTwistHangFault = false,
-                        YawBrakeDragActive = false,
-                        YawUntwistTicksRemaining = 0,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 25.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with
+                        {
+                            YawErrorDeg = 0.0,
+                            CableTwistTurns = 0.0,
+                            YawWearPct = 0.0,
+                            YawLastServiceDay = currentDay,
+                            SmokeDetected = false,
+                            FireSuppressionArmed = true
+                        };
+                        current = current with
+                        {
+                            NacelleFireActive = false,
+                            YawTwistHangFault = false,
+                            YawBrakeDragActive = false,
+                            StormBroadsideDamageActive = false,
+                            YawBackupBatterySocPct = 100.0,
+                            YawBackupBatteryHealthPct = 100.0,
+                            YawBackupBatteryLastTestedDay = currentDay,
+                            YawUntwistTicksRemaining = 0,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 25.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.NACELLE_HOUSING_SEAL), StringComparison.OrdinalIgnoreCase))
                 {
@@ -1336,20 +1697,133 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.CMS_ANCILLARY), StringComparison.OrdinalIgnoreCase))
                 {
-                    tel = tel with
+                    ev.Metadata.TryGetValue("templateId", out string? cmsTpl);
+                    if (string.Equals(cmsTpl, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase))
                     {
-                        LpsIntact = true,
-                        CmsLastServiceDay = currentDay
-                    };
-                    current = current with
+                        bool hasHeaters = capabilities is null || capabilities.HasBladeHeaterSystem;
+                        if (!hasHeaters)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"htr-test-na-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "BLADE_HEATER_TEST_COMPLETED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HTR-105",
+                                Summary: $"{current.TurbineId}: Blade heater test skipped — model {current.ModelId} is not equipped with electro-thermal blade heaters.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)"
+                                }));
+                        }
+                        else
+                        {
+                            bool testFailed = current.BladeHeaterFaulted;
+                            int daysUnchecked = Math.Max(0, currentDay - current.BladeHeaterLastCheckedDay);
+                            if (!testFailed && daysUnchecked > 90 && input.Rng.NextUnitDouble() < 0.30)
+                            {
+                                testFailed = true;
+                                events.Add(new EventEnvelope(
+                                    EventId: $"htr-401-test-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "BLADE_HEATER_FAULT",
+                                    Severity: AlarmSeverity.CRITICAL,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HTR-401",
+                                    Summary: $"{current.TurbineId}: Blade heater contactor failed to engage during pre-winter load test ({daysUnchecked}d untested). Heater service required.",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
+                                        ["sensorId"] = $"{current.TurbineId}-HTR-HRS",
+                                        ["sensorSource"] = $"Blade Heater Runtime Hours ({current.TurbineId}-RTU-CMS)"
+                                    }));
+                            }
+
+                            double nextRunHrs = testFailed ? current.BladeHeaterRuntimeHours : Math.Round(current.BladeHeaterRuntimeHours + 0.5, 3);
+                            double nextSvcHrs = testFailed ? current.BladeHeaterHoursSinceService : Math.Round(current.BladeHeaterHoursSinceService + 0.5, 3);
+                            current = current with
+                            {
+                                BladeHeaterRuntimeHours = nextRunHrs,
+                                BladeHeaterHoursSinceService = nextSvcHrs,
+                                BladeHeaterLastCheckedDay = currentDay,
+                                BladeHeaterFaulted = testFailed,
+                                LastServiceDay = currentDay,
+                                LastServiceMinuteOfDay = currentMin
+                            };
+
+                            if (!testFailed)
+                            {
+                                double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvcHrs, 1));
+                                events.Add(new EventEnvelope(
+                                    EventId: $"htr-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "BLADE_HEATER_TEST_COMPLETED",
+                                    Severity: AlarmSeverity.INFO,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "HTR-105",
+                                    Summary: $"{current.TurbineId}: Blade heater load test PASSED (0.5 hr run; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
+                                    Metadata: new Dictionary<string, string>
+                                    {
+                                        ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)",
+                                        ["bladeHeaterServiceHours"] = $"{nextSvcHrs:F1}"
+                                    }));
+                            }
+                        }
+                    }
+                    else if (string.Equals(cmsTpl, "pw-blade-heater-service", StringComparison.OrdinalIgnoreCase))
                     {
-                        LastLpsCheckDay = currentDay,
-                        LpsReceptorIntegrityPct = 100.0,
-                        OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 20.0),
-                        LastServiceDay = currentDay,
-                        LastServiceMinuteOfDay = currentMin,
-                        Telemetry = tel
-                    };
+                        tel = tel with { CmsLastServiceDay = currentDay };
+                        current = current with
+                        {
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                        events.Add(new EventEnvelope(
+                            EventId: $"htr-svc-done-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "BLADE_HEATER_SERVICED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "HTR-106",
+                            Summary: $"{current.TurbineId}: Blade heater element & contactor service complete. 30-day (720 hr) safe runtime window reset and any HTR-401 fault cleared.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Field Crew Service Sign-Off (Blade Anti-Ice)"
+                            }));
+                    }
+                    else
+                    {
+                        tel = tel with
+                        {
+                            LpsIntact = true,
+                            CmsLastServiceDay = currentDay
+                        };
+                        current = current with
+                        {
+                            LastLpsCheckDay = currentDay,
+                            LpsReceptorIntegrityPct = 100.0,
+                            BladeHeaterHoursSinceService = 0.0,
+                            BladeHeaterLastCheckedDay = currentDay,
+                            BladeHeaterFaulted = false,
+                            OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 20.0),
+                            LastServiceDay = currentDay,
+                            LastServiceMinuteOfDay = currentMin,
+                            Telemetry = tel
+                        };
+                    }
                 }
                 else
                 {
@@ -1452,14 +1926,47 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
-                    if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap) && double.TryParse(rawCap, out double cap))
+                    if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap)
+                        && double.TryParse(rawCap, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double cap))
                     {
-                        double clamped = Math.Clamp(cap, 10.0, 100.0);
-                        current = current with { TargetDerateCapPct = clamped };
+                        double minPct = capabilities?.FlexibleRatingMinPct ?? 50.0;
+                        double maxPct = capabilities?.FlexibleRatingMaxBoostPct ?? 100.0;
+                        double clamped = Math.Clamp(cap, minPct, maxPct);
+                        if (clamped > 100.0)
+                        {
+                            bool boostHealthy = current.OverallHealthPct >= 75.0
+                                && !current.ThermalDerateActive
+                                && tel.GearboxOilLevelPct > LowGearOilThresholdPct
+                                && tel.GearboxVibrationMmS < 2.8;
+                            if (!boostHealthy)
+                            {
+                                clamped = 100.0;
+                                events.Add(new EventEnvelope(
+                                    EventId: $"pwr-boost-block-{current.TurbineId}-t{input.Tick}",
+                                    Tick: input.Tick,
+                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                    TargetEntityId: current.TurbineId,
+                                    EventType: "POWER_BOOST_BLOCKED",
+                                    Severity: AlarmSeverity.ADVISORY,
+                                    Visibility: EventVisibility.PLAYER_SCADA,
+                                    AlarmCode: "PWR-205",
+                                    Summary: $"{current.TurbineId}: Power Boost blocked by PLC protection interlock (requires >= 75% health, nominal thermal/oil/vibration). Clamped to 100% Rated."));
+                            }
+                        }
+                        current = current with
+                        {
+                            TargetDerateCapPct = clamped,
+                            BoostAutoBackoffActive = false
+                        };
                     }
                     break;
 
                 case CommandType.SET_TURBINE_BLADE_HEATER_MODE:
+                    if (capabilities is not null && !capabilities.HasBladeHeaterSystem)
+                    {
+                        current = current with { BladeHeaterMode = BladeHeaterMode.OFF };
+                        break;
+                    }
                     if (cmd.Payload.TryGetValue("mode", out string? rawHeaterMode)
                         && Enum.TryParse<BladeHeaterMode>(rawHeaterMode, true, out var parsedHeater))
                     {
@@ -1468,12 +1975,200 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.SET_TURBINE_HVAC_MODE:
+                    if (capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
+                    {
+                        current = current with { HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR };
+                        break;
+                    }
                     if (cmd.Payload.TryGetValue("mode", out string? rawHvacMode)
                         && Enum.TryParse<HvacRecirculationMode>(rawHvacMode, true, out var parsedHvac))
                     {
+                        if (current.HvacDamperJammed)
+                        {
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-jam-blk-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_JAM_BLOCKED",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-402",
+                                Summary: $"{current.TurbineId}: Intake damper actuator jammed — cannot switch airflow to {parsedHvac} until cooling filter/damper service completes.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                }));
+                            break;
+                        }
+
+                        int damperUncheckedDays = Math.Max(0, currentDay - current.HvacLastCheckedDay);
+                        if (parsedHvac != current.HvacRecirculationMode
+                            && damperUncheckedDays > 90
+                            && input.Rng.NextUnitDouble() < 0.30)
+                        {
+                            current = current with { HvacDamperJammed = true };
+                            events.Add(new EventEnvelope(
+                                EventId: $"hvac-402-cmd-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "HVAC_DAMPER_JAMMED",
+                                Severity: AlarmSeverity.CRITICAL,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "HVAC-402",
+                                Summary: $"{current.TurbineId}: Intake louver damper actuator jammed while switching to {parsedHvac} ({damperUncheckedDays}d since last test/service; > 90-day window).",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
+                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
+                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                }));
+                            break;
+                        }
+
                         current = current with { HvacRecirculationMode = parsedHvac };
                     }
                     break;
+
+                case CommandType.SET_TURBINE_HVAC_COOLING_MODE:
+                    if (capabilities is not null && capabilities.NacelleCoolingType != NacelleCoolingType.ACTIVE_HVAC_CHILLER)
+                    {
+                        current = current with { HvacCoolingMode = HvacCoolingMode.ECO_OFF };
+                        break;
+                    }
+                    if (cmd.Payload.TryGetValue("mode", out string? rawCoolMode)
+                        && Enum.TryParse<HvacCoolingMode>(rawCoolMode, true, out var parsedCool))
+                    {
+                        current = current with { HvacCoolingMode = parsedCool };
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_HIGH_WIND_MODE:
+                    if (cmd.Payload.TryGetValue("mode", out string? rawHwMode)
+                        && Enum.TryParse<HighWindOperationMode>(rawHwMode, true, out var parsedHw))
+                    {
+                        if (parsedHw == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH
+                            && capabilities is not null
+                            && !capabilities.HighWindRideThroughSupported)
+                        {
+                            current = current with { HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT };
+                        }
+                        else
+                        {
+                            current = current with { HighWindOperationMode = parsedHw };
+                        }
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_ENV_OVERRIDES:
+                    {
+                        var ov = current.SafeEnvironmentalOverrides;
+                        bool nextInherit = ov.InheritFleet;
+                        bool nextNightQuiet = ov.NightLowNoiseEnabled;
+                        var nextShadow = ov.ShadowFlickerOverride;
+                        var nextBat = ov.BatCurtailmentOverride;
+
+                        if (cmd.Payload.TryGetValue("inheritFleet", out string? rawInh) && bool.TryParse(rawInh, out bool parsedInh))
+                        {
+                            nextInherit = parsedInh;
+                        }
+                        if (cmd.Payload.TryGetValue("nightLowNoiseEnabled", out string? rawQuiet) && bool.TryParse(rawQuiet, out bool parsedQuiet))
+                        {
+                            nextNightQuiet = parsedQuiet;
+                        }
+                        if (cmd.Payload.TryGetValue("shadowFlickerOverride", out string? rawShad) && Enum.TryParse<ComplianceOverrideSetting>(rawShad, true, out var parsedShad))
+                        {
+                            nextShadow = parsedShad;
+                        }
+                        if (cmd.Payload.TryGetValue("batCurtailmentOverride", out string? rawBat) && Enum.TryParse<ComplianceOverrideSetting>(rawBat, true, out var parsedBat))
+                        {
+                            nextBat = parsedBat;
+                        }
+
+                        current = current with
+                        {
+                            EnvironmentalOverrides = new TurbineEnvironmentalOverrides(
+                                InheritFleet: nextInherit,
+                                NightLowNoiseEnabled: nextNightQuiet,
+                                ShadowFlickerOverride: nextShadow,
+                                BatCurtailmentOverride: nextBat)
+                        };
+                    }
+                    break;
+
+                case CommandType.SET_TURBINE_REACTIVE_MODE:
+                    {
+                        var reactCap = capabilities?.ReactivePowerCapability ?? ReactivePowerCapability.DYNAMIC_ONLINE_ONLY;
+                        double maxQ = capabilities?.MaxReactiveMvar ?? 1.2;
+                        if (reactCap == ReactivePowerCapability.NONE)
+                        {
+                            current = current with
+                            {
+                                ReactivePowerMode = ReactivePowerMode.UNITY_PF,
+                                ReactivePowerTargetMvar = 0.0,
+                                ReactivePowerMvar = 0.0
+                            };
+                            break;
+                        }
+                        if (cmd.Payload.TryGetValue("mode", out string? rawQMode)
+                            && Enum.TryParse<ReactivePowerMode>(rawQMode, true, out var parsedQ))
+                        {
+                            if (parsedQ == ReactivePowerMode.STOPPED_ROTOR_STATCOM
+                                && reactCap != ReactivePowerCapability.STOPPED_ROTOR_STATCOM)
+                            {
+                                parsedQ = ReactivePowerMode.AUTO_VOLTAGE_Q;
+                            }
+                            double nextTargetQ = current.ReactivePowerTargetMvar;
+                            if (cmd.Payload.TryGetValue("targetMvar", out string? rawTargetQ)
+                                && double.TryParse(rawTargetQ, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsedTargetQ))
+                            {
+                                nextTargetQ = Math.Round(Math.Clamp(parsedTargetQ, -maxQ, maxQ), 2);
+                            }
+                            else if (parsedQ == ReactivePowerMode.UNITY_PF)
+                            {
+                                nextTargetQ = 0.0;
+                            }
+                            else if (parsedQ == ReactivePowerMode.MANUAL_MVAR && Math.Abs(nextTargetQ) < 0.05)
+                            {
+                                nextTargetQ = Math.Round(Math.Min(maxQ, Math.Max(0.5, maxQ * 0.65)), 2);
+                            }
+                            current = current with
+                            {
+                                ReactivePowerMode = parsedQ,
+                                ReactivePowerTargetMvar = nextTargetQ
+                            };
+                        }
+                    }
+                    break;
+
+                case CommandType.RENAME_TURBINE:
+                {
+                    cmd.Payload.TryGetValue("customName", out string? rawCustomName);
+                    string? sanitized = TurbineUnitState.SanitizeCustomName(rawCustomName);
+                    if (!string.Equals(current.CustomName, sanitized, StringComparison.Ordinal))
+                    {
+                        current = current with { CustomName = sanitized };
+                        string display = sanitized is null ? "(default model name)" : sanitized;
+                        events.Add(new EventEnvelope(
+                            EventId: $"tur-rename-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "TURBINE_RENAMED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "UNIT-101",
+                            Summary: $"{current.TurbineId}: Unit display suffix updated to '{display}'.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["customName"] = sanitized ?? string.Empty
+                            }));
+                    }
+                    break;
+                }
 
                 case CommandType.SET_WAKE_STEERING_OFFSET:
                     if (current.LotoLocked)
@@ -1666,13 +2361,9 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.EMERGENCY_STOP_TURBINE:
-                case CommandType.PLANT_EMERGENCY_STOP:
                     if (current.LotoLocked)
                     {
-                        if (cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE)
-                        {
-                            EmitLotoBlockedAdvisory(events, current, input.Tick);
-                        }
+                        EmitLotoBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
                     if (current.EmergencyStopLockout)
@@ -1773,6 +2464,24 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     break;
 
                 case CommandType.COMMAND_TURBINE_RESTART:
+                    if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive)
+                    {
+                        events.Add(new EventEnvelope(
+                            EventId: $"emerg-tur-blk-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
+                            Severity: AlarmSeverity.INFO,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "EMERG-202",
+                            Summary: $"{current.TurbineId}: Turbine start command failed. Plant Emergency isolation is active.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = "Plant Emergency Shutdown Controller"
+                            }));
+                        break;
+                    }
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
@@ -2003,7 +2712,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         TargetPitchAlgorithm = null,
                         PitchAlgorithmTransitionTicks = 0,
                         Telemetry = tel,
-                        Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay),
+                        Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay, capabilities),
                         SecurityPacs = TurbineSecurityPacsState.Default
                     };
                     break;
@@ -2339,7 +3048,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         ISeededRng rng,
         IReadOnlyDictionary<string, TurbineModelPreset>? models,
         List<EventEnvelope> events,
-        bool utilityBlackoutActive = false)
+        bool utilityBlackoutActive = false,
+        double poiReactiveTargetMvar = 0.0,
+        int fleetUnitCount = 1,
+        bool plantEmergencyActive = false)
     {
         var tel = turbine.SafeTelemetry;
 
@@ -2435,6 +3147,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             {
                 OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
                 BreakerClosed = false,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
@@ -2495,7 +3208,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 || s.SensorId.EndsWith("-GND-IED", StringComparison.OrdinalIgnoreCase)));
 
         bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
-        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.GroundFaultAlarm || anySubsystemFaulted || posture == PlantPosture.EMERGENCY_PLANT_TRIP;
+        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
 
         // Execute realistic staged physical spin-down & park sequence (pitch -> breaker trip -> holding brake -> parked)
         // BEFORE non-catastrophic FAULT_TRIP short-circuits so operators can always spin down & park faulted units (e.g., ELEC-402) before engaging LOTO!
@@ -2683,16 +3396,40 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             }
         }
 
+        TurbineModelCapabilities modelCaps = TurbineModelCapabilities.DefaultFor(turbine.Archetype);
+        TurbineModelPreset? resolvedModel = null;
+        if (models is not null && models.TryGetValue(turbine.ModelId, out var matchedModel))
+        {
+            resolvedModel = matchedModel;
+            modelCaps = matchedModel.EffectiveCapabilities;
+        }
+
         if (turbine.ParkedByOperator || !turbine.BreakerClosed)
         {
-            bool parkedHeaterOn = !turbine.LotoLocked
-                && (turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
-                    || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && turbine.BladeIceAccumulationPct > 0.5));
-            double parkedMelt = (parkedHeaterOn ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
+            var parkedHtr = EvaluateBladeHeaterStep(
+                turbine,
+                modelCaps,
+                weather,
+                turbine.BladeIceAccumulationPct,
+                stepMinutes,
+                tick,
+                rng,
+                events);
+            var parkedHvac = EvaluateNacelleCoolingAndHvacStep(
+                turbine,
+                modelCaps,
+                weather,
+                turbine.IntakeFilterFoulingPct,
+                turbine.RatedPowerMw,
+                stepMinutes,
+                tick,
+                rng,
+                events);
+            double parkedMelt = (parkedHtr.Engaged ? 1.40 : 0.0) + (weather.AmbientTempC >= 3.0 ? 0.30 : 0.0);
             double parkedIce = Math.Round(Math.Clamp(turbine.BladeIceAccumulationPct - (parkedMelt * stepMinutes), 0.0, 100.0), 2);
             var stoppedTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
             {
-                HeatersActive = parkedHeaterOn
+                HeatersActive = parkedHtr.Engaged
             };
             var stoppedOpState = !turbine.ParkedByOperator && turbine.OperationalState == TurbineOperationalState.FAULT_TRIP
                 ? TurbineOperationalState.FAULT_TRIP
@@ -2702,7 +3439,15 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 OperationalState = stoppedOpState,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
-                BladeHeaterDrawMw = parkedHeaterOn ? 0.12 : 0.0,
+                BladeHeaterDrawMw = parkedHtr.DrawMw,
+                BladeHeaterRuntimeHours = parkedHtr.RuntimeHours,
+                BladeHeaterHoursSinceService = parkedHtr.HoursSinceService,
+                BladeHeaterFaulted = parkedHtr.Faulted,
+                HvacDrawMw = parkedHvac.DrawMw,
+                HvacRuntimeHours = parkedHvac.RuntimeHours,
+                HvacHoursSinceLastService = parkedHvac.HoursSinceLastService,
+                HvacCoolingFaulted = parkedHvac.CoolingFaulted,
+                AmbientThermalDeratePct = 0.0,
                 BladeIceAccumulationPct = parkedIce,
                 Telemetry = stoppedTel
             };
@@ -2710,16 +3455,18 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         double cutIn = 3.0;
         double cutOut = 25.0;
+        double reCutIn = 20.0;
         double rawPowerMw;
         double ratedRef = turbine.RatedPowerMw > 0.0
             ? turbine.RatedPowerMw
             : (turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 6.0 : 3.0);
 
-        if (models is not null && models.TryGetValue(turbine.ModelId, out var model))
+        if (resolvedModel is not null)
         {
-            cutIn = model.CutInWindSpeedMps;
-            cutOut = model.CutOutWindSpeedMps;
-            rawPowerMw = model.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
+            cutIn = resolvedModel.CutInWindSpeedMps;
+            cutOut = resolvedModel.CutOutWindSpeedMps;
+            reCutIn = resolvedModel.ReCutInWindSpeedMps;
+            rawPowerMw = resolvedModel.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
         }
         else
         {
@@ -2727,6 +3474,51 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             rawPowerMw = wind.EffectiveWindSpeedMps < cutIn || wind.EffectiveWindSpeedMps >= cutOut
                 ? 0.0
                 : ratedRef * normalized;
+        }
+
+        // BL-071: High-Wind Ride-Through (HWRT) progressive power taper & true re-cut-in hysteresis
+        bool hwrtEnabled = turbine.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH
+            && modelCaps.HighWindRideThroughSupported
+            && modelCaps.HwrtRampStartMps.HasValue
+            && modelCaps.HwrtFinalCutOutMps.HasValue
+            && modelCaps.HwrtFinalCutOutMps.Value > modelCaps.HwrtRampStartMps.Value;
+        double effectiveCutOut = hwrtEnabled ? modelCaps.HwrtFinalCutOutMps!.Value : cutOut;
+        bool nextHighWindLatched = turbine.HighWindCutOutLatched;
+        if (wind.EffectiveWindSpeedMps >= effectiveCutOut)
+        {
+            nextHighWindLatched = true;
+        }
+        else if (nextHighWindLatched && wind.EffectiveWindSpeedMps <= reCutIn)
+        {
+            nextHighWindLatched = false;
+        }
+
+        bool hwrtActiveNow = false;
+        double hwrtPitchExtraDeg = 0.0;
+        double hwrtFatigueFactor = 1.0;
+        double hwrtTowerVibExtra = 0.0;
+        if (!nextHighWindLatched && hwrtEnabled && wind.EffectiveWindSpeedMps >= modelCaps.HwrtRampStartMps!.Value && wind.EffectiveWindSpeedMps < effectiveCutOut)
+        {
+            hwrtActiveNow = true;
+            double rampStart = modelCaps.HwrtRampStartMps!.Value;
+            double taperRatio = Math.Clamp((effectiveCutOut - wind.EffectiveWindSpeedMps) / Math.Max(0.5, effectiveCutOut - rampStart), 0.08, 1.0);
+            rawPowerMw = ratedRef * taperRatio;
+            hwrtPitchExtraDeg = (1.0 - taperRatio) * 32.0;
+            hwrtFatigueFactor = 1.35;
+            hwrtTowerVibExtra = 0.40 * (1.0 - taperRatio);
+            if (!turbine.HwrtActive)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"wind-105-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_HWRT_ACTIVE",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WIND-105",
+                    Summary: $"{turbine.TurbineId}: High-Wind Ride-Through active ({wind.EffectiveWindSpeedMps:F1} m/s). Progressively tapering output to {taperRatio * 100.0:F0}% rated."));
+            }
         }
 
         // BL-029: Deterministic convective thunderstorm direct lightning strike evaluation
@@ -2751,7 +3543,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
 
         // BL-031: Compound Blackout / High-Wind Cut-Out Overspeed Crisis (ROTOR-501).
         // Healthy pitch backup (> 60% reserve) safely feathers blades; degraded reserve (<= 60%) risks uncontrolled rotor overspeed!
-        if ((utilityBlackoutActive || wind.EffectiveWindSpeedMps >= cutOut)
+        if ((utilityBlackoutActive || wind.EffectiveWindSpeedMps >= effectiveCutOut)
             && wind.EffectiveWindSpeedMps >= cutIn
             && tel.PitchReservePct <= 60.0)
         {
@@ -2795,40 +3587,91 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             };
         }
 
-        if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || wind.EffectiveWindSpeedMps >= cutOut)
+        if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || nextHighWindLatched || wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
+            double cutOutQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var cutOutTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            if (Math.Abs(cutOutQ) > 0.01)
+            {
+                cutOutTel = cutOutTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(cutOutTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(cutOutQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.HIGH_WIND_WARN,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = cutOutQ,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false)
+                HighWindCutOutLatched = nextHighWindLatched,
+                HwrtActive = false,
+                Telemetry = cutOutTel
             };
         }
 
-        if (weather.WildlifeCurtailmentActive || (weather.ShadowFlickerWindowActive && weather.ShadowFlickerCurtailmentEnabled))
+        // BL-075: Per-turbine environmental overrides & Ultrasonic Bat Deterrent retrofit evaluation
+        var envOv = turbine.SafeEnvironmentalOverrides;
+        bool unitShadowEnabled = !envOv.InheritFleet && envOv.ShadowFlickerOverride != ComplianceOverrideSetting.INHERIT
+            ? envOv.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON
+            : weather.ShadowFlickerCurtailmentEnabled;
+        bool unitShadowCurtail = weather.ShadowFlickerWindowActive && unitShadowEnabled;
+
+        bool batOnlyWindow = weather.WildlifeCurtailmentActive && weather.AvianFlockActivityRatio < 0.35 && weather.BatActivityRatio >= 0.30;
+        bool unitWildlifeCurtail = weather.WildlifeCurtailmentActive;
+        if (batOnlyWindow && turbine.HasRetrofit("ULTRASONIC_BAT"))
         {
+            // Ultrasonic bat deterrent array keeps unit online during bat-only curtailment windows!
+            unitWildlifeCurtail = false;
+        }
+        else if (!envOv.InheritFleet && envOv.BatCurtailmentOverride != ComplianceOverrideSetting.INHERIT && batOnlyWindow)
+        {
+            unitWildlifeCurtail = envOv.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON;
+        }
+
+        if (unitWildlifeCurtail || unitShadowCurtail)
+        {
+            double curtQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var curtTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
+            {
+                PitchAngleDeg = 76.0,
+                RotorRpm = 0.8
+            };
+            if (Math.Abs(curtQ) > 0.01)
+            {
+                curtTel = curtTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(curtTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(curtQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.CURTAILMENT,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = curtQ,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
-                {
-                    PitchAngleDeg = 76.0,
-                    RotorRpm = 0.8
-                }
+                Telemetry = curtTel
             };
         }
 
         if (wind.EffectiveWindSpeedMps < cutIn)
         {
+            double lullQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
+            var lullTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            if (Math.Abs(lullQ) > 0.01)
+            {
+                lullTel = lullTel with
+                {
+                    ConverterTempC = Math.Round(Math.Max(lullTel.ConverterTempC, weather.AmbientTempC + 20.0 + (Math.Abs(lullQ) * 4.0)), 1)
+                };
+            }
             return turbine with
             {
                 OperationalState = TurbineOperationalState.STANDBY,
                 ActivePowerMw = 0.0,
+                ReactivePowerMvar = lullQ,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false)
+                Telemetry = lullTel
             };
         }
 
@@ -2846,14 +3689,61 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             ? 0.86
             : 1.0;
 
+        // BL-070: Health & thermal protection interlock for Power Boost (> 100% rated output)
+        bool boostBackedOff = turbine.BoostAutoBackoffActive;
+        if (turbine.DerateCapPct > 100.1)
+        {
+            bool unsafeForBoost = turbine.OverallHealthPct < 75.0
+                || turbine.ThermalDerateActive
+                || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
+                || tel.GearboxVibrationMmS >= 2.8;
+            if (unsafeForBoost)
+            {
+                turbine = turbine with
+                {
+                    DerateCapPct = 100.0,
+                    TargetDerateCapPct = null,
+                    BoostAutoBackoffActive = true
+                };
+                boostBackedOff = true;
+                events.Add(new EventEnvelope(
+                    EventId: $"pwr-boost-backoff-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "POWER_BOOST_AUTO_BACKOFF",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "PWR-206",
+                    Summary: $"{turbine.TurbineId}: Power Boost automatically backed off to 100% Rated due to thermal/health protection margin."));
+            }
+        }
+        else if (turbine.DerateCapPct <= 100.0 && boostBackedOff && !turbine.ThermalDerateActive && turbine.OverallHealthPct >= 75.0)
+        {
+            boostBackedOff = false;
+        }
+
         double postureFactor = posture == PlantPosture.CURTAILMENT_GRID_HOLD ? 0.25 : 1.0;
         double derateFactor = turbine.DerateCapPct / 100.0;
-        // BL-026: Blade Icing Accumulation & Electro-Thermal Anti-Icing / De-Icing Physics
+        double boostExcessRatio = Math.Max(0.0, derateFactor - 1.0);
+        double boostWearFactor = boostExcessRatio > 0.0
+            ? 1.0 + (boostExcessRatio * 6.5) + (boostExcessRatio * boostExcessRatio * 10.0)
+            : 1.0;
+        double boostThermalPenaltyC = boostExcessRatio * 85.0;
+        // BL-026 + BL-063: Blade Icing Accumulation & Electro-Thermal Anti-Icing / Reliability Physics
         double prevIcePct = turbine.BladeIceAccumulationPct;
         bool icingWeatherActive = weather.AmbientTempC <= 1.5 && (weather.PrecipitationMmph >= 0.3 || wind.BladeIceAccumulationPct >= 2.0);
-        bool bladeHeatersEngaged = turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
-            || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && (icingWeatherActive || prevIcePct > 1.0));
-        double heaterDrawMw = bladeHeatersEngaged ? 0.12 : 0.0;
+        var heaterEval = EvaluateBladeHeaterStep(
+            turbine,
+            modelCaps,
+            weather,
+            prevIcePct,
+            stepMinutes,
+            tick,
+            rng,
+            events);
+        bool bladeHeatersEngaged = heaterEval.Engaged;
+        double heaterDrawMw = heaterEval.DrawMw;
         double iceAccretionPerMin = icingWeatherActive
             ? (0.18 + Math.Min(0.45, weather.PrecipitationMmph * 0.07))
             : 0.0;
@@ -2921,16 +3811,28 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double yawSteeringRad = Math.Clamp(turbine.WakeSteeringOffsetDeg, -15.0, 15.0) * (Math.PI / 180.0);
         double yawSteeringPowerFactor = Math.Pow(Math.Cos(yawSteeringRad), 2.0);
         double yawSteeringWearFactor = 1.0 + ((Math.Abs(turbine.WakeSteeringOffsetDeg) / 15.0) * 0.14);
-        double maxPowerCeiling = turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT
-            ? ratedRef * 1.06
-            : ratedRef;
-        double finalPowerMw = Math.Max(0.0, (Math.Min(maxPowerCeiling, rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor) * postureFactor * derateFactor * startupRampFactor) - heaterDrawMw);
-        double loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.0);
+        double maxPowerCeiling = ratedRef * Math.Max(
+            turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
+            derateFactor);
+        // BL-075: Per-turbine Nighttime Low-Noise compliance mode & Serrated Blades retrofit
+        bool isNightWindow = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
+        bool nightLowNoiseActive = isNightWindow && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        double retrofitAeroFactor = (turbine.HasRetrofit("SERRATED_BLADES") ? 0.996 : 1.0)
+            * (nightLowNoiseActive ? 0.92 : 1.0);
+        double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor * retrofitAeroFactor;
+        double desiredPostDerateMw = derateFactor > 1.0
+            ? Math.Min(maxPowerCeiling, scaledAeroMw * derateFactor) * postureFactor * startupRampFactor
+            : Math.Min(maxPowerCeiling, scaledAeroMw) * postureFactor * derateFactor * startupRampFactor;
+        double finalPowerMw = Math.Max(0.0, desiredPostDerateMw - heaterDrawMw);
+        double loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
-        // BL-032: Smoke/dust intake filter fouling & HVAC Recirculation trade-off (-80% clogging at +6.5°C internal temp offset)
-        bool smokeRecircActive = turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
+        // BL-032 + BL-064: Smoke/dust intake filter fouling, cooling hardware class, active HVAC reliability & OEM ambient thermal derating (> 30 C)
+        bool smokeRecircActive = modelCaps.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT
+            && turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
         double prevFoulingPct = turbine.IntakeFilterFoulingPct;
-        double airborneParticulateRate = (weather.SmokePlumeDensityRatio * 0.14) + (weather.DustStormIntensityRatio * 0.30);
+        double airborneParticulateRate = modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT
+            ? 0.0
+            : (weather.SmokePlumeDensityRatio * 0.14) + (weather.DustStormIntensityRatio * 0.30);
         double nextFoulingPct = Math.Round(Math.Clamp(prevFoulingPct + (airborneParticulateRate * (smokeRecircActive ? 0.20 : 1.0) * stepMinutes), 0.0, 100.0), 2);
         double nextIntakeDpPa = Math.Round(Math.Clamp(Math.Max(tel.IntakeFilterDeltaPPa, 60.0 + (nextFoulingPct * 3.6)), 55.0, 420.0), 1);
 
@@ -2954,10 +3856,30 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }));
         }
 
-        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0);
+        var hvacEval = EvaluateNacelleCoolingAndHvacStep(
+            turbine,
+            modelCaps,
+            weather,
+            nextFoulingPct,
+            ratedRef,
+            stepMinutes,
+            tick,
+            rng,
+            events);
+
+        // Apply smooth OEM ambient thermal envelope derating above modelCaps.AmbientDerateStartC and HVAC parasitic draw
+        double ambientThermalDeratePct = hvacEval.AmbientThermalDeratePct;
+        if (ambientThermalDeratePct > 0.0)
+        {
+            finalPowerMw = Math.Round(finalPowerMw * (1.0 - (ambientThermalDeratePct / 100.0)), 3);
+        }
+        finalPowerMw = Math.Max(0.0, Math.Round(finalPowerMw - hvacEval.DrawMw, 3));
+        loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
+
+        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC + hvacEval.InternalTempOffsetC;
         double nextStatorTempC = Math.Round(weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC, 1);
         double nextConvTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92), 1);
-        bool nextThermalDerate = false;
+        bool nextThermalDerate = ambientThermalDeratePct >= 1.0;
         bool thermalTripOccurred = false;
 
         if ((tel.StatorWindingTempC < 95.0 && nextStatorTempC >= 95.0) || (tel.ConverterTempC < 82.0 && nextConvTempC >= 82.0))
@@ -3037,7 +3959,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double oilStressFactor = tel.GearboxOilLevelPct <= CriticalGearOilThresholdPct
             ? 3.5
             : (tel.GearboxOilLevelPct <= LowGearOilThresholdPct ? 1.65 : 1.0);
-        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * (0.4 + (0.6 * derateFactor));
+        double wearMult = exposureWearFactor * algoWearFactor * yawSteeringWearFactor * highWindFactor * oilStressFactor * boostWearFactor * hwrtFatigueFactor * (0.4 + (0.6 * Math.Min(1.0, derateFactor)));
         if (turbine.InspectionBoostTicksRemaining > 0)
         {
             wearMult *= 0.60;
@@ -3127,18 +4049,79 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         double basePitch = wind.EffectiveWindSpeedMps > 11.5
             ? Math.Clamp((wind.EffectiveWindSpeedMps - 11.0) * 1.9, 2.0, 26.0)
             : 1.5 + (1.0 - derateFactor) * 14.0;
-        double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg, 0.0, 45.0), 1);
+        double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg + hwrtPitchExtraDeg, 0.0, 72.0), 1);
         double genRpm = nextCatastrophic ? 0.0 : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
-        double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty, 1);
+        double gearOilTempC = Math.Round(weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85), 1);
         double gearOilBar = nextCatastrophic ? 0.1 : Math.Round(nextOilPct <= CriticalGearOilThresholdPct ? 1.05 : (nextOilPct <= LowGearOilThresholdPct ? 2.15 : 3.25), 2);
-        double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
+        // BL-073: Predictive Drivetrain CMS — Leading-indicator ferrous micro-pitting progression
+        // OilDebrisPpm climbs days ahead of CMS vibration spikes (stage 0..45 -> debris advisory GEAR-205 >= 65 ppm; stage > 45 -> spalling drives VIB-201 >= 2.8 mm/s)
+        double pittingStressRate = isDirectDrive ? 0.0
+            : ((boostExcessRatio > 0.0 ? 0.024 * (1.0 + boostExcessRatio * 10.0) : 0.0)
+               + (nextOilPct <= 40.0 ? 0.018 : 0.0)
+               + (gearOilTempC >= 70.0 ? 0.012 : 0.0)
+               + (loadRatio >= 0.85 ? 0.0022 * wearMult : 0.0));
+        double nextMicroPitting = isDirectDrive
+            ? 0.0
+            : Math.Round(Math.Clamp(turbine.BearingMicroPittingStage + (pittingStressRate * stepMinutes), 0.0, 100.0), 3);
+        double spallingVibExtra = nextMicroPitting > 45.0
+            ? (nextMicroPitting - 45.0) * 0.068
+            : (nextMicroPitting * 0.006);
+        double spallingWearExtra = nextMicroPitting > 45.0
+            ? (nextMicroPitting - 45.0) * 0.0012 * stepMinutes
+            : 0.0;
+
+        double gearVibMmS = nextCatastrophic ? 9.8 : Math.Round(1.0 + (loadRatio * 0.7) + (nextIcePct * 0.065) + spallingVibExtra + (nextOilPct <= CriticalGearOilThresholdPct ? 4.8 : (nextOilPct <= LowGearOilThresholdPct ? 1.8 : 0.0)), 2);
 
         double rainErosionBoost = weather.PrecipitationMmph >= 1.0 ? 1.6 : 1.0;
-        double lepProtectionScale = turbine.LepCoatingActive ? 0.55 : 1.0;
+        double lepProtectionScale = turbine.HasRetrofit("PROBLADE_LEP")
+            ? 0.45
+            : (turbine.LepCoatingActive ? 0.55 : 1.0);
         double nextLeadingEdgeErosion = Math.Clamp(tel.LeadingEdgeErosionPct + (0.0014 * stepMinutes * exposureWearFactor * highWindFactor * rainErosionBoost * lepProtectionScale), 0.0, 100.0);
-        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult), 0.0, 100.0);
+        double nextGearWear = nextCatastrophic ? 100.0 : Math.Clamp(tel.GearboxWearPct + (0.0018 * stepMinutes * wearMult) + spallingWearExtra, 0.0, 100.0);
+        double nextOilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5) + (nextMicroPitting * 1.85), 1);
+        double nextLubeFilterDpBar = Math.Round(0.35 + (nextGearWear * 0.018) + (nextMicroPitting * 0.014), 2);
+
+        if ((modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS")) && tel.OilDebrisPpm < 65.0 && nextOilDebrisPpm >= 65.0)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"gear-205-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "GEARBOX_OIL_DEBRIS_ADVISORY",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "GEAR-205",
+                Summary: $"{turbine.TurbineId}: Gearbox oil ferrous wear debris reached {nextOilDebrisPpm:F1} ppm (threshold >= 65 ppm). Early bearing micro-pitting detected — dispatch Gearbox Oil Flush before CMS vibration escalates.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
+                    ["sensorId"] = $"{turbine.TurbineId}-OIL-DEBRIS",
+                    ["sensorSource"] = $"Gearbox Oil Ferrous Wear Debris ({turbine.TurbineId}-IO-DRVT)"
+                }));
+        }
+
+        if (nextMicroPitting > 45.0 && tel.GearboxVibrationMmS < 2.8 && gearVibMmS >= 2.8 && !nextCatastrophic)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"vib-201-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "DRIVETRAIN_VIBRATION_WARNING",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "VIB-201",
+                Summary: $"{turbine.TurbineId}: Drivetrain CMS vibration elevated to {gearVibMmS:F2} mm/s (threshold >= 2.80 mm/s).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
+                    ["sensorId"] = $"{turbine.TurbineId}-CMS-VIB",
+                    ["sensorSource"] = $"Drivetrain CMS Vibration Sensor ({turbine.TurbineId}-IO-DRVT)"
+                }));
+        }
         double nextGenWear = Math.Clamp(tel.GeneratorWearPct + (0.0010 * stepMinutes * exposureWearFactor * (0.6 + 0.4 * loadRatio)), 0.0, 100.0);
         double nextBrakeWear = Math.Clamp(tel.BrakePadWearPct + (nextCatastrophic ? 18.0 : 0.0004 * stepMinutes * highWindFactor), 0.0, 100.0);
         double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor), 0.0, 100.0);
@@ -3152,6 +4135,39 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             gearVibMmS,
             turbine.PitchAlgorithm,
             isDirectDrive);
+        if (turbine.HasRetrofit("SERRATED_BLADES"))
+        {
+            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 5.2), 1);
+        }
+        if (nightLowNoiseActive)
+        {
+            acousticNoiseDba = Math.Round(Math.Max(32.0, acousticNoiseDba - 8.0), 1);
+        }
+
+        // BL-075: Onshore nighttime residential acoustic permit monitoring (> 100.0 dBA emits NOISE-201 & erodes sentiment)
+        if (isNightWindow
+            && weather.SiteAccessMode == SiteAccessMode.ONSHORE
+            && finalPowerMw > 0.1
+            && acousticNoiseDba > 100.0
+            && tel.AcousticNoiseDba <= 100.0)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"noise-201-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "NIGHTTIME_ACOUSTIC_BREACH",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "NOISE-201",
+                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit. Enable Night Low-Noise mode or install Serrated Blades retrofit.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                    ["sensorId"] = $"{turbine.TurbineId}-ROTOR-ACOUST",
+                    ["sensorSource"] = $"Rotor Acoustic Noise Monitor ({turbine.TurbineId}-PLC-PTCH)"
+                }));
+        }
         double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear + (turbine.YawBrakeDragActive ? 0.12 * stepMinutes : 0.0), 0.0, 100.0), 2);
         double yawDragHeatC = turbine.YawBrakeDragActive ? Math.Min(32.0, 14.0 + (tel.YawWearPct * 0.45)) : 0.0;
         double nextNacelleTempC = Math.Round(weather.AmbientTempC + 9.0 + yawDragHeatC + (nextFire ? 95.0 : 0.0), 1);
@@ -3332,6 +4348,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                 }));
         }
 
+        double nextReactiveMvar = nextCatastrophic || thermalTripOccurred
+            ? 0.0
+            : ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: finalPowerMw > 0.01);
+        double statcomConvThermalC = Math.Abs(nextReactiveMvar) * 2.4;
+        double nextConvTempWithQ = Math.Round(nextConvTempC + statcomConvThermalC, 1);
+
         var nextTel = tel with
         {
             RotorRpm = rotorRpm,
@@ -3353,10 +4375,10 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             YawAngleDeg = Math.Round(desiredYawDeg, 1),
             YawErrorDeg = Math.Round(yawErr + turbine.WakeSteeringOffsetDeg, 2),
             CableTwistTurns = nextCableTwist,
-            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045), 2),
+            TowerVibrationMmS = Math.Round(0.55 + (loadRatio * 0.45) + (wind.LocalTurbulenceRatio * 2.4) + (nextIcePct * 0.045) + hwrtTowerVibExtra, 2),
             YawWearPct = Math.Round(nextYawWear, 2),
             SmokeDetected = nextSmoke,
-            ConverterTempC = nextConvTempC,
+            ConverterTempC = nextConvTempWithQ,
             TransformerTempC = Math.Round(weather.AmbientTempC + 28.0 + (loadRatio * 24.0) + (nextFoulingPct * 0.25), 1),
             ConverterWearPct = Math.Round(Math.Clamp(nextConvWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
             NacelleAmbientTempC = Math.Round(nextNacelleTempC + (smokeRecircActive ? 4.5 : 0.0), 1),
@@ -3370,8 +4392,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             StatorPhaseDeltaC = Math.Round(1.8 + (nextGenWear * 0.06) + (loadRatio * 1.4), 1),
             GenBearingDeTempC = Math.Round(weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (nextGenWear * 0.14), 1),
             GenBearingNdeTempC = Math.Round(weather.AmbientTempC + 20.0 + (loadRatio * 17.0) + (nextGenWear * 0.10), 1),
-            OilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5), 1),
-            LubeFilterDeltaPBar = Math.Round(0.35 + (nextGearWear * 0.018), 2),
+            OilDebrisPpm = nextOilDebrisPpm,
+            LubeFilterDeltaPBar = nextLubeFilterDpBar,
             BladePitchDeltaDeg = nextBladePitchDelta,
             PitchReservePct = nextPitchReserve,
             BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (turbine.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0), 0),
@@ -3383,6 +4405,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         {
             OperationalState = opState,
             ActivePowerMw = Math.Round(finalPowerMw, 3),
+            ReactivePowerMvar = nextReactiveMvar,
             BreakerClosed = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && turbine.BreakerClosed,
             PlcHeartbeatOk = true,
             OverallHealthPct = Math.Round(nextHealthPct, 2),
@@ -3395,8 +4418,20 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             YawTwistHangFault = autoTwistHang,
             IntakeFilterFoulingPct = nextFoulingPct,
             ThermalDerateActive = nextThermalDerate,
+            AmbientThermalDeratePct = ambientThermalDeratePct,
+            HvacDrawMw = hvacEval.DrawMw,
+            HvacRuntimeHours = hvacEval.RuntimeHours,
+            HvacHoursSinceLastService = hvacEval.HoursSinceLastService,
+            HvacCoolingFaulted = hvacEval.CoolingFaulted,
             BladeHeaterDrawMw = heaterDrawMw,
+            BladeHeaterRuntimeHours = heaterEval.RuntimeHours,
+            BladeHeaterHoursSinceService = heaterEval.HoursSinceService,
+            BladeHeaterFaulted = heaterEval.Faulted,
             BladeIceAccumulationPct = nextIcePct,
+            BoostAutoBackoffActive = boostBackedOff,
+            BearingMicroPittingStage = nextMicroPitting,
+            HighWindCutOutLatched = nextHighWindLatched,
+            HwrtActive = hwrtActiveNow,
             Telemetry = nextTel
         };
     }
@@ -3693,7 +4728,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
         WeatherSiteState weather,
         EngineTickInput input,
         ISeededRng rng,
-        List<EventEnvelope> events)
+        List<EventEnvelope> events,
+        TurbineModelCapabilities? capabilities = null)
     {
         int currentDay = Math.Max(1, weather.DayNumber);
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
@@ -3702,7 +4738,8 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             turbine.Sensors,
             turbine.TurbineId,
             turbine.Archetype,
-            currentDay);
+            currentDay,
+            capabilities);
 
         var rebootSensorIds = input.Commands
             .Where(static c => c.CommandType == CommandType.REBOOT_SENSOR)
@@ -3783,9 +4820,436 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             HoldingBrakeEngaged = holdingBrake,
             TowerVibrationMmS = 0.2,
             NacelleAmbientTempC = Math.Round(weather.AmbientTempC + (fireActive ? 110.0 : 4.0), 1),
-            HeatersActive = weather.AmbientTempC < 5.0,
+            HeatersActive = false,
             AcousticNoiseDba = Math.Round(32.0 + Math.Clamp(weather.FreeStreamWindSpeedMps * 0.45, 0.0, 12.0), 1)
         };
+
+    private readonly record struct BladeHeaterStepResult(
+        bool Engaged,
+        double DrawMw,
+        double RuntimeHours,
+        double HoursSinceService,
+        bool Faulted);
+
+    /// <summary>
+    /// BL-063: Evaluates electro-thermal blade heater engagement (including dry-cold AUTO false-activation at &lt;= 2.0 C),
+    /// model-scaled draw (bladeHeaterDrawKw), cumulative runtime hours, 90-day calendar 30% fail-to-engage risk,
+    /// and the 30-day (720 hr) safe floor -> 90-day (2,160 hr) linear 75% runtime wear failure curve.
+    /// </summary>
+    private static BladeHeaterStepResult EvaluateBladeHeaterStep(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        WeatherSiteState weather,
+        double prevIcePct,
+        int stepMinutes,
+        long tick,
+        ISeededRng rng,
+        List<EventEnvelope> events)
+    {
+        if (!modelCaps.HasBladeHeaterSystem)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, false);
+        }
+
+        bool wantsHeater = !turbine.LotoLocked
+            && (turbine.BladeHeaterMode == BladeHeaterMode.MANUAL_ON
+                || (turbine.BladeHeaterMode == BladeHeaterMode.AUTO && (weather.AmbientTempC <= 2.0 || prevIcePct > 1.0)));
+
+        if (!wantsHeater)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, turbine.BladeHeaterFaulted);
+        }
+
+        if (turbine.BladeHeaterFaulted)
+        {
+            return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
+        }
+
+        bool wasEngaged = turbine.SafeTelemetry.HeatersActive || turbine.BladeHeaterDrawMw > 0.001;
+        int currentDay = Math.Max(1, weather.DayNumber);
+        if (!wasEngaged)
+        {
+            int daysSinceChecked = Math.Max(0, currentDay - turbine.BladeHeaterLastCheckedDay);
+            if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"htr-401-90d-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "BLADE_HEATER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HTR-401",
+                    Summary: $"{turbine.TurbineId}: Blade heater contactor failed to engage ({daysSinceChecked}d since last test/service; > 90-day window). Drawing 0 kW until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-RTU-CMS",
+                        ["sensorId"] = $"{turbine.TurbineId}-HTR-HRS",
+                        ["sensorSource"] = $"Blade Heater Runtime Hours ({turbine.TurbineId}-RTU-CMS)"
+                    }));
+                return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
+            }
+        }
+
+        double deltaHours = Math.Max(1, stepMinutes) / 60.0;
+        double nextRuntimeHrs = Math.Round(turbine.BladeHeaterRuntimeHours + deltaHours, 4);
+        double nextServiceHrs = Math.Round(turbine.BladeHeaterHoursSinceService + deltaHours, 4);
+
+        // 30-day safe floor (720 hr) -> linear 0%..75% cumulative failure probability across 720..2,160 hr (step-size invariant hazard rate)
+        if (nextServiceHrs > 720.0)
+        {
+            double progress = Math.Clamp((nextServiceHrs - 720.0) / 1440.0, 0.0, 1.0);
+            double dx = deltaHours / 1440.0;
+            double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
+            if (rng.NextUnitDouble() < pFailStep)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"htr-401-wear-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "BLADE_HEATER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HTR-401",
+                    Summary: $"{turbine.TurbineId}: Blade anti-ice heater element/contactor burnout fault detected. De-icing disabled (0 kW) until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-RTU-CMS",
+                        ["sensorId"] = $"{turbine.TurbineId}-HTR-HRS",
+                        ["sensorSource"] = $"Blade Heater Runtime Hours ({turbine.TurbineId}-RTU-CMS)"
+                    }));
+                return new BladeHeaterStepResult(false, 0.0, nextRuntimeHrs, nextServiceHrs, true);
+            }
+        }
+
+        double drawMw = Math.Round(Math.Max(0.01, modelCaps.BladeHeaterDrawKw / 1000.0), 4);
+        return new BladeHeaterStepResult(true, drawMw, nextRuntimeHrs, nextServiceHrs, false);
+    }
+
+    private readonly record struct NacelleHvacStepResult(
+        double DrawMw,
+        double RuntimeHours,
+        double HoursSinceLastService,
+        bool CoolingFaulted,
+        double InternalTempOffsetC,
+        double AmbientThermalDeratePct);
+
+    /// <summary>
+    /// BL-064: Evaluates model-specific nacelle cooling hardware (PASSIVE_VENT / FORCED_AIR_FANS / ACTIVE_HVAC_CHILLER),
+    /// smooth OEM ambient high-temperature power curve derating (> ambientDerateStartC up to ambientTempMaxC),
+    /// mild-weather AUTO chiller trap (>= 22 C or SMOKE_RECIRC), 1.75x fouled-filter wear acceleration,
+    /// 90-day untested 30% fail-to-start risk, and the 720..2,160 hr linear 0..75% burnout curve (HVAC-401).
+    /// </summary>
+    private static NacelleHvacStepResult EvaluateNacelleCoolingAndHvacStep(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        WeatherSiteState weather,
+        double foulingPct,
+        double ratedRefMw,
+        int stepMinutes,
+        long tick,
+        ISeededRng rng,
+        List<EventEnvelope> events)
+    {
+        double derateStartC = modelCaps.AmbientDerateStartC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 5.0 : 0.0);
+        double highTempBonusC = turbine.HasRetrofit("HIGH_TEMP_COOLING") ? -4.0 : 0.0;
+        double tempMaxC = Math.Max(derateStartC + 1.0, modelCaps.AmbientTempMaxC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 3.0 : 0.0));
+        double overRatio = weather.AmbientTempC > derateStartC
+            ? Math.Clamp((weather.AmbientTempC - derateStartC) / (tempMaxC - derateStartC), 0.0, 1.0)
+            : 0.0;
+
+        if (modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
+        {
+            double passiveDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 55.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 4.5 + highTempBonusC, passiveDeratePct);
+        }
+
+        if (modelCaps.NacelleCoolingType == NacelleCoolingType.FORCED_AIR_FANS)
+        {
+            bool fansRunning = !turbine.LotoLocked && (weather.AmbientTempC >= 24.0 || turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC);
+            double fanDraw = fansRunning ? 0.02 : 0.0;
+            double fanDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 42.0, 1) : 0.0;
+            double starvedFanPenaltyC = foulingPct >= 45.0 ? 3.5 : 0.0;
+            return new NacelleHvacStepResult(fanDraw, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, starvedFanPenaltyC + highTempBonusC, fanDeratePct);
+        }
+
+        // ACTIVE_HVAC_CHILLER
+        bool smokeRecirc = turbine.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC;
+        bool wantsChiller = !turbine.LotoLocked
+            && turbine.HvacCoolingMode == HvacCoolingMode.AUTO
+            && (weather.AmbientTempC >= 22.0 || smokeRecirc);
+
+        if (turbine.HvacCoolingFaulted)
+        {
+            double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
+        }
+
+        if (!wantsChiller)
+        {
+            double ecoDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 40.0, 1) : 0.0;
+            return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, false, 2.0, ecoDeratePct);
+        }
+
+        bool wasRunning = turbine.HvacDrawMw > 0.025;
+        int currentDay = Math.Max(1, weather.DayNumber);
+        if (!wasRunning)
+        {
+            int daysSinceChecked = Math.Max(0, currentDay - turbine.HvacLastCheckedDay);
+            if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"hvac-401-90d-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "HVAC_CHILLER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HVAC-401",
+                    Summary: $"{turbine.TurbineId}: Active nacelle HVAC chiller failed to start ({daysSinceChecked}d since last test/service; > 90-day window). +14 °C thermal penalty until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
+                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-HRS",
+                        ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({turbine.TurbineId}-IO-NENV)"
+                    }));
+                double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+                return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
+            }
+        }
+
+        double deltaHours = Math.Max(1, stepMinutes) / 60.0;
+        double foulingWearMult = foulingPct >= 45.0 ? 1.75 : 1.0;
+        double nextRunHrs = Math.Round(turbine.HvacRuntimeHours + deltaHours, 4);
+        double nextSvcHrs = Math.Round(turbine.HvacHoursSinceLastService + (deltaHours * foulingWearMult), 4);
+
+        if (nextSvcHrs > 720.0)
+        {
+            double progress = Math.Clamp((nextSvcHrs - 720.0) / 1440.0, 0.0, 1.0);
+            double dx = (deltaHours * foulingWearMult) / 1440.0;
+            double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
+            if (rng.NextUnitDouble() < pFailStep)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"hvac-401-wear-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "HVAC_CHILLER_FAULT",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "HVAC-401",
+                    Summary: $"{turbine.TurbineId}: Active nacelle HVAC chiller compressor burnout detected. +14 °C thermal penalty active until serviced.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-NENV",
+                        ["sensorId"] = $"{turbine.TurbineId}-HVAC-HRS",
+                        ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({turbine.TurbineId}-IO-NENV)"
+                    }));
+                double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
+                return new NacelleHvacStepResult(0.0, nextRunHrs, nextSvcHrs, true, 14.0, faultDeratePct);
+            }
+        }
+
+        double chillerDrawMw = Math.Round(Math.Clamp(0.05 + (ratedRefMw * 0.003), 0.05, 0.08), 4);
+        double activeDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 22.0, 1) : 0.0;
+        return new NacelleHvacStepResult(chillerDrawMw, nextRunHrs, nextSvcHrs, false, -5.5, activeDeratePct);
+    }
+
+    /// <summary>
+    /// BL-072: Computes live converter reactive power output (MVAr) gated by capabilities.ReactivePowerCapability,
+    /// supporting stopped-rotor STATCOM (WindFREE™) grid voltage support below cut-in and during storm cut-out.
+    /// </summary>
+    private static double ComputeReactivePowerMvar(
+        TurbineUnitState turbine,
+        TurbineModelCapabilities modelCaps,
+        double poiReactiveTargetMvar,
+        int fleetUnitCount,
+        bool utilityBlackoutActive,
+        bool isSpinningOnline)
+    {
+        if (utilityBlackoutActive
+            || turbine.LotoLocked
+            || !turbine.BreakerClosed
+            || turbine.CatastrophicFailure
+            || turbine.GroundFaultAlarm
+            || !turbine.PlcHeartbeatOk
+            || modelCaps.ReactivePowerCapability == ReactivePowerCapability.NONE
+            || modelCaps.MaxReactiveMvar <= 0.01)
+        {
+            return 0.0;
+        }
+
+        double maxQ = modelCaps.MaxReactiveMvar;
+        if (isSpinningOnline)
+        {
+            return turbine.ReactivePowerMode switch
+            {
+                ReactivePowerMode.UNITY_PF => 0.0,
+                ReactivePowerMode.MANUAL_MVAR => Math.Round(Math.Clamp(turbine.ReactivePowerTargetMvar, -maxQ, maxQ), 2),
+                ReactivePowerMode.AUTO_VOLTAGE_Q or ReactivePowerMode.STOPPED_ROTOR_STATCOM =>
+                    Math.Round(Math.Clamp(poiReactiveTargetMvar / Math.Max(1, fleetUnitCount), -maxQ, maxQ), 2),
+                _ => 0.0
+            };
+        }
+
+        // Stopped rotor (below cut-in, storm cut-out, or environmental curtailment):
+        // ONLY STOPPED_ROTOR_STATCOM (WindFREE™) models in STOPPED_ROTOR_STATCOM mode supply reactive MVAr!
+        if (modelCaps.ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM
+            && turbine.ReactivePowerMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM)
+        {
+            double desired = Math.Abs(poiReactiveTargetMvar) >= 0.1
+                ? poiReactiveTargetMvar / Math.Max(1, fleetUnitCount)
+                : (Math.Abs(turbine.ReactivePowerTargetMvar) >= 0.1 ? turbine.ReactivePowerTargetMvar : maxQ * 0.6);
+            return Math.Round(Math.Clamp(desired, -maxQ, maxQ), 2);
+        }
+
+        return 0.0;
+    }
+
+    /// <summary>
+    /// BL-074: Evaluates external Yaw Control Power Backup during high-wind blackouts (AuxBusSource == DE_ENERGIZED &amp;&amp; wind &gt;= 18 m/s).
+    /// Equipped units drain backup battery to hold nacelle into shifting storm gusts (recharging once BESS/Diesel restores aux bus);
+    /// unequipped or depleted units stall broadside (&gt;35 deg), amplifying tower/blade structural damage and latching YAW-405.
+    /// </summary>
+    private static TurbineUnitState EvaluateStormYawBackupStep(
+        TurbineUnitState turbine,
+        TurbineWindSample wind,
+        WeatherSiteState weather,
+        AuxBusSource auxBusSource,
+        TurbineModelCapabilities modelCaps,
+        long tick,
+        int stepMinutes,
+        List<EventEnvelope> events)
+    {
+        if (turbine.LotoLocked || turbine.CatastrophicFailure)
+        {
+            return turbine;
+        }
+
+        bool hasBatt = modelCaps.HasYawBackupBattery || turbine.HasRetrofit("YAW_BACKUP_BATTERY");
+        double extendedEnduranceScale = (modelCaps.HasYawBackupBattery && turbine.HasRetrofit("YAW_BACKUP_BATTERY")) ? 0.50 : 1.0;
+        int currentDay = Math.Max(1, weather.DayNumber);
+        int daysSinceTest = Math.Max(0, currentDay - turbine.YawBackupBatteryLastTestedDay);
+        double nextHealthPct = turbine.YawBackupBatteryHealthPct;
+        if (hasBatt && daysSinceTest > 90)
+        {
+            // Gradual calendar capacity degradation past 90-day test/service window
+            double targetHealth = Math.Clamp(100.0 - ((daysSinceTest - 90) * 0.35), 35.0, 100.0);
+            nextHealthPct = Math.Min(nextHealthPct, Math.Round(targetHealth, 2));
+        }
+
+        if (auxBusSource != AuxBusSource.DE_ENERGIZED)
+        {
+            if (hasBatt && turbine.YawBackupBatterySocPct < 100.0)
+            {
+                double recharged = Math.Round(Math.Clamp(turbine.YawBackupBatterySocPct + (0.80 * stepMinutes), 0.0, 100.0), 2);
+                return turbine with { YawBackupBatterySocPct = recharged, YawBackupBatteryHealthPct = nextHealthPct };
+            }
+            return nextHealthPct < turbine.YawBackupBatteryHealthPct
+                ? turbine with { YawBackupBatteryHealthPct = nextHealthPct }
+                : turbine;
+        }
+
+        // Station aux bus is DE_ENERGIZED (blackout without BESS/Diesel black-start)
+        if (wind.EffectiveWindSpeedMps < 18.0)
+        {
+            return nextHealthPct < turbine.YawBackupBatteryHealthPct
+                ? turbine with { YawBackupBatteryHealthPct = nextHealthPct }
+                : turbine;
+        }
+
+        // High-wind blackout (>= 18 m/s): shifting storm gusts demand active yaw torque!
+        if (hasBatt && turbine.YawBackupBatterySocPct > 0.5)
+        {
+            double healthScale = 100.0 / Math.Max(35.0, nextHealthPct);
+            double drain = 0.55 * stepMinutes * healthScale * extendedEnduranceScale;
+            double prevSoc = turbine.YawBackupBatterySocPct;
+            double nextSoc = Math.Round(Math.Clamp(prevSoc - drain, 0.0, 100.0), 2);
+
+            if (prevSoc > 35.0 && nextSoc <= 35.0)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"yaw-205-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "YAW_BACKUP_BATTERY_LOW",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "YAW-205",
+                    Summary: $"{turbine.TurbineId}: Yaw storm backup battery reserve dropped to {nextSoc:F0}% during blackout ({wind.EffectiveWindSpeedMps:F1} m/s). Restore BESS or Backup Diesel aux bus to prevent broadside storm damage.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                        ["sensorId"] = $"{turbine.TurbineId}-YAW-BATT",
+                        ["sensorSource"] = $"Yaw Backup Battery State of Charge ({turbine.TurbineId}-PLC-YAWN)"
+                    }));
+            }
+
+            if (nextSoc > 0.5)
+            {
+                // Battery kept nacelle pointed safely into incoming storm winds!
+                return turbine with
+                {
+                    YawBackupBatterySocPct = nextSoc,
+                    YawBackupBatteryHealthPct = nextHealthPct
+                };
+            }
+
+            // Battery depleted during this step -> fall through into broadside gust exposure!
+            turbine = turbine with { YawBackupBatterySocPct = 0.0, YawBackupBatteryHealthPct = nextHealthPct };
+        }
+
+        // Unequipped or depleted yaw backup battery during high-wind blackout -> nacelle stalls broadside (>35 deg)!
+        var tel = turbine.SafeTelemetry;
+        double broadsideErrDeg = Math.Round(Math.Clamp(Math.Max(Math.Abs(tel.YawErrorDeg), 44.0) + (wind.LocalTurbulenceRatio * 18.0), 42.0, 75.0), 1);
+        double nextTowerVib = Math.Round(Math.Max(tel.TowerVibrationMmS, 5.2 + (wind.EffectiveWindSpeedMps - 18.0) * 0.25), 2);
+        double nextBladeStrain = Math.Round(Math.Max(tel.BladeRootStrainUe, 1650.0 + (wind.EffectiveWindSpeedMps - 18.0) * 45.0), 0);
+        double nextYawWear = Math.Round(Math.Clamp(tel.YawWearPct + (0.35 * stepMinutes), 0.0, 100.0), 2);
+        double nextHealth = Math.Round(Math.Clamp(turbine.OverallHealthPct - (0.45 * stepMinutes), 5.0, 100.0), 2);
+
+        if (!turbine.StormBroadsideDamageActive)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-405-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_STORM_BROADSIDE_DAMAGE",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "YAW-405",
+                Summary: $"{turbine.TurbineId}: Nacelle stalled broadside ({broadsideErrDeg:F0}° yaw error) to {wind.EffectiveWindSpeedMps:F1} m/s blackout storm gusts ({(hasBatt ? "yaw backup battery depleted" : "no yaw backup battery equipped")}). Structural lockout active until Yaw & Nacelle service completes.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbine.TurbineId}-TWR-VIB",
+                    ["sensorSource"] = $"Tower Fore-Aft Accelerometer & Yaw Safety PLC ({turbine.TurbineId}-PLC-YAWN)"
+                }));
+        }
+
+        return turbine with
+        {
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            ActivePowerMw = 0.0,
+            ReactivePowerMvar = 0.0,
+            BreakerClosed = false,
+            StormBroadsideDamageActive = true,
+            OverallHealthPct = nextHealth,
+            YawBackupBatteryHealthPct = nextHealthPct,
+            Telemetry = tel with
+            {
+                YawErrorDeg = broadsideErrDeg,
+                TowerVibrationMmS = nextTowerVib,
+                BladeRootStrainUe = nextBladeStrain,
+                YawWearPct = nextYawWear
+            }
+        };
+    }
 
     public static double ComputeAcousticNoiseDba(
         double rotorRpm,

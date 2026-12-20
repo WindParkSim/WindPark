@@ -1,0 +1,73 @@
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace WindPark.UI.Tests;
+
+/// <summary>
+/// Hosts a single persistent STA thread + WPF Application with ScadaTheme.xaml merged so
+/// multiple WPF window smoke tests in WindPark.UI.Tests share the same Application Dispatcher
+/// without cross-thread ownership conflicts.
+/// </summary>
+internal static class WpfTestStaRunner
+{
+    private static readonly object InitLock = new();
+    private static Dispatcher? _dispatcher;
+
+    public static void Run(Action action)
+    {
+        var dispatcher = EnsureDispatcher();
+        Exception? captured = null;
+        dispatcher.Invoke(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                captured = ex;
+            }
+        });
+
+        if (captured is not null)
+        {
+            ExceptionDispatchInfo.Capture(captured).Throw();
+        }
+    }
+
+    private static Dispatcher EnsureDispatcher()
+    {
+        if (_dispatcher is not null) return _dispatcher;
+        lock (InitLock)
+        {
+            if (_dispatcher is not null) return _dispatcher;
+            using var ready = new ManualResetEventSlim(false);
+            var thread = new Thread(() =>
+            {
+                if (Application.Current is null)
+                {
+                    var app = new Application
+                    {
+                        ShutdownMode = ShutdownMode.OnExplicitShutdown
+                    };
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
+                        Source = new Uri("pack://application:,,,/WindPark.UI;component/Theme/ScadaTheme.xaml", UriKind.Absolute)
+                    });
+                }
+
+                _dispatcher = Dispatcher.CurrentDispatcher;
+                ready.Set();
+                Dispatcher.Run();
+            })
+            {
+                IsBackground = true
+            };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            ready.Wait();
+            return _dispatcher!;
+        }
+    }
+}

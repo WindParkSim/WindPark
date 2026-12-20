@@ -60,7 +60,7 @@ public sealed class ScadaAudioTests
     [Fact]
     public void Synthesizer_ProducesValidDistinctDeterministicPcmWavBuffers_ForAll11Sounds()
     {
-        Assert.Equal(11, ScadaAudioCatalog.All.Count);
+        Assert.Equal(13, ScadaAudioCatalog.All.Count);
 
         var hashes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var def in ScadaAudioCatalog.All)
@@ -148,9 +148,9 @@ public sealed class ScadaAudioTests
             var afterRevert = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
             Assert.Equal(ScadaAudioSourceKind.PACK_WAV, afterRevert.SourceKind);
 
-            // Export built-in WAVs writes all 11 valid files
+            // Export built-in WAVs writes all 13 valid files
             int exported = resolver.ExportBuiltInWavs(exportDir);
-            Assert.Equal(11, exported);
+            Assert.Equal(13, exported);
             foreach (var def in ScadaAudioCatalog.All)
             {
                 string exportedFile = Path.Combine(exportDir, def.WavFileName);
@@ -370,8 +370,8 @@ public sealed class ScadaAudioTests
                 var settingsVm = new SettingsViewModel(svc);
                 Assert.Equal(3, settingsVm.Sections.Count);
                 Assert.Equal("audio", settingsVm.Sections[0].SectionId);
-                Assert.Equal(9, settingsVm.AudioSection.AlarmSounds.Count);
-                Assert.Equal(2, settingsVm.AudioSection.TactileSounds.Count);
+                Assert.Equal(10, settingsVm.AudioSection.AlarmSounds.Count);
+                Assert.Equal(3, settingsVm.AudioSection.TactileSounds.Count);
 
                 settingsVm.AudioSection.MasterVolumePct = 50;
                 var infoRow = settingsVm.AudioSection.AlarmSounds.Single(r => r.SoundId == ScadaAudioSoundId.INFO_ADVISORY);
@@ -403,6 +403,81 @@ public sealed class ScadaAudioTests
             svc2.ProcessSnapshotAlarms([MakeAlarm("w1", "GEAR-201", AlarmSeverity.WARNING)]);
             Assert.Single(backend2.Plays);
             Assert.EndsWith("warning_alarm.wav", backend2.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GeneralEvacuationKlaxon_MatchesExactAnsiS341Temporal3Envelope_AndTriggersImmediatelyWhilePaused()
+    {
+        // 1. Verify synthesized PCM16 WAV matches exact ANSI S3.41 cycle:
+        //    0.5s ON, 0.5s OFF, 0.5s ON, 0.5s OFF, 0.5s ON, 1.5s OFF = 4.000s total.
+        byte[] wav = ScadaPcmToneSynthesizer.SynthesizeWavBytes(ScadaAudioSoundId.GENERAL_EVACUATION_ALARM);
+        int dataBytes = BitConverter.ToInt32(wav, 40);
+        int sampleCount = dataBytes / 2;
+        Assert.Equal(ScadaPcmToneSynthesizer.SampleRateHz * 4, sampleCount);
+
+        double WindowPeak(double startSec, double endSec)
+        {
+            int s0 = (int)(startSec * ScadaPcmToneSynthesizer.SampleRateHz);
+            int s1 = Math.Min(sampleCount, (int)(endSec * ScadaPcmToneSynthesizer.SampleRateHz));
+            double peak = 0.0;
+            for (int i = s0; i < s1; i++)
+            {
+                short sample = BitConverter.ToInt16(wav, 44 + (i * 2));
+                peak = Math.Max(peak, Math.Abs(sample) / 32768.0);
+            }
+            return peak;
+        }
+
+        // Three 0.5s ON phases
+        Assert.True(WindowPeak(0.05, 0.45) > 0.5);
+        Assert.True(WindowPeak(1.05, 1.45) > 0.5);
+        Assert.True(WindowPeak(2.05, 2.45) > 0.5);
+
+        // Exact OFF gaps (0.5s, 0.5s, 1.5s)
+        Assert.Equal(0.0, WindowPeak(0.51, 0.99));
+        Assert.Equal(0.0, WindowPeak(1.51, 1.99));
+        Assert.Equal(0.0, WindowPeak(2.51, 3.99));
+
+        // 2. Verify EMERG-400 classifies as P11 GENERAL_EVACUATION_ALARM and immediate trigger works even while paused!
+        var emergEv = MakeAlarm("emerg-400-t1", "EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED");
+        var cls = ScadaAlarmAudioClassifier.Classify(emergEv);
+        Assert.Equal(ScadaAudioSoundId.GENERAL_EVACUATION_ALARM, cls.SoundId);
+        Assert.Equal(11, cls.Priority);
+        Assert.True(cls.RepeatsWhenActive);
+
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 20, 6, 0, 0, TimeSpan.Zero);
+            var store = new UserSettingsStore(Path.Combine(root, "settings.json"));
+            var resolver = new ScadaAudioAssetResolver(Path.Combine(root, "u"), Path.Combine(root, "p"), Path.Combine(root, "c"));
+            var backend = new RecordingAudioBackend();
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+
+            svc.ProcessSnapshotAlarms([]);
+            svc.TriggerImmediateGeneralEvacuationAlarm();
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+
+            // Real EMERG-400 arriving on next tick hands off cleanly without double-playing!
+            now = now.AddMilliseconds(500);
+            svc.ProcessSnapshotAlarms([emergEv]);
+            Assert.Single(backend.Plays);
+
+            // Repeats on exact 4.0s ANSI S3.41 cadence!
+            now = now.AddMilliseconds(3500);
+            svc.EvaluateRepeatingCadence();
+            Assert.Equal(2, backend.Plays.Count);
+
+            // Silencing stops the repeating klaxon immediately!
+            svc.SilenceActiveHorns();
+            Assert.False(svc.HasActiveUnsilencedHorn);
         }
         finally
         {

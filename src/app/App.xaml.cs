@@ -1,8 +1,12 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Supervision;
+using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Engines.Chaos;
@@ -15,6 +19,7 @@ using WindPark.UI;
 using WindPark.UI.Audio;
 using WindPark.UI.Capture;
 using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.App;
@@ -23,6 +28,7 @@ public partial class App : Application
 {
     private SaveSlotRepository? _saveRepository;
     private ScadaAudioService? _audioService;
+    private SingleInstanceGuard? _singleInstanceGuard;
     private LaunchOptions _launchOptions = new(false);
     private bool _debugUiModeEnabled;
     private ISimulationSessionHost? _sessionHost;
@@ -37,6 +43,29 @@ public partial class App : Application
         try
         {
             _launchOptions = LaunchOptions.Parse(e.Args);
+            bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
+                || _launchOptions.ListCaptureTargets
+                || _launchOptions.DemoMode
+                || _launchOptions.StressTestMode;
+            UiWalkthroughCoordinator.IsSuppressed = isAutomatedCliMode;
+
+            // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
+            if (!isAutomatedCliMode)
+            {
+                _singleInstanceGuard = new SingleInstanceGuard();
+                if (!_singleInstanceGuard.IsPrimaryInstance)
+                {
+                    SingleInstanceGuard.TryBringExistingWindowToFront();
+                    MessageBox.Show(
+                        "WindPark is already running.\n\nThe existing SCADA control room window has been brought to the foreground.",
+                        "WindPark — Already Running",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                    Shutdown(0);
+                    return;
+                }
+            }
+
             if (_launchOptions.CleanStart && !_launchOptions.DemoMode)
             {
                 LocalUserDataCleaner.Purge();
@@ -60,29 +89,19 @@ public partial class App : Application
                 return;
             }
 
+            if (_launchOptions.StressTestMode)
+            {
+                StartInteractiveStressTest();
+                return;
+            }
+
             if (_launchOptions.DemoMode)
             {
                 StartInteractiveDemoSave();
                 return;
             }
 
-            var savedSettings = _audioService.SettingsStore.Load();
-            _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
-            DebugTag.SetEnabled(_debugUiModeEnabled);
-
-            var menu = new GameMenuWindow(
-                _saveRepository,
-                activeSlotId: null,
-                isStartupLaunch: true,
-                audioService: _audioService,
-                onDebugModeChanged: enabled => _debugUiModeEnabled = enabled);
-            if (menu.ShowDialog() != true || menu.Result.Action == GameMenuAction.EXIT_APP)
-            {
-                Shutdown(0);
-                return;
-            }
-
-            StartOrResumeSlot(menu.Result);
+            _ = RunPolishedInteractiveStartupAsync();
         }
         catch (Exception ex)
         {
@@ -100,6 +119,198 @@ public partial class App : Application
             }
             Shutdown(1);
         }
+    }
+
+    private async Task RunPolishedInteractiveStartupAsync()
+    {
+        try
+        {
+            var savedSettings = _audioService!.SettingsStore.Load();
+            _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
+            DebugTag.SetEnabled(_debugUiModeEnabled);
+
+            bool isInitialLaunch = !savedSettings.Startup.HasSeenWelcomeMessage;
+
+            // Play the opening title audio only on initial game launch (tied to the same first-run welcome logic, reset by --clean-start).
+            if (isInitialLaunch)
+            {
+                _audioService.PlayStartupChime();
+            }
+
+            // Build read-only Standby / Offline MainWindow backdrop ($0, 0 turbines, paused, zero disk writes).
+            var standbySession = new StandbySimulationSessionHost(_debugUiModeEnabled);
+            _sessionHost = standbySession;
+            var mainWindow = new MainWindow(
+                standbySession,
+                _debugUiModeEnabled,
+                _saveRepository,
+                HandleMenuSelectionFromActiveSession,
+                _audioService);
+
+            var initialPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: savedSettings.Window,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(mainWindow, initialPlacement);
+            mainWindow.PersistWindowPlacementOnClose = initialPlacement.ShouldPersistOnClose;
+
+            mainWindow.Closed += (_, _) =>
+            {
+                if (!_isSwitchingSlots && ReferenceEquals(mainWindow, _activeMainWindow))
+                {
+                    Shutdown(0);
+                }
+            };
+
+            _activeMainWindow = mainWindow;
+            MainWindow = mainWindow;
+            mainWindow.Show();
+            mainWindow.Activate();
+
+            // Strict modal GameMenuWindow owned by the standby SCADA backdrop (shows first-run welcome on top once).
+            var menu = new GameMenuWindow(
+                _saveRepository!,
+                activeSlotId: null,
+                isStartupLaunch: true,
+                audioService: _audioService,
+                onDebugModeChanged: enabled =>
+                {
+                    _debugUiModeEnabled = enabled;
+                    standbySession.SetDebugUiEnabled(enabled);
+                },
+                showFirstRunWelcome: isInitialLaunch)
+            {
+                Owner = mainWindow
+            };
+
+            if (menu.ShowDialog() != true || menu.Result.Action == GameMenuAction.EXIT_APP)
+            {
+                Shutdown(0);
+                return;
+            }
+
+            await StartOrResumeSlotAsync(menu.Result);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
+                "WindPark — Critical Startup Failure",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private void StartInteractiveStressTest()
+    {
+        _debugUiModeEnabled = _launchOptions.DebugUiOverride == true;
+        DebugTag.SetEnabled(_debugUiModeEnabled);
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        string repoRoot = Directory.GetParent(dataDir)?.FullName ?? Environment.CurrentDirectory;
+        string outputDir = _launchOptions.ScreenshotOutputDir
+            ?? Path.Combine(repoRoot, "dist", "stress-reports");
+        ulong seed = _launchOptions.StressTestSeed ?? StressTestScenarioBuilder.DefaultStressSeed;
+
+        var (bundle, world) = StressTestScenarioBuilder.BuildPeakScaleWorld(dataDir);
+        var orchestrator = CreateOrchestrator(
+            bundle: bundle,
+            worldState: world,
+            seed: seed,
+            minutesPerTick: bundle.Map.SimulatedMinutesPerTick,
+            bypassChaosHolds: true,
+            enableTickProfiling: true);
+
+        StressTestScenarioBuilder.EnqueuePeakLoadStressors(orchestrator, baseTick: 0);
+
+        var session = new SimulationSessionHost(
+            mapTitle: $"{bundle.Map.DisplayName} [STRESS-TEST 48-UNIT]",
+            orchestrator: orchestrator,
+            mapId: bundle.Map.MapId,
+            saveRepository: null,
+            activeSaveSlotId: null,
+            autosaveIntervalTicks: 0,
+            debugUiEnabled: _debugUiModeEnabled,
+            readOnlyDemoMode: true);
+
+        StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
+        session.SetSpeedMultiplier(_launchOptions.StressTestSpeed);
+
+        var profiler = new StressTestProfiler("WPF_UI", bundle.Map.MapId, seed);
+        long lastFrameStamp = Stopwatch.GetTimestamp();
+        double latestFrameMs = 0.0;
+        int cachedSensorCount = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot).Count;
+
+        void OnRenderFrame(object? sender, EventArgs e)
+        {
+            long now = Stopwatch.GetTimestamp();
+            latestFrameMs = Stopwatch.GetElapsedTime(lastFrameStamp, now).TotalMilliseconds;
+            lastFrameStamp = now;
+        }
+
+        CompositionTarget.Rendering += OnRenderFrame;
+        session.SnapshotUpdated += snap =>
+        {
+            profiler.RecordSample(
+                tick: snap.Tick,
+                totalTickMs: 0.0,
+                engineTimingsMs: null,
+                projectionMs: 0.0,
+                turbineCount: snap.TurbineFleet.Turbines.Count,
+                sensorCount: cachedSensorCount,
+                controllerCount: snap.SystemHealth.Count,
+                activeAlarmCount: snap.ActiveAlarms.Count,
+                workOrderCount: snap.WorkEmergency.ActiveWorkOrderCount,
+                wrenchHistoryCount: 0,
+                uiFrameMs: latestFrameMs);
+        };
+
+        _audioService?.ResetSessionTracking();
+        _sessionHost = session;
+        var window = new MainWindow(
+            session,
+            _debugUiModeEnabled,
+            saveRepository: null,
+            onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
+            audioService: _audioService);
+
+        if (_launchOptions.HasFixedScreenSize)
+        {
+            var fixedPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: null,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(window, fixedPlacement);
+        }
+
+        window.Closed += (_, _) =>
+        {
+            CompositionTarget.Rendering -= OnRenderFrame;
+            try
+            {
+                profiler.ExportReports(outputDir, "stress-ui");
+            }
+            catch
+            {
+                // Best-effort telemetry export on interactive stress-test exit.
+            }
+
+            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+            {
+                Shutdown(0);
+            }
+        };
+
+        _activeMainWindow = window;
+        MainWindow = window;
+        window.Show();
+        window.Activate();
+        session.Start();
     }
 
     private void StartInteractiveDemoSave()
@@ -128,6 +339,17 @@ public partial class App : Application
             saveRepository: null,
             onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
             audioService: _audioService);
+
+        if (_launchOptions.HasFixedScreenSize)
+        {
+            var fixedPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: null,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(window, fixedPlacement);
+        }
 
         window.Closed += (_, _) =>
         {
@@ -304,7 +526,9 @@ public partial class App : Application
         WindPark.Contracts.Presets.LoadedMapBundle bundle,
         WindPark.Contracts.Domains.SimulationWorldState worldState,
         ulong seed,
-        int minutesPerTick)
+        int minutesPerTick,
+        bool bypassChaosHolds = false,
+        bool enableTickProfiling = false)
     {
         ISimulationEngine[] engines =
         [
@@ -312,7 +536,8 @@ public partial class App : Application
             new ChaosEngine(
                 events: bundle.Events.Values,
                 wrenches: bundle.Wrenches.Values,
-                map: bundle.Map),
+                map: bundle.Map,
+                bypassHoldPeriods: bypassChaosHolds),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
             new PlantBessGridEngine(
@@ -326,10 +551,11 @@ public partial class App : Application
             simulatedMinutesPerTick: minutesPerTick,
             initialState: worldState,
             engines: engines,
-            enforceWallClockWatchdog: true);
+            enforceWallClockWatchdog: !bypassChaosHolds,
+            enableTickProfiling: enableTickProfiling);
     }
 
-    private void StartOrResumeSlot(GameMenuSelection selection)
+    private async Task StartOrResumeSlotAsync(GameMenuSelection selection)
     {
         if (selection.Action == GameMenuAction.EXIT_APP)
         {
@@ -337,36 +563,53 @@ public partial class App : Application
             return;
         }
 
+        // Immediately show a "LOADING ... PLEASE WAIT" status in the top informational banner
+        // and let WPF paint a frame before heavy map/save/engine initialization runs.
+        bool isResuming = selection.Action == GameMenuAction.RESUME_SLOT;
+        if (_activeMainWindow is not null)
+        {
+            _activeMainWindow.ShowLoadingStatusBanner(isResuming);
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Render);
+        }
+
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var saveRepo = _saveRepository ??= new SaveSlotRepository();
-        SaveGameDocument? loadedDoc = selection.Action == GameMenuAction.RESUME_SLOT
-            ? saveRepo.LoadSlot(selection.SlotId)
-            : null;
+        bool debugUiSnapshot = _debugUiModeEnabled;
 
-        string mapId = loadedDoc?.MapId ?? selection.MapId;
-        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
-        var worldState = loadedDoc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
-        ulong seed = loadedDoc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
-        int minutesPerTick = loadedDoc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
+        var (loadedDoc, session) = await Task.Run(() =>
+        {
+            SaveGameDocument? doc = isResuming
+                ? saveRepo.LoadSlot(selection.SlotId)
+                : null;
 
-        var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);
+            string mapId = doc?.MapId ?? selection.MapId;
+            var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+            var worldState = doc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
+            ulong seed = doc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
+            int minutesPerTick = doc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;
 
-        var session = new SimulationSessionHost(
-            mapTitle: loadedDoc?.MapTitle ?? bundle.Map.DisplayName,
-            orchestrator: orchestrator,
-            mapId: bundle.Map.MapId,
-            saveRepository: saveRepo,
-            activeSaveSlotId: selection.SlotId,
-            restoredBuffers: loadedDoc?.SessionBuffers,
-            debugUiEnabled: _debugUiModeEnabled,
-            customPlantName: loadedDoc?.CustomPlantName);
+            var orchestrator = CreateOrchestrator(bundle, worldState, seed, minutesPerTick);
+            var host = new SimulationSessionHost(
+                mapTitle: doc?.MapTitle ?? bundle.Map.DisplayName,
+                orchestrator: orchestrator,
+                mapId: bundle.Map.MapId,
+                saveRepository: saveRepo,
+                activeSaveSlotId: selection.SlotId,
+                restoredBuffers: doc?.SessionBuffers,
+                debugUiEnabled: debugUiSnapshot,
+                customPlantName: doc?.CustomPlantName);
+
+            return (doc, host);
+        });
 
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
+        bool runHydration = true;
         if (_audioService is not null)
         {
-            var autosavePrefs = _audioService.SettingsStore.Load().Autosave;
-            session.ConfigureAutosave(autosavePrefs.Enabled, autosavePrefs.IntervalHours, autosavePrefs.SaveOnExit);
+            var prefs = _audioService.SettingsStore.Load();
+            session.ConfigureAutosave(prefs.Autosave.Enabled, prefs.Autosave.IntervalHours, prefs.Autosave.SaveOnExit);
+            runHydration = prefs.Startup.EnableStartupOnlineSequence;
         }
 
         if (loadedDoc is null)
@@ -374,28 +617,48 @@ public partial class App : Application
             session.SaveNow(selection.SlotId);
         }
 
+        var oldSession = _sessionHost;
         _audioService?.ResetSessionTracking();
         _sessionHost = session;
-        var window = new MainWindow(
-            session,
-            _debugUiModeEnabled,
-            saveRepo,
-            HandleMenuSelectionFromActiveSession,
-            _audioService);
 
-        window.Closed += (_, _) =>
+        // BL-054 Stage 6: Reuse the already-open MainWindow cleanly without window-close flicker!
+        if (_activeMainWindow is not null)
         {
-            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
-            {
-                Shutdown(0);
-            }
-        };
+            _activeMainWindow.AttachSession(
+                session,
+                saveRepo,
+                runOnlineHydration: runHydration,
+                autoStartSession: true);
+            _activeMainWindow.Activate();
+        }
+        else
+        {
+            var window = new MainWindow(
+                session,
+                _debugUiModeEnabled,
+                saveRepo,
+                HandleMenuSelectionFromActiveSession,
+                _audioService);
 
-        _activeMainWindow = window;
-        MainWindow = window;
-        window.Show();
-        window.Activate();
-        session.Start();
+            window.Closed += (_, _) =>
+            {
+                if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+                {
+                    Shutdown(0);
+                }
+            };
+
+            _activeMainWindow = window;
+            MainWindow = window;
+            window.Show();
+            window.Activate();
+            session.Start();
+        }
+
+        if (oldSession is not null && !ReferenceEquals(oldSession, session))
+        {
+            await oldSession.DisposeAsync();
+        }
     }
 
     private async void HandleMenuSelectionFromActiveSession(GameMenuSelection selection)
@@ -408,24 +671,13 @@ public partial class App : Application
         _isSwitchingSlots = true;
         try
         {
-            var oldWindow = _activeMainWindow;
-            var oldSession = _sessionHost;
-            _activeMainWindow = null;
-            _sessionHost = null;
-
-            oldWindow?.Close();
-            if (oldSession is not null)
-            {
-                await oldSession.DisposeAsync();
-            }
-
             if (selection.Action == GameMenuAction.EXIT_APP)
             {
                 Shutdown(0);
                 return;
             }
 
-            StartOrResumeSlot(selection);
+            await StartOrResumeSlotAsync(selection);
         }
         finally
         {
@@ -443,6 +695,9 @@ public partial class App : Application
 
         _audioService?.Dispose();
         _audioService = null;
+
+        _singleInstanceGuard?.Dispose();
+        _singleInstanceGuard = null;
 
         base.OnExit(e);
     }

@@ -18,6 +18,9 @@ public sealed class PlantSettingsViewModel : ObservableBase
     private string _plantNameInput;
     private string _defaultMapTitle;
     private bool _debugAndTestModeEnabled;
+    private bool _enableStartupOnlineSequence;
+    private bool _enableUiWalkthroughs;
+    private int _completedWalkthroughCount;
 
     public PlantSettingsViewModel(
         ISimulationSessionHost? session,
@@ -32,13 +35,18 @@ public sealed class PlantSettingsViewModel : ObservableBase
         _defaultMapTitle = session?.MapTitle ?? "No Active Career Loaded";
         _plantNameInput = session?.EffectivePlantName ?? string.Empty;
 
-        bool persistedDebug = settingsStore?.Load().Developer.DebugAndTestModeEnabled ?? false;
+        var loadedDoc = settingsStore?.Load();
+        bool persistedDebug = loadedDoc?.Developer.DebugAndTestModeEnabled ?? false;
         _debugAndTestModeEnabled = session is not null
             ? session.DebugUiEnabled
             : (persistedDebug || DebugTag.IsEnabled);
+        _enableStartupOnlineSequence = loadedDoc?.Startup.EnableStartupOnlineSequence ?? true;
+        _enableUiWalkthroughs = loadedDoc?.Walkthrough.Enabled ?? true;
+        _completedWalkthroughCount = loadedDoc?.Walkthrough.CompletedSurfaceIds.Count ?? 0;
 
         ApplyPlantNameCommand = new RelayCommand(_ => ApplyPlantName(), _ => HasActiveSession);
         ResetPlantNameCommand = new RelayCommand(_ => ResetPlantName(), _ => HasActiveSession);
+        ResetWalkthroughsCommand = new RelayCommand(_ => ResetWalkthroughs());
     }
 
     public bool HasActiveSession => _session is not null;
@@ -70,8 +78,81 @@ public sealed class PlantSettingsViewModel : ObservableBase
         ? "Status: Enabled (manage \"Debug...\" and \"Debug Tags\" in the lower-right corner of the main window)."
         : "Status: Off (standard operator console view).";
 
+    public bool EnableStartupOnlineSequence
+    {
+        get => _enableStartupOnlineSequence;
+        set
+        {
+            if (SetProperty(ref _enableStartupOnlineSequence, value))
+            {
+                PersistStartupSequence(value);
+            }
+        }
+    }
+
+    private void PersistStartupSequence(bool enabled)
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Startup.EnableStartupOnlineSequence = enabled;
+            _settingsStore.Save(doc);
+        }
+
+        _reportStatus(enabled
+            ? "Staggered SCADA \"Plant Coming Online\" startup hydration enabled."
+            : "Staggered startup hydration disabled. Loaded careers will display immediately.");
+    }
+
+    public bool EnableUiWalkthroughs
+    {
+        get => _enableUiWalkthroughs;
+        set
+        {
+            if (SetProperty(ref _enableUiWalkthroughs, value))
+            {
+                PersistWalkthroughEnabled(value);
+            }
+        }
+    }
+
+    public string WalkthroughProgressHint =>
+        $"Completed walkthroughs: {_completedWalkthroughCount} of {Helpers.UiWalkthroughCatalog.AllSurfaces.Count} surfaces.";
+
     public RelayCommand ApplyPlantNameCommand { get; }
     public RelayCommand ResetPlantNameCommand { get; }
+    public RelayCommand ResetWalkthroughsCommand { get; }
+
+    private void PersistWalkthroughEnabled(bool enabled)
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Walkthrough.Enabled = enabled;
+            _settingsStore.Save(doc);
+        }
+
+        _reportStatus(enabled
+            ? "Interactive UI walkthroughs enabled for unvisited panels."
+            : "Interactive UI walkthroughs disabled.");
+    }
+
+    private void ResetWalkthroughs()
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Walkthrough.ResetAll();
+            doc.Walkthrough.Enabled = true;
+            _settingsStore.Save(doc);
+        }
+
+        _completedWalkthroughCount = 0;
+        _enableUiWalkthroughs = true;
+        OnPropertyChanged(nameof(EnableUiWalkthroughs));
+        OnPropertyChanged(nameof(WalkthroughProgressHint));
+        _reportStatus("All UI walkthroughs reset. Opening the main console or sub-panels will replay orientation.");
+    }
 
     private void PersistAndApplyDebugMode(bool enabled)
     {

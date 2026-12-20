@@ -18,7 +18,14 @@ public static class ScadaAlarmAudioClassifier
         string code = (ev.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
         string eventType = (ev.EventType ?? string.Empty).Trim().ToUpperInvariant();
 
-        // 1. [P10] Plant Security Lockdown / Armed Threat (Top Emergency)
+        // 0. [P11] Plant Emergency General Evacuation Alarm (ANSI S3.41 Klaxon — Top Priority)
+        if (code == "EMERG-400"
+            || eventType == "PLANT_EMERGENCY_SHUTDOWN_INITIATED")
+        {
+            return FromDef(ScadaAudioSoundId.GENERAL_EVACUATION_ALARM, repeats: true);
+        }
+
+        // 1. [P10] Plant Security Lockdown / Armed Threat (Top Security Emergency)
         if (code == "SEC-902"
             || eventType is "SECURITY_ARMED_INTRUDER_LOCKDOWN" or "INTERNAL_WORKER_ARMED_INTRUDER")
         {

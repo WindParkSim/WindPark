@@ -323,30 +323,30 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
             Assert.Equal(["TUR-004"], vm.GetFleetPlan(FleetSupervisoryAction.REMOVE_LOTO).EligibleTurbineIds);
             Assert.Equal(["TUR-003"], vm.GetFleetPlan(FleetSupervisoryAction.RESTART).EligibleTurbineIds);
             Assert.Equal(["TUR-001", "TUR-002", "TUR-003"], vm.GetFleetPlan(FleetSupervisoryAction.REBOOT_PLC).EligibleTurbineIds);
-            Assert.Equal(["TUR-001", "TUR-002"], vm.GetFleetPlan(FleetSupervisoryAction.EMERGENCY_STOP).EligibleTurbineIds);
 
-            // Cancelling confirmation dispatches ZERO commands.
+            // BL-081: FLEET EMERGENCY was removed from GlobalFeatheringWindow/ViewModel so only PLANT EMERGENCY triggers plant-wide emergency operations.
+            Assert.Null(typeof(GlobalFeatheringViewModel).GetProperty("FleetEmergencyStopCommand"));
+
+            // Cancelling confirmation on Fleet Park dispatches ZERO commands.
             FleetSupervisoryConfirmRequest? capturedConfirm = null;
             vm.ConfirmFleetSupervisoryAction = req =>
             {
                 capturedConfirm = req;
                 return false;
             };
-            vm.FleetEmergencyStopCommand.Execute(null);
+            vm.FleetParkCommand.Execute(null);
             Assert.NotNull(capturedConfirm);
-            Assert.True(capturedConfirm!.IsHighRisk);
-            Assert.Equal(2, capturedConfirm.AffectedCount);
+            Assert.Equal(2, capturedConfirm!.AffectedCount);
             Assert.Equal(4, capturedConfirm.SkippedCount);
             Assert.Contains("LOTO-locked", capturedConfirm.ImpactSummary);
             Assert.Contains("under construction", capturedConfirm.ImpactSummary);
-            Assert.Contains("15.2 m/s", capturedConfirm.ImpactSummary);
             Assert.Empty(session.SubmittedCommands);
 
-            // Confirming FLEET EMERGENCY dispatches strictly to TUR-001 & TUR-002 (never LOTO-locked TUR-004).
+            // Confirming Fleet Park dispatches strictly to TUR-001 & TUR-002 (never LOTO-locked TUR-004).
             vm.ConfirmFleetSupervisoryAction = _ => true;
-            vm.FleetEmergencyStopCommand.Execute(null);
+            vm.FleetParkCommand.Execute(null);
             Assert.Equal(2, session.SubmittedCommands.Count);
-            Assert.All(session.SubmittedCommands, c => Assert.Equal(CommandType.EMERGENCY_STOP_TURBINE, c.CommandType));
+            Assert.All(session.SubmittedCommands, c => Assert.Equal(CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, c.CommandType));
             Assert.Equal(["TUR-001", "TUR-002"], session.SubmittedCommands.Select(c => c.TargetEntityId ?? string.Empty).ToArray());
 
             // Confirming Remove Fleet LOTO uses neutral confirmation (IsHighRisk = false) and targets strictly TUR-004.
@@ -424,9 +424,11 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         Assert.False(detailVm.UnitEmergencyStopCommand.CanExecute(null));
         Assert.Contains("LOTO", detailVm.UnitEmergencyStopToolTip);
 
-        // 2. ScadaMainViewModel PLANT EMERGENCY matches FLEET EMERGENCY rules: skips LOTO-locked TUR-002.
+        // 2. ScadaMainViewModel PLANT EMERGENCY (BL-076): dispatches PLANT_EMERGENCY_STOP to PLANT_BESS_GRID,
+        //    preserves LOTO-locked units, enforces 30-min safety hold, and transitions to RESET EMERGENCY SYSTEM.
         var mainVm = new ScadaMainViewModel(session);
         Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
+        Assert.Equal("PLANT EMERGENCY", mainVm.PlantEmergencyButtonLabel);
 
         FleetSupervisoryConfirmRequest? plantConfirm = null;
         mainVm.ConfirmFleetEmergencyStop = req =>
@@ -436,27 +438,62 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         };
         mainVm.PlantEmergencyStopCommand.Execute(null);
         Assert.NotNull(plantConfirm);
-        Assert.Equal("CONFIRM PLANT EMERGENCY STOP", plantConfirm!.DialogTitle);
+        Assert.Equal("CONFIRM PLANT EMERGENCY SHUTDOWN", plantConfirm!.DialogTitle);
         Assert.True(plantConfirm.IsHighRisk);
         Assert.Equal(1, plantConfirm.AffectedCount);
         Assert.Equal(1, plantConfirm.SkippedCount);
-        Assert.Contains("LOTO-locked", plantConfirm.ImpactSummary);
+        Assert.Contains("Plant-Wide Safety Inspection", plantConfirm.ImpactSummary, StringComparison.OrdinalIgnoreCase);
 
         var estopCmd = Assert.Single(session.SubmittedCommands);
-        Assert.Equal(CommandType.EMERGENCY_STOP_TURBINE, estopCmd.CommandType);
-        Assert.Equal("TUR-001", estopCmd.TargetEntityId);
+        Assert.Equal(CommandType.PLANT_EMERGENCY_STOP, estopCmd.CommandType);
+        Assert.Equal(EngineId.PLANT_BESS_GRID, estopCmd.TargetEngine);
+        Assert.Equal("ISOLATING PLANT...", mainVm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, mainVm.PlantEmergencyBannerVisibility);
+        Assert.False(mainVm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // 3. When all units are LOTO-locked or parked, PLANT EMERGENCY disables cleanly.
-        var allLockedSnap = CreateSnapshot(
+        // 3. During Step 8 awaiting safety inspection, reset remains locked; once inspection passes, button becomes RESET EMERGENCY SYSTEM.
+        var holdingSnap = CreateSnapshot(
             turbines:
             [
                 MakeUnit("TUR-001", state: TurbineOperationalState.PITCH_TO_FEATHER, breakerClosed: false, parked: true),
                 MakeUnit("TUR-002", state: TurbineOperationalState.LOTO_MAINTENANCE, breakerClosed: false, parked: true, loto: true)
-            ]);
-        session.CurrentSnapshot = allLockedSnap;
-        mainVm.ApplySnapshot(allLockedSnap);
+            ],
+            tick: 15);
+        holdingSnap = holdingSnap with
+        {
+            PlantBessGrid = holdingSnap.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyInitiatedTick = 1,
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                PlantSafetyInspectionPassed = false
+            }
+        };
+        session.CurrentSnapshot = holdingSnap;
+        mainVm.ApplySnapshot(holdingSnap);
         Assert.False(mainVm.PlantEmergencyStopCommand.CanExecute(null));
-        Assert.Contains("Skipped:", mainVm.PlantEmergencyStopToolTip);
+        Assert.Equal("INSPECTION REQUIRED", mainVm.PlantEmergencyButtonLabel);
+        Assert.Contains("Safety Inspection", mainVm.PlantEmergencyStopToolTip, StringComparison.OrdinalIgnoreCase);
+
+        var resetReadySnap = holdingSnap with
+        {
+            Tick = 95,
+            PlantBessGrid = holdingSnap.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_READY_FOR_RESET,
+                PlantSafetyInspectionPassed = true
+            }
+        };
+        session.CurrentSnapshot = resetReadySnap;
+        mainVm.ApplySnapshot(resetReadySnap);
+        Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
+        Assert.Equal("RESET EMERGENCY SYSTEM", mainVm.PlantEmergencyButtonLabel);
+
+        mainVm.PlantEmergencyStopCommand.Execute(null);
+        Assert.Equal(2, session.SubmittedCommands.Count);
+        Assert.Equal(CommandType.RESET_PLANT_EMERGENCY, session.SubmittedCommands[1].CommandType);
+        Assert.Equal(EngineId.PLANT_BESS_GRID, session.SubmittedCommands[1].TargetEngine);
     }
 
     [Fact]

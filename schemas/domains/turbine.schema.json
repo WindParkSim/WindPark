@@ -106,6 +106,13 @@
       ],
       "properties": {
         "turbineId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "customName": {
+          "oneOf": [
+            { "type": "string", "maxLength": 40 },
+            { "type": "null" }
+          ],
+          "description": "Optional operator-assigned display name suffix rendered after the permanently locked canonical turbineId prefix (BL-066)."
+        },
         "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
         "archetype": { "$ref": "#/$defs/DrivetrainArchetype" },
         "feederId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
@@ -113,7 +120,42 @@
         "operationalState": { "$ref": "#/$defs/OperationalState" },
         "activePowerMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "reactivePowerMvar": { "type": "number" },
-        "derateCapPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "reactivePowerMode": {
+          "type": "string",
+          "enum": ["UNITY_PF", "AUTO_VOLTAGE_Q", "MANUAL_MVAR", "STOPPED_ROTOR_STATCOM"],
+          "description": "Converter reactive power regulation mode gated by capabilities.reactivePowerCapability (BL-072)."
+        },
+        "reactivePowerTargetMvar": {
+          "type": "number",
+          "description": "Manual reactive power setpoint in MVAr when reactivePowerMode == MANUAL_MVAR (clamped to +/- maxReactiveMvar, BL-072)."
+        },
+        "derateCapPct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 115,
+          "description": "Active power rating setpoint percentage (0..115%; values > 100% represent Power Boost / Power Optimised Mode gated by model capabilities and health, BL-070)."
+        },
+        "boostAutoBackoffActive": {
+          "type": "boolean",
+          "description": "True when the turbine PLC automatically backed off Power Boost to 100% Rated due to thermal, oil, vibration, or health protection limits (BL-070)."
+        },
+        "bearingMicroPittingStage": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY latent bearing micro-pitting progression (0..100%) that drives leading-indicator OilDebrisPpm (>= 65 ppm GEAR-205) days ahead of CMS vibration spikes (VIB-201); stripped from player SCADA snapshots (BL-073)."
+        },
+        "highWindOperationMode": {
+          "type": "string",
+          "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"],
+          "description": "High-wind protection curve selection: abrupt nominal cut-out vs. progressive High-Wind Ride-Through tapering on capable models (BL-071)."
+        },
+        "highWindCutOutLatched": {
+          "type": "boolean",
+          "description": "True while unit is latched in high-wind cut-out awaiting local wind to subside below reCutInWindSpeedMps hysteresis threshold (BL-071)."
+        },
+        "hwrtActive": {
+          "type": "boolean",
+          "description": "True while turbine is actively tapering power across its High-Wind Ride-Through band (BL-071)."
+        },
         "wakeSteeringOffsetDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/SignedDegrees" },
         "targetWakeSteeringOffsetDeg": {
           "oneOf": [
@@ -122,6 +164,51 @@
           ]
         },
         "yawUntwistTicksRemaining": { "type": "integer", "minimum": 0 },
+        "yawBackupBatterySocPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Live state of charge (0..100%) of the external Yaw Control Power Backup battery exposed via single-value sensor {uid}-YAW-BATT on equipped/retrofitted models (BL-074)."
+        },
+        "yawBackupBatteryHealthPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY yaw backup battery capacity health (0..100%) degrading when unserviced past 90 days; stripped from player SCADA snapshots and revealed via test/inspection reports (BL-074)."
+        },
+        "yawBackupBatteryLastTestedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the yaw storm backup battery was tested or serviced (BL-074)."
+        },
+        "stormBroadsideDamageActive": {
+          "type": "boolean",
+          "description": "True when blackout broadside storm gusts (>35 deg yaw misalignment at >=18 m/s) caused structural damage and YAW-405 lockout until yaw service completes (BL-074)."
+        },
+        "environmentalOverrides": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Per-turbine environmental & acoustic compliance overrides allowing unit-level low-noise, shadow-flicker, and bat-curtailment control (BL-075).",
+          "properties": {
+            "inheritFleet": { "type": "boolean" },
+            "nightLowNoiseEnabled": { "type": "boolean" },
+            "shadowFlickerOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] },
+            "batCurtailmentOverride": { "type": "string", "enum": ["INHERIT", "FORCE_ON", "FORCE_OFF"] }
+          }
+        },
+        "installedRetrofits": {
+          "type": "array",
+          "description": "Installable OEM hardware retrofit package IDs installed on this commissioned turbine via CMMS work orders (BL-075).",
+          "items": {
+            "type": "string",
+            "enum": [
+              "SERRATED_BLADES",
+              "PROBLADE_LEP",
+              "ULTRASONIC_BAT",
+              "HIGH_TEMP_COOLING",
+              "RADAR_AVIATION_STROBE",
+              "YAW_BACKUP_BATTERY",
+              "OIL_DEBRIS_CMS"
+            ]
+          },
+          "uniqueItems": true
+        },
         "lotoLocked": { "type": "boolean" },
         "breakerClosed": { "type": "boolean" },
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },
@@ -151,6 +238,23 @@
           "enum": ["AUTO", "MANUAL_ON", "OFF"]
         },
         "bladeHeaterDrawMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "bladeHeaterRuntimeHours": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Cumulative live electro-thermal blade heater runtime hours exposed via single-value sensor {uid}-HTR-HRS (BL-063)."
+        },
+        "bladeHeaterHoursSinceService": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "INTERNAL_ONLY cumulative blade heater runtime hours since last service driving the 720..2160 hr failure curve; stripped from player SCADA snapshots and revealed only via inspection reports (BL-063)."
+        },
+        "bladeHeaterLastCheckedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the turbine blade heater system was inspected, tested, or serviced; >90 days incurs a 30% fail-to-engage risk (BL-063)."
+        },
+        "bladeHeaterFaulted": {
+          "type": "boolean",
+          "description": "True when the electro-thermal blade heater element or contactor has failed (HTR-401) and draws 0 kW until serviced (BL-063)."
+        },
         "bladeIceAccumulationPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "inspectedLeadingEdgeErosionPct": {
           "oneOf": [
@@ -171,6 +275,40 @@
         "hvacRecirculationMode": {
           "type": "string",
           "enum": ["FRESH_AIR", "SMOKE_RECIRC"]
+        },
+        "hvacCoolingMode": {
+          "type": "string",
+          "enum": ["AUTO", "ECO_OFF"],
+          "description": "Active nacelle HVAC chiller mode on ACTIVE_HVAC_CHILLER models: AUTO engages at >= 22 C or SMOKE_RECIRC; ECO_OFF saves parasitic draw and chiller runtime wear (BL-064)."
+        },
+        "ambientThermalDeratePct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "Live OEM ambient high-temperature power curve derating percentage above ambientDerateStartC (BL-064)."
+        },
+        "hvacDrawMw": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Live nacelle HVAC chiller or forced-air fan parasitic electrical draw in MW (BL-064)."
+        },
+        "hvacRuntimeHours": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Cumulative live active HVAC chiller runtime hours exposed via single-value sensor {uid}-HVAC-HRS on ACTIVE_HVAC_CHILLER models (BL-064)."
+        },
+        "hvacHoursSinceLastService": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "INTERNAL_ONLY cumulative HVAC chiller wear-hours since last service driving the 720..2160 hr failure curve (1.75x accelerated when intake filter fouled >= 45%); stripped from player SCADA snapshots (BL-064)."
+        },
+        "hvacLastCheckedDay": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Last calendar day the nacelle HVAC chiller and intake dampers were inspected, tested, or serviced (BL-064)."
+        },
+        "hvacCoolingFaulted": {
+          "type": "boolean",
+          "description": "True when the active nacelle HVAC chiller has failed (HVAC-401), incurring a thermal penalty until serviced (BL-064)."
+        },
+        "hvacDamperJammed": {
+          "type": "boolean",
+          "description": "True when the nacelle intake damper actuator is jammed (HVAC-402), preventing mode switching until serviced (BL-064)."
         },
         "intakeFilterFoulingPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "thermalDerateActive": { "type": "boolean" },

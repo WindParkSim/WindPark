@@ -11,6 +11,7 @@ startingArchetype: "FROM_SCRATCH"
 defaultSeed: 58411
 startingCashUsd: 18500000
 startingDieselFuelPct: 60.0
+chaosHoldDays: 0
 startingTurbineCount: 0
 maxPads: 42
 maxFeeders: 7
@@ -27,6 +28,16 @@ environmentProfile:
   vegetationFuelDensity: 0.04
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "GUSTY_DESERT_LULLS"
+  secondaryWindDeg: 255
+  directionalSpreadDeg: 28.0
+  diurnalSpeedAmplitudeMps: 2.8
+  diurnalDirectionSwingDeg: 22.0
+  gustVariabilityScale: 1.68
+  lullProbabilityPerDay: 0.30
+  galePersistenceHours: 6.0
+  frontalFlipIntervalDays: 0.0
 economyProfile:
   turbineBuildCapexMultiplier: 0.92
   foundationCapexMultiplier: 0.90
@@ -95,7 +106,7 @@ engineReadiness: "PARTIAL_SHIPPED"
 # Map: Nevada - Mojave High Desert Mesa (Nevada)
 
 ## 1. Overview & State Narrative
-Build a utility-scale wind farm completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.
+Build a utility-scale wind power plant completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.
 
 ## 2. Geometry, Terrain & Physical Connections
 Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 pads) surrounded by flat caliche hardpan and desert scrub. A single long highway spur enters from the South Gate, crossing a dry desert arroyo culvert (`CLV-001`) that stays bone-dry 98% of the year—until a rare monsoon cloudburst turns it into a flash-flood torrent.
@@ -129,7 +140,7 @@ Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 p
 
 ## 3. Pre-Engineered Turbine Build-Out Pattern (`BL-041`)
 ### Starting Fleet Configuration
-- **0 Starting Turbines (`FROM_SCRATCH`):** `WP_DETAIL_CARD` displays *"No Turbines Commissioned Yet — Open Farm Expansion..."* and waives fixed starter crew payroll until the operator orders Turbine #1.
+- **0 Starting Turbines (`FROM_SCRATCH`):** `WP_DETAIL_CARD` displays *"No Turbines Commissioned Yet — Open Construction..."* and waives fixed starter crew payroll until the operator orders Turbine #1.
 - Initial `\$18,500,000` capital covers ~3–4 initial turbines plus working capital and early O&M—requiring strategic early choice between cheaper `geared-dfig-3mw` units (faster cashflow, higher heat derating) vs. `desert-high-temp-4mw` (engineered cooling loops, higher CapEx).
 
 ### Pre-Engineered Expansion Sequence

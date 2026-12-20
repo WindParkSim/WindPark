@@ -1,5 +1,5 @@
 using System.Windows;
-using System.Windows.Controls;
+using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
@@ -16,6 +16,7 @@ public partial class GameMenuWindow : Window
     private readonly bool _ownsAudioService;
     private readonly ISimulationSessionHost? _activeSession;
     private readonly Action<bool>? _onDebugModeChanged;
+    private bool _pendingFirstRunWelcome;
 
     public GameMenuWindow(
         SaveSlotRepository repository,
@@ -23,7 +24,8 @@ public partial class GameMenuWindow : Window
         bool isStartupLaunch = true,
         ScadaAudioService? audioService = null,
         ISimulationSessionHost? activeSession = null,
-        Action<bool>? onDebugModeChanged = null)
+        Action<bool>? onDebugModeChanged = null,
+        bool showFirstRunWelcome = false)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "GameMenuWindow");
@@ -33,8 +35,14 @@ public partial class GameMenuWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _activeSession = activeSession;
         _onDebugModeChanged = onDebugModeChanged;
+        _pendingFirstRunWelcome = showFirstRunWelcome && isStartupLaunch;
         _viewModel = new GameMenuViewModel(repository, activeSlotId, isStartupLaunch);
         DataContext = _viewModel;
+
+        if (_pendingFirstRunWelcome)
+        {
+            ContentRendered += OnStartupContentRendered;
+        }
 
         Closed += (_, _) =>
         {
@@ -45,12 +53,67 @@ public partial class GameMenuWindow : Window
         };
     }
 
+    private void OnStartupContentRendered(object? sender, EventArgs e)
+    {
+        ContentRendered -= OnStartupContentRendered;
+        if (!_pendingFirstRunWelcome)
+        {
+            return;
+        }
+
+        _pendingFirstRunWelcome = false;
+
+        try
+        {
+            var settings = _audioService.SettingsStore.Load();
+            if (settings.Startup.HasSeenWelcomeMessage)
+            {
+                return;
+            }
+
+            settings.Startup.HasSeenWelcomeMessage = true;
+            _audioService.SettingsStore.Save(settings);
+        }
+        catch
+        {
+            // Never block startup menu if local settings persistence fails.
+        }
+
+        var welcomeDialog = ScadaMessageDialog.CreateWelcomeDialog();
+        welcomeDialog.Owner = this;
+        welcomeDialog.ShowDialog();
+    }
+
     public GameMenuSelection Result { get; private set; } = new(GameMenuAction.EXIT_APP);
 
-    private void PrimarySlotAction_Click(object sender, RoutedEventArgs e)
+    private void SlotList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not Button { Tag: SaveSlotCardItem card }) return;
+        if (_viewModel.SelectedSlot is not null)
+        {
+            ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
+        }
+    }
 
+    private void SlotList_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.SelectedSlot is not null)
+        {
+            e.Handled = true;
+            ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
+        }
+    }
+
+    private void ProceedButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.SelectedSlot is null)
+        {
+            return;
+        }
+        ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
+    }
+
+    private void ExecuteSelectedSlotAction(SaveSlotCardItem card)
+    {
         if (card.IsCurrentActiveSlot)
         {
             Result = new GameMenuSelection(GameMenuAction.RETURN_TO_CURRENT, card.SlotId);
@@ -83,9 +146,12 @@ public partial class GameMenuWindow : Window
         }
     }
 
-    private void DeleteSlot_Click(object sender, RoutedEventArgs e)
+    private void DeleteSelectedSlot_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: SaveSlotCardItem card }) return;
+        if (_viewModel.SelectedSlot is not { IsOccupied: true } card)
+        {
+            return;
+        }
 
         var confirm = new ConfirmActionDialog(
             title: "CONFIRM SAVE SLOT DELETION",

@@ -11,6 +11,7 @@ namespace WindPark.Adapters.Session;
 /// </summary>
 public interface ISimulationSessionHost : IAsyncDisposable
 {
+    bool IsStandbyMode => false;
     string MapTitle { get; }
     string MapId { get; }
     string? CustomPlantName => null;
@@ -29,6 +30,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     event Action? WatchedSensorsChanged;
     event Action? UserAlarmRulesChanged;
     event Action? SilencedSensorAlertsChanged;
+    event Action? CustomInspectionTrackersChanged { add { } remove { } }
     event Action<string>? SessionSaved;
     event Action<string>? PlantNameChanged { add { } remove { } }
     event Action<bool>? DebugUiEnabledChanged { add { } remove { } }
@@ -56,7 +58,27 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool IsOemSensorAlertSilenced(string sensorId, string alarmCode);
     bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced);
     IReadOnlySet<string> GetSilencedOemSensorAlertKeys();
+    IReadOnlyList<CustomInspectionTracker> GetCustomInspectionTrackers() => Array.Empty<CustomInspectionTracker>();
+    CustomInspectionTracker? AddCustomInspectionTracker(
+        string locationId,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId = null,
+        string? notes = null,
+        int? initialLastCompletedDay = null) => null;
+    bool UpdateCustomInspectionTracker(
+        string trackerId,
+        string locationId,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId = null,
+        string? notes = null) => false;
+    bool MarkCustomInspectionCompleted(string trackerId, int completedDay) => false;
+    bool DeleteCustomInspectionTracker(string trackerId) => false;
     IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger();
+    IReadOnlyList<HistorianSample> GetPlantHistorian(int horizonHours) => CurrentSnapshot.RecentHistorian ?? Array.Empty<HistorianSample>();
     double GetLedgerCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     double GetLedgerOpeningCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     void SetSpeedMultiplier(int multiplier);

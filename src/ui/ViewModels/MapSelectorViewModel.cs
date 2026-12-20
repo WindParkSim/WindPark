@@ -51,7 +51,7 @@ public sealed class MapSelectorViewModel : ObservableBase
             string archetypeLabel = m.StartingArchetype switch
             {
                 "FROM_SCRATCH" => "0 UNITS • FROM SCRATCH",
-                "AGED_LEGACY_FARM" => $"{m.StartingTurbineCount} UNITS • AGED LEGACY FARM",
+                "AGED_LEGACY_FARM" => $"{m.StartingTurbineCount} UNITS • AGED LEGACY PLANT",
                 _ => $"{m.StartingTurbineCount} STARTER UNITS"
             };
             string geomLabel = m.GeometryType.Replace('_', ' ');
@@ -75,7 +75,8 @@ public sealed class MapSelectorViewModel : ObservableBase
                 Preset: m));
         }
 
-        SelectedMap = Maps.FirstOrDefault();
+        // BL-078: Start with no map pre-selected so PROCEED stays disabled until the player explicitly selects a region.
+        SelectedMap = null;
     }
 
     public ObservableCollection<MapCardItem> Maps { get; } = new();
@@ -89,6 +90,7 @@ public sealed class MapSelectorViewModel : ObservableBase
             {
                 OnPropertyChanged(nameof(CanStartCareer));
                 OnPropertyChanged(nameof(SelectedFooterSummary));
+                OnPropertyChanged(nameof(ProceedButtonToolTip));
             }
         }
     }
@@ -102,8 +104,12 @@ public sealed class MapSelectorViewModel : ObservableBase
         $"Choose one of {Maps.Count} US-state WindPark maps. Each location brings distinct terrain, build-out geometry, regional pricing, and operational challenges.";
 
     public string SelectedFooterSummary => SelectedMap is null
-        ? "Select a US-state Map above to begin."
+        ? "Select a US-state wind power plant location above, then click PROCEED."
         : $"Selected: {SelectedMap.DisplayName}  •  {SelectedMap.ArchetypeBadge}  •  Fresh random world seed generated on launch.";
+
+    public string ProceedButtonToolTip => SelectedMap is null
+        ? "Select a US-state wind power plant location to proceed."
+        : $"Launch a new WindPark career on {SelectedMap.DisplayName}.";
 
     public ulong GenerateFreshWorldSeed()
     {

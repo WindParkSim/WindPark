@@ -493,6 +493,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         ToggleIceExclusionCommand = new RelayCommand(_ => ToggleIceThrowExclusion());
         SetIceExclusionCommand = new RelayCommand(p => SetIceThrowExclusion(string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
         SetFleetHvacModeCommand = new RelayCommand(p => SetFleetHvacMode(p?.ToString()));
+        SetFleetHvacCoolingModeCommand = new RelayCommand(p => SetFleetHvacCoolingMode(p?.ToString()));
         SetWildlifePolicyCommand = new RelayCommand(p => SetWildlifePolicy(p?.ToString()));
         ToggleShadowFlickerCommand = new RelayCommand(_ => ToggleShadowFlicker(), _ => ShadowFlickerToggleEnabled);
         SetShadowFlickerCommand = new RelayCommand(p => SetShadowFlicker(string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => ShadowFlickerToggleEnabled);
@@ -504,7 +505,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         FleetRemoveLotoCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REMOVE_LOTO), _ => CanFleetRemoveLoto);
         FleetRestartCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.RESTART), _ => CanFleetRestart);
         FleetRebootPlcCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REBOOT_PLC), _ => CanFleetRebootPlc);
-        FleetEmergencyStopCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.EMERGENCY_STOP), _ => CanFleetEmergencyStop);
 
         RefreshProfiles();
         ApplySnapshot(session.CurrentSnapshot);
@@ -523,6 +523,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public RelayCommand ToggleIceExclusionCommand { get; }
     public RelayCommand SetIceExclusionCommand { get; }
     public RelayCommand SetFleetHvacModeCommand { get; }
+    public RelayCommand SetFleetHvacCoolingModeCommand { get; }
     public RelayCommand SetWildlifePolicyCommand { get; }
     public RelayCommand ToggleShadowFlickerCommand { get; }
     public RelayCommand SetShadowFlickerCommand { get; }
@@ -533,7 +534,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public RelayCommand FleetRemoveLotoCommand { get; }
     public RelayCommand FleetRestartCommand { get; }
     public RelayCommand FleetRebootPlcCommand { get; }
-    public RelayCommand FleetEmergencyStopCommand { get; }
 
     private sealed record PendingFleetAction(FleetSupervisoryAction Action, long IssuedTick, HashSet<string> TargetIds);
     private readonly Dictionary<string, double> _pendingFleetDerates = new(StringComparer.OrdinalIgnoreCase);
@@ -561,7 +561,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private bool _canFleetRemoveLoto;
     private bool _canFleetRestart;
     private bool _canFleetRebootPlc;
-    private bool _canFleetEmergencyStop;
     private string _fleetDerate70ToolTip = string.Empty;
     private string _fleetFull100ToolTip = string.Empty;
     private string _fleetParkToolTip = string.Empty;
@@ -569,7 +568,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private string _fleetRemoveLotoToolTip = string.Empty;
     private string _fleetRestartToolTip = string.Empty;
     private string _fleetRebootPlcToolTip = string.Empty;
-    private string _fleetEmergencyStopToolTip = string.Empty;
 
     public string FleetSupervisoryBadgeText { get => _fleetSupervisoryBadgeText; private set => SetProperty(ref _fleetSupervisoryBadgeText, value); }
     public Brush FleetSupervisoryBadgeBrush { get => _fleetSupervisoryBadgeBrush; private set => SetProperty(ref _fleetSupervisoryBadgeBrush, value); }
@@ -584,7 +582,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public bool CanFleetRemoveLoto { get => _canFleetRemoveLoto; private set => SetProperty(ref _canFleetRemoveLoto, value); }
     public bool CanFleetRestart { get => _canFleetRestart; private set => SetProperty(ref _canFleetRestart, value); }
     public bool CanFleetRebootPlc { get => _canFleetRebootPlc; private set => SetProperty(ref _canFleetRebootPlc, value); }
-    public bool CanFleetEmergencyStop { get => _canFleetEmergencyStop; private set => SetProperty(ref _canFleetEmergencyStop, value); }
 
     public string FleetDerate70ToolTip { get => _fleetDerate70ToolTip; private set => SetProperty(ref _fleetDerate70ToolTip, value); }
     public string FleetFull100ToolTip { get => _fleetFull100ToolTip; private set => SetProperty(ref _fleetFull100ToolTip, value); }
@@ -593,7 +590,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public string FleetRemoveLotoToolTip { get => _fleetRemoveLotoToolTip; private set => SetProperty(ref _fleetRemoveLotoToolTip, value); }
     public string FleetRestartToolTip { get => _fleetRestartToolTip; private set => SetProperty(ref _fleetRestartToolTip, value); }
     public string FleetRebootPlcToolTip { get => _fleetRebootPlcToolTip; private set => SetProperty(ref _fleetRebootPlcToolTip, value); }
-    public string FleetEmergencyStopToolTip { get => _fleetEmergencyStopToolTip; private set => SetProperty(ref _fleetEmergencyStopToolTip, value); }
 
     public ScadaButtonVisualState FleetDerate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState FleetFull100VisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -622,6 +618,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private bool? _pendingIceExclusion;
     private BladeHeaterMode? _pendingFleetHeaterMode;
     private HvacRecirculationMode? _pendingFleetHvacMode;
+    private HvacCoolingMode? _pendingFleetHvacCoolingMode;
     private WildlifeCurtailmentPolicy? _pendingWildlifePolicy;
     private static readonly Brush PolicyNominalBrush = FreezePolicy(Color.FromRgb(45, 212, 191));
     private static readonly Brush PolicyWarningBrush = FreezePolicy(Color.FromRgb(250, 204, 21));
@@ -646,6 +643,8 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     public ScadaButtonVisualState IceExclusionDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState FleetHvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState FleetHvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState FleetHvacCoolAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
+    public ScadaButtonVisualState FleetHvacCoolEcoOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState WildlifeManualVisualState { get; private set; } = ScadaButtonVisualState.Selected;
     public ScadaButtonVisualState WildlifeAutoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState ShadowFlickerEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
@@ -732,6 +731,10 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         if (_pendingFleetHvacMode.HasValue && turbines.All(t => t.HvacRecirculationMode == _pendingFleetHvacMode.Value))
         {
             _pendingFleetHvacMode = null;
+        }
+        if (_pendingFleetHvacCoolingMode.HasValue && turbines.All(t => t.HvacCoolingMode == _pendingFleetHvacCoolingMode.Value))
+        {
+            _pendingFleetHvacCoolingMode = null;
         }
         string hvacModeSummary = _pendingFleetHvacMode.HasValue
             ? $"PENDING → {_pendingFleetHvacMode.Value}"
@@ -826,8 +829,17 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         OnPropertyChanged(nameof(FleetHeaterOffVisualState));
         OnPropertyChanged(nameof(IceExclusionEnableVisualState));
         OnPropertyChanged(nameof(IceExclusionDisableVisualState));
+        bool hvacCoolExec = _pendingFleetHvacCoolingMode.HasValue;
+        HvacCoolingMode? uniformCool = turbines.Count > 0 && turbines.Select(static t => t.HvacCoolingMode).Distinct().Count() == 1
+            ? turbines[0].HvacCoolingMode
+            : null;
+        HvacCoolingMode? shownCool = _pendingFleetHvacCoolingMode ?? uniformCool;
+        FleetHvacCoolAutoVisualState = shownCool == HvacCoolingMode.AUTO ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        FleetHvacCoolEcoOffVisualState = shownCool == HvacCoolingMode.ECO_OFF ? (hvacCoolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
         OnPropertyChanged(nameof(FleetHvacFreshVisualState));
         OnPropertyChanged(nameof(FleetHvacRecircVisualState));
+        OnPropertyChanged(nameof(FleetHvacCoolAutoVisualState));
+        OnPropertyChanged(nameof(FleetHvacCoolEcoOffVisualState));
         OnPropertyChanged(nameof(WildlifeManualVisualState));
         OnPropertyChanged(nameof(WildlifeAutoVisualState));
         OnPropertyChanged(nameof(ShadowFlickerEnableVisualState));
@@ -1149,6 +1161,36 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         }
     }
 
+    private void SetFleetHvacCoolingMode(string? rawMode)
+    {
+        if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacCoolingMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"gfeath-hvac-cool-{Interlocked.Increment(ref _cmdSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: null,
+            CommandType: CommandType.SET_TURBINE_HVAC_COOLING_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingFleetHvacCoolingMode = parsed;
+            StatusMessage = parsed == HvacCoolingMode.ECO_OFF
+                ? "Ordered fleet-wide Active HVAC Chillers → ECO-OFF (saves mild-weather parasitic draw & chiller wear)."
+                : "Ordered fleet-wide Active HVAC Chillers → AUTO (engages >= 22°C or SMOKE RECIRC).";
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? "Fleet active cooling command rejected.";
+        }
+    }
+
     private void SetWildlifePolicy(string? rawMode)
     {
         if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<WildlifeCurtailmentPolicy>(rawMode, true, out var parsed))
@@ -1262,7 +1304,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
         var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, _pendingFleetLoto);
         var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, _pendingFleetLoto);
-        var emergencyPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.EMERGENCY_STOP, _pendingFleetDerates, _pendingFleetLoto);
 
         _fleetPlans[FleetSupervisoryAction.DERATE_70] = derate70Plan;
         _fleetPlans[FleetSupervisoryAction.FULL_100] = full100Plan;
@@ -1271,7 +1312,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         _fleetPlans[FleetSupervisoryAction.REMOVE_LOTO] = removeLotoPlan;
         _fleetPlans[FleetSupervisoryAction.RESTART] = restartPlan;
         _fleetPlans[FleetSupervisoryAction.REBOOT_PLC] = rebootPlcPlan;
-        _fleetPlans[FleetSupervisoryAction.EMERGENCY_STOP] = emergencyPlan;
 
         // Compute fleet summary counts and visual states
         int commissionedCount = 0;
@@ -1365,7 +1405,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         CanFleetEngageLoto = (!fleetLotoOnExec && engageLotoPlan.CanExecute) || (uniformLotoOn && !fleetLotoOnExec);
         CanFleetRemoveLoto = (!fleetLotoOffExec && removeLotoPlan.CanExecute) || (uniformLotoOff && !fleetLotoOffExec);
         CanFleetRebootPlc = !fleetRebootExec && rebootPlcPlan.CanExecute;
-        CanFleetEmergencyStop = emergencyPlan.CanExecute;
 
         FleetDerate70ToolTip = uniformAt70 && !derate70Plan.CanExecute
             ? "Active setting: all eligible non-LOTO units are at 70% rated output."
@@ -1386,7 +1425,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             ? "Active state: LOTO isolation is off across all commissioned units."
             : TurbineSupervisoryEligibility.FormatFleetButtonToolTip(removeLotoPlan, "Remove LOTO isolation from locked-out units.");
         FleetRebootPlcToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(rebootPlcPlan, "Reboot local PLCs on eligible non-LOTO units.");
-        FleetEmergencyStopToolTip = TurbineSupervisoryEligibility.FormatFleetButtonToolTip(emergencyPlan, "Trigger high-risk emergency stop on eligible active units (skips LOTO-locked units).");
 
         bool hasUncommissionedPad = snapshot.WorkEmergency.ActiveConstructionProject is { Stage: not ConstructionStage.COMMISSIONED };
         string constructionNote = hasUncommissionedPad ? "  •  1 Construction" : string.Empty;
@@ -1466,7 +1504,6 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         FleetRemoveLotoCommand.RaiseCanExecuteChanged();
         FleetRestartCommand.RaiseCanExecuteChanged();
         FleetRebootPlcCommand.RaiseCanExecuteChanged();
-        FleetEmergencyStopCommand.RaiseCanExecuteChanged();
     }
 
     private void ExecuteFleetSupervisoryAction(FleetSupervisoryAction action)

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
@@ -20,18 +21,19 @@ namespace WindPark.UI;
 
 public partial class MainWindow : Window
 {
-    private readonly ISimulationSessionHost _session;
-    private readonly SaveSlotRepository? _saveRepository;
+    private ISimulationSessionHost _session;
+    private SaveSlotRepository? _saveRepository;
     private readonly Action<GameMenuSelection>? _onMenuSelectionRequested;
     private readonly ScadaAudioService _audioService;
     private readonly bool _ownsAudioService;
-    private readonly ScadaMainViewModel _viewModel;
+    private ScadaMainViewModel _viewModel;
     private readonly PlantGridDiagramRenderer _plantDiagramRenderer = new();
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
     private ScadaSnapshot _latestSnapshot;
     private bool _debugUiEnabled;
+    private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
     private GlobalFeatheringWindow? _globalFeatheringWindow;
     private BessGridControlWindow? _bessGridControlWindow;
@@ -41,6 +43,7 @@ public partial class MainWindow : Window
     private DebugControlsWindow? _debugControlsWindow;
     private AlertsManagementWindow? _alertsManagementWindow;
     private FinancialReportWindow? _financialReportWindow;
+    private PlantDashboardsWindow? _plantDashboardsWindow;
     private ControlRoomHelpWindow? _helpWindow;
     private string? _lastShownAuthorityFineId;
     private bool _authorityFineDialogOpen;
@@ -53,6 +56,12 @@ public partial class MainWindow : Window
     private Point _lastPanPoint;
     private int _lastRenderedTurbineCount = -1;
     private int _wakeConeMode; // 0 = All, 1 = Selected Only, 2 = Off
+
+    /// <summary>
+    /// When true (interactive launches without --fixed-screen-size=WxH), persists window bounds and
+    /// maximized state to user-settings.json on window close (BL-079).
+    /// </summary>
+    public bool PersistWindowPlacementOnClose { get; set; }
 
     public MainWindow(
         ISimulationSessionHost session,
@@ -72,17 +81,15 @@ public partial class MainWindow : Window
         _ownsAudioService = audioService is null;
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
-        _viewModel = new ScadaMainViewModel(session, enableDebugTags, _audioService);
-        _viewModel.ConfirmGlobalPostureChange = ConfirmGlobalPostureTransition;
-        _viewModel.ConfirmUnitEmergencyStop = ConfirmUnitEmergencyStop;
-        _viewModel.ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop;
-        _viewModel.ConfirmRemoveLoto = ConfirmLotoRemoval;
-        _viewModel.ConfirmRemoveElectricalLoto = ConfirmLotoRemoval;
-        _viewModel.OpenTurbineDetailRequested = OpenTurbineDetailWindow;
+        _viewModel = CreateBoundViewModel(session, enableDebugTags);
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
 
         ApplyDebugUiMode(enableDebugTags, redraw: false);
+        if (_session.IsStandbyMode)
+        {
+            SetBootStandbyState();
+        }
 
         _diagramAnimationTimer = new DispatcherTimer
         {
@@ -97,37 +104,34 @@ public partial class MainWindow : Window
             }
         };
 
-        _session.SnapshotUpdated += OnSnapshotUpdated;
-        _session.SpeedAutoResetTo1x += OnSpeedAutoResetTo1x;
-        _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
-        _session.SessionSaved += OnSessionSaved;
-        _session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
-        _viewModel.PropertyChanged += (_, args) =>
+        SubscribeToSession(_session);
+        Loaded += (_, _) => RedrawVisuals();
+        Closing += (_, e) =>
         {
-            if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
+            if (!e.Cancel && PersistWindowPlacementOnClose && IsLoaded)
             {
-                DrawSiteWakeMap();
-                DrawPlantDiagram();
-                _detailWindow?.FocusTurbine(_viewModel.SelectedTurbineId);
+                try
+                {
+                    var latest = _audioService.SettingsStore.Load();
+                    latest.Window = MainWindowPlacementHelper.CaptureFromWindow(this);
+                    _audioService.SettingsStore.Save(latest);
+                }
+                catch
+                {
+                    // Best-effort window placement persistence on shutdown.
+                }
             }
         };
-        Loaded += (_, _) => RedrawVisuals();
         Closed += (_, _) =>
         {
             _diagramAnimationTimer.Stop();
-            _session.SnapshotUpdated -= OnSnapshotUpdated;
-            _session.SpeedAutoResetTo1x -= OnSpeedAutoResetTo1x;
-            _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
-            _session.SessionSaved -= OnSessionSaved;
-            _session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
-            _session.SaveNow();
-            _detailWindow?.Close();
-            _globalFeatheringWindow?.Close();
-            _crewStatusWindow?.Close();
-            _debugControlsWindow?.Close();
-            _alertsManagementWindow?.Close();
-            _financialReportWindow?.Close();
-            _helpWindow?.Close();
+            StopAndDisposeBootHydration();
+            UnsubscribeFromSession(_session);
+            if (!_session.IsStandbyMode)
+            {
+                _session.SaveNow();
+            }
+            CloseAllChildWindows();
             _viewModel.DetachAudioHandlers();
             _audioService.StopPreview();
             if (_ownsAudioService)
@@ -135,6 +139,333 @@ public partial class MainWindow : Window
                 _audioService.Dispose();
             }
         };
+    }
+
+    /// <summary>
+    /// Immediately switches the informational top banner to a "LOADING ... PLEASE WAIT" message
+    /// right after the player clicks Start New Map / Load Map while map &amp; engine data initialize.
+    /// </summary>
+    public void ShowLoadingStatusBanner(bool isResuming)
+    {
+        _viewModel.SetLoadingBannerState(true, isResuming);
+    }
+
+    /// <summary>
+    /// Reuses this MainWindow cleanly when transitioning from Standby to a career or switching save slots (BL-054).
+    /// Eliminates window-close flicker and optionally plays the UI-only staggered "Plant Coming Online" hydration sequence.
+    /// </summary>
+    public void AttachSession(
+        ISimulationSessionHost newSession,
+        SaveSlotRepository? saveRepository = null,
+        bool runOnlineHydration = false,
+        bool autoStartSession = true)
+    {
+        ArgumentNullException.ThrowIfNull(newSession);
+
+        bool willStartHydration = runOnlineHydration && !newSession.IsStandbyMode;
+        StopAndDisposeBootHydration(restoreVisuals: !willStartHydration);
+        CloseAllChildWindows();
+        UnsubscribeFromSession(_session);
+        _viewModel.DetachAudioHandlers();
+
+        _session = newSession;
+        if (saveRepository is not null)
+        {
+            _saveRepository = saveRepository;
+        }
+        _lastShownAuthorityFineId = null;
+        _lastRenderedTurbineCount = -1;
+        _mapZoom = 1.0;
+        _mapPanX = 0.0;
+        _mapPanY = 0.0;
+
+        _viewModel = CreateBoundViewModel(newSession, _debugUiEnabled);
+        _latestSnapshot = newSession.CurrentSnapshot;
+        DataContext = _viewModel;
+        SubscribeToSession(_session);
+
+        ApplyDebugUiMode(_debugUiEnabled, redraw: false);
+
+        if (autoStartSession && !_session.IsStandbyMode)
+        {
+            _session.Start();
+        }
+
+        if (willStartHydration)
+        {
+            StartBootHydrationSequence();
+        }
+        else if (_session.IsStandbyMode)
+        {
+            SetBootStandbyState();
+            RedrawVisuals();
+        }
+        else
+        {
+            RedrawVisuals();
+            Dispatcher.BeginInvoke(() =>
+                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
+        }
+    }
+
+    private ScadaMainViewModel CreateBoundViewModel(ISimulationSessionHost session, bool enableDebugTags)
+    {
+        var vm = new ScadaMainViewModel(session, enableDebugTags, _audioService)
+        {
+            ConfirmUnitEmergencyStop = ConfirmUnitEmergencyStop,
+            ConfirmFleetEmergencyStop = ConfirmFleetEmergencyStop,
+            ConfirmRemoveLoto = ConfirmLotoRemoval,
+            ConfirmRemoveElectricalLoto = ConfirmLotoRemoval,
+            OpenTurbineDetailRequested = OpenTurbineDetailWindow
+        };
+        vm.PropertyChanged += OnViewModelPropertyChanged;
+        return vm;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
+        {
+            DrawSiteWakeMap();
+            DrawPlantDiagram();
+            _detailWindow?.FocusTurbine(_viewModel.SelectedTurbineId);
+        }
+    }
+
+    private void SubscribeToSession(ISimulationSessionHost session)
+    {
+        session.SnapshotUpdated += OnSnapshotUpdated;
+        session.SpeedAutoResetTo1x += OnSpeedAutoResetTo1x;
+        session.WatchedSensorsChanged += OnWatchedSensorsChanged;
+        session.SessionSaved += OnSessionSaved;
+        session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
+    }
+
+    private void UnsubscribeFromSession(ISimulationSessionHost session)
+    {
+        session.SnapshotUpdated -= OnSnapshotUpdated;
+        session.SpeedAutoResetTo1x -= OnSpeedAutoResetTo1x;
+        session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
+        session.SessionSaved -= OnSessionSaved;
+        session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
+        _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+
+    private void CloseAllChildWindows()
+    {
+        _detailWindow?.Close();
+        _globalFeatheringWindow?.Close();
+        _bessGridControlWindow?.Close();
+        _logisticsStatusWindow?.Close();
+        _farmExpansionWindow?.Close();
+        _crewStatusWindow?.Close();
+        _debugControlsWindow?.Close();
+        _alertsManagementWindow?.Close();
+        _financialReportWindow?.Close();
+        _plantDashboardsWindow?.Close();
+        _helpWindow?.Close();
+    }
+
+    private const double BootStandbyDimOpacity = 0.10;
+    private readonly HashSet<UIElement> _bootRevealedElements = new();
+
+    private void StartBootHydrationSequence()
+    {
+        StopAndDisposeBootHydration(restoreVisuals: false);
+        _bootRevealedElements.Clear();
+
+        // Start non-alarm sections dimmed like dark standby telemetry channels awaiting network packets.
+        // Alarms (WP_ALARMS_PANEL), Top Status Banner & Top/Footer bars stay immediately live (1.0 opacity) with ZERO delay!
+        SetBootStandbyState();
+        _viewModel.SetBootHydrationBannerState(true, "Establishing SCADA telemetry channels...");
+
+        _bootHydrationSequencer = new ScadaBootHydrationSequencer(
+            _session,
+            resumeRunningOnComplete: true,
+            useDispatcherTimer: true);
+        _bootHydrationSequencer.StepChanged += ApplyBootHydrationStep;
+        _bootHydrationSequencer.Completed += () =>
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                RestoreAllBootElementsImmediate();
+                _viewModel.SetBootVisibleTurbineLimit(null);
+                _viewModel.SetBootHydrationBannerState(false);
+                _audioService.PlayAckClickCue();
+                _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
+                RedrawVisuals();
+                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
+            });
+        };
+        _bootHydrationSequencer.Begin();
+    }
+
+    private void SetBootStandbyState()
+    {
+        _viewModel.SetBootVisibleTurbineLimit(0);
+        SiteWakeCanvas.Children.Clear();
+        HistorianSparkCanvas.Children.Clear();
+        WP_POWER_BALANCE_CANVAS?.Children.Clear();
+        WP_MARKET_PRICE_CANVAS?.Children.Clear();
+
+        DimBootElement(WP_TABS_CARD, 0.22);
+        DimBootElement(WP_PLANT_STATS_CARD, 0.16);
+        DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
+        DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_OPS_TABS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_SYS_GRID_BESS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_DETAIL_HEADER_BLOCK, BootStandbyDimOpacity);
+        DimBootElement(WP_DETAIL_EMPTY_FLEET_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_MAP_CARD, 0.14);
+    }
+
+    private static void DimBootElement(UIElement? element, double opacity)
+    {
+        if (element is null) return;
+        element.BeginAnimation(OpacityProperty, null);
+        element.Opacity = opacity;
+    }
+
+    private void RevealBootElement(UIElement? element, int durationMs = 150)
+    {
+        if (element is null || !_bootRevealedElements.Add(element))
+        {
+            return;
+        }
+
+        double from = element.Opacity;
+        element.BeginAnimation(OpacityProperty, null);
+        element.Opacity = 1.0;
+        var anim = new DoubleAnimation(from, 1.0, TimeSpan.FromMilliseconds(durationMs))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        element.BeginAnimation(OpacityProperty, anim);
+    }
+
+    private void RestoreAllBootElementsImmediate()
+    {
+        UIElement?[] all =
+        [
+            WP_TABS_CARD,
+            WP_PLANT_STATS_CARD,
+            WP_PLANT_STAT_GEN,
+            WP_PLANT_STAT_DEMAND,
+            WP_PLANT_STAT_BALANCE,
+            WP_PLANT_STAT_MARKET,
+            WP_PLANT_STAT_SWITCHYARD_BAR,
+            WP_GLOBAL_ACTIONS_CARD,
+            WP_OPS_TABS_CARD,
+            WP_WO_DISPATCH_CARD,
+            WP_SYS_GRID_BESS_CARD,
+            WP_DETAIL_HEADER_BLOCK,
+            WP_DETAIL_EMPTY_FLEET_CARD,
+            WP_MAP_CARD
+        ];
+        foreach (var el in all)
+        {
+            if (el is null) continue;
+            el.BeginAnimation(OpacityProperty, null);
+            el.Opacity = 1.0;
+        }
+        _bootRevealedElements.Clear();
+    }
+
+    private void ApplyBootHydrationStep(ScadaBootHydrationStep step)
+    {
+        if (_bootHydrationSequencer is null) return;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => ApplyBootHydrationStep(step));
+            return;
+        }
+
+        _viewModel.SetStatusMessage(step.StatusMessage);
+
+        if (step.Wave == ScadaBootHydrationWave.ONLINE)
+        {
+            RestoreAllBootElementsImmediate();
+            _viewModel.SetBootVisibleTurbineLimit(null);
+            _viewModel.SetBootHydrationBannerState(false);
+            RedrawVisuals();
+            return;
+        }
+
+        _viewModel.SetBootHydrationBannerState(true, step.StatusMessage);
+
+        // Stage 2: Turbine Matrix streams in row-by-row/batch-by-batch (auto-selecting first turbine).
+        if (step.Wave >= ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX)
+        {
+            RevealBootElement(WP_TABS_CARD, 140);
+            _viewModel.SetBootVisibleTurbineLimit(step.VisibleTurbineCount);
+        }
+
+        // Stage 3: Overview panel parts come alive sequentially.
+        if (step.OverviewSubStep >= 1)
+        {
+            RevealBootElement(WP_PLANT_STATS_CARD, 120);
+            RevealBootElement(WP_PLANT_STAT_GEN, 150);
+            RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
+        }
+        if (step.OverviewSubStep >= 2)
+        {
+            RevealBootElement(WP_PLANT_STAT_BALANCE, 150);
+            RevealBootElement(WP_PLANT_STAT_MARKET, 150);
+            DrawPlantOverviewVisuals();
+        }
+        if (step.OverviewSubStep >= 3)
+        {
+            RevealBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, 150);
+            RevealBootElement(WP_GLOBAL_ACTIONS_CARD, 160);
+        }
+        if (step.OverviewSubStep >= 4)
+        {
+            RevealBootElement(WP_OPS_TABS_CARD, 160);
+            RevealBootElement(WP_WO_DISPATCH_CARD, 160);
+        }
+        if (step.OverviewSubStep >= 5)
+        {
+            RevealBootElement(WP_SYS_GRID_BESS_CARD, 160);
+        }
+
+        // Stage 4: Selected Turbine Details panel comes alive.
+        if (step.DetailsOnline)
+        {
+            RevealBootElement(WP_DETAIL_HEADER_BLOCK, 180);
+            RevealBootElement(WP_DETAIL_EMPTY_FLEET_CARD, 180);
+        }
+
+        // Stage 5: 2D Site Map & Historian render online last!
+        if (step.MapOnline)
+        {
+            bool newlyRevealed = !_bootRevealedElements.Contains(WP_MAP_CARD);
+            RevealBootElement(WP_MAP_CARD, 220);
+            if (newlyRevealed)
+            {
+                RedrawVisuals();
+            }
+        }
+    }
+
+    private void StopAndDisposeBootHydration(bool restoreVisuals = true)
+    {
+        if (_bootHydrationSequencer is not null)
+        {
+            _bootHydrationSequencer.Dispose();
+            _bootHydrationSequencer = null;
+        }
+        if (restoreVisuals)
+        {
+            RestoreAllBootElementsImmediate();
+        }
+        _viewModel?.SetBootVisibleTurbineLimit(null);
+        _viewModel?.SetBootHydrationBannerState(false);
     }
 
     private void OnSessionSaved(string slotId)
@@ -225,48 +556,6 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(() => _viewModel.NotifySpeedAutoResetTo1x(triggerAlarm));
     }
 
-    private bool ConfirmGlobalPostureTransition(
-        WindPark.Contracts.Domains.PlantPosture currentPosture,
-        WindPark.Contracts.Domains.PlantPosture requestedPosture)
-    {
-        var (summary, highRisk) = requestedPosture switch
-        {
-            WindPark.Contracts.Domains.PlantPosture.NORMAL_AUTO_DISPATCH => (
-                "Resume automatic wind tracking and normal grid export across all healthy turbines with closed breakers.",
-                false),
-            WindPark.Contracts.Domains.PlantPosture.CURTAILMENT_GRID_HOLD => (
-                "Cap fleet active power output to 25% of available generation. Apply plant-wide curtailment hold.",
-                true),
-            WindPark.Contracts.Domains.PlantPosture.STORM_HIGH_WIND_SAFE_MODE => (
-                "Feather all turbine blades into storm safe mode. Drop fleet export to 0.0 MW until normal dispatch resumes.",
-                true),
-            WindPark.Contracts.Domains.PlantPosture.EMERGENCY_PLANT_TRIP => (
-                "Open 138 kV POI breaker. Trip all turbines offline (0.0 MW export). Disconnect all grid exports.",
-                true),
-            _ => (
-                $"Change global plant posture from {currentPosture} to {requestedPosture}.",
-                true)
-        };
-
-        var dialog = new ConfirmActionDialog(
-            title: "CONFIRM GLOBAL POSTURE CHANGE",
-            targetLine: $"{currentPosture}  →  {requestedPosture}",
-            impactSummary: summary,
-            isHighRisk: highRisk)
-        {
-            Owner = this
-        };
-
-        bool proceed = dialog.ShowDialog() == true;
-        if (!proceed)
-        {
-            // Ensure WPF ComboBox cleanly reverts its displayed selection to the active posture.
-            Dispatcher.BeginInvoke(() => WP_TOP_POSTURE_COMBO.SelectedItem = currentPosture);
-        }
-
-        return proceed;
-    }
-
     private bool ConfirmUnitEmergencyStop(string turbineId, double currentWindMps)
     {
         string windRisk = currentWindMps >= 14.0
@@ -337,6 +626,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(dialog, UiWalkthroughCatalog.DispatchConsoleSurfaceId, _session, _audioService.SettingsStore);
         if (dialog.ShowDialog() == true && dialog.BuiltCommand is not null)
         {
             _viewModel.SubmitBuiltDispatchCommand(dialog.BuiltCommand);
@@ -355,6 +645,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_crewStatusWindow, UiWalkthroughCatalog.CrewStatusSurfaceId, _session, _audioService.SettingsStore);
         _crewStatusWindow.Closed += (_, _) => _crewStatusWindow = null;
         _crewStatusWindow.Show();
     }
@@ -370,6 +661,90 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
         {
             _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void InspectionsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_INSPECTIONS_GRID.SelectedItem is not InspectionTrackerRowItem row) return;
+
+        if (row.Data.IsCustom && row.Data.CustomTracker is not null)
+        {
+            var dialog = new InspectionTrackerDialog(
+                snapshot: _latestSnapshot,
+                defaultLocationId: row.Data.RawLocationId,
+                editRow: row.Data,
+                onMarkCompletedToday: trackerId => _viewModel.MarkCustomInspectionCompletedToday(trackerId),
+                onDispatchRequested: OpenDispatchConsole)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() == true && dialog.Result is { } res)
+            {
+                if (res.IsDeleted)
+                {
+                    _viewModel.DeleteCustomInspectionTracker(row.Data.CustomTracker.TrackerId);
+                }
+                else
+                {
+                    _viewModel.UpdateCustomInspectionTracker(
+                        row.Data.CustomTracker.TrackerId,
+                        res.LocationId,
+                        res.Description,
+                        res.Type,
+                        res.IntervalDays,
+                        res.LinkedTemplateId,
+                        res.Notes);
+                }
+            }
+            return;
+        }
+
+        var detailDialog = new InspectionDetailWindow(
+            row: row.Data,
+            onDispatchRequested: OpenDispatchConsole,
+            onViewEquipmentRequested: OpenEquipmentDetailFromInspection)
+        {
+            Owner = this
+        };
+        detailDialog.ShowDialog();
+    }
+
+    private void AddInspectionTrackerButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new InspectionTrackerDialog(
+            snapshot: _latestSnapshot,
+            defaultLocationId: _viewModel.SelectedTurbineId)
+        {
+            Owner = this
+        };
+
+        if (dialog.ShowDialog() == true && dialog.Result is { IsDeleted: false } res)
+        {
+            _viewModel.AddCustomInspectionTracker(
+                res.LocationId,
+                res.ApplyToAllTurbines,
+                res.Description,
+                res.Type,
+                res.IntervalDays,
+                res.LinkedTemplateId,
+                res.Notes,
+                res.InitialLastCompletedDay);
+        }
+    }
+
+    private void OpenEquipmentDetailFromInspection(string targetEntityId)
+    {
+        if (string.IsNullOrWhiteSpace(targetEntityId)) return;
+        if (targetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenTurbineDetailWindow(targetEntityId);
+        }
+        else if (string.Equals(targetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(targetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenBessGridControlButton_Click(this, new RoutedEventArgs());
         }
     }
 
@@ -436,6 +811,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_bessGridControlWindow, UiWalkthroughCatalog.BessSwitchyardSurfaceId, _session, _audioService.SettingsStore);
         _bessGridControlWindow.Closed += (_, _) => _bessGridControlWindow = null;
         _bessGridControlWindow.Show();
     }
@@ -452,6 +828,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_globalFeatheringWindow, UiWalkthroughCatalog.FleetPoliciesSurfaceId, _session, _audioService.SettingsStore);
         _globalFeatheringWindow.Closed += (_, _) => _globalFeatheringWindow = null;
         _globalFeatheringWindow.Show();
     }
@@ -513,6 +890,13 @@ public partial class MainWindow : Window
         // Never intercept shortcuts while typing inside any TextBox or editing a ComboBox.
         if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox)
         {
+            return;
+        }
+
+        if (e.Key == Key.Escape && _bootHydrationSequencer?.IsHydrating == true)
+        {
+            _bootHydrationSequencer.Skip();
+            e.Handled = true;
             return;
         }
 
@@ -628,6 +1012,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_farmExpansionWindow, UiWalkthroughCatalog.FarmExpansionSurfaceId, _session, _audioService.SettingsStore);
         _farmExpansionWindow.Closed += (_, _) => _farmExpansionWindow = null;
         _farmExpansionWindow.Show();
     }
@@ -699,12 +1084,60 @@ public partial class MainWindow : Window
             return;
         }
 
-        _financialReportWindow = new FinancialReportWindow(_session)
+        _financialReportWindow = new FinancialReportWindow(
+            _session,
+            openFinancialDashboard: () => OpenPlantDashboards(PlantDashboardTab.Financials))
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_financialReportWindow, UiWalkthroughCatalog.FinancialReportSurfaceId, _session, _audioService.SettingsStore);
         _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
         _financialReportWindow.Show();
+    }
+
+    private void OpenPlantDashboardsButton_Click(object sender, RoutedEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.Generation);
+
+    private void PlantStatGenCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.Generation);
+
+    private void PlantStatDemandCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.DemandAndBess);
+
+    private void PlantStatMarketCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenPlantDashboards(PlantDashboardTab.MarketAndPrices);
+
+    private void PlantStatusStrip_Click(object sender, MouseButtonEventArgs e) =>
+        OpenBessGridControlButton_Click(sender, e);
+
+    private void ViewDetailsCard_Click(object sender, MouseButtonEventArgs e) =>
+        ViewDetailsButton_Click(sender, e);
+
+    private void PlantOverviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        DrawPlantOverviewVisuals();
+
+    private void OpenPlantDashboards(PlantDashboardTab initialTab)
+    {
+        if (_session is null || _session.IsStandbyMode) return;
+
+        if (_plantDashboardsWindow is not null && _plantDashboardsWindow.IsLoaded)
+        {
+            _plantDashboardsWindow.SelectTab(initialTab);
+            _plantDashboardsWindow.Activate();
+            return;
+        }
+
+        _plantDashboardsWindow = new PlantDashboardsWindow(
+            _session,
+            initialTab,
+            openFleetPolicies: () => GlobalFeatheringButton_Click(this, new RoutedEventArgs()),
+            openBessSwitchyard: () => OpenBessGridControlButton_Click(this, new RoutedEventArgs()),
+            openFinancialLedger: () => OpenFinancialReportButton_Click(this, new RoutedEventArgs()))
+        {
+            Owner = this
+        };
+        _plantDashboardsWindow.Closed += (_, _) => _plantDashboardsWindow = null;
+        _plantDashboardsWindow.Show();
     }
 
     private void OpenAlertsManagementButton_Click(object sender, RoutedEventArgs e)
@@ -719,6 +1152,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_alertsManagementWindow, UiWalkthroughCatalog.AlertsManagementSurfaceId, _session, _audioService.SettingsStore);
         _alertsManagementWindow.Closed += (_, _) => _alertsManagementWindow = null;
         _alertsManagementWindow.Show();
     }
@@ -764,7 +1198,13 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        UiWalkthroughCoordinator.AttachOnFirstOpen(_detailWindow, UiWalkthroughCatalog.TurbineDetailSurfaceId, _session, _audioService.SettingsStore);
         _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
+        _detailWindow.ActiveTurbineChanged = id =>
+        {
+            _viewModel.SelectTurbineById(id);
+            DrawSiteWakeMap();
+        };
         _detailWindow.Closed += (_, _) => _detailWindow = null;
         _detailWindow.Show();
     }
@@ -870,10 +1310,58 @@ public partial class MainWindow : Window
 
     private void RedrawVisuals()
     {
+        if (_session is null || _latestSnapshot is null)
+        {
+            return;
+        }
+
+        if (_session.IsStandbyMode || _bootHydrationSequencer is { IsHydrating: true, IsSiteMapOnline: false })
+        {
+            SiteWakeCanvas?.Children.Clear();
+            HistorianSparkCanvas?.Children.Clear();
+            if (_session.IsStandbyMode)
+            {
+                WP_POWER_BALANCE_CANVAS?.Children.Clear();
+                WP_MARKET_PRICE_CANVAS?.Children.Clear();
+            }
+            return;
+        }
+
+        DrawPlantOverviewVisuals();
         DrawSiteWakeMap();
         DrawHistorianSparkline();
         DrawPlantDiagram();
         DrawMarketForecast();
+    }
+
+    private void DrawPlantOverviewVisuals()
+    {
+        if (_session is null || _latestSnapshot is null || _session.IsStandbyMode)
+        {
+            return;
+        }
+
+        if (WP_POWER_BALANCE_CANVAS is not null)
+        {
+            var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
+            PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
+        }
+
+        if (WP_MARKET_PRICE_CANVAS is not null)
+        {
+            var hist = _latestSnapshot.RecentHistorian;
+            var prices = hist is { Count: > 0 }
+                ? hist.Select(static s => s.SpotPriceUsdPerMwh).ToList()
+                : new List<double> { _latestSnapshot.PlantBessGrid.SpotPriceUsdPerMwh };
+            var priceInfo = _viewModel.LatestMarketPrice ?? PlantOverviewMetricsCalculator.ComputeMarketPrice(_latestSnapshot);
+            Color posColor = priceInfo.Tier switch
+            {
+                MarketPriceTier.LOW or MarketPriceTier.HIGH => Color.FromRgb(245, 158, 11),
+                MarketPriceTier.GRID_OFFLINE => Color.FromRgb(100, 116, 139),
+                _ => Color.FromRgb(45, 212, 191)
+            };
+            PlantOverviewVisualRenderer.RenderSplitPriceChart(WP_MARKET_PRICE_CANVAS, prices, posColor, compactMode: true);
+        }
     }
 
     private void DrawMarketForecast()
@@ -1332,6 +1820,7 @@ public partial class MainWindow : Window
                 "WATCHLIST" => WP_TAB_WATCHLIST,
                 "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
                 "WORK_ORDERS" => WP_TAB_WORKORDERS,
+                "INSPECTIONS" => WP_TAB_INSPECTIONS,
                 "ALARM_HISTORY" => WP_TAB_ALARM_HISTORY,
                 _ => WP_TAB_MATRIX
             };

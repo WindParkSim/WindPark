@@ -149,18 +149,130 @@ public sealed class DeveloperPreferences
     };
 }
 
+public sealed class StartupPreferences
+{
+    public bool EnableStartupOnlineSequence { get; set; } = true;
+    public bool HasSeenWelcomeMessage { get; set; } = false;
+
+    public StartupPreferences Clone() => new()
+    {
+        EnableStartupOnlineSequence = EnableStartupOnlineSequence,
+        HasSeenWelcomeMessage = HasSeenWelcomeMessage
+    };
+}
+
+public sealed class WalkthroughPreferences
+{
+    public bool Enabled { get; set; } = true;
+    public List<string> CompletedSurfaceIds { get; set; } = new();
+
+    public void EnsureDefaults()
+    {
+        CompletedSurfaceIds ??= new List<string>();
+        var distinct = new List<string>(CompletedSurfaceIds.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in CompletedSurfaceIds)
+        {
+            if (!string.IsNullOrWhiteSpace(id) && seen.Add(id.Trim()))
+            {
+                distinct.Add(id.Trim());
+            }
+        }
+        CompletedSurfaceIds = distinct;
+    }
+
+    public bool IsCompleted(string surfaceId)
+    {
+        EnsureDefaults();
+        return CompletedSurfaceIds.Any(id => string.Equals(id, surfaceId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool MarkCompleted(string surfaceId)
+    {
+        EnsureDefaults();
+        if (string.IsNullOrWhiteSpace(surfaceId) || IsCompleted(surfaceId))
+        {
+            return false;
+        }
+        CompletedSurfaceIds.Add(surfaceId.Trim());
+        return true;
+    }
+
+    public void ResetAll()
+    {
+        CompletedSurfaceIds = new List<string>();
+    }
+
+    public WalkthroughPreferences Clone()
+    {
+        EnsureDefaults();
+        return new WalkthroughPreferences
+        {
+            Enabled = Enabled,
+            CompletedSurfaceIds = new List<string>(CompletedSurfaceIds)
+        };
+    }
+}
+
+public sealed class WindowPreferences
+{
+    public bool HasSavedState { get; set; } = false;
+    public bool IsMaximized { get; set; } = true;
+    public double Width { get; set; } = 1540.0;
+    public double Height { get; set; } = 880.0;
+    public double? Left { get; set; }
+    public double? Top { get; set; }
+
+    public void EnsureDefaults()
+    {
+        if (!double.IsFinite(Width) || Width <= 0.0)
+        {
+            Width = 1540.0;
+        }
+        if (!double.IsFinite(Height) || Height <= 0.0)
+        {
+            Height = 880.0;
+        }
+        if (Left.HasValue && !double.IsFinite(Left.Value))
+        {
+            Left = null;
+        }
+        if (Top.HasValue && !double.IsFinite(Top.Value))
+        {
+            Top = null;
+        }
+    }
+
+    public WindowPreferences Clone()
+    {
+        EnsureDefaults();
+        return new WindowPreferences
+        {
+            HasSavedState = HasSavedState,
+            IsMaximized = IsMaximized,
+            Width = Width,
+            Height = Height,
+            Left = Left,
+            Top = Top
+        };
+    }
+}
+
 /// <summary>
 /// Extensible multi-section local user settings document persisted in %LOCALAPPDATA%\WindPark\user-settings.json.
 /// Designed so SettingsWindow pages (Audio, Plant &amp; Career, Autosave, Developer/Debug) plug in as sibling sections.
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.2.0";
+    public const string CurrentSchemaVersion = "1.5.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
     public AutosavePreferences Autosave { get; set; } = new();
     public DeveloperPreferences Developer { get; set; } = new();
+    public StartupPreferences Startup { get; set; } = new();
+    public WalkthroughPreferences Walkthrough { get; set; } = new();
+    public WindowPreferences Window { get; set; } = new();
 
     public void EnsureDefaults()
     {
@@ -173,6 +285,11 @@ public sealed class UserSettingsDocument
         Autosave ??= new AutosavePreferences();
         Autosave.EnsureDefaults();
         Developer ??= new DeveloperPreferences();
+        Startup ??= new StartupPreferences();
+        Walkthrough ??= new WalkthroughPreferences();
+        Walkthrough.EnsureDefaults();
+        Window ??= new WindowPreferences();
+        Window.EnsureDefaults();
     }
 
     public UserSettingsDocument Clone()
@@ -183,7 +300,10 @@ public sealed class UserSettingsDocument
             SchemaVersion = SchemaVersion,
             Audio = Audio.Clone(),
             Autosave = Autosave.Clone(),
-            Developer = Developer.Clone()
+            Developer = Developer.Clone(),
+            Startup = Startup.Clone(),
+            Walkthrough = Walkthrough.Clone(),
+            Window = Window.Clone()
         };
     }
 }

@@ -24,7 +24,7 @@ Recommended Custom Audio Format
 - Encoding:  Uncompressed 16-bit signed PCM, 44,100 Hz (mono or stereo)
 - Size cap:  10 MB per audio clip
 
-Canonical Sound Filenames (11 Sounds)
+Canonical Sound Filenames (12 Sounds)
 -------------------------------------
 Channel A (Priority Alarm Annunciator, Highest to Lowest Priority):
   [P10] lockdown_armed_threat.wav    Plant security lockdown or armed threat (repeating every 3.5s)
@@ -37,6 +37,7 @@ Channel A (Priority Alarm Annunciator, Highest to Lowest Priority):
   [P5]  warning_alarm.wav            Warning and caution advisories (one-shot)
   [P3]  info_advisory.wav            Informational alerts and advisories (one-shot)
 
-Channel B (Control-Room Tactile Mechanical Cues, Independent One-Shots):
-  [UI]  ui_breaker_switch.wav        Manual circuit breaker or LOTO switch operation
-  [UI]  ui_alarm_ack.wav             Alarm acknowledge or horn silence click
+Channel B (Control-Room Tactile Mechanical Cues & Opening Title):
+  [UI]    ui_breaker_switch.wav      Manual circuit breaker or LOTO switch operation
+  [UI]    ui_alarm_ack.wav           Alarm acknowledge or horn silence click
+  [TITLE] startup_chime.wav          Opening title sequence music played on cold launch (shipped in data/audio/)

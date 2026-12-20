@@ -11,6 +11,7 @@ startingArchetype: "STARTER_CAREER"
 defaultSeed: 42019
 startingCashUsd: 2500000
 startingDieselFuelPct: 92.0
+chaosHoldDays: 0
 startingTurbineCount: 6
 maxPads: 48
 maxFeeders: 8
@@ -27,6 +28,16 @@ environmentProfile:
   vegetationFuelDensity: 0.62
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "SYNOPTIC_FRONTAL_BIMODAL"
+  secondaryWindDeg: 335
+  directionalSpreadDeg: 18.0
+  diurnalSpeedAmplitudeMps: 1.9
+  diurnalDirectionSwingDeg: 10.0
+  gustVariabilityScale: 1.10
+  lullProbabilityPerDay: 0.05
+  galePersistenceHours: 12.0
+  frontalFlipIntervalDays: 4.5
 economyProfile:
   turbineBuildCapexMultiplier: 1.00
   foundationCapexMultiplier: 1.00
@@ -140,7 +151,7 @@ Pads fill outward in orderly East-West staggered rows (`~480–550 m` cross-wind
 | Starter | Pads 1–6 | `FDR-001` (1–3), `FDR-002` (4–6) | Tier 1 (6 crews max) | Pre-built baseline rows. |
 | Phase A (Fill Starter Rows) | Pads 7–15 | `FDR-001` (7–9), `FDR-002` (10–12), `FDR-003` (13–15) | Tier 1 (6 crews max) | Adjacent LOTO on 1–2 nearest pads; short East/West lateral crane transit. |
 | Phase B (Mid-Field Expansion) | Pads 16–31 | `FDR-003` (16–18), `FDR-004` (19–24), `FDR-005` (25–30), `FDR-006` (31) | **Tier 2 Substation Upgrade at Pad 16** (10 crews max) | Crane transit shuts down 2–3 pads along the feeding spur row. |
-| Phase C (Full Prairie Array) | Pads 32–48 | `FDR-006` (32–36), `FDR-007` (37–42), `FDR-008` (43–48) | **Tier 3 Substation Upgrade at Pad 32** (16 crews max) | Full N/S spine transit clears 3–4 corridor units; full-farm tie-in outage on commissioning. |
+| Phase C (Full Prairie Array) | Pads 32–48 | `FDR-006` (32–36), `FDR-007` (37–42), `FDR-008` (43–48) | **Tier 3 Substation Upgrade at Pad 32** (16 crews max) | Full N/S spine transit clears 3–4 corridor units; full-plant tie-in outage on commissioning. |
 
 ## 4. Economy, Staffing & Equipment Availability
 - **Construction & Foundations:** Standard `GRAVITY_BASE` poured-concrete spread footings (`1.00×` CapEx). Flat grade makes crane mobilization predictable and affordable (`1.00×`).

@@ -199,8 +199,9 @@ public sealed class AutonomousRoadmapTests
         {
             var repo = new SaveSlotRepository(tempDir);
             var initialSlots = repo.ListAllSlots();
-            Assert.Equal(5, initialSlots.Count);
-            Assert.All(initialSlots, s => Assert.False(s.IsOccupied));
+            Assert.Single(initialSlots);
+            Assert.Equal("slot-1", initialSlots[0].SlotId);
+            Assert.False(initialSlots[0].IsOccupied);
 
             var baseWorld = TestWorldFactory.Create(precipitationMmph: 0.0);
             var seeded = baseWorld with

@@ -730,7 +730,8 @@ public static class DispatchPricingPolicy
             or WorkOrderStatus.QUEUED
             or WorkOrderStatus.WAITING_OFFLINE_WINDOW
             or WorkOrderStatus.WAITING_WEATHER_GATE
-            or WorkOrderStatus.WAITING_PARTS_OR_CRANE;
+            or WorkOrderStatus.WAITING_PARTS_OR_CRANE
+            or WorkOrderStatus.EMERGENCY_HOLD;
 
     public static double ComputeAbortedWorkPenaltyUsd(double interruptedOrderCostUsd) =>
         Math.Round(Math.Max(MinAbortedWorkPenaltyUsd, interruptedOrderCostUsd * AbortedWorkPenaltyRatio), 2);

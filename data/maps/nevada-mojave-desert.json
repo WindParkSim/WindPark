@@ -2,7 +2,7 @@
   "schemaVersion": "0.3.0",
   "mapId": "nevada-mojave-desert",
   "displayName": "Nevada - Mojave High Desert Mesa",
-  "description": "Build a utility-scale wind farm completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.",
+  "description": "Build a utility-scale wind power plant completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.",
   "usState": "Nevada",
   "regionCode": "US_NEVADA_MOJAVE_DESERT",
   "biome": "ARID_DESERT",
@@ -13,6 +13,7 @@
   "simulatedMinutesPerTick": 1,
   "startingCashUsd": 18500000.0,
   "startingDieselFuelPct": 60.0,
+  "chaosHoldDays": 0,
   "startingTurbineCount": 0,
   "maxPads": 42,
   "maxFeeders": 7,
@@ -37,6 +38,17 @@
     "vegetationFuelDensity": 0.04,
     "marineSaltExposure": 0.0,
     "coastalTsunamiRisk": 0.0
+  },
+  "windRegimeProfile": {
+    "regimeType": "GUSTY_DESERT_LULLS",
+    "secondaryWindDeg": 255,
+    "directionalSpreadDeg": 28.0,
+    "diurnalSpeedAmplitudeMps": 2.8,
+    "diurnalDirectionSwingDeg": 22.0,
+    "gustVariabilityScale": 1.68,
+    "lullProbabilityPerDay": 0.3,
+    "galePersistenceHours": 6.0,
+    "frontalFlipIntervalDays": 0.0
   },
   "economyProfile": {
     "turbineBuildCapexMultiplier": 0.92,

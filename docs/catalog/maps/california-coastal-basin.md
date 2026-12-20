@@ -11,6 +11,12 @@ startingArchetype: "AGED_LEGACY_FARM"
 defaultSeed: 84512
 startingCashUsd: 2100000
 startingDieselFuelPct: 25.0
+chaosHoldDays: 0
+dayOneTrigger:
+  enabled: true
+  earliestHour: 8
+  latestHour: 14
+  excludeCatastrophic: true
 startingTurbineCount: 18
 maxPads: 24
 maxFeeders: 4
@@ -27,6 +33,16 @@ environmentProfile:
   vegetationFuelDensity: 0.92
   marineSaltExposure: 0.25
   coastalTsunamiRisk: 0.08
+windRegimeProfile:
+  regimeType: "DIURNAL_COASTAL_BREEZE"
+  secondaryWindDeg: 95
+  directionalSpreadDeg: 16.0
+  diurnalSpeedAmplitudeMps: 3.6
+  diurnalDirectionSwingDeg: 135.0
+  gustVariabilityScale: 1.05
+  lullProbabilityPerDay: 0.08
+  galePersistenceHours: 8.0
+  frontalFlipIntervalDays: 0.0
 economyProfile:
   turbineBuildCapexMultiplier: 1.40
   foundationCapexMultiplier: 1.30

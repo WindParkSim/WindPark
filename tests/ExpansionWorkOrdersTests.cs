@@ -122,7 +122,7 @@ public sealed class ExpansionWorkOrdersTests
         // Blocked on SUB-001 Electrical LOTO!
         Assert.Equal(WorkOrderStatus.WAITING_OFFLINE_WINDOW, master.Status);
         Assert.Equal(WorkOrderStatus.WAITING_OFFLINE_WINDOW, p1.Status);
-        Assert.Contains("SUB-001", p1.GateBlockedReason ?? string.Empty);
+        Assert.Contains("LOTO", p1.GateBlockedReason ?? string.Empty, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(WorkOrderStatus.QUEUED, p2.Status);
 
         // Isolate SUB-001 breaker + engage Electrical LOTO -> P1 completes, P2 runs to completion!

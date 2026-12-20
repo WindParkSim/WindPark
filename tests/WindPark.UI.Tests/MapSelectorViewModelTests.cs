@@ -6,18 +6,20 @@ namespace WindPark.UI.Tests;
 public sealed class MapSelectorViewModelTests
 {
     [Fact]
-    public void MapSelectorViewModel_DiscoversAll8UsStateMapsInCanonicalOrderWithTexasDefaultAndFriendlyBadges()
+    public void MapSelectorViewModel_DiscoversAll8UsStateMapsStartsUnselectedAndEnablesProceedOnSelect()
     {
         var vm = new MapSelectorViewModel();
 
         Assert.Equal(8, vm.Maps.Count);
-        Assert.True(vm.CanStartCareer);
+        Assert.Null(vm.SelectedMap);
+        Assert.False(vm.CanStartCareer);
+        Assert.Contains("Select a US-state", vm.SelectedFooterSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Select a US-state", vm.ProceedButtonToolTip, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("8 US-STATE", vm.HeaderTitle, StringComparison.OrdinalIgnoreCase);
 
         // Canonical difficulty order: TUTORIAL (Texas Beginner) -> STANDARD (Nebraska Intermediate) -> CHALLENGE -> EXTREME.
         Assert.Equal("texas-high-plains", vm.Maps[0].MapId);
         Assert.Equal("BEGINNER", vm.Maps[0].DifficultyBadge);
-        Assert.Equal("texas-high-plains", vm.SelectedMap!.MapId);
 
         Assert.Equal("nebraska-great-plains", vm.Maps[1].MapId);
         Assert.Equal("INTERMEDIATE", vm.Maps[1].DifficultyBadge);
@@ -35,7 +37,9 @@ public sealed class MapSelectorViewModelTests
         Assert.Equal("EXTREME", virginia.DifficultyBadge);
 
         vm.SelectedMap = virginia;
+        Assert.True(vm.CanStartCareer);
         Assert.Contains("Virginia", vm.SelectedFooterSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Virginia", vm.ProceedButtonToolTip, StringComparison.OrdinalIgnoreCase);
         Assert.True(vm.GenerateFreshWorldSeed() >= 10_000);
     }
 }

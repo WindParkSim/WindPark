@@ -246,7 +246,13 @@ public static class MapPresetLoader
                 LastServiceMinuteOfDay: 360,
                 Telemetry: initialTelemetry,
                 LastComplianceInspectionDay: (i % 6) == 5 ? 1 : 0,
-                NextComplianceDueDay: Math.Min(31, 5 + ((i % 6) * 5))));
+                NextComplianceDueDay: Math.Min(31, 5 + ((i % 6) * 5)),
+                Sensors: SensorCatalog.CreateDefaultTurbineSensors(
+                    placement.TurbineId,
+                    model.Archetype,
+                    startDay: 1,
+                    capabilities: model.EffectiveCapabilities),
+                BladeHeaterMode: model.EffectiveCapabilities.HasBladeHeaterSystem ? BladeHeaterMode.AUTO : BladeHeaterMode.OFF));
         }
 
         var siteAccessMode = Enum.TryParse<SiteAccessMode>(map.SiteAccessMode, ignoreCase: true, out var parsedAccessMode)
@@ -300,7 +306,9 @@ public static class MapPresetLoader
             MapId: map.MapId,
             BaselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
             SeasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC,
-            SeasonStartDayOfYear: seasonStartDoy);
+            SeasonStartDayOfYear: seasonStartDoy,
+            WindRegimeProfile: map.SafeWindRegimeProfile,
+            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg);
 
         var fleet = new TurbineFleetState("0.1.0", 0, turbines);
 

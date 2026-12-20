@@ -337,6 +337,22 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
             if isinstance(mid, str):
                 turbine_ids.add(mid)
                 turbine_docs[mid] = doc
+            caps = doc.get("capabilities")
+            if isinstance(caps, dict):
+                arch = doc.get("archetype")
+                if arch == "DIRECT_DRIVE_SYNCHRONOUS" and caps.get("hasOilDebrisMonitor"):
+                    errs.add(f"{rel}: DIRECT_DRIVE_SYNCHRONOUS cannot set capabilities.hasOilDebrisMonitor=true")
+                if caps.get("highWindRideThroughSupported"):
+                    r_start = caps.get("hwrtRampStartMps")
+                    r_end = caps.get("hwrtFinalCutOutMps")
+                    if not isinstance(r_start, (int, float)) or not isinstance(r_end, (int, float)) or r_start >= r_end:
+                        errs.add(f"{rel}: highWindRideThroughSupported=true requires hwrtRampStartMps < hwrtFinalCutOutMps")
+                t_min = caps.get("ambientTempMinC")
+                t_der = caps.get("ambientDerateStartC")
+                t_max = caps.get("ambientTempMaxC")
+                if isinstance(t_min, (int, float)) and isinstance(t_der, (int, float)) and isinstance(t_max, (int, float)):
+                    if not (t_min < t_der < t_max):
+                        errs.add(f"{rel}: ambient temp envelope must satisfy ambientTempMinC < ambientDerateStartC < ambientTempMaxC")
             if doc.get("archetype") == "DIRECT_DRIVE_SYNCHRONOUS" and "drivetrainGearbox" in doc.get("enabledSubsystems", []):
                 errs.add(f"{rel}: DIRECT_DRIVE_SYNCHRONOUS turbine must not enable drivetrainGearbox")
             if not (doc.get("cutInWindSpeedMps", 0) < doc.get("ratedWindSpeedMps", 0) < doc.get("cutOutWindSpeedMps", 0)):

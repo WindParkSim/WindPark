@@ -111,6 +111,7 @@
               "WAITING_OFFLINE_WINDOW",
               "WAITING_WEATHER_GATE",
               "WAITING_PARTS_OR_CRANE",
+              "EMERGENCY_HOLD",
               "LOTO_ISOLATION",
               "IN_PROGRESS",
               "DEMOBILIZING",
@@ -250,6 +251,94 @@
               { "type": "null" }
             ],
             "description": "Explicit LOTO, crane, or weather gate blocker surfaced in the Work Orders list and Detail dialog."
+          },
+          "preEmergencyStatus": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Prior WorkOrderStatus preserved when an External Contractor job is placed into EMERGENCY_HOLD during Plant Emergency Shutdown so it resumes cleanly upon emergency reset (BL-076)."
+          },
+          "statusReasonCode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "AWAITING_LOTO_CLEARANCE",
+              "AWAITING_ZERO_ENERGY_STATE",
+              "AWAITING_BESS_SAFETY_GATE",
+              "AWAITING_BESS_SOC_LIMIT",
+              "AWAITING_ADJACENT_LOTO",
+              "AWAITING_CORRIDOR_CLEAR",
+              "AWAITING_PLANT_OUTAGE",
+              "MASTER_LOTO_HOLD",
+              "HELD_ACTIVE_PLANT_FAULT",
+              "WEATHER_HOLD_WIND_RAIN",
+              "HOLD_ICE_THROW_EXCLUSION",
+              "WAITING_ROTOR_STOPPED",
+              "WEATHER_HOLD_DRONE_LIMIT",
+              "WEATHER_HOLD_ROPE_ACCESS",
+              "WEATHER_HOLD_CRANE_WIND",
+              "WEATHER_HOLD_SEA_STATE",
+              "MASTER_WEATHER_HOLD",
+              "WAITING_PARTS_SHIPMENT",
+              "WAITING_CRANE_MOBILIZING",
+              "WAITING_VESSEL_MOBILIZING",
+              "WAITING_PARTS_AND_CRANE",
+              "SECURITY_LOCKDOWN_HOLD",
+              "WEATHER_HOLD_WIND_GUSTS",
+              "QUEUED_CREWS_BUSY",
+              "QUEUED_CONTRACTORS_BUSY",
+              "QUEUED_CREWS_RESTING",
+              "QUEUED_CREW_UNAVAILABLE",
+              "WAITING_PRIOR_PHASE",
+              "MANDATORY_SAFETY_HOLD",
+              "EMERGENCY_HOLD_AWAITING_RESET",
+              "CANCELLED_OPERATOR",
+              "CANCELLED_WEATHER",
+              "CANCELLED_LOTO_BREACH",
+              "CANCELLED_NO_EMERGENCY",
+              "CANCELLED_PLANT_EMERGENCY",
+              "FAILED_CREW_FATIGUE",
+              "ABORTED_FATIGUE_DAMAGE",
+              "ABORTED_EMERGENCY_EVACUATION",
+              "CONTRACTOR_SHELTER_IN_PLACE",
+              "SAFETY_INSPECTION_TRAVELING",
+              "SAFETY_INSPECTION_INSPECTING",
+              "FAILED_SAFETY_INSPECTION_HAZARD"
+            ],
+            "default": "NONE",
+            "description": "Typed diagnostic classification of why a work order is held, queued, paused, cancelled, or aborted (BL-080)."
+          },
+          "statusReasonMetric": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Optional non-LOTO, non-ETA structured metric context for status formatting (e.g., wind speed, precipitation, component name, phase index, or held child ticket count, BL-080)."
+          },
+          "safetyInspectionZoneIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Zero-based index (0..6) of the current area during a 7-area Plant-Wide Post-Emergency Safety Inspection tour (BL-081)."
+          },
+          "safetyInspectionInTransit": {
+            "type": "boolean",
+            "default": false,
+            "description": "True while the safety inspection crew is traveling between inspection areas rather than performing the 5-10 min visual inspection stop (BL-081)."
+          },
+          "safetyInspectionZoneLabel": {
+            "oneOf": [
+              { "type": "string" },
+              { "type": "null" }
+            ],
+            "description": "Human-readable name of the current area being traveled to or inspected during a Plant-Wide Post-Emergency Safety Inspection (BL-081)."
+          },
+          "safetyInspectionZoneTicksRemaining": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Simulated minutes remaining in the current travel leg or 5-10 min visual inspection stop (BL-081)."
           }
         }
       }

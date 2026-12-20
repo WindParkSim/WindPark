@@ -28,6 +28,44 @@
         "EMERGENCY_PLANT_TRIP"
       ]
     },
+    "plantEmergencyActive": {
+      "type": "boolean",
+      "default": false,
+      "description": "True while an operator-initiated Plant Emergency Shutdown is active until RESET_PLANT_EMERGENCY completes (BL-076)."
+    },
+    "plantEmergencyInitiatedTick": {
+      "oneOf": [
+        { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+        { "type": "null" }
+      ],
+      "description": "Simulation tick at which the active Plant Emergency Shutdown was initiated (BL-076)."
+    },
+    "plantEmergencyHoldMinutesRemaining": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "Legacy safety hold counter (superseded by 7-area Plant-Wide Safety Inspection in BL-081; kept for backward save compatibility)."
+    },
+    "plantEmergencyPhase": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "STEP_1_GENERAL_ALARM_EVACUATION",
+        "STEP_4_BESS_IDLE",
+        "STEP_5_TURBINE_SPIN_DOWN",
+        "STEP_6_ISOLATE_SWITCHYARD",
+        "STEP_7_NORMALIZE_CONTROLS",
+        "STEP_8_AWAITING_SAFETY_INSPECTION",
+        "STEP_8_READY_FOR_RESET"
+      ],
+      "default": "NONE",
+      "description": "Deterministic ordered 8-step Plant Emergency Shutdown state machine phase (BL-081)."
+    },
+    "plantSafetyInspectionPassed": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once a Plant-Wide Post-Emergency Safety Inspection passes all 7 map-aware areas cleanly, unlocking RESET_PLANT_EMERGENCY (BL-081)."
+    },
     "ppc": {
       "type": "object",
       "additionalProperties": false,
@@ -148,6 +186,9 @@
         "ppaPriceUsdPerMwh": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "ppaShareRatio": { "$ref": "../common/units-and-ids.schema.json#/$defs/NormalizedRatio" },
         "gridFrequencyHz": { "type": "number", "minimum": 45, "maximum": 65 },
+        "poiVoltagePu": { "type": "number", "minimum": 0.0, "maximum": 1.5, "description": "Live 138 kV POI bus voltage in per-unit (nominal 1.00 p.u.; outside 0.95..1.05 incurs GRID-209 deviation penalties, BL-072)." },
+        "poiReactiveTargetMvar": { "type": "number", "description": "Utility ISO reactive power request at 138 kV POI in MVAr (BL-072)." },
+        "poiReactiveSupportMvar": { "type": "number", "description": "Total live reactive power supplied by the wind fleet at 138 kV POI in MVAr (BL-072)." },
         "substationTier": { "type": "integer", "minimum": 0, "maximum": 4 },
         "externalGridFeedMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "maxExportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
@@ -171,6 +212,7 @@
       "properties": {
         "cashBalanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
         "tickRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+        "ancillaryReactiveRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Per-tick ancillary reactive power grid-support revenue ($/MVArh) included in tickRevenueUsd (BL-072)." },
         "tickOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "tickBaseAndPayrollOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Fixed base plant O&M, extra crew shift payroll, and positive-LMP BESS grid-import energy charge settled on this tick." },
         "tickMaintenanceUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Work order completion, staging cancellation, parts expedite, and crane standby maintenance costs settled on this tick." },

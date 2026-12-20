@@ -1,4 +1,5 @@
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Presets;
 
 namespace WindPark.Contracts.Domains;
 
@@ -36,6 +37,18 @@ public enum PlantPosture
     STORM_HIGH_WIND_SAFE_MODE,
     CURTAILMENT_GRID_HOLD,
     EMERGENCY_PLANT_TRIP
+}
+
+public enum PlantEmergencyPhase
+{
+    NONE,
+    STEP_1_GENERAL_ALARM_EVACUATION,
+    STEP_4_BESS_IDLE,
+    STEP_5_TURBINE_SPIN_DOWN,
+    STEP_6_ISOLATE_SWITCHYARD,
+    STEP_7_NORMALIZE_CONTROLS,
+    STEP_8_AWAITING_SAFETY_INSPECTION,
+    STEP_8_READY_FOR_RESET
 }
 
 public enum AuxBusSource
@@ -208,6 +221,42 @@ public enum PitchFeatherAlgorithm
         SMOKE_RECIRC
     }
 
+    public enum HvacCoolingMode
+    {
+        AUTO,
+        ECO_OFF
+    }
+
+    public enum HighWindOperationMode
+    {
+        STANDARD_CUTOUT,
+        HIGH_WIND_RIDE_THROUGH
+    }
+
+    public enum ReactivePowerMode
+    {
+        UNITY_PF,
+        AUTO_VOLTAGE_Q,
+        MANUAL_MVAR,
+        STOPPED_ROTOR_STATCOM
+    }
+
+    public enum ComplianceOverrideSetting
+    {
+        INHERIT,
+        FORCE_ON,
+        FORCE_OFF
+    }
+
+    public sealed record TurbineEnvironmentalOverrides(
+        bool InheritFleet = true,
+        bool NightLowNoiseEnabled = false,
+        ComplianceOverrideSetting ShadowFlickerOverride = ComplianceOverrideSetting.INHERIT,
+        ComplianceOverrideSetting BatCurtailmentOverride = ComplianceOverrideSetting.INHERIT)
+    {
+        public static readonly TurbineEnvironmentalOverrides Default = new();
+    }
+
     public enum WildlifeCurtailmentPolicy
     {
         MANUAL,
@@ -312,6 +361,7 @@ public enum WorkOrderStatus
     WAITING_OFFLINE_WINDOW,
     WAITING_WEATHER_GATE,
     WAITING_PARTS_OR_CRANE,
+    EMERGENCY_HOLD,
     LOTO_ISOLATION,
     IN_PROGRESS,
     DEMOBILIZING,
@@ -319,6 +369,53 @@ public enum WorkOrderStatus
     COMPLETED,
     CANCELLED,
     ABORTED_FAILED
+}
+
+public enum WorkOrderStatusReason
+{
+    NONE,
+    AWAITING_LOTO_CLEARANCE,
+    AWAITING_ZERO_ENERGY_STATE,
+    AWAITING_BESS_SAFETY_GATE,
+    AWAITING_BESS_SOC_LIMIT,
+    AWAITING_ADJACENT_LOTO,
+    AWAITING_CORRIDOR_CLEAR,
+    AWAITING_PLANT_OUTAGE,
+    MASTER_LOTO_HOLD,
+    HELD_ACTIVE_PLANT_FAULT,
+    WEATHER_HOLD_WIND_RAIN,
+    HOLD_ICE_THROW_EXCLUSION,
+    WAITING_ROTOR_STOPPED,
+    WEATHER_HOLD_DRONE_LIMIT,
+    WEATHER_HOLD_ROPE_ACCESS,
+    WEATHER_HOLD_CRANE_WIND,
+    WEATHER_HOLD_SEA_STATE,
+    MASTER_WEATHER_HOLD,
+    WAITING_PARTS_SHIPMENT,
+    WAITING_CRANE_MOBILIZING,
+    WAITING_VESSEL_MOBILIZING,
+    WAITING_PARTS_AND_CRANE,
+    SECURITY_LOCKDOWN_HOLD,
+    WEATHER_HOLD_WIND_GUSTS,
+    QUEUED_CREWS_BUSY,
+    QUEUED_CONTRACTORS_BUSY,
+    QUEUED_CREWS_RESTING,
+    QUEUED_CREW_UNAVAILABLE,
+    WAITING_PRIOR_PHASE,
+    MANDATORY_SAFETY_HOLD,
+    EMERGENCY_HOLD_AWAITING_RESET,
+    CANCELLED_OPERATOR,
+    CANCELLED_WEATHER,
+    CANCELLED_LOTO_BREACH,
+    CANCELLED_NO_EMERGENCY,
+    CANCELLED_PLANT_EMERGENCY,
+    FAILED_CREW_FATIGUE,
+    ABORTED_FATIGUE_DAMAGE,
+    ABORTED_EMERGENCY_EVACUATION,
+    CONTRACTOR_SHELTER_IN_PLACE,
+    SAFETY_INSPECTION_TRAVELING,
+    SAFETY_INSPECTION_INSPECTING,
+    FAILED_SAFETY_INSPECTION_HAZARD
 }
 
 public sealed record WorkOrderRecord(
@@ -370,7 +467,14 @@ public sealed record WorkOrderRecord(
     double StagingDelayMultiplier = 1.0,
     int RemainingDemobTicks = 0,
     int RemainingReturnTicks = 0,
-    bool OshaProceduralViolationLogged = false);
+    bool OshaProceduralViolationLogged = false,
+    WorkOrderStatus? PreEmergencyStatus = null,
+    WorkOrderStatusReason StatusReasonCode = WorkOrderStatusReason.NONE,
+    string? StatusReasonMetric = null,
+    int SafetyInspectionZoneIndex = 0,
+    bool SafetyInspectionInTransit = false,
+    string? SafetyInspectionZoneLabel = null,
+    int SafetyInspectionZoneTicksRemaining = 0);
 
 public enum CraneBookingStatus
 {
@@ -602,10 +706,17 @@ public sealed record WeatherSiteState(
     IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
     double BaselineAmbientTempC = 15.0,
     double SeasonalTempAmplitudeC = 14.0,
-    int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear)
+    int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear,
+    WindRegimeProfile? WindRegimeProfile = null,
+    double? ActiveSynopticBearingDeg = null,
+    bool SynopticFrontFlipped = false,
+    int RegimePhaseMinutesRemaining = 0,
+    bool DesertLullActive = false,
+    bool SustainedGaleActive = false)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue => InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+    public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
 }
 
 /// <summary>
@@ -767,6 +878,10 @@ public sealed record TurbineUnitState(
     BladeHeaterMode BladeHeaterMode = BladeHeaterMode.AUTO,
     double BladeHeaterDrawMw = 0.0,
     double BladeIceAccumulationPct = 0.0,
+    double BladeHeaterRuntimeHours = 0.0,
+    double BladeHeaterHoursSinceService = 0.0,
+    int BladeHeaterLastCheckedDay = 1,
+    bool BladeHeaterFaulted = false,
     double? InspectedLeadingEdgeErosionPct = null,
     int? LastBladeDroneInspectionDay = null,
     bool LepCoatingActive = false,
@@ -776,6 +891,14 @@ public sealed record TurbineUnitState(
     bool PitchLockoutActive = false,
     double PitchSealSeepageRate = 0.0,
     HvacRecirculationMode HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
+    HvacCoolingMode HvacCoolingMode = HvacCoolingMode.AUTO,
+    double AmbientThermalDeratePct = 0.0,
+    double HvacDrawMw = 0.0,
+    double HvacRuntimeHours = 0.0,
+    double HvacHoursSinceLastService = 0.0,
+    int HvacLastCheckedDay = 1,
+    bool HvacCoolingFaulted = false,
+    bool HvacDamperJammed = false,
     double IntakeFilterFoulingPct = 0.0,
     bool ThermalDerateActive = false,
     int LastLpsCheckDay = 1,
@@ -786,10 +909,38 @@ public sealed record TurbineUnitState(
     bool YawTwistHangFault = false,
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
-    bool AviationBeaconFineLevied = false)
+    bool AviationBeaconFineLevied = false,
+    string? CustomName = null,
+    bool BoostAutoBackoffActive = false,
+    double BearingMicroPittingStage = 0.0,
+    HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
+    bool HighWindCutOutLatched = false,
+    bool HwrtActive = false,
+    ReactivePowerMode ReactivePowerMode = ReactivePowerMode.UNITY_PF,
+    double ReactivePowerTargetMvar = 0.0,
+    double ReactivePowerMvar = 0.0,
+    double YawBackupBatterySocPct = 100.0,
+    double YawBackupBatteryHealthPct = 100.0,
+    int YawBackupBatteryLastTestedDay = 1,
+    bool StormBroadsideDamageActive = false,
+    TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
+    IReadOnlyList<string>? InstalledRetrofits = null)
 {
+    public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
     public TurbineSecurityPacsState SafeSecurityPacs => SecurityPacs ?? TurbineSecurityPacsState.Default;
+    public TurbineEnvironmentalOverrides SafeEnvironmentalOverrides => EnvironmentalOverrides ?? TurbineEnvironmentalOverrides.Default;
+    public IReadOnlyList<string> SafeInstalledRetrofits => InstalledRetrofits ?? Array.Empty<string>();
+    public bool HasRetrofit(string retrofitId) =>
+        InstalledRetrofits is not null && InstalledRetrofits.Contains(retrofitId, StringComparer.OrdinalIgnoreCase);
+
+    public static string? SanitizeCustomName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var filtered = new string(raw.Trim().Where(static c => !char.IsControl(c)).ToArray()).Trim();
+        if (filtered.Length == 0) return null;
+        return filtered.Length > MaxCustomNameLength ? filtered[..MaxCustomNameLength].TrimEnd() : filtered;
+    }
 }
 
 public sealed record TurbineFleetState(
@@ -1029,7 +1180,16 @@ public sealed record PlantBessGridState(
     int DieselLastTestDay = 1,
     int DieselLastTestMinuteOfDay = 360,
     bool DieselFailedToStartLocked = false,
-    int DieselTestRunTicksRemaining = 0)
+    int DieselTestRunTicksRemaining = 0,
+    double PoiVoltagePu = 1.0,
+    double PoiReactiveTargetMvar = 0.0,
+    double PoiReactiveSupportMvar = 0.0,
+    double AncillaryReactiveRevenueUsd = 0.0,
+    bool PlantEmergencyActive = false,
+    long? PlantEmergencyInitiatedTick = null,
+    int PlantEmergencyHoldMinutesRemaining = 0,
+    PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
+    bool PlantSafetyInspectionPassed = false)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
@@ -1156,7 +1316,9 @@ public sealed record ChaosInternalState(
     IReadOnlyList<HiddenPropertyRecord>? HiddenProperties = null,
     double PublicSentimentScore = 100.0,
     IReadOnlyList<EventRuntimeTracker>? EventTrackers = null,
-    IReadOnlyList<WrenchHistoryRecord>? WrenchHistory = null);
+    IReadOnlyList<WrenchHistoryRecord>? WrenchHistory = null,
+    bool DayOneTriggerFired = false,
+    int? DayOneTargetMinuteOfDay = null);
 
 public sealed record SimulationWorldState(
     long Tick,

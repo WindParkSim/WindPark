@@ -192,6 +192,7 @@ $PublishArgs = @(
     "-p:UseSharedCompilation=false",
     "-p:DebugType=none",
     "-p:DebugSymbols=false",
+    "-p:PublishReadyToRun=true",
     "-p:SatelliteResourceLanguages=en",
     "-p:Version=$Version",
     "-p:InformationalVersion=$Version+$GitCommit",
@@ -285,7 +286,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$sc.TargetPath = $env:EXE_PATH;" ^
   "$sc.WorkingDirectory = $env:APP_DIR;" ^
   "$sc.IconLocation = ($env:EXE_PATH + ',0');" ^
-  "$sc.Description = 'WindPark - Utility-Scale SCADA Wind Farm Simulation';" ^
+  "$sc.Description = 'WindPark - Utility-Scale SCADA Wind Power Plant Simulation';" ^
   "$sc.Save();" ^
   "Write-Host ('Created Desktop shortcut: ' + $lnk) -ForegroundColor Green"
 

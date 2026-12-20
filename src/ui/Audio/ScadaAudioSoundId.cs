@@ -8,6 +8,7 @@ public enum ScadaAudioChannel
 
 public enum ScadaAudioSoundId
 {
+    GENERAL_EVACUATION_ALARM,
     LOCKDOWN_ARMED_THREAT,
     FIRE_EMERGENCY,
     EMS_LIFE_SAFETY,
@@ -18,7 +19,8 @@ public enum ScadaAudioSoundId
     WARNING_ALARM,
     INFO_ADVISORY,
     UI_BREAKER_SWITCH,
-    UI_ALARM_ACK
+    UI_ALARM_ACK,
+    STARTUP_CHIME
 }
 
 public enum ScadaAudioSourceKind
@@ -48,6 +50,18 @@ public static class ScadaAudioCatalog
 {
     public static readonly IReadOnlyList<ScadaAudioSoundDefinition> All =
     [
+        new(
+            SoundId: ScadaAudioSoundId.GENERAL_EVACUATION_ALARM,
+            Key: "general_evacuation_alarm",
+            DisplayName: "Plant General Evacuation Alarm (ANSI S3.41)",
+            CategoryLabel: "EMERGENCY • P11",
+            Channel: ScadaAudioChannel.ANNUNCIATOR_ALARM,
+            Priority: 11,
+            RepeatsWhenActive: true,
+            RepeatIntervalMs: 4000,
+            DefaultVolumePct: 95,
+            TriggersSummary: "EMERG-400 operator-initiated Plant Emergency Shutdown & general evacuation",
+            AcousticDescription: "Jarring two-tone discordant electronic klaxon (520 + 735 Hz) in strict ANSI S3.41 temporal-3 cadence (3x 0.5 s ON / 0.5 s OFF + 1.5 s OFF = 4.0 s cycle)."),
         new(
             SoundId: ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT,
             Key: "lockdown_armed_threat",
@@ -179,7 +193,19 @@ public static class ScadaAudioCatalog
             RepeatIntervalMs: 0,
             DefaultVolumePct: 55,
             TriggersSummary: "Clicking ACK ALARMS, acknowledging a single alarm, or pressing SILENCE",
-            AcousticDescription: "Soft 45 ms damped control-panel tactile confirmation pip (1320 Hz).")
+            AcousticDescription: "Soft 45 ms damped control-panel tactile confirmation pip (1320 Hz)."),
+        new(
+            SoundId: ScadaAudioSoundId.STARTUP_CHIME,
+            Key: "startup_chime",
+            DisplayName: "Opening Title / Startup Music",
+            CategoryLabel: "STARTUP • TITLE",
+            Channel: ScadaAudioChannel.TACTILE_UI,
+            Priority: 1,
+            RepeatsWhenActive: false,
+            RepeatIntervalMs: 0,
+            DefaultVolumePct: 80,
+            TriggersSummary: "Played once on cold launch across the startup menu into the control room",
+            AcousticDescription: "Shipped WindPark opening title theme WAV (30.2 s wind-turbine sweep & synth intro; user-overridable).")
     ];
 
     private static readonly Dictionary<ScadaAudioSoundId, ScadaAudioSoundDefinition> ById =

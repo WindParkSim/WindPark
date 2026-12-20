@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
@@ -21,11 +22,21 @@ public partial class TurbineDetailWindow : Window
         _viewModel.ConfirmRemoveLoto = ConfirmLotoRemoval;
         _viewModel.OpenDispatchDialogRequested = OpenPrepopulatedDispatch;
         _viewModel.OpenFilteredSensorsRequested = req => OpenFilteredSensorsRequested?.Invoke(req);
+        _viewModel.OpenSensorDetailRequested = OpenSensorDetail;
+        _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
+        _viewModel.ActiveTurbineChanged = id => ActiveTurbineChanged?.Invoke(id);
         DataContext = _viewModel;
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _viewModel.Cleanup();
+        };
     }
+
+    public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
+    public Action<string>? ActiveTurbineChanged { get; set; }
 
     private void OpenPrepopulatedDispatch(DispatchPrepopulateRequest prepopulate)
     {
@@ -37,6 +48,26 @@ public partial class TurbineDetailWindow : Window
         {
             _session.SubmitCommand(dialog.BuiltCommand);
         }
+    }
+
+    private void OpenSensorDetail(string sensorId)
+    {
+        if (string.IsNullOrWhiteSpace(sensorId)) return;
+        var dialog = new SensorDetailWindow(_session, sensorId, _session.DebugUiEnabled)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
+    private void OpenWorkOrderDetail(string workOrderId)
+    {
+        if (string.IsNullOrWhiteSpace(workOrderId)) return;
+        var dialog = new WorkOrderDetailWindow(_session, workOrderId)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
     }
 
     private bool ConfirmUnitEmergency(string turbineId, double currentWindMps)
@@ -72,8 +103,6 @@ public partial class TurbineDetailWindow : Window
         return dialog.ShowDialog() == true;
     }
 
-    public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
-
     public void FocusTurbine(string turbineId)
     {
         _viewModel.SwitchTurbine(turbineId, _session.CurrentSnapshot);
@@ -82,6 +111,51 @@ public partial class TurbineDetailWindow : Window
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
     {
         Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel.IsEditingCustomName) return;
+        if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Left && _viewModel.PreviousTurbineCommand.CanExecute(null))
+        {
+            _viewModel.PreviousTurbineCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Right && _viewModel.NextTurbineCommand.CanExecute(null))
+        {
+            _viewModel.NextTurbineCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void RenameBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            _viewModel.SaveRenameCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            _viewModel.CancelRenameCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void TurbineSensorsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_TDET_SENSORS_GRID.SelectedItem is TurbineSensorRowItem row)
+        {
+            OpenSensorDetail(row.SensorId);
+        }
+    }
+
+    private void UnitWorkOrdersList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_TDET_WOS_LIST.SelectedItem is TurbineWorkOrderRowItem row)
+        {
+            OpenWorkOrderDetail(row.WorkOrderId);
+        }
     }
 
     private void RepowerUpgradeButton_Click(object sender, RoutedEventArgs e)

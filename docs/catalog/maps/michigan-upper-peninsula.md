@@ -11,6 +11,7 @@ startingArchetype: "STARTER_CAREER"
 defaultSeed: 49127
 startingCashUsd: 2800000
 startingDieselFuelPct: 68.0
+chaosHoldDays: 0
 startingTurbineCount: 6
 maxPads: 36
 maxFeeders: 6
@@ -27,6 +28,16 @@ environmentProfile:
   vegetationFuelDensity: 0.68
   marineSaltExposure: 0.0
   coastalTsunamiRisk: 0.0
+windRegimeProfile:
+  regimeType: "SUSTAINED_LAKES_GALES"
+  secondaryWindDeg: 320
+  directionalSpreadDeg: 15.0
+  diurnalSpeedAmplitudeMps: 1.2
+  diurnalDirectionSwingDeg: 8.0
+  gustVariabilityScale: 1.15
+  lullProbabilityPerDay: 0.04
+  galePersistenceHours: 30.0
+  frontalFlipIntervalDays: 5.5
 economyProfile:
   turbineBuildCapexMultiplier: 1.12
   foundationCapexMultiplier: 1.10

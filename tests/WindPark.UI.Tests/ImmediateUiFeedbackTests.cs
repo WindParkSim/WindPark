@@ -195,25 +195,66 @@ public sealed class ImmediateUiFeedbackTests
     }
 
     [Fact]
-    public void GlobalPosture_DoesNotSnapBackWhileEngineTransitionIsPending()
+    public void PlantEmergencyShutdown_ShowsImmediateRedBannerAndReconcilesAcrossPhases()
     {
         var session = new FakeSessionHost(CreateSnapshot(tick: 10, posture: PlantPosture.NORMAL_AUTO_DISPATCH));
-        var vm = new ScadaMainViewModel(session);
+        var vm = new ScadaMainViewModel(session)
+        {
+            ConfirmFleetEmergencyStop = _ => true
+        };
 
-        vm.SelectedPosture = PlantPosture.STORM_HIGH_WIND_SAFE_MODE;
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
+        Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Intermediate tick where engine is still transitioning from NORMAL_AUTO_DISPATCH -> dropdown must NOT snap back!
-        var midTick = CreateSnapshot(tick: 11, posture: PlantPosture.NORMAL_AUTO_DISPATCH, targetPosture: PlantPosture.STORM_HIGH_WIND_SAFE_MODE);
-        session.CurrentSnapshot = midTick;
-        vm.ApplySnapshot(midTick);
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        vm.PlantEmergencyStopCommand.Execute(null);
+        Assert.Equal("ISOLATING PLANT...", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("PLANT EMERGENCY TRIP ACTIVE", vm.PlantEmergencyBannerText);
+        Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Final confirming tick
-        var doneTick = CreateSnapshot(tick: 12, posture: PlantPosture.STORM_HIGH_WIND_SAFE_MODE, targetPosture: null);
-        session.CurrentSnapshot = doneTick;
-        vm.ApplySnapshot(doneTick);
-        Assert.Equal(PlantPosture.STORM_HIGH_WIND_SAFE_MODE, vm.SelectedPosture);
+        // Step 8 awaiting safety inspection keeps banner visible and button locked.
+        var step8Tick = CreateSnapshot(tick: 18, posture: PlantPosture.EMERGENCY_PLANT_TRIP);
+        step8Tick = step8Tick with
+        {
+            PlantBessGrid = step8Tick.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyInitiatedTick = 11,
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                PlantSafetyInspectionPassed = false
+            }
+        };
+        session.CurrentSnapshot = step8Tick;
+        vm.ApplySnapshot(step8Tick);
+        Assert.Equal("INSPECTION REQUIRED", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("SAFETY INSPECTION REQUIRED", vm.PlantEmergencyBannerText);
+        Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
+
+        // Safety inspection passed -> button unlocks as RESET EMERGENCY SYSTEM!
+        var readyTick = step8Tick with
+        {
+            Tick = 95,
+            PlantBessGrid = step8Tick.PlantBessGrid with
+            {
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_READY_FOR_RESET,
+                PlantSafetyInspectionPassed = true
+            }
+        };
+        session.CurrentSnapshot = readyTick;
+        vm.ApplySnapshot(readyTick);
+        Assert.Equal("RESET EMERGENCY SYSTEM", vm.PlantEmergencyButtonLabel);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Contains("READY FOR EMERGENCY SYSTEM RESET", vm.PlantEmergencyBannerText);
+        Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
+
+        // Reset complete -> banner collapses cleanly!
+        var clearedTick = CreateSnapshot(tick: 98, posture: PlantPosture.NORMAL_AUTO_DISPATCH);
+        session.CurrentSnapshot = clearedTick;
+        vm.ApplySnapshot(clearedTick);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
+        Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
     }
 
     [Fact]

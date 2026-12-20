@@ -54,7 +54,8 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
         "COMPACT_STARTER" => CompactBadgeBrush,
         _ => StandardBadgeBrush
     };
-    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m";
+    public string SpecsSummary => $"{Model.RatedPowerMw:F2} MW  •  {Model.Archetype}  •  Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m  •  {SensorCatalog.CountTurbineSensors(Model.Archetype, Model.EffectiveCapabilities)} OT Sensors";
+    public IReadOnlyList<string> CapabilityBadges => Model.EffectiveCapabilities.BuildCapabilityBadges();
     public string CapexDisplay => $"${MapAdjustedCapexUsd:N0}";
 
     private static SolidColorBrush Freeze(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
@@ -755,7 +756,7 @@ public sealed class FarmExpansionViewModel : ObservableBase
         ConstructionStage.FOUNDATION_STAGING => "1/4 Foundation & Staging (Adjacent LOTO)",
         ConstructionStage.CRANE_TRANSIT => "2/4 Heavy Machinery & Crane Corridor Transit",
         ConstructionStage.TOWER_ERECTION => "3/4 Tower Erection & Rotor Lift (Wind/Crane Gated)",
-        ConstructionStage.ELECTRICAL_TIE_IN => "4/4 Electrical Tie-In & Commissioning (Full-Farm Outage)",
+        ConstructionStage.ELECTRICAL_TIE_IN => "4/4 Electrical Tie-In & Commissioning (Full-Plant Outage)",
         _ => "Commissioned"
     };
 

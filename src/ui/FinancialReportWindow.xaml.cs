@@ -11,13 +11,19 @@ public partial class FinancialReportWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly FinancialReportViewModel _viewModel;
+    private readonly Action? _openFinancialDashboard;
 
-    public FinancialReportWindow(ISimulationSessionHost session)
+    public FinancialReportWindow(ISimulationSessionHost session, Action? openFinancialDashboard = null)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "FinancialReportWindow");
 
         _session = session;
+        _openFinancialDashboard = openFinancialDashboard;
+        if (_openFinancialDashboard is null)
+        {
+            WP_FIN_DASHBOARD_BTN.Visibility = Visibility.Collapsed;
+        }
         _viewModel = new FinancialReportViewModel(session);
         DataContext = _viewModel;
 
@@ -35,6 +41,9 @@ public partial class FinancialReportWindow : Window
             _viewModel.InspectDay(row);
         }
     }
+
+    private void OpenFinancialDashboardButton_Click(object sender, RoutedEventArgs e) =>
+        _openFinancialDashboard?.Invoke();
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -1,0 +1,361 @@
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+
+namespace WindPark.UI.Helpers;
+
+public enum PowerBalanceZoneKind
+{
+    BALANCED,
+    SURPLUS_PROFITABLE,
+    SURPLUS_NEGATIVE_LOSS,
+    DEFICIT_EXTERNAL,
+    BLACKOUT_OFFLINE
+}
+
+public enum MarketPriceTier
+{
+    GRID_OFFLINE,
+    NEGATIVE,
+    LOW,
+    NOMINAL,
+    HIGH
+}
+
+public enum OverviewStatusSeverity
+{
+    NOMINAL,
+    WARNING,
+    CRITICAL
+}
+
+public sealed record PowerBalanceMetrics(
+    double GenerationMw,
+    double BessPowerMw,
+    double EffectiveSupplyMw,
+    double GridDemandMw,
+    double ScaleMaxMw,
+    double SupplyRatio,
+    double DemandRatio,
+    double MatchedRatio,
+    double NetDeltaMw,
+    PowerBalanceZoneKind ZoneKind,
+    string BalanceBadgeText,
+    string HeaderContextText,
+    bool IsCurtailed,
+    bool IsBlackout);
+
+public sealed record MarketPriceMetrics(
+    double SpotPriceUsdPerMwh,
+    MarketPriceTier Tier,
+    string TierLabel,
+    string FormattedPrice,
+    bool ShowRedCardBorder,
+    bool ShowAmberCardBorder);
+
+public sealed record OverviewStatusStripMetrics(
+    string SummaryText,
+    OverviewStatusSeverity Severity,
+    string FleetBadgeText,
+    OverviewStatusSeverity FleetBadgeSeverity);
+
+/// <summary>
+/// Pure, headless-testable computation engine for the redesigned Plant-Wide Operations Overview
+/// (Hybrid 1 moving Supply/Demand pips with Red Zebra negative-LMP over-production, Blue Zebra
+/// grid deficit, restrained Market-Price-only red border, and calm Status &amp; Exception Strip) (BL-068).
+/// </summary>
+public static class PlantOverviewMetricsCalculator
+{
+    public const double LowPriceThresholdUsdPerMwh = 15.0;
+    public const double HighPriceThresholdUsdPerMwh = 85.0;
+    public const double BalancedDeadbandMw = 0.4;
+
+    public static PowerBalanceMetrics ComputePowerBalance(ScadaSnapshot snapshot)
+    {
+        var plant = snapshot.PlantBessGrid;
+        var turbines = snapshot.TurbineFleet.Turbines;
+        double genMw = Math.Max(0.0, snapshot.PlantKpis.TotalOutputMw);
+        double ratedMw = turbines.Sum(static t => t.RatedPowerMw);
+        double demandMw = Math.Max(0.0, plant.GridDemandMw);
+
+        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        double bessPowerMw = hasBess
+            ? Math.Clamp((plant.PoiExportMw - plant.PoiImportMw) - genMw, -plant.BessRatedPowerMw, plant.BessRatedPowerMw)
+            : 0.0;
+
+        double effectiveSupplyMw = plant.UtilityBlackoutActive ? 0.0 : Math.Max(0.0, genMw + bessPowerMw);
+        double scaleMaxMw = Math.Max(10.0, Math.Max(ratedMw, Math.Max(demandMw, effectiveSupplyMw)) * 1.05);
+
+        double supplyRatio = Math.Clamp(effectiveSupplyMw / scaleMaxMw, 0.0, 1.0);
+        double demandRatio = Math.Clamp(demandMw / scaleMaxMw, 0.0, 1.0);
+        double matchedRatio = Math.Min(supplyRatio, demandRatio);
+        double netDeltaMw = effectiveSupplyMw - demandMw;
+
+        bool isBlackout = plant.UtilityBlackoutActive;
+        bool isCurtailed = !isBlackout && (plant.ActiveCurtailmentCause != CurtailmentCause.NONE
+            || snapshot.WeatherSite.WildlifeCurtailmentActive
+            || (snapshot.WeatherSite.ShadowFlickerWindowActive && snapshot.WeatherSite.ShadowFlickerCurtailmentEnabled));
+
+        PowerBalanceZoneKind zoneKind;
+        string badgeText;
+        if (isBlackout)
+        {
+            zoneKind = PowerBalanceZoneKind.BLACKOUT_OFFLINE;
+            badgeText = "ISLANDED / POI OPEN";
+        }
+        else if (Math.Abs(netDeltaMw) < BalancedDeadbandMw)
+        {
+            zoneKind = PowerBalanceZoneKind.BALANCED;
+            badgeText = "BALANCED (±0.0 MW)";
+        }
+        else if (netDeltaMw > 0.0)
+        {
+            if (plant.SpotPriceUsdPerMwh < 0.0)
+            {
+                zoneKind = PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS;
+                badgeText = $"+{netDeltaMw:F1} MW OVER-PROD (LOSS)";
+            }
+            else
+            {
+                zoneKind = PowerBalanceZoneKind.SURPLUS_PROFITABLE;
+                badgeText = $"+{netDeltaMw:F1} MW SURPLUS";
+            }
+        }
+        else
+        {
+            zoneKind = PowerBalanceZoneKind.DEFICIT_EXTERNAL;
+            badgeText = $"-{Math.Abs(netDeltaMw):F1} MW DEFICIT";
+        }
+
+        string bessNote = bessPowerMw > 0.15
+            ? $" (+{bessPowerMw:F1} BESS)"
+            : (bessPowerMw < -0.15 ? $" ({bessPowerMw:F1} BESS Chg)" : string.Empty);
+
+        return new PowerBalanceMetrics(
+            GenerationMw: genMw,
+            BessPowerMw: bessPowerMw,
+            EffectiveSupplyMw: effectiveSupplyMw,
+            GridDemandMw: demandMw,
+            ScaleMaxMw: scaleMaxMw,
+            SupplyRatio: supplyRatio,
+            DemandRatio: demandRatio,
+            MatchedRatio: matchedRatio,
+            NetDeltaMw: netDeltaMw,
+            ZoneKind: zoneKind,
+            BalanceBadgeText: badgeText,
+            HeaderContextText: $"LIVE POWER BALANCE{bessNote}",
+            IsCurtailed: isCurtailed,
+            IsBlackout: isBlackout);
+    }
+
+    public static MarketPriceMetrics ComputeMarketPrice(ScadaSnapshot snapshot)
+    {
+        var plant = snapshot.PlantBessGrid;
+        double price = plant.SpotPriceUsdPerMwh;
+        string formatted = price < 0.0
+            ? $"-${Math.Abs(price):F1}"
+            : $"${price:F1}";
+
+        if (plant.UtilityBlackoutActive)
+        {
+            return new MarketPriceMetrics(price, MarketPriceTier.GRID_OFFLINE, "GRID OFFLINE", formatted, false, false);
+        }
+
+        if (price < 0.0)
+        {
+            return new MarketPriceMetrics(price, MarketPriceTier.NEGATIVE, "NEGATIVE", formatted, ShowRedCardBorder: true, ShowAmberCardBorder: false);
+        }
+
+        if (price < LowPriceThresholdUsdPerMwh)
+        {
+            return new MarketPriceMetrics(price, MarketPriceTier.LOW, "LOW", formatted, ShowRedCardBorder: false, ShowAmberCardBorder: false);
+        }
+
+        if (price >= HighPriceThresholdUsdPerMwh)
+        {
+            return new MarketPriceMetrics(price, MarketPriceTier.HIGH, "HIGH", formatted, ShowRedCardBorder: false, ShowAmberCardBorder: true);
+        }
+
+        return new MarketPriceMetrics(price, MarketPriceTier.NOMINAL, "NOMINAL", formatted, ShowRedCardBorder: false, ShowAmberCardBorder: false);
+    }
+
+    public static OverviewStatusStripMetrics ComputeStatusStrip(ScadaSnapshot snapshot)
+    {
+        var plant = snapshot.PlantBessGrid;
+        var wx = snapshot.WeatherSite;
+        var turbines = snapshot.TurbineFleet.Turbines;
+
+        int totalUnits = turbines.Count;
+        int onlineUnits = turbines.Count(static t => t.OperationalState is
+            TurbineOperationalState.NOMINAL
+            or TurbineOperationalState.POWER_MAX
+            or TurbineOperationalState.HIGH_WIND_WARN
+            or TurbineOperationalState.DERATED
+            or TurbineOperationalState.CURTAILMENT);
+        int curtailedUnits = turbines.Count(static t => t.OperationalState is TurbineOperationalState.CURTAILMENT or TurbineOperationalState.DERATED);
+        int lotoUnits = turbines.Count(static t => t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
+        int faultUnits = turbines.Count(static t =>
+            t.OperationalState == TurbineOperationalState.FAULT_TRIP
+            || t.CatastrophicFailure
+            || t.NacelleFireActive
+            || t.EmergencyStopLockout);
+
+        string fleetBadgeText = $"{onlineUnits}/{totalUnits} ONLINE";
+        // Fleet online badge reflects ONLY fleet/grid health (stays calm teal during negative market price!).
+        OverviewStatusSeverity fleetSeverity = (plant.UtilityBlackoutActive || faultUnits > 0)
+            ? OverviewStatusSeverity.CRITICAL
+            : ((lotoUnits > 0 || curtailedUnits > 0) ? OverviewStatusSeverity.WARNING : OverviewStatusSeverity.NOMINAL);
+
+        string auxShort = plant.AuxBusSource switch
+        {
+            AuxBusSource.BESS_ISLANDED_PCS => "BESS ISLANDED",
+            AuxBusSource.BACKUP_DIESEL_GENERATOR => "BACKUP DIESEL",
+            AuxBusSource.UPS_BATTERY => "UPS BATTERY",
+            AuxBusSource.DE_ENERGIZED => "DEAD BUS",
+            _ => "GRID AUX"
+        };
+
+        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var abnormalAssets = new List<string>();
+        bool anyCriticalAsset = false;
+        foreach (var a in assets)
+        {
+            if (a.FireActive) { abnormalAssets.Add($"{a.AssetId}[FIRE]"); anyCriticalAsset = true; }
+            else if (a.Faulted || a.EmergencyLockout) { abnormalAssets.Add($"{a.AssetId}[FAULT]"); anyCriticalAsset = true; }
+            else if (a.LotoLocked) { abnormalAssets.Add($"{a.AssetId}[LOTO]"); }
+            else if (!a.BreakerClosed) { abnormalAssets.Add($"{a.AssetId}[OPEN]"); }
+        }
+
+        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        bool bessCritical = hasBess && (plant.BessOffGasDetected || plant.BessThermalLockoutActive);
+        bool bessLow = hasBess && plant.BessSocPct < 20.0;
+        bool isCurtailed = !plant.UtilityBlackoutActive && (plant.ActiveCurtailmentCause != CurtailmentCause.NONE
+            || wx.WildlifeCurtailmentActive
+            || (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled));
+
+        var exceptions = new List<string>();
+        OverviewStatusSeverity stripSeverity = OverviewStatusSeverity.NOMINAL;
+
+        if (plant.UtilityBlackoutActive)
+        {
+            exceptions.Add($"138 kV BLACKOUT ({auxShort})");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+        else if (plant.AuxBusSource == AuxBusSource.DE_ENERGIZED)
+        {
+            exceptions.Add("STATION AUX DEAD BUS");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+
+        if (bessCritical)
+        {
+            exceptions.Add("BESS THERMAL LOCKOUT");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+
+        if (faultUnits > 0)
+        {
+            exceptions.Add($"{faultUnits} TURBINE FAULT{(faultUnits == 1 ? "" : "S")}");
+            stripSeverity = OverviewStatusSeverity.CRITICAL;
+        }
+
+        if (abnormalAssets.Count > 0)
+        {
+            exceptions.Add(string.Join(", ", abnormalAssets.Take(3)));
+            if (anyCriticalAsset) stripSeverity = OverviewStatusSeverity.CRITICAL;
+            else if (stripSeverity == OverviewStatusSeverity.NOMINAL) stripSeverity = OverviewStatusSeverity.WARNING;
+        }
+
+        if (lotoUnits > 0)
+        {
+            exceptions.Add($"{lotoUnits} LOTO");
+            if (stripSeverity == OverviewStatusSeverity.NOMINAL) stripSeverity = OverviewStatusSeverity.WARNING;
+        }
+
+        if (isCurtailed)
+        {
+            string curtTag = FormatCurtailmentShort(plant, wx);
+            exceptions.Add($"CURTAILED ({curtTag})");
+            if (stripSeverity == OverviewStatusSeverity.NOMINAL) stripSeverity = OverviewStatusSeverity.WARNING;
+        }
+
+        if (bessLow)
+        {
+            exceptions.Add($"BESS LOW {plant.BessSocPct:F0}%");
+            if (stripSeverity == OverviewStatusSeverity.NOMINAL) stripSeverity = OverviewStatusSeverity.WARNING;
+        }
+
+        string summary;
+        if (exceptions.Count > 0)
+        {
+            string bessTail = hasBess && !bessLow ? $"  •  BESS {plant.BessSocPct:F0}%" : string.Empty;
+            summary = $"{string.Join("  •  ", exceptions)}{bessTail}";
+        }
+        else
+        {
+            double genMw = snapshot.PlantKpis.TotalOutputMw;
+            double bessPowerMw = hasBess
+                ? Math.Clamp((plant.PoiExportMw - plant.PoiImportMw) - genMw, -plant.BessRatedPowerMw, plant.BessRatedPowerMw)
+                : 0.0;
+            string bessText = hasBess
+                ? (bessPowerMw > 0.15
+                    ? $"BESS {plant.BessSocPct:F0}% (+{bessPowerMw:F1} MW Dis)"
+                    : (bessPowerMw < -0.15
+                        ? $"BESS {plant.BessSocPct:F0}% ({bessPowerMw:F1} MW Chg)"
+                        : $"BESS {plant.BessSocPct:F0}% (Standby)"))
+                : "BESS Not Built";
+            summary = $"Switchyard Nominal  •  {bessText}  •  {auxShort}";
+        }
+
+        return new OverviewStatusStripMetrics(summary, stripSeverity, fleetBadgeText, fleetSeverity);
+    }
+
+    public static string FormatCurtailmentShort(PlantBessGridState plant, WeatherSiteState wx) =>
+        plant.ActiveCurtailmentCause switch
+        {
+            CurtailmentCause.AGC_GRID_ORDER => "AGC",
+            CurtailmentCause.TRANSMISSION_CONGESTION => "CONGESTION",
+            CurtailmentCause.ECONOMIC_FLOOR => "ECONOMIC",
+            CurtailmentCause.MANUAL_POI_CAP => "MANUAL CAP",
+            _ => wx.WildlifeCurtailmentActive
+                ? "WILDLIFE"
+                : (wx.ShadowFlickerWindowActive && wx.ShadowFlickerCurtailmentEnabled ? "FLICKER" : "NONE")
+        };
+
+    /// <summary>
+    /// Computes a smoothly padded Y-axis range for split-color Market Price charts so the $0 break-even
+    /// line enters smoothly and never snaps/jumps when prices drift across zero (BL-068).
+    /// </summary>
+    public static (double MinY, double MaxY) ComputeSmoothPriceYRange(IReadOnlyList<double> prices, double? referencePrice = null)
+    {
+        if (prices.Count == 0)
+        {
+            return (-10.0, 60.0);
+        }
+
+        double rawMin = prices[0];
+        double rawMax = prices[0];
+        for (int i = 1; i < prices.Count; i++)
+        {
+            if (prices[i] < rawMin) rawMin = prices[i];
+            if (prices[i] > rawMax) rawMax = prices[i];
+        }
+
+        if (referencePrice.HasValue)
+        {
+            if (referencePrice.Value < rawMin) rawMin = referencePrice.Value;
+            if (referencePrice.Value > rawMax) rawMax = referencePrice.Value;
+        }
+
+        double minV = rawMin < 22.0 ? Math.Min(rawMin - 6.0, -4.0) : rawMin - 8.0;
+        double maxV = rawMax > -22.0 ? Math.Max(rawMax + 6.0, 12.0) : rawMax + 8.0;
+
+        if (maxV - minV < 30.0)
+        {
+            double mid = (maxV + minV) * 0.5;
+            minV = mid - 15.0;
+            maxV = mid + 15.0;
+        }
+
+        return (minV, maxV);
+    }
+}

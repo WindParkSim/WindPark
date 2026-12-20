@@ -105,6 +105,30 @@
           "summary": { "type": "string" }
         }
       }
+    },
+    "recentHistorian": {
+      "type": "array",
+      "description": "Bounded rolling 1-minute plant telemetry historian (up to 120 samples / 2 simulated hours) for live sparklines and dashboards (BL-068). Strictly player-safe; zero Chaos fields.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tick", "freeStreamWindSpeedMps", "precipitationMmph", "poiExportMw", "cashBalanceUsd"],
+        "properties": {
+          "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+          "freeStreamWindSpeedMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "precipitationMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "poiExportMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "cashBalanceUsd": { "type": "number" },
+          "totalGenerationMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "gridDemandMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "spotPriceUsdPerMwh": { "type": "number" },
+          "bessPowerMw": { "type": "number" },
+          "bessSocPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+          "curtailedMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "effectivePoiCeilingMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "netHourlyCashflowUsd": { "type": "number" }
+        }
+      }
     }
   }
 }

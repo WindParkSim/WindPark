@@ -296,6 +296,40 @@
       "demobilizationBaseMinutes": 12
     },
     {
+      "templateId": "pw-gearbox-oil-flush",
+      "displayName": "Gearbox Oil Flush & Bearing Filtration Service",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "DRIVETRAIN_GEARBOX",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 750,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Perform kidney-loop ferrous particle oil flush, replace inline lube filter elements, and arrest early bearing micro-pitting before CMS vibration escalates into major spalling (Requires Turbine LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FLSH",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
       "templateId": "pw-rotor-blade-service",
       "displayName": "Pitch Hydraulics, Accumulators & Hub Actuators Service",
       "resourceType": "PLANT_WORKFORCE",
@@ -1195,6 +1229,38 @@
       "demobilizationBaseMinutes": 12
     },
     {
+      "templateId": "pw-plant-emergency-safety-inspection",
+      "displayName": "Plant-Wide Post-Emergency Safety Inspection (7-Area Tour)",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "EMERGENCY_SAFETY_INSPECTION",
+      "mappedSubsystem": "CIVIL_ROAD_PAD",
+      "allowedLocationCategories": [
+        "ADMIN_BUILDING",
+        "GROUNDS_INFRASTRUCTURE",
+        "PERIMETER_SECURITY"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 0,
+      "normalPlanningHoursMax": 1,
+      "emergencyStagingMin": 5,
+      "workDurationTicks": 75,
+      "description": "Dispatches one Plant Field Crew on a sequential visual safety inspection across all 7 major plant areas (Main Access Gate, Admin Building, Central Switchyard, BESS Yard, Collector Feeders, Wind Turbine Field, and Auxiliary Gate; adapted for offshore maps). Required before Plant Emergency System reset. Fails immediately if active 911 responses or major hazards remain in any inspected area.",
+      "workOrderTypeCode": "SAF",
+      "workOrderRoleCode": "PLNT",
+      "workOrderGroup": "Inspections & Compliance",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SURV",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 0.75,
+      "demobilizationBaseMinutes": 5
+    },
+    {
       "templateId": "pw-fleet-faa-beacon-audit",
       "displayName": "Fleet-Wide FAA Aviation Beacon & CMS Compliance Audit",
       "resourceType": "PLANT_WORKFORCE",
@@ -1211,7 +1277,7 @@
       "normalPlanningHoursMax": 16,
       "emergencyStagingMin": 18,
       "workDurationTicks": 90,
-      "description": "Creates a Fleet-Wide Master Audit + linked per-turbine CMS, LPS grounding, and FAA/ICAO obstruction beacon verification tickets across the entire wind farm.",
+      "description": "Creates a Fleet-Wide Master Audit + linked per-turbine CMS, LPS grounding, and FAA/ICAO obstruction beacon verification tickets across the entire wind power plant.",
       "workOrderTypeCode": "INS",
       "workOrderRoleCode": "FAAB",
       "workOrderGroup": "Inspections & Compliance",
@@ -1426,6 +1492,307 @@
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 0
+    },
+    {
+      "templateId": "pw-blade-heater-test",
+      "displayName": "Blade Heater Pre-Winter Load Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Briefly energize and verify electro-thermal blade anti-ice contactors and heating circuits, revealing cumulative hours since last service and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "HTRT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "cms",
+        "rotor"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-blade-heater-service",
+      "displayName": "Blade Heater Element & Contactor Service",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 950,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Inspect and replace worn electro-thermal blade anti-ice contactors, slip-ring brushes, and thermal fuses. Clears HTR-401 faults and resets the 30-day (720 hr) safe runtime wear window (Requires Turbine LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "HTRS",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "cms",
+        "rotor"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-fleet-blade-heater-test",
+      "displayName": "Fleet-Wide Blade Heater Pre-Winter Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Blade Heater Pre-Winter Load Tests across all active turbines, verifying contactor health and resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "FHTR",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-blade-heater-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-blade-heater-service",
+      "displayName": "Fleet-Wide Blade Heater Contactor Service Campaign",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 2,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 15,
+      "workDurationTicks": 90,
+      "description": "Master fleet-wide work order spawning Blade Heater Element & Contactor Service jobs across all active turbines, resetting 720-hour safe runtime windows and clearing HTR-401 faults (Requires Turbine LOTO).",
+      "workOrderTypeCode": "CMS",
+      "workOrderRoleCode": "FHTS",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "SERV",
+      "plantWideChildTemplateId": "pw-blade-heater-service",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 12
+    },
+    {
+      "templateId": "pw-hvac-damper-test",
+      "displayName": "Nacelle HVAC Chiller & Damper Actuator Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Exercise nacelle intake louver dampers and active HVAC chiller compressor, revealing cumulative wear-hours since service and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "GEN",
+      "workOrderRoleCode": "HVCT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "seal",
+        "generator"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-hvac-damper-test",
+      "displayName": "Fleet-Wide Nacelle HVAC & Damper Pre-Summer Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "GENERATOR_STATOR",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Nacelle HVAC Chiller & Damper Actuator Tests across all active turbines ahead of summer heatwaves, resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "GEN",
+      "workOrderRoleCode": "FHVC",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-hvac-damper-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-yaw-battery-test",
+      "displayName": "Yaw Storm Backup Battery Load Test",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 125,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 10,
+      "workDurationTicks": 45,
+      "description": "Discharge-test the external yaw storm backup battery pack and charger, reporting true battery health and resetting the 90-day test window (No LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "YBTT",
+      "workOrderGroup": "Turbine Mechanical & Electrical",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "allowedControllerKeys": [
+        "yaw"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-fleet-yaw-battery-test",
+      "displayName": "Fleet-Wide Yaw Storm Backup Battery Test Sweep",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "YAW_TOWER_NACELLE",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 0,
+      "normalPlanningHoursMin": 1,
+      "normalPlanningHoursMax": 4,
+      "emergencyStagingMin": 12,
+      "workDurationTicks": 45,
+      "description": "Master fleet-wide work order spawning Yaw Storm Backup Battery Load Tests across all active turbines ahead of storm season, resetting 90-day test windows (No LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "FYBT",
+      "workOrderGroup": "Fleet-Wide Sweeps & Campaigns",
+      "allowedTiers": [
+        "PLANT_WIDE"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "TEST",
+      "plantWideChildTemplateId": "pw-yaw-battery-test",
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "ec-turbine-oem-retrofit",
+      "displayName": "OEM Hardware Retrofit Package Installation",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "PREVENTIVE",
+      "mappedSubsystem": "CMS_ANCILLARY",
+      "allowedLocationCategories": [
+        "TURBINE"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 22000,
+      "normalPlanningHoursMin": 4,
+      "normalPlanningHoursMax": 12,
+      "emergencyStagingMin": 20,
+      "workDurationTicks": 120,
+      "description": "External OEM specialist crew installs an eligible hardware retrofit package (Serrated Blades, ProBlade LEP, Ultrasonic Bat Deterrent, High-Temp Cooling Loop, Radar Aviation Strobe, Yaw Storm Backup Battery, or Oil Debris CMS) onto a commissioned turbine (Requires Turbine LOTO).",
+      "workOrderTypeCode": "MNT",
+      "workOrderRoleCode": "RTRF",
+      "workOrderGroup": "Turbine Maintenance & Repair",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "rotor",
+        "cms",
+        "yaw",
+        "seal",
+        "drivetrain"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 15
     }
   ],
   "initialCrewRoster": [

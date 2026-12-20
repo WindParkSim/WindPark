@@ -13,6 +13,7 @@
   "simulatedMinutesPerTick": 1,
   "startingCashUsd": 2100000.0,
   "startingDieselFuelPct": 25.0,
+  "chaosHoldDays": 0,
   "startingTurbineCount": 18,
   "maxPads": 24,
   "maxFeeders": 4,
@@ -37,6 +38,17 @@
     "vegetationFuelDensity": 0.92,
     "marineSaltExposure": 0.25,
     "coastalTsunamiRisk": 0.08
+  },
+  "windRegimeProfile": {
+    "regimeType": "DIURNAL_COASTAL_BREEZE",
+    "secondaryWindDeg": 95,
+    "directionalSpreadDeg": 16.0,
+    "diurnalSpeedAmplitudeMps": 3.6,
+    "diurnalDirectionSwingDeg": 135.0,
+    "gustVariabilityScale": 1.05,
+    "lullProbabilityPerDay": 0.08,
+    "galePersistenceHours": 8.0,
+    "frontalFlipIntervalDays": 0.0
   },
   "economyProfile": {
     "turbineBuildCapexMultiplier": 1.4,
@@ -672,5 +684,11 @@
     "BL-032",
     "BL-033",
     "BL-041"
-  ]
+  ],
+  "dayOneTrigger": {
+    "enabled": true,
+    "earliestHour": 8,
+    "latestHour": 14,
+    "excludeCatastrophic": true
+  }
 }

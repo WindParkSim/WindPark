@@ -340,7 +340,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         Assert.False(tur2AfterDirect.EmergencyStopLockout);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur2AfterDirect.OperationalState);
 
-        // 2. PLANT_EMERGENCY_STOP stops active TUR-001 while leaving LOTO-locked TUR-002 completely untouched.
+        // 2. PLANT_EMERGENCY_STOP commands controlled Spin-Down / Park on active TUR-001 (BL-076: zero E-Stop lockout)
+        //    while leaving LOTO-locked TUR-002 completely untouched.
         orch.EnqueueCommand(new CommandEnvelope(
             "plant-estop", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
             CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
@@ -349,8 +350,9 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         var tur1AfterPlant = r2.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         var tur2AfterPlant = r2.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002");
 
-        Assert.True(tur1AfterPlant.EmergencyStopLockout);
+        Assert.False(tur1AfterPlant.EmergencyStopLockout);
         Assert.False(tur1AfterPlant.BreakerClosed);
+        Assert.True(tur1AfterPlant.ParkedByOperator || tur1AfterPlant.TransitionPhase != TurbineTransitionPhase.NONE);
         Assert.True(tur2AfterPlant.LotoLocked);
         Assert.False(tur2AfterPlant.EmergencyStopLockout);
         Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur2AfterPlant.OperationalState);

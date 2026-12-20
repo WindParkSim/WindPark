@@ -5,9 +5,10 @@ using System.Windows.Threading;
 namespace WindPark.UI.Audio;
 
 /// <summary>
-/// Native zero-dependency WPF MediaPlayer audio backend supporting 3 independent playback slots:
+/// Native zero-dependency WPF MediaPlayer audio backend supporting 4 independent playback slots:
 ///   - CHANNEL_A_ANNUNCIATOR (monophonic priority alarm bus)
 ///   - CHANNEL_B_TACTILE     (independent short mechanical switch / ACK cues)
+///   - STARTUP_TITLE         (dedicated opening title sequence track, never clipped by tactile clicks)
 ///   - PREVIEW               (Settings dialog live sound preview)
 /// </summary>
 public sealed class WpfMediaPlayerAudioBackend : IScadaAudioBackend

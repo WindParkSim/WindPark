@@ -101,4 +101,34 @@ public sealed class LaunchOptionsTests
         Assert.True(listTargets.ListCaptureTargets);
         Assert.True(listTargets.DemoMode);
     }
+
+    [Fact]
+    public void Parse_SupportsFixedScreenSizeWidthByHeightFlag()
+    {
+        var eqForm = LaunchOptions.Parse(["--fixed-screen-size=1600x900"], _ => null);
+        Assert.True(eqForm.HasFixedScreenSize);
+        Assert.Equal(1600, eqForm.FixedScreenWidth);
+        Assert.Equal(900, eqForm.FixedScreenHeight);
+
+        var upperX = LaunchOptions.Parse(["-fixed-screen-size=1920X1080"], _ => null);
+        Assert.True(upperX.HasFixedScreenSize);
+        Assert.Equal(1920, upperX.FixedScreenWidth);
+        Assert.Equal(1080, upperX.FixedScreenHeight);
+
+        var spaceForm = LaunchOptions.Parse(["--fixed-screen-size", "1440x900"], _ => null);
+        Assert.True(spaceForm.HasFixedScreenSize);
+        Assert.Equal(1440, spaceForm.FixedScreenWidth);
+        Assert.Equal(900, spaceForm.FixedScreenHeight);
+
+        var malformed = LaunchOptions.Parse(["--fixed-screen-size=not-a-size"], _ => null);
+        Assert.False(malformed.HasFixedScreenSize);
+        Assert.Null(malformed.FixedScreenWidth);
+        Assert.Null(malformed.FixedScreenHeight);
+
+        var negative = LaunchOptions.Parse(["--fixed-screen-size=-1600x900"], _ => null);
+        Assert.False(negative.HasFixedScreenSize);
+
+        var triple = LaunchOptions.Parse(["--fixed-screen-size=1920x1080x60"], _ => null);
+        Assert.False(triple.HasFixedScreenSize);
+    }
 }
