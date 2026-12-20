@@ -35,13 +35,32 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border x:Name="WP_MENU_SLOT_CARD"
-                                Background="{StaticResource ScadaPanelAltBrush}"
-                                BorderBrush="{StaticResource ScadaBorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="4"
                                 Padding="12"
                                 Margin="0,0,0,10"
+                                MouseLeftButtonUp="SlotCard_MouseLeftButtonUp"
                                 debug:DebugTag.Info="[WP-MENU-SLOT-CARD] Career Save Slot Summary Card">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource ScadaPanelAltBrush}" />
+                                    <Setter Property="BorderBrush" Value="{StaticResource ScadaBorderBrush}" />
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOccupied}" Value="False">
+                                            <Setter Property="Cursor" Value="Hand" />
+                                        </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsOccupied}" Value="False" />
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="#202D3C" />
+                                            <Setter Property="BorderBrush" Value="#476585" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="92" />

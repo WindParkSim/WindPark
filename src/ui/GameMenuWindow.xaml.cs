@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
@@ -86,10 +89,46 @@ public partial class GameMenuWindow : Window
 
     public GameMenuSelection Result { get; private set; } = new(GameMenuAction.EXIT_APP);
 
+    private void SlotCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: SaveSlotCardItem card } || card.IsOccupied)
+        {
+            return;
+        }
+
+        if (IsInsideButton(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        ExecutePrimarySlotAction(card);
+    }
+
+    private static bool IsInsideButton(DependencyObject? source)
+    {
+        var current = source;
+        while (current is not null)
+        {
+            if (current is ButtonBase)
+            {
+                return true;
+            }
+            current = current is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(current)
+                : LogicalTreeHelper.GetParent(current);
+        }
+        return false;
+    }
+
     private void PrimarySlotAction_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: SaveSlotCardItem card }) return;
+        ExecutePrimarySlotAction(card);
+    }
 
+    private void ExecutePrimarySlotAction(SaveSlotCardItem card)
+    {
         if (card.IsCurrentActiveSlot)
         {
             Result = new GameMenuSelection(GameMenuAction.RETURN_TO_CURRENT, card.SlotId);
