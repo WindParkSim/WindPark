@@ -192,6 +192,7 @@ $PublishArgs = @(
     "-p:UseSharedCompilation=false",
     "-p:DebugType=none",
     "-p:DebugSymbols=false",
+    "-p:PublishReadyToRun=true",
     "-p:SatelliteResourceLanguages=en",
     "-p:Version=$Version",
     "-p:InformationalVersion=$Version+$GitCommit",

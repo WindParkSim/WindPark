@@ -10,11 +10,16 @@
     <Copyright>Copyright (c) 2026 WindParkSim Contributors</Copyright>
     <Description>Standalone Windows 11 Industrial SCADA Wind-Farm Management Simulation</Description>
     <ApplicationIcon>Assets\WindPark.ico</ApplicationIcon>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>WindPark.App.Program</StartupObject>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>0.6.0-playtest</Version>
     <AssemblyVersion>0.6.0.0</AssemblyVersion>
     <FileVersion>0.6.0.0</FileVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Splash.png" />
+  </ItemGroup>
   <!-- Thin Composition Root wiring concrete engines into ISimulationSessionHost for WindPark.UI. -->
   <ItemGroup>
     <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
