@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://windparksim.github.io/WindPark/sitemap.xml
+Sitemap: https://windparksim.com/sitemap.xml
