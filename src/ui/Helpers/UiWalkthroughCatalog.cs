@@ -68,7 +68,7 @@ public static class UiWalkthroughCatalog
                 new(
                     "WP_TDET_KPI_STRIP",
                     "Unit Telemetry & Fleet Navigation",
-                    "Check live active power, wind speed, rotor speed, and unit health here. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
+                    "Check live active power, wind speed, rotor speed, and breaker or PLC status here. Use the Previous and Next arrows in the header to step through your fleet without closing this window."),
                 new(
                     "WP_TDET_UNIT_ACTIONS_CARD",
                     "Supervisory Controls & LOTO",

@@ -128,6 +128,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private string _kpiLocalWindDisplay = "0.0 m/s";
     private string _kpiRotorPitchDisplay = "0.0 RPM • 0.0°";
     private string _kpiHealthDisplay = "100.0%";
+    private string _kpiInterlockPlcDisplay = "BRK CLOSED • PLC OK";
+    private Brush _kpiInterlockPlcBrush = NominalBrush;
     private string _kpiServiceComplianceDisplay = "Svc D1 • Comp D30";
     private int _activeUnitAlarmCount;
     private string _activeUnitAlarmBadgeText = "0 ALARMS";
@@ -454,6 +456,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public string KpiLocalWindDisplay { get => _kpiLocalWindDisplay; private set => SetProperty(ref _kpiLocalWindDisplay, value); }
     public string KpiRotorPitchDisplay { get => _kpiRotorPitchDisplay; private set => SetProperty(ref _kpiRotorPitchDisplay, value); }
     public string KpiHealthDisplay { get => _kpiHealthDisplay; private set => SetProperty(ref _kpiHealthDisplay, value); }
+    public string KpiInterlockPlcDisplay { get => _kpiInterlockPlcDisplay; private set => SetProperty(ref _kpiInterlockPlcDisplay, value); }
+    public Brush KpiInterlockPlcBrush { get => _kpiInterlockPlcBrush; private set => SetProperty(ref _kpiInterlockPlcBrush, value); }
     public string KpiServiceComplianceDisplay { get => _kpiServiceComplianceDisplay; private set => SetProperty(ref _kpiServiceComplianceDisplay, value); }
     public int ActiveUnitAlarmCount { get => _activeUnitAlarmCount; private set => SetProperty(ref _activeUnitAlarmCount, value); }
     public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
@@ -949,6 +953,26 @@ public sealed class TurbineDetailViewModel : ObservableBase
         KpiLocalWindDisplay = $"{localWindMps:F1} m/s ({exposureShort} -{wakePct:F0}%)";
         KpiRotorPitchDisplay = $"{tel.RotorRpm:F1} RPM • {tel.PitchAngleDeg:F1}°";
         KpiHealthDisplay = $"{unit.OverallHealthPct:F1}%";
+        if (!unit.PlcHeartbeatOk)
+        {
+            KpiInterlockPlcDisplay = "PLC COMMS LOSS";
+            KpiInterlockPlcBrush = CriticalBrush;
+        }
+        else if (isLoto)
+        {
+            KpiInterlockPlcDisplay = "LOTO LOCKED • OPEN";
+            KpiInterlockPlcBrush = LotoBorderBrush;
+        }
+        else if (!unit.BreakerClosed)
+        {
+            KpiInterlockPlcDisplay = "BRK OPEN • PLC OK";
+            KpiInterlockPlcBrush = WarningBrush;
+        }
+        else
+        {
+            KpiInterlockPlcDisplay = "BRK CLOSED • PLC OK";
+            KpiInterlockPlcBrush = NominalBrush;
+        }
         KpiServiceComplianceDisplay = $"Svc D{unit.LastServiceDay} • Comp D{unit.NextComplianceDueDay}";
 
         CurveLocalWindMps = localWindMps;
@@ -1152,15 +1176,15 @@ public sealed class TurbineDetailViewModel : ObservableBase
         {
             WindExposureTier.LEADING_EDGE => (
                 "LEADING EDGE",
-                $"Unobstructed free-stream wind ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Elevated aerodynamic wear (~1.22x).",
+                $"Unobstructed free-stream wind ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Full upstream aerodynamic loading.",
                 WarningBrush),
             WindExposureTier.MID_ARRAY => (
                 "MID-ARRAY",
-                $"Moderate wake shelter ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Standard aerodynamic wear (~1.04x).",
+                $"Moderate upstream wake shelter ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Balanced array wind inflow.",
                 InfoBrush),
             _ => (
                 "TRAILING WAKE",
-                $"Shielded by upstream rotors ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Slightly lower baseline wear (~0.88x).",
+                $"Shielded by upstream rotors ({localWindMps:F1} m/s, wake -{wakePct:F1}%, TI {localTiPct:F0}%). Reduced inflow velocity and higher wake turbulence.",
                 NominalBrush)
         };
 

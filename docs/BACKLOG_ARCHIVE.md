@@ -6,6 +6,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-060]` Expanded Real-World Utility Turbine Catalog, Phased Turbine Repowering / Upgrade Dialog & Map-Specific Size / Mega-Class Gates
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Details:** Expanded the buildable utility turbine catalog from 7 to **14 real-world OEM models** (`0.85 MW` to `18.0 MW`), enforced map-specific offshore/rotor/Tier-4 substation mega-class build gates across all 8 US-state maps, and added phased in-place **Turbine Repowering / Upgrading**:
+  - **14 Real-World Utility OEM Models:** Preserved all 7 existing `modelId`s for backward save compatibility while adding compact onshore starters (`Vestas V52-850 kW`, `Vestas V110-2.2 MW`), refreshed mid-utility models (`GE 1.5sle`, `GE 3.0-127`, `Vestas V136-3.6 Cold-Climate`, `Siemens Gamesa SG 4.0-142 Desert`, `Vestas V126-4.2 Class IA`, `GE Cypress 6.1-158`), Tier-4 Onshore Mega-Class (`Vestas V172-7.5 MW Mega`, `GE 9.0-185 Plains Mega`), and an exclusive Virginia Offshore ladder (`Siemens Gamesa SG 6.0-154 Offshore`, `MHI Vestas V164-10.0 MW Offshore`, `GE Haliade-X 15.0 MW Offshore Mega`, `Siemens Gamesa SG 18-260 Offshore Mega`).
+  - **Map Terrain, Access & Tier-4 Mega Gates:** Enforced Utah (`<= 135m` max rotor), Colorado (`<= 140m` max rotor), Virginia (`OFFSHORE`-only models + Tier-4 mega offshore), Texas & Nebraska (full onshore + Tier-4 mega onshore), and California/Michigan/Nevada (`<= 160m`, non-mega onshore) at schema-validation, engine, and UI layers.
+  - **Dedicated `Repower / Upgrade Turbine...` Dialog (`TurbineUpgradeWindow`) & Phased Repowering Engine:** Accessible from Card 3 of `FarmExpansionWindow` and pre-selected directly from `TurbineDetailWindow`'s footer. Displays every commissioned unit with health-scaled salvage credit (`20%–40%` of retired baseline CAPEX), gross/salvage/net CAPEX breakdown, `ConfirmActionDialog` commitment, and executes a real multi-stage `CONSTR-REPOWER-{TUR-XXX}` CMMS construction project reusing the existing pad/feeder with faster foundation reinforcement, target-unit + adjacent Park/LOTO gates, and clean in-place archetype & 4-tier OT/SCADA sensor migration upon `TURBINE_REPOWERED` commissioning.
+- **Technical Notes:** Extended `schemas/presets/turbine-model.schema.json`, `schemas/presets/map.schema.json`, and `schemas/domains/work-emergency.schema.json`; regenerated all 8 `data/maps/*.json` via `tools/catalog-generator/generate_presets.py` with map-to-turbine cross-checks in `tools/schema-validator/validate.py`; implemented `CommandType.ORDER_TURBINE_REPOWER`, `ExpansionPricingPolicy` repower/eligibility rules, `WorkFleetEmergencyEngine.HandleOrderTurbineRepower`, `TurbineSubsystemsEngine` `TURBINE_REPOWERED` handler, and `TurbineUpgradeWindow` / `TurbineUpgradeViewModel`. Verified by `TurbineCatalogAndRepoweringTests`, `ComprehensiveDialogViewModelTests`, `202/202` `WindPark.Tests`, `49/49` `WindPark.UI.Tests` (`251/251` total), `validate.py`, and `0w/0e` build.
+
 ### ✅ `[BL-062]` Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
 - **Status:** Complete
 - **Priority:** 🟠 High

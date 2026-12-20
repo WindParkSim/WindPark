@@ -1627,103 +1627,229 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- HEADER -->
+                            <!-- REDESIGNED SELECTED TURBINE SUMMARY CARD (MATCHES BL-068 CLEAN VISUAL LANGUAGE; ZERO HEALTH % / WEAR SPOILERS) (BL-084) -->
                             <StackPanel x:Name="WP_DETAIL_HEADER_BLOCK" Margin="0,0,0,10" Visibility="{Binding HasCommissionedTurbinesVisibility}">
-                        <Grid Margin="0,0,0,2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="16" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="WP_DETAIL_TITLE" Grid.Column="0" Text="{Binding SelectedTurbineId, StringFormat=TURBINE DETAIL // {0}}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                       debug:DebugTag.Info="[WP-DETAIL-TITLE] Currently Selected Turbine Identifier" />
-                            <TextBlock x:Name="WP_DETAIL_AVAILABILITY" Grid.Column="2" Text="{Binding AvailabilityDisplay, StringFormat=Plant Avail: {0}}" Foreground="{StaticResource ScadaMutedBrush}" FontFamily="Consolas" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                       debug:DebugTag.Info="[WP-DETAIL-AVAILABILITY] Plant-Wide Fleet Availability (%)" />
-                        </Grid>
-                        <Border x:Name="WP_DETAIL_TELEMETRY_BOX" Background="{Binding SelectedTelemetryBoxBackground}" BorderBrush="{Binding SelectedTelemetryBoxBorderBrush}" BorderThickness="1.5" CornerRadius="4" Padding="10" Margin="0,6,0,0"
-                                debug:DebugTag.Info="[WP-DETAIL-TELEMETRY-BOX] Expanded Structured Turbine Telemetry Card: State, Wind Exposure, Gearbox Oil Meter, Component Sensors, Protection &amp; View Details">
-                            <StackPanel>
-                                <!-- STATE & POWER / HEALTH -->
-                                <Grid Margin="0,0,0,7">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="10" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="#0E151E" BorderBrush="{Binding SelectedStateBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                                        <TextBlock x:Name="WP_DETAIL_STATE_BADGE" Text="{Binding SelectedStateDisplay}" Foreground="{Binding SelectedStateBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold"
-                                                   debug:DebugTag.Info="[WP-DETAIL-STATE-BADGE] Selected Turbine Operational State Badge" />
-                                    </Border>
-                                    <TextBlock x:Name="WP_DETAIL_POWER_HEALTH" Grid.Column="2" Text="{Binding SelectedPowerHealthDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="#F8FAFC" VerticalAlignment="Center" TextWrapping="Wrap"
-                                               debug:DebugTag.Info="[WP-DETAIL-POWER-HEALTH] Active/Rated Power, Overall Health &amp; Live Wear Rate Multiplier" />
-                                </Grid>
+                                <Border x:Name="WP_DETAIL_TELEMETRY_BOX"
+                                        Background="{Binding SelectedTelemetryBoxBackground}"
+                                        BorderBrush="{Binding SelectedTelemetryBoxBorderBrush}"
+                                        BorderThickness="1.4"
+                                        CornerRadius="5"
+                                        Padding="10,9"
+                                        debug:DebugTag.Info="[WP-DETAIL-TELEMETRY-BOX] Redesigned Selected Turbine Summary Card: Identity, State, Active Output vs. Rated, Transitions, Alerts, Basic Telemetry &amp; Interlocks (BL-084)">
+                                    <Border.Resources>
+                                        <Style x:Key="TurbineOutputClickableStyle" TargetType="Border">
+                                            <Setter Property="Background" Value="#0E151E" />
+                                            <Setter Property="BorderBrush" Value="#233346" />
+                                            <Setter Property="BorderThickness" Value="1" />
+                                            <Setter Property="CornerRadius" Value="4" />
+                                            <Setter Property="Cursor" Value="Hand" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#162230" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Resources>
+                                    <StackPanel>
+                                        <!-- ZONE 1: HEADER ("TURBINE // ID - {NAME}" TRUNCATED + EXCEPTION ALARM PILL + STATE BADGE) -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid Grid.Column="0" VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="WP_DETAIL_TITLE"
+                                                           Grid.Column="0"
+                                                           Text="{Binding SelectedTurbineHeaderPrefix}"
+                                                           FontSize="11.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource ScadaNominalBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,4,0"
+                                                           debug:DebugTag.Info="[WP-DETAIL-TITLE] Selected Turbine Locked SCADA Identifier (TURBINE // ID)" />
+                                                <TextBlock x:Name="WP_DETAIL_NAME"
+                                                           Grid.Column="1"
+                                                           Text="{Binding SelectedTurbineHeaderName}"
+                                                           ToolTip="{Binding SelectedTurbineHeaderName}"
+                                                           FontSize="11.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#E6EDF3"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center"
+                                                           debug:DebugTag.Info="[WP-DETAIL-NAME] Selected Turbine Custom or OEM Display Name (Truncated When Long)" />
+                                            </Grid>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border x:Name="WP_DETAIL_ALARM_PILL"
+                                                        Visibility="{Binding SelectedUnitAlarmBadgeVisibility}"
+                                                        Background="#2A1219"
+                                                        BorderBrush="{Binding SelectedUnitAlarmBadgeBrush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="3"
+                                                        Padding="6,2"
+                                                        Margin="0,0,5,0"
+                                                        VerticalAlignment="Center"
+                                                        debug:DebugTag.Info="[WP-DETAIL-ALARM-PILL] Exception-Only Active Alarm Count For Selected Turbine">
+                                                    <TextBlock Text="{Binding SelectedUnitAlarmBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SelectedUnitAlarmBadgeBrush}" />
+                                                </Border>
+                                                <Border Background="#0E151E" BorderBrush="{Binding SelectedStateBrush}" BorderThickness="1" CornerRadius="3" Padding="7,2" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="WP_DETAIL_STATE_BADGE" Text="{Binding SelectedStateDisplay}" Foreground="{Binding SelectedStateBrush}" FontFamily="Consolas" FontSize="10" FontWeight="Bold"
+                                                               debug:DebugTag.Info="[WP-DETAIL-STATE-BADGE] Selected Turbine Operational State Badge" />
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
 
-                                <!-- WIND EXPOSURE TIER (LEADING EDGE VS TRAILING WAKE) -->
-                                <Border Background="#0E151E" BorderBrush="{Binding SelectedExposureBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,7">
-                                    <TextBlock x:Name="WP_DETAIL_EXPOSURE" Text="{Binding SelectedExposureDisplay}" Foreground="{Binding SelectedExposureBrush}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap"
-                                               debug:DebugTag.Info="[WP-DETAIL-EXPOSURE] Aerodynamic Wind Exposure Tier (Leading Edge Experiences Faster Wear &amp; Oil Burn)" />
-                                </Border>
-
-                                <!-- LIVE OPERATIONAL STATUS & ACTIVE COMMAND EXECUTION BANNER (MATCHES WP-TDET-STATUS-BAR) -->
-                                <Border x:Name="WP_DETAIL_STATUS_BAR" Background="#0E151E" BorderBrush="{Binding SelectedStatusBannerBrush}" BorderThickness="1.2" CornerRadius="3" Padding="7,5" Margin="0,0,0,7"
-                                        debug:DebugTag.Info="[WP-DETAIL-STATUS-BAR] Live Turbine Operational Status &amp; Active Command Execution (Matches WP-TDET-STATUS-BAR)">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="10" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" Background="{Binding SelectedStatusBadgeBg}" BorderBrush="{Binding SelectedStatusBannerBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding SelectedStatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SelectedStatusBannerBrush}" HorizontalAlignment="Center" />
+                                        <!-- ZONE 2: ACTIVE OUTPUT VS. MAX RATED HERO BAR (CLICKABLE -> VIEW DETAILS) -->
+                                        <Border x:Name="WP_DETAIL_OUTPUT_CARD"
+                                                Style="{StaticResource TurbineOutputClickableStyle}"
+                                                Padding="10,7"
+                                                Margin="0,0,0,7"
+                                                MouseLeftButtonUp="ViewDetailsCard_Click"
+                                                debug:DebugTag.PlayerTip="Live active power output against rated capacity. Click to open full Turbine Detail Console."
+                                                debug:DebugTag.Info="[WP-DETAIL-OUTPUT-CARD] Clickable Active Output vs. Rated Capacity Card">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <StackPanel>
+                                                        <TextBlock Text="ACTIVE OUTPUT" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                            <TextBlock Text="{Binding SelectedActivePowerNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="22" FontWeight="Bold" Foreground="{Binding SelectedActivePowerBrush}" LineHeight="24" />
+                                                            <TextBlock Text="{Binding SelectedRatedPowerSuffix}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="5,0,0,2" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding SelectedOutputPctLabel}"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Bottom"
+                                                               Margin="0,0,0,2"
+                                                               FontFamily="Consolas"
+                                                               FontSize="10.5"
+                                                               FontWeight="Bold"
+                                                               Foreground="{Binding SelectedOutputPctBrush}" />
+                                                </Grid>
+                                                <ProgressBar Minimum="0"
+                                                             Maximum="100"
+                                                             Value="{Binding SelectedOutputBarPct, Mode=OneWay}"
+                                                             Height="7"
+                                                             Margin="0,7,0,0"
+                                                             Background="#1A2430"
+                                                             Foreground="{Binding SelectedOutputBarBrush}"
+                                                             BorderThickness="0" />
+                                            </StackPanel>
                                         </Border>
-                                        <TextBlock Grid.Column="2" Text="{Binding SelectedStatusDetailText}" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                    </Grid>
+
+                                        <!-- ZONE 3: LIVE OPERATIONAL STATUS & ACTIVE COMMAND TRANSITION BAR -->
+                                        <Border x:Name="WP_DETAIL_STATUS_BAR"
+                                                BorderBrush="{Binding SelectedStatusBannerBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="8,6"
+                                                Margin="0,0,0,7"
+                                                debug:DebugTag.Info="[WP-DETAIL-STATUS-BAR] Live Turbine Operational Status &amp; Active Command Transition Bar">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#0E151E" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelectedTransitionExecuting}" Value="True">
+                                                            <DataTrigger.EnterActions>
+                                                                <BeginStoryboard x:Name="TransitionPulseStoryboard">
+                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                        <ColorAnimation Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                                                                                        From="#102930" To="#164E56" Duration="0:0:0.9" />
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </DataTrigger.EnterActions>
+                                                            <DataTrigger.ExitActions>
+                                                                <StopStoryboard BeginStoryboardName="TransitionPulseStoryboard" />
+                                                            </DataTrigger.ExitActions>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="9" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{Binding SelectedStatusBadgeBg}" BorderBrush="{Binding SelectedStatusBannerBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding SelectedStatusBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedStatusBannerBrush}" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock Grid.Column="2" Text="{Binding SelectedStatusDetailText}" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- ZONE 4: EXCEPTION-ONLY HAZARD / ALERT BANNER (COLLAPSED WHEN NOMINAL) -->
+                                        <Border x:Name="WP_DETAIL_HAZARD_BANNER"
+                                                Visibility="{Binding SelectedHazardVisibility}"
+                                                Background="{Binding SelectedHazardBgBrush}"
+                                                BorderBrush="{Binding SelectedHazardBorderBrush}"
+                                                BorderThickness="1.2"
+                                                CornerRadius="4"
+                                                Padding="9,6"
+                                                Margin="0,0,0,7"
+                                                debug:DebugTag.Info="[WP-DETAIL-HAZARD-BANNER] Exception-Only Critical Oil, Fire, Seizure, Moisture, or PLC Comms Loss Banner">
+                                            <TextBlock Text="{Binding SelectedHazardText}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap" />
+                                        </Border>
+
+                                        <!-- ZONE 5: COMPACT 3-METRIC BASIC TELEMETRY ROW (WIND, ROTOR SPEED, BLADE PITCH) -->
+                                        <UniformGrid x:Name="WP_DETAIL_TELEMETRY_ROW" Columns="3" Margin="0,0,0,8"
+                                                     debug:DebugTag.Info="[WP-DETAIL-TELEMETRY-ROW] Basic Live Telemetry: Local Wind, Rotor Speed &amp; Blade Pitch">
+                                            <Border Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,4,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="LOCAL WIND" FontSize="9" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedLocalWindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#E6EDF3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="2,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="ROTOR SPEED" FontSize="9" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedRotorRpmDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#E6EDF3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="#0E151E" BorderBrush="#233346" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="4,0,0,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="BLADE PITCH" FontSize="9" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedBladePitchDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#E6EDF3" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </UniformGrid>
+
+                                        <!-- ZONE 6: SAFETY INTERLOCK PILLS + VIEW DETAILS LAUNCHER -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel x:Name="WP_DETAIL_INTERLOCKS" Grid.Column="0" VerticalAlignment="Center"
+                                                       debug:DebugTag.Info="[WP-DETAIL-INTERLOCKS] Compact Unit Breaker, LOTO &amp; PLC Interlock Status Pills">
+                                                <Border Background="{Binding SelectedBreakerPillBg}" BorderBrush="{Binding SelectedBreakerPillBorder}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,4,2">
+                                                    <TextBlock Text="{Binding SelectedBreakerPillText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedBreakerPillFg}" />
+                                                </Border>
+                                                <Border Background="{Binding SelectedLotoPillBg}" BorderBrush="{Binding SelectedLotoPillBorder}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,4,2">
+                                                    <TextBlock Text="{Binding SelectedLotoPillText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedLotoPillFg}" />
+                                                </Border>
+                                                <Border Background="{Binding SelectedPlcPillBg}" BorderBrush="{Binding SelectedPlcPillBorder}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding SelectedPlcPillText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedPlcPillFg}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
+                                                    Grid.Column="2"
+                                                    Content="View Details..."
+                                                    Style="{StaticResource ScadaButtonStyle}"
+                                                    Click="ViewDetailsButton_Click"
+                                                    FontWeight="SemiBold"
+                                                    Padding="12,5"
+                                                    VerticalAlignment="Center"
+                                                    debug:DebugTag.PlayerTip="Open full Turbine Detail Console (power curve, thermal/yaw controls, drivetrain CMS, sensors, and maintenance)"
+                                                    debug:DebugTag.Info="[WP-DETAIL-VIEW-DETAILS-BTN] Open Full 6-Tab Turbine Detail Console" />
+                                        </Grid>
+                                    </StackPanel>
                                 </Border>
-
-                                <!-- ACTIVE OIL / FIRE / SEIZURE HAZARD ALERT -->
-                                <Border x:Name="WP_DETAIL_HAZARD_BANNER"
-                                        Visibility="{Binding SelectedHazardVisibility}"
-                                        Background="#4A111D"
-                                        BorderBrush="{Binding SelectedOilBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="7,4"
-                                        Margin="0,0,0,7"
-                                        debug:DebugTag.Info="[WP-DETAIL-HAZARD-BANNER] Active Low Oil, Critical Oil, Catastrophic Failure, or Fire Warning">
-                                    <TextBlock Text="{Binding SelectedHazardText}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap" />
-                                </Border>
-
-                                <!-- COMPONENT TEMPERATURES, PROTECTION & SEAL -->
-                                <TextBlock x:Name="WP_DETAIL_COMP_TEMPS" Text="{Binding SelectedComponentTempsDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaTextBrush}" Margin="0,0,0,3" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-DETAIL-COMP-TEMPS] Live Rotor RPM, Pitch Angle, Stator &amp; Converter Temperatures" />
-                                <TextBlock x:Name="WP_DETAIL_PROTECTION" Text="{Binding SelectedProtectionDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,3" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-DETAIL-PROTECTION] Breaker, LOTO Safety Lock &amp; PLC Heartbeat Status" />
-                                <TextBlock x:Name="WP_DETAIL_SEAL" Text="{Binding SelectedSealDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-DETAIL-SEAL] Nacelle Structure Status &amp; Moisture Sensor Readout" />
-
-                                <!-- LAST SERVICE & VIEW DETAILS BUTTON -->
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="12" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="WP_DETAIL_LAST_SERVICE" Grid.Column="0" Text="{Binding SelectedLastServiceDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                               debug:DebugTag.Info="[WP-DETAIL-LAST-SERVICE] Timestamp of Last Maintenance Service Performed on This Turbine" />
-                                    <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
-                                            Grid.Column="2"
-                                            Content="View Details..."
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            Click="ViewDetailsButton_Click"
-                                            FontWeight="SemiBold"
-                                            Padding="12,5"
-                                            VerticalAlignment="Center"
-                                            debug:DebugTag.PlayerTip="Open detailed sensor, wear, service history, and per-component crew dispatch view"
-                                            debug:DebugTag.Info="[WP-DETAIL-VIEW-DETAILS-BTN] Open Full Detailed Turbine Inspection &amp; Component Maintenance Window" />
-                                </Grid>
                             </StackPanel>
-                        </Border>
-                    </StackPanel>
 
                     <!-- GLOBAL FLEET COMMANDS -->
                     <Border x:Name="WP_GLOBAL_ACTIONS_CARD" Background="#111923" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="3" Padding="7,6" Margin="0,0,0,8"

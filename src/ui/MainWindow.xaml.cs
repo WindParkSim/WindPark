@@ -1023,6 +1023,9 @@ public partial class MainWindow : Window
     private void PlantStatusStrip_Click(object sender, MouseButtonEventArgs e) =>
         OpenBessGridControlButton_Click(sender, e);
 
+    private void ViewDetailsCard_Click(object sender, MouseButtonEventArgs e) =>
+        ViewDetailsButton_Click(sender, e);
+
     private void PlantOverviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
         DrawPlantOverviewVisuals();
 

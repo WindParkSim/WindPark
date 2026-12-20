@@ -4,10 +4,12 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
@@ -253,6 +255,9 @@ public sealed class ScadaMainViewModel : ObservableBase
     private static readonly Brush StatusWarnFgBrush = Freeze(Color.FromRgb(252, 211, 77));
     private static readonly Brush StatusCritBgBrush = Freeze(Color.FromRgb(42, 18, 25));
     private static readonly Brush StatusCritFgBrush = Freeze(Color.FromRgb(253, 164, 175));
+    private static readonly Brush LotoPillBgBrush = Freeze(Color.FromRgb(48, 55, 66));
+    private static readonly Brush HazardCritBgBrush = Freeze(Color.FromRgb(74, 17, 29));
+    private static readonly Brush HazardWarnBgBrush = Freeze(Color.FromRgb(44, 33, 14));
 
     // Unread (vivid color-matched 2px outline) vs. Read (substantially dimmed) SCADA alarm palettes
     private static readonly Brush UnreadCriticalBgBrush = Freeze(Color.FromRgb(110, 16, 32));
@@ -299,6 +304,7 @@ public sealed class ScadaMainViewModel : ObservableBase
     private static readonly Brush ReadAdvisoryTickBrush = Freeze(Color.FromRgb(65, 102, 97));
 
     private readonly ISimulationSessionHost _session;
+    private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly ScadaAudioService? _audioService;
     private int _commandCounter;
 
@@ -403,8 +409,39 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _selectedLastServiceDisplay = "Last Service: Day 1 06:00";
     private string _selectedHazardText = string.Empty;
     private Visibility _selectedHazardVisibility = Visibility.Collapsed;
+    private Brush _selectedHazardBgBrush = HazardCritBgBrush;
+    private Brush _selectedHazardBorderBrush = CriticalBrush;
     private Brush _selectedTelemetryBoxBackground = DefaultPanelAltBrush;
     private Brush _selectedTelemetryBoxBorderBrush = DefaultPanelBorderBrush;
+    // Redesigned WP-DETAIL-CARD properties (BL-084)
+    private string _selectedTurbineHeaderPrefix = "TURBINE // TUR-001";
+    private string _selectedTurbineHeaderName = "- Turbine";
+    private string _selectedUnitAlarmBadgeText = string.Empty;
+    private Visibility _selectedUnitAlarmBadgeVisibility = Visibility.Collapsed;
+    private Brush _selectedUnitAlarmBadgeBrush = WarningBrush;
+    private string _selectedActivePowerNumber = "0.00";
+    private string _selectedRatedPowerSuffix = "/ 3.0 MW";
+    private Brush _selectedActivePowerBrush = WhiteBrush;
+    private string _selectedOutputPctLabel = "0% OF RATED";
+    private Brush _selectedOutputPctBrush = MutedTextBrush;
+    private double _selectedOutputBarPct;
+    private Brush _selectedOutputBarBrush = NominalBrush;
+    private bool _isSelectedTransitionExecuting;
+    private string _selectedLocalWindDisplay = "0.0 m/s";
+    private string _selectedRotorRpmDisplay = "0.0 RPM";
+    private string _selectedBladePitchDisplay = "0.0°";
+    private string _selectedBreakerPillText = "BRK: CLOSED";
+    private Brush _selectedBreakerPillBg = HeroTileBgBrush;
+    private Brush _selectedBreakerPillBorder = HeroNeutralBorderBrush;
+    private Brush _selectedBreakerPillFg = MutedTextBrush;
+    private string _selectedLotoPillText = "LOTO: CLEAR";
+    private Brush _selectedLotoPillBg = HeroTileBgBrush;
+    private Brush _selectedLotoPillBorder = HeroNeutralBorderBrush;
+    private Brush _selectedLotoPillFg = MutedTextBrush;
+    private string _selectedPlcPillText = "PLC: OK";
+    private Brush _selectedPlcPillBg = HeroTileBgBrush;
+    private Brush _selectedPlcPillBorder = HeroNeutralBorderBrush;
+    private Brush _selectedPlcPillFg = MutedTextBrush;
     private string _lotoButtonLabel = "Engage LOTO";
     private bool _canToggleLoto;
     private bool _canRestartSelectedUnit = true;
@@ -495,6 +532,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             _audioService.StateChanged += RefreshAudioButtonStates;
         }
         _mapTitle = session.EffectivePlantName;
+        _turbineModels = LoadTurbineModelsSafe(session.MapId);
         session.PlantNameChanged += newName => MapTitle = newName;
         _debugControlsVisibility = debugModeEnabled ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1268,8 +1306,40 @@ public sealed class ScadaMainViewModel : ObservableBase
     public string SelectedLastServiceDisplay { get => _selectedLastServiceDisplay; private set => SetProperty(ref _selectedLastServiceDisplay, value); }
     public string SelectedHazardText { get => _selectedHazardText; private set => SetProperty(ref _selectedHazardText, value); }
     public Visibility SelectedHazardVisibility { get => _selectedHazardVisibility; private set => SetProperty(ref _selectedHazardVisibility, value); }
+    public Brush SelectedHazardBgBrush { get => _selectedHazardBgBrush; private set => SetProperty(ref _selectedHazardBgBrush, value); }
+    public Brush SelectedHazardBorderBrush { get => _selectedHazardBorderBrush; private set => SetProperty(ref _selectedHazardBorderBrush, value); }
     public Brush SelectedTelemetryBoxBackground { get => _selectedTelemetryBoxBackground; private set => SetProperty(ref _selectedTelemetryBoxBackground, value); }
     public Brush SelectedTelemetryBoxBorderBrush { get => _selectedTelemetryBoxBorderBrush; private set => SetProperty(ref _selectedTelemetryBoxBorderBrush, value); }
+
+    // Redesigned WP-DETAIL-CARD properties (BL-084)
+    public string SelectedTurbineHeaderPrefix { get => _selectedTurbineHeaderPrefix; private set => SetProperty(ref _selectedTurbineHeaderPrefix, value); }
+    public string SelectedTurbineHeaderName { get => _selectedTurbineHeaderName; private set => SetProperty(ref _selectedTurbineHeaderName, value); }
+    public string SelectedUnitAlarmBadgeText { get => _selectedUnitAlarmBadgeText; private set => SetProperty(ref _selectedUnitAlarmBadgeText, value); }
+    public Visibility SelectedUnitAlarmBadgeVisibility { get => _selectedUnitAlarmBadgeVisibility; private set => SetProperty(ref _selectedUnitAlarmBadgeVisibility, value); }
+    public Brush SelectedUnitAlarmBadgeBrush { get => _selectedUnitAlarmBadgeBrush; private set => SetProperty(ref _selectedUnitAlarmBadgeBrush, value); }
+    public string SelectedActivePowerNumber { get => _selectedActivePowerNumber; private set => SetProperty(ref _selectedActivePowerNumber, value); }
+    public string SelectedRatedPowerSuffix { get => _selectedRatedPowerSuffix; private set => SetProperty(ref _selectedRatedPowerSuffix, value); }
+    public Brush SelectedActivePowerBrush { get => _selectedActivePowerBrush; private set => SetProperty(ref _selectedActivePowerBrush, value); }
+    public string SelectedOutputPctLabel { get => _selectedOutputPctLabel; private set => SetProperty(ref _selectedOutputPctLabel, value); }
+    public Brush SelectedOutputPctBrush { get => _selectedOutputPctBrush; private set => SetProperty(ref _selectedOutputPctBrush, value); }
+    public double SelectedOutputBarPct { get => _selectedOutputBarPct; private set => SetProperty(ref _selectedOutputBarPct, value); }
+    public Brush SelectedOutputBarBrush { get => _selectedOutputBarBrush; private set => SetProperty(ref _selectedOutputBarBrush, value); }
+    public bool IsSelectedTransitionExecuting { get => _isSelectedTransitionExecuting; private set => SetProperty(ref _isSelectedTransitionExecuting, value); }
+    public string SelectedLocalWindDisplay { get => _selectedLocalWindDisplay; private set => SetProperty(ref _selectedLocalWindDisplay, value); }
+    public string SelectedRotorRpmDisplay { get => _selectedRotorRpmDisplay; private set => SetProperty(ref _selectedRotorRpmDisplay, value); }
+    public string SelectedBladePitchDisplay { get => _selectedBladePitchDisplay; private set => SetProperty(ref _selectedBladePitchDisplay, value); }
+    public string SelectedBreakerPillText { get => _selectedBreakerPillText; private set => SetProperty(ref _selectedBreakerPillText, value); }
+    public Brush SelectedBreakerPillBg { get => _selectedBreakerPillBg; private set => SetProperty(ref _selectedBreakerPillBg, value); }
+    public Brush SelectedBreakerPillBorder { get => _selectedBreakerPillBorder; private set => SetProperty(ref _selectedBreakerPillBorder, value); }
+    public Brush SelectedBreakerPillFg { get => _selectedBreakerPillFg; private set => SetProperty(ref _selectedBreakerPillFg, value); }
+    public string SelectedLotoPillText { get => _selectedLotoPillText; private set => SetProperty(ref _selectedLotoPillText, value); }
+    public Brush SelectedLotoPillBg { get => _selectedLotoPillBg; private set => SetProperty(ref _selectedLotoPillBg, value); }
+    public Brush SelectedLotoPillBorder { get => _selectedLotoPillBorder; private set => SetProperty(ref _selectedLotoPillBorder, value); }
+    public Brush SelectedLotoPillFg { get => _selectedLotoPillFg; private set => SetProperty(ref _selectedLotoPillFg, value); }
+    public string SelectedPlcPillText { get => _selectedPlcPillText; private set => SetProperty(ref _selectedPlcPillText, value); }
+    public Brush SelectedPlcPillBg { get => _selectedPlcPillBg; private set => SetProperty(ref _selectedPlcPillBg, value); }
+    public Brush SelectedPlcPillBorder { get => _selectedPlcPillBorder; private set => SetProperty(ref _selectedPlcPillBorder, value); }
+    public Brush SelectedPlcPillFg { get => _selectedPlcPillFg; private set => SetProperty(ref _selectedPlcPillFg, value); }
     public string PlantCrewSummaryDisplay { get => _plantCrewSummaryDisplay; private set => SetProperty(ref _plantCrewSummaryDisplay, value); }
     public Brush PlantCrewSummaryBrush { get => _plantCrewSummaryBrush; private set => SetProperty(ref _plantCrewSummaryBrush, value); }
 
@@ -2003,21 +2073,71 @@ public sealed class ScadaMainViewModel : ObservableBase
                 : (pendingAction is not null
                     ? (pendingAction.IsEmergencyStop ? CriticalBrush : InfoAccentBrush)
                     : GetStateBrush(unit.OperationalState)));
-        SelectedPowerHealthDisplay = $"{unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW  •  Health {unit.OverallHealthPct:F1}%  •  Wear {unit.WearRateMultiplier:F2}x";
+        SelectedPowerHealthDisplay = $"{unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW";
 
         (SelectedExposureDisplay, SelectedExposureBrush) = unit.WindExposureTier switch
         {
-            WindExposureTier.LEADING_EDGE => ($"LEADING EDGE (Wake -{wakePct:F1}%) • Higher Wear", WarningBrush),
-            WindExposureTier.MID_ARRAY => ($"MID-ARRAY (Wake -{wakePct:F1}%) • Standard Wear", InfoAccentBrush),
-            _ => ($"TRAILING WAKE (Wake -{wakePct:F1}%) • Shielded", NominalBrush)
+            WindExposureTier.LEADING_EDGE => ($"LEADING EDGE (Wake -{wakePct:F1}%)", WarningBrush),
+            WindExposureTier.MID_ARRAY => ($"MID-ARRAY (Wake -{wakePct:F1}%)", InfoAccentBrush),
+            _ => ($"TRAILING WAKE (Wake -{wakePct:F1}%)", NominalBrush)
         };
 
+        // Header: "TURBINE // {ID} - {NAME}" (truncating Name cleanly in XAML)
+        _turbineModels.TryGetValue(unit.ModelId, out var modelPreset);
+        string resolvedUnitName = !string.IsNullOrWhiteSpace(unit.CustomName)
+            ? unit.CustomName.Trim()
+            : (modelPreset?.DisplayName ?? unit.ModelId);
+        SelectedTurbineHeaderPrefix = $"TURBINE // {unit.TurbineId.ToUpperInvariant()}";
+        SelectedTurbineHeaderName = $"- {resolvedUnitName}";
+
+        // Exception-only active unit alarm badge
+        int unitAlarmCount = 0;
+        bool unitHasCriticalAlarm = false;
+        foreach (var alarm in snapshot.ActiveAlarms)
+        {
+            if (string.Equals(alarm.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                unitAlarmCount++;
+                if (alarm.Severity >= AlarmSeverity.CRITICAL)
+                {
+                    unitHasCriticalAlarm = true;
+                }
+            }
+        }
+        SelectedUnitAlarmBadgeText = unitAlarmCount > 0 ? $"⚠ {unitAlarmCount}" : string.Empty;
+        SelectedUnitAlarmBadgeVisibility = unitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SelectedUnitAlarmBadgeBrush = unitHasCriticalAlarm ? CriticalBrush : WarningBrush;
+
+        // Active Output vs. Rated Max (NO Health %, NO Wear multiplier)
+        bool plcOk = unit.PlcHeartbeatOk;
+        bool isFaulted = unit.OperationalState == TurbineOperationalState.FAULT_TRIP
+            || unit.CatastrophicFailure
+            || unit.NacelleFireActive
+            || unit.EmergencyStopLockout
+            || !plcOk;
+        bool isCapped = plcOk && unit.DerateCapPct < 99.5;
+        double ratedMw = Math.Max(0.1, unit.RatedPowerMw);
+        int outputPct = (int)Math.Round((unit.ActivePowerMw / ratedMw) * 100.0);
+
+        SelectedActivePowerNumber = plcOk ? $"{unit.ActivePowerMw:F2}" : "---";
+        SelectedRatedPowerSuffix = $"/ {unit.RatedPowerMw:F1} MW";
+        SelectedActivePowerBrush = isFaulted ? CriticalBrush : WhiteBrush;
+        SelectedOutputPctLabel = !plcOk
+            ? "NO DATA"
+            : (isCapped ? $"CAPPED {unit.DerateCapPct:F0}%" : (outputPct > 100 ? $"BOOST {outputPct}%" : $"{outputPct}% OF RATED"));
+        SelectedOutputPctBrush = !plcOk
+            ? CriticalBrush
+            : (isCapped ? WarningBrush : (outputPct > 100 ? NominalBrush : MutedTextBrush));
+        SelectedOutputBarPct = plcOk ? Math.Clamp((unit.ActivePowerMw / ratedMw) * 100.0, 0.0, 100.0) : 0.0;
+        SelectedOutputBarBrush = isFaulted ? CriticalBrush : (isCapped ? WarningBrush : NominalBrush);
+
         double localWindMps = sample?.EffectiveWindSpeedMps ?? snapshot.WeatherSite.FreeStreamWindSpeedMps;
+        IsSelectedTransitionExecuting = unit.TransitionPhase != TurbineTransitionPhase.NONE || pendingAction is not null;
         if (pendingAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
         {
             SelectedStatusBadge = pendingAction.BadgeText;
             SelectedStatusDetailText = pendingAction.StatusText;
-            SelectedStatusBannerBrush = pendingAction.IsEmergencyStop ? CriticalBrush : InfoAccentBrush;
+            SelectedStatusBannerBrush = pendingAction.IsEmergencyStop ? CriticalBrush : NominalBrush;
             SelectedStatusBadgeBg = pendingAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
         }
         else
@@ -2027,6 +2147,52 @@ public sealed class ScadaMainViewModel : ObservableBase
             SelectedStatusDetailText = statusBanner.StatusText;
             SelectedStatusBannerBrush = statusBanner.AccentBrush;
             SelectedStatusBadgeBg = statusBanner.BadgeBackgroundBrush;
+        }
+
+        // Compact 3-metric basic telemetry (Local Wind, Rotor Speed, Blade Pitch)
+        SelectedLocalWindDisplay = plcOk ? $"{localWindMps:F1} m/s" : "---";
+        SelectedRotorRpmDisplay = plcOk ? $"{tel.RotorRpm:F1} RPM" : "---";
+        SelectedBladePitchDisplay = !plcOk
+            ? "---"
+            : (tel.PitchAngleDeg >= 80.0 ? $"{tel.PitchAngleDeg:F0}° FEATH" : $"{tel.PitchAngleDeg:F1}°");
+
+        // Compact Interlock Pills (quiet slate when normal; highlight ONLY on open/locked/fault)
+        if (!plcOk)
+        {
+            SelectedBreakerPillText = "BRK: UNKNOWN";
+            (SelectedBreakerPillBg, SelectedBreakerPillBorder, SelectedBreakerPillFg) = (StatusCritBgBrush, CriticalBrush, StatusCritFgBrush);
+        }
+        else if (unit.BreakerClosed)
+        {
+            SelectedBreakerPillText = "BRK: CLOSED";
+            (SelectedBreakerPillBg, SelectedBreakerPillBorder, SelectedBreakerPillFg) = (HeroTileBgBrush, HeroNeutralBorderBrush, MutedTextBrush);
+        }
+        else
+        {
+            SelectedBreakerPillText = "BRK: OPEN";
+            (SelectedBreakerPillBg, SelectedBreakerPillBorder, SelectedBreakerPillFg) = (StatusWarnBgBrush, WarningBrush, StatusWarnFgBrush);
+        }
+
+        if (isLoto)
+        {
+            SelectedLotoPillText = "LOTO: LOCKED";
+            (SelectedLotoPillBg, SelectedLotoPillBorder, SelectedLotoPillFg) = (LotoPillBgBrush, LotoBrush, WhiteBrush);
+        }
+        else
+        {
+            SelectedLotoPillText = "LOTO: CLEAR";
+            (SelectedLotoPillBg, SelectedLotoPillBorder, SelectedLotoPillFg) = (HeroTileBgBrush, HeroNeutralBorderBrush, MutedTextBrush);
+        }
+
+        if (plcOk)
+        {
+            SelectedPlcPillText = "PLC: OK";
+            (SelectedPlcPillBg, SelectedPlcPillBorder, SelectedPlcPillFg) = (HeroTileBgBrush, HeroNeutralBorderBrush, MutedTextBrush);
+        }
+        else
+        {
+            SelectedPlcPillText = "PLC: FAULT";
+            (SelectedPlcPillBg, SelectedPlcPillBorder, SelectedPlcPillFg) = (StatusCritBgBrush, CriticalBrush, StatusCritFgBrush);
         }
 
         SelectedOilTitleDisplay = isDirectDrive ? "Main Bearing Lube (Direct-Drive)" : "Gearbox Oil Reservoir";
@@ -2053,6 +2219,7 @@ public sealed class ScadaMainViewModel : ObservableBase
         if (unit.NacelleFireActive)
         {
             SelectedHazardText = "EMERGENCY: NACELLE / GEARBOX FIRE ACTIVE";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.EmergencyStopLockout)
@@ -2060,21 +2227,43 @@ public sealed class ScadaMainViewModel : ObservableBase
             string insp = unit.EmergencyInspectionCompleted ? "DONE" : "REQ";
             string rep = unit.EmergencyRepairCompleted ? "DONE" : "REQ";
             SelectedHazardText = $"E-STOP CONTROL LOCKOUT | Inspection: {insp} • Mechanical Repair: {rep}";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (unit.CatastrophicFailure)
         {
             SelectedHazardText = "CATASTROPHIC DRIVETRAIN SEIZURE | UNIT OFFLINE";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
+            SelectedHazardVisibility = Visibility.Visible;
+        }
+        else if (!plcOk)
+        {
+            SelectedHazardText = "CONTROLLER COMMS LOSS: Nacelle PLC is offline. Try a remote PLC Reboot in View Details or dispatch a crew.";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (tel.GearboxOilLevelPct <= 15.0)
         {
             SelectedHazardText = $"CRITICAL OIL LEVEL ({tel.GearboxOilLevelPct:F1}%) | Seizure/Fire Risk";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardCritBgBrush, CriticalBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else if (tel.GearboxOilLevelPct <= 30.0)
         {
-            SelectedHazardText = $"LOW GEAR OIL ({tel.GearboxOilLevelPct:F1}%)";
+            SelectedHazardText = $"LOW GEAR OIL ({tel.GearboxOilLevelPct:F1}%) | Schedule Lubrication Service";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
+            SelectedHazardVisibility = Visibility.Visible;
+        }
+        else if (unit.NacelleMoistureAlert)
+        {
+            SelectedHazardText = "NACELLE MOISTURE ALERT | Inspect Enclosure & Weather Seals in View Details";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
+            SelectedHazardVisibility = Visibility.Visible;
+        }
+        else if (unit.InspectedSealIntegrityPct.HasValue && unit.InspectedSealIntegrityPct.Value < 75.0)
+        {
+            SelectedHazardText = $"WEATHER SEAL DEFECT ({unit.InspectedSealIntegrityPct.Value:F0}%) | Schedule Enclosure Reseal";
+            (SelectedHazardBgBrush, SelectedHazardBorderBrush) = (HazardWarnBgBrush, WarningBrush);
             SelectedHazardVisibility = Visibility.Visible;
         }
         else
@@ -2085,8 +2274,7 @@ public sealed class ScadaMainViewModel : ObservableBase
 
         SelectedTurbineClueSummary =
             $"State: {unit.OperationalState} | Power: {unit.ActivePowerMw:F2} / {unit.RatedPowerMw:F1} MW | " +
-            $"Health: {unit.OverallHealthPct:F1}% (Wear {unit.WearRateMultiplier:F2}x)\n" +
-            $"Oil: {tel.GearboxOilLevelPct:F1}% ({tel.GearboxOilTempC:F1} °C) | Exposure: {unit.WindExposureTier} | Nacelle Structure: {structureInfo}";
+            $"Wind: {localWindMps:F1} m/s | Rotor: {tel.RotorRpm:F1} RPM | Pitch: {tel.PitchAngleDeg:F1}°";
     }
 
     public void RefreshScadaSensors(ScadaSnapshot snapshot)
@@ -3324,6 +3512,18 @@ public sealed class ScadaMainViewModel : ObservableBase
         TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.HIGH_WIND_WARN => CriticalBrush,
         _ => OfflineBrush
     };
+
+    private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)
+    {
+        try
+        {
+            return MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
+        }
+        catch
+        {
+            return new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
 
     private static SolidColorBrush Freeze(Color color)
     {

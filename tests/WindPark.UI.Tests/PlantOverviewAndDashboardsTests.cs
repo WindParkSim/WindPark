@@ -128,6 +128,48 @@ public sealed class PlantOverviewAndDashboardsTests
         });
     }
 
+    [Fact]
+    public void SelectedTurbineSummaryCard_FormatsHeaderWithoutHealthOrWear_AndSurfacesPlcLossAndLoto()
+    {
+        var snap = BuildSnapshot(genMw: 28.4, ratedMw: 42.0, demandMw: 24.0, poiExportMw: 28.4, spotPrice: 46.5, bessSoc: 68.0, blackout: false, faultUnits: 0);
+        // Set custom name on TUR-001 to verify "TURBINE // ID - {NAME}" format
+        var units = snap.TurbineFleet.Turbines.ToList();
+        units[0] = units[0] with { CustomName = "North Ridge Sentinel #1" };
+        snap = snap with { TurbineFleet = snap.TurbineFleet with { Turbines = units } };
+
+        var host = new StubDashboardSessionHost(snap);
+        var vm = new ScadaMainViewModel(host);
+
+        Assert.Equal("TURBINE // TUR-001", vm.SelectedTurbineHeaderPrefix);
+        Assert.Equal("- North Ridge Sentinel #1", vm.SelectedTurbineHeaderName);
+        Assert.Equal("BRK: CLOSED", vm.SelectedBreakerPillText);
+        Assert.Equal("LOTO: CLEAR", vm.SelectedLotoPillText);
+        Assert.Equal("PLC: OK", vm.SelectedPlcPillText);
+        Assert.DoesNotContain("Health", vm.SelectedPowerHealthDisplay, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Wear", vm.SelectedPowerHealthDisplay, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Wear", vm.SelectedExposureDisplay, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Health", vm.SelectedTurbineClueSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Wear", vm.SelectedTurbineClueSummary, StringComparison.OrdinalIgnoreCase);
+
+        // Simulate PLC Comms Loss -> live telemetry masks to "---" and hazard banner pops immediately!
+        units[0] = units[0] with { PlcHeartbeatOk = false, ActivePowerMw = 0.0 };
+        vm.ApplySnapshot(snap with { TurbineFleet = snap.TurbineFleet with { Turbines = units } });
+        Assert.Equal("---", vm.SelectedActivePowerNumber);
+        Assert.Equal("---", vm.SelectedLocalWindDisplay);
+        Assert.Equal("---", vm.SelectedRotorRpmDisplay);
+        Assert.Equal("---", vm.SelectedBladePitchDisplay);
+        Assert.Equal("PLC: FAULT", vm.SelectedPlcPillText);
+        Assert.Equal("BRK: UNKNOWN", vm.SelectedBreakerPillText);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.SelectedHazardVisibility);
+        Assert.Contains("CONTROLLER COMMS LOSS", vm.SelectedHazardText, StringComparison.Ordinal);
+
+        // TurbineDetailViewModel: verify BREAKER / PLC KPI replaces Unit Health & WindExposureNote omits wear multipliers!
+        var detailVm = new TurbineDetailViewModel(host, "TUR-001");
+        detailVm.ApplySnapshot(snap with { TurbineFleet = snap.TurbineFleet with { Turbines = units } });
+        Assert.Equal("PLC COMMS LOSS", detailVm.KpiInterlockPlcDisplay);
+        Assert.DoesNotContain("wear", detailVm.WindExposureNote, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static ScadaSnapshot BuildSnapshot(
         double genMw,
         double ratedMw,
