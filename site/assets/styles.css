@@ -255,6 +255,10 @@ a:hover {
   font-size: 0.98rem;
 }
 
+.btn-icon {
+  flex-shrink: 0;
+}
+
 /* Hero Section */
 .hero {
   position: relative;
@@ -1208,7 +1212,8 @@ code {
     grid-template-columns: 1fr;
   }
 
-  .brand-tag {
+  .brand-tag,
+  .nav-social {
     display: none;
   }
 
