@@ -1,0 +1,107 @@
+<Window x:Class="WindPark.UI.ScadaMessageDialog"
+        x:Name="WP_MSG_DIALOG"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA"
+        Width="580"
+        MinWidth="460"
+        MaxHeight="660"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-MSG-DIALOG] Reusable Framed SCADA Message, Welcome &amp; Tutorial Dialog">
+    <Border x:Name="WP_MSG_CARD"
+            Margin="14"
+            Background="#131B24"
+            BorderBrush="#263445"
+            BorderThickness="1.5"
+            CornerRadius="6"
+            Padding="22,18"
+            debug:DebugTag.Info="[WP-MSG-CARD] Framed SCADA Narrative Message Card">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- STACKED HEADER -->
+            <StackPanel Grid.Row="0">
+                <TextBlock x:Name="WP_MSG_EYEBROW"
+                           FontFamily="Consolas"
+                           FontSize="10.5"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource ScadaNominalBrush}"
+                           Margin="0,0,0,4"
+                           debug:DebugTag.Info="[WP-MSG-EYEBROW] Message Category or Tutorial Step Eyebrow" />
+                <TextBlock x:Name="WP_MSG_TITLE"
+                           FontFamily="Segoe UI"
+                           FontSize="17"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource ScadaTextBrush}"
+                           TextWrapping="Wrap"
+                           debug:DebugTag.Info="[WP-MSG-TITLE] Framed Message Dialog Header Title" />
+                <Border Height="1"
+                        Background="#243447"
+                        Margin="0,12,0,14" />
+            </StackPanel>
+
+            <!-- SCROLL-SAFE PROSE BODY -->
+            <ScrollViewer Grid.Row="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          MaxHeight="420">
+                <StackPanel>
+                    <TextBlock x:Name="WP_MSG_BODY"
+                               FontFamily="Segoe UI"
+                               FontSize="13"
+                               LineHeight="21"
+                               Foreground="#E6EDF3"
+                               TextWrapping="Wrap"
+                               debug:DebugTag.Info="[WP-MSG-BODY] Framed Message Body Copy" />
+                    <TextBlock x:Name="WP_MSG_SIGNATURE"
+                               FontFamily="Segoe UI"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Margin="0,14,0,0"
+                               Visibility="Collapsed"
+                               TextWrapping="Wrap"
+                               debug:DebugTag.Info="[WP-MSG-SIGNATURE] Optional Message Sign-Off or Attribution" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- PINNED BOTTOM FOOTER -->
+            <Grid Grid.Row="2" Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="WP_MSG_FOOTER_HINT"
+                           Grid.Column="0"
+                           FontFamily="Consolas"
+                           FontSize="10.5"
+                           Foreground="{StaticResource ScadaMutedBrush}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           debug:DebugTag.Info="[WP-MSG-FOOTER-HINT] Optional Footer Context or Step Hint" />
+                <Button x:Name="WP_MSG_DISMISS_BTN"
+                        Grid.Column="2"
+                        Content="CONTINUE"
+                        Style="{StaticResource ScadaButtonStyle}"
+                        FontWeight="SemiBold"
+                        IsDefault="True"
+                        IsCancel="True"
+                        MinWidth="124"
+                        Padding="18,7"
+                        Click="DismissButton_Click"
+                        debug:DebugTag.Info="[WP-MSG-DISMISS-BTN] Dismiss Framed Message Dialog" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

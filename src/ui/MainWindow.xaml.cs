@@ -122,7 +122,8 @@ public partial class MainWindow : Window
         ISimulationSessionHost newSession,
         SaveSlotRepository? saveRepository = null,
         bool runOnlineHydration = false,
-        bool autoStartSession = true)
+        bool autoStartSession = true,
+        bool showFirstRunWelcome = false)
     {
         ArgumentNullException.ThrowIfNull(newSession);
 
@@ -158,7 +159,12 @@ public partial class MainWindow : Window
 
         if (runOnlineHydration && !_session.IsStandbyMode)
         {
-            StartBootHydrationSequence();
+            StartBootHydrationSequence(showWelcomeOnComplete: showFirstRunWelcome);
+        }
+        else if (showFirstRunWelcome && !_session.IsStandbyMode)
+        {
+            _session.SetPaused(true);
+            Dispatcher.BeginInvoke(ShowFirstRunWelcomeDialogAndResume);
         }
     }
 
@@ -225,10 +231,13 @@ public partial class MainWindow : Window
         WP_STANDBY_OVERLAY.Visibility = _session.IsStandbyMode ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void StartBootHydrationSequence()
+    private void StartBootHydrationSequence(bool showWelcomeOnComplete = false)
     {
         StopAndDisposeBootHydration();
-        _bootHydrationSequencer = new ScadaBootHydrationSequencer(_session, resumeRunningOnComplete: true, useDispatcherTimer: true);
+        _bootHydrationSequencer = new ScadaBootHydrationSequencer(
+            _session,
+            resumeRunningOnComplete: !showWelcomeOnComplete,
+            useDispatcherTimer: true);
         _bootHydrationSequencer.WaveChanged += ApplyBootHydrationVisualState;
         _bootHydrationSequencer.Completed += () =>
         {
@@ -238,10 +247,50 @@ public partial class MainWindow : Window
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
+
+                if (showWelcomeOnComplete)
+                {
+                    ShowFirstRunWelcomeDialogAndResume();
+                }
             });
         };
         WP_BOOT_HYDRATION_OVERLAY.Visibility = Visibility.Visible;
         _bootHydrationSequencer.Begin();
+    }
+
+    private void ShowFirstRunWelcomeDialogAndResume()
+    {
+        if (!IsLoaded || _session.IsStandbyMode)
+        {
+            return;
+        }
+
+        // Persist immediately so the welcome notice only appears once (reset only by --clean-start).
+        try
+        {
+            var settings = _audioService.SettingsStore.Load();
+            if (settings.Startup.HasSeenWelcomeMessage)
+            {
+                _session.SetPaused(false);
+                return;
+            }
+
+            settings.Startup.HasSeenWelcomeMessage = true;
+            _audioService.SettingsStore.Save(settings);
+        }
+        catch
+        {
+            // Never block player entry if local settings persistence fails.
+        }
+
+        var welcomeDialog = ScadaMessageDialog.CreateWelcomeDialog();
+        welcomeDialog.Owner = this;
+        welcomeDialog.ShowDialog();
+
+        if (!_session.IsStandbyMode)
+        {
+            _session.SetPaused(false);
+        }
     }
 
     private void ApplyBootHydrationVisualState(ScadaBootHydrationWave wave)

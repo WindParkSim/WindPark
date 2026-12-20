@@ -152,10 +152,12 @@ public sealed class DeveloperPreferences
 public sealed class StartupPreferences
 {
     public bool EnableStartupOnlineSequence { get; set; } = true;
+    public bool HasSeenWelcomeMessage { get; set; } = false;
 
     public StartupPreferences Clone() => new()
     {
-        EnableStartupOnlineSequence = EnableStartupOnlineSequence
+        EnableStartupOnlineSequence = EnableStartupOnlineSequence,
+        HasSeenWelcomeMessage = HasSeenWelcomeMessage
     };
 }
 

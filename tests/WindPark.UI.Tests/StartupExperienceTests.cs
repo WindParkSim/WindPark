@@ -256,4 +256,40 @@ public sealed class StartupExperienceTests
             if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
         }
     }
+
+    [Fact]
+    public void WelcomeMessageFlag_DefaultsFalse_PersistsOnce_AndResetsOnCleanStartPurge()
+    {
+        string tempParent = Path.Combine(Path.GetTempPath(), $"windpark-welcome-test-{Guid.NewGuid():N}");
+        string windParkDir = Path.Combine(tempParent, "WindPark");
+        Directory.CreateDirectory(windParkDir);
+        try
+        {
+            var store = new UserSettingsStore(Path.Combine(windParkDir, "user-settings.json"));
+
+            // First load: welcome message has not been seen yet.
+            var first = store.Load();
+            Assert.False(first.Startup.HasSeenWelcomeMessage);
+
+            // Persist after showing once -> subsequent loads do not show it again.
+            first.Startup.HasSeenWelcomeMessage = true;
+            store.Save(first);
+            Assert.True(store.Load().Startup.HasSeenWelcomeMessage);
+
+            // Running --clean-start (LocalUserDataCleaner.Purge) wipes user-settings.json -> resets flag to false!
+            var purge = WindPark.Persistence.LocalUserDataCleaner.Purge(windParkDir);
+            Assert.True(purge.Succeeded);
+            Assert.False(store.Load().Startup.HasSeenWelcomeMessage);
+
+            // Verify canonical welcome copy & sign-off.
+            Assert.Contains("Welcome to WindPark", ScadaMessageDialog.WelcomeMessageBody);
+            Assert.Contains("Supervisory Control and Data Acquisition (SCADA)", ScadaMessageDialog.WelcomeMessageBody);
+            Assert.Contains("harvesting the power of the wind!", ScadaMessageDialog.WelcomeMessageBody);
+            Assert.Equal("-WindPark Dev Team", ScadaMessageDialog.WelcomeMessageSignature);
+        }
+        finally
+        {
+            if (Directory.Exists(tempParent)) Directory.Delete(tempParent, recursive: true);
+        }
+    }
 }

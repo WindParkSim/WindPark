@@ -578,11 +578,13 @@ public partial class App : Application
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
         bool runHydration = true;
+        bool showFirstRunWelcome = false;
         if (_audioService is not null)
         {
             var prefs = _audioService.SettingsStore.Load();
             session.ConfigureAutosave(prefs.Autosave.Enabled, prefs.Autosave.IntervalHours, prefs.Autosave.SaveOnExit);
             runHydration = prefs.Startup.EnableStartupOnlineSequence;
+            showFirstRunWelcome = !prefs.Startup.HasSeenWelcomeMessage;
         }
 
         if (loadedDoc is null)
@@ -601,7 +603,8 @@ public partial class App : Application
                 session,
                 saveRepo,
                 runOnlineHydration: runHydration,
-                autoStartSession: true);
+                autoStartSession: true,
+                showFirstRunWelcome: showFirstRunWelcome);
             _activeMainWindow.Activate();
         }
         else
