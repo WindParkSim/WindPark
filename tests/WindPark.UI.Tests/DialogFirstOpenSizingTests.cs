@@ -106,4 +106,39 @@ public sealed class DialogFirstOpenSizingTests
                 "Inner ScrollViewer should not impose an arbitrary fixed MaxHeight below the window work-area cap.");
         });
     }
+
+    [Fact]
+    public void GlobalFeatheringWindow_MasterRowMatchesTurbineListWidth_AndAllDebugTagsPresent()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var host = new WindPark.Adapters.Session.StandbySimulationSessionHost();
+            var win = new GlobalFeatheringWindow(host, new WindPark.Adapters.Presets.FeatheringProfileStore());
+            var root = Assert.IsAssignableFrom<FrameworkElement>(win.Content);
+            root.Measure(new Size(win.Width - 16.0, win.Height - 39.0));
+            root.Arrange(new Rect(0, 0, win.Width - 16.0, win.Height - 39.0));
+            root.UpdateLayout();
+
+            var masterRow = Assert.IsType<ContentControl>(win.FindName("WP_GFEATH_MASTER_ROW"));
+            var turbineList = Assert.IsType<ItemsControl>(win.FindName("WP_GFEATH_TURBINE_LIST"));
+            Assert.Equal(HorizontalAlignment.Stretch, masterRow.HorizontalAlignment);
+            Assert.Equal(HorizontalAlignment.Stretch, masterRow.HorizontalContentAlignment);
+            Assert.InRange(Math.Abs(masterRow.ActualWidth - turbineList.ActualWidth), 0.0, 0.5);
+
+            string[] requiredTaggedNames =
+            [
+                "WP_GFEATH_WINDOW", "WP_GFEATH_ROOT", "WP_GFEATH_HEADER", "WP_GFEATH_SCROLL",
+                "WP_GFEATH_POLICIES_CARD", "WP_GFEATH_PROFILES_CARD", "WP_GFEATH_SUPERVISORY_CARD",
+                "WP_GFEATH_FLEET_CARD", "WP_GFEATH_MASTER_ROW", "WP_GFEATH_TURBINE_LIST",
+                "WP_GFEATH_FOOTER", "WP_GFEATH_STATUS_TEXT", "WP_GFEATH_CLOSE_BTN"
+            ];
+            foreach (string name in requiredTaggedNames)
+            {
+                var el = Assert.IsAssignableFrom<DependencyObject>(win.FindName(name));
+                string? tag = WindPark.UI.Debug.DebugTag.GetInfo(el);
+                Assert.False(string.IsNullOrWhiteSpace(tag), $"Missing DebugTag.Info on {name}");
+                Assert.Contains("[WP-GFEATH-", tag!, StringComparison.Ordinal);
+            }
+        });
+    }
 }
