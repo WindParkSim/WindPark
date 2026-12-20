@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-044]` Low-Stamina Crew Task Failure & Equipment Damage Risk Curve
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Implemented the exact canonical low-stamina task failure & accidental equipment damage risk curve identically for both **Plant Field Crews** and **External Contractors** (`0%` above `20%` stamina; `2%` at `20%` → `4%` at `10%` → `10%` at `5%` → `12%` at `4%` → `15%` at `3%` → `18%` at `2%` → `20%` at `1%` → `25%` at `0%`) evaluated deterministically via `WORK_FLEET_EMERGENCY` seeded PRNG substreams: failed rolls abort work orders (`ABORTED_FAILED`) as either an incomplete dispatch (`WO-301`, `WORK_ORDER_FAILED_FATIGUE`) or accidental equipment damage (`WO-302`, `CREW_FATIGUE_EQUIPMENT_DAMAGE` → `-10%` turbine health & `+12%` wear in `TurbineSubsystemsEngine`), paired seamlessly with `BL-006`'s fatigued latent maintenance defects.
+- **Technical Notes:** Added `WorkFleetEmergencyEngine.ComputeLowStaminaFailureProbability`, wired `INTERNAL_FATIGUE_EQUIPMENT_DAMAGE` into `TurbineSubsystemsEngine.cs`, and verified via `Wave4LowStaminaFailureCurveTests` (149/149 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
+
 ### ✅ `[BL-033]` Shadow Flicker Envelopes & Synchronized FAA Aviation Obstruction Lighting Compliance
 - **Status:** Complete
 - **Priority:** ⚪ Low

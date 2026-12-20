@@ -57,13 +57,13 @@
                                     <ContentPresenter />
                                 </Border>
                                 <ControlTemplate.Triggers>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="CardRoot" Property="Background" Value="#12343A" />
-                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
-                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="1.5" />
-                                    </Trigger>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="CardRoot" Property="BorderBrush" Value="#4B637E" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="CardRoot" Property="Background" Value="#231836" />
+                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
+                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="2.2" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -137,6 +137,8 @@
                     <Button x:Name="WP_MAPSEL_START_BTN"
                             Content="PROCEED"
                             IsEnabled="{Binding CanStartCareer}"
+                            ToolTip="{Binding ProceedButtonToolTip}"
+                            ToolTipService.ShowOnDisabled="True"
                             Style="{StaticResource ScadaProceedButtonStyle}"
                             MinWidth="125"
                             Padding="18,7"

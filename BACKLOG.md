@@ -52,7 +52,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Wave 5 (Turbine Detail Console Overhaul, Model Capabilities & Utility Turbine Depth) — ✅ COMPLETE:** `BL-066`, `BL-069`, `BL-070`, `BL-071`, `BL-063`, `BL-064`, `BL-073`, `BL-072`, `BL-074`, and `BL-075` all shipped and verified.
 - **Wave 6 (Regional Simulation Depth & Onboarding Pacing):** `BL-052` ✅ **COMPLETE** (Map-Specific Realistic Wind Regimes across 8 Maps) → `BL-056` ✅ **COMPLETE** (Map-Specific Chaos Hold Periods & California Day-1 Opening Challenge) → `BL-068` (Plant-Wide Hero KPI Styling).
 - **Wave 7 (Startup Polish, Media Automation & Scale Profiling):** `BL-053` ✅ **COMPLETE** (Automated Demo Mode, Shared Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline) → `BL-054` ✅ **COMPLETE** (Polished Startup Experience: Single-Instance Guard, Opening Title Audio, Standby Shell & Staggered Online Sequence) → `BL-057` ✅ **COMPLETE** (At-Scale Stress-Test Mode & Performance Telemetry Profiler — reuses `BL-053`'s `ScenarioBuildoutHelper`) + `BL-065` (Plant-Wide Equipment Inspections & Testing Compliance Tracker).
-- **Wave 8 (Playtest Onboarding UX, Plant Emergency Overhaul, Work Order Clarity & Header Declutter):** `BL-078` (Map Selector No Pre-Selection & Purple-to-Proceed Highlight) + `BL-079` (Initial Window Launch Sizing Evaluation) → `BL-076` (Plant Emergency Shutdown, 30-Minute Safety Hold & `RESET EMERGENCY SYSTEM`) → `BL-080` (Plain-English Work Order Status Messages & Blocker Diagnostics) → `BL-067` (Remove Legacy Top-Bar Global Posture Dropdown & Stuck-Loop Safeguards) → `BL-077` (Interactive Spotlight UI Walkthrough & First-Time Sub-Panel Orientation).
+- **Wave 8 (Playtest Onboarding UX, Plant Emergency Overhaul, Work Order Clarity & Header Declutter):** `BL-078` ✅ **COMPLETE** (Map Selector No Pre-Selection & Purple-to-Proceed Highlight) + `BL-079` (Initial Window Launch Sizing Evaluation) → `BL-076` (Plant Emergency Shutdown, 30-Minute Safety Hold & `RESET EMERGENCY SYSTEM`) → `BL-080` (Plain-English Work Order Status Messages & Blocker Diagnostics) → `BL-067` (Remove Legacy Top-Bar Global Posture Dropdown & Stuck-Loop Safeguards) → `BL-077` (Interactive Spotlight UI Walkthrough & First-Time Sub-Panel Orientation).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program — awaits feature stability & `BL-053` screenshots) and `BL-061` (All 50 US States + Puerto Rico Map Expansion & Searchable Map Selector — temporary placeholder).
 
 ---
@@ -117,17 +117,6 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Technical Notes:**
   - **Reusable WPF Spotlight Adorner / Overlay (`src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/UiWalkthroughCatalog.cs`):** Target existing stable `WP_*` element names across `MainWindow` and child windows (`FindName` + `FrameworkElement.BringIntoView()` / `ScrollViewer.ScrollToVerticalOffset` before computing screen bounds), render a high-contrast thick outline adorner + dimmed non-blocking/modal backdrop around the target, and auto-position the callout card (right/left/below/above) so it never clips off-screen at `1280×720`.
   - **State Persistence & CLI Bypass (`src/ui/Audio/UserSettingsModels.cs`, `src/ui/SettingsWindow.xaml`, `src/ui/MainWindow.xaml.cs`):** Add `WalkthroughPreferences` (`Enabled`, `CompletedSurfaceIds[]`) to `UserSettingsDocument`, suppress walkthroughs automatically in `--demo-mode` / `--capture-screenshots` / `--stress-test`, preserve strict Chaos Visibility Firewall and `copywriter-style-guide` **Instructional** voice tone, and add unit tests under `tests/WindPark.UI.Tests/` verifying step navigation, skip, auto-pause restoration, and `--clean-start` reset.
-
-### 🟠 [HIGH] [BL-078] Map Selector Clear Selection State & Purple-to-Proceed Visual Linking
-- **Status:** Planned
-- **Priority:** 🟠 High
-- **Approximate Effort:** Low
-- **Details:** Eliminate player confusion during initial map selection in `MapSelectorDialog` where players missed that Texas was pre-selected and didn't realize they could click `PROCEED` immediately:
-  - **No Pre-Selected Map on Open:** Open `MapSelectorDialog` with no map selected by default and render the **`PROCEED`** button disabled/greyed out (keeping Texas's `RECOMMENDED FOR NEW OPERATORS` badge visible as a helpful cue).
-  - **Purple Selection Highlight Linked to Purple `PROCEED`:** When the player clicks any map card, highlight that selected map card with a clear **Purple (`#A855F7`) border** and immediately enable the Purple-outlined **`PROCEED`** button—visually connecting the selected map directly to the action button.
-- **Technical Notes:**
-  - **UI & ViewModel (`src/ui/MapSelectorDialog.xaml(.cs)`, `src/ui/ViewModels/MapSelectorViewModel.cs`):** Initialize `SelectedMap = null`, gate `CanStartCareer` on `SelectedMap is not null` (with a clear disabled tooltip `"Select a US-state wind power plant location to proceed."`), display a calm empty-selection prompt in the right-hand preview pane until a map is clicked, and bind selected card border styling to `ScadaProceedBrush` (`#A855F7`, `2px`).
-  - **Style Guide & Tests (`.agents/skills/ui-style-guide/SKILL.md`, `tests/WindPark.UI.Tests/`):** Document this targeted Purple map-selection-to-`PROCEED` link exception in Section 2 of `.agents/skills/ui-style-guide/SKILL.md`, and add ViewModel unit tests verifying `SelectedMap == null` & `CanStartCareer == false` on open and enabling cleanly upon selecting any map.
 
 ### 🔵 [MEDIUM] [BL-079] Initial Window Launch Sizing Evaluation: Maximized Default vs. Windowed Startup
 - **Status:** Planned *(Design Review — Evaluate Maximized Startup & Window State Persistence)*
@@ -232,6 +221,13 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-078]` Map Selector Clear Selection State & Purple-to-Proceed Visual Linking
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Details:** Updated `MapSelectorDialog` and `MapSelectorViewModel` to open with no map pre-selected (`SelectedMap = null`) and `PROCEED` disabled/greyed out with a clear disabled tooltip (`"Select a US-state wind power plant location to proceed."`). Selecting any US-state map card now highlights it with a `2.2px` Purple (`#A855F7`) border and subtle `#231836` fill directly linked to activating the Purple-outlined **`PROCEED`** button, while preserving Texas (`BEGINNER`) at the top of canonical difficulty order.
+- **Technical Notes:** Updated `src/ui/ViewModels/MapSelectorViewModel.cs`, `src/ui/MapSelectorDialog.xaml`, `.agents/skills/ui-style-guide/SKILL.md` (`0.2.4`), and `tests/WindPark.UI.Tests/MapSelectorViewModelTests.cs`. Verified by `65/65` `WindPark.UI.Tests`, `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-057]` At-Scale Stress-Test Mode, Performance Telemetry Profiler & System-Requirements Benchmark
 - **Status:** Complete
@@ -411,10 +407,3 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Approximate Effort:** Low
 - **Details:** Expanded the modular `SettingsWindow` console with two new sections alongside Audio & Alerts: **Plant & Career** (`PlantSettingsSection` / `PlantSettingsViewModel` — live plant renaming propagating into the SCADA console header, Operational Log, and `GameMenuWindow` save-slot cards, persisted as `CustomPlantName` in `SaveGameDocument`) and **Autosave & Persistence** (`AutosaveSettingsSection` / `AutosaveSettingsViewModel` — periodic autosave toggle, `3h / 6h / 12h / 24h` interval selector, save-on-exit toggle, and Save Now trigger persisted in `user-settings.json` and wired live into `SimulationSessionHost.ConfigureAutosave`).
 - **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` + `.agents/skills/schema-tick-save/SKILL.md` (`0.10.0`), `SaveGameModels.cs`, `SaveSlotRepository.cs`, `ISimulationSessionHost.cs`, `SimulationSessionHost.cs`, `UserSettingsModels.cs`, `SettingsViewModel.cs`, `SettingsWindow.xaml(.cs)`, `GameMenuWindow.xaml.cs`, `ScadaMainViewModel.cs`, `MainWindow.xaml.cs`, and `App.xaml.cs`. Verified by `SettingsConsoleViewModelTests` (22/22 UI tests), 149/149 core tests, `validate.py`, and Release build 0w/0e.
-
-### ✅ `[BL-044]` Low-Stamina Crew Task Failure & Equipment Damage Risk Curve
-- **Status:** Complete
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Low
-- **Details:** Implemented the exact canonical low-stamina task failure & accidental equipment damage risk curve identically for both **Plant Field Crews** and **External Contractors** (`0%` above `20%` stamina; `2%` at `20%` → `4%` at `10%` → `10%` at `5%` → `12%` at `4%` → `15%` at `3%` → `18%` at `2%` → `20%` at `1%` → `25%` at `0%`) evaluated deterministically via `WORK_FLEET_EMERGENCY` seeded PRNG substreams: failed rolls abort work orders (`ABORTED_FAILED`) as either an incomplete dispatch (`WO-301`, `WORK_ORDER_FAILED_FATIGUE`) or accidental equipment damage (`WO-302`, `CREW_FATIGUE_EQUIPMENT_DAMAGE` → `-10%` turbine health & `+12%` wear in `TurbineSubsystemsEngine`), paired seamlessly with `BL-006`'s fatigued latent maintenance defects.
-- **Technical Notes:** Added `WorkFleetEmergencyEngine.ComputeLowStaminaFailureProbability`, wired `INTERNAL_FATIGUE_EQUIPMENT_DAMAGE` into `TurbineSubsystemsEngine.cs`, and verified via `Wave4LowStaminaFailureCurveTests` (149/149 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
