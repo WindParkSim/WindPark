@@ -235,7 +235,7 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private readonly UiWalkthroughSession _session;
     private readonly VisualCollection _visuals;
     private readonly Canvas _overlayCanvas;
-    private readonly Border _calloutCard;
+    private readonly Grid _calloutHost;
     private readonly TextBlock _eyebrowText;
     private readonly TextBlock _titleText;
     private readonly TextBlock _bodyText;
@@ -251,11 +251,17 @@ internal sealed class UiWalkthroughAdorner : Adorner
         _rootElement = rootElement;
         _session = session;
         _visuals = new VisualCollection(this);
+        UseLayoutRounding = true;
+        SnapsToDevicePixels = true;
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
+        TextOptions.SetTextRenderingMode(this, TextRenderingMode.ClearType);
 
         _overlayCanvas = new Canvas
         {
             Background = Brushes.Transparent,
-            IsHitTestVisible = true
+            IsHitTestVisible = true,
+            UseLayoutRounding = true,
+            SnapsToDevicePixels = true
         };
 
         _eyebrowText = new TextBlock
@@ -315,25 +321,46 @@ internal sealed class UiWalkthroughAdorner : Adorner
         stack.Children.Add(_bodyText);
         stack.Children.Add(footerGrid);
 
-        _calloutCard = new Border
+        // Keep DropShadowEffect on a dedicated sibling border behind the card so WPF never
+        // rasterizes the foreground text into an off-screen bitmap (preserves crisp ClearType).
+        var shadowBackdrop = new Border
         {
-            Width = CardWidth,
             Background = CardBgBrush,
-            BorderBrush = CardBorderBrush,
-            BorderThickness = new Thickness(1.6),
             CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(18, 15, 18, 15),
-            Child = stack,
+            IsHitTestVisible = false,
             Effect = new DropShadowEffect
             {
                 Color = Colors.Black,
-                BlurRadius = 22,
+                BlurRadius = 20,
                 ShadowDepth = 4,
                 Opacity = 0.72
             }
         };
 
-        _overlayCanvas.Children.Add(_calloutCard);
+        var foregroundCard = new Border
+        {
+            Background = CardBgBrush,
+            BorderBrush = CardBorderBrush,
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(18, 15, 18, 15),
+            UseLayoutRounding = true,
+            SnapsToDevicePixels = true,
+            Child = stack
+        };
+        TextOptions.SetTextFormattingMode(foregroundCard, TextFormattingMode.Display);
+        TextOptions.SetTextRenderingMode(foregroundCard, TextRenderingMode.ClearType);
+
+        _calloutHost = new Grid
+        {
+            Width = CardWidth,
+            UseLayoutRounding = true,
+            SnapsToDevicePixels = true
+        };
+        _calloutHost.Children.Add(shadowBackdrop);
+        _calloutHost.Children.Add(foregroundCard);
+
+        _overlayCanvas.Children.Add(_calloutHost);
         _visuals.Add(_overlayCanvas);
 
         _session.StepChanged += RefreshCurrentStep;
@@ -438,13 +465,11 @@ internal sealed class UiWalkthroughAdorner : Adorner
         {
             var transform = target.TransformToVisual(_rootElement);
             var topLeft = transform.Transform(new Point(0, 0));
-            var raw = new Rect(topLeft, new Size(target.ActualWidth, target.ActualHeight));
-            var padded = new Rect(
-                Math.Max(2, raw.Left - SpotlightPadding),
-                Math.Max(2, raw.Top - SpotlightPadding),
-                Math.Min(Math.Max(10, _rootElement.RenderSize.Width - 4), raw.Width + (SpotlightPadding * 2)),
-                Math.Min(Math.Max(10, _rootElement.RenderSize.Height - 4), raw.Height + (SpotlightPadding * 2)));
-            return padded;
+            double x = Math.Round(Math.Max(2.0, topLeft.X - SpotlightPadding));
+            double y = Math.Round(Math.Max(2.0, topLeft.Y - SpotlightPadding));
+            double w = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Width - 4.0), target.ActualWidth + (SpotlightPadding * 2.0)));
+            double h = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Height - 4.0), target.ActualHeight + (SpotlightPadding * 2.0)));
+            return new Rect(x, y, w, h);
         }
         catch
         {
@@ -457,9 +482,9 @@ internal sealed class UiWalkthroughAdorner : Adorner
         double viewW = Math.Max(400, _rootElement.RenderSize.Width);
         double viewH = Math.Max(300, _rootElement.RenderSize.Height);
 
-        _calloutCard.Measure(new Size(CardWidth, viewH - (ViewportMargin * 2)));
-        double cardW = _calloutCard.DesiredSize.Width > 10 ? _calloutCard.DesiredSize.Width : CardWidth;
-        double cardH = _calloutCard.DesiredSize.Height > 10 ? _calloutCard.DesiredSize.Height : 210;
+        _calloutHost.Measure(new Size(CardWidth, viewH - (ViewportMargin * 2)));
+        double cardW = Math.Ceiling(_calloutHost.DesiredSize.Width > 10 ? _calloutHost.DesiredSize.Width : CardWidth);
+        double cardH = Math.Ceiling(_calloutHost.DesiredSize.Height > 10 ? _calloutHost.DesiredSize.Height : 210);
 
         double left;
         double top;
@@ -504,17 +529,17 @@ internal sealed class UiWalkthroughAdorner : Adorner
             }
         }
 
-        left = Math.Clamp(left, ViewportMargin, Math.Max(ViewportMargin, viewW - cardW - ViewportMargin));
-        top = Math.Clamp(top, ViewportMargin, Math.Max(ViewportMargin, viewH - cardH - ViewportMargin));
+        left = Math.Round(Math.Clamp(left, ViewportMargin, Math.Max(ViewportMargin, viewW - cardW - ViewportMargin)));
+        top = Math.Round(Math.Clamp(top, ViewportMargin, Math.Max(ViewportMargin, viewH - cardH - ViewportMargin)));
 
-        Canvas.SetLeft(_calloutCard, left);
-        Canvas.SetTop(_calloutCard, top);
+        Canvas.SetLeft(_calloutHost, left);
+        Canvas.SetTop(_calloutHost, top);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        _overlayCanvas.Arrange(new Rect(new Point(0, 0), finalSize));
         PositionCalloutCard();
+        _overlayCanvas.Arrange(new Rect(new Point(0, 0), finalSize));
         return finalSize;
     }
 
@@ -532,13 +557,13 @@ internal sealed class UiWalkthroughAdorner : Adorner
         var veilWithCutout = new CombinedGeometry(GeometryCombineMode.Exclude, fullGeo, holeGeo);
         drawingContext.DrawGeometry(VeilBrush, null, veilWithCutout);
 
-        // Soft outer halo + crisp thick spotlight border around highlighted UI element
+        // Soft outer halo + crisp pixel-snapped spotlight border around highlighted UI element
         var haloRect = new Rect(
-            Math.Max(0, _spotlightRect.Left - 2.5),
-            Math.Max(0, _spotlightRect.Top - 2.5),
-            _spotlightRect.Width + 5,
-            _spotlightRect.Height + 5);
-        drawingContext.DrawRoundedRectangle(null, new Pen(OuterHaloBrush, 6.0), haloRect, 7, 7);
+            Math.Max(0.0, _spotlightRect.Left - 2.0),
+            Math.Max(0.0, _spotlightRect.Top - 2.0),
+            _spotlightRect.Width + 4.0,
+            _spotlightRect.Height + 4.0);
+        drawingContext.DrawRoundedRectangle(null, new Pen(OuterHaloBrush, 4.0), haloRect, 7, 7);
         drawingContext.DrawRoundedRectangle(null, new Pen(OutlineBrush, 3.0), _spotlightRect, 5, 5);
     }
 
