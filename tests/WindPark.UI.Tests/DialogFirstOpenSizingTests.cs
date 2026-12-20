@@ -1,0 +1,109 @@
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Contracts.Domains;
+using WindPark.UI;
+using WindPark.UI.Helpers;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+public sealed class DialogFirstOpenSizingTests
+{
+    private const string PlantEmergencyImpactSummary =
+        "Sound GENERAL ALARM evacuation klaxon, evacuate Plant Crews (active projects fail with abandonment damage risk; " +
+        "field crews return to maintenance bay), shelter External Contractors in place (911 responses remain active), " +
+        "then sequentially place BESS in IDLE, Spin-Down / Park all turbines, isolate all electrical stations, " +
+        "and normalize fleet controls while preserving existing LOTO locks. Requires a 7-area Plant-Wide Safety Inspection before reset.";
+
+    [Fact]
+    public void PlantEmergencyConfirmDialog_UsesPinnedFooterGrid_FitsContentAndIgnoresPriorShortPrompts()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            // Simulate an earlier short confirmation prompt being opened first in the same session.
+            var shortDialog = new ConfirmActionDialog(
+                title: "CONFIRM LOTO REMOVAL",
+                targetLine: "REMOVE LOTO  ->  TUR-001",
+                impactSummary: "Remove LOTO isolation on TUR-001. Return unit to operational control.",
+                isHighRisk: false);
+            // Measure the root visual tree directly (Window.MeasureOverride requires an active HwndSource).
+            var shortRoot = Assert.IsAssignableFrom<FrameworkElement>(shortDialog.Content);
+            shortRoot.Measure(new Size(shortDialog.Width - 16.0, shortDialog.MaxHeight));
+            shortRoot.Arrange(new Rect(0, 0, shortDialog.Width - 16.0, shortRoot.DesiredSize.Height));
+
+            Assert.Null(DialogSizeMemory.TryGetSavedSize("ConfirmActionDialog"));
+
+            // Now open the full multi-step Plant Emergency Shutdown confirmation dialog.
+            var emergencyDialog = new ConfirmActionDialog(
+                title: "CONFIRM PLANT EMERGENCY SHUTDOWN",
+                targetLine: "PLANT EMERGENCY SHUTDOWN  ->  ALL PLANT SYSTEMS (12 TURBINE(S))",
+                impactSummary: PlantEmergencyImpactSummary,
+                isHighRisk: true);
+
+            Assert.Equal(SizeToContent.Height, emergencyDialog.SizeToContent);
+            Assert.True(emergencyDialog.Width >= 600.0);
+            Assert.True(emergencyDialog.MaxHeight >= emergencyDialog.MinHeight);
+
+            var scroll = Assert.IsType<ScrollViewer>(emergencyDialog.FindName("WP_CONFIRM_SUMMARY_SCROLL"));
+            var footer = Assert.IsType<StackPanel>(emergencyDialog.FindName("WP_CONFIRM_FOOTER"));
+            var cancelBtn = Assert.IsType<Button>(emergencyDialog.FindName("WP_CONFIRM_CANCEL_BTN"));
+            var proceedBtn = Assert.IsType<Button>(emergencyDialog.FindName("WP_CONFIRM_PROCEED_BTN"));
+
+            Assert.Equal(1, Grid.GetRow(scroll));
+            Assert.Equal(2, Grid.GetRow(footer));
+            Assert.Equal(ScrollBarVisibility.Auto, scroll.VerticalScrollBarVisibility);
+
+            var emergencyRoot = Assert.IsAssignableFrom<FrameworkElement>(emergencyDialog.Content);
+            double clientWidth = emergencyDialog.Width - 16.0;
+            emergencyRoot.Measure(new Size(clientWidth, emergencyDialog.MaxHeight));
+            emergencyRoot.Arrange(new Rect(0, 0, clientWidth, emergencyRoot.DesiredSize.Height));
+            emergencyRoot.UpdateLayout();
+
+            Assert.True(emergencyRoot.DesiredSize.Height > shortRoot.DesiredSize.Height + 40.0,
+                $"Long Plant Emergency confirmation ({emergencyRoot.DesiredSize.Height:F1}px) must grow taller than a short LOTO confirmation ({shortRoot.DesiredSize.Height:F1}px).");
+            Assert.True(emergencyRoot.DesiredSize.Height <= emergencyDialog.MaxHeight,
+                "Plant Emergency confirmation must fit cleanly within the screen work-area cap.");
+            Assert.Equal(Visibility.Visible, cancelBtn.Visibility);
+            Assert.Equal(Visibility.Visible, proceedBtn.Visibility);
+            Assert.True(cancelBtn.ActualHeight >= 24.0);
+            Assert.True(proceedBtn.ActualHeight >= 24.0);
+
+            var proceedBottom = proceedBtn.TransformToAncestor(emergencyRoot).Transform(new Point(0, proceedBtn.ActualHeight)).Y;
+            Assert.True(proceedBottom <= emergencyRoot.ActualHeight + 0.5,
+                $"PROCEED button bottom ({proceedBottom:F1}px) must be fully visible inside dialog height ({emergencyRoot.ActualHeight:F1}px).");
+        });
+    }
+
+    [Fact]
+    public void AuthorityFineAndMessageDialogs_UsePinnedFooterAndVariableContentFit()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var fineDialog = new AuthorityFineDialog(new AuthorityFineNotice(
+                NoticeId: "FINE-001",
+                Tick: 120,
+                DayNumber: 4,
+                AgencyName: "Fire Department",
+                DispatchedLocationId: "SUB-001",
+                OffenseNumberIn30Days: 2,
+                FineAmountUsd: 15_000.0,
+                Message: "Local fire authorities recorded a second needless dispatch within 30 days. " +
+                         "Review SCADA sensor alarms and physical verification procedures prior to requesting municipal responders."));
+
+            Assert.Equal(SizeToContent.Height, fineDialog.SizeToContent);
+            Assert.Null(DialogSizeMemory.TryGetSavedSize("AuthorityFineDialog"));
+
+            var fineScroll = Assert.IsType<ScrollViewer>(fineDialog.FindName("WP_AUTH_FINE_SCROLL"));
+            var ackBtn = Assert.IsType<Button>(fineDialog.FindName("WP_AUTH_FINE_ACK_BTN"));
+            Assert.Equal(1, Grid.GetRow(fineScroll));
+            Assert.Equal(2, Grid.GetRow(ackBtn));
+
+            var welcomeDialog = ScadaMessageDialog.CreateWelcomeDialog();
+            Assert.Equal(SizeToContent.Height, welcomeDialog.SizeToContent);
+            var msgScroll = Assert.IsType<ScrollViewer>(welcomeDialog.FindName("WP_MSG_BODY_SCROLL"));
+            Assert.Equal(1, Grid.GetRow(msgScroll));
+            Assert.True(double.IsPositiveInfinity(msgScroll.MaxHeight),
+                "Inner ScrollViewer should not impose an arbitrary fixed MaxHeight below the window work-area cap.");
+        });
+    }
+}

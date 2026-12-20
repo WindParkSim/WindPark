@@ -8,7 +8,6 @@ public partial class ConfirmActionDialog : Window
     public ConfirmActionDialog(string title, string targetLine, string impactSummary, bool isHighRisk = true)
     {
         InitializeComponent();
-        DialogSizeMemory.Attach(this, "ConfirmActionDialog");
         WP_CONFIRM_TITLE.Text = title;
         WP_CONFIRM_TARGET.Text = targetLine;
         WP_CONFIRM_SUMMARY.Text = impactSummary;
@@ -17,6 +16,10 @@ public partial class ConfirmActionDialog : Window
         {
             WP_CONFIRM_PROCEED_BTN.Style = (Style)FindResource("ScadaButtonStyle");
         }
+
+        // Variable-content dialog: always size fresh to fit 100% of text + pinned footer buttons on first open
+        // without inheriting a smaller saved height from an earlier shorter confirmation prompt.
+        DialogSizeMemory.AttachVariableContentFit(this, WP_CONFIRM_SUMMARY_SCROLL);
     }
 
     private void ProceedButton_Click(object sender, RoutedEventArgs e)

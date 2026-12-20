@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI;
 
@@ -82,6 +83,8 @@ public partial class ScadaMessageDialog : Window
         WP_MSG_DISMISS_BTN.Content = string.IsNullOrWhiteSpace(dismissButtonLabel)
             ? "CONTINUE"
             : dismissButtonLabel.Trim().ToUpperInvariant();
+
+        DialogSizeMemory.AttachVariableContentFit(this, WP_MSG_BODY_SCROLL);
     }
 
     public static ScadaMessageDialog CreateWelcomeDialog() =>

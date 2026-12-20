@@ -6,7 +6,7 @@
         Title="WindPark SCADA"
         Width="640"
         MinWidth="500"
-        MaxHeight="700"
+        MinHeight="240"
         SizeToContent="Height"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -51,10 +51,10 @@
             </StackPanel>
 
             <!-- SCROLL-SAFE FORMATTED PROSE & BULLET BODY -->
-            <ScrollViewer Grid.Row="1"
+            <ScrollViewer x:Name="WP_MSG_BODY_SCROLL"
+                          Grid.Row="1"
                           VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          MaxHeight="520">
+                          HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
                     <StackPanel x:Name="WP_MSG_BODY_STACK"
                                 debug:DebugTag.Info="[WP-MSG-BODY] Framed Message Body Copy (Paragraphs &amp; Formatted Bullet Lists)" />
