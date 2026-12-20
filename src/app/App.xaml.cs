@@ -153,7 +153,7 @@ public partial class App : Application
             mainWindow.Show();
             mainWindow.Activate();
 
-            // Strict modal GameMenuWindow owned by the standby SCADA backdrop.
+            // Strict modal GameMenuWindow owned by the standby SCADA backdrop (shows first-run welcome on top once).
             var menu = new GameMenuWindow(
                 _saveRepository!,
                 activeSlotId: null,
@@ -163,7 +163,8 @@ public partial class App : Application
                 {
                     _debugUiModeEnabled = enabled;
                     standbySession.SetDebugUiEnabled(enabled);
-                })
+                },
+                showFirstRunWelcome: !savedSettings.Startup.HasSeenWelcomeMessage)
             {
                 Owner = mainWindow
             };
@@ -551,13 +552,11 @@ public partial class App : Application
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
         bool runHydration = true;
-        bool showFirstRunWelcome = false;
         if (_audioService is not null)
         {
             var prefs = _audioService.SettingsStore.Load();
             session.ConfigureAutosave(prefs.Autosave.Enabled, prefs.Autosave.IntervalHours, prefs.Autosave.SaveOnExit);
             runHydration = prefs.Startup.EnableStartupOnlineSequence;
-            showFirstRunWelcome = !prefs.Startup.HasSeenWelcomeMessage;
         }
 
         if (loadedDoc is null)
@@ -576,8 +575,7 @@ public partial class App : Application
                 session,
                 saveRepo,
                 runOnlineHydration: runHydration,
-                autoStartSession: true,
-                showFirstRunWelcome: showFirstRunWelcome);
+                autoStartSession: true);
             _activeMainWindow.Activate();
         }
         else

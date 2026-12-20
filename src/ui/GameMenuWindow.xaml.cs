@@ -16,6 +16,7 @@ public partial class GameMenuWindow : Window
     private readonly bool _ownsAudioService;
     private readonly ISimulationSessionHost? _activeSession;
     private readonly Action<bool>? _onDebugModeChanged;
+    private bool _pendingFirstRunWelcome;
 
     public GameMenuWindow(
         SaveSlotRepository repository,
@@ -23,7 +24,8 @@ public partial class GameMenuWindow : Window
         bool isStartupLaunch = true,
         ScadaAudioService? audioService = null,
         ISimulationSessionHost? activeSession = null,
-        Action<bool>? onDebugModeChanged = null)
+        Action<bool>? onDebugModeChanged = null,
+        bool showFirstRunWelcome = false)
     {
         InitializeComponent();
         DialogSizeMemory.Attach(this, "GameMenuWindow");
@@ -33,8 +35,14 @@ public partial class GameMenuWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _activeSession = activeSession;
         _onDebugModeChanged = onDebugModeChanged;
+        _pendingFirstRunWelcome = showFirstRunWelcome && isStartupLaunch;
         _viewModel = new GameMenuViewModel(repository, activeSlotId, isStartupLaunch);
         DataContext = _viewModel;
+
+        if (_pendingFirstRunWelcome)
+        {
+            ContentRendered += OnStartupContentRendered;
+        }
 
         Closed += (_, _) =>
         {
@@ -43,6 +51,37 @@ public partial class GameMenuWindow : Window
                 _audioService.Dispose();
             }
         };
+    }
+
+    private void OnStartupContentRendered(object? sender, EventArgs e)
+    {
+        ContentRendered -= OnStartupContentRendered;
+        if (!_pendingFirstRunWelcome)
+        {
+            return;
+        }
+
+        _pendingFirstRunWelcome = false;
+
+        try
+        {
+            var settings = _audioService.SettingsStore.Load();
+            if (settings.Startup.HasSeenWelcomeMessage)
+            {
+                return;
+            }
+
+            settings.Startup.HasSeenWelcomeMessage = true;
+            _audioService.SettingsStore.Save(settings);
+        }
+        catch
+        {
+            // Never block startup menu if local settings persistence fails.
+        }
+
+        var welcomeDialog = ScadaMessageDialog.CreateWelcomeDialog();
+        welcomeDialog.Owner = this;
+        welcomeDialog.ShowDialog();
     }
 
     public GameMenuSelection Result { get; private set; } = new(GameMenuAction.EXIT_APP);
