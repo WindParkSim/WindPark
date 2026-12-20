@@ -664,6 +664,90 @@ public partial class MainWindow : Window
         }
     }
 
+    private void InspectionsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (WP_INSPECTIONS_GRID.SelectedItem is not InspectionTrackerRowItem row) return;
+
+        if (row.Data.IsCustom && row.Data.CustomTracker is not null)
+        {
+            var dialog = new InspectionTrackerDialog(
+                snapshot: _latestSnapshot,
+                defaultLocationId: row.Data.RawLocationId,
+                editRow: row.Data,
+                onMarkCompletedToday: trackerId => _viewModel.MarkCustomInspectionCompletedToday(trackerId),
+                onDispatchRequested: OpenDispatchConsole)
+            {
+                Owner = this
+            };
+
+            if (dialog.ShowDialog() == true && dialog.Result is { } res)
+            {
+                if (res.IsDeleted)
+                {
+                    _viewModel.DeleteCustomInspectionTracker(row.Data.CustomTracker.TrackerId);
+                }
+                else
+                {
+                    _viewModel.UpdateCustomInspectionTracker(
+                        row.Data.CustomTracker.TrackerId,
+                        res.LocationId,
+                        res.Description,
+                        res.Type,
+                        res.IntervalDays,
+                        res.LinkedTemplateId,
+                        res.Notes);
+                }
+            }
+            return;
+        }
+
+        var detailDialog = new InspectionDetailWindow(
+            row: row.Data,
+            onDispatchRequested: OpenDispatchConsole,
+            onViewEquipmentRequested: OpenEquipmentDetailFromInspection)
+        {
+            Owner = this
+        };
+        detailDialog.ShowDialog();
+    }
+
+    private void AddInspectionTrackerButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new InspectionTrackerDialog(
+            snapshot: _latestSnapshot,
+            defaultLocationId: _viewModel.SelectedTurbineId)
+        {
+            Owner = this
+        };
+
+        if (dialog.ShowDialog() == true && dialog.Result is { IsDeleted: false } res)
+        {
+            _viewModel.AddCustomInspectionTracker(
+                res.LocationId,
+                res.ApplyToAllTurbines,
+                res.Description,
+                res.Type,
+                res.IntervalDays,
+                res.LinkedTemplateId,
+                res.Notes,
+                res.InitialLastCompletedDay);
+        }
+    }
+
+    private void OpenEquipmentDetailFromInspection(string targetEntityId)
+    {
+        if (string.IsNullOrWhiteSpace(targetEntityId)) return;
+        if (targetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenTurbineDetailWindow(targetEntityId);
+        }
+        else if (string.Equals(targetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(targetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenBessGridControlButton_Click(this, new RoutedEventArgs());
+        }
+    }
+
     private void ScadaSensorsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         // Ignore double-clicks on the inline Watched toggle button so rapid toggling doesn't open the dialog.
@@ -1736,6 +1820,7 @@ public partial class MainWindow : Window
                 "WATCHLIST" => WP_TAB_WATCHLIST,
                 "OPERATIONAL_LOG" => WP_TAB_OPERATIONAL_LOG,
                 "WORK_ORDERS" => WP_TAB_WORKORDERS,
+                "INSPECTIONS" => WP_TAB_INSPECTIONS,
                 "ALARM_HISTORY" => WP_TAB_ALARM_HISTORY,
                 _ => WP_TAB_MATRIX
             };

@@ -22,7 +22,9 @@ public sealed record SaveSessionBuffers(
     IReadOnlyList<string>? SilencedSensorAlerts = null,
     double? LedgerOpeningCashBalanceUsd = null,
     IReadOnlyList<HistorianSample>? Historian15Min = null,
-    IReadOnlyList<HistorianSample>? HistorianHourly = null);
+    IReadOnlyList<HistorianSample>? HistorianHourly = null,
+    int CustomInspectionNextSequence = 1,
+    IReadOnlyList<CustomInspectionTracker>? CustomInspectionTrackers = null);
 
 /// <summary>
 /// Canonical versioned save-slot document aligned with schemas/runtime/save-game.schema.json (0.4.0 clean break, BL-046).

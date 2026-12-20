@@ -56,6 +56,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly FinancialLedgerStore _financialLedger = new();
     private readonly HashSet<string> _watchedSensors = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<WatchlistEntry> _watchlistEntries = new();
+    private readonly List<CustomInspectionTracker> _customInspectionTrackers = new();
+    private int _customInspectionNextSequence = 1;
+    private readonly HashSet<string> _processedCompletedMasterOrderIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _silencedSensorAlerts = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _loopCts = new();
     private long _logSequence;
@@ -95,6 +98,16 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _lastAutosaveTick = orchestrator.CurrentState.Tick;
 
         _lastLostMwhByCurtailment = orchestrator.CurrentState.PlantBessGrid.LostMwhByCurtailment;
+        if (orchestrator.CurrentState.WorkEmergency.WorkOrders is not null)
+        {
+            foreach (var existingOrder in orchestrator.CurrentState.WorkEmergency.WorkOrders)
+            {
+                if (existingOrder.IsMasterWorkOrder && existingOrder.Status == WorkOrderStatus.COMPLETED)
+                {
+                    _processedCompletedMasterOrderIds.Add(existingOrder.WorkOrderId);
+                }
+            }
+        }
 
         if (restoredBuffers is not null)
         {
@@ -118,6 +131,24 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 if (entry.Kind == WatchlistEntryKind.SENSOR)
                 {
                     _watchedSensors.Add(entry.TargetId);
+                }
+            }
+            _customInspectionNextSequence = Math.Max(1, restoredBuffers.CustomInspectionNextSequence);
+            if (restoredBuffers.CustomInspectionTrackers is not null)
+            {
+                foreach (var tracker in restoredBuffers.CustomInspectionTrackers)
+                {
+                    if (!string.IsNullOrWhiteSpace(tracker.TrackerId)
+                        && !string.IsNullOrWhiteSpace(tracker.LocationId)
+                        && !string.IsNullOrWhiteSpace(tracker.Description))
+                    {
+                        _customInspectionTrackers.Add(tracker with
+                        {
+                            Description = CustomInspectionTracker.SanitizeDescription(tracker.Description),
+                            IntervalDays = CustomInspectionTracker.ClampIntervalDays(tracker.IntervalDays),
+                            Notes = CustomInspectionTracker.SanitizeNotes(tracker.Notes)
+                        });
+                    }
                 }
             }
             _sensorHistory.RestoreState(restoredBuffers.SensorHistory, orchestrator.CurrentState.Tick);
@@ -481,6 +512,141 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
     }
 
+    public IReadOnlyList<CustomInspectionTracker> GetCustomInspectionTrackers()
+    {
+        lock (_bufferLock)
+        {
+            return _customInspectionTrackers.ToList();
+        }
+    }
+
+    public CustomInspectionTracker? AddCustomInspectionTracker(
+        string locationId,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId = null,
+        string? notes = null,
+        int? initialLastCompletedDay = null)
+    {
+        string normalizedLoc = string.IsNullOrWhiteSpace(locationId) ? "SITE-WIDE" : locationId.Trim().ToUpperInvariant();
+        string cleanDesc = CustomInspectionTracker.SanitizeDescription(description);
+        if (cleanDesc.Length == 0)
+        {
+            return null;
+        }
+
+        string? cleanTpl = string.IsNullOrWhiteSpace(linkedTemplateId) ? null : linkedTemplateId.Trim();
+        string? cleanNotes = CustomInspectionTracker.SanitizeNotes(notes);
+        int clampedDays = CustomInspectionTracker.ClampIntervalDays(intervalDays);
+        int? cleanLastDay = initialLastCompletedDay is > 0 ? initialLastCompletedDay : null;
+
+        CustomInspectionTracker created;
+        lock (_bufferLock)
+        {
+            string id = $"INSP-{_customInspectionNextSequence:D3}";
+            _customInspectionNextSequence++;
+            created = new CustomInspectionTracker(
+                TrackerId: id,
+                LocationId: normalizedLoc,
+                Description: cleanDesc,
+                Type: type,
+                IntervalDays: clampedDays,
+                LastCompletedDay: cleanLastDay,
+                LinkedTemplateId: cleanTpl,
+                Notes: cleanNotes);
+            _customInspectionTrackers.Add(created);
+        }
+
+        CustomInspectionTrackersChanged?.Invoke();
+        return created;
+    }
+
+    public bool UpdateCustomInspectionTracker(
+        string trackerId,
+        string locationId,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId = null,
+        string? notes = null)
+    {
+        if (string.IsNullOrWhiteSpace(trackerId)) return false;
+        string normalizedLoc = string.IsNullOrWhiteSpace(locationId) ? "SITE-WIDE" : locationId.Trim().ToUpperInvariant();
+        string cleanDesc = CustomInspectionTracker.SanitizeDescription(description);
+        if (cleanDesc.Length == 0) return false;
+
+        string? cleanTpl = string.IsNullOrWhiteSpace(linkedTemplateId) ? null : linkedTemplateId.Trim();
+        string? cleanNotes = CustomInspectionTracker.SanitizeNotes(notes);
+        int clampedDays = CustomInspectionTracker.ClampIntervalDays(intervalDays);
+
+        bool updated = false;
+        lock (_bufferLock)
+        {
+            int idx = _customInspectionTrackers.FindIndex(t =>
+                string.Equals(t.TrackerId, trackerId, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                _customInspectionTrackers[idx] = _customInspectionTrackers[idx] with
+                {
+                    LocationId = normalizedLoc,
+                    Description = cleanDesc,
+                    Type = type,
+                    IntervalDays = clampedDays,
+                    LinkedTemplateId = cleanTpl,
+                    Notes = cleanNotes
+                };
+                updated = true;
+            }
+        }
+
+        if (updated)
+        {
+            CustomInspectionTrackersChanged?.Invoke();
+        }
+        return updated;
+    }
+
+    public bool MarkCustomInspectionCompleted(string trackerId, int completedDay)
+    {
+        if (string.IsNullOrWhiteSpace(trackerId)) return false;
+        int day = Math.Max(1, completedDay);
+        bool updated = false;
+        lock (_bufferLock)
+        {
+            int idx = _customInspectionTrackers.FindIndex(t =>
+                string.Equals(t.TrackerId, trackerId, StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                _customInspectionTrackers[idx] = _customInspectionTrackers[idx] with { LastCompletedDay = day };
+                updated = true;
+            }
+        }
+
+        if (updated)
+        {
+            CustomInspectionTrackersChanged?.Invoke();
+        }
+        return updated;
+    }
+
+    public bool DeleteCustomInspectionTracker(string trackerId)
+    {
+        if (string.IsNullOrWhiteSpace(trackerId)) return false;
+        bool removed;
+        lock (_bufferLock)
+        {
+            removed = _customInspectionTrackers.RemoveAll(t =>
+                string.Equals(t.TrackerId, trackerId, StringComparison.OrdinalIgnoreCase)) > 0;
+        }
+
+        if (removed)
+        {
+            CustomInspectionTrackersChanged?.Invoke();
+        }
+        return removed;
+    }
+
     private bool IsOemSensorEventSilencedLocked(EventEnvelope ev)
     {
         if (_silencedSensorAlerts.Count == 0
@@ -541,6 +707,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public event Action? WatchedSensorsChanged;
     public event Action? UserAlarmRulesChanged;
     public event Action? SilencedSensorAlertsChanged;
+    public event Action? CustomInspectionTrackersChanged;
     public event Action<string>? SessionSaved;
     public event Action<bool>? DebugUiEnabledChanged;
 
@@ -580,7 +747,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 SilencedSensorAlerts: _silencedSensorAlerts.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList(),
                 LedgerOpeningCashBalanceUsd: _financialLedger.OpeningCashBalanceUsd,
                 Historian15Min: _historian15Min.ToList(),
-                HistorianHourly: _historianHourly.ToList());
+                HistorianHourly: _historianHourly.ToList(),
+                CustomInspectionNextSequence: _customInspectionNextSequence,
+                CustomInspectionTrackers: _customInspectionTrackers.ToList());
         }
 
         var syncedWorld = world with
@@ -891,6 +1060,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             IReadOnlyList<AcknowledgedAlarmRecord> ackCopy;
             IReadOnlyList<OperationalLogEntry> opLogCopy;
             EventEnvelope? autoSlowTrigger = null;
+            bool customInspectionsReset = false;
 
             lock (_bufferLock)
             {
@@ -933,6 +1103,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             summary: ev.Summary);
                     }
                 }
+
+                customInspectionsReset = TryAutoResetCustomInspectionTrackersLocked(
+                    report.EmittedEvents,
+                    report.WorldState.WorkEmergency.WorkOrders,
+                    report.WorldState.WeatherSite.DayNumber);
 
                 if (_activeAlarms.Count > MaxRetainedAlarms)
                 {
@@ -1035,6 +1210,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     // Never interrupt simulation loop if disk is temporarily busy.
                 }
             }
+            if (customInspectionsReset)
+            {
+                CustomInspectionTrackersChanged?.Invoke();
+            }
             if (slowedTo1x && autoSlowTrigger is not null)
             {
                 SpeedAutoResetTo1x?.Invoke(autoSlowTrigger);
@@ -1064,6 +1243,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         try
         {
             ScadaSnapshot projected = _currentSnapshot;
+            bool anyCustomInspectionsReset = false;
             for (int step = 0; step < clamped; step++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -1118,6 +1298,14 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         }
                     }
 
+                    if (TryAutoResetCustomInspectionTrackersLocked(
+                            report.EmittedEvents,
+                            report.WorldState.WorkEmergency.WorkOrders,
+                            report.WorldState.WeatherSite.DayNumber))
+                    {
+                        anyCustomInspectionsReset = true;
+                    }
+
                     if (_activeAlarms.Count > MaxRetainedAlarms)
                     {
                         _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
@@ -1157,6 +1345,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             }
 
             _currentSnapshot = projected;
+            if (anyCustomInspectionsReset)
+            {
+                CustomInspectionTrackersChanged?.Invoke();
+            }
             SnapshotUpdated?.Invoke(projected);
             return projected;
         }
@@ -1553,6 +1745,104 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "TURBINE_NACELLE_FIRE" or
         "TURBINE_CATASTROPHIC_FAILURE" or
         "COMPLIANCE_FINE_LEVIED";
+
+    private bool TryAutoResetCustomInspectionTrackersLocked(
+        IReadOnlyList<EventEnvelope> emittedEvents,
+        IReadOnlyList<WorkOrderRecord>? currentOrders,
+        int currentDay)
+    {
+        var orders = currentOrders ?? Array.Empty<WorkOrderRecord>();
+        if (_customInspectionTrackers.Count == 0)
+        {
+            // Still record completed master order IDs so they won't trigger if a tracker is added later.
+            foreach (var order in orders)
+            {
+                if (order.IsMasterWorkOrder && order.Status == WorkOrderStatus.COMPLETED)
+                {
+                    _processedCompletedMasterOrderIds.Add(order.WorkOrderId);
+                }
+            }
+            return false;
+        }
+
+        bool anyReset = false;
+        int day = Math.Max(1, currentDay);
+
+        foreach (var ev in emittedEvents)
+        {
+            if (!string.Equals(ev.EventType, "WORK_ORDER_COMPLETED", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (ev.Metadata is null || !ev.Metadata.TryGetValue("templateId", out var completedTpl) || string.IsNullOrWhiteSpace(completedTpl))
+            {
+                continue;
+            }
+
+            string targetLoc = string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "SITE-WIDE" : ev.TargetEntityId.Trim();
+            for (int i = 0; i < _customInspectionTrackers.Count; i++)
+            {
+                var tracker = _customInspectionTrackers[i];
+                if (string.IsNullOrWhiteSpace(tracker.LinkedTemplateId))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(tracker.LinkedTemplateId, completedTpl, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                bool locMatch = string.Equals(tracker.LocationId, targetLoc, StringComparison.OrdinalIgnoreCase)
+                    || (string.Equals(tracker.LocationId, "SITE-WIDE", StringComparison.OrdinalIgnoreCase)
+                        && (string.Equals(targetLoc, "SITE-WIDE", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(targetLoc, "PLANT-WIDE", StringComparison.OrdinalIgnoreCase)));
+                if (locMatch && tracker.LastCompletedDay != day)
+                {
+                    _customInspectionTrackers[i] = tracker with { LastCompletedDay = day };
+                    anyReset = true;
+                }
+            }
+        }
+
+        foreach (var order in orders)
+        {
+            if (!order.IsMasterWorkOrder || order.Status != WorkOrderStatus.COMPLETED)
+            {
+                continue;
+            }
+
+            if (!_processedCompletedMasterOrderIds.Add(order.WorkOrderId))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(order.TemplateId))
+            {
+                continue;
+            }
+
+            for (int i = 0; i < _customInspectionTrackers.Count; i++)
+            {
+                var tracker = _customInspectionTrackers[i];
+                if (string.IsNullOrWhiteSpace(tracker.LinkedTemplateId))
+                {
+                    continue;
+                }
+
+                if (string.Equals(tracker.LocationId, "SITE-WIDE", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(tracker.LinkedTemplateId, order.TemplateId, StringComparison.OrdinalIgnoreCase)
+                    && tracker.LastCompletedDay != day)
+                {
+                    _customInspectionTrackers[i] = tracker with { LastCompletedDay = day };
+                    anyReset = true;
+                }
+            }
+        }
+
+        return anyReset;
+    }
 
     private void RecordHistorianSampleLocked(
         SimulationWorldState world,

@@ -1309,6 +1309,194 @@
                             </Grid>
                         </TabItem>
 
+                        <TabItem x:Name="WP_TAB_INSPECTIONS" Header="Inspections"
+                                 debug:DebugTag.Info="[WP-TAB-INSPECTIONS] Tab: Operator Inspections, Safety Compliance &amp; Maintenance Tracker (Double-Click Any Row For Details &amp; Dispatch; Click '+' To Add Custom Tracker)">
+                            <Grid Background="#0E141C">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Border x:Name="WP_INSP_TAB_HEADER" Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="10,7"
+                                        debug:DebugTag.Info="[WP-INSP-TAB-HEADER] Inspections Tracker Header, Type Filter, Fleet Grouping, Due-Soon Filter &amp; Search">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="EQUIPMENT INSPECTIONS, SAFETY COMPLIANCE &amp; MAINTENANCE TRACKER" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                                <TextBlock Text="Operator tracking logbook (generates no alarms). Double-click any row for details, completion log, or crew dispatch."
+                                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Border x:Name="WP_INSP_COUNT_BADGE" Grid.Column="2" Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="8,3" VerticalAlignment="Center"
+                                                    debug:DebugTag.Info="[WP-INSP-COUNT-BADGE] Visible vs. Total Tracked Inspection Items">
+                                                <TextBlock Text="{Binding InspectionsMatchCountDisplay, StringFormat=Showing {0}}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                            </Border>
+                                        </Grid>
+
+                                        <WrapPanel Margin="0,6,0,0" VerticalAlignment="Center">
+                                            <ComboBox x:Name="WP_INSP_TYPE_FILTER"
+                                                      ItemsSource="{Binding InspectionTypeFilters}"
+                                                      SelectedItem="{Binding InspectionsTypeFilter}"
+                                                      Width="122"
+                                                      FontSize="11"
+                                                      Margin="0,0,10,0"
+                                                      VerticalAlignment="Center"
+                                                      ToolTip="Filter tracked inspections by type"
+                                                      debug:DebugTag.PlayerTip="Filter inspections by Safety, Maintenance, or Other"
+                                                      debug:DebugTag.Info="[WP-INSP-TYPE-FILTER] Filter Tracked Inspections By Category" />
+                                            <CheckBox x:Name="WP_INSP_GROUP_FLEET_CHK"
+                                                      Content="Group Fleet Sweeps"
+                                                      IsChecked="{Binding InspectionsGroupFleetSweeps}"
+                                                      Foreground="{StaticResource ScadaTextBrush}"
+                                                      FontSize="11"
+                                                      Margin="0,0,12,0"
+                                                      VerticalAlignment="Center"
+                                                      debug:DebugTag.PlayerTip="Collapse identical per-turbine inspection cycles into single fleet sweep rows"
+                                                      debug:DebugTag.Info="[WP-INSP-GROUP-FLEET-CHK] Collapse Per-Turbine Cycles Into Fleet-Wide Sweep Rows" />
+                                            <CheckBox x:Name="WP_INSP_DUE_SOON_CHK"
+                                                      Content="Due Soon Only"
+                                                      IsChecked="{Binding InspectionsDueSoonOnly}"
+                                                      Foreground="{StaticResource ScadaTextBrush}"
+                                                      FontSize="11"
+                                                      Margin="0,0,12,0"
+                                                      VerticalAlignment="Center"
+                                                      debug:DebugTag.PlayerTip="Show only items due within 14 days, under 15% runtime remaining, or overdue"
+                                                      debug:DebugTag.Info="[WP-INSP-DUE-SOON-CHK] Filter To Due-Soon And Overdue Inspection Items" />
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBox x:Name="WP_INSP_FILTER_BOX"
+                                                         Text="{Binding InspectionsFilterText, UpdateSourceTrigger=PropertyChanged}"
+                                                         Width="180"
+                                                         Background="#0E151E"
+                                                         Foreground="#F8FAFC"
+                                                         BorderBrush="#2A3B4F"
+                                                         Padding="7,3"
+                                                         FontSize="11"
+                                                         VerticalAlignment="Center"
+                                                         ToolTip="Filter inspections by location, description, type, or status"
+                                                         debug:DebugTag.PlayerTip="Search inspections by location, description, or type"
+                                                         debug:DebugTag.Info="[WP-INSP-FILTER-BOX] Search / Filter Inspection Tracker Rows" />
+                                                <Button x:Name="WP_INSP_FILTER_CLEAR_BTN"
+                                                        Content="×"
+                                                        Style="{StaticResource ScadaButtonStyle}"
+                                                        Width="22"
+                                                        Height="22"
+                                                        Padding="0"
+                                                        Margin="4,0,0,0"
+                                                        FontSize="13"
+                                                        FontWeight="SemiBold"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding ClearInspectionsFilterCommand}"
+                                                        debug:DebugTag.PlayerTip="Clear inspections search text"
+                                                        debug:DebugTag.Info="[WP-INSP-FILTER-CLEAR-BTN] Clear Inspections Search Filter Text" />
+                                            </StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Grid Grid.Row="1">
+                                    <DataGrid x:Name="WP_INSPECTIONS_GRID"
+                                              ItemsSource="{Binding InspectionsView}"
+                                              MouseDoubleClick="InspectionsGrid_MouseDoubleClick"
+                                              AutoGenerateColumns="False"
+                                              IsReadOnly="True"
+                                              HeadersVisibility="Column"
+                                              GridLinesVisibility="Horizontal"
+                                              ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                              Background="#0E141C"
+                                              RowBackground="#131B24"
+                                              AlternatingRowBackground="#17202B"
+                                              Foreground="{StaticResource ScadaTextBrush}"
+                                              HorizontalGridLinesBrush="#223042"
+                                              ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                              CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                              BorderThickness="0"
+                                              debug:DebugTag.Info="[WP-INSPECTIONS-GRID] Equipment Inspections, Safety Compliance &amp; Maintenance Tracker Table (Double-Click Row For Details &amp; Dispatch)">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow" BasedOn="{StaticResource ScadaDataGridRowStyle}">
+                                                <Setter Property="ToolTip" Value="{Binding RowToolTip}" />
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="115" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}">
+                                                <DataGridTextColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-INSP-COL-LOC] Asset, Plant Location, or Fleet Scope" />
+                                                    </Style>
+                                                </DataGridTextColumn.HeaderStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}">
+                                                <DataGridTextColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-INSP-COL-DESC] Inspection, Test, or Maintenance Item Description" />
+                                                    </Style>
+                                                </DataGridTextColumn.HeaderStyle>
+                                            </DataGridTextColumn>
+                                            <DataGridTemplateColumn Header="Type" Width="110" SortMemberPath="TypeDisplay">
+                                                <DataGridTemplateColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-INSP-COL-TYPE] Inspection Classification (Safety, Maintenance, Other)" />
+                                                    </Style>
+                                                </DataGridTemplateColumn.HeaderStyle>
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding TypeDisplay}" Foreground="{Binding TypeBrush}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Last Test" Width="125" SortMemberPath="LastTestSortKey">
+                                                <DataGridTemplateColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-INSP-COL-LAST] Days Elapsed or Runtime Hours Since Last Inspection/Test" />
+                                                    </Style>
+                                                </DataGridTemplateColumn.HeaderStyle>
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding LastTestDisplay}" Foreground="{StaticResource ScadaTextBrush}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Due" Width="135" SortMemberPath="UrgencySortKey">
+                                                <DataGridTemplateColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
+                                                        <Setter Property="debug:DebugTag.Info" Value="[WP-INSP-COL-DUE] Remaining Days, Remaining Hours, or Overdue Cycle Status" />
+                                                    </Style>
+                                                </DataGridTemplateColumn.HeaderStyle>
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding DueDisplay}" Foreground="{Binding DueBrush}" FontFamily="Consolas" FontWeight="{Binding DueFontWeight}" FontSize="11" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <Border Visibility="{Binding InspectionsEmptyVisibility}" Background="#0E141C" Padding="18" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="4" BorderBrush="#263445" BorderThickness="1">
+                                        <TextBlock Text="No tracked inspection items match the active filter. Clear filters or click '+' to add a custom tracker."
+                                                   FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" />
+                                    </Border>
+
+                                    <!-- FLOATING LOWER-RIGHT '+' BUTTON TO ADD CUSTOM INSPECTION TRACKER -->
+                                    <Button x:Name="WP_INSP_ADD_BTN"
+                                            Content="+"
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            Click="AddInspectionTrackerButton_Click"
+                                            Width="34"
+                                            Height="34"
+                                            Padding="0"
+                                            FontSize="18"
+                                            FontWeight="Bold"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom"
+                                            Margin="0,0,16,12"
+                                            debug:DebugTag.PlayerTip="Add a custom inspection, safety compliance, or maintenance tracker"
+                                            debug:DebugTag.Info="[WP-INSP-ADD-BTN] Floating '+' Button to Add a Custom Operator Inspection/Test Tracker" />
+                                </Grid>
+                            </Grid>
+                        </TabItem>
+
                         <TabItem x:Name="WP_TAB_ALARM_HISTORY" Header="Alarms History"
                                  debug:DebugTag.Info="[WP-TAB-ALARM-HISTORY] Tab: Acknowledged SCADA Alarms Archive (Two-Line Color-Coded Cards With Set Active Action)">
                             <Grid Background="#0E141C">
