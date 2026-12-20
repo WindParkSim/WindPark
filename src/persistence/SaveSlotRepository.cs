@@ -1,14 +1,16 @@
+using System.Globalization;
 using WindPark.Contracts.Domains;
 
 namespace WindPark.Persistence;
 
 /// <summary>
-/// Manages local versioned save slots (slot-1..slot-5) under %LOCALAPPDATA%\WindPark\saves\
-/// (or an injected root directory for deterministic headless tests) using atomic write-and-replace.
+/// Manages local versioned save slots (dynamic growing list: slot-1, slot-2, ...) under
+/// %LOCALAPPDATA%\WindPark\saves\ (or an injected root directory for deterministic headless tests)
+/// using atomic write-and-replace and strict path-traversal containment.
 /// </summary>
 public sealed class SaveSlotRepository
 {
-    public const int TotalSlots = 5;
+    private const string SaveFileExtension = ".save.json";
 
     private readonly string _savesDirectory;
     private readonly object _ioLock = new();
@@ -26,14 +28,27 @@ public sealed class SaveSlotRepository
     {
         if (string.IsNullOrWhiteSpace(slotId)) return "slot-1";
         string trimmed = slotId.Trim().ToLowerInvariant();
-        for (int i = 1; i <= TotalSlots; i++)
+        if (int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out int bareNumber) && bareNumber > 0)
         {
-            if (trimmed == $"slot-{i}" || trimmed == i.ToString())
-            {
-                return $"slot-{i}";
-            }
+            return $"slot-{bareNumber}";
+        }
+        if (trimmed.StartsWith("slot-", StringComparison.Ordinal)
+            && int.TryParse(trimmed[5..], NumberStyles.None, CultureInfo.InvariantCulture, out int prefixedNumber)
+            && prefixedNumber > 0)
+        {
+            return $"slot-{prefixedNumber}";
         }
         return trimmed;
+    }
+
+    public static bool TryParseSlotNumber(string slotId, out int slotNumber)
+    {
+        slotNumber = 0;
+        if (string.IsNullOrWhiteSpace(slotId)) return false;
+        string normalized = NormalizeSlotId(slotId);
+        return normalized.StartsWith("slot-", StringComparison.Ordinal)
+            && int.TryParse(normalized[5..], NumberStyles.None, CultureInfo.InvariantCulture, out slotNumber)
+            && slotNumber > 0;
     }
 
     public static bool IsSafeSlotId(string slotId)
@@ -70,7 +85,7 @@ public sealed class SaveSlotRepository
 
         string rootFull = Path.GetFullPath(_savesDirectory)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        string candidateFull = Path.GetFullPath(Path.Combine(rootFull, $"{normalized}.save.json"));
+        string candidateFull = Path.GetFullPath(Path.Combine(rootFull, $"{normalized}{SaveFileExtension}"));
         string expectedPrefix = rootFull + Path.DirectorySeparatorChar;
         if (!candidateFull.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -82,36 +97,92 @@ public sealed class SaveSlotRepository
         return candidateFull;
     }
 
+    /// <summary>
+    /// Discovers all valid occupied save files in the saves directory (sorted most recently saved first)
+    /// and always appends exactly 1 trailing empty slot (slot-1 when empty, slot-{max+1} when saves exist).
+    /// </summary>
     public IReadOnlyList<SaveSlotMetadata> ListAllSlots()
     {
-        var result = new List<SaveSlotMetadata>(TotalSlots);
+        var occupied = new List<(SaveSlotMetadata Meta, DateTimeOffset SavedAt)>();
+        int maxSlotNumber = 0;
+
         lock (_ioLock)
         {
-            for (int i = 1; i <= TotalSlots; i++)
+            if (Directory.Exists(_savesDirectory))
             {
-                string slotId = $"slot-{i}";
-                string path = GetSlotFilePath(slotId);
-                if (!File.Exists(path))
+                foreach (string filePath in Directory.EnumerateFiles(_savesDirectory, $"*{SaveFileExtension}", SearchOption.TopDirectoryOnly))
                 {
-                    result.Add(CreateBlankSlotMetadata(slotId, i));
-                    continue;
-                }
+                    string fileName = Path.GetFileName(filePath);
+                    if (string.IsNullOrWhiteSpace(fileName)
+                        || !fileName.EndsWith(SaveFileExtension, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
 
-                try
-                {
-                    string json = File.ReadAllText(path);
-                    var doc = SaveGameSerializer.Deserialize(json);
-                    result.Add(ExtractMetadata(slotId, i, doc));
-                }
-                catch
-                {
-                    // Treat corrupted file gracefully as unreadable blank/recoverable entry rather than crashing launch.
-                    result.Add(CreateBlankSlotMetadata(slotId, i));
+                    string rawSlotId = fileName[..^SaveFileExtension.Length];
+                    string slotId = NormalizeSlotId(rawSlotId);
+                    if (!IsSafeSlotId(slotId))
+                    {
+                        continue;
+                    }
+
+                    // Verify strict path containment before reading.
+                    string validatedPath;
+                    try
+                    {
+                        validatedPath = GetSlotFilePath(slotId);
+                    }
+                    catch (ArgumentException)
+                    {
+                        continue;
+                    }
+
+                    if (!File.Exists(validatedPath))
+                    {
+                        continue;
+                    }
+
+                    int slotNumber = TryParseSlotNumber(slotId, out int parsedNum) ? parsedNum : 0;
+                    if (slotNumber > maxSlotNumber)
+                    {
+                        maxSlotNumber = slotNumber;
+                    }
+
+                    try
+                    {
+                        string json = File.ReadAllText(validatedPath);
+                        var doc = SaveGameSerializer.Deserialize(json);
+                        var meta = ExtractMetadata(slotId, slotNumber > 0 ? slotNumber : maxSlotNumber + 1, doc);
+                        var savedAt = DateTimeOffset.TryParse(meta.SavedAtIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto)
+                            ? dto
+                            : DateTimeOffset.MinValue;
+                        occupied.Add((meta, savedAt));
+                    }
+                    catch
+                    {
+                        // Gracefully skip corrupted/unreadable files rather than crashing startup.
+                    }
                 }
             }
         }
 
+        var result = occupied
+            .OrderByDescending(static x => x.SavedAt)
+            .ThenBy(static x => x.Meta.SlotNumber)
+            .ThenBy(static x => x.Meta.SlotId, StringComparer.OrdinalIgnoreCase)
+            .Select(static x => x.Meta)
+            .ToList();
+
+        int nextSlotNumber = maxSlotNumber + 1;
+        result.Add(CreateBlankSlotMetadata($"slot-{nextSlotNumber}", nextSlotNumber));
         return result;
+    }
+
+    public string AllocateNextSlotId()
+    {
+        var slots = ListAllSlots();
+        var emptySlot = slots.LastOrDefault(static s => !s.IsOccupied);
+        return emptySlot?.SlotId ?? "slot-1";
     }
 
     public void SaveSlot(string slotId, SaveGameDocument document)
@@ -204,7 +275,7 @@ public sealed class SaveSlotRepository
             SlotNumber: slotNumber,
             IsOccupied: false,
             MapId: string.Empty,
-            MapTitle: "Empty Save Slot",
+            MapTitle: "New Wind Power Plant",
             SavedAtIso: string.Empty,
             DayNumber: 0,
             MinuteOfDay: 0,

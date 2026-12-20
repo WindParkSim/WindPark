@@ -1,8 +1,5 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
@@ -89,45 +86,33 @@ public partial class GameMenuWindow : Window
 
     public GameMenuSelection Result { get; private set; } = new(GameMenuAction.EXIT_APP);
 
-    private void SlotCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void SlotList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: SaveSlotCardItem card } || card.IsOccupied)
+        if (_viewModel.SelectedSlot is not null)
+        {
+            ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
+        }
+    }
+
+    private void SlotList_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.SelectedSlot is not null)
+        {
+            e.Handled = true;
+            ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
+        }
+    }
+
+    private void ProceedButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.SelectedSlot is null)
         {
             return;
         }
-
-        if (IsInsideButton(e.OriginalSource as DependencyObject))
-        {
-            return;
-        }
-
-        e.Handled = true;
-        ExecutePrimarySlotAction(card);
+        ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
     }
 
-    private static bool IsInsideButton(DependencyObject? source)
-    {
-        var current = source;
-        while (current is not null)
-        {
-            if (current is ButtonBase)
-            {
-                return true;
-            }
-            current = current is Visual or System.Windows.Media.Media3D.Visual3D
-                ? VisualTreeHelper.GetParent(current)
-                : LogicalTreeHelper.GetParent(current);
-        }
-        return false;
-    }
-
-    private void PrimarySlotAction_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: SaveSlotCardItem card }) return;
-        ExecutePrimarySlotAction(card);
-    }
-
-    private void ExecutePrimarySlotAction(SaveSlotCardItem card)
+    private void ExecuteSelectedSlotAction(SaveSlotCardItem card)
     {
         if (card.IsCurrentActiveSlot)
         {
@@ -161,9 +146,12 @@ public partial class GameMenuWindow : Window
         }
     }
 
-    private void DeleteSlot_Click(object sender, RoutedEventArgs e)
+    private void DeleteSelectedSlot_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: SaveSlotCardItem card }) return;
+        if (_viewModel.SelectedSlot is not { IsOccupied: true } card)
+        {
+            return;
+        }
 
         var confirm = new ConfirmActionDialog(
             title: "CONFIRM SAVE SLOT DELETION",

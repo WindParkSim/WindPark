@@ -357,7 +357,7 @@ public sealed class ComprehensiveDialogViewModelTests
     }
 
     [Fact]
-    public async Task GameMenuViewModel_ListsFiveSlots_DisplaysCustomPlantName_AndDeletesCleanly()
+    public async Task GameMenuViewModel_StartsWithSingleEmptySlot_GrowsDynamically_AndUnifiesSelectionLabels()
     {
         string tempRoot = Path.Combine(Path.GetTempPath(), $"wp-bl013-gm-{Guid.NewGuid():N}");
         try
@@ -365,28 +365,72 @@ public sealed class ComprehensiveDialogViewModelTests
             var repo = new SaveSlotRepository(Path.Combine(tempRoot, "saves"));
             var startupVm = new GameMenuViewModel(repo, activeSlotId: null, isStartupLaunch: true);
 
-            Assert.Equal(5, startupVm.Slots.Count);
-            Assert.All(startupVm.Slots, s => Assert.False(s.IsOccupied));
+            // Starts with 1 clean empty slot, unselected with disabled Start New Map button.
+            Assert.Single(startupVm.Slots);
+            Assert.False(startupVm.Slots[0].IsOccupied);
+            Assert.Equal("slot-1", startupVm.Slots[0].SlotId);
+            Assert.Equal("EMPTY", startupVm.Slots[0].StateBadgeText);
+            Assert.Null(startupVm.SelectedSlot);
+            Assert.False(startupVm.CanProceed);
+            Assert.False(startupVm.CanDeleteSelected);
+            Assert.Equal(Visibility.Collapsed, startupVm.DeleteSelectedVisibility);
+            Assert.Equal("Start New Map", startupVm.ProceedButtonLabel);
             Assert.Equal(Visibility.Collapsed, startupVm.ReturnButtonVisibility);
 
-            await using var session = CreateSession("nebraska-great-plains", 91016UL, repo, "slot-2");
-            session.SetCustomPlantName("Sandhills Apex Wind");
-            Assert.True(session.SaveNow("slot-2"));
+            // Selecting the empty card activates Start New Map and keeps Delete hidden.
+            startupVm.SelectedSlot = startupVm.Slots[0];
+            Assert.True(startupVm.CanProceed);
+            Assert.False(startupVm.CanDeleteSelected);
+            Assert.Equal("Start New Map", startupVm.ProceedButtonLabel);
+
+            // Save 6 careers (> legacy 5-slot cap) to verify dynamic unlimited growth + always 1 trailing empty card!
+            for (int n = 1; n <= 6; n++)
+            {
+                string sid = $"slot-{n}";
+                await using var s = CreateSession("nebraska-great-plains", (ulong)(91016 + n), repo, sid);
+                if (n == 2)
+                {
+                    s.SetCustomPlantName("Sandhills Apex Wind");
+                }
+                Assert.True(s.SaveNow(sid));
+            }
 
             var inGameVm = new GameMenuViewModel(repo, activeSlotId: "slot-2", isStartupLaunch: false);
             Assert.Equal(Visibility.Visible, inGameVm.ReturnButtonVisibility);
+            Assert.Equal(7, inGameVm.Slots.Count); // 6 occupied + 1 new empty slot-7!
+            Assert.Equal("slot-2", inGameVm.Slots[0].SlotId); // Active session pinned first!
+            Assert.True(inGameVm.Slots[0].IsOccupied);
+            Assert.True(inGameVm.Slots[0].IsCurrentActiveSlot);
+            Assert.Equal("ACTIVE", inGameVm.Slots[0].StateBadgeText);
+            Assert.Equal("Sandhills Apex Wind", inGameVm.Slots[0].TitleText);
+            Assert.False(inGameVm.Slots[^1].IsOccupied);
+            Assert.Equal("slot-7", inGameVm.Slots[^1].SlotId);
 
-            var slot2 = inGameVm.Slots.First(s => s.SlotId == "slot-2");
-            Assert.True(slot2.IsOccupied);
-            Assert.True(slot2.IsCurrentActiveSlot);
-            Assert.Equal("ACTIVE", slot2.StateBadgeText);
-            Assert.Equal("Sandhills Apex Wind", slot2.TitleText);
-            Assert.Equal(Visibility.Visible, slot2.DeleteVisibility);
+            // Starts unselected even when occupied saves exist!
+            Assert.Null(inGameVm.SelectedSlot);
+            Assert.False(inGameVm.CanProceed);
+            Assert.False(inGameVm.CanDeleteSelected);
 
+            // Selecting occupied slot -> button says Load Map and Delete activates.
+            inGameVm.SelectedSlot = inGameVm.Slots[0];
+            Assert.True(inGameVm.CanProceed);
+            Assert.True(inGameVm.CanDeleteSelected);
+            Assert.Equal(Visibility.Visible, inGameVm.DeleteSelectedVisibility);
+            Assert.Equal("Load Map", inGameVm.ProceedButtonLabel);
+
+            // Selecting trailing empty slot -> button switches to Start New Map and Delete hides.
+            inGameVm.SelectedSlot = inGameVm.Slots[^1];
+            Assert.True(inGameVm.CanProceed);
+            Assert.False(inGameVm.CanDeleteSelected);
+            Assert.Equal("Start New Map", inGameVm.ProceedButtonLabel);
+
+            // Deleting slot-2 removes it cleanly without leaving blank gaps (5 occupied + 1 empty = 6 cards).
             Assert.True(inGameVm.DeleteSlot("slot-2"));
-            var clearedSlot2 = inGameVm.Slots.First(s => s.SlotId == "slot-2");
-            Assert.False(clearedSlot2.IsOccupied);
-            Assert.Equal("EMPTY", clearedSlot2.StateBadgeText);
+            Assert.Equal(6, inGameVm.Slots.Count);
+            Assert.DoesNotContain(inGameVm.Slots, s => s.SlotId == "slot-2");
+            Assert.Equal(1, inGameVm.Slots.Count(static s => !s.IsOccupied));
+            Assert.Null(inGameVm.SelectedSlot);
+            Assert.False(inGameVm.CanProceed);
         }
         finally
         {
