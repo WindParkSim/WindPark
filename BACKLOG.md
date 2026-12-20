@@ -64,6 +64,18 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ## 📋 Planned
 
+### 🔵 [MEDIUM] [BL-076] Refine Plant Emergency Shutdown & Post-Emergency Recovery Process
+- **Status:** Planned *(Concept — Review Playtest Findings & Finalize Scope Before Implementation)*
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Revisit and refine the end-to-end **Plant Emergency (`PLANT EMERGENCY`)** and **Unit Emergency (`UNIT EMERGENCY`)** shutdown and recovery workflow based on playtest observations:
+  - **Audit Shutdown & Lockout Mechanics:** Review how `PLANT_EMERGENCY_STOP` transitions plant posture, 138 kV / MV breakers, aux bus, and turbine `EmergencyStopLockout` states, and eliminate confusing state overlaps (such as locked-out turbines remaining in `FAULT_TRIP` even after LOTO is engaged).
+  - **Clearer Post-Emergency Recovery Workflow & UI Guidance:** Make the exact recovery requirements (which inspection and/or mechanical verification steps are required per unit, fleet-wide recovery options vs. per-turbine sign-off, posture reset, and sequential ramp-in) transparent and intuitive across `TurbineDetailWindow`, `BessGridControlWindow`, and `DispatchOrderWindow` without violating fact-only SCADA alarm rules.
+  - **Scope Note:** Placeholder item to capture playtest issues discovered during Plant Emergency testing; review the full list of spotted issues with the user before designing and implementing changes.
+- **Technical Notes:**
+  - **Core Engine Touchpoints (`src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`):** Audit `PLANT_EMERGENCY_STOP`, `EmergencyStopLockout`, `EmergencyInspectionCompleted` / `EmergencyRepairCompleted` sign-off criteria, LOTO state display (`LOTO_MAINTENANCE` vs. `FAULT_TRIP`), and `HasOtherWarningOrCriticalSystemAlert` gating.
+  - **UI & Dispatch Alignment (`src/ui/TurbineDetailWindow.xaml`, `src/ui/DispatchOrderWindow.xaml`, `src/ui/BessGridControlWindow.xaml`):** Surface clear factual lockout status badges (e.g., E-Stop Lockout, Inspection Verified / Pending, Mechanical Sign-Off Verified / Pending) and evaluate alignment with `BL-067` (Global Posture consolidation).
+
 ### 🔵 [MEDIUM] [BL-067] Revisit Top-Bar Global Posture Control & Consolidate Functions into Fleet Policies
 - **Status:** Planned *(Design Review — Evaluate Consolidation into Fleet Policies & Pitch)*
 - **Priority:** 🔵 Medium

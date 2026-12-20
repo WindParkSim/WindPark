@@ -3,6 +3,9 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.Engines.Chaos;
+using WindPark.Engines.PlantBessGrid;
 using WindPark.Engines.TurbineSubsystems;
 using WindPark.Engines.WeatherSite;
 using WindPark.Engines.WorkFleetEmergency;
@@ -255,5 +258,74 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         var t1Unlocked = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.False(t1Unlocked.LotoLocked);
         Assert.True(t1Unlocked.ActivePowerMw > 0.0);
+    }
+
+    [Fact]
+    public async Task EmergencySafetyInspection_AfterPlantEmergencyStop_DoesNotDeadlockInWaitingWeatherGate()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+
+        await using var orch = new SimulationOrchestrator(
+            masterSeed: 88211UL,
+            simulatedMinutesPerTick: 10,
+            initialState: world,
+            engines:
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new ChaosEngine(events: [], wrenches: [], map: bundle.Map),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile)
+            ],
+            enforceWallClockWatchdog: false);
+
+        // 1. Trigger PLANT_EMERGENCY_STOP -> all turbines enter EmergencyStopLockout & FAULT_TRIP, posture = EMERGENCY_PLANT_TRIP!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plant-estop", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, null,
+            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plant-estop-grid", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
+            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+
+        // 2. Engage LOTO on TUR-001 and dispatch EMERGENCY_SAFETY_INSPECTION while other units remain in FAULT_TRIP!
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+
+        orch.EnqueueCommand(new CommandEnvelope(
+            "emg-insp-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["templateId"] = "pw-emergency-safety-inspection",
+                ["targetSubsystem"] = nameof(WorkOrderSubsystem.YAW_TOWER_NACELLE),
+                ["workType"] = nameof(WorkOrderType.EMERGENCY_SAFETY_INSPECTION),
+                ["resourceType"] = nameof(DispatchResourceType.PLANT_WORKFORCE),
+                ["dispatchPriority"] = nameof(DispatchPriority.EMERGENCY)
+            }));
+
+        bool enteredWeatherGate = false;
+        bool inspectionDone = false;
+        for (int i = 0; i < 60; i++)
+        {
+            await orch.StepTickAsync();
+            var wo = orch.CurrentState.WorkEmergency.WorkOrders!.FirstOrDefault(o =>
+                o.TargetEntityId == "TUR-001" && o.WorkType == WorkOrderType.EMERGENCY_SAFETY_INSPECTION);
+            if (wo is not null && wo.Status == WorkOrderStatus.WAITING_WEATHER_GATE)
+            {
+                enteredWeatherGate = true;
+            }
+            if (orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").EmergencyInspectionCompleted)
+            {
+                inspectionDone = true;
+                break;
+            }
+        }
+
+        Assert.False(enteredWeatherGate, "EMERGENCY_SAFETY_INSPECTION must never deadlock in WAITING_WEATHER_GATE after an emergency stop.");
+        Assert.True(inspectionDone, "Expected EMERGENCY_SAFETY_INSPECTION to complete cleanly while plant/other turbines are still in emergency trip.");
     }
 }

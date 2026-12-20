@@ -517,7 +517,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
-            bool isRoutineOrder = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+            bool isRoutineOrder = wo.WorkType == WorkOrderType.ROUTINE_COMPLIANCE;
             var targetTurbine = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase));
             var targetElec = ResolveElectricalAssetForTarget(electricalAssets, wo.TargetEntityId);
 
@@ -807,7 +807,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.WAITING_OFFLINE_WINDOW };
                 }
-                else if (clearWeather && !otherWarningOrCriticalActive && !iceExclusionBlocked && !bladeWeatherBlocked)
+                else if ((!isRoutineOrder || (clearWeather && !otherWarningOrCriticalActive))
+                    && !iceExclusionBlocked
+                    && !bladeWeatherBlocked)
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.QUEUED };
                 }
@@ -1582,7 +1584,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
-        bool isRoutineCompliance = workType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION;
+        bool isRoutineCompliance = workType == WorkOrderType.ROUTINE_COMPLIANCE;
         bool requiresVehicleExit = template?.RequiresVehicleExit
             ?? (resourceType != DispatchResourceType.EMERGENCY_SERVICES
                 && workType != WorkOrderType.EMERGENCY_RESCUE_RESPONSE
@@ -1600,7 +1602,8 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             _ => 6
         };
         bool isSentryOrder = string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
-        int durationTicks = (isRoutineCompliance || isSentryOrder)
+        bool keepFixedDuration = workType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION || isSentryOrder;
+        int durationTicks = keepFixedDuration
             ? baseTicks
             : (priority == DispatchPriority.EMERGENCY && resourceType != DispatchResourceType.EMERGENCY_SERVICES
                 ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(baseTicks, DispatchPriority.EMERGENCY)
