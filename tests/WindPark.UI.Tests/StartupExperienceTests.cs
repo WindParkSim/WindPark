@@ -103,6 +103,9 @@ public sealed class StartupExperienceTests
 
         var vm = new ScadaMainViewModel(standby, false);
         Assert.True(vm.IsStandbyMode);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
+        Assert.Equal("OFFLINE STANDBY", vm.StandbyStatusBannerBadgeText);
+        Assert.Contains("OFFLINE STANDBY", vm.StandbyStatusBannerText);
         Assert.Equal("$0", vm.CashDisplay);
         Assert.Equal("STANDBY // OFFLINE", vm.TickDisplay);
         Assert.Empty(vm.Turbines);
@@ -172,20 +175,32 @@ public sealed class StartupExperienceTests
             if (step.Wave == ScadaBootHydrationWave.STAGE_1_ALARMS)
             {
                 vm.SetBootVisibleTurbineLimit(0);
+                vm.SetBootHydrationBannerState(true, step.StatusMessage);
             }
             else if (step.Wave == ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX)
             {
                 vm.SetBootVisibleTurbineLimit(step.VisibleTurbineCount);
+                vm.SetBootHydrationBannerState(true, step.StatusMessage);
             }
             else if (step.Wave == ScadaBootHydrationWave.ONLINE)
             {
                 vm.SetBootVisibleTurbineLimit(null);
+                vm.SetBootHydrationBannerState(false);
+            }
+            else
+            {
+                vm.SetBootHydrationBannerState(true, step.StatusMessage);
             }
         };
         sequencer.Completed += () => completedFired = true;
 
-        // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; matrix empty; overview/details/map off!
+        // Live/screenshot sessions without hydration hide the standby banner completely.
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.StandbyStatusBannerVisibility);
+
+        // Stage 1 (t = 0 ms): Alarms immediately visible with zero delay; top informational banner shows LINKING ONLINE!
         sequencer.Begin();
+        Assert.Equal(System.Windows.Visibility.Visible, vm.StandbyStatusBannerVisibility);
+        Assert.Equal("LINKING ONLINE", vm.StandbyStatusBannerBadgeText);
         Assert.True(sequencer.IsHydrating);
         Assert.True(session.IsPaused);
         Assert.Equal(ScadaBootHydrationWave.STAGE_1_ALARMS, sequencer.CurrentWave);
@@ -215,6 +230,7 @@ public sealed class StartupExperienceTests
         Assert.False(sequencer.IsHydrating);
         Assert.True(completedFired);
         Assert.False(session.IsPaused);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.StandbyStatusBannerVisibility);
         Assert.Equal(6, vm.Turbines.Count);
         Assert.Single(vm.ActiveAlarms);
 

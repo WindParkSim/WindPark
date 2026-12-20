@@ -391,6 +391,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private bool _isPlantEmergencyResetReady;
     private Visibility _plantEmergencyBannerVisibility = Visibility.Collapsed;
     private string _plantEmergencyBannerText = string.Empty;
+    private bool _isBootHydrating;
+    private string? _bootHydrationBannerDetail;
     private bool? _pendingPlantEmergencyTarget;
     private long _pendingPlantEmergencyIssuedTick;
     private string _plantEmergencyStopToolTip = string.Empty;
@@ -1337,6 +1339,22 @@ public sealed class ScadaMainViewModel : ObservableBase
     public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
     public Visibility PlantEmergencyBannerVisibility { get => _plantEmergencyBannerVisibility; private set => SetProperty(ref _plantEmergencyBannerVisibility, value); }
     public string PlantEmergencyBannerText { get => _plantEmergencyBannerText; private set => SetProperty(ref _plantEmergencyBannerText, value); }
+    public Visibility StandbyStatusBannerVisibility => (IsStandbyMode || _isBootHydrating) ? Visibility.Visible : Visibility.Collapsed;
+    public string StandbyStatusBannerBadgeText => _isBootHydrating ? "LINKING ONLINE" : "OFFLINE STANDBY";
+    public string StandbyStatusBannerText => _isBootHydrating
+        ? (string.IsNullOrWhiteSpace(_bootHydrationBannerDetail)
+            ? "SCADA TELEMETRY COMING ONLINE // SYNCHRONIZING PLANT NETWORK CHANNELS..."
+            : $"SCADA TELEMETRY COMING ONLINE // {_bootHydrationBannerDetail.Trim().ToUpperInvariant()}")
+        : "SCADA CONTROL CONSOLE IN OFFLINE STANDBY // SELECT OR CREATE A WIND POWER PLANT TO BRING TELEMETRY ONLINE";
+
+    public void SetBootHydrationBannerState(bool isHydrating, string? liveDetail = null)
+    {
+        _isBootHydrating = isHydrating;
+        _bootHydrationBannerDetail = isHydrating ? liveDetail : null;
+        OnPropertyChanged(nameof(StandbyStatusBannerVisibility));
+        OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
+        OnPropertyChanged(nameof(StandbyStatusBannerText));
+    }
     public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
         TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);
     public Brush SpeedPauseBorderBrush { get => _speedPauseBorderBrush; private set => SetProperty(ref _speedPauseBorderBrush, value); }

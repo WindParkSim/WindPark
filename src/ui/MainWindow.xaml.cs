@@ -85,7 +85,6 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
 
         ApplyDebugUiMode(enableDebugTags, redraw: false);
-        UpdateStandbyOverlayVisibility();
 
         _diagramAnimationTimer = new DispatcherTimer
         {
@@ -171,7 +170,6 @@ public partial class MainWindow : Window
         SubscribeToSession(_session);
 
         ApplyDebugUiMode(_debugUiEnabled, redraw: false);
-        UpdateStandbyOverlayVisibility();
 
         if (autoStartSession && !_session.IsStandbyMode)
         {
@@ -250,11 +248,6 @@ public partial class MainWindow : Window
         _helpWindow?.Close();
     }
 
-    private void UpdateStandbyOverlayVisibility()
-    {
-        WP_STANDBY_OVERLAY.Visibility = _session.IsStandbyMode ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     private const double BootStandbyDimOpacity = 0.10;
     private readonly HashSet<UIElement> _bootRevealedElements = new();
 
@@ -264,8 +257,9 @@ public partial class MainWindow : Window
         _bootRevealedElements.Clear();
 
         // Start non-alarm sections dimmed like dark standby telemetry channels awaiting network packets.
-        // Alarms (WP_ALARMS_PANEL) & Top/Footer bars stay immediately live (1.0 opacity) with ZERO delay!
+        // Alarms (WP_ALARMS_PANEL), Top Status Banner & Top/Footer bars stay immediately live (1.0 opacity) with ZERO delay!
         SetBootStandbyState();
+        _viewModel.SetBootHydrationBannerState(true, "Establishing SCADA telemetry channels...");
 
         _bootHydrationSequencer = new ScadaBootHydrationSequencer(
             _session,
@@ -278,6 +272,7 @@ public partial class MainWindow : Window
             {
                 RestoreAllBootElementsImmediate();
                 _viewModel.SetBootVisibleTurbineLimit(null);
+                _viewModel.SetBootHydrationBannerState(false);
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
@@ -379,9 +374,12 @@ public partial class MainWindow : Window
         {
             RestoreAllBootElementsImmediate();
             _viewModel.SetBootVisibleTurbineLimit(null);
+            _viewModel.SetBootHydrationBannerState(false);
             RedrawVisuals();
             return;
         }
+
+        _viewModel.SetBootHydrationBannerState(true, step.StatusMessage);
 
         // Stage 2: Turbine Matrix streams in row-by-row/batch-by-batch (auto-selecting first turbine).
         if (step.Wave >= ScadaBootHydrationWave.STAGE_2_TURBINE_MATRIX)
@@ -446,6 +444,7 @@ public partial class MainWindow : Window
         }
         RestoreAllBootElementsImmediate();
         _viewModel?.SetBootVisibleTurbineLimit(null);
+        _viewModel?.SetBootHydrationBannerState(false);
     }
 
     private void OnSessionSaved(string slotId)
