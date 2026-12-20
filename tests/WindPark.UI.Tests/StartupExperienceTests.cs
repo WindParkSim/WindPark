@@ -281,11 +281,16 @@ public sealed class StartupExperienceTests
             Assert.True(purge.Succeeded);
             Assert.False(store.Load().Startup.HasSeenWelcomeMessage);
 
-            // Verify canonical welcome copy & sign-off.
-            Assert.Contains("Welcome to WindPark", ScadaMessageDialog.WelcomeMessageBody);
-            Assert.Contains("Supervisory Control and Data Acquisition (SCADA)", ScadaMessageDialog.WelcomeMessageBody);
-            Assert.Contains("harvesting the power of the wind!", ScadaMessageDialog.WelcomeMessageBody);
-            Assert.Equal("-WindPark Dev Team", ScadaMessageDialog.WelcomeMessageSignature);
+            // Verify canonical welcome copy, structured bullet parsing, sign-off, and postscript.
+            var blocks = ScadaMessageDialog.ParseBodyBlocks(ScadaMessageDialog.WelcomeMessageBody);
+            Assert.Equal(8, blocks.Count);
+            Assert.Equal(5, blocks.Count(b => b.IsBullet));
+            Assert.Contains("utility-grade wind power plant control panel", blocks[0].Text);
+            Assert.Contains("Supervisory Control and Data Acquisition (SCADA)", blocks[2].Text);
+            Assert.Contains("Texas map", blocks[^1].Text);
+            Assert.Contains("California", blocks[^1].Text);
+            Assert.Contains("-WindPark Dev Team", ScadaMessageDialog.WelcomeMessageSignature);
+            Assert.Contains("active development", ScadaMessageDialog.WelcomeMessagePostscript);
         }
         finally
         {

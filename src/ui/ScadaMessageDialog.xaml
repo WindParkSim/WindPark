@@ -4,9 +4,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="WindPark SCADA"
-        Width="580"
-        MinWidth="460"
-        MaxHeight="660"
+        Width="640"
+        MinWidth="500"
+        MaxHeight="700"
         SizeToContent="Height"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -20,7 +20,7 @@
             BorderBrush="#263445"
             BorderThickness="1.5"
             CornerRadius="6"
-            Padding="22,18"
+            Padding="24,20"
             debug:DebugTag.Info="[WP-MSG-CARD] Framed SCADA Narrative Message Card">
         <Grid>
             <Grid.RowDefinitions>
@@ -50,28 +50,33 @@
                         Margin="0,12,0,14" />
             </StackPanel>
 
-            <!-- SCROLL-SAFE PROSE BODY -->
+            <!-- SCROLL-SAFE FORMATTED PROSE & BULLET BODY -->
             <ScrollViewer Grid.Row="1"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
-                          MaxHeight="420">
+                          MaxHeight="520">
                 <StackPanel>
-                    <TextBlock x:Name="WP_MSG_BODY"
-                               FontFamily="Segoe UI"
-                               FontSize="13"
-                               LineHeight="21"
-                               Foreground="#E6EDF3"
-                               TextWrapping="Wrap"
-                               debug:DebugTag.Info="[WP-MSG-BODY] Framed Message Body Copy" />
+                    <StackPanel x:Name="WP_MSG_BODY_STACK"
+                                debug:DebugTag.Info="[WP-MSG-BODY] Framed Message Body Copy (Paragraphs &amp; Formatted Bullet Lists)" />
                     <TextBlock x:Name="WP_MSG_SIGNATURE"
                                FontFamily="Segoe UI"
                                FontSize="12.5"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource ScadaMutedBrush}"
-                               Margin="0,14,0,0"
+                               LineHeight="19"
+                               Foreground="#CBD5E1"
+                               Margin="0,6,0,0"
                                Visibility="Collapsed"
                                TextWrapping="Wrap"
                                debug:DebugTag.Info="[WP-MSG-SIGNATURE] Optional Message Sign-Off or Attribution" />
+                    <TextBlock x:Name="WP_MSG_POSTSCRIPT"
+                               FontFamily="Segoe UI"
+                               FontSize="12"
+                               LineHeight="18"
+                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Margin="0,10,0,0"
+                               Visibility="Collapsed"
+                               TextWrapping="Wrap"
+                               debug:DebugTag.Info="[WP-MSG-POSTSCRIPT] Optional Message Postscript Note" />
                 </StackPanel>
             </ScrollViewer>
 
