@@ -129,8 +129,13 @@ public partial class App : Application
             _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
             DebugTag.SetEnabled(_debugUiModeEnabled);
 
-            // Start the opening title audio immediately as the Standby SCADA console opens.
-            _audioService.PlayStartupChime();
+            bool isInitialLaunch = !savedSettings.Startup.HasSeenWelcomeMessage;
+
+            // Play the opening title audio only on initial game launch (tied to the same first-run welcome logic, reset by --clean-start).
+            if (isInitialLaunch)
+            {
+                _audioService.PlayStartupChime();
+            }
 
             // Build read-only Standby / Offline MainWindow backdrop ($0, 0 turbines, paused, zero disk writes).
             var standbySession = new StandbySimulationSessionHost(_debugUiModeEnabled);
@@ -175,7 +180,7 @@ public partial class App : Application
                     _debugUiModeEnabled = enabled;
                     standbySession.SetDebugUiEnabled(enabled);
                 },
-                showFirstRunWelcome: !savedSettings.Startup.HasSeenWelcomeMessage)
+                showFirstRunWelcome: isInitialLaunch)
             {
                 Owner = mainWindow
             };
