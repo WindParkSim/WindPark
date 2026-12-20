@@ -1,10 +1,10 @@
 # WindPark
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
-[![CodeQL](https://github.com/WindParkSim/WindPark/actions/workflows/codeql.yml/badge.svg)](https://github.com/WindParkSim/WindPark/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/WindParkSim/WindPark/badge)](https://scorecard.dev/viewer/?uri=github.com/WindParkSim/WindPark)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18374/badge)](https://www.bestpractices.dev/projects/18374)
-[![Build & Test](https://github.com/WindParkSim/WindPark/actions/workflows/test-simulation.yml/badge.svg)](https://github.com/WindParkSim/WindPark/actions/workflows/test-simulation.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-teal?style=flat)](LICENSE)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/WindParkSim/WindPark/codeql.yml?branch=main&label=CodeQL&style=flat)](https://github.com/WindParkSim/WindPark/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/WindParkSim/WindPark?label=OpenSSF%20Scorecard&style=flat)](https://scorecard.dev/viewer/?uri=github.com/WindParkSim/WindPark)
+[![OpenSSF Best Practices](https://img.shields.io/cii/level/18374?label=OpenSSF%20Best%20Practices&style=flat)](https://www.bestpractices.dev/projects/18374)
+[![Build & Test](https://img.shields.io/github/actions/workflow/status/WindParkSim/WindPark/test-simulation.yml?branch=main&label=Build%20%26%20Test&style=flat)](https://github.com/WindParkSim/WindPark/actions/workflows/test-simulation.yml)
 
 WindPark is a realistic SCADA simulation based on real-world wind power plant operations. Take charge of a utility-scale generating station where you monitor a fleet of wind turbines, manage power storage and grid demand, direct plant staff in realistic day-to-day operations, and try your hand at turning a profit in this challenging industry. Explore eight distinct US-based locations. New operators start in Texas, where the wind is inviting and the opportunities are as wide open as the West. Texas is known for its energy production, but this time we are catching wind, not drilling oil. Step up to Nebraska's shifting Great Plains storm track, build from bare desert ground in Nevada, or take on the challenging California map with complex regulatory constraints, wildfire risk, and aging infrastructure. Each location offers unique scenarios that help the facility feel alive and vibrant. Built as a Microsoft Windows 11 game, and all generated using Google Antigravity, check out what the latest in frontier AI technology can offer when guided by a passionate and creative director.
 
