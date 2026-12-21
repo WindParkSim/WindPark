@@ -1,9 +1,11 @@
+using System.Collections.Specialized;
 using System.Windows;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
+using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 using Xunit;
 
@@ -116,5 +118,67 @@ public sealed class TurbineDetailConsoleOverhaulTests
         Assert.NotEmpty(vm.UnitMaintenanceLedger);
 
         vm.Cleanup();
+    }
+
+    [Fact]
+    public async Task ComponentSensorsJump_PreservesRowIdentityAcrossTicks_AndFiltersMainSensorsTab()
+    {
+        await using var session = CreateSession();
+        string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+        var detailVm = new TurbineDetailViewModel(session, tid);
+        var mainVm = new ScadaMainViewModel(session, false);
+
+        Assert.Equal(8, detailVm.Components.Count);
+        var originalRow = detailVm.Components[0];
+        var originalCommand = originalRow.ViewSensorsCommand;
+        int replaceEvents = 0;
+        detailVm.Components.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Replace)
+            {
+                replaceEvents++;
+            }
+        };
+
+        // Repeated snapshot refreshes must update component rows in place so WPF never tears down
+        // the Sensors / Inspect / Service buttons mid-click while the simulation is running.
+        for (int i = 0; i < 5; i++)
+        {
+            detailVm.ApplySnapshot(session.CurrentSnapshot);
+        }
+
+        Assert.Equal(0, replaceEvents);
+        Assert.Same(originalRow, detailVm.Components[0]);
+        Assert.Same(originalCommand, detailVm.Components[0].ViewSensorsCommand);
+
+        SensorFilterNavigationRequest? capturedRequest = null;
+        detailVm.OpenFilteredSensorsRequested = req =>
+        {
+            capturedRequest = req;
+            mainVm.ApplyEquipmentSensorFilter(req);
+        };
+
+        detailVm.Components[0].ViewSensorsCommand.Execute(null);
+
+        Assert.NotNull(capturedRequest);
+        Assert.Equal(tid, capturedRequest!.HostEntityId);
+        Assert.Equal("drivetrain", capturedRequest.ComponentKey);
+        Assert.Equal(tid, mainVm.SelectedSensorLocation);
+        Assert.Equal("Drivetrain & Lubrication", mainVm.SelectedSensorComponent);
+
+        var filtered = mainVm.ScadaSensorsView.Cast<ScadaSensorRowItem>().ToList();
+        Assert.NotEmpty(filtered);
+        Assert.All(filtered, row =>
+        {
+            Assert.Equal(tid, row.HostEntityId);
+            Assert.Equal("drivetrain", row.ComponentKey);
+        });
+
+        // Subsequent sensor refreshes must preserve the applied equipment/component filter.
+        mainVm.RefreshScadaSensors(session.CurrentSnapshot);
+        Assert.Equal(tid, mainVm.SelectedSensorLocation);
+        Assert.Equal("Drivetrain & Lubrication", mainVm.SelectedSensorComponent);
+
+        detailVm.Cleanup();
     }
 }

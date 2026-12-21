@@ -63,27 +63,119 @@ public sealed record TurbineRetrofitItemViewModel(
     RelayCommand OrderCommand,
     ActionButtonLifecycleState OrderActionState = ActionButtonLifecycleState.IDLE);
 
-public sealed record TurbineComponentDetailRow(
-    string ComponentKey,
-    string ComponentName,
-    string ControllerModuleId,
-    string ControllerBadgeText,
-    Brush ControllerHealthBrush,
-    Brush ControllerBadgeBackground,
-    WorkOrderSubsystem TargetSubsystem,
-    string StatusLabel,
-    Brush StatusBrush,
-    Brush StatusBadgeBackground,
-    Brush CardBorderBrush,
-    string SensorReadingsDisplay,
-    string ExpectedWearDisplay,
-    string LastServiceDisplay,
-    string ServiceActionLabel,
-    RelayCommand ViewSensorsCommand,
-    RelayCommand InspectCommand,
-    RelayCommand ServiceCommand,
-    ActionButtonLifecycleState InspectActionState = ActionButtonLifecycleState.IDLE,
-    ActionButtonLifecycleState ServiceActionState = ActionButtonLifecycleState.IDLE);
+public sealed class TurbineComponentDetailRow : ObservableBase
+{
+    private string _componentKey;
+    private string _componentName;
+    private string _controllerModuleId;
+    private string _controllerBadgeText;
+    private Brush _controllerHealthBrush;
+    private Brush _controllerBadgeBackground;
+    private WorkOrderSubsystem _targetSubsystem;
+    private string _statusLabel;
+    private Brush _statusBrush;
+    private Brush _statusBadgeBackground;
+    private Brush _cardBorderBrush;
+    private string _sensorReadingsDisplay;
+    private string _expectedWearDisplay;
+    private string _lastServiceDisplay;
+    private string _serviceActionLabel;
+    private ActionButtonLifecycleState _inspectActionState;
+    private ActionButtonLifecycleState _serviceActionState;
+    private bool _serviceUrgent;
+
+    public TurbineComponentDetailRow(
+        string componentKey,
+        string componentName,
+        string controllerModuleId,
+        string controllerBadgeText,
+        Brush controllerHealthBrush,
+        Brush controllerBadgeBackground,
+        WorkOrderSubsystem targetSubsystem,
+        string statusLabel,
+        Brush statusBrush,
+        Brush statusBadgeBackground,
+        Brush cardBorderBrush,
+        string sensorReadingsDisplay,
+        string expectedWearDisplay,
+        string lastServiceDisplay,
+        string serviceActionLabel,
+        bool serviceUrgent,
+        Action<TurbineComponentDetailRow> onViewSensors,
+        Action<TurbineComponentDetailRow> onInspect,
+        Action<TurbineComponentDetailRow> onService,
+        ActionButtonLifecycleState inspectActionState = ActionButtonLifecycleState.IDLE,
+        ActionButtonLifecycleState serviceActionState = ActionButtonLifecycleState.IDLE)
+    {
+        _componentKey = componentKey;
+        _componentName = componentName;
+        _controllerModuleId = controllerModuleId;
+        _controllerBadgeText = controllerBadgeText;
+        _controllerHealthBrush = controllerHealthBrush;
+        _controllerBadgeBackground = controllerBadgeBackground;
+        _targetSubsystem = targetSubsystem;
+        _statusLabel = statusLabel;
+        _statusBrush = statusBrush;
+        _statusBadgeBackground = statusBadgeBackground;
+        _cardBorderBrush = cardBorderBrush;
+        _sensorReadingsDisplay = sensorReadingsDisplay;
+        _expectedWearDisplay = expectedWearDisplay;
+        _lastServiceDisplay = lastServiceDisplay;
+        _serviceActionLabel = serviceActionLabel;
+        _serviceUrgent = serviceUrgent;
+        _inspectActionState = inspectActionState;
+        _serviceActionState = serviceActionState;
+
+        ViewSensorsCommand = new RelayCommand(_ => onViewSensors(this));
+        InspectCommand = new RelayCommand(_ => onInspect(this));
+        ServiceCommand = new RelayCommand(_ => onService(this));
+    }
+
+    public string ComponentKey { get => _componentKey; private set => SetProperty(ref _componentKey, value); }
+    public string ComponentName { get => _componentName; private set => SetProperty(ref _componentName, value); }
+    public string ControllerModuleId { get => _controllerModuleId; private set => SetProperty(ref _controllerModuleId, value); }
+    public string ControllerBadgeText { get => _controllerBadgeText; private set => SetProperty(ref _controllerBadgeText, value); }
+    public Brush ControllerHealthBrush { get => _controllerHealthBrush; private set => SetProperty(ref _controllerHealthBrush, value); }
+    public Brush ControllerBadgeBackground { get => _controllerBadgeBackground; private set => SetProperty(ref _controllerBadgeBackground, value); }
+    public WorkOrderSubsystem TargetSubsystem { get => _targetSubsystem; private set => SetProperty(ref _targetSubsystem, value); }
+    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
+    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
+    public Brush StatusBadgeBackground { get => _statusBadgeBackground; private set => SetProperty(ref _statusBadgeBackground, value); }
+    public Brush CardBorderBrush { get => _cardBorderBrush; private set => SetProperty(ref _cardBorderBrush, value); }
+    public string SensorReadingsDisplay { get => _sensorReadingsDisplay; private set => SetProperty(ref _sensorReadingsDisplay, value); }
+    public string ExpectedWearDisplay { get => _expectedWearDisplay; private set => SetProperty(ref _expectedWearDisplay, value); }
+    public string LastServiceDisplay { get => _lastServiceDisplay; private set => SetProperty(ref _lastServiceDisplay, value); }
+    public string ServiceActionLabel { get => _serviceActionLabel; private set => SetProperty(ref _serviceActionLabel, value); }
+    public bool ServiceUrgent { get => _serviceUrgent; private set => _serviceUrgent = value; }
+    public ActionButtonLifecycleState InspectActionState { get => _inspectActionState; private set => SetProperty(ref _inspectActionState, value); }
+    public ActionButtonLifecycleState ServiceActionState { get => _serviceActionState; private set => SetProperty(ref _serviceActionState, value); }
+
+    public RelayCommand ViewSensorsCommand { get; }
+    public RelayCommand InspectCommand { get; }
+    public RelayCommand ServiceCommand { get; }
+
+    public void UpdateFrom(TurbineComponentDetailRow next)
+    {
+        ComponentKey = next.ComponentKey;
+        ComponentName = next.ComponentName;
+        ControllerModuleId = next.ControllerModuleId;
+        ControllerBadgeText = next.ControllerBadgeText;
+        ControllerHealthBrush = next.ControllerHealthBrush;
+        ControllerBadgeBackground = next.ControllerBadgeBackground;
+        TargetSubsystem = next.TargetSubsystem;
+        StatusLabel = next.StatusLabel;
+        StatusBrush = next.StatusBrush;
+        StatusBadgeBackground = next.StatusBadgeBackground;
+        CardBorderBrush = next.CardBorderBrush;
+        SensorReadingsDisplay = next.SensorReadingsDisplay;
+        ExpectedWearDisplay = next.ExpectedWearDisplay;
+        LastServiceDisplay = next.LastServiceDisplay;
+        ServiceActionLabel = next.ServiceActionLabel;
+        ServiceUrgent = next.ServiceUrgent;
+        InspectActionState = next.InspectActionState;
+        ServiceActionState = next.ServiceActionState;
+    }
+}
 
 /// <summary>
 /// Live SCADA ViewModel for the Detailed Turbine Inspection Window ("View Details").
@@ -2166,8 +2258,17 @@ public sealed class TurbineDetailViewModel : ObservableBase
     {
         for (int i = 0; i < next.Count; i++)
         {
-            if (i < target.Count) target[i] = next[i];
-            else target.Add(next[i]);
+            if (i < target.Count)
+            {
+                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
+                {
+                    target[i] = next[i];
+                }
+            }
+            else
+            {
+                target.Add(next[i]);
+            }
         }
         while (target.Count > next.Count)
         {
@@ -2179,7 +2280,12 @@ public sealed class TurbineDetailViewModel : ObservableBase
     {
         for (int i = 0; i < next.Count; i++)
         {
-            if (i < Components.Count)
+            if (i < Components.Count && string.Equals(Components[i].ComponentKey, next[i].ComponentKey, StringComparison.OrdinalIgnoreCase))
+            {
+                // Update properties in place so WPF never tears down and recreates the Sensors / Inspect / Service buttons mid-click.
+                Components[i].UpdateFrom(next[i]);
+            }
+            else if (i < Components.Count)
             {
                 Components[i] = next[i];
             }
@@ -2237,34 +2343,32 @@ public sealed class TurbineDetailViewModel : ObservableBase
             ? CriticalBrush
             : (statusBrush == WarningBrush ? WarningBrush : NeutralBorderBrush);
 
-        string capturedKey = key;
-        string capturedName = ctrlDef.DisplayName;
-
         return new TurbineComponentDetailRow(
-            ComponentKey: key,
-            ComponentName: ctrlDef.DisplayName,
-            ControllerModuleId: ctrlDef.ControllerModuleId,
-            ControllerBadgeText: ctrlBadgeText,
-            ControllerHealthBrush: ctrlBrush,
-            ControllerBadgeBackground: ctrlBg,
-            TargetSubsystem: subsystem,
-            StatusLabel: statusLabel,
-            StatusBrush: statusBrush,
-            StatusBadgeBackground: badgeBg,
-            CardBorderBrush: border,
-            SensorReadingsDisplay: sensors,
-            ExpectedWearDisplay: wearText,
-            LastServiceDisplay: $"Last Service: {FormatServiceDay(lastServiceDay, currentDay)}",
-            ServiceActionLabel: serviceLabel,
-            ViewSensorsCommand: new RelayCommand(_ =>
+            componentKey: key,
+            componentName: ctrlDef.DisplayName,
+            controllerModuleId: ctrlDef.ControllerModuleId,
+            controllerBadgeText: ctrlBadgeText,
+            controllerHealthBrush: ctrlBrush,
+            controllerBadgeBackground: ctrlBg,
+            targetSubsystem: subsystem,
+            statusLabel: statusLabel,
+            statusBrush: statusBrush,
+            statusBadgeBackground: badgeBg,
+            cardBorderBrush: border,
+            sensorReadingsDisplay: sensors,
+            expectedWearDisplay: wearText,
+            lastServiceDisplay: $"Last Service: {FormatServiceDay(lastServiceDay, currentDay)}",
+            serviceActionLabel: serviceLabel,
+            serviceUrgent: urgent,
+            onViewSensors: row =>
             {
                 OpenFilteredSensorsRequested?.Invoke(new SensorFilterNavigationRequest(
                     HostEntityId: _turbineId,
-                    ComponentKey: capturedKey));
-                DispatchStatus = $"Opened Sensors tab filtered to {_turbineId}: {capturedName}.";
-            }),
-            InspectCommand: new RelayCommand(_ => DispatchComponentInspection(subsystem)),
-            ServiceCommand: new RelayCommand(_ => DispatchComponentService(subsystem, urgent)));
+                    ComponentKey: row.ComponentKey));
+                DispatchStatus = $"Opened Sensors tab filtered to {_turbineId}: {row.ComponentName}.";
+            },
+            onInspect: row => DispatchComponentInspection(row.TargetSubsystem),
+            onService: row => DispatchComponentService(row.TargetSubsystem, row.ServiceUrgent));
     }
 
     private static Brush ResolveBadgeBackground(Brush statusBrush)

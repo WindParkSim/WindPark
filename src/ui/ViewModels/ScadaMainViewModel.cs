@@ -2480,31 +2480,62 @@ public sealed class ScadaMainViewModel : ObservableBase
         SyncFilterOptions(
             SensorCategoryFilters,
             "All Categories",
-            nextSensorRows.Select(static r => r.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase));
+            nextSensorRows.Select(static r => r.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorCategory);
         SyncFilterOptions(
             SensorLocationFilters,
             "All Locations",
-            nextSensorRows.Select(static r => r.LocationDisplay).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static l => l, StringComparer.OrdinalIgnoreCase));
+            nextSensorRows.Select(static r => r.LocationDisplay).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static l => l, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorLocation);
         SyncFilterOptions(
             SensorComponentFilters,
             "All Components",
-            nextSensorRows.Select(static r => r.ComponentDisplay).Where(static c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase));
+            nextSensorRows.Select(static r => r.ComponentDisplay).Where(static c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorComponent);
         RefreshSensorsViewAndCount();
         RefreshWatchlist(snapshot);
     }
 
-    private static void SyncFilterOptions(ObservableCollection<string> target, string allLabel, IEnumerable<string> values)
+    private static void SyncFilterOptions(ObservableCollection<string> target, string allLabel, IEnumerable<string> values, string? preservedSelection = null)
     {
         var desired = new List<string> { allLabel };
         desired.AddRange(values);
+        if (!string.IsNullOrWhiteSpace(preservedSelection)
+            && !desired.Any(v => string.Equals(v, preservedSelection, StringComparison.OrdinalIgnoreCase)))
+        {
+            desired.Add(preservedSelection);
+        }
         if (target.Count == desired.Count && target.SequenceEqual(desired, StringComparer.OrdinalIgnoreCase))
         {
             return;
         }
-        target.Clear();
-        foreach (string v in desired)
+        // Sync incrementally instead of Clear() so WPF ComboBox SelectedItem bindings do not reset to null mid-tick.
+        for (int i = target.Count - 1; i >= 0; i--)
         {
-            target.Add(v);
+            if (!desired.Any(v => string.Equals(v, target[i], StringComparison.OrdinalIgnoreCase)))
+            {
+                target.RemoveAt(i);
+            }
+        }
+        for (int i = 0; i < desired.Count; i++)
+        {
+            int existing = -1;
+            for (int j = i; j < target.Count; j++)
+            {
+                if (string.Equals(target[j], desired[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = j;
+                    break;
+                }
+            }
+            if (existing < 0)
+            {
+                target.Insert(i, desired[i]);
+            }
+            else if (existing != i)
+            {
+                target.Move(existing, i);
+            }
         }
     }
 
