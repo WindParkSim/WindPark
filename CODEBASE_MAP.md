@@ -1,0 +1,60 @@
+# WindPark — Codebase Navigation Map
+
+Quick lookup mapping major WindPark subsystems and features to their canonical files to avoid exploratory searches.
+
+## 1. Core Simulation Loop, State & Determinism
+- **4-Stage Orchestrator:** `src/core/Orchestrator/SimulationOrchestrator.cs`
+- **Canonical State Store & PRNG:** `src/core/Store/CanonicalStateStore.cs`, `src/core/Rng/DeterministicRng.cs`
+- **OT Supervision & Latency:** `src/core/Supervision/SubsystemSupervisor.cs`, `src/core/Supervision/LatencyDelayQueue.cs`, `src/contracts/Supervision/SupervisionContracts.cs`
+- **Map Loading & Scaled Buildout:** `src/core/Presets/MapPresetLoader.cs`, `src/core/Presets/ScenarioBuildoutHelper.cs`
+
+## 2. Five Decoupled Simulation Engines (Zero Cross-Engine Imports)
+- **Engine 1 — Weather & Site / Security:** `src/engines/weather-site/WeatherSiteEngine.cs`, `src/engines/weather-site/SiteSecurityCoordinator.cs`, `src/contracts/Domains/NwsWeatherBulletinFormatter.cs`
+- **Engine 2 — Turbines & 7 Subsystems:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/contracts/Domains/WakeConeGeometry.cs`
+- **Engine 3 — Plant, BESS, Switchyard & POI Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`
+- **Engine 4 — Work Orders, LOTO, Crews & Emergency:** `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`, `src/contracts/Domains/DispatchCatalog.cs`, `src/contracts/Domains/DispatchContracts.cs`
+- **Engine 5 — Hidden Chaos Engine (`INTERNAL_ONLY`):** `src/engines/chaos-engine/ChaosEngine.cs`
+
+## 3. Contracts, 4-Tier OT/SCADA Sensors & Chaos Firewall
+- **Canonical Units, IDs & Envelopes:** `src/contracts/Common/UnitsAndIds.cs`, `src/contracts/Common/Envelopes.cs`, `src/contracts/Domains/DomainStates.cs`, `src/contracts/Presets/PresetModels.cs`
+- **4-Tier Controllers, Sensors & OEM Alerts:** `src/contracts/Domains/SensorHealthContracts.cs`
+- **Player-Safe Snapshot & Sensor Projection (Chaos Firewall):** `src/contracts/Runtime/ScadaSnapshot.cs`, `src/adapters/SnapshotProjector/ScadaSnapshotProjector.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs`
+
+## 4. Session Host, Command Routing & `ACTION_BTN` Lifecycle
+- **Session Lifecycle & Historians:** `src/adapters/Session/ISimulationSessionHost.cs`, `src/adapters/Session/SimulationSessionHost.cs`, `src/adapters/Session/StandbySimulationSessionHost.cs`, `src/adapters/Session/SensorHistoryStore.cs`, `src/adapters/Session/CrewAnalyticsStore.cs`, `src/adapters/Session/FinancialLedgerStore.cs`
+- **Command Routing & `ACTION_BTN` Feedback:** `src/adapters/CommandRouter/CommandRouter.cs`, `src/adapters/Session/ScadaActionButtonTracker.cs`, `src/contracts/Common/ActionButtonCatalog.cs`, `src/contracts/Common/ActionButtonContracts.cs`, `src/ui/Theme/ActionButton.cs`, `src/ui/Helpers/ActionButtonDispatch.cs`
+- **User Sensor Monitors & Launch CLI Flags:** `src/adapters/Session/UserSensorAlarmStore.cs`, `src/adapters/Session/SensorAlertHistoryStore.cs`, `src/adapters/Session/LaunchOptions.cs`
+
+## 5. Persistence & Save Migrations (Offline Zero-Telemetry)
+- **Models, Serialization & Migrations:** `src/persistence/SaveGameModels.cs`, `src/persistence/SaveGameSerializer.cs`, `src/persistence/SaveGameMigrator.cs`
+- **Contained Local Slot I/O:** `src/persistence/SaveSlotRepository.cs`, `src/persistence/LocalUserDataCleaner.cs`
+
+## 6. WPF SCADA Console, Operational Consoles & Helpers
+- **App Entry & Startup Guard:** `src/app/App.xaml.cs`, `src/app/SingleInstanceGuard.cs`, `src/ui/Helpers/MainWindowPlacementHelper.cs`, `src/ui/Helpers/ScadaBootHydrationSequencer.cs`
+- **Main Console & Theme:** `src/ui/MainWindow.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs`, `src/ui/Theme/ScadaTheme.xaml`, `src/ui/Theme/ScadaControlState.cs`
+- **Key Operational Consoles:**
+  - Turbines & Fleet: `src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`
+  - BESS & Switchyard: `src/ui/BessGridControlWindow.xaml(.cs)`, `src/ui/ViewModels/BessGridControlViewModel.cs`, `src/ui/Rendering/PlantGridDiagramRenderer.cs`
+  - Dispatch, Crews & Inspections: `src/ui/DispatchOrderWindow.xaml(.cs)`, `src/ui/ViewModels/DispatchOrderViewModel.cs`, `src/ui/CrewResourceStatusWindow.xaml(.cs)`, `src/ui/CrewDetailWindow.xaml(.cs)`, `src/ui/Helpers/InspectionTrackerCatalog.cs`
+  - Sensors, Alerts & Dashboards: `src/ui/SensorDetailWindow.xaml(.cs)`, `src/ui/AlertsManagementWindow.xaml(.cs)`, `src/ui/PlantDashboardsWindow.xaml(.cs)`, `src/ui/FinancialReportWindow.xaml(.cs)`, `src/ui/FarmExpansionWindow.xaml(.cs)`
+- **Walkthroughs, Audio, Settings & Dialog Chrome:** `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/Debug/DebugTag.cs`
+
+## 7. Schemas, Data Catalog, Backlog & Release Tooling
+- **JSON Schemas (Source of Truth):** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`
+- **Markdown-First Catalog → JSON Presets:** `docs/catalog/{maps,events,wrenches}/` → `uv run tools/catalog-generator/generate_presets.py` → `data/`
+- **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
+- **Validators & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
+
+## 8. Lean Build & Test Iteration Commands
+- **Fast targeted loop during active edits:**
+  ```powershell
+  dotnet test tests/WindPark.Tests.csproj --no-restore --nologo -v minimal --filter "FullyQualifiedName~<TestClass>"
+  dotnet test tests/WindPark.UI.Tests/WindPark.UI.Tests.csproj --no-restore --nologo -v minimal --filter "FullyQualifiedName~<TestClass>"
+  ```
+- **Pre-commit full verification gate:**
+  ```powershell
+  uv run tools/schema-validator/validate.py
+  uv run python -m unittest discover -s tests/backlog -v
+  dotnet build WindPark.sln -c Release --nologo
+  dotnet test WindPark.sln --no-build -c Release --nologo -v minimal
+  ```

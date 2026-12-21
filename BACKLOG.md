@@ -19,7 +19,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ### Recommended Implementation Order
 - **Waves 1–7 — ✅ COMPLETE** *(76 archived milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
-- **Immediate Critical Engineering Velocity Pass (`1/3 Complete`):** `BL-101` (Developer Context, `CODEBASE_MAP.md` & Local Agent Doc Trimming) → `BL-102` (Monolithic Source File Decomposition across Engines, Contracts, Adapters & WPF UI). *(`BL-103` Complete)*
+- **Immediate Critical Engineering Velocity Pass (`2/3 Complete`):** `BL-102` (Targeted Coarse `partial class` Decomposition of Top 7 C# Monoliths — `MainWindow.xaml` deferred organically to Wave 10). *(`BL-103` and `BL-101` Complete)*
 - **Wave 8 (Finishing Up — 9/10 Complete):** `BL-083` (Reworked `?` Help Hub: Full Help Menu, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary).
 - **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit — 2/4 Complete):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review). *(`BL-086` and `BL-087` Complete)*
 - **Wave 10 (UI Component Unification, Top-Bar/Console Polish & Playtester Diagnostics):** Quick win `BL-095` (Disable Accidental Double-Click Launch) → Foundational visual unifications `BL-092` (Unified Reusable Status Bar) → `BL-097` (Unified `WP_TOP_BAR` Redesign & Plant-Wide Status Bar) and `BL-093` (Sensor Alarm Mock-up & `Short`/`Long`/`Info` Card Taxonomy) → `BL-094` (`SensorDetailWindow` Tabs & Configurable 64-Point Sampling) + `BL-098` (`TurbineDetailWindow` Dedicated `Alarms` & `Work Orders` Tabs) + `BL-096` (`DispatchOrderWindow` Live Ticket Preview Sidebar) + `BL-091` (Offline Playtester Logging & Crash Report Bundler).
@@ -33,11 +33,10 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## 📋 Planned (19)
+## 📋 Planned (18)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** | Deps: `BL-103` |
 | [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | — |
 | [`BL-085`](docs/backlog/BL-085.md) | 🟠 High | High | **Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations** | — |
@@ -59,10 +58,11 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## ✅ Complete (8 recent / max 25)
+## ✅ Complete (9 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** |
 | [`BL-103`](docs/backlog/BL-103.md) | 🔴 Critical | Medium | **Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill** |
 | [`BL-087`](docs/backlog/BL-087.md) | 🔵 Medium | Medium | **Crew & Emergency Resource Status Report Redesign: Variant A KPI Strip, 3-Tab DataGrids, Plant Crew Renaming, Clickable WO Tags & Crew Detail History** |
 | [`BL-086`](docs/backlog/BL-086.md) | 🔵 Medium | Low | **Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)** |
