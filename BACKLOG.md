@@ -27,17 +27,18 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** | — |
 
 ---
 
-## 📋 Planned (18)
+## 📋 Planned (17)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | — |
 | [`BL-085`](docs/backlog/BL-085.md) | 🟠 High | High | **Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations** | — |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
