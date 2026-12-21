@@ -33,20 +33,15 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## 📋 Planned (17)
+## 📋 Planned (12)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
-| [`BL-085`](docs/backlog/BL-085.md) | 🟠 High | High | **Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations** | — |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
-| [`BL-091`](docs/backlog/BL-091.md) | 🔵 Medium | Medium | **Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler** | — |
-| [`BL-092`](docs/backlog/BL-092.md) | 🔵 Medium | Medium | **Unified Reusable Status Bar Component & Cross-Console Visual Audit** | — |
 | [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
-| [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** | — |
 | [`BL-096`](docs/backlog/BL-096.md) | 🔵 Medium | Medium | **`DispatchOrderWindow` Live Ticket Details Preview Sidebar (Mock-up, Implementation & Offline Help Reference)** | Deps: `BL-092` |
-| [`BL-097`](docs/backlog/BL-097.md) | 🔵 Medium | Medium | **Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)** | Deps: `BL-092` |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
 | [`BL-100`](docs/backlog/BL-100.md) | 🔵 Medium | High | **Unified `Construction...` Project Hub & Expanded Real-World Retrofit / Upgrade Catalog (BESS, Substation, Workforce & Plant Equipment)** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
@@ -57,10 +52,15 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## ✅ Complete (10 recent / max 25)
+## ✅ Complete (15 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-085`](docs/backlog/BL-085.md) | 🟠 High | High | **Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations** |
+| [`BL-091`](docs/backlog/BL-091.md) | 🔵 Medium | Medium | **Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler** |
+| [`BL-097`](docs/backlog/BL-097.md) | 🔵 Medium | Medium | **Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)** |
+| [`BL-092`](docs/backlog/BL-092.md) | 🔵 Medium | Medium | **Unified Reusable Status Bar Component & Cross-Console Visual Audit** |
+| [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** |
 | [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** |
 | [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** |
 | [`BL-103`](docs/backlog/BL-103.md) | 🔴 Critical | Medium | **Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill** |

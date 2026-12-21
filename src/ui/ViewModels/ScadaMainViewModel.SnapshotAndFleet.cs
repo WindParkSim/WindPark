@@ -23,19 +23,7 @@ public sealed partial class ScadaMainViewModel
     {
         _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         // Keep speed indicator & active outline synchronized with the session host (including auto-1X slowdowns).
-        if (_session.IsPaused || _session.SpeedMultiplier <= 0)
-        {
-            if (!SpeedStatusDisplay.StartsWith("PAUSED", StringComparison.Ordinal))
-            {
-                SpeedStatusDisplay = "PAUSED";
-            }
-        }
-        else if (!_wasAutoSlowedTo1x || _session.SpeedMultiplier != 1)
-        {
-            _wasAutoSlowedTo1x = false;
-            SpeedStatusDisplay = $"{_session.SpeedMultiplier}X LIVE";
-        }
-        UpdateSpeedHighlight();
+        SyncPlaybackState();
 
         int mins = Math.Clamp(snapshot.WeatherSite.MinuteOfDay, 0, 1439);
         int hh = mins / 60;
@@ -124,24 +112,27 @@ public sealed partial class ScadaMainViewModel
             ? Math.Clamp(_bootVisibleTurbineLimit.Value, 0, snapshot.TurbineFleet.Turbines.Count)
             : snapshot.TurbineFleet.Turbines.Count;
 
-        Turbines.Clear();
+        var nextTurbines = new List<TurbineRowItem>(visibleTurbineCap);
         for (int ti = 0; ti < visibleTurbineCap; ti++)
         {
-            Turbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
+            nextTurbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
         }
+        SyncCollectionInPlace(Turbines, nextTurbines);
 
         UpdateTurbineMatrixCountAndSelection(snapshot);
 
-        // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms.
+        // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms
+        // and sync in place so hover/scroll/selection remain jitter-free across live ticks.
         string? prevAlarmId = _selectedAlarmId;
         var activeAlarmIds = new HashSet<string>(snapshot.ActiveAlarms.Select(static a => a.EventId), StringComparer.OrdinalIgnoreCase);
         _readAlarmEventIds.IntersectWith(activeAlarmIds);
 
-        ActiveAlarms.Clear();
+        var nextAlarms = new List<AlarmRowItem>(snapshot.ActiveAlarms.Count);
         foreach (var alarm in snapshot.ActiveAlarms)
         {
-            ActiveAlarms.Add(BuildAlarmRowItem(alarm, turbineIds, _readAlarmEventIds.Contains(alarm.EventId)));
+            nextAlarms.Add(BuildAlarmRowItem(alarm, turbineIds, _readAlarmEventIds.Contains(alarm.EventId)));
         }
+        SyncAlarmsInPlace(ActiveAlarms, nextAlarms);
 
         _audioService?.ProcessSnapshotAlarms(snapshot.ActiveAlarms);
 
@@ -153,7 +144,7 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(AlarmDetailVisibility));
         OnPropertyChanged(nameof(SelectedAlarmHasUnitVisibility));
 
-        AcknowledgedAlarms.Clear();
+        var nextAckAlarms = new List<AlarmHistoryRowItem>(snapshot.AcknowledgedAlarms?.Count ?? 0);
         if (snapshot.AcknowledgedAlarms is not null)
         {
             foreach (var ack in snapshot.AcknowledgedAlarms)
@@ -165,7 +156,7 @@ public sealed partial class ScadaMainViewModel
                 string capturedEventId = ack.Alarm.EventId;
                 string capturedCode = code;
 
-                AcknowledgedAlarms.Add(new AlarmHistoryRowItem(
+                nextAckAlarms.Add(new AlarmHistoryRowItem(
                     EventId: ack.Alarm.EventId,
                     RaisedTickDisplay: $"T+{ack.Alarm.Tick:D4}",
                     AckTickDisplay: $"T+{ack.AcknowledgedAtTick:D4}",
@@ -181,6 +172,7 @@ public sealed partial class ScadaMainViewModel
                     ReactivateCommand: new RelayCommand(_ => ReactivateAlarm(capturedEventId, capturedCode))));
             }
         }
+        SyncAlarmHistoryInPlace(AcknowledgedAlarms, nextAckAlarms);
 
         var nextWorkOrders = new List<WorkOrderRowItem>();
         if (snapshot.WorkEmergency.WorkOrders is not null)
@@ -206,16 +198,77 @@ public sealed partial class ScadaMainViewModel
         RefreshPlantWideOverview(snapshot);
         RefreshScadaSensors(snapshot);
 
-        OperationalLog.Clear();
+        var nextLog = new List<OperationalLogRowItem>(snapshot.OperationalLog?.Count ?? 0);
         if (snapshot.OperationalLog is not null)
         {
             foreach (var entry in snapshot.OperationalLog)
             {
-                OperationalLog.Add(BuildOperationalLogRow(entry));
+                nextLog.Add(BuildOperationalLogRow(entry));
+            }
+        }
+        SyncCollectionInPlace(OperationalLog, nextLog);
+
+        RefreshSelectedTurbineDetails(snapshot);
+    }
+
+    private static void SyncAlarmsInPlace(ObservableCollection<AlarmRowItem> target, IReadOnlyList<AlarmRowItem> next)
+    {
+        for (int i = 0; i < next.Count; i++)
+        {
+            var candidate = next[i];
+            if (i < target.Count)
+            {
+                var existing = target[i];
+                bool same = string.Equals(existing.EventId, candidate.EventId, StringComparison.OrdinalIgnoreCase)
+                    && existing.IsRead == candidate.IsRead
+                    && string.Equals(existing.TickDisplay, candidate.TickDisplay, StringComparison.Ordinal)
+                    && string.Equals(existing.AlarmCodeDisplay, candidate.AlarmCodeDisplay, StringComparison.Ordinal)
+                    && string.Equals(existing.SeverityLabel, candidate.SeverityLabel, StringComparison.Ordinal)
+                    && string.Equals(existing.Summary, candidate.Summary, StringComparison.Ordinal);
+                if (!same)
+                {
+                    target[i] = candidate;
+                }
+            }
+            else
+            {
+                target.Add(candidate);
             }
         }
 
-        RefreshSelectedTurbineDetails(snapshot);
+        while (target.Count > next.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+        }
+    }
+
+    private static void SyncAlarmHistoryInPlace(ObservableCollection<AlarmHistoryRowItem> target, IReadOnlyList<AlarmHistoryRowItem> next)
+    {
+        for (int i = 0; i < next.Count; i++)
+        {
+            var candidate = next[i];
+            if (i < target.Count)
+            {
+                var existing = target[i];
+                bool same = string.Equals(existing.EventId, candidate.EventId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(existing.AckTickDisplay, candidate.AckTickDisplay, StringComparison.Ordinal)
+                    && string.Equals(existing.AlarmCode, candidate.AlarmCode, StringComparison.Ordinal)
+                    && string.Equals(existing.Summary, candidate.Summary, StringComparison.Ordinal);
+                if (!same)
+                {
+                    target[i] = candidate;
+                }
+            }
+            else
+            {
+                target.Add(candidate);
+            }
+        }
+
+        while (target.Count > next.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+        }
     }
 
     private static string ResolveSensorSource(EventEnvelope ev)
@@ -472,6 +525,7 @@ public sealed partial class ScadaMainViewModel
                 : "Initiate Plant Emergency Shutdown (GENERAL ALARM klaxon, evacuate Plant Crews, shelter contractors, BESS IDLE, Spin-Down / Park turbines, isolate electrical stations, normalize controls). Requires 7-area Plant-Wide Safety Inspection before SYS ARM.";
         }
         PlantEmergencyStopCommand.RaiseCanExecuteChanged();
+        UpdateOnlinePlantStatusBar(snapshot);
 
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId)
             ?? snapshot.TurbineFleet.Turbines.FirstOrDefault();

@@ -21,6 +21,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     int AutosaveIntervalHours => 6;
     bool AutosaveOnExit => true;
     string? ActiveSaveSlotId { get; }
+    ulong? MasterSeed => null;
     bool DebugUiEnabled { get; }
     ScadaSnapshot CurrentSnapshot { get; }
     int SpeedMultiplier { get; }
@@ -37,6 +38,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     event Action<string>? SessionSaved;
     event Action<string>? PlantNameChanged { add { } remove { } }
     event Action<bool>? DebugUiEnabledChanged { add { } remove { } }
+    event Action? PlaybackStateChanged { add { } remove { } }
 
     void SetCustomPlantName(string? customName) { }
     void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit) { }

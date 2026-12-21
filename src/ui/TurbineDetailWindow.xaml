@@ -146,25 +146,16 @@
                 </UniformGrid>
 
                 <!-- Line 3: Compact Fixed-Height Anti-Jitter Operational Status Strip (Button-Only Motion Rule) -->
-                <Border x:Name="WP_TDET_STATUS_BAR"
-                        Height="48"
-                        BorderBrush="{Binding ActiveCommandBrush}"
-                        BorderThickness="1"
-                        CornerRadius="3"
-                        Padding="0"
-                        Background="#0E151E"
-                        debug:DebugTag.Info="[WP-TDET-STATUS-BAR] Live Turbine Operational Status Strip (Fixed-Height Anti-Jitter)">
-                    <Grid Margin="7,4">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="128" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="{Binding ActiveCommandBadgeBg}" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ActiveCommandBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding ActiveCommandBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Text="{Binding ActiveCommandStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    </Grid>
-                </Border>
+                <controls:ScadaStatusBar x:Name="WP_TDET_STATUS_BAR"
+                                         Variant="TwoLineBanner"
+                                         Height="48"
+                                         BadgeWidth="128"
+                                         BadgeText="{Binding ActiveCommandBadge}"
+                                         MessageText="{Binding ActiveCommandStatusText}"
+                                         BorderBrushOverride="{Binding ActiveCommandBrush}"
+                                         BadgeBackgroundOverride="{Binding ActiveCommandBadgeBg}"
+                                         BadgeForegroundOverride="{Binding ActiveCommandBrush}"
+                                         debug:DebugTag.Info="[WP-TDET-STATUS-BAR] Live Turbine Operational Status Strip (Fixed-Height Anti-Jitter)" />
             </StackPanel>
         </Border>
 

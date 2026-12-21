@@ -8,7 +8,7 @@
         Height="640"
         MinWidth="740"
         MinHeight="540"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-MENU-WINDOW] Main Game Menu &amp; Save Slot Manager (Unified Click-Anywhere Selection)">
@@ -37,9 +37,8 @@
                  BorderThickness="0"
                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 MouseDoubleClick="SlotList_MouseDoubleClick"
                  KeyDown="SlotList_KeyDown"
-                 debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Scrollable Career Save Slot Cards (Click Anywhere to Select, Double-Click to Launch)">
+                 debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Scrollable Career Save Slot Cards (Click to Select, Then Click Start New Map / Load Map or Press Enter)">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -47,26 +46,34 @@
                     <Setter Property="Margin" Value="0,0,8,10" />
                     <Setter Property="Background" Value="Transparent" />
                     <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="CardRoot"
                                         Background="{StaticResource ScadaPanelAltBrush}"
-                                        BorderBrush="#263547"
-                                        BorderThickness="1.4"
                                         CornerRadius="4"
-                                        Padding="12">
-                                    <ContentPresenter />
+                                        UseLayoutRounding="True"
+                                        SnapsToDevicePixels="True">
+                                    <Grid>
+                                        <ContentPresenter Margin="13" />
+                                        <Border x:Name="CardOutline"
+                                                BorderBrush="#263547"
+                                                BorderThickness="1.4"
+                                                CornerRadius="4"
+                                                IsHitTestVisible="False"
+                                                SnapsToDevicePixels="True" />
+                                    </Grid>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="CardRoot" Property="Background" Value="#1D2938" />
-                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="#4B637E" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="#4B637E" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter TargetName="CardRoot" Property="Background" Value="#231836" />
-                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
-                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="2.2" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
+                                        <Setter TargetName="CardOutline" Property="BorderThickness" Value="2.2" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -107,7 +114,14 @@
         <Border x:Name="WP_MENU_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,12,0,0"
                 debug:DebugTag.Info="[WP-MENU-FOOTER] Save Slot Status Prompt &amp; Menu Actions">
             <StackPanel>
-                <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           ToolTip="{Binding StatusMessage}"
+                           FontSize="11"
+                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Height="16"
+                           Margin="0,0,0,8"
+                           TextWrapping="NoWrap"
+                           TextTrimming="CharacterEllipsis" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -155,6 +169,7 @@
                                 debug:DebugTag.Info="[WP-MENU-RETURN-BTN] Close Menu And Return To Active SCADA Session" />
                         <Button x:Name="WP_MENU_PROCEED_BTN"
                                 Content="{Binding ProceedButtonLabel}"
+                                IsDefault="True"
                                 IsEnabled="{Binding CanProceed}"
                                 ToolTip="{Binding ProceedButtonToolTip}"
                                 ToolTipService.ShowOnDisabled="True"

@@ -104,6 +104,7 @@ $AppProject = Join-Path $RepoRoot "src\app\WindPark.App.csproj"
 $CoreTestsProject = Join-Path $RepoRoot "tests\WindPark.Tests.csproj"
 $UiTestsProject = Join-Path $RepoRoot "tests\WindPark.UI.Tests\WindPark.UI.Tests.csproj"
 $ValidatorScript = Join-Path $RepoRoot "tools\schema-validator\validate.py"
+$DiagCollectorScript = Join-Path $RepoRoot "tools\Collect-WindParkDiagnostics.ps1"
 $SourceDataDir = Join-Path $RepoRoot "data"
 $LicensePath = Join-Path $RepoRoot "LICENSE"
 $ExeFileName = "WindPark.exe"
@@ -138,6 +139,7 @@ if ($DryRun) {
     if (-not (Test-Path $AppProject)) { throw "Missing app project: $AppProject" }
     if (-not (Test-Path $SourceDataDir)) { throw "Missing data directory: $SourceDataDir" }
     if (-not (Test-Path $ValidatorScript)) { throw "Missing schema validator: $ValidatorScript" }
+    if (-not (Test-Path $DiagCollectorScript)) { throw "Missing offline diagnostic collector script: $DiagCollectorScript" }
     if (-not (Test-Path $LicensePath)) { throw "Missing LICENSE file: $LicensePath" }
     Write-Host "[DRY RUN] All required source paths verified. No files were written to '$OutputRootFull'." -ForegroundColor Yellow
     exit 0
@@ -261,6 +263,13 @@ if (Test-Path $LicensePath) {
     Copy-Item -Path $LicensePath -Destination (Join-Path $PublishDir "LICENSE") -Force
 }
 
+if (Test-Path $DiagCollectorScript) {
+    Copy-Item -Path $DiagCollectorScript -Destination (Join-Path $PublishDir "Collect-WindParkDiagnostics.ps1") -Force
+}
+else {
+    throw "Required offline diagnostic collector script missing: $DiagCollectorScript"
+}
+
 # 5. Generate Desktop Shortcut helper (Portable mode) & Playtest QuickStart guide
 if ($PackageMode -eq "Portable") {
     $ShortcutHelperPath = Join-Path $PublishDir "Create-Desktop-Shortcut.cmd"
@@ -306,10 +315,10 @@ pause
 
 $QuickStartPath = Join-Path $PublishDir "Playtest-QuickStart.txt"
 $BuildDateUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")
-$QuickStartContent = @"
+$QuickStartTemplate = @'
 ======================================================================
-  WindPark v$Version ($Runtime) - Playtest Quick-Start Guide
-  Built: $BuildDateUtc  (Commit: $GitCommit)
+  WindPark v__VERSION__ (__RUNTIME__) - Playtest Quick-Start Guide
+  Built: __BUILD_DATE__  (Commit: __GIT_COMMIT__)
 ======================================================================
 
 1. SYSTEM REQUIREMENTS
@@ -339,7 +348,8 @@ $QuickStartContent = @"
    - Press Spacebar to pause or resume, 1-4 to switch speed (1X-100X),
      Ctrl+D for Dispatch Console, Ctrl+S to Save, F9 to silence horns,
      and Ctrl+M to mute or restore alarm audio.
-   - Click your cash balance in the top bar for the Financial Ledger.
+   - Click Cash Balance in Plant-Wide Operations to open the Financial
+     Ledger.
 
 5. PLAYTESTER DEBUG AND TEST MODE (IN-GAME TOGGLE)
    - To enable playtester diagnostic tools without launch flags:
@@ -352,23 +362,44 @@ $QuickStartContent = @"
        * Debug Tags -> Hover any UI panel or control to see its
                        [WP-...] element ID for bug reports.
 
-6. SAVE SLOTS, SETTINGS, AND CUSTOM AUDIO
-   - Career saves (5 slots) and operator settings are stored locally:
+6. SAVE SLOTS, LOGS, SETTINGS, AND CUSTOM AUDIO
+   - Career saves, rolling session/crash logs, and settings are stored
+     strictly locally (100% offline, zero telemetry):
        %LOCALAPPDATA%\WindPark\saves\
+       %LOCALAPPDATA%\WindPark\logs\
+       %LOCALAPPDATA%\WindPark\diagnostics\
        %LOCALAPPDATA%\WindPark\user-settings.json
    - Optional custom SCADA audio files can be placed in:
        %LOCALAPPDATA%\WindPark\audio\
    - Keep the bundled "data\" folder next to WindPark.exe. Moving or
      deleting it will prevent maps and presets from loading.
 
-7. REPORTING BUGS AND FEEDBACK
-   - File issues or suggestions at:
-       https://github.com/WindParkSim/WindPark/issues
-   - Please include your version (v$Version), map name, world seed,
-     approximate in-game day/time, and any [WP-...] tag IDs if
-     reporting a layout or control issue.
+7. EXPORTING DIAGNOSTIC BUNDLES AND REPORTING BUGS
+   - WindPark never uploads logs automatically. Local Windows user
+     paths (C:\Users\<name>), usernames, and machine names are
+     automatically scrubbed before creating a diagnostic ZIP.
+   - Option A (In-App): Open MENU -> Settings... -> Plant & Career
+     (or press F1 / click ?) and click "Export Diagnostic Bundle...".
+     Optionally check "Include active career save slot".
+   - Option B (If WindPark crashes or will not launch): Right-click
+     Collect-WindParkDiagnostics.ps1 in this folder and select
+     "Run with PowerShell" to create a diagnostic ZIP on your Desktop
+     (pass -IncludeSaves from PowerShell to include save slots).
+   - Submit your report and attach the generated ZIP:
+       * Primary (GitHub Issues):
+         https://github.com/WindParkSim/WindPark/issues
+         (drag and drop the ZIP file directly into the issue box)
+       * Alternative (Email, no GitHub account required):
+         maintainers@windparksim.com
+   - Please include version (v__VERSION__), map name, approximate
+     in-game day/time, and any [WP-...] tag IDs for UI issues.
 ======================================================================
-"@
+'@
+$QuickStartContent = $QuickStartTemplate.
+    Replace('__VERSION__', $Version).
+    Replace('__RUNTIME__', $Runtime).
+    Replace('__BUILD_DATE__', $BuildDateUtc).
+    Replace('__GIT_COMMIT__', $GitCommit)
 Set-Content -Path $QuickStartPath -Value $QuickStartContent -Encoding UTF8
 
 # 6. Strict Prohibited-File Audit

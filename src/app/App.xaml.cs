@@ -39,10 +39,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        RegisterCrashHandlers();
 
         try
         {
             _launchOptions = LaunchOptions.Parse(e.Args);
+            DiagnosticLogger.Default.LogInfo("STARTUP", $"WindPark starting (version={DiagnosticExportHelper.ResolveAppVersion()}, args={e.Args.Length}).");
             bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
                 || _launchOptions.ListCaptureTargets
                 || _launchOptions.DemoMode
@@ -106,20 +108,72 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            string? crashFile = CaptureCrashReport("OnStartup", ex);
             if (_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets)
             {
                 Console.Error.WriteLine($"WindPark capture startup error: {ex}");
             }
             else
             {
-                MessageBox.Show(
-                    $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
-                    "WindPark — Critical Startup Failure",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ShowOfflineCrashNotice("WindPark failed to initialize critical kernel services.", ex, crashFile);
             }
             Shutdown(1);
         }
+    }
+
+    private void RegisterCrashHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            string? crashFile = CaptureCrashReport("DispatcherUnhandledException", args.Exception);
+            if (!(_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets))
+            {
+                ShowOfflineCrashNotice("WindPark encountered an unexpected user-interface error.", args.Exception, crashFile);
+            }
+            args.Handled = true;
+            Shutdown(1);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                CaptureCrashReport("AppDomain.UnhandledException", ex);
+            }
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            CaptureCrashReport("TaskScheduler.UnobservedTaskException", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    private string? CaptureCrashReport(string source, Exception exception)
+    {
+        var metadata = DiagnosticExportHelper.BuildSessionMetadata(_sessionHost);
+        return DiagnosticLogger.Default.WriteCrashReport(source, exception, metadata);
+    }
+
+    private static void ShowOfflineCrashNotice(string headline, Exception ex, string? crashFilePath)
+    {
+        string logHint = string.IsNullOrWhiteSpace(crashFilePath)
+            ? "Logs folder: %LOCALAPPDATA%\\WindPark\\logs\\"
+            : $"Sanitized crash log saved to:\n{crashFilePath}";
+
+        string message =
+            $"{headline}\n\n" +
+            $"Details: {ex.Message}\n\n" +
+            $"{logHint}\n\n" +
+            "To create a complete offline diagnostic ZIP even if WindPark will not launch, run Collect-WindParkDiagnostics.ps1 from your WindPark folder.\n\n" +
+            $"Report bugs at: {DiagnosticSanitizer.IssuesUrl}\n" +
+            $"Or email (no GitHub account required): {DiagnosticSanitizer.MaintainersEmail}";
+
+        MessageBox.Show(
+            message,
+            "WindPark - Unexpected Error",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
     }
 
     private async Task RunPolishedInteractiveStartupAsync()
@@ -197,11 +251,8 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"WindPark failed to initialize critical kernel services:\n\n{ex.Message}",
-                "WindPark — Critical Startup Failure",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            string? crashFile = CaptureCrashReport("RunPolishedInteractiveStartupAsync", ex);
+            ShowOfflineCrashNotice("WindPark failed to initialize critical kernel services.", ex, crashFile);
             Shutdown(1);
         }
     }
@@ -689,6 +740,8 @@ public partial class App : Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        DiagnosticLogger.Default.LogInfo("SHUTDOWN", $"WindPark shutting down (exitCode={e.ApplicationExitCode}).");
+
         if (_sessionHost is not null)
         {
             await _sessionHost.DisposeAsync();

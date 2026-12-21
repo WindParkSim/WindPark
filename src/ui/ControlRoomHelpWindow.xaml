@@ -154,10 +154,16 @@
         <Grid Grid.Row="2" Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Tip: Open the Financial Ledger (accessible by clicking Cash Balance in Plant-Wide Operations) anytime to review 60-day revenue, operating costs, and Lost-MWh trends." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="1" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
+            <TextBlock x:Name="WP_HELP_FOOTER_STATUS" Grid.Column="0" Text="Report bugs at github.com/WindParkSim/WindPark/issues or email maintainers@windparksim.com (if you do not have a GitHub account)." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       debug:DebugTag.Info="[WP-HELP-FOOTER-STATUS] Bug Reporting Guidance &amp; Diagnostic Export Feedback" />
+            <Button x:Name="WP_HELP_EXPORT_DIAG_BTN" Grid.Column="2" Content="Export Diagnostic Bundle..." Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,6" Click="ExportDiagnosticsButton_Click"
+                    debug:DebugTag.Info="[WP-HELP-EXPORT-DIAG-BTN] Generate Sanitized Offline Diagnostic ZIP And Reveal In Explorer" />
+            <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="4" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
                     debug:DebugTag.Info="[WP-HELP-CLOSE-BTN] Close Control-Room Quick Reference Window" />
         </Grid>
     </Grid>

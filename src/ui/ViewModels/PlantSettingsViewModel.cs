@@ -18,6 +18,7 @@ public sealed class PlantSettingsViewModel : ObservableBase
     private readonly UserSettingsStore? _settingsStore;
     private readonly Action<string> _reportStatus;
     private readonly Action<bool>? _onDebugModeChanged;
+    private readonly Func<bool, Persistence.DiagnosticBundleResult>? _exportDiagnosticsHandler;
     private string _plantNameInput;
     private string _defaultMapTitle;
     private bool _debugAndTestModeEnabled;
@@ -26,17 +27,22 @@ public sealed class PlantSettingsViewModel : ObservableBase
     private bool _enableTooltips;
     private TooltipDelayOption _selectedTooltipDelay;
     private int _completedWalkthroughCount;
+    private bool _includeActiveSaveSlotInDiagnostics;
+    private string _diagnosticBundleStatusHint =
+        $"Offline ZIP export scrubs local Windows user paths automatically. Submit at {Persistence.DiagnosticSanitizer.IssuesUrl} or email {Persistence.DiagnosticSanitizer.MaintainersEmail} if you do not have a GitHub account.";
 
     public PlantSettingsViewModel(
         ISimulationSessionHost? session,
         Action<string> reportStatus,
         UserSettingsStore? settingsStore = null,
-        Action<bool>? onDebugModeChanged = null)
+        Action<bool>? onDebugModeChanged = null,
+        Func<bool, Persistence.DiagnosticBundleResult>? exportDiagnosticsHandler = null)
     {
         _session = session;
         _settingsStore = settingsStore;
         _reportStatus = reportStatus;
         _onDebugModeChanged = onDebugModeChanged;
+        _exportDiagnosticsHandler = exportDiagnosticsHandler;
         _defaultMapTitle = session?.MapTitle ?? "No Active Career Loaded";
         _plantNameInput = session?.EffectivePlantName ?? string.Empty;
 
@@ -65,6 +71,7 @@ public sealed class PlantSettingsViewModel : ObservableBase
         ApplyPlantNameCommand = new RelayCommand(_ => ApplyPlantName(), _ => HasActiveSession);
         ResetPlantNameCommand = new RelayCommand(_ => ResetPlantName(), _ => HasActiveSession);
         ResetWalkthroughsCommand = new RelayCommand(_ => ResetWalkthroughs());
+        ExportDiagnosticBundleCommand = new RelayCommand(_ => ExportDiagnosticBundle());
     }
 
     public bool HasActiveSession => _session is not null;
@@ -163,9 +170,36 @@ public sealed class PlantSettingsViewModel : ObservableBase
         }
     }
 
+    public bool CanIncludeActiveSaveSlot =>
+        _session is not null && !_session.IsStandbyMode && !string.IsNullOrWhiteSpace(_session.ActiveSaveSlotId);
+
+    public bool IncludeActiveSaveSlotInDiagnostics
+    {
+        get => _includeActiveSaveSlotInDiagnostics;
+        set => SetProperty(ref _includeActiveSaveSlotInDiagnostics, value);
+    }
+
+    public string DiagnosticBundleStatusHint
+    {
+        get => _diagnosticBundleStatusHint;
+        private set => SetProperty(ref _diagnosticBundleStatusHint, value);
+    }
+
     public RelayCommand ApplyPlantNameCommand { get; }
     public RelayCommand ResetPlantNameCommand { get; }
     public RelayCommand ResetWalkthroughsCommand { get; }
+    public RelayCommand ExportDiagnosticBundleCommand { get; }
+
+    private void ExportDiagnosticBundle()
+    {
+        bool attachSave = IncludeActiveSaveSlotInDiagnostics && CanIncludeActiveSaveSlot;
+        var result = _exportDiagnosticsHandler is not null
+            ? _exportDiagnosticsHandler(attachSave)
+            : DiagnosticExportHelper.ExportOfflineBundle(_session, attachSave);
+
+        DiagnosticBundleStatusHint = result.SummaryMessage;
+        _reportStatus(result.SummaryMessage);
+    }
 
     private void PersistAndApplyTooltips()
     {

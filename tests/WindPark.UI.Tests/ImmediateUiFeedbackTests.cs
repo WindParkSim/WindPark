@@ -205,11 +205,16 @@ public sealed class ImmediateUiFeedbackTests
 
         Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
         Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, vm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT ONLINE", vm.TopPlantStatusBadgeText);
         Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
 
         vm.PlantEmergencyStopCommand.Execute(null);
         Assert.Equal("ISOLATING PLANT...", vm.PlantEmergencyButtonLabel);
         Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Critical, vm.TopPlantStatusSeverity);
+        Assert.Equal("GENERAL ALARM", vm.TopPlantStatusBadgeText);
+        Assert.Contains("PLANT EMERGENCY TRIP ACTIVE", vm.TopPlantStatusMessageText);
         Assert.Contains("PLANT EMERGENCY TRIP ACTIVE", vm.PlantEmergencyBannerText);
         Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
@@ -254,6 +259,8 @@ public sealed class ImmediateUiFeedbackTests
         session.CurrentSnapshot = clearedTick;
         vm.ApplySnapshot(clearedTick);
         Assert.Equal(System.Windows.Visibility.Collapsed, vm.PlantEmergencyBannerVisibility);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, vm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT ONLINE", vm.TopPlantStatusBadgeText);
         Assert.Equal("PLANT EMERGENCY", vm.PlantEmergencyButtonLabel);
     }
 

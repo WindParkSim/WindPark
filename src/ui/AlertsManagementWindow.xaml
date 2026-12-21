@@ -2,6 +2,7 @@
         x:Name="WP_ALRMGMT_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         Title="WindPark SCADA - Custom Alerts Management (USR-*)"
         Width="940"
@@ -135,7 +136,8 @@
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <controls:ScadaStatusBar x:Name="WP_ALRMGMT_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" MessageForegroundOverride="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center"
+                                     debug:DebugTag.Info="[WP-ALRMGMT-STATUS-BAR] Custom Alerts Management Footer Status Bar" />
             <Button x:Name="WP_ALRMGMT_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
                     debug:DebugTag.Info="[WP-ALRMGMT-CLOSE-BTN] Close Alerts Management Window" />
         </Grid>

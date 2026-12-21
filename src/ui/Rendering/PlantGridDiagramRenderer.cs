@@ -1,782 +1,1593 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
-using WindPark.UI.Debug;
-using WindPark.UI.ViewModels;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.Rendering;
 
 /// <summary>
-/// Discrete vector SCADA mimic-board renderer for the Plant &amp; Grid Diagram tab.
-/// Visualizes wind turbines, MV collector feeders, BESS/PCS, switchyard/substation,
-/// auxiliary black-start bus, POI tie-in, and connected homes &amp; factories with live lighting states.
+/// Passive Wallboard A3 WPF vector SCADA mimic renderer for the Plant &amp; Grid Mimic tab and Pop-Out Wallboard (BL-085).
+/// Renders in a crisp wide-aspect fluid logical coordinate space (960..1280 x 392) tuned for 1080p edge-to-edge fit,
+/// preserves rotor and flow phases across snapshot refreshes, supports O(1) viewport-only zoom/pan without component
+/// hover/click interference, and animates in-place without clearing the visual tree on every animation frame.
 /// </summary>
 public sealed class PlantGridDiagramRenderer
 {
-    private static readonly Brush PanelFill = Freeze(Color.FromRgb(18, 27, 38));
-    private static readonly Brush PanelBorder = Freeze(Color.FromRgb(42, 60, 82));
-    private static readonly Brush AccentTeal = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush AccentBlue = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush AccentAmber = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush AccentRed = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush MutedText = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush DarkLine = Freeze(Color.FromRgb(51, 65, 85));
-    private static readonly Brush BuildingWall = Freeze(Color.FromRgb(36, 49, 66));
-    private static readonly Brush BuildingRoof = Freeze(Color.FromRgb(56, 74, 96));
-    private static readonly Brush FactoryWall = Freeze(Color.FromRgb(30, 41, 56));
-    private static readonly Brush WindowLitBright = Freeze(Color.FromRgb(253, 224, 71));
-    private static readonly Brush WindowLitWarm = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush WindowDimFlicker = Freeze(Color.FromRgb(113, 86, 20));
-    private static readonly Brush WindowDark = Freeze(Color.FromRgb(15, 23, 34));
+    public const double MinLogicalWidth = 960.0;
+    public const double MaxLogicalWidth = 1280.0;
+    public const double LogicalHeight = 392.0;
 
-    private double _rotorAngleDeg;
-    private double _flowDashOffset;
+    public const double MinZoomFactor = 1.0;
+    public const double MaxZoomFactor = 3.0;
+
+    /// <summary>
+    /// Exact repeating period of the Hybrid flow StrokeDashArray ([2.2, 4.8] -> 7.0 stroke-thickness units).
+    /// </summary>
+    public const double HybridDashOn = 2.2;
+    public const double HybridDashOff = 4.8;
+    public const double HybridDashPeriod = HybridDashOn + HybridDashOff;
+
+    private static readonly FontFamily ConsolasFont = new("Consolas");
+
+    // Canonical WindPark Dark-Board HMI Palette (Exception-Only Card Borders)
+    private static readonly SolidColorBrush BgBrush = Freeze(Color.FromRgb(9, 13, 18));
+    private static readonly SolidColorBrush CardBrush = Freeze(Color.FromRgb(19, 27, 36));
+    private static readonly SolidColorBrush CardNestedBrush = Freeze(Color.FromRgb(26, 36, 48));
+    private static readonly SolidColorBrush RecessedBrush = Freeze(Color.FromRgb(14, 21, 30));
+    private static readonly SolidColorBrush SlotBgBrush = Freeze(Color.FromRgb(12, 18, 25));
+    private static readonly SolidColorBrush SlotBorderBrush = Freeze(Color.FromRgb(32, 45, 60));
+    private static readonly SolidColorBrush SlotDotBrush = Freeze(Color.FromRgb(40, 55, 73));
+    private static readonly SolidColorBrush BorderNominalBrush = Freeze(Color.FromRgb(38, 52, 69));
+    private static readonly SolidColorBrush BorderMutedBrush = Freeze(Color.FromRgb(30, 42, 56));
+    private static readonly SolidColorBrush InactiveTrackBrush = Freeze(Color.FromRgb(34, 48, 65));
+    private static readonly SolidColorBrush AuxInactiveTrackBrush = Freeze(Color.FromRgb(29, 40, 54));
+    private static readonly SolidColorBrush TextPrimaryBrush = Freeze(Color.FromRgb(230, 237, 243));
+    private static readonly SolidColorBrush TextMutedBrush = Freeze(Color.FromRgb(139, 158, 176));
+    private static readonly SolidColorBrush TextDimBrush = Freeze(Color.FromRgb(92, 112, 133));
+    private static readonly SolidColorBrush LabelFaintBrush = Freeze(Color.FromRgb(56, 74, 94));
+    private static readonly SolidColorBrush TowerNominalBrush = Freeze(Color.FromRgb(100, 116, 139));
+    private static readonly SolidColorBrush TowerFaultBrush = Freeze(Color.FromRgb(180, 54, 78));
+
+    private static readonly SolidColorBrush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static readonly SolidColorBrush TealDimBrush = Freeze(Color.FromRgb(17, 59, 56));
+    private static readonly SolidColorBrush TealSoftBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
+    private static readonly SolidColorBrush TealEdgeBrush = Freeze(Color.FromArgb(190, 45, 212, 191));
+    private static readonly SolidColorBrush SkyBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly SolidColorBrush SkyDimBrush = Freeze(Color.FromRgb(12, 53, 74));
+    private static readonly SolidColorBrush SkyEdgeBrush = Freeze(Color.FromArgb(190, 56, 189, 248));
+    private static readonly SolidColorBrush CyanAutoBrush = Freeze(Color.FromRgb(34, 211, 238));
+    private static readonly SolidColorBrush CyanAutoDimBrush = Freeze(Color.FromRgb(13, 53, 64));
+    private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
+    private static readonly SolidColorBrush AmberDimBrush = Freeze(Color.FromRgb(66, 48, 12));
+    private static readonly SolidColorBrush AmberTintBrush = Freeze(Color.FromArgb(90, 66, 48, 12));
+    private static readonly SolidColorBrush OrangeFireBrush = Freeze(Color.FromRgb(249, 115, 22));
+    private static readonly SolidColorBrush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
+    private static readonly SolidColorBrush RedDimBrush = Freeze(Color.FromRgb(76, 17, 30));
+    private static readonly SolidColorBrush DeadBusBgBrush = Freeze(Color.FromRgb(31, 17, 22));
+    private static readonly SolidColorBrush LotoBgBrush = Freeze(Color.FromRgb(46, 53, 64));
+    private static readonly SolidColorBrush LotoPillBgBrush = Freeze(Color.FromRgb(32, 38, 47));
+    private static readonly SolidColorBrush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
+    private static readonly SolidColorBrush LotoTextBrush = Freeze(Color.FromRgb(209, 213, 219));
+    private static readonly SolidColorBrush HazardYellowBrush = Freeze(Color.FromRgb(250, 204, 21));
+    private static readonly SolidColorBrush HazardPillBgBrush = Freeze(Color.FromRgb(30, 34, 42));
+    private static readonly SolidColorBrush WhiteBrush = Freeze(Colors.White);
+
+    private static readonly SolidColorBrush OceanBgBrush = Freeze(Color.FromRgb(10, 24, 38));
+    private static readonly SolidColorBrush OceanLineBrush = Freeze(Color.FromRgb(22, 53, 77));
+    private static readonly SolidColorBrush BuildingWallBrush = Freeze(Color.FromRgb(35, 48, 66));
+    private static readonly SolidColorBrush BuildingRoofBrush = Freeze(Color.FromRgb(52, 71, 96));
+    private static readonly SolidColorBrush FactoryWallBrush = Freeze(Color.FromRgb(27, 38, 53));
+    private static readonly SolidColorBrush WindowStrokeBrush = Freeze(Color.FromRgb(24, 35, 48));
+    private static readonly SolidColorBrush WindowLitBrightBrush = Freeze(Color.FromRgb(253, 224, 71));
+    private static readonly SolidColorBrush WindowLitWarmBrush = Freeze(Color.FromRgb(250, 204, 21));
+    private static readonly SolidColorBrush WindowDimFlickerBrush = Freeze(Color.FromRgb(113, 86, 20));
+    private static readonly SolidColorBrush WindowDarkBrush = Freeze(Color.FromRgb(17, 25, 36));
+
+    private static readonly Brush HazardStripeBrush = CreateDiagonalStripeBrush(
+        stripeColor: Color.FromRgb(250, 204, 21),
+        baseColor: Color.FromRgb(17, 24, 39),
+        tileSize: 10.0);
+
+    private static readonly Brush RedZebraBrush = CreateDiagonalStripeBrush(
+        stripeColor: Color.FromArgb(145, 244, 63, 94),
+        baseColor: Color.FromArgb(36, 244, 63, 94),
+        tileSize: 8.0);
+
+    private static readonly Brush BlueZebraBrush = CreateDiagonalStripeBrush(
+        stripeColor: Color.FromArgb(108, 56, 189, 248),
+        baseColor: Color.FromArgb(24, 56, 189, 248),
+        tileSize: 8.0);
+
+    // Persistent animation & viewport transform state preserved seamlessly across snapshot refreshes
+    private readonly Dictionary<string, double> _rotorAnglesByUnitId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<AnimatedDashFlow> _dashFlows = [];
+    private readonly List<AnimatedPipFlow> _pipFlows = [];
+    private readonly List<AnimatedRotor> _rotors = [];
+    private readonly List<Ellipse> _pulsingHalos = [];
+    private readonly List<ConsumerWindowVisual> _consumerWindows = [];
+
+    private Canvas? _logicalRoot;
+    private ScaleTransform? _rootScale;
+    private double _currentLogicalWidth = MinLogicalWidth;
+    private double _zoomFactor = MinZoomFactor;
+    private double _panX;
+    private double _panY;
+    private double _flowDashPhase;
+    private double _flowPipDistance;
+    private double _pulseElapsedSec;
+    private double _flickerAccumSec;
     private int _flickerFrame;
 
-    public void AdvanceAnimation(ScadaSnapshot snapshot)
+    public PlantGridMimicModel? LatestModel { get; private set; }
+    public double CurrentLogicalWidth => _currentLogicalWidth;
+    public double ZoomFactor => _zoomFactor;
+    public double PanX => _panX;
+    public double PanY => _panY;
+    public bool IsZoomedOrPanned => _zoomFactor > 1.005 || Math.Abs(_panX) > 0.5 || Math.Abs(_panY) > 0.5;
+
+    /// <summary>
+    /// Computes the fluid logical width in [MinLogicalWidth, MaxLogicalWidth] that fills wide viewports
+    /// cleanly without side letterboxing while preserving 1:1 unstretched circles and rotors.
+    /// </summary>
+    public static double ComputeFluidLogicalWidth(double viewportWidth, double viewportHeight)
     {
-        double avgWind = snapshot.WeatherSite.FreeStreamWindSpeedMps;
-        _rotorAngleDeg = (_rotorAngleDeg + Math.Clamp(avgWind * 0.9, 2.0, 18.0)) % 360.0;
-        _flowDashOffset = (_flowDashOffset - 1.2 + 24.0) % 24.0;
-        _flickerFrame = (_flickerFrame + 1) % 64;
+        if (viewportWidth <= 1.0 || viewportHeight <= 1.0)
+        {
+            return MinLogicalWidth;
+        }
+
+        double ideal = Math.Round(LogicalHeight * (viewportWidth / viewportHeight));
+        return Math.Clamp(ideal, MinLogicalWidth, MaxLogicalWidth);
     }
 
-    public void Render(
-        Canvas canvas,
-        ScadaSnapshot snapshot,
-        string selectedTurbineId,
-        Action<string> onSelectTurbine)
+    /// <summary>
+    /// Computes a strictly continuous, zero-snap WPF StrokeDashOffset in [0, dashPeriod).
+    /// </summary>
+    public static double ComputeSeamlessDashOffset(double continuousPhase, double dashPeriod, bool reverse)
     {
-        double w = canvas.ActualWidth;
-        double h = canvas.ActualHeight;
-        if (w < 120 || h < 120) return;
+        if (dashPeriod <= 1e-6) return 0.0;
+        double wrapped = ((continuousPhase % dashPeriod) + dashPeriod) % dashPeriod;
+        return reverse ? wrapped : (dashPeriod - wrapped) % dashPeriod;
+    }
 
-        canvas.Children.Clear();
+    /// <summary>
+    /// Advances rotor angles, seamless Hybrid power-flow dashes &amp; moving energy pips,
+    /// fire/catastrophic halos, and brownout flicker in-place with zero WPF visual tree rebuilds.
+    /// </summary>
+    public void AdvanceAnimationInPlace(double deltaSeconds, bool isPaused = false)
+    {
+        if (isPaused) return;
+        double dt = Math.Clamp(deltaSeconds, 0.0, 0.1);
+        if (dt <= 0.0) return;
 
-        var gridAssessment = ConsumerGridPowerEvaluator.Evaluate(snapshot);
-        var elecAssets = snapshot.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets();
-        bool subLoto = elecAssets.Any(a => a.AssetId == "SUB-001" && a.LotoLocked);
-        bool subOpen = elecAssets.Any(a => a.AssetId == "SUB-001" && !a.BreakerClosed);
-        bool bessLoto = elecAssets.Any(a => a.AssetId == "BES-001" && a.LotoLocked);
-        bool feederALoto = elecAssets.Any(a => a.AssetId == "FDR-001" && a.LotoLocked);
-        bool feederBLoto = elecAssets.Any(a => a.AssetId == "FDR-002" && a.LotoLocked);
+        _flowDashPhase += dt * 10.5;
+        _flowPipDistance += dt * 42.0;
+        _pulseElapsedSec += dt;
 
-        bool poiEnergized = gridAssessment.VisualState != ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE && !subOpen;
-        bool breakerClosed = snapshot.PlantBessGrid.PlantPosture != PlantPosture.EMERGENCY_PLANT_TRIP && !subOpen;
-
-        // Column X anchors scaled proportionally to canvas width.
-        double leftColX = 14;
-        double leftColW = Math.Max(155, w * 0.27);
-        double midColX = leftColX + leftColW + Math.Max(22, w * 0.045);
-        double midColW = Math.Max(155, w * 0.27);
-        double rightColX = midColX + midColW + Math.Max(26, w * 0.055);
-        double rightColW = Math.Max(165, w - rightColX - 14);
-
-        double topY = 12;
-        double usableH = Math.Max(140, h - 24);
-
-        // ============================================================
-        // 1. LEFT ZONE: WIND TURBINE GENERATION ARRAY
-        // ============================================================
-        var turbineBox = CreateZoneBox(leftColX, topY, leftColW, usableH, "WIND TURBINE ARRAY", "WP-DIAG-TURBINE-GROUP", "WindPark Turbine Generation Array (Click any turbine to inspect)");
-        canvas.Children.Add(turbineBox);
-
-        var turbines = snapshot.TurbineFleet.Turbines;
-        int cols = turbines.Count <= 12 ? 2 : (turbines.Count <= 28 ? 4 : 6);
-        int rows = Math.Max(1, (int)Math.Ceiling(turbines.Count / (double)cols));
-        double cellW = (leftColW - 16) / cols;
-        double cellH = (usableH - 32) / rows;
-
-        for (int i = 0; i < turbines.Count; i++)
+        // 1. Silky-smooth independent per-rotor rotation (zero modulo jump on derated turbines)
+        foreach (var rotor in _rotors)
         {
-            var t = turbines[i];
-            int r = i / cols;
-            int c = i % cols;
-            double cx = leftColX + 8 + (c * cellW) + (cellW * 0.5);
-            double cy = topY + 26 + (r * cellH) + (cellH * 0.44);
-            bool spinning = t.ActivePowerMw > 0.05;
-            bool isSelected = t.TurbineId == selectedTurbineId;
-
-            DrawMiniTurbine(canvas, t, cx, cy, Math.Min(cellW, cellH) * 0.34, spinning, isSelected, onSelectTurbine);
+            double nextAngle = (rotor.Transform.Angle + (dt * 115.0 * rotor.SpeedMult)) % 360.0;
+            rotor.Transform.Angle = nextAngle;
+            _rotorAnglesByUnitId[rotor.UnitKey] = nextAngle;
         }
 
-        // ============================================================
-        // 2. CENTER ZONE: SWITCHYARD/SUBSTATION, BESS/PCS & AUX BUS
-        // ============================================================
-        double switchH = usableH * 0.42;
-        double bessY = topY + switchH + 10;
-        double bessH = usableH * 0.30;
-        double auxY = bessY + bessH + 10;
-        double auxH = Math.Max(42, topY + usableH - auxY);
-
-        // Switchyard / Main Step-Up Substation Box (grey background when in Electrical LOTO)
-        var switchBox = CreateZoneBox(
-            midColX, topY, midColW, switchH,
-            subLoto ? "SWITCHYARD & SUBSTATION [LOTO]" : "SWITCHYARD & SUBSTATION",
-            "WP-DIAG-SWITCHYARD",
-            $"Main Step-Up Substation (34.5kV -> 138kV) | Emergency: {(snapshot.PlantBessGrid.PlantEmergencyActive ? "ACTIVE" : "CLEAR")} | Breaker: {(breakerClosed ? "CLOSED" : "OPEN")} | LOTO: {(subLoto ? "ENGAGED" : "CLEAR")}");
-        if (subLoto)
+        // 2. Seamless modulo-aligned dash offsets
+        foreach (var dash in _dashFlows)
         {
-            switchBox.Background = Freeze(Color.FromRgb(64, 72, 84));
-            switchBox.BorderBrush = Freeze(Color.FromRgb(156, 163, 175));
-        }
-        canvas.Children.Add(switchBox);
-
-        double xfCx = midColX + (midColW * 0.36);
-        double xfCy = topY + (switchH * 0.54);
-        double xfR = Math.Min(16.0, switchH * 0.16);
-
-        // Two overlapping transformer coils (classic electrical single-line symbol)
-        DrawCircle(canvas, xfCx - (xfR * 0.55), xfCy, xfR, Brushes.Transparent, AccentBlue, 2.0);
-        DrawCircle(canvas, xfCx + (xfR * 0.55), xfCy, xfR, Brushes.Transparent, AccentTeal, 2.0);
-
-        // HV Circuit Breaker symbol
-        double brkX = midColX + (midColW * 0.72);
-        double brkY = xfCy;
-        var breakerRect = new Rectangle
-        {
-            Width = 18,
-            Height = 18,
-            Fill = breakerClosed ? AccentTeal : Brushes.Transparent,
-            Stroke = breakerClosed ? AccentTeal : AccentRed,
-            StrokeThickness = 2.2
-        };
-        DebugTag.ApplyDynamicTooltip(
-            breakerRect,
-            "WP-DIAG-HV-BREAKER",
-            $"Main POI HV Circuit Breaker: {(breakerClosed ? "CLOSED (Energized)" : "OPEN (Tripped)")}",
-            showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(breakerRect, brkX - 9);
-        Canvas.SetTop(breakerRect, brkY - 9);
-        canvas.Children.Add(breakerRect);
-
-        // Bus bar link between transformer and breaker
-        canvas.Children.Add(new Line
-        {
-            X1 = xfCx + (xfR * 1.55),
-            Y1 = xfCy,
-            X2 = brkX - 9,
-            Y2 = brkY,
-            Stroke = breakerClosed ? AccentTeal : AccentRed,
-            StrokeThickness = 2.0,
-            IsHitTestVisible = false
-        });
-
-        AddCenteredLabel(canvas, "34.5kV→138kV", xfCx, xfCy + xfR + 4, 9.5, MutedText);
-        AddCenteredLabel(canvas, breakerClosed ? "HV CB: CLOSED" : "HV CB: OPEN", brkX, brkY + 13, 9.5, breakerClosed ? AccentTeal : AccentRed);
-
-        // BESS & PCS Box (grey background when in Electrical LOTO)
-        var bessBox = CreateZoneBox(
-            midColX, bessY, midColW, bessH,
-            bessLoto ? "BESS STORAGE & PCS [LOTO]" : "BESS STORAGE & PCS",
-            "WP-DIAG-BESS",
-            $"LFP Battery Energy Storage | SoC: {snapshot.PlantBessGrid.BessSocPct:F1}% | SoH: {snapshot.PlantBessGrid.BessSohPct:F1}% | Mode: {snapshot.PlantBessGrid.BessPcsMode} | LOTO: {(bessLoto ? "ENGAGED" : "CLEAR")}");
-        if (bessLoto)
-        {
-            bessBox.Background = Freeze(Color.FromRgb(64, 72, 84));
-            bessBox.BorderBrush = Freeze(Color.FromRgb(156, 163, 175));
-        }
-        canvas.Children.Add(bessBox);
-
-        double barX = midColX + 12;
-        double barY = bessY + 26;
-        double barW = Math.Max(40, midColW - 24);
-        double barH = Math.Min(18, Math.Max(11, bessH * 0.28));
-
-        var socTrack = new Rectangle { Width = barW, Height = barH, Fill = WindowDark, Stroke = PanelBorder, StrokeThickness = 1, RadiusX = 2, RadiusY = 2 };
-        Canvas.SetLeft(socTrack, barX);
-        Canvas.SetTop(socTrack, barY);
-        canvas.Children.Add(socTrack);
-
-        double socFrac = Math.Clamp(snapshot.PlantBessGrid.BessSocPct / 100.0, 0.0, 1.0);
-        var socFill = new Rectangle
-        {
-            Width = Math.Max(2, (barW - 2) * socFrac),
-            Height = Math.Max(2, barH - 2),
-            Fill = socFrac < 0.2 ? AccentRed : (socFrac < 0.4 ? AccentAmber : AccentTeal),
-            RadiusX = 2,
-            RadiusY = 2
-        };
-        Canvas.SetLeft(socFill, barX + 1);
-        Canvas.SetTop(socFill, barY + 1);
-        canvas.Children.Add(socFill);
-
-        AddLeftLabel(canvas, $"SoC {snapshot.PlantBessGrid.BessSocPct:F0}%  •  SoH {snapshot.PlantBessGrid.BessSohPct:F1}%", barX, barY + barH + 3, 10, Brushes.White);
-        if (bessH >= 64)
-        {
-            AddLeftLabel(canvas, $"PCS: {snapshot.PlantBessGrid.BessPcsMode}", barX, barY + barH + 17, 9.5, MutedText);
+            dash.Path.StrokeDashOffset = ComputeSeamlessDashOffset(_flowDashPhase * dash.Speed, dash.Period, dash.Reverse);
         }
 
-        // Auxiliary / Black-Start Bus Box
-        canvas.Children.Add(CreateZoneBox(
-            midColX, auxY, midColW, auxH,
-            "AUX / BLACK-START BUS",
-            "WP-DIAG-AUX-BUS",
-            $"Station Auxiliary Power Source: {snapshot.PlantBessGrid.AuxBusSource}"));
-        AddLeftLabel(canvas, $"{snapshot.PlantBessGrid.AuxBusSource}", midColX + 10, auxY + 22, 10, AccentBlue);
-
-        // ============================================================
-        // 3. POWER FLOW INTERCONNECT LINES (Turbines -> Switchyard <-> BESS -> Grid)
-        // ============================================================
-        var activeFeeders = elecAssets
-            .Where(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        if (activeFeeders.Count == 0)
+        // 3. Moving white-cored energy pips along polylines
+        foreach (var pf in _pipFlows)
         {
-            activeFeeders = [new ElectricalAssetState("FDR-001", "MV Feeder A", "34.5 kV AC", "FDR-001")];
-        }
-
-        bool anyGen = snapshot.PlantKpis.TotalOutputMw > 0.05;
-        Brush mvBrush = gridAssessment.VisualState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE
-            ? AccentRed
-            : (gridAssessment.VisualState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AccentAmber : AccentBlue);
-        Brush lotoGreyLine = Freeze(Color.FromRgb(156, 163, 175));
-
-        double firstFeederY = topY + (switchH * 0.25);
-        for (int fi = 0; fi < activeFeeders.Count; fi++)
-        {
-            var fdr = activeFeeders[fi];
-            double frac = activeFeeders.Count == 1 ? 0.5 : 0.22 + (0.62 * fi / (activeFeeders.Count - 1.0));
-            double fy = topY + (switchH * frac);
-            if (fi == 0) firstFeederY = fy;
-            bool fdrOpenOrLoto = fdr.LotoLocked || !fdr.BreakerClosed;
-            Brush fdrLineBrush = fdr.LotoLocked ? lotoGreyLine : (!fdr.BreakerClosed ? AccentRed : mvBrush);
-            DrawFlowLine(
-                canvas,
-                leftColX + leftColW,
-                fy,
-                midColX,
-                fy,
-                fdrLineBrush,
-                anyGen && !fdrOpenOrLoto,
-                $"WP-DIAG-{fdr.AssetId}",
-                fdr.LotoLocked
-                    ? $"{fdr.DisplayName}: ELECTRICAL LOTO"
-                    : (!fdr.BreakerClosed ? $"{fdr.DisplayName}: BREAKER OPEN" : fdr.DisplayName));
-        }
-        AddCenteredLabel(canvas, $"MV 34.5kV ({activeFeeders.Count})", (leftColX + leftColW + midColX) * 0.5, Math.Max(topY + 2, firstFeederY - 14), 9, MutedText);
-
-        // Bidirectional BESS <-> Switchyard vertical link (animated downward when importing grid power to charge BESS)
-        double bessLinkX = midColX + (midColW * 0.5);
-        double poiImportMw = snapshot.PlantBessGrid.PoiImportMw;
-        if (poiImportMw > 0.05 && !bessLoto)
-        {
-            DrawFlowLine(canvas, bessLinkX, topY + switchH, bessLinkX, bessY, AccentBlue, true, "WP-DIAG-BESS-IMPORT", $"Grid-to-BESS Arbitrage Charging: {poiImportMw:F2} MW imported at ${snapshot.PlantBessGrid.SpotPriceUsdPerMwh:F2}/MWh");
-        }
-        else
-        {
-            canvas.Children.Add(new Line
+            if (pf.TotalLength <= 1e-3 || pf.Pips.Count == 0) continue;
+            double norm = ((_flowPipDistance * pf.Speed) % pf.TotalLength) / pf.TotalLength;
+            int count = pf.Pips.Count;
+            for (int i = 0; i < count; i++)
             {
-                X1 = bessLinkX,
-                Y1 = topY + switchH,
-                X2 = bessLinkX,
-                Y2 = bessY,
-                Stroke = AccentTeal,
-                StrokeThickness = 2.0,
-                StrokeDashArray = [3, 2],
-                IsHitTestVisible = false
-            });
-        }
-
-        // POI Transmission Tie-In (Switchyard -> Consumers Grid, or reverse-flow Grid -> Switchyard when importing to BESS)
-        double poiY = topY + (switchH * 0.54);
-        Brush poiBrush = gridAssessment.VisualState switch
-        {
-            ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE => AccentRed,
-            ConsumerPowerVisualState.DEGRADED_FLICKERING => AccentAmber,
-            _ => AccentTeal
-        };
-        if (poiImportMw > 0.05 && !subOpen && !snapshot.PlantBessGrid.UtilityBlackoutActive)
-        {
-            DrawFlowLine(canvas, rightColX, poiY, midColX + midColW, poiY, AccentBlue, true, "WP-DIAG-POI-LINE", $"POI Reverse Grid Import to BESS: {poiImportMw:F2} MW @ ${snapshot.PlantBessGrid.SpotPriceUsdPerMwh:F2}/MWh Spot");
-            AddCenteredLabel(canvas, $"← IMP {poiImportMw:F1} MW", (midColX + midColW + rightColX) * 0.5, poiY - 16, 10, AccentBlue);
-        }
-        else
-        {
-            DrawFlowLine(canvas, midColX + midColW, poiY, rightColX, poiY, poiBrush, poiEnergized, "WP-DIAG-POI-LINE", $"POI Transmission Tie-In: {snapshot.PlantKpis.TotalOutputMw:F2} MW / Demand {snapshot.PlantBessGrid.GridDemandMw:F1} MW ({gridAssessment.StatusLabel})");
-            AddCenteredLabel(canvas, $"{snapshot.PlantKpis.TotalOutputMw:F1} MW", (midColX + midColW + rightColX) * 0.5, poiY - 16, 10, poiBrush);
-        }
-
-        // BL-047: External Utility Grid supplemental feed indicator feeding consumers whenever Wind+BESS < Demand.
-        double extFeedMw = snapshot.PlantBessGrid.ExternalGridFeedMw;
-        if (extFeedMw > 0.05 && !snapshot.PlantBessGrid.UtilityBlackoutActive)
-        {
-            double extY = topY + (switchH * 0.86);
-            DrawFlowLine(canvas, midColX + midColW, extY, rightColX, extY, AccentBlue, true, "WP-DIAG-EXT-GRID-LINE", $"External Utility Grid Feed: +{extFeedMw:F1} MW supplemental power (non-plant revenue)");
-            AddCenteredLabel(canvas, $"Ext +{extFeedMw:F1} MW", (midColX + midColW + rightColX) * 0.5, extY - 14, 9, AccentBlue);
-        }
-
-        // ============================================================
-        // 4. RIGHT ZONE: CONNECTED CONSUMERS (HOMES & FACTORIES)
-        // ============================================================
-        int mins = Math.Clamp(snapshot.WeatherSite.MinuteOfDay, 0, 1439);
-        string clockText = $"Day {snapshot.WeatherSite.DayNumber} {mins / 60:D2}:{mins % 60:D2}";
-        canvas.Children.Add(CreateZoneBox(
-            rightColX, topY, rightColW, usableH,
-            $"GRID CONSUMERS ({snapshot.PlantBessGrid.GridDemandMw:F1} MW)",
-            "WP-DIAG-CONSUMERS",
-            $"Connected Community & Industrial Loads ({clockText}) | Demand: {snapshot.PlantBessGrid.GridDemandMw:F1} MW | Export: {snapshot.PlantKpis.TotalOutputMw:F2} MW | Spot: ${snapshot.PlantBessGrid.SpotPriceUsdPerMwh:F0}/MWh | {gridAssessment.StatusLabel}: {gridAssessment.ReasonSummary}"));
-
-        // Status pill at top of consumer box
-        double pillX = rightColX + 10;
-        double pillY = topY + 24;
-        double pillW = rightColW - 20;
-        var statusPill = new Border
-        {
-            Width = pillW,
-            Background = gridAssessment.VisualState switch
-            {
-                ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE => Freeze(Color.FromRgb(127, 29, 29)),
-                ConsumerPowerVisualState.DEGRADED_FLICKERING => Freeze(Color.FromRgb(66, 48, 12)),
-                _ => Freeze(Color.FromRgb(15, 58, 56))
-            },
-            BorderBrush = poiBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(6, 3, 6, 3),
-            Child = new TextBlock
-            {
-                Text = gridAssessment.StatusLabel,
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 10.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = gridAssessment.VisualState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? Brushes.White : poiBrush,
-                HorizontalAlignment = HorizontalAlignment.Center
+                double t = (norm + (i / (double)count)) % 1.0;
+                if (pf.Reverse) t = (1.0 - t) % 1.0;
+                var pt = InterpolatePolyline(pf.Segments, t * pf.TotalLength);
+                var pip = pf.Pips[i];
+                Canvas.SetLeft(pip, pt.X - (pip.Width * 0.5));
+                Canvas.SetTop(pip, pt.Y - (pip.Height * 0.5));
             }
-        };
-        DebugTag.ApplyDynamicTooltip(
-            statusPill,
-            "WP-DIAG-CONSUMER-STATUS",
-            $"{gridAssessment.StatusLabel}: {gridAssessment.ReasonSummary}",
-            showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(statusPill, pillX);
-        Canvas.SetTop(statusPill, pillY);
-        canvas.Children.Add(statusPill);
-
-        // Vertical local distribution spine inside the consumer zone
-        double distSpineX = rightColX + 16;
-        double homesRowY = pillY + 34;
-        double homesRowH = (usableH - 64) * 0.48;
-        double factoryRowY = homesRowY + homesRowH + 8;
-        double factoryRowH = Math.Max(52, (topY + usableH) - factoryRowY - 8);
-
-        canvas.Children.Add(new Line
-        {
-            X1 = rightColX,
-            Y1 = poiY,
-            X2 = distSpineX,
-            Y2 = poiY,
-            Stroke = poiBrush,
-            StrokeThickness = 2.0,
-            IsHitTestVisible = false
-        });
-        canvas.Children.Add(new Line
-        {
-            X1 = distSpineX,
-            Y1 = homesRowY + (homesRowH * 0.5),
-            X2 = distSpineX,
-            Y2 = factoryRowY + (factoryRowH * 0.5),
-            Stroke = poiBrush,
-            StrokeThickness = 1.8,
-            IsHitTestVisible = false
-        });
-
-        // Draw 3 Residential Houses with lit / flickering / dark windows
-        double bldgStartX = distSpineX + 10;
-        double bldgAreaW = Math.Max(120, rightColW - 34);
-        double houseSlotW = bldgAreaW / 3.0;
-        for (int i = 0; i < 3; i++)
-        {
-            double hx = bldgStartX + (i * houseSlotW) + 4;
-            double hw = Math.Max(34, houseSlotW - 8);
-            double hh = Math.Min(54, homesRowH - 12);
-            double hy = homesRowY + Math.Max(4, (homesRowH - hh) * 0.5);
-            DrawHouse(canvas, i + 1, hx, hy, hw, hh, gridAssessment.VisualState);
         }
 
-        // Draw 2 Industrial Factories with sawtooth roofs, smokestacks, and bay lights
-        double facSlotW = bldgAreaW / 2.0;
-        for (int i = 0; i < 2; i++)
+        // 4. Pulsing fire / catastrophic halos
+        if (_pulsingHalos.Count > 0)
         {
-            double fx = bldgStartX + (i * facSlotW) + 4;
-            double fw = Math.Max(54, facSlotW - 10);
-            double fh = Math.Min(64, factoryRowH - 10);
-            double fy = factoryRowY + Math.Max(4, (factoryRowH - fh) * 0.5);
-            DrawFactory(canvas, i + 1, fx, fy, fw, fh, gridAssessment.VisualState);
+            double opacity = 0.20 + (0.32 * (0.5 + (0.5 * Math.Sin(_pulseElapsedSec * 4.5))));
+            foreach (var halo in _pulsingHalos)
+            {
+                halo.Opacity = opacity;
+            }
+        }
+
+        // 5. Brownout window flicker (~180 ms cadence)
+        _flickerAccumSec += dt;
+        if (_flickerAccumSec >= 0.18)
+        {
+            _flickerAccumSec %= 0.18;
+            _flickerFrame = (_flickerFrame + 1) % 64;
+            UpdateConsumerWindowBrushes();
         }
     }
 
-    private void DrawMiniTurbine(
-        Canvas canvas,
-        TurbineUnitState turbine,
+    /// <summary>
+    /// Zooms the passive wallboard viewport in/out around the cursor anchor in O(1) with zero visual rebuilds.
+    /// </summary>
+    public bool ZoomAt(Canvas hostCanvas, double multiplier, Point cursorInHost)
+    {
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 40 || h < 40) return false;
+
+        double prevZoom = _zoomFactor;
+        double nextZoom = Math.Clamp(prevZoom * multiplier, MinZoomFactor, MaxZoomFactor);
+        if (Math.Abs(nextZoom - prevZoom) < 0.001) return false;
+
+        if (nextZoom <= 1.005)
+        {
+            _zoomFactor = MinZoomFactor;
+            _panX = 0.0;
+            _panY = 0.0;
+        }
+        else
+        {
+            // Keep the logical point under cursorInHost anchored while zooming
+            double baseScale = Math.Min(w / _currentLogicalWidth, h / LogicalHeight);
+            double prevScale = baseScale * prevZoom;
+            double nextScale = baseScale * nextZoom;
+
+            double prevOriginX = ((w - (_currentLogicalWidth * prevScale)) * 0.5) + _panX;
+            double prevOriginY = ((h - (LogicalHeight * prevScale)) * 0.5) + _panY;
+
+            double logicalAnchorX = (cursorInHost.X - prevOriginX) / prevScale;
+            double logicalAnchorY = (cursorInHost.Y - prevOriginY) / prevScale;
+
+            double nextBaseX = (w - (_currentLogicalWidth * nextScale)) * 0.5;
+            double nextBaseY = (h - (LogicalHeight * nextScale)) * 0.5;
+
+            _zoomFactor = nextZoom;
+            _panX = (cursorInHost.X - (logicalAnchorX * nextScale)) - nextBaseX;
+            _panY = (cursorInHost.Y - (logicalAnchorY * nextScale)) - nextBaseY;
+        }
+
+        UpdateViewportFit(hostCanvas);
+        return true;
+    }
+
+    /// <summary>
+    /// Pans the passive wallboard viewport when zoomed above 100%, clamped cleanly to logical bounds.
+    /// </summary>
+    public bool PanBy(Canvas hostCanvas, double deltaX, double deltaY)
+    {
+        if (_zoomFactor <= 1.005) return false;
+        _panX += deltaX;
+        _panY += deltaY;
+        UpdateViewportFit(hostCanvas);
+        return true;
+    }
+
+    /// <summary>
+    /// Resets viewport zoom and pan cleanly back to 100% auto-fit.
+    /// </summary>
+    public void ResetZoomAndPan(Canvas hostCanvas)
+    {
+        _zoomFactor = MinZoomFactor;
+        _panX = 0.0;
+        _panY = 0.0;
+        UpdateViewportFit(hostCanvas);
+    }
+
+    /// <summary>
+    /// Returns true if the viewport aspect ratio changed enough to warrant re-laying out fluid zone widths.
+    /// </summary>
+    public bool NeedsFluidRelayout(Canvas hostCanvas)
+    {
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 80 || h < 80) return false;
+        double desired = ComputeFluidLogicalWidth(w, h);
+        return Math.Abs(desired - _currentLogicalWidth) >= 18.0;
+    }
+
+    /// <summary>
+    /// Updates the uniform fit + zoom/pan transform when the host canvas resizes without rebuilding vector shapes.
+    /// </summary>
+    public void UpdateViewportFit(Canvas hostCanvas)
+    {
+        if (_logicalRoot is null || _rootScale is null) return;
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 40 || h < 40) return;
+
+        double baseScale = Math.Min(w / _currentLogicalWidth, h / LogicalHeight);
+        double effectiveScale = baseScale * _zoomFactor;
+        _rootScale.ScaleX = effectiveScale;
+        _rootScale.ScaleY = effectiveScale;
+
+        double scaledW = _currentLogicalWidth * effectiveScale;
+        double scaledH = LogicalHeight * effectiveScale;
+
+        if (_zoomFactor <= 1.005)
+        {
+            _panX = 0.0;
+            _panY = 0.0;
+        }
+        else
+        {
+            double maxPanX = Math.Max(0.0, ((scaledW - w) * 0.5) + 16.0);
+            double maxPanY = Math.Max(0.0, ((scaledH - h) * 0.5) + 16.0);
+            _panX = Math.Clamp(_panX, -maxPanX, maxPanX);
+            _panY = Math.Clamp(_panY, -maxPanY, maxPanY);
+        }
+
+        double left = ((w - scaledW) * 0.5) + _panX;
+        double top = ((h - scaledH) * 0.5) + _panY;
+        Canvas.SetLeft(_logicalRoot, Math.Floor(left));
+        Canvas.SetTop(_logicalRoot, Math.Floor(top));
+    }
+
+    /// <summary>
+    /// Rebuilds the passive Wallboard A3 vector layout from the latest snapshot and map blueprint.
+    /// Returns the projected model so callers can bind the single-line header pill cleanly.
+    /// </summary>
+    public PlantGridMimicModel Render(
+        Canvas hostCanvas,
+        ScadaSnapshot snapshot,
+        MapPreset? mapPreset = null,
+        string? displayPlantName = null)
+    {
+        var model = PlantGridMimicModelBuilder.Build(snapshot, mapPreset, displayPlantName);
+        LatestModel = model;
+
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 80 || h < 80)
+        {
+            return model;
+        }
+
+        _currentLogicalWidth = ComputeFluidLogicalWidth(w, h);
+
+        hostCanvas.Children.Clear();
+        _dashFlows.Clear();
+        _pipFlows.Clear();
+        _rotors.Clear();
+        _pulsingHalos.Clear();
+        _consumerWindows.Clear();
+
+        _rootScale = new ScaleTransform(1.0, 1.0);
+        _logicalRoot = new Canvas
+        {
+            Width = _currentLogicalWidth,
+            Height = LogicalHeight,
+            Background = Brushes.Transparent,
+            IsHitTestVisible = false,
+            RenderTransform = _rootScale,
+            SnapsToDevicePixels = true,
+            UseLayoutRounding = true
+        };
+        TextOptions.SetTextRenderingMode(_logicalRoot, TextRenderingMode.Auto);
+
+        RenderLogicalWallboard(_logicalRoot, model, _currentLogicalWidth);
+
+        hostCanvas.Children.Add(_logicalRoot);
+        UpdateViewportFit(hostCanvas);
+        ApplyCurrentAnimationPositions();
+
+        return model;
+    }
+
+    private void RenderLogicalWallboard(Canvas root, PlantGridMimicModel m, double logicalW)
+    {
+        bool isOffshore = m.IsOffshore;
+        bool subUnbuilt = !m.Substation.IsBuilt;
+        bool bessUnbuilt = !m.Bess.IsBuilt;
+
+        // Distribute extra fluid horizontal width across the 3 primary columns (circles/rotors stay 1:1!)
+        double extraW = Math.Max(0.0, logicalW - MinLogicalWidth);
+        double extraLeft = Math.Round(extraW * 0.42);
+        double extraCenter = Math.Round(extraW * 0.34);
+
+        double fdrZoneX = 12.0;
+        double fdrZoneW = (isOffshore ? 242.0 : 276.0) + extraLeft;
+        double bus34X = fdrZoneX + fdrZoneW + 24.0;
+
+        double ossX = bus34X + 22.0;
+        const double ossW = 64.0;
+        double shorelineX = ossX + ossW + 26.0;
+
+        double subX = isOffshore ? (shorelineX + 46.0) : (bus34X + 54.0);
+        double subW = (isOffshore ? 216.0 : 256.0) + extraCenter;
+        const double auxGutterW = 24.0;
+        double bessW = subW - auxGutterW;
+        double auxGutterX = subX + subW - 10.0;
+
+        double bus138X = subX + subW + 18.0;
+        double poiBrkX = bus138X + 30.0;
+        double rightX = poiBrkX + 32.0;
+        double rightW = Math.Max(186.0, logicalW - rightX - 12.0);
+
+        // Tight 392px vertical proportions tuned for 1080p (~2.5:1) with zero text shrinkage
+        const double mainLineY = 86.0;
+        const double subY = 10.0, subH = 114.0;
+        const double bessY = 144.0, bessH = 114.0;
+        const double auxY = 278.0, auxH = 104.0;
+
+        // Offshore ocean backdrop & Shoreline boundary
+        if (isOffshore)
+        {
+            double oceanW = shorelineX - 6.0;
+            AddRect(root, 6, 8, oceanW, 376, 6, OceanBgBrush, OceanLineBrush, 1.0);
+            AddText(root, 16, 12, "OFFSHORE LEASE BLOCK (ATLANTIC)", 9.4, SkyBrush, FontWeights.Bold);
+            root.Children.Add(new Line
+            {
+                X1 = shorelineX, Y1 = 10, X2 = shorelineX, Y2 = 382,
+                Stroke = SkyBrush, StrokeThickness = 1.2,
+                StrokeDashArray = [4, 4], Opacity = 0.7
+            });
+            AddRect(root, shorelineX - 42, 366, 84, 16, 3, RecessedBrush, OceanLineBrush, 1.0);
+            AddCenteredText(root, shorelineX, 368.5, "SHORELINE", 8.8, SkyBrush, FontWeights.Bold);
+        }
+
+        // =====================================================================
+        // 1. LEFT ZONE: ACTIVE-ONLY MV COLLECTOR FEEDERS + EMPTY GROWTH SLOTS
+        // =====================================================================
+        double fdrTop = isOffshore ? 26.0 : 10.0;
+        double fdrH = isOffshore ? 336.0 : 372.0;
+        AddRect(root, fdrZoneX, fdrTop, fdrZoneW, fdrH, 5, CardBrush, BorderNominalBrush, 1.0);
+        AddText(root, fdrZoneX + 10, fdrTop + 6, isOffshore ? "INTER-ARRAY FEEDERS (34.5 kV)" : "MV COLLECTOR FEEDERS (34.5 kV)", 9.6, TextMutedBrush, FontWeights.Bold);
+        AddRightText(root, fdrZoneX + fdrZoneW - 10, fdrTop + 6, $"{m.TotalFeederGenerationMw:F1} MW", 10.4, m.TotalFeederGenerationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
+
+        if (m.VisibleFeeders.Count == 0)
+        {
+            AddRect(root, fdrZoneX + 12, fdrTop + 28, fdrZoneW - 24, fdrH - 40, 4, RecessedBrush, SlotBorderBrush, 1.2, dashArray: [5, 4]);
+            AddCenteredText(root, fdrZoneX + (fdrZoneW * 0.5), fdrTop + (fdrH * 0.43), "0 TURBINES COMMISSIONED", 11.0, TextMutedBrush, FontWeights.Bold);
+            AddCenteredText(root, fdrZoneX + (fdrZoneW * 0.5), fdrTop + (fdrH * 0.52), "No active collector feeders", 9.5, TextDimBrush);
+        }
+        else
+        {
+            int maxRows = Math.Max(m.MaxFeederCount, m.VisibleFeeders.Count);
+            const double padX = 8.0, topPad = 26.0, botPad = 8.0;
+            double gap = maxRows >= 7 ? 3.8 : 6.0;
+            double availH = fdrH - topPad - botPad - (gap * Math.Max(0, maxRows - 1));
+            double stripH = Math.Min(isOffshore ? 72.0 : 41.0, availH / Math.Max(1, maxRows));
+            double startY = fdrTop + topPad;
+            double stripW = fdrZoneW - (padX * 2.0);
+            bool compact = stripH < 52.0;
+
+            int unitSeed = 0;
+            for (int fi = 0; fi < m.VisibleFeeders.Count; fi++)
+            {
+                var f = m.VisibleFeeders[fi];
+                double sx = fdrZoneX + padX;
+                double sy = startY + (fi * (stripH + gap));
+
+                if (f.ConstructionOverlay != MimicConstructionOverlay.NONE)
+                {
+                    DrawConstructionFrame(root, sx, sy, stripW, stripH, 4, f.ConstructionOverlay == MimicConstructionOverlay.LOTO_REQUIRED, 2.5);
+                }
+                else
+                {
+                    Brush borderBrush = f.LotoLocked
+                        ? LotoBorderBrush
+                        : (f.BreakerFaulted || f.FaultTurbineCount > 0
+                            ? RedBrush
+                            : (!f.BreakerClosed || f.TimeoutTurbineCount > 0 ? AmberBrush : BorderNominalBrush));
+                    double thickness = ReferenceEquals(borderBrush, BorderNominalBrush) ? 1.0 : 1.6;
+                    AddRect(root, sx, sy, stripW, stripH, 4, f.LotoLocked ? LotoBgBrush : CardNestedBrush, borderBrush, thickness);
+                }
+
+                var (badgeFg, badgeBg) = ResolveFeederBadgeBrushes(f);
+                double metaW = compact ? 54.0 : 62.0;
+
+                AddText(root, sx + 7, sy + (compact ? 4 : 8), f.FeederId, compact ? 9.2 : 10.4, TextPrimaryBrush, FontWeights.Bold);
+                AddText(root, sx + 7, sy + (compact ? 18 : 24), $"{f.ExportMw:F1}MW", compact ? 8.9 : 10.2, f.ExportMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
+                if (!compact)
+                {
+                    AddRect(root, sx + 7, sy + 42, 44, 14, 2, badgeBg, null, 0);
+                    AddCenteredText(root, sx + 29, sy + 43, f.StatusBadgeText, 8.4, badgeFg, FontWeights.Bold);
+                }
+
+                double bayX = sx + metaW;
+                double bayW = stripW - metaW - (compact ? 39.0 : 8.0);
+                int slotCount = f.Slots.Count;
+                bool twoRowUnits = slotCount > 6 && stripH >= 58.0;
+                int uCols = twoRowUnits ? (int)Math.Ceiling(slotCount / 2.0) : Math.Max(1, slotCount);
+                int uRows = twoRowUnits ? 2 : 1;
+                double cellW = bayW / uCols;
+                double cellH = (stripH - 4.0) / uRows;
+                double rotorR = Math.Min(compact ? 7.4 : (twoRowUnits ? 8.4 : 12.2), Math.Min(cellW * 0.35, cellH * 0.28));
+
+                for (int si = 0; si < slotCount; si++)
+                {
+                    var slot = f.Slots[si];
+                    int uc = si % uCols;
+                    int ur = si / uCols;
+                    double tcx = bayX + (uc * cellW) + (cellW * 0.5);
+                    double cellMidY = sy + 2.0 + (ur * cellH) + (cellH * 0.5);
+                    double tcy = sy + 2.0 + (ur * cellH) + (cellH * (compact ? 0.37 : 0.36));
+
+                    if (slot.VisualState == MimicTurbineVisualState.EMPTY_SLOT)
+                    {
+                        DrawEmptyTurbineSlot(root, tcx, cellMidY, cellW, cellH);
+                    }
+                    else
+                    {
+                        unitSeed++;
+                        string unitKey = slot.TurbineId ?? $"{f.FeederId}-S{si}";
+                        DrawTurbineIcon(root, tcx, tcy, rotorR, slot, unitKey, isOffshore, unitSeed * 29.0);
+                    }
+                }
+
+                if (compact)
+                {
+                    AddRect(root, sx + stripW - 37, sy + ((stripH - 14.0) * 0.5), 32, 14, 2, badgeBg, null, 0);
+                    AddCenteredText(root, sx + stripW - 21, sy + ((stripH - 10.5) * 0.5), f.StatusBadgeText, 7.9, badgeFg, FontWeights.Bold);
+                }
+
+                double tapY = sy + (stripH * 0.5);
+                Brush lineBrush = f.LotoLocked
+                    ? LotoBorderBrush
+                    : (f.BreakerFaulted ? RedBrush : (!f.BreakerClosed ? AmberBrush : (f.FaultTurbineCount > 0 ? AmberBrush : TealBrush)));
+
+                DrawHybridFlow(root, [new Point(fdrZoneX + fdrZoneW, tapY), new Point(bus34X, tapY)], lineBrush, f.IsExporting, compact ? 2.2 : 2.8, reverse: false, showChevron: false);
+                DrawSwitchIndicator(root, (fdrZoneX + fdrZoneW + bus34X) * 0.5, tapY, f.SwitchKind, compact ? 10.0 : 12.0, angleDeg: 0.0, lineBrush);
+            }
+        }
+
+        // =====================================================================
+        // 2. 34.5 kV COLLECTOR BUSBAR (+ OFFSHORE OSS / SUBSEA) & PATH 1 (WIND -> BESS)
+        // =====================================================================
+        double bus34Top = fdrTop + 24.0;
+        double bus34Bot = fdrTop + fdrH - 22.0;
+        Brush bus34Brush = subUnbuilt ? TextDimBrush : (m.Substation.LotoLocked ? LotoBorderBrush : (m.Bus34KvEnergized ? SkyBrush : BorderNominalBrush));
+        root.Children.Add(new Line
+        {
+            X1 = bus34X, Y1 = bus34Top, X2 = bus34X, Y2 = bus34Bot,
+            Stroke = bus34Brush, StrokeThickness = 4.5,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
+        AddCenteredText(root, bus34X, bus34Top - 15, "34.5 kV", 9.0, SkyBrush, FontWeights.Bold);
+
+        bool windToSubActive = !subUnbuilt && !m.UtilityBlackoutActive && !m.PlantEmergencyActive && !m.Substation.LotoLocked
+            && m.WindToSubstationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool windToBessActive = !bessUnbuilt && !subUnbuilt && !m.UtilityBlackoutActive && !m.Substation.LotoLocked && !m.Bess.LotoLocked
+            && m.Bess.WindToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool anyFaultTurbine = m.VisibleFeeders.Any(static f => f.FaultTurbineCount > 0);
+        Brush windFlowBrush = anyFaultTurbine ? AmberBrush : TealBrush;
+        double bessMidY = bessY + (bessH * 0.5);
+
+        if (isOffshore)
+        {
+            const double ossY = 48.0, ossH = 76.0;
+            double onshoreTapX = subX - 22.0;
+            bool subseaActive = m.TotalFeederGenerationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw && !m.UtilityBlackoutActive && !m.Substation.LotoLocked;
+
+            DrawHybridFlow(root, [new Point(bus34X, mainLineY), new Point(ossX, mainLineY)], TealBrush, subseaActive, 3.0, reverse: false, showChevron: false);
+            AddRect(root, ossX, ossY, ossW, ossH, 4, CardBrush, SkyBrush, 1.2);
+            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 4, "OSS", 10.2, SkyBrush, FontWeights.Bold);
+            DrawTransformer(root, ossX + (ossW * 0.5), ossY + 38, 10.5, subseaActive, null);
+            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 56, "34.5→138kV", 8.2, TextMutedBrush);
+
+            DrawHybridFlow(root, [new Point(ossX + ossW, mainLineY), new Point(onshoreTapX, mainLineY)], TealBrush, subseaActive, 3.4, reverse: false, showChevron: true);
+            AddCenteredText(root, shorelineX, mainLineY - 20, "SUBSEA", 8.2, SkyBrush, FontWeights.Bold);
+            DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(subX, mainLineY)], windFlowBrush, windToSubActive, 3.2, reverse: false, showChevron: false);
+
+            if (!bessUnbuilt)
+            {
+                DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(onshoreTapX, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.6, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+                if (windToBessActive)
+                {
+                    DrawSwitchIndicator(root, onshoreTapX + 11, bessMidY, MimicSwitchKind.FLOW, 10.0, 0.0, SkyBrush);
+                    AddCenteredText(root, onshoreTapX + 2, bessMidY - 18, "W→B", 8.0, SkyBrush, FontWeights.Bold);
+                }
+            }
+        }
+        else
+        {
+            DrawHybridFlow(root, [new Point(bus34X, mainLineY), new Point(subX, mainLineY)], windFlowBrush, windToSubActive, 3.2, reverse: false, showChevron: true, unbuiltDashed: subUnbuilt);
+            if (!bessUnbuilt)
+            {
+                DrawHybridFlow(root, [new Point(bus34X, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.8, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+                if (windToBessActive)
+                {
+                    DrawSwitchIndicator(root, (bus34X + subX) * 0.5, bessMidY, MimicSwitchKind.FLOW, 11.0, 0.0, SkyBrush);
+                    AddCenteredText(root, (bus34X + subX) * 0.5, bessMidY - 18, $"WIND {m.Bess.WindToBessMw:F1}", 8.2, SkyBrush, FontWeights.Bold);
+                }
+                else
+                {
+                    AddCenteredText(root, (bus34X + subX) * 0.5, bessMidY - 14, "34.5kV", 7.5, LabelFaintBrush);
+                }
+            }
+        }
+
+        // =====================================================================
+        // 3. MAIN SUBSTATION (SUB-001)
+        // =====================================================================
+        var sub = m.Substation;
+        if (sub.ConstructionOverlay != MimicConstructionOverlay.NONE)
+        {
+            DrawConstructionFrame(root, subX, subY, subW, subH, 5, sub.ConstructionOverlay == MimicConstructionOverlay.LOTO_REQUIRED, 3.0);
+        }
+        else
+        {
+            Brush subBorder = subUnbuilt
+                ? TextDimBrush
+                : (sub.LotoLocked ? LotoBorderBrush : (sub.IsTrippedOrBlackout ? RedBrush : (sub.CommsLoss || sub.IsThermalWarning ? AmberBrush : BorderNominalBrush)));
+            double thickness = ReferenceEquals(subBorder, BorderNominalBrush) ? 1.0 : 1.7;
+            DoubleCollection? dash = subUnbuilt ? [5, 4] : (sub.CommsLoss ? [4, 3] : null);
+            AddRect(root, subX, subY, subW, subH, 5, subUnbuilt ? RecessedBrush : (sub.LotoLocked ? LotoBgBrush : CardBrush), subBorder, thickness, dash);
+        }
+
+        AddText(root, subX + 10, subY + 6, isOffshore ? "ONSHORE SUB (SUB-001)" : "MAIN SUBSTATION (SUB-001)", 9.5, sub.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+        AddRect(root, subX + subW - 52, subY + 5, 44, 15, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderNominalBrush, 1.0);
+        AddCenteredText(root, subX + subW - 30, subY + 7, $"TIER {sub.Tier}", 8.9, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : (subUnbuilt ? TextDimBrush : TealBrush), FontWeights.Bold);
+
+        if (subUnbuilt)
+        {
+            AddCenteredText(root, subX + (subW * 0.5), subY + 52, "SUBSTATION NOT BUILT", 11.0, TextMutedBrush, FontWeights.Bold);
+            AddCenteredText(root, subX + (subW * 0.5), subY + 70, "Tier 0 Site Pad", 9.4, TextDimBrush);
+        }
+        else
+        {
+            AddRect(root, subX + 10, subY + 23, subW - 20, 31, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderMutedBrush, 1.0);
+            if (sub.ConstructionOverlay != MimicConstructionOverlay.NONE && !string.IsNullOrWhiteSpace(sub.BannerOverrideText))
+            {
+                AddText(root, subX + 16, subY + 26, sub.BannerOverrideText, 8.8, HazardYellowBrush, FontWeights.Bold);
+                AddText(root, subX + 16, subY + 39, sub.LotoLocked ? "ISOLATED UNDER LOTO CLEARANCE" : "NON-LOTO SITE CONSTRUCTION ACTIVE", 8.1, sub.LotoLocked ? LotoTextBrush : TextMutedBrush);
+            }
+            else
+            {
+                AddText(root, subX + 16, subY + 26, sub.CommsLoss ? "Top-Oil: --- °C" : $"Top-Oil: {sub.TopOilTempC:F0}°C", 9.4, (sub.CommsLoss || sub.IsThermalWarning) ? AmberBrush : TextPrimaryBrush);
+                AddRightText(root, subX + subW - 16, subY + 26, $"Cap: {sub.EffectivePoiCapMw:F0} MW", 9.4, TextMutedBrush);
+                string subLine2 = sub.BannerOverrideText ?? (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? "REVERSE FLOW TO BESS BUS" : "34.5 kV → 138 kV STEP-UP");
+                Brush subLine2Brush = m.PlantEmergencyActive || sub.IsTrippedOrBlackout
+                    ? RedBrush
+                    : (sub.BannerOverrideText is not null ? AmberBrush : (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TextMutedBrush));
+                AddText(root, subX + 16, subY + 39, subLine2, 8.5, subLine2Brush, sub.BannerOverrideText is not null ? FontWeights.Bold : FontWeights.Normal);
+            }
+
+            double xfCx = subX + (subW * 0.48);
+            const double xfCy = mainLineY;
+            bool xfDe = sub.IsTrippedOrBlackout || sub.LotoLocked || sub.Tier == 0;
+            root.Children.Add(new Line { X1 = subX, Y1 = xfCy, X2 = xfCx - 20, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : SkyBrush, StrokeThickness = 2.2 });
+            Brush? xfAbnormal = sub.IsTrippedOrBlackout ? RedBrush : (sub.LotoLocked ? LotoBorderBrush : ((sub.IsThermalWarning || sub.CommsLoss) ? AmberBrush : null));
+            DrawTransformer(root, xfCx, xfCy, 12.5, !xfDe, xfAbnormal);
+            root.Children.Add(new Line { X1 = xfCx + 20, Y1 = xfCy, X2 = subX + subW, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TealBrush), StrokeThickness = 2.2 });
+
+            Brush footerBrush = sub.LotoLocked ? LotoTextBrush : (sub.IsTrippedOrBlackout ? RedBrush : (sub.CommsLoss ? AmberBrush : TealBrush));
+            AddCenteredText(root, xfCx, subY + 99, sub.StatusFooterText, 8.6, footerBrush, FontWeights.Bold);
+        }
+
+        // =====================================================================
+        // 4. DEDICATED RIGHT AUX CONDUIT GUTTER (ZERO CROSSING OVER BESS)
+        // =====================================================================
+        bool gridAuxActive = m.AuxBus.GridAuxFeedActive;
+        DrawHybridFlow(root, [new Point(auxGutterX, subY + subH), new Point(auxGutterX, auxY)], SkyBrush, gridAuxActive, 2.4, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        var tapDot = new Ellipse { Width = 7.2, Height = 7.2, Fill = RecessedBrush, Stroke = gridAuxActive ? SkyBrush : TextDimBrush, StrokeThickness = 1.3 };
+        Canvas.SetLeft(tapDot, auxGutterX - 3.6);
+        Canvas.SetTop(tapDot, subY + subH + 6.4);
+        root.Children.Add(tapDot);
+        AddText(root, auxGutterX + 6, bessY + (bessH * 0.5) - 4, "AUX", 7.8, gridAuxActive ? SkyBrush : TextDimBrush, FontWeights.Bold);
+
+        // =====================================================================
+        // 5. BESS STORAGE YARD & PCS (BES-001) + PATH 2 (SUBSTATION <-> BESS TOP)
+        // =====================================================================
+        var bess = m.Bess;
+        var bs = ResolveBessPalette(bess.VisualMode);
+        double bessBusX = subX + (bessW * 0.5);
+        bool subToBessImport = bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool bessToSubDisch = bess.BessToSubMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool bessTopActive = subToBessImport || bessToSubDisch;
+        Brush bessTopBrush = subToBessImport ? SkyBrush : (bess.VisualMode == MimicBessVisualMode.AUTO ? CyanAutoBrush : TealBrush);
+
+        DrawHybridFlow(root, [new Point(bessBusX, subY + subH), new Point(bessBusX, bessY)], bessTopBrush, bessTopActive, 3.2, reverse: bessToSubDisch, showChevron: false, unbuiltDashed: bessUnbuilt);
+        if (!bessUnbuilt)
+        {
+            DrawSwitchIndicator(root, bessBusX, subY + subH + ((bessY - (subY + subH)) * 0.5), bess.TopSwitchKind, 11.5, angleDeg: bessToSubDisch ? -90.0 : 90.0, bessTopBrush);
+            if (subToBessImport)
+            {
+                AddText(root, bessBusX + 11, subY + subH + 4, $"IMP {bess.GridToBessMw:F1} MW", 8.8, SkyBrush, FontWeights.Bold);
+            }
+            else if (bessToSubDisch)
+            {
+                AddText(root, bessBusX + 11, subY + subH + 4, $"DIS {bess.BessToSubMw:F1} MW", 8.8, bessTopBrush, FontWeights.Bold);
+            }
+        }
+
+        if (bess.ConstructionOverlay != MimicConstructionOverlay.NONE)
+        {
+            DrawConstructionFrame(root, subX, bessY, bessW, bessH, 5, bess.ConstructionOverlay == MimicConstructionOverlay.LOTO_REQUIRED, 2.8);
+        }
+        else
+        {
+            AddRect(root, subX, bessY, bessW, bessH, 5, bs.Fill, bs.Border, bs.StrokeWidth, bs.DashArray);
+        }
+
+        AddText(root, subX + 9, bessY + 6, "BESS & PCS (BES-001)", 9.5, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+        double pillW = Math.Min(82.0, (bess.ModeBadgeText.Length * 6.2) + 12.0);
+        bool bessConstruct = bess.ConstructionOverlay != MimicConstructionOverlay.NONE;
+        AddRect(root, subX + bessW - pillW - 8, bessY + 5, pillW, 14, 3, bessConstruct ? HazardPillBgBrush : bs.PillBg, bessConstruct ? HazardYellowBrush : bs.Border, 0.9);
+        AddCenteredText(root, subX + bessW - (pillW * 0.5) - 8, bessY + 6.5, bess.ModeBadgeText, 8.3, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
+
+        if (bessUnbuilt)
+        {
+            AddCenteredText(root, subX + (bessW * 0.5), bessY + 50, "0 BESS RACKS INSTALLED", 10.2, TextMutedBrush, FontWeights.Bold);
+            AddCenteredText(root, subX + (bessW * 0.5), bessY + 68, "Uncommissioned Yard", 9.0, TextDimBrush);
+        }
+        else
+        {
+            double bx = subX + 10.0, by = bessY + 23.0, bw = bessW - 20.0;
+            const double bh = 17.0;
+            AddRect(root, bx, by, bw, bh, 3, RecessedBrush, BorderNominalBrush, 1.0);
+            double socFrac = Math.Clamp(bess.SocPct / 100.0, 0.0, 1.0);
+            Brush socFill = (bess.CommsLoss || bess.LotoLocked)
+                ? TextDimBrush
+                : (bess.SocPct < 20.0 ? RedBrush : (bess.SocPct < 40.0 ? AmberBrush : (ReferenceEquals(bs.Accent, TextMutedBrush) ? TealBrush : bs.Accent)));
+            if (socFrac > 0.005)
+            {
+                AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, socFill, null, 0);
+            }
+            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, WhiteBrush, FontWeights.Bold);
+
+            AddRect(root, bx, by + 21, bw, 19, 3, RecessedBrush, BorderMutedBrush, 1.0);
+            AddText(root, bx + 7, by + 24, bess.ModeDetailText, 8.4, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
+
+            int failRacks = bess.Racks.Count(static r => r.VisualState == MimicBessRackVisualState.FAILED_EOL);
+            int buildRacks = bess.Racks.Count(static r => r.VisualState is MimicBessRackVisualState.CONSTRUCTION_LOTO or MimicBessRackVisualState.CONSTRUCTION_NO_LOTO);
+            AddText(root, bx, by + 44, $"RACKS ({bess.Racks.Count})", 8.1, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+            if (failRacks > 0 || buildRacks > 0)
+            {
+                string rNote = string.Join(" • ", new[] { failRacks > 0 ? $"{failRacks} EOL/FAIL" : null, buildRacks > 0 ? $"+{buildRacks} BUILD" : null }.Where(static s => s is not null));
+                AddRightText(root, bx + bw, by + 44, rNote, 8.1, failRacks > 0 ? RedBrush : HazardYellowBrush, FontWeights.Bold);
+            }
+            else
+            {
+                AddRightText(root, bx + bw, by + 44, $"{bess.CapacityMwh:F0} MWh", 8.2, bess.LotoLocked ? LotoTextBrush : TextMutedBrush);
+            }
+
+            int rCount = Math.Min(bess.Racks.Count, 15);
+            if (rCount > 0)
+            {
+                double rGap = rCount > 12 ? 2.0 : 3.0;
+                double rw = Math.Min(18.0, (bw - ((rCount - 1) * rGap)) / rCount);
+                double ry = by + 56.0;
+                const double rh = 18.0;
+                for (int ri = 0; ri < rCount; ri++)
+                {
+                    var rack = bess.Racks[ri];
+                    double rx = bx + (ri * (rw + rGap));
+                    switch (rack.VisualState)
+                    {
+                        case MimicBessRackVisualState.CONSTRUCTION_LOTO:
+                        case MimicBessRackVisualState.CONSTRUCTION_NO_LOTO:
+                            DrawConstructionFrame(root, rx, ry, rw, rh, 2, rack.VisualState == MimicBessRackVisualState.CONSTRUCTION_LOTO, 1.8);
+                            AddCenteredText(root, rx + (rw * 0.5), ry + 2, "+", 9.8, HazardYellowBrush, FontWeights.Bold);
+                            break;
+                        case MimicBessRackVisualState.FAILED_EOL:
+                            AddRect(root, rx, ry, rw, rh, 2, RedDimBrush, RedBrush, 1.3);
+                            root.Children.Add(new Line { X1 = rx + 2.5, Y1 = ry + 2.5, X2 = rx + rw - 2.5, Y2 = ry + rh - 2.5, Stroke = RedBrush, StrokeThickness = 1.4 });
+                            root.Children.Add(new Line { X1 = rx + rw - 2.5, Y1 = ry + 2.5, X2 = rx + 2.5, Y2 = ry + rh - 2.5, Stroke = RedBrush, StrokeThickness = 1.4 });
+                            break;
+                        case MimicBessRackVisualState.WARNING:
+                        case MimicBessRackVisualState.COMMS_TIMEOUT:
+                            AddRect(root, rx, ry, rw, rh, 2, AmberDimBrush, AmberBrush, 1.2, rack.VisualState == MimicBessRackVisualState.COMMS_TIMEOUT ? [2, 2] : null);
+                            AddCenteredText(root, rx + (rw * 0.5), ry + 3, rack.VisualState == MimicBessRackVisualState.COMMS_TIMEOUT ? "?" : "!", 9.0, AmberBrush, FontWeights.Bold);
+                            break;
+                        default:
+                            AddRect(root, rx, ry, rw, rh, 2, bs.PillBg, bs.Border, 0.9);
+                            break;
+                    }
+                }
+            }
+        }
+
+        // =====================================================================
+        // 6. PATH 3: BIDIRECTIONAL BESS BOTTOM <-> STATION AUX BUS (BLACKOUT FLOWS)
+        // =====================================================================
+        bool bessIslandedActive = !bessUnbuilt && !bess.LotoLocked && bess.BessToAuxMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool dieselChgBessActive = !bessUnbuilt && !bess.LotoLocked && bess.DieselToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool auxBessActive = bessIslandedActive || dieselChgBessActive;
+        Brush auxBessBrush = dieselChgBessActive ? SkyBrush : AmberBrush;
+
+        DrawHybridFlow(root, [new Point(bessBusX, bessY + bessH), new Point(bessBusX, auxY)], auxBessBrush, auxBessActive, 3.0, reverse: dieselChgBessActive, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
+        if (auxBessActive)
+        {
+            DrawSwitchIndicator(root, bessBusX, bessY + bessH + ((auxY - (bessY + bessH)) * 0.5), MimicSwitchKind.FLOW, 11.0, angleDeg: dieselChgBessActive ? -90.0 : 90.0, auxBessBrush);
+            AddText(root, bessBusX + 11, bessY + bessH + 4, dieselChgBessActive ? $"DSL CHG {bess.DieselToBessMw:F2} MW" : $"ISL AUX {bess.BessToAuxMw:F2} MW", 8.4, auxBessBrush, FontWeights.Bold);
+        }
+
+        // =====================================================================
+        // 7. STATION AUX & EMERGENCY BACKUP POWER BUS (INTERNAL FLOWS)
+        // =====================================================================
+        var aux = m.AuxBus;
+        bool auxAbnormal = aux.Source != AuxBusSource.GRID_STATION_SERVICE || aux.DieselStartFailed;
+        Brush auxBorder = (aux.IsDeadBus || aux.DieselStartFailed || (aux.Source == AuxBusSource.UPS_BATTERY && aux.UpsChargePct < 25.0))
+            ? RedBrush
+            : (auxAbnormal ? AmberBrush : BorderNominalBrush);
+
+        AddRect(root, subX, auxY, subW, auxH, 5, aux.IsDeadBus ? DeadBusBgBrush : CardBrush, auxBorder, auxAbnormal ? 1.7 : 1.0);
+        AddText(root, subX + 10, auxY + 6, aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS", 9.4, aux.IsDeadBus ? RedBrush : TextMutedBrush, FontWeights.Bold);
+
+        const double padA = 8.0, innerGap = 14.0, bh3 = 66.0;
+        double bw3 = (subW - (padA * 2.0) - (innerGap * 2.0)) / 3.0;
+        double by3 = auxY + 24.0;
+        double xUps = subX + padA;
+        double xAts = xUps + bw3 + innerGap;
+        double xDsl = xAts + bw3 + innerGap;
+        double busMidY = by3 + (bh3 * 0.5);
+
+        DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], AmberBrush, aux.DieselToAtsFlowActive, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        Brush upsLinkBrush = aux.UpsToAtsFlowActive
+            ? (aux.UpsChargePct <= 30.0 ? RedBrush : AmberBrush)
+            : (aux.Source == AuxBusSource.GRID_STATION_SERVICE ? SkyBrush : AmberBrush);
+        DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, aux.AtsToUpsFlowActive || aux.UpsToAtsFlowActive, 2.4, reverse: aux.UpsToAtsFlowActive, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+
+        bool upsCrit = aux.Source == AuxBusSource.UPS_BATTERY && aux.UpsChargePct <= 30.0;
+        DrawAuxTile(root, xUps, by3, bw3, bh3, "125V UPS", $"{aux.UpsChargePct:F0}%", aux.UpsSubLabel, aux.UpsToAtsFlowActive || aux.IsDeadBus, (upsCrit || aux.IsDeadBus) ? RedBrush : AmberBrush);
+        DrawAuxTile(root, xAts, by3, bw3, bh3, "ATS BUS", aux.AtsLabel, aux.AtsSubLabel, true, aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush));
+        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, aux.DieselRunning || aux.DieselStartFailed, aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush));
+
+        // =====================================================================
+        // 8. 138 kV BUSBAR, POI BREAKER, UTILITY GRID & CONNECTED LOAD + PUSH/PULL BAR
+        // =====================================================================
+        bool poiReverse = m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool poiActive = !m.UtilityBlackoutActive && !sub.LotoLocked && sub.PoiBreakerClosed
+            && (m.PoiExportMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw || poiReverse);
+        Brush poiBrush = m.UtilityBlackoutActive
+            ? RedBrush
+            : (poiReverse ? SkyBrush : (m.ConsumerAssessment.VisualState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : TealBrush));
+
+        Brush bus138Brush = m.UtilityBlackoutActive ? RedBrush : ((subUnbuilt || sub.LotoLocked) ? TextDimBrush : poiBrush);
+        root.Children.Add(new Line { X1 = subX + subW, Y1 = mainLineY, X2 = bus138X, Y2 = mainLineY, Stroke = bus138Brush, StrokeThickness = 3.0 });
+        root.Children.Add(new Line
+        {
+            X1 = bus138X, Y1 = 40, X2 = bus138X, Y2 = 122,
+            Stroke = bus138Brush, StrokeThickness = 4.5,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
+        });
+        AddCenteredText(root, bus138X, 25, "138 kV", 9.0, m.UtilityBlackoutActive ? RedBrush : poiBrush, FontWeights.Bold);
+
+        DrawHybridFlow(root, [new Point(bus138X, mainLineY), new Point(rightX, mainLineY)], poiBrush, poiActive, 3.4, reverse: poiReverse, showChevron: false);
+        DrawSwitchIndicator(root, poiBrkX, mainLineY, sub.PoiSwitchKind, 13.5, angleDeg: poiReverse ? 180.0 : 0.0, poiBrush);
+        AddCenteredText(root, poiBrkX, mainLineY - 22, "POI CB", 8.8, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, poiBrkX, mainLineY + 12, poiReverse ? $"←{m.Bess.GridToBessMw:F1}" : $"{m.PoiExportMw:F1}MW", 9.2, poiBrush, FontWeights.Bold);
+
+        // Right Top: External 138 kV Grid
+        const double gridBoxY = 10.0, gridBoxH = 92.0, consBoxY = 124.0, consBoxH = 258.0;
+        AddRect(root, rightX, gridBoxY, rightW, gridBoxH, 5, CardBrush, m.UtilityBlackoutActive ? RedBrush : BorderNominalBrush, m.UtilityBlackoutActive ? 1.6 : 1.0);
+        AddText(root, rightX + 10, gridBoxY + 6, "EXTERNAL 138 kV GRID", 9.4, TextMutedBrush, FontWeights.Bold);
+        AddRect(root, rightX + 10, gridBoxY + 23, rightW - 20, 20, 3, m.UtilityBlackoutActive ? RedDimBrush : RecessedBrush, m.UtilityBlackoutActive ? RedBrush : BorderMutedBrush, 1.0);
+        AddCenteredText(root, rightX + (rightW * 0.5), gridBoxY + 27, m.UtilityBlackoutActive ? "138 kV UTILITY BLACKOUT" : "UTILITY INTERTIE ONLINE", 8.8, m.UtilityBlackoutActive ? RedBrush : TealBrush, FontWeights.Bold);
+        AddText(root, rightX + 10, gridBoxY + 51, $"Spot: ${m.SpotPriceUsdPerMwh:F2}/MWh", 9.4, m.SpotPriceUsdPerMwh < 0.0 ? RedBrush : TextPrimaryBrush);
+        AddText(root, rightX + 10, gridBoxY + 67, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? $"Ext Feed: +{m.ExternalGridFeedMw:F1} MW" : "No Ext Supplement", 8.9, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TextMutedBrush);
+
+        // Twin vertical delivery drops from Grid -> Connected Load
+        double dropX1 = rightX + (rightW * 0.32);
+        double dropX2 = rightX + (rightW * 0.68);
+        bool plantDropActive = !m.UtilityBlackoutActive && m.PoiExportMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool extDropActive = !m.UtilityBlackoutActive && m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        DrawHybridFlow(root, [new Point(dropX1, gridBoxY + gridBoxH), new Point(dropX1, consBoxY)], m.ConsumerAssessment.VisualState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : TealBrush, plantDropActive, 3.0, reverse: false, showChevron: true);
+        DrawHybridFlow(root, [new Point(dropX2, gridBoxY + gridBoxH), new Point(dropX2, consBoxY)], SkyBrush, extDropActive, 2.8, reverse: false, showChevron: true);
+        if (extDropActive)
+        {
+            AddText(root, dropX2 + 10, gridBoxY + gridBoxH + 5, $"+{m.ExternalGridFeedMw:F1}", 8.5, SkyBrush, FontWeights.Bold);
+        }
+
+        // Right Bottom: Connected Load (Single Hero Demand + Simplified KPI Push/Pull Bar + Animated Buildings)
+        var cState = m.ConsumerAssessment.VisualState;
+        Brush consBorder = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? RedBrush : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : BorderNominalBrush);
+        AddRect(root, rightX, consBoxY, rightW, consBoxH, 5, CardBrush, consBorder, ReferenceEquals(consBorder, BorderNominalBrush) ? 1.0 : 1.6);
+        AddText(root, rightX + 10, consBoxY + 6, "CONNECTED LOAD", 9.4, TextMutedBrush, FontWeights.Bold);
+        string statusTxt = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? "OUTAGE" : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? "BROWNOUT" : "STEADY");
+        Brush statusBrush = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? RedBrush : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : TealBrush);
+        AddRect(root, rightX + rightW - 68, consBoxY + 5, 58, 14, 3, RecessedBrush, statusBrush, 1.0);
+        AddCenteredText(root, rightX + rightW - 39, consBoxY + 6.5, statusTxt, 8.6, statusBrush, FontWeights.Bold);
+
+        // Single Hero Demand Number + Simplified KPI Push/Pull Bar (No GEN/DEM Pips)
+        double hmX = rightX + 10.0, hmY = consBoxY + 24.0, hmW = rightW - 20.0;
+        const double hmH = 66.0;
+        AddRect(root, hmX, hmY, hmW, hmH, 4, RecessedBrush, BorderMutedBrush, 1.0);
+        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 5, "GRID DEMAND", 8.6, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 18, $"{m.GridDemandMw:F1} MW", 21.0, m.UtilityBlackoutActive ? RedBrush : TextPrimaryBrush, FontWeights.Bold);
+        DrawSimplifiedPushPullBar(root, hmX + 10.0, hmY + 49.0, hmW - 20.0, 10.5, m.PowerBalance);
+
+        DrawConsumerBuildings(root, rightX + 9.0, hmY + hmH + 8.0, rightW - 18.0, consBoxH - (hmH + 38.0), cState);
+    }
+
+    private void DrawHybridFlow(
+        Canvas root,
+        IReadOnlyList<Point> points,
+        Brush strokeBrush,
+        bool active,
+        double width,
+        bool reverse,
+        bool showChevron,
+        bool unbuiltDashed = false,
+        Brush? inactiveBrush = null)
+    {
+        if (points.Count < 2) return;
+
+        var geom = CreatePolylineGeometry(points);
+
+        var basePath = new Path
+        {
+            Data = geom,
+            Stroke = active ? strokeBrush : (inactiveBrush ?? InactiveTrackBrush),
+            StrokeThickness = active ? width : Math.Max(1.5, width - 0.9),
+            Opacity = active ? 0.34 : (unbuiltDashed ? 0.42 : 0.72),
+            StrokeDashArray = (!active && unbuiltDashed) ? [3, 4] : null,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round
+        };
+        root.Children.Add(basePath);
+
+        if (!active) return;
+
+        var animPath = new Path
+        {
+            Data = geom,
+            Stroke = strokeBrush,
+            StrokeThickness = Math.Max(1.8, width - 0.5),
+            StrokeDashArray = [HybridDashOn, HybridDashOff],
+            StrokeDashOffset = ComputeSeamlessDashOffset(_flowDashPhase, HybridDashPeriod, reverse),
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round
+        };
+        root.Children.Add(animPath);
+        _dashFlows.Add(new AnimatedDashFlow(animPath, HybridDashPeriod, 1.0, reverse));
+
+        var segments = new List<PolylineSegment>(points.Count - 1);
+        double totalLen = 0.0;
+        for (int i = 0; i < points.Count - 1; i++)
+        {
+            double dx = points[i + 1].X - points[i].X;
+            double dy = points[i + 1].Y - points[i].Y;
+            double len = Math.Sqrt((dx * dx) + (dy * dy));
+            segments.Add(new PolylineSegment(points[i].X, points[i].Y, dx, dy, len, totalLen));
+            totalLen += len;
+        }
+
+        int pipCount = Math.Clamp((int)Math.Round(totalLen / 58.0), 1, 5);
+        var pips = new List<Ellipse>(pipCount);
+        for (int i = 0; i < pipCount; i++)
+        {
+            var pip = new Ellipse
+            {
+                Width = 4.8,
+                Height = 4.8,
+                Fill = WhiteBrush,
+                Stroke = strokeBrush,
+                StrokeThickness = 1.4
+            };
+            root.Children.Add(pip);
+            pips.Add(pip);
+        }
+        _pipFlows.Add(new AnimatedPipFlow(pips, segments, totalLen, 1.0, reverse));
+
+        if (showChevron)
+        {
+            int midIdx = (points.Count - 1) / 2;
+            var a = points[midIdx];
+            var b = points[midIdx + 1];
+            double mx = (a.X + b.X) * 0.5;
+            double my = (a.Y + b.Y) * 0.5;
+            double angDeg = Math.Atan2(b.Y - a.Y, b.X - a.X) * (180.0 / Math.PI);
+            if (reverse) angDeg += 180.0;
+
+            var chevron = new Polygon
+            {
+                Points = [new Point(-3.8, -3.0), new Point(4.2, 0.0), new Point(-3.8, 3.0)],
+                Fill = strokeBrush,
+                RenderTransform = new RotateTransform(angDeg)
+            };
+            Canvas.SetLeft(chevron, mx);
+            Canvas.SetTop(chevron, my);
+            root.Children.Add(chevron);
+        }
+    }
+
+    private static void DrawSwitchIndicator(
+        Canvas root,
         double cx,
         double cy,
-        double bladeRadius,
-        bool spinning,
-        bool selected,
-        Action<string> onSelectTurbine)
+        MimicSwitchKind kind,
+        double size,
+        double angleDeg,
+        Brush color)
     {
-        double r = Math.Clamp(bladeRadius, 12.0, 26.0);
-        bool isLoto = turbine.LotoLocked || turbine.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-        Brush statusBrush = ScadaMainViewModel.GetStateBrush(turbine.OperationalState);
+        if (kind == MimicSwitchKind.UNBUILT) return;
+        double half = size * 0.5;
 
-        if (isLoto)
+        switch (kind)
         {
-            var lotoTile = new Border
+            case MimicSwitchKind.FLOW:
             {
-                Width = (r * 2.4) + 18,
-                Height = (r * 2.75) + 18,
-                Background = Freeze(Color.FromRgb(64, 72, 84)),
-                BorderBrush = Freeze(Color.FromRgb(156, 163, 175)),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                IsHitTestVisible = false
+                var arrow = new Polygon
+                {
+                    Points =
+                    [
+                        new Point(-half * 0.85, -half * 0.78),
+                        new Point(half * 0.95, 0.0),
+                        new Point(-half * 0.85, half * 0.78)
+                    ],
+                    Fill = color,
+                    Stroke = BgBrush,
+                    StrokeThickness = 1.0,
+                    RenderTransform = new RotateTransform(angleDeg)
+                };
+                Canvas.SetLeft(arrow, cx);
+                Canvas.SetTop(arrow, cy);
+                root.Children.Add(arrow);
+                break;
+            }
+            case MimicSwitchKind.IDLE_CLOSED:
+            {
+                var diamond = new Polygon
+                {
+                    Points =
+                    [
+                        new Point(0.0, -half * 0.56),
+                        new Point(half * 0.56, 0.0),
+                        new Point(0.0, half * 0.56),
+                        new Point(-half * 0.56, 0.0)
+                    ],
+                    Fill = RecessedBrush,
+                    Stroke = TextDimBrush,
+                    StrokeThickness = 1.3
+                };
+                Canvas.SetLeft(diamond, cx);
+                Canvas.SetTop(diamond, cy);
+                root.Children.Add(diamond);
+                break;
+            }
+            case MimicSwitchKind.OPEN:
+                AddRect(root, cx - half, cy - half, size, size, 1.5, BgBrush, AmberBrush, 1.6);
+                break;
+            case MimicSwitchKind.FAULT:
+                AddRect(root, cx - half, cy - half, size, size, 1.5, RedDimBrush, RedBrush, 1.6);
+                root.Children.Add(new Line { X1 = cx - half + 2.2, Y1 = cy + half - 2.2, X2 = cx + half - 2.2, Y2 = cy - half + 2.2, Stroke = RedBrush, StrokeThickness = 1.6 });
+                break;
+            case MimicSwitchKind.LOTO:
+                AddRect(root, cx - half, cy - half, size, size, 1.5, LotoBgBrush, LotoBorderBrush, 1.6);
+                AddCenteredText(root, cx, cy - (size * 0.42), "L", Math.Max(7.2, size * 0.62), LotoTextBrush, FontWeights.Bold);
+                break;
+        }
+    }
+
+    private void DrawTurbineIcon(
+        Canvas root,
+        double cx,
+        double cy,
+        double r,
+        MimicTurbineSlot slot,
+        string unitKey,
+        bool isOffshore,
+        double defaultPhaseDeg)
+    {
+        var st = slot.VisualState;
+        double tileW = (r + 2.8) * 2.0;
+        double tileH = (r * 2.55) + 3.6;
+        double tileX = cx - (tileW * 0.5);
+        double tileY = cy - r - 2.0;
+
+        if (st == MimicTurbineVisualState.LOTO)
+        {
+            AddRect(root, tileX, tileY, tileW, tileH, 2.5, LotoBgBrush, LotoBorderBrush, 1.0);
+        }
+        else if (st is MimicTurbineVisualState.CONSTRUCTION_LOTO or MimicTurbineVisualState.CONSTRUCTION_NO_LOTO)
+        {
+            DrawConstructionFrame(root, tileX, tileY, tileW, tileH, 2.5, st == MimicTurbineVisualState.CONSTRUCTION_LOTO, 2.0);
+        }
+        else if (st == MimicTurbineVisualState.COMMS_TIMEOUT)
+        {
+            AddRect(root, tileX, tileY, tileW, tileH, 2.5, AmberTintBrush, AmberBrush, 1.0, [3, 2]);
+        }
+        else if (st is MimicTurbineVisualState.ACTIVE_NACELLE_FIRE or MimicTurbineVisualState.CATASTROPHIC_FAILURE)
+        {
+            Brush haloBrush = st == MimicTurbineVisualState.ACTIVE_NACELLE_FIRE ? OrangeFireBrush : RedBrush;
+            double hr = r + 2.8;
+            var halo = new Ellipse
+            {
+                Width = hr * 2.0,
+                Height = hr * 2.0,
+                Fill = haloBrush,
+                Stroke = haloBrush,
+                StrokeThickness = 1.3,
+                Opacity = 0.30
             };
-            Canvas.SetLeft(lotoTile, cx - (lotoTile.Width * 0.5));
-            Canvas.SetTop(lotoTile, cy - r - 6);
-            canvas.Children.Add(lotoTile);
+            Canvas.SetLeft(halo, cx - hr);
+            Canvas.SetTop(halo, cy - hr);
+            root.Children.Add(halo);
+            _pulsingHalos.Add(halo);
         }
 
-        // Tower pylon
-        canvas.Children.Add(new Line
+        Brush bladeBrush = st switch
         {
-            X1 = cx,
-            Y1 = cy,
-            X2 = cx,
-            Y2 = cy + (r * 1.45),
-            Stroke = selected ? Brushes.White : MutedText,
-            StrokeThickness = selected ? 2.6 : 2.0,
-            IsHitTestVisible = false
+            MimicTurbineVisualState.NOMINAL => TealBrush,
+            MimicTurbineVisualState.DERATED_CURTAILED => AmberBrush,
+            MimicTurbineVisualState.PARKED_OFFLINE => TextDimBrush,
+            MimicTurbineVisualState.LOTO or MimicTurbineVisualState.CONSTRUCTION_LOTO => LotoBorderBrush,
+            MimicTurbineVisualState.CONSTRUCTION_NO_LOTO => HazardYellowBrush,
+            MimicTurbineVisualState.COMMS_TIMEOUT => AmberBrush,
+            MimicTurbineVisualState.ACTIVE_NACELLE_FIRE => OrangeFireBrush,
+            _ => RedBrush
+        };
+
+        Brush towerBrush = st is MimicTurbineVisualState.LOTO or MimicTurbineVisualState.CONSTRUCTION_LOTO
+            ? LotoBorderBrush
+            : (st is MimicTurbineVisualState.FAULT_TRIP or MimicTurbineVisualState.CATASTROPHIC_FAILURE or MimicTurbineVisualState.ACTIVE_NACELLE_FIRE
+                ? TowerFaultBrush
+                : TowerNominalBrush);
+
+        double baseY = cy + (r * 1.42);
+        root.Children.Add(new Line
+        {
+            X1 = cx, Y1 = cy, X2 = cx, Y2 = baseY,
+            Stroke = towerBrush,
+            StrokeThickness = Math.Max(1.3, r * 0.16),
+            StrokeDashArray = st == MimicTurbineVisualState.CONSTRUCTION_NO_LOTO ? [2, 2] : null,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round
         });
 
-        // 3 Rotor blades
-        double baseAngle = spinning ? (_rotorAngleDeg + (turbine.TurbineId.GetHashCode() & 63)) : 30.0;
+        root.Children.Add(new Line
+        {
+            X1 = cx - (r * (isOffshore ? 0.55 : 0.42)),
+            Y1 = baseY,
+            X2 = cx + (r * (isOffshore ? 0.55 : 0.42)),
+            Y2 = baseY,
+            Stroke = isOffshore ? SkyBrush : towerBrush,
+            StrokeThickness = isOffshore ? 1.0 : 1.1,
+            Opacity = isOffshore ? 0.7 : 1.0
+        });
+
+        double startAngle = _rotorAnglesByUnitId.TryGetValue(unitKey, out double savedDeg)
+            ? savedDeg
+            : (30.0 + defaultPhaseDeg) % 360.0;
+        var rotTransform = new RotateTransform(startAngle);
+        var rotorHost = new Canvas
+        {
+            Width = 0,
+            Height = 0,
+            RenderTransform = rotTransform
+        };
+        Canvas.SetLeft(rotorHost, cx);
+        Canvas.SetTop(rotorHost, cy);
+
+        double bladeW = Math.Max(1.35, r * 0.17);
         for (int b = 0; b < 3; b++)
         {
-            double rad = (baseAngle + (b * 120.0)) * (Math.PI / 180.0);
-            canvas.Children.Add(new Line
+            double rad = (b * 120.0) * (Math.PI / 180.0);
+            double len = (st == MimicTurbineVisualState.CATASTROPHIC_FAILURE && b == 1) ? r * 0.42 : r;
+            rotorHost.Children.Add(new Line
             {
-                X1 = cx,
-                Y1 = cy,
-                X2 = cx + (Math.Sin(rad) * r),
-                Y2 = cy - (Math.Cos(rad) * r),
-                Stroke = statusBrush,
-                StrokeThickness = 2.0,
-                IsHitTestVisible = false
+                X1 = 0, Y1 = 0,
+                X2 = Math.Sin(rad) * len,
+                Y2 = -Math.Cos(rad) * len,
+                Stroke = bladeBrush,
+                StrokeThickness = bladeW,
+                StrokeDashArray = st == MimicTurbineVisualState.CONSTRUCTION_NO_LOTO ? [2, 2] : null,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round
             });
         }
+        root.Children.Add(rotorHost);
 
-        // Clickable nacelle hub hitbox
-        var hub = new Ellipse
+        if (slot.RotorSpeedMultiplier > 0.01)
         {
-            Width = 14,
-            Height = 14,
-            Fill = statusBrush,
-            Stroke = selected ? Brushes.White : Brushes.Black,
-            StrokeThickness = selected ? 2.0 : 1.0,
-            Cursor = Cursors.Hand
-        };
-        DebugTag.ApplyDynamicTooltip(
-            hub,
-            $"WP-DIAG-TURBINE-{turbine.TurbineId}",
-            $"Turbine {turbine.TurbineId} ({(isLoto ? "LOTO LOCKED OUT" : turbine.OperationalState.ToString())}): {turbine.ActivePowerMw:F2} MW | Feeder: {turbine.FeederId}",
-            showPlayerTipWhenNormal: true);
+            _rotors.Add(new AnimatedRotor(unitKey, rotTransform, slot.RotorSpeedMultiplier));
+        }
 
-        string id = turbine.TurbineId;
-        hub.MouseLeftButtonDown += (_, _) => onSelectTurbine(id);
-        Canvas.SetLeft(hub, cx - 7);
-        Canvas.SetTop(hub, cy - 7);
-        canvas.Children.Add(hub);
-
-        AddCenteredLabel(canvas, isLoto ? $"{turbine.TurbineId} [LOTO]" : $"{turbine.TurbineId} {turbine.ActivePowerMw:F1}MW", cx, cy + (r * 1.45) + 2, 9.5, (selected || isLoto) ? Brushes.White : MutedText);
-    }
-
-    private void DrawHouse(
-        Canvas canvas,
-        int index,
-        double x,
-        double y,
-        double w,
-        double h,
-        ConsumerPowerVisualState powerState)
-    {
-        double roofH = h * 0.36;
-        double bodyY = y + roofH;
-        double bodyH = h - roofH;
-
-        // Pitched roof
-        var roof = new Polygon
+        if (st == MimicTurbineVisualState.PARKED_OFFLINE)
         {
-            Fill = BuildingRoof,
-            Stroke = PanelBorder,
-            StrokeThickness = 1,
-            Points =
-            [
-                new Point(x - 2, bodyY),
-                new Point(x + (w * 0.5), y),
-                new Point(x + w + 2, bodyY)
-            ]
-        };
-        canvas.Children.Add(roof);
-
-        // House body
-        var body = new Rectangle
+            double hr = Math.Max(2.0, r * 0.24);
+            var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = RecessedBrush, Stroke = TextDimBrush, StrokeThickness = 1.2 };
+            Canvas.SetLeft(hub, cx - hr);
+            Canvas.SetTop(hub, cy - hr);
+            root.Children.Add(hub);
+        }
+        else if (st == MimicTurbineVisualState.COMMS_TIMEOUT)
         {
-            Width = w,
-            Height = bodyH,
-            Fill = BuildingWall,
-            Stroke = PanelBorder,
-            StrokeThickness = 1
-        };
-        DebugTag.ApplyDynamicTooltip(
-            body,
-            $"WP-DIAG-HOUSE-{index}",
-            $"Residential Load #{index}: Lights {DescribeLighting(powerState)}",
-            showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(body, x);
-        Canvas.SetTop(body, bodyY);
-        canvas.Children.Add(body);
-
-        // 2 Lit / Flickering / Dark Windows
-        double winW = Math.Max(6, w * 0.24);
-        double winH = Math.Max(6, bodyH * 0.36);
-        double winY = bodyY + (bodyH * 0.24);
-
-        for (int wi = 0; wi < 2; wi++)
+            double hr = Math.Max(4.2, r * 0.48);
+            var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = RecessedBrush, Stroke = AmberBrush, StrokeThickness = 1.1 };
+            Canvas.SetLeft(hub, cx - hr);
+            Canvas.SetTop(hub, cy - hr);
+            root.Children.Add(hub);
+            AddCenteredText(root, cx, cy - (hr * 0.95), "?", Math.Max(7.0, r * 0.76), AmberBrush, FontWeights.Bold);
+        }
+        else if (st == MimicTurbineVisualState.ACTIVE_NACELLE_FIRE)
         {
-            double winX = x + (w * (wi == 0 ? 0.16 : 0.60));
-            var win = new Rectangle
+            var flame = new Polygon
             {
-                Width = winW,
-                Height = winH,
-                Fill = GetWindowBrush(powerState, seed: (index * 7) + wi),
-                Stroke = DarkLine,
-                StrokeThickness = 0.8,
-                IsHitTestVisible = false
+                Points =
+                [
+                    new Point(cx, cy - (r * 0.65)),
+                    new Point(cx + (r * 0.48), cy + (r * 0.35)),
+                    new Point(cx - (r * 0.48), cy + (r * 0.35))
+                ],
+                Fill = OrangeFireBrush,
+                Stroke = HazardYellowBrush,
+                StrokeThickness = 0.9
             };
-            Canvas.SetLeft(win, winX);
-            Canvas.SetTop(win, winY);
-            canvas.Children.Add(win);
+            root.Children.Add(flame);
         }
-
-        AddCenteredLabel(canvas, $"Home {index}", x + (w * 0.5), y + h + 2, 9, MutedText);
+        else
+        {
+            double hr = Math.Max(1.5, r * 0.22);
+            var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = bladeBrush, Stroke = BgBrush, StrokeThickness = 0.6 };
+            Canvas.SetLeft(hub, cx - hr);
+            Canvas.SetTop(hub, cy - hr);
+            root.Children.Add(hub);
+        }
     }
 
-    private void DrawFactory(
-        Canvas canvas,
-        int index,
-        double x,
-        double y,
-        double w,
-        double h,
-        ConsumerPowerVisualState powerState)
+    private static void DrawSimplifiedPushPullBar(Canvas root, double x, double y, double w, double h, PowerBalanceMetrics metrics)
     {
-        double roofH = h * 0.26;
-        double bodyY = y + roofH;
-        double bodyH = h - roofH;
+        AddRect(root, x, y, w, h, 3, CardNestedBrush, metrics.IsBlackout ? RedBrush : null, metrics.IsBlackout ? 1.0 : 0.0);
+        if (metrics.IsBlackout) return;
 
-        // Smokestack
-        var stack = new Rectangle
+        double matchedW = Math.Round(metrics.MatchedRatio * w);
+        Brush genFill = metrics.IsCurtailed ? AmberBrush : TealBrush;
+        if (matchedW > 1.0)
         {
-            Width = Math.Max(6, w * 0.12),
-            Height = roofH + 6,
-            Fill = BuildingRoof,
-            Stroke = PanelBorder,
-            StrokeThickness = 1,
-            IsHitTestVisible = false
-        };
-        Canvas.SetLeft(stack, x + w - stack.Width - 4);
-        Canvas.SetTop(stack, y - 4);
-        canvas.Children.Add(stack);
+            var matched = AddRect(root, x, y, matchedW, h, 3, genFill, null, 0);
+            matched.Opacity = 0.86;
+        }
 
-        // Sawtooth industrial roof
-        var roof = new Polygon
+        double supplyX = Math.Round(metrics.SupplyRatio * w);
+        double demandX = Math.Round(metrics.DemandRatio * w);
+        double gapLeft = Math.Min(supplyX, demandX);
+        double gapW = Math.Abs(supplyX - demandX);
+        if (gapW > 1.5)
         {
-            Fill = BuildingRoof,
-            Stroke = PanelBorder,
-            StrokeThickness = 1,
-            Points =
-            [
-                new Point(x, bodyY),
-                new Point(x + (w * 0.25), y),
-                new Point(x + (w * 0.25), bodyY),
-                new Point(x + (w * 0.55), y),
-                new Point(x + (w * 0.55), bodyY),
-                new Point(x + (w * 0.82), y + 2),
-                new Point(x + w, bodyY)
-            ],
-            IsHitTestVisible = false
-        };
-        canvas.Children.Add(roof);
-
-        // Factory hall body
-        var body = new Rectangle
-        {
-            Width = w,
-            Height = bodyH,
-            Fill = FactoryWall,
-            Stroke = PanelBorder,
-            StrokeThickness = 1
-        };
-        DebugTag.ApplyDynamicTooltip(
-            body,
-            $"WP-DIAG-FACTORY-{index}",
-            $"Industrial Plant #{index}: Bay Lighting {DescribeLighting(powerState)}",
-            showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(body, x);
-        Canvas.SetTop(body, bodyY);
-        canvas.Children.Add(body);
-
-        // Row of 4 industrial bay lights/windows
-        double bayW = Math.Max(6, (w - 18) / 4.0);
-        double bayH = Math.Max(7, bodyH * 0.34);
-        double bayY = bodyY + (bodyH * 0.25);
-
-        for (int bi = 0; bi < 4; bi++)
-        {
-            double bayX = x + 6 + (bi * (bayW + 2));
-            var bay = new Rectangle
+            Brush gapFill;
+            Brush gapStroke;
+            switch (metrics.ZoneKind)
             {
-                Width = bayW,
-                Height = bayH,
-                Fill = GetWindowBrush(powerState, seed: 31 + (index * 11) + bi),
-                Stroke = DarkLine,
-                StrokeThickness = 0.8,
-                IsHitTestVisible = false
-            };
-            Canvas.SetLeft(bay, bayX);
-            Canvas.SetTop(bay, bayY);
-            canvas.Children.Add(bay);
+                case PowerBalanceZoneKind.SURPLUS_NEGATIVE_LOSS:
+                    gapFill = RedZebraBrush;
+                    gapStroke = RedBrush;
+                    break;
+                case PowerBalanceZoneKind.SURPLUS_PROFITABLE:
+                    gapFill = TealSoftBrush;
+                    gapStroke = TealEdgeBrush;
+                    break;
+                default:
+                    gapFill = BlueZebraBrush;
+                    gapStroke = SkyEdgeBrush;
+                    break;
+            }
+            AddRect(root, x + gapLeft, y, gapW, h, 2, gapFill, gapStroke, 1.0);
         }
-
-        AddCenteredLabel(canvas, $"Factory {index}", x + (w * 0.5), y + h + 2, 9, MutedText);
     }
 
-    private Brush GetWindowBrush(ConsumerPowerVisualState state, int seed)
+    private void DrawConsumerBuildings(Canvas root, double x, double y, double w, double h, ConsumerPowerVisualState cState)
     {
-        if (state == ConsumerPowerVisualState.NOMINAL_STEADY)
+        double houseRowH = h * 0.46;
+        double facRowY = y + houseRowH + 6.0;
+        double facRowH = h - houseRowH - 6.0;
+
+        double houseW = Math.Min(48.0, (w - 18.0) / 3.0);
+        double houseGap = (w - (houseW * 3.0)) / 4.0;
+        for (int i = 0; i < 3; i++)
         {
-            return (seed % 2 == 0) ? WindowLitBright : WindowLitWarm;
+            double hx = x + houseGap + (i * (houseW + houseGap));
+            double hy = y + 3.0;
+            double hh = Math.Min(42.0, houseRowH - 6.0);
+            double roofH = hh * 0.36;
+
+            root.Children.Add(new Polygon
+            {
+                Points = [new Point(hx - 2, hy + roofH), new Point(hx + (houseW * 0.5), hy), new Point(hx + houseW + 2, hy + roofH)],
+                Fill = BuildingRoofBrush,
+                Stroke = BorderNominalBrush,
+                StrokeThickness = 1.0
+            });
+            AddRect(root, hx, hy + roofH, houseW, hh - roofH, 1, BuildingWallBrush, BorderNominalBrush, 1.0);
+
+            for (int wi = 0; wi < 2; wi++)
+            {
+                double wx = hx + (wi == 0 ? houseW * 0.16 : houseW * 0.58);
+                double wy = hy + roofH + ((hh - roofH) * 0.24);
+                var win = AddRect(root, wx, wy, houseW * 0.26, (hh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
+                _consumerWindows.Add(new ConsumerWindowVisual(win, (i * 7) + wi, cState));
+            }
         }
 
-        if (state == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE)
+        double facW = Math.Min(82.0, (w - 16.0) / 2.0);
+        double facGap = (w - (facW * 2.0)) / 3.0;
+        for (int i = 0; i < 2; i++)
         {
-            return WindowDark;
+            double fx = x + facGap + (i * (facW + facGap));
+            double fy = facRowY + 3.0;
+            double fh = Math.Min(46.0, facRowH - 6.0);
+            double roofH = fh * 0.28;
+
+            AddRect(root, fx + facW - 9, fy - 3, 6, roofH + 4, 0, BuildingRoofBrush, BorderNominalBrush, 1.0);
+            root.Children.Add(new Polygon
+            {
+                Points =
+                [
+                    new Point(fx, fy + roofH),
+                    new Point(fx + (facW * 0.28), fy),
+                    new Point(fx + (facW * 0.28), fy + roofH),
+                    new Point(fx + (facW * 0.58), fy),
+                    new Point(fx + (facW * 0.58), fy + roofH),
+                    new Point(fx + (facW * 0.85), fy + 2),
+                    new Point(fx + facW, fy + roofH)
+                ],
+                Fill = BuildingRoofBrush,
+                Stroke = BorderNominalBrush,
+                StrokeThickness = 1.0
+            });
+            AddRect(root, fx, fy + roofH, facW, fh - roofH, 1, FactoryWallBrush, BorderNominalBrush, 1.0);
+
+            double bw = (facW - 14.0) / 4.0;
+            for (int bi = 0; bi < 4; bi++)
+            {
+                double bx = fx + 5.0 + (bi * (bw + 1.3));
+                double by = fy + roofH + ((fh - roofH) * 0.25);
+                var win = AddRect(root, bx, by, bw, (fh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
+                _consumerWindows.Add(new ConsumerWindowVisual(win, 31 + (i * 11) + bi, cState));
+            }
         }
 
-        // DEGRADED_FLICKERING: deterministic pseudo-random brownout flicker pattern per window.
-        int phase = (_flickerFrame + (seed * 5)) % 12;
-        return phase switch
-        {
-            0 or 4 or 9 => WindowDark,
-            1 or 5 or 10 => WindowDimFlicker,
-            _ => WindowLitWarm
-        };
+        UpdateConsumerWindowBrushes();
     }
 
-    private static string DescribeLighting(ConsumerPowerVisualState state) => state switch
+    private void UpdateConsumerWindowBrushes()
     {
-        ConsumerPowerVisualState.NOMINAL_STEADY => "ON (Steady Grid Power)",
-        ConsumerPowerVisualState.DEGRADED_FLICKERING => "FLICKERING (Brownout / Fault Sag)",
-        _ => "OFF (Major Power Fault / Outage)"
+        foreach (var w in _consumerWindows)
+        {
+            if (w.State == ConsumerPowerVisualState.NOMINAL_STEADY)
+            {
+                w.Rect.Fill = (w.Seed % 2 == 0) ? WindowLitBrightBrush : WindowLitWarmBrush;
+            }
+            else if (w.State == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE)
+            {
+                w.Rect.Fill = WindowDarkBrush;
+            }
+            else
+            {
+                int phase = (_flickerFrame + (w.Seed * 5)) % 12;
+                w.Rect.Fill = phase switch
+                {
+                    0 or 4 or 9 => WindowDarkBrush,
+                    1 or 5 or 10 => WindowDimFlickerBrush,
+                    _ => WindowLitWarmBrush
+                };
+            }
+        }
+    }
+
+    private void ApplyCurrentAnimationPositions()
+    {
+        foreach (var dash in _dashFlows)
+        {
+            dash.Path.StrokeDashOffset = ComputeSeamlessDashOffset(_flowDashPhase * dash.Speed, dash.Period, dash.Reverse);
+        }
+
+        foreach (var pf in _pipFlows)
+        {
+            if (pf.TotalLength <= 1e-3 || pf.Pips.Count == 0) continue;
+            double norm = ((_flowPipDistance * pf.Speed) % pf.TotalLength) / pf.TotalLength;
+            int count = pf.Pips.Count;
+            for (int i = 0; i < count; i++)
+            {
+                double t = (norm + (i / (double)count)) % 1.0;
+                if (pf.Reverse) t = (1.0 - t) % 1.0;
+                var pt = InterpolatePolyline(pf.Segments, t * pf.TotalLength);
+                var pip = pf.Pips[i];
+                Canvas.SetLeft(pip, pt.X - (pip.Width * 0.5));
+                Canvas.SetTop(pip, pt.Y - (pip.Height * 0.5));
+            }
+        }
+    }
+
+    private static void DrawEmptyTurbineSlot(Canvas root, double cx, double cy, double cellW, double cellH)
+    {
+        double sw = Math.Max(12.0, cellW - 5.0);
+        double sh = Math.Max(14.0, cellH - 5.0);
+        AddRect(root, cx - (sw * 0.5), cy - (sh * 0.5), sw, sh, 2.5, SlotBgBrush, SlotBorderBrush, 1.0, [3, 2.5]);
+        var dot = new Ellipse { Width = 2.8, Height = 2.8, Fill = SlotDotBrush };
+        Canvas.SetLeft(dot, cx - 1.4);
+        Canvas.SetTop(dot, cy - 1.4);
+        root.Children.Add(dot);
+    }
+
+    private static void DrawConstructionFrame(Canvas root, double x, double y, double w, double h, double radius, bool requiresLoto, double strokeThickness)
+    {
+        AddRect(root, x, y, w, h, radius, requiresLoto ? LotoBgBrush : RecessedBrush, HazardStripeBrush, strokeThickness);
+    }
+
+    private static void DrawTransformer(Canvas root, double cx, double cy, double r, bool energized, Brush? abnormalBrush)
+    {
+        Brush c1 = abnormalBrush ?? (energized ? SkyBrush : TextDimBrush);
+        Brush c2 = abnormalBrush ?? (energized ? TealBrush : TextDimBrush);
+        DrawCircleOutline(root, cx - (r * 0.55), cy, r, c1, 2.2);
+        DrawCircleOutline(root, cx + (r * 0.55), cy, r, c2, 2.2);
+    }
+
+    private static void DrawAuxTile(Canvas root, double x, double y, double w, double h, string title, string value, string sub, bool active, Brush accentBrush)
+    {
+        AddRect(root, x, y, w, h, 3, RecessedBrush, active ? accentBrush : BorderMutedBrush, active ? 1.5 : 1.0);
+        AddCenteredText(root, x + (w * 0.5), y + 7, title, 8.4, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 25, value, 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 45, sub, 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
+    }
+
+    private static (Brush Fg, Brush Bg) ResolveFeederBadgeBrushes(MimicFeederModel f)
+    {
+        if (f.ConstructionOverlay != MimicConstructionOverlay.NONE) return (HazardYellowBrush, HazardPillBgBrush);
+        if (f.LotoLocked) return (LotoTextBrush, LotoPillBgBrush);
+        if (f.BreakerFaulted || f.FaultTurbineCount > 0) return (RedBrush, RedDimBrush);
+        if (!f.BreakerClosed || f.TimeoutTurbineCount > 0) return (AmberBrush, AmberDimBrush);
+        return (f.OnlineTurbineCount > 0 ? TealBrush : TextMutedBrush, RecessedBrush);
+    }
+
+    private static BessVisualPalette ResolveBessPalette(MimicBessVisualMode mode) => mode switch
+    {
+        MimicBessVisualMode.UNBUILT => new(TextDimBrush, 1.2, [5, 4], RecessedBrush, RecessedBrush, TextDimBrush, TextDimBrush),
+        MimicBessVisualMode.LOTO => new(LotoBorderBrush, 1.8, null, LotoBgBrush, LotoPillBgBrush, LotoTextBrush, LotoBorderBrush),
+        MimicBessVisualMode.CHARGE => new(SkyBrush, 1.8, null, CardBrush, SkyDimBrush, SkyBrush, SkyBrush),
+        MimicBessVisualMode.DISCHARGE => new(TealBrush, 1.8, null, CardBrush, TealDimBrush, TealBrush, TealBrush),
+        MimicBessVisualMode.AUTO => new(CyanAutoBrush, 1.8, [4, 2], CardBrush, CyanAutoDimBrush, CyanAutoBrush, CyanAutoBrush),
+        MimicBessVisualMode.ISLANDED => new(AmberBrush, 1.8, null, CardBrush, AmberDimBrush, AmberBrush, AmberBrush),
+        MimicBessVisualMode.BLACKOUT_FAULT => new(RedBrush, 1.8, null, CardBrush, RedDimBrush, RedBrush, RedBrush),
+        _ => new(BorderNominalBrush, 1.2, null, CardBrush, RecessedBrush, TextMutedBrush, TextMutedBrush)
     };
 
-    private Border CreateZoneBox(double x, double y, double w, double h, string title, string debugId, string playerTip)
+    private static StreamGeometry CreatePolylineGeometry(IReadOnlyList<Point> points)
     {
-        var box = new Border
+        var geom = new StreamGeometry();
+        using (var ctx = geom.Open())
         {
-            Width = w,
-            Height = h,
-            Background = PanelFill,
-            BorderBrush = PanelBorder,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(8, 5, 8, 5),
-            Child = new TextBlock
+            ctx.BeginFigure(points[0], isFilled: false, isClosed: false);
+            for (int i = 1; i < points.Count; i++)
             {
-                Text = title,
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 10,
-                FontWeight = FontWeights.Bold,
-                Foreground = MutedText,
-                VerticalAlignment = VerticalAlignment.Top
+                ctx.LineTo(points[i], isStroked: true, isSmoothJoin: true);
             }
-        };
-        DebugTag.ApplyDynamicTooltip(box, debugId, playerTip, showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(box, x);
-        Canvas.SetTop(box, y);
-        return box;
+        }
+        geom.Freeze();
+        return geom;
     }
 
-    private void DrawFlowLine(
-        Canvas canvas,
-        double x1,
-        double y1,
-        double x2,
-        double y2,
-        Brush stroke,
-        bool energized,
-        string debugId,
-        string playerTip)
+    private static Point InterpolatePolyline(IReadOnlyList<PolylineSegment> segments, double dist)
     {
-        var line = new Line
+        var seg = segments[^1];
+        for (int i = 0; i < segments.Count; i++)
         {
-            X1 = x1,
-            Y1 = y1,
-            X2 = x2,
-            Y2 = y2,
-            Stroke = stroke,
-            StrokeThickness = energized ? 3.0 : 2.0,
-            StrokeDashArray = energized ? [6, 4] : [2, 4],
-            StrokeDashOffset = energized ? _flowDashOffset : 0.0
-        };
-        DebugTag.ApplyDynamicTooltip(line, debugId, playerTip, showPlayerTipWhenNormal: true);
-        canvas.Children.Add(line);
+            var s = segments[i];
+            if (dist >= s.Start && dist <= s.Start + s.Length)
+            {
+                seg = s;
+                break;
+            }
+        }
+        double local = seg.Length > 1e-6 ? Math.Clamp((dist - seg.Start) / seg.Length, 0.0, 1.0) : 0.0;
+        return new Point(seg.X1 + (seg.Dx * local), seg.Y1 + (seg.Dy * local));
     }
 
-    private static void DrawCircle(Canvas canvas, double cx, double cy, double r, Brush fill, Brush stroke, double thickness)
+    private static Rectangle AddRect(
+        Canvas root,
+        double x,
+        double y,
+        double w,
+        double h,
+        double radius,
+        Brush fill,
+        Brush? stroke,
+        double strokeThickness,
+        DoubleCollection? dashArray = null)
     {
-        var el = new Ellipse { Width = r * 2, Height = r * 2, Fill = fill, Stroke = stroke, StrokeThickness = thickness, IsHitTestVisible = false };
+        var rect = new Rectangle
+        {
+            Width = Math.Max(0.0, w),
+            Height = Math.Max(0.0, h),
+            RadiusX = radius,
+            RadiusY = radius,
+            Fill = fill,
+            Stroke = stroke,
+            StrokeThickness = strokeThickness,
+            StrokeDashArray = dashArray
+        };
+        Canvas.SetLeft(rect, x);
+        Canvas.SetTop(rect, y);
+        root.Children.Add(rect);
+        return rect;
+    }
+
+    private static void DrawCircleOutline(Canvas root, double cx, double cy, double r, Brush stroke, double thickness)
+    {
+        var el = new Ellipse { Width = r * 2.0, Height = r * 2.0, Fill = Brushes.Transparent, Stroke = stroke, StrokeThickness = thickness };
         Canvas.SetLeft(el, cx - r);
         Canvas.SetTop(el, cy - r);
-        canvas.Children.Add(el);
+        root.Children.Add(el);
     }
 
-    private static void AddCenteredLabel(Canvas canvas, string text, double cx, double y, double fontSize, Brush fg)
+    private static void AddText(Canvas root, double x, double y, string text, double fontSize, Brush fg, FontWeight? weight = null)
     {
         var tb = new TextBlock
         {
             Text = text,
-            FontFamily = new FontFamily("Consolas"),
+            FontFamily = ConsolasFont,
             FontSize = fontSize,
-            Foreground = fg,
-            IsHitTestVisible = false
+            FontWeight = weight ?? FontWeights.Normal,
+            Foreground = fg
+        };
+        Canvas.SetLeft(tb, x);
+        Canvas.SetTop(tb, y);
+        root.Children.Add(tb);
+    }
+
+    private static void AddCenteredText(Canvas root, double cx, double y, string text, double fontSize, Brush fg, FontWeight? weight = null)
+    {
+        var tb = new TextBlock
+        {
+            Text = text,
+            FontFamily = ConsolasFont,
+            FontSize = fontSize,
+            FontWeight = weight ?? FontWeights.Normal,
+            Foreground = fg
         };
         tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(tb, cx - (tb.DesiredSize.Width * 0.5));
         Canvas.SetTop(tb, y);
-        canvas.Children.Add(tb);
+        root.Children.Add(tb);
     }
 
-    private static void AddLeftLabel(Canvas canvas, string text, double x, double y, double fontSize, Brush fg)
+    private static void AddRightText(Canvas root, double rightX, double y, string text, double fontSize, Brush fg, FontWeight? weight = null)
     {
         var tb = new TextBlock
         {
             Text = text,
-            FontFamily = new FontFamily("Consolas"),
+            FontFamily = ConsolasFont,
             FontSize = fontSize,
-            Foreground = fg,
-            IsHitTestVisible = false
+            FontWeight = weight ?? FontWeights.Normal,
+            Foreground = fg
         };
-        Canvas.SetLeft(tb, x);
+        tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(tb, rightX - tb.DesiredSize.Width);
         Canvas.SetTop(tb, y);
-        canvas.Children.Add(tb);
+        root.Children.Add(tb);
+    }
+
+    private static DrawingBrush CreateDiagonalStripeBrush(Color stripeColor, Color baseColor, double tileSize)
+    {
+        var group = new DrawingGroup();
+        var baseBrush = Freeze(baseColor);
+        var stripeBrush = Freeze(stripeColor);
+
+        group.Children.Add(new GeometryDrawing(baseBrush, null, new RectangleGeometry(new Rect(0, 0, tileSize, tileSize))));
+        double half = tileSize * 0.5;
+        var stripePen = new Pen(stripeBrush, half * 0.72);
+        stripePen.Freeze();
+        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(-tileSize * 0.25, tileSize * 1.25), new Point(tileSize * 1.25, -tileSize * 0.25))));
+        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(-tileSize * 0.75, tileSize * 0.75), new Point(tileSize * 0.75, -tileSize * 0.75))));
+        group.Children.Add(new GeometryDrawing(null, stripePen, new LineGeometry(new Point(tileSize * 0.25, tileSize * 1.75), new Point(tileSize * 1.75, tileSize * 0.25))));
+        group.Freeze();
+
+        var brush = new DrawingBrush(group)
+        {
+            TileMode = TileMode.Tile,
+            Viewport = new Rect(0, 0, tileSize, tileSize),
+            ViewportUnits = BrushMappingMode.Absolute
+        };
+        brush.Freeze();
+        return brush;
     }
 
     private static SolidColorBrush Freeze(Color color)
@@ -785,4 +1596,19 @@ public sealed class PlantGridDiagramRenderer
         b.Freeze();
         return b;
     }
+
+    private sealed record BessVisualPalette(
+        Brush Border,
+        double StrokeWidth,
+        DoubleCollection? DashArray,
+        Brush Fill,
+        Brush PillBg,
+        Brush PillText,
+        Brush Accent);
+
+    private sealed record PolylineSegment(double X1, double Y1, double Dx, double Dy, double Length, double Start);
+    private sealed record AnimatedDashFlow(Path Path, double Period, double Speed, bool Reverse);
+    private sealed record AnimatedPipFlow(IReadOnlyList<Ellipse> Pips, IReadOnlyList<PolylineSegment> Segments, double TotalLength, double Speed, bool Reverse);
+    private sealed record AnimatedRotor(string UnitKey, RotateTransform Transform, double SpeedMult);
+    private sealed record ConsumerWindowVisual(Rectangle Rect, int Seed, ConsumerPowerVisualState State);
 }

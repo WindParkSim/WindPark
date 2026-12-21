@@ -246,10 +246,10 @@
     {
       "padIndex": 8,
       "turbineId": "TUR-008",
-      "feederId": "FDR-001",
+      "feederId": "FDR-002",
       "position": {
-        "xM": 2260.0,
-        "yM": 180.0
+        "xM": 2340.0,
+        "yM": 680.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -266,8 +266,8 @@
       "turbineId": "TUR-009",
       "feederId": "FDR-001",
       "position": {
-        "xM": 2800.0,
-        "yM": 200.0
+        "xM": 2260.0,
+        "yM": 180.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -284,8 +284,8 @@
       "turbineId": "TUR-010",
       "feederId": "FDR-002",
       "position": {
-        "xM": 2340.0,
-        "yM": 680.0
+        "xM": 2880.0,
+        "yM": 700.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -300,10 +300,10 @@
     {
       "padIndex": 11,
       "turbineId": "TUR-011",
-      "feederId": "FDR-002",
+      "feederId": "FDR-001",
       "position": {
-        "xM": 2880.0,
-        "yM": 700.0
+        "xM": 2800.0,
+        "yM": 200.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [

@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report a gameplay bug, SCADA UI issue, or crash in WindPark
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue in WindPark.
+        To help us reproduce the problem quickly, please generate an offline diagnostic `.zip` bundle:
+        - **In-App:** Open **MENU -> Settings... -> Plant & Career** (or press **F1** / **`?`**) and click **Export Diagnostic Bundle...** (optionally check *Include active career save slot*).
+        - **If WindPark will not launch:** Right-click **`Collect-WindParkDiagnostics.ps1`** in your extracted WindPark folder and choose **Run with PowerShell** to create a `.zip` on your Desktop.
+
+        Local Windows usernames and profile paths are automatically scrubbed before zipping.
+
+  - type: input
+    id: version
+    attributes:
+      label: WindPark Version
+      description: Version shown in your release ZIP name or Playtest-QuickStart.txt
+      placeholder: e.g. v0.6.2-playtest
+    validations:
+      required: true
+
+  - type: input
+    id: context
+    attributes:
+      label: Map, In-Game Day/Time, and Speed
+      description: Approximate state when the issue occurred (if applicable)
+      placeholder: e.g. Texas High Plains, Day 4 14:30, 10X
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs. what you expected
+      description: Clear description of the bug or crash, plus any [WP-...] Debug Tag IDs if reporting a UI issue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (optional)
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic Bundle (.zip) and Screenshots
+      description: Drag and drop your WindPark-Diagnostics-*.zip file and any screenshots directly into the box below.
+      placeholder: Drag and drop your WindPark-Diagnostics-*.zip here...

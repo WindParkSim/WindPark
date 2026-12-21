@@ -12,6 +12,7 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
@@ -35,6 +36,9 @@ public sealed class AlarmRowItem : ObservableBase
 {
     private static readonly Thickness UnreadBorderThickness = new(2.0);
     private static readonly Thickness ReadBorderThickness = new(1.0);
+    // Compensate padding by +1px per edge when Read (1px border vs 2px Unread) so clicking an unread alarm produces 0px list shift.
+    private static readonly Thickness UnreadRowPadding = new(6, 5, 6, 5);
+    private static readonly Thickness ReadRowPadding = new(7, 6, 7, 6);
 
     private readonly Brush _unreadBackgroundBrush;
     private readonly Brush _unreadBorderBrush;
@@ -114,6 +118,7 @@ public sealed class AlarmRowItem : ObservableBase
             {
                 OnPropertyChanged(nameof(RowFontWeight));
                 OnPropertyChanged(nameof(RowBorderThickness));
+                OnPropertyChanged(nameof(RowPadding));
                 OnPropertyChanged(nameof(RowBackgroundBrush));
                 OnPropertyChanged(nameof(RowBorderBrush));
                 OnPropertyChanged(nameof(CodeForegroundBrush));
@@ -124,6 +129,7 @@ public sealed class AlarmRowItem : ObservableBase
 
     public FontWeight RowFontWeight => IsRead ? FontWeights.Normal : FontWeights.Bold;
     public Thickness RowBorderThickness => IsRead ? ReadBorderThickness : UnreadBorderThickness;
+    public Thickness RowPadding => IsRead ? ReadRowPadding : UnreadRowPadding;
     public Brush RowBackgroundBrush => IsRead ? _readBackgroundBrush : _unreadBackgroundBrush;
     public Brush RowBorderBrush => IsRead ? _readBorderBrush : _unreadBorderBrush;
     public Brush CodeForegroundBrush => IsRead ? _readCodeForegroundBrush : _unreadCodeForegroundBrush;
@@ -874,6 +880,27 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         SetSpeedCommand.Execute(nextSpeed.ToString());
     }
 
+    /// <summary>
+    /// Synchronizes speed/pause button highlights and status text immediately with the session host
+    /// (e.g., when boot hydration or the UI walkthrough pauses/resumes between 1X ticks).
+    /// </summary>
+    public void SyncPlaybackState()
+    {
+        if (_session.IsPaused || _session.SpeedMultiplier <= 0)
+        {
+            if (!SpeedStatusDisplay.StartsWith("PAUSED", StringComparison.Ordinal))
+            {
+                SpeedStatusDisplay = "PAUSED";
+            }
+        }
+        else if (!_wasAutoSlowedTo1x || _session.SpeedMultiplier != 1)
+        {
+            _wasAutoSlowedTo1x = false;
+            SpeedStatusDisplay = $"{_session.SpeedMultiplier}X LIVE";
+        }
+        UpdateSpeedHighlight();
+    }
+
     public RelayCommand SetSpeedCommand { get; }
     public RelayCommand DerateTurbineCommand { get; }
     public RelayCommand ParkTurbineCommand { get; }
@@ -1185,8 +1212,29 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
     public bool IsPlantEmergencyArming { get => _isPlantEmergencyArming; private set => SetProperty(ref _isPlantEmergencyArming, value); }
     public ActionButtonLifecycleState PlantEmergencyActionState { get => _plantEmergencyActionState; private set => SetProperty(ref _plantEmergencyActionState, value); }
-    public Visibility PlantEmergencyBannerVisibility { get => _plantEmergencyBannerVisibility; private set => SetProperty(ref _plantEmergencyBannerVisibility, value); }
-    public string PlantEmergencyBannerText { get => _plantEmergencyBannerText; private set => SetProperty(ref _plantEmergencyBannerText, value); }
+    public Visibility PlantEmergencyBannerVisibility
+    {
+        get => _plantEmergencyBannerVisibility;
+        private set
+        {
+            if (SetProperty(ref _plantEmergencyBannerVisibility, value))
+            {
+                NotifyTopPlantStatusChanged();
+            }
+        }
+    }
+
+    public string PlantEmergencyBannerText
+    {
+        get => _plantEmergencyBannerText;
+        private set
+        {
+            if (SetProperty(ref _plantEmergencyBannerText, value))
+            {
+                NotifyTopPlantStatusChanged();
+            }
+        }
+    }
     public Visibility StandbyStatusBannerVisibility => (IsStandbyMode || _isLoadingCareer || _isBootHydrating) ? Visibility.Visible : Visibility.Collapsed;
     public string StandbyStatusBannerBadgeText => _isLoadingCareer
         ? "LOADING"
@@ -1203,6 +1251,106 @@ public sealed partial class ScadaMainViewModel : ObservableBase
 
     public string StandbyStatusBannerAccentText => _isLoadingCareer ? "PLEASE WAIT..." : string.Empty;
 
+    private ScadaStatusSeverity _onlinePlantStatusSeverity = ScadaStatusSeverity.Nominal;
+    private string _onlinePlantStatusBadgeText = "PLANT ONLINE";
+    private string _onlinePlantStatusMessageText = "ALL PLANT SYSTEMS NOMINAL";
+
+    public ScadaStatusSeverity TopPlantStatusSeverity =>
+        PlantEmergencyBannerVisibility == Visibility.Visible
+            ? ScadaStatusSeverity.Critical
+            : (StandbyStatusBannerVisibility == Visibility.Visible
+                ? (_isBootHydrating ? ScadaStatusSeverity.Info : ScadaStatusSeverity.Offline)
+                : _onlinePlantStatusSeverity);
+
+    public string TopPlantStatusBadgeText =>
+        PlantEmergencyBannerVisibility == Visibility.Visible
+            ? "GENERAL ALARM"
+            : (StandbyStatusBannerVisibility == Visibility.Visible
+                ? StandbyStatusBannerBadgeText
+                : _onlinePlantStatusBadgeText);
+
+    public string TopPlantStatusMessageText =>
+        PlantEmergencyBannerVisibility == Visibility.Visible
+            ? PlantEmergencyBannerText
+            : (StandbyStatusBannerVisibility == Visibility.Visible
+                ? StandbyStatusBannerText.TrimEnd()
+                : _onlinePlantStatusMessageText);
+
+    public string TopPlantStatusAccentText =>
+        PlantEmergencyBannerVisibility == Visibility.Visible
+            ? string.Empty
+            : (StandbyStatusBannerVisibility == Visibility.Visible
+                ? StandbyStatusBannerAccentText
+                : string.Empty);
+
+    private void NotifyTopPlantStatusChanged()
+    {
+        OnPropertyChanged(nameof(TopPlantStatusSeverity));
+        OnPropertyChanged(nameof(TopPlantStatusBadgeText));
+        OnPropertyChanged(nameof(TopPlantStatusMessageText));
+        OnPropertyChanged(nameof(TopPlantStatusAccentText));
+    }
+
+    private void UpdateOnlinePlantStatusBar(ScadaSnapshot snapshot)
+    {
+        int totalUnits = snapshot.TurbineFleet.Turbines.Count;
+        int onlineUnits = snapshot.TurbineFleet.Turbines.Count(t =>
+            t.OperationalState is TurbineOperationalState.NOMINAL
+            or TurbineOperationalState.POWER_MAX
+            or TurbineOperationalState.DERATED
+            or TurbineOperationalState.CURTAILMENT
+            or TurbineOperationalState.HIGH_WIND_WARN);
+        var pGrid = snapshot.PlantBessGrid;
+        var wx = snapshot.WeatherSite;
+
+        if (pGrid.UtilityBlackoutActive)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusBadgeText = "GRID OUTAGE";
+            _onlinePlantStatusMessageText = $"138 kV UTILITY GRID OFFLINE // AUX BUS: {pGrid.AuxBusSource} • BESS SOC {pGrid.BessSocPct:F0}%";
+        }
+        else if (pGrid.BessThermalLockoutActive)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusBadgeText = "BESS LOCKOUT";
+            _onlinePlantStatusMessageText = $"BESS THERMAL LOCKOUT ACTIVE // RACK TEMP {pGrid.BessRackTempC:F1}°C • BATTERY YARD ISOLATED";
+        }
+        else if (wx.FreeStreamWindSpeedMps >= 22.0 || wx.PrecipitationMmph >= 12.0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusBadgeText = "SEVERE WEATHER";
+            _onlinePlantStatusMessageText = $"PLANT WEATHER ALERT // WIND {wx.FreeStreamWindSpeedMps:F1} m/s • PRECIP {wx.PrecipitationMmph:F1} mm/h • {onlineUnits}/{totalUnits} UNITS ONLINE";
+        }
+        else if (pGrid.ActiveCurtailmentCause != CurtailmentCause.NONE)
+        {
+            string cause = pGrid.ActiveCurtailmentCause switch
+            {
+                CurtailmentCause.AGC_GRID_ORDER => "AGC ORDER",
+                CurtailmentCause.TRANSMISSION_CONGESTION => "TX CONGESTION",
+                CurtailmentCause.ECONOMIC_FLOOR => "ECONOMIC FLOOR",
+                CurtailmentCause.MANUAL_POI_CAP => "MANUAL CAP",
+                _ => "ACTIVE"
+            };
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
+            _onlinePlantStatusBadgeText = "CURTAILMENT";
+            _onlinePlantStatusMessageText = $"POI EXPORT CAP {pGrid.EffectivePoiCapMw:F1} MW ({cause}) // {onlineUnits}/{totalUnits} UNITS ONLINE • AVAILABILITY {snapshot.PlantKpis.PlantAvailabilityPct:F1}%";
+        }
+        else if (totalUnits == 0)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Nominal;
+            _onlinePlantStatusBadgeText = "PLANT ONLINE";
+            _onlinePlantStatusMessageText = $"{MapTitle.ToUpperInvariant()} // SITE DEVELOPMENT ACTIVE (0 UNITS COMMISSIONED) • STATION AUXILIARY ONLINE";
+        }
+        else
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Nominal;
+            _onlinePlantStatusBadgeText = "PLANT ONLINE";
+            _onlinePlantStatusMessageText = $"{MapTitle.ToUpperInvariant()} // {onlineUnits}/{totalUnits} UNITS ONLINE • AVAILABILITY {snapshot.PlantKpis.PlantAvailabilityPct:F1}% • ALL PLANT SYSTEMS NOMINAL";
+        }
+
+        NotifyTopPlantStatusChanged();
+    }
+
     public void SetLoadingBannerState(bool isLoading, bool isResuming = false)
     {
         _isLoadingCareer = isLoading;
@@ -1217,6 +1365,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
         OnPropertyChanged(nameof(StandbyStatusBannerText));
         OnPropertyChanged(nameof(StandbyStatusBannerAccentText));
+        NotifyTopPlantStatusChanged();
     }
 
     public void SetBootHydrationBannerState(bool isHydrating, string? liveDetail = null)
@@ -1231,6 +1380,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         OnPropertyChanged(nameof(StandbyStatusBannerBadgeText));
         OnPropertyChanged(nameof(StandbyStatusBannerText));
         OnPropertyChanged(nameof(StandbyStatusBannerAccentText));
+        NotifyTopPlantStatusChanged();
     }
     public FleetSupervisoryPlan GetPlantEmergencyPlan() =>
         TurbineSupervisoryEligibility.BuildFleetPlan(_session.CurrentSnapshot, FleetSupervisoryAction.EMERGENCY_STOP);

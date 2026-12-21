@@ -86,14 +86,6 @@ public partial class GameMenuWindow : Window
 
     public GameMenuSelection Result { get; private set; } = new(GameMenuAction.EXIT_APP);
 
-    private void SlotList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-    {
-        if (_viewModel.SelectedSlot is not null)
-        {
-            ExecuteSelectedSlotAction(_viewModel.SelectedSlot);
-        }
-    }
-
     private void SlotList_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter && _viewModel.SelectedSlot is not null)

@@ -31,6 +31,9 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
+    private long _lastDiagramAnimTimestamp;
+    private string? _cachedMimicMapId;
+    private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
     private ScadaSnapshot _latestSnapshot;
     private bool _debugUiEnabled;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
@@ -44,7 +47,10 @@ public partial class MainWindow : Window
     private AlertsManagementWindow? _alertsManagementWindow;
     private FinancialReportWindow? _financialReportWindow;
     private PlantDashboardsWindow? _plantDashboardsWindow;
+    private PlantMimicWindow? _plantMimicWindow;
     private ControlRoomHelpWindow? _helpWindow;
+    private bool _isPanningPlantDiagram;
+    private Point _lastPlantDiagramPanPoint;
     private string? _lastShownAuthorityFineId;
     private bool _authorityFineDialogOpen;
     private string? _lastMapClickedTurbineId;
@@ -93,14 +99,18 @@ public partial class MainWindow : Window
 
         _diagramAnimationTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(125)
+            Interval = TimeSpan.FromMilliseconds(33)
         };
+        _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         _diagramAnimationTimer.Tick += (_, _) =>
         {
-            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            double dt = (now - _lastDiagramAnimTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+            _lastDiagramAnimTimestamp = now;
+
+            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected && !_session.IsStandbyMode)
             {
-                _plantDiagramRenderer.AdvanceAnimation(_latestSnapshot);
-                DrawPlantDiagram();
+                _plantDiagramRenderer.AdvanceAnimationInPlace(dt, isPaused: _session.IsPaused);
             }
         };
 
@@ -178,9 +188,27 @@ public partial class MainWindow : Window
         _mapZoom = 1.0;
         _mapPanX = 0.0;
         _mapPanY = 0.0;
+        _plantDiagramRenderer.ResetZoomAndPan(PlantDiagramCanvas);
+        SyncPlantDiagramResetButton();
+        ResetLeftColumnSplitterRatio();
+
+        // Hold simulation paused BEFORE ViewModel creation & session.Start() when hydrating so RunLoopAsync
+        // cannot race tick 0->1 and the UI never flashes full-bright "PLANT ONLINE / 1X" for one frame.
+        if (willStartHydration)
+        {
+            _session.SetPaused(true);
+        }
 
         _viewModel = CreateBoundViewModel(newSession, _debugUiEnabled);
         _latestSnapshot = newSession.CurrentSnapshot;
+
+        if (willStartHydration)
+        {
+            _bootRevealedElements.Clear();
+            SetBootStandbyState();
+            _viewModel.SetBootHydrationBannerState(true, "Establishing SCADA telemetry channels...");
+        }
+
         DataContext = _viewModel;
         SubscribeToSession(_session);
 
@@ -239,6 +267,7 @@ public partial class MainWindow : Window
         session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         session.SessionSaved += OnSessionSaved;
         session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
+        session.PlaybackStateChanged += OnPlaybackStateChanged;
     }
 
     private void UnsubscribeFromSession(ISimulationSessionHost session)
@@ -248,7 +277,20 @@ public partial class MainWindow : Window
         session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         session.SessionSaved -= OnSessionSaved;
         session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
+        session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            _viewModel.SyncPlaybackState();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(_viewModel.SyncPlaybackState);
+        }
     }
 
     private void CloseAllChildWindows()
@@ -263,6 +305,7 @@ public partial class MainWindow : Window
         _alertsManagementWindow?.Close();
         _financialReportWindow?.Close();
         _plantDashboardsWindow?.Close();
+        _plantMimicWindow?.Close();
         _helpWindow?.Close();
     }
 
@@ -291,10 +334,12 @@ public partial class MainWindow : Window
                 RestoreAllBootElementsImmediate();
                 _viewModel.SetBootVisibleTurbineLimit(null);
                 _viewModel.SetBootHydrationBannerState(false);
+                _viewModel.SyncPlaybackState();
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
                 UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
+                _viewModel.SyncPlaybackState();
             });
         };
         _bootHydrationSequencer.Begin();
@@ -982,7 +1027,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _helpWindow = new ControlRoomHelpWindow { Owner = this };
+        _helpWindow = new ControlRoomHelpWindow(_session) { Owner = this };
         _helpWindow.Closed += (_, _) => _helpWindow = null;
         _helpWindow.Show();
     }
@@ -1292,7 +1337,124 @@ public partial class MainWindow : Window
 
     private void SiteWakeCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSiteWakeMap();
     private void HistorianSparkCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawHistorianSparkline();
-    private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPlantDiagram();
+    private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
+        if (PlantDiagramCanvas.Children.Count == 0
+            || _plantDiagramRenderer.LatestModel is null
+            || _plantDiagramRenderer.NeedsFluidRelayout(PlantDiagramCanvas))
+        {
+            DrawPlantDiagram();
+        }
+        else
+        {
+            _plantDiagramRenderer.UpdateViewportFit(PlantDiagramCanvas);
+        }
+    }
+
+    private void LeftColumnSplitter_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        ResetLeftColumnSplitterRatio();
+        e.Handled = true;
+    }
+
+    private void ResetLeftColumnSplitterRatio()
+    {
+        if (WP_LEFT_TOP_ROW is null || WP_LEFT_BOTTOM_ROW is null) return;
+        WP_LEFT_TOP_ROW.Height = new GridLength(1.15, GridUnitType.Star);
+        WP_LEFT_BOTTOM_ROW.Height = new GridLength(1.0, GridUnitType.Star);
+    }
+
+    private void OpenPlantMimicPopoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null || _session.IsStandbyMode) return;
+
+        if (_plantMimicWindow is not null && _plantMimicWindow.IsLoaded)
+        {
+            if (_plantMimicWindow.WindowState == WindowState.Minimized)
+            {
+                _plantMimicWindow.WindowState = WindowState.Normal;
+            }
+            _plantMimicWindow.Activate();
+            return;
+        }
+
+        // Intentionally unowned so operators can drag and maximize the wallboard on a second monitor independently.
+        _plantMimicWindow = new PlantMimicWindow(_session);
+        _plantMimicWindow.Closed += (_, _) =>
+        {
+            _plantMimicWindow = null;
+            if (WP_PLANT_DIAG_POPOUT_BTN is not null)
+            {
+                WP_PLANT_DIAG_POPOUT_BTN.Content = "Pop Out";
+            }
+        };
+        if (WP_PLANT_DIAG_POPOUT_BTN is not null)
+        {
+            WP_PLANT_DIAG_POPOUT_BTN.Content = "Focus Pop-Out";
+        }
+        _plantMimicWindow.Show();
+    }
+
+    private void PlantDiagramViewport_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _session.IsStandbyMode) return;
+        double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+        Point pos = e.GetPosition(PlantDiagramCanvas);
+        if (_plantDiagramRenderer.ZoomAt(PlantDiagramCanvas, factor, pos))
+        {
+            SyncPlantDiagramResetButton();
+            e.Handled = true;
+        }
+    }
+
+    private void PlantDiagramViewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_plantDiagramRenderer.ZoomFactor <= 1.005) return;
+        _isPanningPlantDiagram = true;
+        _lastPlantDiagramPanPoint = e.GetPosition(WP_PLANT_DIAG_VIEWPORT);
+        WP_PLANT_DIAG_VIEWPORT.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void PlantDiagramViewport_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanningPlantDiagram) return;
+        Point cur = e.GetPosition(WP_PLANT_DIAG_VIEWPORT);
+        double dx = cur.X - _lastPlantDiagramPanPoint.X;
+        double dy = cur.Y - _lastPlantDiagramPanPoint.Y;
+        _lastPlantDiagramPanPoint = cur;
+        _plantDiagramRenderer.PanBy(PlantDiagramCanvas, dx, dy);
+        SyncPlantDiagramResetButton();
+    }
+
+    private void PlantDiagramViewport_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isPanningPlantDiagram) return;
+        _isPanningPlantDiagram = false;
+        WP_PLANT_DIAG_VIEWPORT.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void ResetPlantDiagramViewButton_Click(object sender, RoutedEventArgs e)
+    {
+        _plantDiagramRenderer.ResetZoomAndPan(PlantDiagramCanvas);
+        SyncPlantDiagramResetButton();
+    }
+
+    private void SyncPlantDiagramResetButton()
+    {
+        if (WP_PLANT_DIAG_RESET_BTN is null) return;
+        if (_plantDiagramRenderer.IsZoomedOrPanned)
+        {
+            WP_PLANT_DIAG_RESET_BTN.Content = $"Reset ({_plantDiagramRenderer.ZoomFactor * 100.0:F0}%)";
+            WP_PLANT_DIAG_RESET_BTN.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            WP_PLANT_DIAG_RESET_BTN.Visibility = Visibility.Collapsed;
+        }
+    }
     private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
 
     private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1301,6 +1463,7 @@ public partial class MainWindow : Window
 
         if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
         {
+            _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
             _diagramAnimationTimer.Start();
             Dispatcher.BeginInvoke(DrawPlantDiagram);
         }
@@ -1327,6 +1490,7 @@ public partial class MainWindow : Window
             HistorianSparkCanvas?.Children.Clear();
             if (_session.IsStandbyMode)
             {
+                PlantDiagramCanvas?.Children.Clear();
                 WP_POWER_BALANCE_CANVAS?.Children.Clear();
                 WP_MARKET_PRICE_CANVAS?.Children.Clear();
             }
@@ -1378,12 +1542,39 @@ public partial class MainWindow : Window
 
     private void DrawPlantDiagram()
     {
-        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
-        _plantDiagramRenderer.Render(
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
+        var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,
-            _viewModel.SelectedTurbineId,
-            id => _viewModel.SelectTurbineById(id));
+            ResolveCachedMimicMapPreset(),
+            _session.EffectivePlantName);
+        if (WP_PLANT_DIAG_MAP_PILL is not null)
+        {
+            WP_PLANT_DIAG_MAP_PILL.Text = model.HeaderMapPillText;
+        }
+        SyncPlantDiagramResetButton();
+    }
+
+    private WindPark.Contracts.Presets.MapPreset? ResolveCachedMimicMapPreset()
+    {
+        string mapId = _session.MapId;
+        if (string.IsNullOrWhiteSpace(mapId)) return null;
+        if (string.Equals(_cachedMimicMapId, mapId, StringComparison.OrdinalIgnoreCase))
+        {
+            return _cachedMimicMapPreset;
+        }
+
+        _cachedMimicMapId = mapId;
+        try
+        {
+            _cachedMimicMapPreset = WindPark.Adapters.Catalog.MapCatalogAdapter.LoadMapBundle(mapId).Map;
+        }
+        catch
+        {
+            _cachedMimicMapPreset = null;
+        }
+
+        return _cachedMimicMapPreset;
     }
 
     private void DrawSiteWakeMap()
@@ -1409,14 +1600,16 @@ public partial class MainWindow : Window
         {
             var emptyText = new TextBlock
             {
-                Text = "0 Turbines Commissioned. Open Farm Expansion to build Pad #1.",
+                Text = "0 Turbines Commissioned. Open Construction... to build Pad #1.",
                 Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeights.SemiBold,
+                TextAlignment = TextAlignment.Center
             };
-            Canvas.SetLeft(emptyText, Math.Max(16, (w - 460) * 0.5));
-            Canvas.SetTop(emptyText, Math.Max(16, (h - 20) * 0.5));
+            emptyText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(emptyText, Math.Max(16, (w - emptyText.DesiredSize.Width) * 0.5));
+            Canvas.SetTop(emptyText, Math.Max(16, (h - emptyText.DesiredSize.Height) * 0.5));
             SiteWakeCanvas.Children.Add(emptyText);
             return;
         }

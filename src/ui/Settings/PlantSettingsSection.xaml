@@ -168,6 +168,54 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
+
+            <Border x:Name="WP_SETTINGS_DIAGNOSTICS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
+                    debug:DebugTag.Info="[WP-SETTINGS-DIAGNOSTICS-CARD] Offline Playtester Diagnostic Bundle &amp; Crash Report Export Card">
+                <StackPanel>
+                    <TextBlock Text="DIAGNOSTIC BUNDLES AND BUG REPORTS (OFFLINE)" FontSize="13" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="Export a single sanitized ZIP containing rolling session logs, crash reports, settings, and system metadata. WindPark never uploads files automatically. Local Windows usernames and profile paths are scrubbed before zipping."
+                               FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                    <CheckBox x:Name="WP_SETTINGS_DIAG_INCLUDE_SAVE"
+                              Content="Include active career save slot in exported bundle (optional)"
+                              IsChecked="{Binding IncludeActiveSaveSlotInDiagnostics, Mode=TwoWay}"
+                              IsEnabled="{Binding CanIncludeActiveSaveSlot}"
+                              Foreground="#F8FAFC"
+                              FontSize="12"
+                              Margin="0,0,0,10"
+                              debug:DebugTag.Info="[WP-SETTINGS-DIAG-INCLUDE-SAVE] Optional Opt-In Toggle To Attach Active Career Save Slot To Diagnostic ZIP" />
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="WP_SETTINGS_EXPORT_DIAG_BTN"
+                                Grid.Column="0"
+                                Content="Export Diagnostic Bundle..."
+                                Command="{Binding ExportDiagnosticBundleCommand}"
+                                Style="{StaticResource ScadaButtonStyle}"
+                                FontWeight="SemiBold"
+                                Padding="12,6"
+                                debug:DebugTag.Info="[WP-SETTINGS-EXPORT-DIAG-BTN] Generate Sanitized Offline Diagnostic ZIP And Reveal In Explorer" />
+                        <TextBlock Grid.Column="2"
+                                   Text="Attach at github.com/WindParkSim/WindPark/issues or email maintainers@windparksim.com (if you do not have a GitHub account)."
+                                   FontSize="10.5"
+                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap" />
+                    </Grid>
+
+                    <TextBlock x:Name="WP_SETTINGS_DIAG_STATUS"
+                               Text="{Binding DiagnosticBundleStatusHint}"
+                               FontFamily="Consolas"
+                               FontSize="10.5"
+                               Foreground="{StaticResource ScadaTextBrush}"
+                               TextWrapping="Wrap"
+                               debug:DebugTag.Info="[WP-SETTINGS-DIAG-STATUS] Latest Offline Diagnostic Bundle Export Status" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
