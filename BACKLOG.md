@@ -42,6 +42,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ### Recommended Implementation Order
 - **Waves 1–7 — ✅ COMPLETE** *(76 archived milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
+- **Immediate Critical Engineering Velocity Pass:** `BL-101` (Context, Docs & Backlog Modularization — quick wins first) → `BL-102` (Monolithic Source File Decomposition across Engines, Contracts, Adapters & WPF UI).
 - **Wave 8 (Finishing Up — 9/10 Complete):** `BL-083` (Reworked `?` Help Hub: Full Help Menu, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary).
 - **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit — 2/4 Complete):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review). *(`BL-086` and `BL-087` Complete)*
 - **Wave 10 (UI Component Unification, Top-Bar/Console Polish & Playtester Diagnostics):** Quick win `BL-095` (Disable Accidental Double-Click Launch) → Foundational visual unifications `BL-092` (Unified Reusable Status Bar) → `BL-097` (Unified `WP_TOP_BAR` Redesign & Plant-Wide Status Bar) and `BL-093` (Sensor Alarm Mock-up & `Short`/`Long`/`Info` Card Taxonomy) → `BL-094` (`SensorDetailWindow` Tabs & Configurable 64-Point Sampling) + `BL-098` (`TurbineDetailWindow` Dedicated `Alarms` & `Work Orders` Tabs) + `BL-096` (`DispatchOrderWindow` Live Ticket Preview Sidebar) + `BL-091` (Offline Playtester Logging & Crash Report Bundler).
@@ -56,6 +57,51 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## 📋 Planned
+
+### 🔴 [CRITICAL] [BL-101] Developer Context, Documentation & Backlog Modularization (Token Efficiency & Fast Navigation)
+> **[CRITICAL PRIORITY]** Eliminate recurring per-turn context bloat, duplicate workspace rule loading, and multi-file discovery overhead before tackling remaining Wave 8–10 features.
+- **Status:** Planned
+- **Priority:** 🔴 Critical
+- **Approximate Effort:** Low
+- **Details:** Restructure project navigation docs, backlog storage, and local developer agent instructions to sharply reduce per-session token spend and speed up everyday development without losing architectural rigor:
+  - **Compact `BACKLOG.md` Index + Per-Item Specs:** Refactor `BACKLOG.md` (~75 KB) into a lightweight, scannable root index (~3–5 KB listing ID, Priority, Status, Effort, 1-line summary, and dependencies) paired with standalone per-item spec files under `docs/backlog/BL-XXX.md` so sessions only load the specific item(s) being implemented rather than ~18–20k tokens on Turn 1.
+  - **Root `CODEBASE_MAP.md` (1–2 KB):** Add a concise architectural map at the repository root mapping major feature areas (LOTO gates, BESS/Grid, Alarms rail, Save/Load & migrations, `ACTION_BTN` state machine, 4-tier OT/SCADA sensors, UI walkthroughs, Chaos Engine) to their exact 3–4 source files to eliminate repeated exploratory searches.
+  - **Eliminate Duplicate & Bloated Local Agent Context:**
+    - Keep only the primary `WindPark` repository open in normal multi-root workspaces (syncing private config on demand) so always-on rules are never injected twice per turn (~18 KB saved every turn).
+    - Trim top-level local rule instructions to a ~3 KB core invariant + pointer sheet, moving detailed `ACTION_BTN` state transitions and release/security checklists strictly into their dedicated on-demand skill docs.
+    - Remove historical Change Logs from schema skill docs (currently 52–71% of each file, already tracked in Git history).
+    - Split the 42 KB UI style guide skill into a concise ~5–8 KB core cheat sheet plus on-demand topic reference files (buttons/toggles, DataGrids, dialogs, alarms), and scope mandatory reads of `docs/ui/action-btn-reference.html` (62 KB) strictly to edits touching interactive `ACTION_BTN` / `SYS ARM` styling or state transitions.
+  - **Lean Build/Test Iteration Conventions:** Document filtered test/build iteration commands (`dotnet test --no-restore --nologo -v minimal --filter ...`, reserving full-suite runs for pre-commit verification) and clean single-feature session / compaction habits.
+- **Technical Notes:**
+  - **Backlog Tooling Parity (`tools/schema-validator/validate.py`, `tools/backlog-pruner/prune_backlog.py`):** Update `validate_backlog_pruning` and `prune_backlog.py` so the new compact `BACKLOG.md` index + `docs/backlog/BL-XXX.md` layout validates cleanly in CI (including when local-only config directories are absent) and continues archiving completed items cleanly into `docs/BACKLOG_ARCHIVE.md`.
+  - **Validator Skill Checks (`tools/schema-validator/validate.py`):** Verify `validate_skills` continues passing after removing historical Change Log sections and splitting the UI style guide into a compact `SKILL.md` + `references/` sub-docs.
+  - **Public Privacy Boundary:** Keep `CODEBASE_MAP.md`, `BACKLOG.md`, and `docs/backlog/` free of personal identifiers, local machine paths, or broken links to local-only excluded configuration files.
+
+### 🔴 [CRITICAL] [BL-102] Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)
+> **[CRITICAL PRIORITY]** Break up the 12 oversized `>1,500`-line source files (up to 6,847 lines / 374 KB) into focused 250–600-line modules to slash agent read/edit token costs, prevent unintended side effects, and improve maintainability.
+- **Status:** Planned
+- **Priority:** 🔴 Critical
+- **Approximate Effort:** High
+- **Details:** Decompose the largest monolithic simulation engine, contract, adapter, and WPF UI files into cohesive, narrowly scoped `partial class` files, internal domain collaborators, WPF `UserControl`s, and child ViewModels—strictly preserving 100% functional, visual, and deterministic tick-by-tick parity:
+  - **Phase 1 — Simulation Engines (Zero Cross-Engine Imports, Deterministic Parity):**
+    - `WorkFleetEmergencyEngine.cs` (6,847 lines / 374 KB) → split into core tick orchestrator + focused files for Work Orders, LOTO & Weather Gates, Inspections, Emergency Dispatch, and Fleet/Crew Fatigue.
+    - `TurbineSubsystemsEngine.cs` (5,452 lines / 314 KB) → split into core orchestrator + Commands, Power Curve & Aerodynamics, Thermal/Wear/Faults, and Turbine Alarms/Telemetry.
+    - `PlantBessGridEngine.cs` (3,697 lines / 216 KB) → split into core orchestrator + BESS Dispatch/BMS, Substation & MV Feeders, Grid/POI Settlement, and Black-Start/Aux Bus.
+    - `WeatherSiteEngine.cs` (1,959 lines / 106 KB) → split wind/wake/hazard physics from site access/geology/road state.
+    - `ChaosEngine.cs` (1,568 lines / 82 KB) → split director pacing/budget from Event/Wrench evaluation and latent defect progression.
+  - **Phase 2 — Contracts & Adapters:**
+    - `SensorHealthContracts.cs` (3,208 lines / 152 KB) → split sensor models and per-domain sensor catalogs (`Turbine`, `Plant/BESS/Substation`, `Weather/Site Security`) while keeping namespace and public API signatures unchanged.
+    - `ScadaSensorStatusBuilder.cs` (2,044 lines / 105 KB) → split projection builders by domain/facility tier.
+    - `SimulationSessionHost.cs` (1,843 lines / 85 KB) → separate session lifecycle/tick loop from command routing, save/load orchestration, and snapshot publishing.
+  - **Phase 3 — WPF Views & ViewModels:**
+    - `ScadaMainViewModel.cs` (3,552 lines / 201 KB) & `TurbineDetailViewModel.cs` (2,683 lines / 175 KB) → extract cohesive child ViewModels or `partial class` command/projection slices per tab/console area.
+    - `MainWindow.xaml` (2,209 lines / 209 KB) & `MainWindow.xaml.cs` (1,672 lines / 71 KB) → extract major panels/tabs (e.g., Top Status Bar, SCADA Alarms Rail, Plant Overview, Fleet Matrix, Selected Turbine Card) into dedicated `src/ui/Controls/` `UserControl`s while preserving all `x:Name` walkthrough targets and `DebugTag.Info` tags.
+- **Technical Notes:**
+  - **Pure Structural Refactor Invariants:** Use `partial class` splits first for zero-risk API/namespace stability, extracting pure internal collaborator classes only where state boundaries are already clean. Preserve exact deterministic stage ordering, PRNG substream call order, and Chaos Visibility Firewall boundaries—every existing headless determinism, Chaos, OT/SCADA audit, and UI test MUST pass unmodified after each phase.
+  - **Walkthrough & XAML Target Parity (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/`):** When extracting `UserControl`s from `MainWindow.xaml`, verify `VisualTreeHelper` / `FindName` lookup used by `UiWalkthroughOverlay` and `DebugTag.Info` still resolves every walkthrough target and screenshot automation selector cleanly.
+  - **Incremental Delivery:** Execute and verify in clean phase-by-phase checkpoints (Phase 1 Engines → Phase 2 Contracts/Adapters → Phase 3 WPF UI), running `dotnet build` and full `dotnet test` + `uv run tools/schema-validator/validate.py` at the end of each phase.
+
+---
 
 ### 🟠 [HIGH] [BL-083] Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary
 - **Status:** Planned
