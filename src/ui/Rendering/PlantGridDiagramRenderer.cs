@@ -11,15 +11,19 @@ using WindPark.UI.Helpers;
 namespace WindPark.UI.Rendering;
 
 /// <summary>
-/// Passive Wallboard A3 WPF vector SCADA mimic renderer for the Plant &amp; Grid Mimic tab (BL-085).
-/// Renders in a crisp 980x462 logical coordinate space uniformly fitted to the host viewport,
-/// preserves rotor and flow phases across snapshot refreshes, and animates in-place without
-/// clearing the visual tree on every animation frame.
+/// Passive Wallboard A3 WPF vector SCADA mimic renderer for the Plant &amp; Grid Mimic tab and Pop-Out Wallboard (BL-085).
+/// Renders in a crisp wide-aspect fluid logical coordinate space (960..1280 x 392) tuned for 1080p edge-to-edge fit,
+/// preserves rotor and flow phases across snapshot refreshes, supports O(1) viewport-only zoom/pan without component
+/// hover/click interference, and animates in-place without clearing the visual tree on every animation frame.
 /// </summary>
 public sealed class PlantGridDiagramRenderer
 {
-    public const double LogicalWidth = 980.0;
-    public const double LogicalHeight = 462.0;
+    public const double MinLogicalWidth = 960.0;
+    public const double MaxLogicalWidth = 1280.0;
+    public const double LogicalHeight = 392.0;
+
+    public const double MinZoomFactor = 1.0;
+    public const double MaxZoomFactor = 3.0;
 
     /// <summary>
     /// Exact repeating period of the Hybrid flow StrokeDashArray ([2.2, 4.8] -> 7.0 stroke-thickness units).
@@ -99,7 +103,7 @@ public sealed class PlantGridDiagramRenderer
         baseColor: Color.FromArgb(24, 56, 189, 248),
         tileSize: 8.0);
 
-    // Persistent animation state preserved seamlessly across snapshot refreshes
+    // Persistent animation & viewport transform state preserved seamlessly across snapshot refreshes
     private readonly Dictionary<string, double> _rotorAnglesByUnitId = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<AnimatedDashFlow> _dashFlows = [];
     private readonly List<AnimatedPipFlow> _pipFlows = [];
@@ -109,6 +113,10 @@ public sealed class PlantGridDiagramRenderer
 
     private Canvas? _logicalRoot;
     private ScaleTransform? _rootScale;
+    private double _currentLogicalWidth = MinLogicalWidth;
+    private double _zoomFactor = MinZoomFactor;
+    private double _panX;
+    private double _panY;
     private double _flowDashPhase;
     private double _flowPipDistance;
     private double _pulseElapsedSec;
@@ -116,6 +124,26 @@ public sealed class PlantGridDiagramRenderer
     private int _flickerFrame;
 
     public PlantGridMimicModel? LatestModel { get; private set; }
+    public double CurrentLogicalWidth => _currentLogicalWidth;
+    public double ZoomFactor => _zoomFactor;
+    public double PanX => _panX;
+    public double PanY => _panY;
+    public bool IsZoomedOrPanned => _zoomFactor > 1.005 || Math.Abs(_panX) > 0.5 || Math.Abs(_panY) > 0.5;
+
+    /// <summary>
+    /// Computes the fluid logical width in [MinLogicalWidth, MaxLogicalWidth] that fills wide viewports
+    /// cleanly without side letterboxing while preserving 1:1 unstretched circles and rotors.
+    /// </summary>
+    public static double ComputeFluidLogicalWidth(double viewportWidth, double viewportHeight)
+    {
+        if (viewportWidth <= 1.0 || viewportHeight <= 1.0)
+        {
+            return MinLogicalWidth;
+        }
+
+        double ideal = Math.Round(LogicalHeight * (viewportWidth / viewportHeight));
+        return Math.Clamp(ideal, MinLogicalWidth, MaxLogicalWidth);
+    }
 
     /// <summary>
     /// Computes a strictly continuous, zero-snap WPF StrokeDashOffset in [0, dashPeriod).
@@ -137,7 +165,6 @@ public sealed class PlantGridDiagramRenderer
         double dt = Math.Clamp(deltaSeconds, 0.0, 0.1);
         if (dt <= 0.0) return;
 
-        // Advance continuous dash phase & pip distance (modulo applied per-element against exact period/length)
         _flowDashPhase += dt * 10.5;
         _flowPipDistance += dt * 42.0;
         _pulseElapsedSec += dt;
@@ -194,7 +221,86 @@ public sealed class PlantGridDiagramRenderer
     }
 
     /// <summary>
-    /// Updates the uniform fit transform when the host canvas resizes without rebuilding vector shapes.
+    /// Zooms the passive wallboard viewport in/out around the cursor anchor in O(1) with zero visual rebuilds.
+    /// </summary>
+    public bool ZoomAt(Canvas hostCanvas, double multiplier, Point cursorInHost)
+    {
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 40 || h < 40) return false;
+
+        double prevZoom = _zoomFactor;
+        double nextZoom = Math.Clamp(prevZoom * multiplier, MinZoomFactor, MaxZoomFactor);
+        if (Math.Abs(nextZoom - prevZoom) < 0.001) return false;
+
+        if (nextZoom <= 1.005)
+        {
+            _zoomFactor = MinZoomFactor;
+            _panX = 0.0;
+            _panY = 0.0;
+        }
+        else
+        {
+            // Keep the logical point under cursorInHost anchored while zooming
+            double baseScale = Math.Min(w / _currentLogicalWidth, h / LogicalHeight);
+            double prevScale = baseScale * prevZoom;
+            double nextScale = baseScale * nextZoom;
+
+            double prevOriginX = ((w - (_currentLogicalWidth * prevScale)) * 0.5) + _panX;
+            double prevOriginY = ((h - (LogicalHeight * prevScale)) * 0.5) + _panY;
+
+            double logicalAnchorX = (cursorInHost.X - prevOriginX) / prevScale;
+            double logicalAnchorY = (cursorInHost.Y - prevOriginY) / prevScale;
+
+            double nextBaseX = (w - (_currentLogicalWidth * nextScale)) * 0.5;
+            double nextBaseY = (h - (LogicalHeight * nextScale)) * 0.5;
+
+            _zoomFactor = nextZoom;
+            _panX = (cursorInHost.X - (logicalAnchorX * nextScale)) - nextBaseX;
+            _panY = (cursorInHost.Y - (logicalAnchorY * nextScale)) - nextBaseY;
+        }
+
+        UpdateViewportFit(hostCanvas);
+        return true;
+    }
+
+    /// <summary>
+    /// Pans the passive wallboard viewport when zoomed above 100%, clamped cleanly to logical bounds.
+    /// </summary>
+    public bool PanBy(Canvas hostCanvas, double deltaX, double deltaY)
+    {
+        if (_zoomFactor <= 1.005) return false;
+        _panX += deltaX;
+        _panY += deltaY;
+        UpdateViewportFit(hostCanvas);
+        return true;
+    }
+
+    /// <summary>
+    /// Resets viewport zoom and pan cleanly back to 100% auto-fit.
+    /// </summary>
+    public void ResetZoomAndPan(Canvas hostCanvas)
+    {
+        _zoomFactor = MinZoomFactor;
+        _panX = 0.0;
+        _panY = 0.0;
+        UpdateViewportFit(hostCanvas);
+    }
+
+    /// <summary>
+    /// Returns true if the viewport aspect ratio changed enough to warrant re-laying out fluid zone widths.
+    /// </summary>
+    public bool NeedsFluidRelayout(Canvas hostCanvas)
+    {
+        double w = hostCanvas.ActualWidth;
+        double h = hostCanvas.ActualHeight;
+        if (w < 80 || h < 80) return false;
+        double desired = ComputeFluidLogicalWidth(w, h);
+        return Math.Abs(desired - _currentLogicalWidth) >= 18.0;
+    }
+
+    /// <summary>
+    /// Updates the uniform fit + zoom/pan transform when the host canvas resizes without rebuilding vector shapes.
     /// </summary>
     public void UpdateViewportFit(Canvas hostCanvas)
     {
@@ -203,14 +309,31 @@ public sealed class PlantGridDiagramRenderer
         double h = hostCanvas.ActualHeight;
         if (w < 40 || h < 40) return;
 
-        double scale = Math.Min(w / LogicalWidth, h / LogicalHeight);
-        _rootScale.ScaleX = scale;
-        _rootScale.ScaleY = scale;
+        double baseScale = Math.Min(w / _currentLogicalWidth, h / LogicalHeight);
+        double effectiveScale = baseScale * _zoomFactor;
+        _rootScale.ScaleX = effectiveScale;
+        _rootScale.ScaleY = effectiveScale;
 
-        double scaledW = LogicalWidth * scale;
-        double scaledH = LogicalHeight * scale;
-        Canvas.SetLeft(_logicalRoot, Math.Floor((w - scaledW) * 0.5));
-        Canvas.SetTop(_logicalRoot, Math.Floor((h - scaledH) * 0.5));
+        double scaledW = _currentLogicalWidth * effectiveScale;
+        double scaledH = LogicalHeight * effectiveScale;
+
+        if (_zoomFactor <= 1.005)
+        {
+            _panX = 0.0;
+            _panY = 0.0;
+        }
+        else
+        {
+            double maxPanX = Math.Max(0.0, ((scaledW - w) * 0.5) + 16.0);
+            double maxPanY = Math.Max(0.0, ((scaledH - h) * 0.5) + 16.0);
+            _panX = Math.Clamp(_panX, -maxPanX, maxPanX);
+            _panY = Math.Clamp(_panY, -maxPanY, maxPanY);
+        }
+
+        double left = ((w - scaledW) * 0.5) + _panX;
+        double top = ((h - scaledH) * 0.5) + _panY;
+        Canvas.SetLeft(_logicalRoot, Math.Floor(left));
+        Canvas.SetTop(_logicalRoot, Math.Floor(top));
     }
 
     /// <summary>
@@ -233,6 +356,8 @@ public sealed class PlantGridDiagramRenderer
             return model;
         }
 
+        _currentLogicalWidth = ComputeFluidLogicalWidth(w, h);
+
         hostCanvas.Children.Clear();
         _dashFlows.Clear();
         _pipFlows.Clear();
@@ -243,7 +368,7 @@ public sealed class PlantGridDiagramRenderer
         _rootScale = new ScaleTransform(1.0, 1.0);
         _logicalRoot = new Canvas
         {
-            Width = LogicalWidth,
+            Width = _currentLogicalWidth,
             Height = LogicalHeight,
             Background = Brushes.Transparent,
             IsHitTestVisible = false,
@@ -251,8 +376,9 @@ public sealed class PlantGridDiagramRenderer
             SnapsToDevicePixels = true,
             UseLayoutRounding = true
         };
+        TextOptions.SetTextRenderingMode(_logicalRoot, TextRenderingMode.Auto);
 
-        RenderLogicalWallboard(_logicalRoot, model);
+        RenderLogicalWallboard(_logicalRoot, model, _currentLogicalWidth);
 
         hostCanvas.Children.Add(_logicalRoot);
         UpdateViewportFit(hostCanvas);
@@ -261,72 +387,83 @@ public sealed class PlantGridDiagramRenderer
         return model;
     }
 
-    private void RenderLogicalWallboard(Canvas root, PlantGridMimicModel m)
+    private void RenderLogicalWallboard(Canvas root, PlantGridMimicModel m, double logicalW)
     {
         bool isOffshore = m.IsOffshore;
         bool subUnbuilt = !m.Substation.IsBuilt;
         bool bessUnbuilt = !m.Bess.IsBuilt;
 
-        // Offshore ocean backdrop & Shoreline boundary
-        if (isOffshore)
-        {
-            AddRect(root, 8, 10, 390, 442, 6, OceanBgBrush, OceanLineBrush, 1.0);
-            AddText(root, 18, 16, "OFFSHORE LEASE BLOCK (ATLANTIC)", 9.8, SkyBrush, FontWeights.Bold);
-            root.Children.Add(new Line
-            {
-                X1 = 398, Y1 = 12, X2 = 398, Y2 = 450,
-                Stroke = SkyBrush, StrokeThickness = 1.2,
-                StrokeDashArray = [4, 4], Opacity = 0.7
-            });
-            AddRect(root, 356, 428, 84, 17, 3, RecessedBrush, OceanLineBrush, 1.0);
-            AddCenteredText(root, 398, 431, "SHORELINE", 9.0, SkyBrush, FontWeights.Bold);
-        }
+        // Distribute extra fluid horizontal width across the 3 primary columns (circles/rotors stay 1:1!)
+        double extraW = Math.Max(0.0, logicalW - MinLogicalWidth);
+        double extraLeft = Math.Round(extraW * 0.42);
+        double extraCenter = Math.Round(extraW * 0.34);
 
-        double fdrZoneX = 14.0;
-        double fdrZoneW = isOffshore ? 242.0 : 276.0;
-        double bus34X = isOffshore ? 280.0 : 316.0;
+        double fdrZoneX = 12.0;
+        double fdrZoneW = (isOffshore ? 242.0 : 276.0) + extraLeft;
+        double bus34X = fdrZoneX + fdrZoneW + 24.0;
 
-        double subX = isOffshore ? 448.0 : 374.0;
-        double subW = isOffshore ? 218.0 : 258.0;
+        double ossX = bus34X + 22.0;
+        const double ossW = 64.0;
+        double shorelineX = ossX + ossW + 26.0;
+
+        double subX = isOffshore ? (shorelineX + 46.0) : (bus34X + 54.0);
+        double subW = (isOffshore ? 216.0 : 256.0) + extraCenter;
         const double auxGutterW = 24.0;
         double bessW = subW - auxGutterW;
         double auxGutterX = subX + subW - 10.0;
 
         double bus138X = subX + subW + 18.0;
-        double poiBrkX = bus138X + 32.0;
-        double rightX = poiBrkX + 34.0;
-        double rightW = 968.0 - rightX;
+        double poiBrkX = bus138X + 30.0;
+        double rightX = poiBrkX + 32.0;
+        double rightW = Math.Max(186.0, logicalW - rightX - 12.0);
 
-        const double mainLineY = 104.0;
-        const double subY = 14.0, subH = 136.0;
-        const double bessY = 176.0, bessH = 134.0;
-        const double auxY = 338.0, auxH = 110.0;
+        // Tight 392px vertical proportions tuned for 1080p (~2.5:1) with zero text shrinkage
+        const double mainLineY = 86.0;
+        const double subY = 10.0, subH = 114.0;
+        const double bessY = 144.0, bessH = 114.0;
+        const double auxY = 278.0, auxH = 104.0;
+
+        // Offshore ocean backdrop & Shoreline boundary
+        if (isOffshore)
+        {
+            double oceanW = shorelineX - 6.0;
+            AddRect(root, 6, 8, oceanW, 376, 6, OceanBgBrush, OceanLineBrush, 1.0);
+            AddText(root, 16, 12, "OFFSHORE LEASE BLOCK (ATLANTIC)", 9.4, SkyBrush, FontWeights.Bold);
+            root.Children.Add(new Line
+            {
+                X1 = shorelineX, Y1 = 10, X2 = shorelineX, Y2 = 382,
+                Stroke = SkyBrush, StrokeThickness = 1.2,
+                StrokeDashArray = [4, 4], Opacity = 0.7
+            });
+            AddRect(root, shorelineX - 42, 366, 84, 16, 3, RecessedBrush, OceanLineBrush, 1.0);
+            AddCenteredText(root, shorelineX, 368.5, "SHORELINE", 8.8, SkyBrush, FontWeights.Bold);
+        }
 
         // =====================================================================
         // 1. LEFT ZONE: ACTIVE-ONLY MV COLLECTOR FEEDERS + EMPTY GROWTH SLOTS
         // =====================================================================
-        double fdrTop = isOffshore ? 32.0 : 14.0;
-        double fdrH = isOffshore ? 388.0 : 434.0;
+        double fdrTop = isOffshore ? 26.0 : 10.0;
+        double fdrH = isOffshore ? 336.0 : 372.0;
         AddRect(root, fdrZoneX, fdrTop, fdrZoneW, fdrH, 5, CardBrush, BorderNominalBrush, 1.0);
         AddText(root, fdrZoneX + 10, fdrTop + 6, isOffshore ? "INTER-ARRAY FEEDERS (34.5 kV)" : "MV COLLECTOR FEEDERS (34.5 kV)", 9.6, TextMutedBrush, FontWeights.Bold);
-        AddRightText(root, fdrZoneX + fdrZoneW - 10, fdrTop + 6, $"{m.TotalFeederGenerationMw:F1} MW", 10.5, m.TotalFeederGenerationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
+        AddRightText(root, fdrZoneX + fdrZoneW - 10, fdrTop + 6, $"{m.TotalFeederGenerationMw:F1} MW", 10.4, m.TotalFeederGenerationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
 
         if (m.VisibleFeeders.Count == 0)
         {
-            AddRect(root, fdrZoneX + 12, fdrTop + 32, fdrZoneW - 24, fdrH - 46, 4, RecessedBrush, SlotBorderBrush, 1.2, dashArray: [5, 4]);
-            AddCenteredText(root, fdrZoneX + (fdrZoneW * 0.5), fdrTop + (fdrH * 0.44), "0 TURBINES COMMISSIONED", 11.0, TextMutedBrush, FontWeights.Bold);
+            AddRect(root, fdrZoneX + 12, fdrTop + 28, fdrZoneW - 24, fdrH - 40, 4, RecessedBrush, SlotBorderBrush, 1.2, dashArray: [5, 4]);
+            AddCenteredText(root, fdrZoneX + (fdrZoneW * 0.5), fdrTop + (fdrH * 0.43), "0 TURBINES COMMISSIONED", 11.0, TextMutedBrush, FontWeights.Bold);
             AddCenteredText(root, fdrZoneX + (fdrZoneW * 0.5), fdrTop + (fdrH * 0.52), "No active collector feeders", 9.5, TextDimBrush);
         }
         else
         {
             int maxRows = Math.Max(m.MaxFeederCount, m.VisibleFeeders.Count);
-            const double padX = 8.0, topPad = 28.0, botPad = 10.0;
-            double gap = maxRows >= 7 ? 4.5 : 7.0;
+            const double padX = 8.0, topPad = 26.0, botPad = 8.0;
+            double gap = maxRows >= 7 ? 3.8 : 6.0;
             double availH = fdrH - topPad - botPad - (gap * Math.Max(0, maxRows - 1));
-            double stripH = Math.Min(isOffshore ? 82.0 : 48.0, availH / Math.Max(1, maxRows));
+            double stripH = Math.Min(isOffshore ? 72.0 : 41.0, availH / Math.Max(1, maxRows));
             double startY = fdrTop + topPad;
             double stripW = fdrZoneW - (padX * 2.0);
-            bool compact = stripH < 56.0;
+            bool compact = stripH < 52.0;
 
             int unitSeed = 0;
             for (int fi = 0; fi < m.VisibleFeeders.Count; fi++)
@@ -335,7 +472,6 @@ public sealed class PlantGridDiagramRenderer
                 double sx = fdrZoneX + padX;
                 double sy = startY + (fi * (stripH + gap));
 
-                // Feeder strip frame (Construction LOTO / Non-LOTO / LOTO / Fault / Open / Nominal)
                 if (f.ConstructionOverlay != MimicConstructionOverlay.NONE)
                 {
                     DrawConstructionFrame(root, sx, sy, stripW, stripH, 4, f.ConstructionOverlay == MimicConstructionOverlay.LOTO_REQUIRED, 2.5);
@@ -354,24 +490,23 @@ public sealed class PlantGridDiagramRenderer
                 var (badgeFg, badgeBg) = ResolveFeederBadgeBrushes(f);
                 double metaW = compact ? 54.0 : 62.0;
 
-                AddText(root, sx + 7, sy + (compact ? 6 : 10), f.FeederId, compact ? 9.3 : 10.5, TextPrimaryBrush, FontWeights.Bold);
-                AddText(root, sx + 7, sy + (compact ? 21 : 27), $"{f.ExportMw:F1}MW", compact ? 9.0 : 10.5, f.ExportMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
+                AddText(root, sx + 7, sy + (compact ? 4 : 8), f.FeederId, compact ? 9.2 : 10.4, TextPrimaryBrush, FontWeights.Bold);
+                AddText(root, sx + 7, sy + (compact ? 18 : 24), $"{f.ExportMw:F1}MW", compact ? 8.9 : 10.2, f.ExportMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? TealBrush : TextMutedBrush, FontWeights.Bold);
                 if (!compact)
                 {
-                    AddRect(root, sx + 7, sy + 46, 44, 14, 2, badgeBg, null, 0);
-                    AddCenteredText(root, sx + 29, sy + 47, f.StatusBadgeText, 8.5, badgeFg, FontWeights.Bold);
+                    AddRect(root, sx + 7, sy + 42, 44, 14, 2, badgeBg, null, 0);
+                    AddCenteredText(root, sx + 29, sy + 43, f.StatusBadgeText, 8.4, badgeFg, FontWeights.Bold);
                 }
 
-                // Fixed Slot Grid inside Feeder Strip (Built Turbines + Empty Growth Slots)
                 double bayX = sx + metaW;
                 double bayW = stripW - metaW - (compact ? 39.0 : 8.0);
                 int slotCount = f.Slots.Count;
-                bool twoRowUnits = slotCount > 6 && stripH >= 64.0;
+                bool twoRowUnits = slotCount > 6 && stripH >= 58.0;
                 int uCols = twoRowUnits ? (int)Math.Ceiling(slotCount / 2.0) : Math.Max(1, slotCount);
                 int uRows = twoRowUnits ? 2 : 1;
                 double cellW = bayW / uCols;
-                double cellH = (stripH - 6.0) / uRows;
-                double rotorR = Math.Min(compact ? 8.1 : (twoRowUnits ? 9.0 : 13.0), Math.Min(cellW * 0.35, cellH * 0.28));
+                double cellH = (stripH - 4.0) / uRows;
+                double rotorR = Math.Min(compact ? 7.4 : (twoRowUnits ? 8.4 : 12.2), Math.Min(cellW * 0.35, cellH * 0.28));
 
                 for (int si = 0; si < slotCount; si++)
                 {
@@ -379,8 +514,8 @@ public sealed class PlantGridDiagramRenderer
                     int uc = si % uCols;
                     int ur = si / uCols;
                     double tcx = bayX + (uc * cellW) + (cellW * 0.5);
-                    double cellMidY = sy + 3.0 + (ur * cellH) + (cellH * 0.5);
-                    double tcy = sy + 3.0 + (ur * cellH) + (cellH * (compact ? 0.38 : 0.37));
+                    double cellMidY = sy + 2.0 + (ur * cellH) + (cellH * 0.5);
+                    double tcy = sy + 2.0 + (ur * cellH) + (cellH * (compact ? 0.37 : 0.36));
 
                     if (slot.VisualState == MimicTurbineVisualState.EMPTY_SLOT)
                     {
@@ -396,11 +531,10 @@ public sealed class PlantGridDiagramRenderer
 
                 if (compact)
                 {
-                    AddRect(root, sx + stripW - 37, sy + ((stripH - 15.0) * 0.5), 32, 15, 2, badgeBg, null, 0);
-                    AddCenteredText(root, sx + stripW - 21, sy + ((stripH - 11.0) * 0.5), f.StatusBadgeText, 8.0, badgeFg, FontWeights.Bold);
+                    AddRect(root, sx + stripW - 37, sy + ((stripH - 14.0) * 0.5), 32, 14, 2, badgeBg, null, 0);
+                    AddCenteredText(root, sx + stripW - 21, sy + ((stripH - 10.5) * 0.5), f.StatusBadgeText, 7.9, badgeFg, FontWeights.Bold);
                 }
 
-                // Feeder Busbar Connector + Shape-Coded Switch Indicator
                 double tapY = sy + (stripH * 0.5);
                 Brush lineBrush = f.LotoLocked
                     ? LotoBorderBrush
@@ -414,8 +548,8 @@ public sealed class PlantGridDiagramRenderer
         // =====================================================================
         // 2. 34.5 kV COLLECTOR BUSBAR (+ OFFSHORE OSS / SUBSEA) & PATH 1 (WIND -> BESS)
         // =====================================================================
-        double bus34Top = fdrTop + 28.0;
-        double bus34Bot = fdrTop + fdrH - 28.0;
+        double bus34Top = fdrTop + 24.0;
+        double bus34Bot = fdrTop + fdrH - 22.0;
         Brush bus34Brush = subUnbuilt ? TextDimBrush : (m.Substation.LotoLocked ? LotoBorderBrush : (m.Bus34KvEnergized ? SkyBrush : BorderNominalBrush));
         root.Children.Add(new Line
         {
@@ -423,7 +557,7 @@ public sealed class PlantGridDiagramRenderer
             Stroke = bus34Brush, StrokeThickness = 4.5,
             StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
         });
-        AddCenteredText(root, bus34X, bus34Top - 16, "34.5 kV", 9.2, SkyBrush, FontWeights.Bold);
+        AddCenteredText(root, bus34X, bus34Top - 15, "34.5 kV", 9.0, SkyBrush, FontWeights.Bold);
 
         bool windToSubActive = !subUnbuilt && !m.UtilityBlackoutActive && !m.PlantEmergencyActive && !m.Substation.LotoLocked
             && m.WindToSubstationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
@@ -435,18 +569,18 @@ public sealed class PlantGridDiagramRenderer
 
         if (isOffshore)
         {
-            const double ossX = 304.0, ossY = 62.0, ossW = 66.0, ossH = 84.0;
-            double onshoreTapX = subX - 24.0;
+            const double ossY = 48.0, ossH = 76.0;
+            double onshoreTapX = subX - 22.0;
             bool subseaActive = m.TotalFeederGenerationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw && !m.UtilityBlackoutActive && !m.Substation.LotoLocked;
 
             DrawHybridFlow(root, [new Point(bus34X, mainLineY), new Point(ossX, mainLineY)], TealBrush, subseaActive, 3.0, reverse: false, showChevron: false);
             AddRect(root, ossX, ossY, ossW, ossH, 4, CardBrush, SkyBrush, 1.2);
-            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 5, "OSS", 10.5, SkyBrush, FontWeights.Bold);
-            DrawTransformer(root, ossX + (ossW * 0.5), ossY + 42, 11.0, subseaActive, null);
-            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 62, "34.5→138kV", 8.3, TextMutedBrush);
+            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 4, "OSS", 10.2, SkyBrush, FontWeights.Bold);
+            DrawTransformer(root, ossX + (ossW * 0.5), ossY + 38, 10.5, subseaActive, null);
+            AddCenteredText(root, ossX + (ossW * 0.5), ossY + 56, "34.5→138kV", 8.2, TextMutedBrush);
 
             DrawHybridFlow(root, [new Point(ossX + ossW, mainLineY), new Point(onshoreTapX, mainLineY)], TealBrush, subseaActive, 3.4, reverse: false, showChevron: true);
-            AddCenteredText(root, 398, mainLineY - 21, "SUBSEA", 8.4, SkyBrush, FontWeights.Bold);
+            AddCenteredText(root, shorelineX, mainLineY - 20, "SUBSEA", 8.2, SkyBrush, FontWeights.Bold);
             DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(subX, mainLineY)], windFlowBrush, windToSubActive, 3.2, reverse: false, showChevron: false);
 
             if (!bessUnbuilt)
@@ -454,8 +588,8 @@ public sealed class PlantGridDiagramRenderer
                 DrawHybridFlow(root, [new Point(onshoreTapX, mainLineY), new Point(onshoreTapX, bessMidY), new Point(subX, bessMidY)], SkyBrush, windToBessActive, 2.6, reverse: false, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
                 if (windToBessActive)
                 {
-                    DrawSwitchIndicator(root, onshoreTapX + 12, bessMidY, MimicSwitchKind.FLOW, 10.0, 0.0, SkyBrush);
-                    AddCenteredText(root, onshoreTapX + 2, bessMidY - 19, "W→B", 8.0, SkyBrush, FontWeights.Bold);
+                    DrawSwitchIndicator(root, onshoreTapX + 11, bessMidY, MimicSwitchKind.FLOW, 10.0, 0.0, SkyBrush);
+                    AddCenteredText(root, onshoreTapX + 2, bessMidY - 18, "W→B", 8.0, SkyBrush, FontWeights.Bold);
                 }
             }
         }
@@ -468,7 +602,7 @@ public sealed class PlantGridDiagramRenderer
                 if (windToBessActive)
                 {
                     DrawSwitchIndicator(root, (bus34X + subX) * 0.5, bessMidY, MimicSwitchKind.FLOW, 11.0, 0.0, SkyBrush);
-                    AddCenteredText(root, (bus34X + subX) * 0.5, bessMidY - 19, $"WIND {m.Bess.WindToBessMw:F1}", 8.2, SkyBrush, FontWeights.Bold);
+                    AddCenteredText(root, (bus34X + subX) * 0.5, bessMidY - 18, $"WIND {m.Bess.WindToBessMw:F1}", 8.2, SkyBrush, FontWeights.Bold);
                 }
                 else
                 {
@@ -495,44 +629,44 @@ public sealed class PlantGridDiagramRenderer
             AddRect(root, subX, subY, subW, subH, 5, subUnbuilt ? RecessedBrush : (sub.LotoLocked ? LotoBgBrush : CardBrush), subBorder, thickness, dash);
         }
 
-        AddText(root, subX + 10, subY + 7, isOffshore ? "ONSHORE SUB (SUB-001)" : "MAIN SUBSTATION (SUB-001)", 9.6, sub.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
-        AddRect(root, subX + subW - 52, subY + 6, 44, 15, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderNominalBrush, 1.0);
-        AddCenteredText(root, subX + subW - 30, subY + 8, $"TIER {sub.Tier}", 9.0, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : (subUnbuilt ? TextDimBrush : TealBrush), FontWeights.Bold);
+        AddText(root, subX + 10, subY + 6, isOffshore ? "ONSHORE SUB (SUB-001)" : "MAIN SUBSTATION (SUB-001)", 9.5, sub.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+        AddRect(root, subX + subW - 52, subY + 5, 44, 15, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderNominalBrush, 1.0);
+        AddCenteredText(root, subX + subW - 30, subY + 7, $"TIER {sub.Tier}", 8.9, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : (subUnbuilt ? TextDimBrush : TealBrush), FontWeights.Bold);
 
         if (subUnbuilt)
         {
-            AddCenteredText(root, subX + (subW * 0.5), subY + 62, "SUBSTATION NOT BUILT", 11.2, TextMutedBrush, FontWeights.Bold);
-            AddCenteredText(root, subX + (subW * 0.5), subY + 80, "Tier 0 Site Pad", 9.5, TextDimBrush);
+            AddCenteredText(root, subX + (subW * 0.5), subY + 52, "SUBSTATION NOT BUILT", 11.0, TextMutedBrush, FontWeights.Bold);
+            AddCenteredText(root, subX + (subW * 0.5), subY + 70, "Tier 0 Site Pad", 9.4, TextDimBrush);
         }
         else
         {
-            AddRect(root, subX + 10, subY + 25, subW - 20, 34, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderMutedBrush, 1.0);
+            AddRect(root, subX + 10, subY + 23, subW - 20, 31, 3, RecessedBrush, sub.ConstructionOverlay != MimicConstructionOverlay.NONE ? HazardYellowBrush : BorderMutedBrush, 1.0);
             if (sub.ConstructionOverlay != MimicConstructionOverlay.NONE && !string.IsNullOrWhiteSpace(sub.BannerOverrideText))
             {
-                AddText(root, subX + 16, subY + 29, sub.BannerOverrideText, 8.8, HazardYellowBrush, FontWeights.Bold);
-                AddText(root, subX + 16, subY + 43, sub.LotoLocked ? "ISOLATED UNDER LOTO CLEARANCE" : "NON-LOTO SITE CONSTRUCTION ACTIVE", 8.2, sub.LotoLocked ? LotoTextBrush : TextMutedBrush);
+                AddText(root, subX + 16, subY + 26, sub.BannerOverrideText, 8.8, HazardYellowBrush, FontWeights.Bold);
+                AddText(root, subX + 16, subY + 39, sub.LotoLocked ? "ISOLATED UNDER LOTO CLEARANCE" : "NON-LOTO SITE CONSTRUCTION ACTIVE", 8.1, sub.LotoLocked ? LotoTextBrush : TextMutedBrush);
             }
             else
             {
-                AddText(root, subX + 16, subY + 29, sub.CommsLoss ? "Top-Oil: --- °C" : $"Top-Oil: {sub.TopOilTempC:F0}°C", 9.6, (sub.CommsLoss || sub.IsThermalWarning) ? AmberBrush : TextPrimaryBrush);
-                AddRightText(root, subX + subW - 16, subY + 29, $"Cap: {sub.EffectivePoiCapMw:F0} MW", 9.6, TextMutedBrush);
+                AddText(root, subX + 16, subY + 26, sub.CommsLoss ? "Top-Oil: --- °C" : $"Top-Oil: {sub.TopOilTempC:F0}°C", 9.4, (sub.CommsLoss || sub.IsThermalWarning) ? AmberBrush : TextPrimaryBrush);
+                AddRightText(root, subX + subW - 16, subY + 26, $"Cap: {sub.EffectivePoiCapMw:F0} MW", 9.4, TextMutedBrush);
                 string subLine2 = sub.BannerOverrideText ?? (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? "REVERSE FLOW TO BESS BUS" : "34.5 kV → 138 kV STEP-UP");
                 Brush subLine2Brush = m.PlantEmergencyActive || sub.IsTrippedOrBlackout
                     ? RedBrush
                     : (sub.BannerOverrideText is not null ? AmberBrush : (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TextMutedBrush));
-                AddText(root, subX + 16, subY + 43, subLine2, 8.6, subLine2Brush, sub.BannerOverrideText is not null ? FontWeights.Bold : FontWeights.Normal);
+                AddText(root, subX + 16, subY + 39, subLine2, 8.5, subLine2Brush, sub.BannerOverrideText is not null ? FontWeights.Bold : FontWeights.Normal);
             }
 
             double xfCx = subX + (subW * 0.48);
             const double xfCy = mainLineY;
             bool xfDe = sub.IsTrippedOrBlackout || sub.LotoLocked || sub.Tier == 0;
-            root.Children.Add(new Line { X1 = subX, Y1 = xfCy, X2 = xfCx - 22, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : SkyBrush, StrokeThickness = 2.2 });
+            root.Children.Add(new Line { X1 = subX, Y1 = xfCy, X2 = xfCx - 20, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : SkyBrush, StrokeThickness = 2.2 });
             Brush? xfAbnormal = sub.IsTrippedOrBlackout ? RedBrush : (sub.LotoLocked ? LotoBorderBrush : ((sub.IsThermalWarning || sub.CommsLoss) ? AmberBrush : null));
-            DrawTransformer(root, xfCx, xfCy, 14.0, !xfDe, xfAbnormal);
-            root.Children.Add(new Line { X1 = xfCx + 22, Y1 = xfCy, X2 = subX + subW, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TealBrush), StrokeThickness = 2.2 });
+            DrawTransformer(root, xfCx, xfCy, 12.5, !xfDe, xfAbnormal);
+            root.Children.Add(new Line { X1 = xfCx + 20, Y1 = xfCy, X2 = subX + subW, Y2 = xfCy, Stroke = xfDe ? TextDimBrush : (m.Bess.GridToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TealBrush), StrokeThickness = 2.2 });
 
             Brush footerBrush = sub.LotoLocked ? LotoTextBrush : (sub.IsTrippedOrBlackout ? RedBrush : (sub.CommsLoss ? AmberBrush : TealBrush));
-            AddCenteredText(root, xfCx, subY + 120, sub.StatusFooterText, 8.8, footerBrush, FontWeights.Bold);
+            AddCenteredText(root, xfCx, subY + 99, sub.StatusFooterText, 8.6, footerBrush, FontWeights.Bold);
         }
 
         // =====================================================================
@@ -540,9 +674,9 @@ public sealed class PlantGridDiagramRenderer
         // =====================================================================
         bool gridAuxActive = m.AuxBus.GridAuxFeedActive;
         DrawHybridFlow(root, [new Point(auxGutterX, subY + subH), new Point(auxGutterX, auxY)], SkyBrush, gridAuxActive, 2.4, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
-        var tapDot = new Ellipse { Width = 7.6, Height = 7.6, Fill = RecessedBrush, Stroke = gridAuxActive ? SkyBrush : TextDimBrush, StrokeThickness = 1.3 };
-        Canvas.SetLeft(tapDot, auxGutterX - 3.8);
-        Canvas.SetTop(tapDot, subY + subH + 7.2);
+        var tapDot = new Ellipse { Width = 7.2, Height = 7.2, Fill = RecessedBrush, Stroke = gridAuxActive ? SkyBrush : TextDimBrush, StrokeThickness = 1.3 };
+        Canvas.SetLeft(tapDot, auxGutterX - 3.6);
+        Canvas.SetTop(tapDot, subY + subH + 6.4);
         root.Children.Add(tapDot);
         AddText(root, auxGutterX + 6, bessY + (bessH * 0.5) - 4, "AUX", 7.8, gridAuxActive ? SkyBrush : TextDimBrush, FontWeights.Bold);
 
@@ -560,14 +694,14 @@ public sealed class PlantGridDiagramRenderer
         DrawHybridFlow(root, [new Point(bessBusX, subY + subH), new Point(bessBusX, bessY)], bessTopBrush, bessTopActive, 3.2, reverse: bessToSubDisch, showChevron: false, unbuiltDashed: bessUnbuilt);
         if (!bessUnbuilt)
         {
-            DrawSwitchIndicator(root, bessBusX, subY + subH + ((bessY - (subY + subH)) * 0.5), bess.TopSwitchKind, 12.0, angleDeg: bessToSubDisch ? -90.0 : 90.0, bessTopBrush);
+            DrawSwitchIndicator(root, bessBusX, subY + subH + ((bessY - (subY + subH)) * 0.5), bess.TopSwitchKind, 11.5, angleDeg: bessToSubDisch ? -90.0 : 90.0, bessTopBrush);
             if (subToBessImport)
             {
-                AddText(root, bessBusX + 12, subY + subH + 7, $"IMP {bess.GridToBessMw:F1} MW", 9.0, SkyBrush, FontWeights.Bold);
+                AddText(root, bessBusX + 11, subY + subH + 4, $"IMP {bess.GridToBessMw:F1} MW", 8.8, SkyBrush, FontWeights.Bold);
             }
             else if (bessToSubDisch)
             {
-                AddText(root, bessBusX + 12, subY + subH + 7, $"DIS {bess.BessToSubMw:F1} MW", 9.0, bessTopBrush, FontWeights.Bold);
+                AddText(root, bessBusX + 11, subY + subH + 4, $"DIS {bess.BessToSubMw:F1} MW", 8.8, bessTopBrush, FontWeights.Bold);
             }
         }
 
@@ -580,21 +714,21 @@ public sealed class PlantGridDiagramRenderer
             AddRect(root, subX, bessY, bessW, bessH, 5, bs.Fill, bs.Border, bs.StrokeWidth, bs.DashArray);
         }
 
-        AddText(root, subX + 9, bessY + 7, "BESS & PCS (BES-001)", 9.6, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
-        double pillW = Math.Min(82.0, (bess.ModeBadgeText.Length * 6.3) + 12.0);
+        AddText(root, subX + 9, bessY + 6, "BESS & PCS (BES-001)", 9.5, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+        double pillW = Math.Min(82.0, (bess.ModeBadgeText.Length * 6.2) + 12.0);
         bool bessConstruct = bess.ConstructionOverlay != MimicConstructionOverlay.NONE;
-        AddRect(root, subX + bessW - pillW - 8, bessY + 5, pillW, 15, 3, bessConstruct ? HazardPillBgBrush : bs.PillBg, bessConstruct ? HazardYellowBrush : bs.Border, 0.9);
-        AddCenteredText(root, subX + bessW - (pillW * 0.5) - 8, bessY + 7, bess.ModeBadgeText, 8.5, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
+        AddRect(root, subX + bessW - pillW - 8, bessY + 5, pillW, 14, 3, bessConstruct ? HazardPillBgBrush : bs.PillBg, bessConstruct ? HazardYellowBrush : bs.Border, 0.9);
+        AddCenteredText(root, subX + bessW - (pillW * 0.5) - 8, bessY + 6.5, bess.ModeBadgeText, 8.3, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
 
         if (bessUnbuilt)
         {
-            AddCenteredText(root, subX + (bessW * 0.5), bessY + 58, "0 BESS RACKS INSTALLED", 10.2, TextMutedBrush, FontWeights.Bold);
-            AddCenteredText(root, subX + (bessW * 0.5), bessY + 76, "Uncommissioned Yard", 9.2, TextDimBrush);
+            AddCenteredText(root, subX + (bessW * 0.5), bessY + 50, "0 BESS RACKS INSTALLED", 10.2, TextMutedBrush, FontWeights.Bold);
+            AddCenteredText(root, subX + (bessW * 0.5), bessY + 68, "Uncommissioned Yard", 9.0, TextDimBrush);
         }
         else
         {
-            double bx = subX + 10.0, by = bessY + 26.0, bw = bessW - 20.0;
-            const double bh = 18.0;
+            double bx = subX + 10.0, by = bessY + 23.0, bw = bessW - 20.0;
+            const double bh = 17.0;
             AddRect(root, bx, by, bw, bh, 3, RecessedBrush, BorderNominalBrush, 1.0);
             double socFrac = Math.Clamp(bess.SocPct / 100.0, 0.0, 1.0);
             Brush socFill = (bess.CommsLoss || bess.LotoLocked)
@@ -604,23 +738,22 @@ public sealed class PlantGridDiagramRenderer
             {
                 AddRect(root, bx + 2, by + 2, Math.Max(4.0, (bw - 4.0) * socFrac), bh - 4.0, 2, socFill, null, 0);
             }
-            AddCenteredText(root, bx + (bw * 0.5), by + 3, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.6, WhiteBrush, FontWeights.Bold);
+            AddCenteredText(root, bx + (bw * 0.5), by + 2.5, bess.CommsLoss ? "SoC ---%  •  COMMS LOSS" : $"SoC {bess.SocPct:F0}%  •  SoH {bess.SohPct:F1}%", 9.4, WhiteBrush, FontWeights.Bold);
 
-            AddRect(root, bx, by + 24, bw, 21, 3, RecessedBrush, BorderMutedBrush, 1.0);
-            AddText(root, bx + 7, by + 28, bess.ModeDetailText, 8.5, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
+            AddRect(root, bx, by + 21, bw, 19, 3, RecessedBrush, BorderMutedBrush, 1.0);
+            AddText(root, bx + 7, by + 24, bess.ModeDetailText, 8.4, bessConstruct ? HazardYellowBrush : bs.PillText, FontWeights.Bold);
 
-            // Individual BESS Rack Cells (Healthy / Warn / EOL Failed / Timeout / In-Construction)
             int failRacks = bess.Racks.Count(static r => r.VisualState == MimicBessRackVisualState.FAILED_EOL);
             int buildRacks = bess.Racks.Count(static r => r.VisualState is MimicBessRackVisualState.CONSTRUCTION_LOTO or MimicBessRackVisualState.CONSTRUCTION_NO_LOTO);
-            AddText(root, bx, by + 50, $"RACKS ({bess.Racks.Count})", 8.2, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
+            AddText(root, bx, by + 44, $"RACKS ({bess.Racks.Count})", 8.1, bess.LotoLocked ? LotoTextBrush : TextMutedBrush, FontWeights.Bold);
             if (failRacks > 0 || buildRacks > 0)
             {
                 string rNote = string.Join(" • ", new[] { failRacks > 0 ? $"{failRacks} EOL/FAIL" : null, buildRacks > 0 ? $"+{buildRacks} BUILD" : null }.Where(static s => s is not null));
-                AddRightText(root, bx + bw, by + 50, rNote, 8.2, failRacks > 0 ? RedBrush : HazardYellowBrush, FontWeights.Bold);
+                AddRightText(root, bx + bw, by + 44, rNote, 8.1, failRacks > 0 ? RedBrush : HazardYellowBrush, FontWeights.Bold);
             }
             else
             {
-                AddRightText(root, bx + bw, by + 50, $"{bess.CapacityMwh:F0} MWh", 8.4, bess.LotoLocked ? LotoTextBrush : TextMutedBrush);
+                AddRightText(root, bx + bw, by + 44, $"{bess.CapacityMwh:F0} MWh", 8.2, bess.LotoLocked ? LotoTextBrush : TextMutedBrush);
             }
 
             int rCount = Math.Min(bess.Racks.Count, 15);
@@ -628,8 +761,8 @@ public sealed class PlantGridDiagramRenderer
             {
                 double rGap = rCount > 12 ? 2.0 : 3.0;
                 double rw = Math.Min(18.0, (bw - ((rCount - 1) * rGap)) / rCount);
-                double ry = by + 63.0;
-                const double rh = 20.0;
+                double ry = by + 56.0;
+                const double rh = 18.0;
                 for (int ri = 0; ri < rCount; ri++)
                 {
                     var rack = bess.Racks[ri];
@@ -639,7 +772,7 @@ public sealed class PlantGridDiagramRenderer
                         case MimicBessRackVisualState.CONSTRUCTION_LOTO:
                         case MimicBessRackVisualState.CONSTRUCTION_NO_LOTO:
                             DrawConstructionFrame(root, rx, ry, rw, rh, 2, rack.VisualState == MimicBessRackVisualState.CONSTRUCTION_LOTO, 1.8);
-                            AddCenteredText(root, rx + (rw * 0.5), ry + 3, "+", 10.0, HazardYellowBrush, FontWeights.Bold);
+                            AddCenteredText(root, rx + (rw * 0.5), ry + 2, "+", 9.8, HazardYellowBrush, FontWeights.Bold);
                             break;
                         case MimicBessRackVisualState.FAILED_EOL:
                             AddRect(root, rx, ry, rw, rh, 2, RedDimBrush, RedBrush, 1.3);
@@ -649,7 +782,7 @@ public sealed class PlantGridDiagramRenderer
                         case MimicBessRackVisualState.WARNING:
                         case MimicBessRackVisualState.COMMS_TIMEOUT:
                             AddRect(root, rx, ry, rw, rh, 2, AmberDimBrush, AmberBrush, 1.2, rack.VisualState == MimicBessRackVisualState.COMMS_TIMEOUT ? [2, 2] : null);
-                            AddCenteredText(root, rx + (rw * 0.5), ry + 4, rack.VisualState == MimicBessRackVisualState.COMMS_TIMEOUT ? "?" : "!", 9.2, AmberBrush, FontWeights.Bold);
+                            AddCenteredText(root, rx + (rw * 0.5), ry + 3, rack.VisualState == MimicBessRackVisualState.COMMS_TIMEOUT ? "?" : "!", 9.0, AmberBrush, FontWeights.Bold);
                             break;
                         default:
                             AddRect(root, rx, ry, rw, rh, 2, bs.PillBg, bs.Border, 0.9);
@@ -671,7 +804,7 @@ public sealed class PlantGridDiagramRenderer
         if (auxBessActive)
         {
             DrawSwitchIndicator(root, bessBusX, bessY + bessH + ((auxY - (bessY + bessH)) * 0.5), MimicSwitchKind.FLOW, 11.0, angleDeg: dieselChgBessActive ? -90.0 : 90.0, auxBessBrush);
-            AddText(root, bessBusX + 12, bessY + bessH + 8, dieselChgBessActive ? $"DSL CHG {bess.DieselToBessMw:F2} MW" : $"ISL AUX {bess.BessToAuxMw:F2} MW", 8.5, auxBessBrush, FontWeights.Bold);
+            AddText(root, bessBusX + 11, bessY + bessH + 4, dieselChgBessActive ? $"DSL CHG {bess.DieselToBessMw:F2} MW" : $"ISL AUX {bess.BessToAuxMw:F2} MW", 8.4, auxBessBrush, FontWeights.Bold);
         }
 
         // =====================================================================
@@ -684,17 +817,16 @@ public sealed class PlantGridDiagramRenderer
             : (auxAbnormal ? AmberBrush : BorderNominalBrush);
 
         AddRect(root, subX, auxY, subW, auxH, 5, aux.IsDeadBus ? DeadBusBgBrush : CardBrush, auxBorder, auxAbnormal ? 1.7 : 1.0);
-        AddText(root, subX + 10, auxY + 7, aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS", 9.6, aux.IsDeadBus ? RedBrush : TextMutedBrush, FontWeights.Bold);
+        AddText(root, subX + 10, auxY + 6, aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS", 9.4, aux.IsDeadBus ? RedBrush : TextMutedBrush, FontWeights.Bold);
 
-        const double padA = 8.0, innerGap = 14.0, bh3 = 68.0;
+        const double padA = 8.0, innerGap = 14.0, bh3 = 66.0;
         double bw3 = (subW - (padA * 2.0) - (innerGap * 2.0)) / 3.0;
-        double by3 = auxY + 26.0;
+        double by3 = auxY + 24.0;
         double xUps = subX + padA;
         double xAts = xUps + bw3 + innerGap;
         double xDsl = xAts + bw3 + innerGap;
         double busMidY = by3 + (bh3 * 0.5);
 
-        // Internal Aux Bus Flows: Diesel -> ATS and ATS <-> 125V UPS
         DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], AmberBrush, aux.DieselToAtsFlowActive, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
         Brush upsLinkBrush = aux.UpsToAtsFlowActive
             ? (aux.UpsChargePct <= 30.0 ? RedBrush : AmberBrush)
@@ -720,25 +852,25 @@ public sealed class PlantGridDiagramRenderer
         root.Children.Add(new Line { X1 = subX + subW, Y1 = mainLineY, X2 = bus138X, Y2 = mainLineY, Stroke = bus138Brush, StrokeThickness = 3.0 });
         root.Children.Add(new Line
         {
-            X1 = bus138X, Y1 = 50, X2 = bus138X, Y2 = 150,
+            X1 = bus138X, Y1 = 40, X2 = bus138X, Y2 = 122,
             Stroke = bus138Brush, StrokeThickness = 4.5,
             StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round
         });
-        AddCenteredText(root, bus138X, 34, "138 kV", 9.2, m.UtilityBlackoutActive ? RedBrush : poiBrush, FontWeights.Bold);
+        AddCenteredText(root, bus138X, 25, "138 kV", 9.0, m.UtilityBlackoutActive ? RedBrush : poiBrush, FontWeights.Bold);
 
         DrawHybridFlow(root, [new Point(bus138X, mainLineY), new Point(rightX, mainLineY)], poiBrush, poiActive, 3.4, reverse: poiReverse, showChevron: false);
-        DrawSwitchIndicator(root, poiBrkX, mainLineY, sub.PoiSwitchKind, 14.0, angleDeg: poiReverse ? 180.0 : 0.0, poiBrush);
-        AddCenteredText(root, poiBrkX, mainLineY - 23, "POI CB", 9.0, TextMutedBrush, FontWeights.Bold);
-        AddCenteredText(root, poiBrkX, mainLineY + 13, poiReverse ? $"←{m.Bess.GridToBessMw:F1}" : $"{m.PoiExportMw:F1}MW", 9.4, poiBrush, FontWeights.Bold);
+        DrawSwitchIndicator(root, poiBrkX, mainLineY, sub.PoiSwitchKind, 13.5, angleDeg: poiReverse ? 180.0 : 0.0, poiBrush);
+        AddCenteredText(root, poiBrkX, mainLineY - 22, "POI CB", 8.8, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, poiBrkX, mainLineY + 12, poiReverse ? $"←{m.Bess.GridToBessMw:F1}" : $"{m.PoiExportMw:F1}MW", 9.2, poiBrush, FontWeights.Bold);
 
         // Right Top: External 138 kV Grid
-        const double gridBoxY = 14.0, gridBoxH = 92.0, consBoxY = 132.0, consBoxH = 316.0;
+        const double gridBoxY = 10.0, gridBoxH = 92.0, consBoxY = 124.0, consBoxH = 258.0;
         AddRect(root, rightX, gridBoxY, rightW, gridBoxH, 5, CardBrush, m.UtilityBlackoutActive ? RedBrush : BorderNominalBrush, m.UtilityBlackoutActive ? 1.6 : 1.0);
-        AddText(root, rightX + 10, gridBoxY + 7, "EXTERNAL 138 kV GRID", 9.6, TextMutedBrush, FontWeights.Bold);
-        AddRect(root, rightX + 10, gridBoxY + 25, rightW - 20, 21, 3, m.UtilityBlackoutActive ? RedDimBrush : RecessedBrush, m.UtilityBlackoutActive ? RedBrush : BorderMutedBrush, 1.0);
-        AddCenteredText(root, rightX + (rightW * 0.5), gridBoxY + 29, m.UtilityBlackoutActive ? "138 kV UTILITY BLACKOUT" : "UTILITY INTERTIE ONLINE", 9.0, m.UtilityBlackoutActive ? RedBrush : TealBrush, FontWeights.Bold);
-        AddText(root, rightX + 10, gridBoxY + 54, $"Spot: ${m.SpotPriceUsdPerMwh:F2}/MWh", 9.6, m.SpotPriceUsdPerMwh < 0.0 ? RedBrush : TextPrimaryBrush);
-        AddText(root, rightX + 10, gridBoxY + 70, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? $"Ext Feed: +{m.ExternalGridFeedMw:F1} MW" : "No Ext Supplement", 9.0, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TextMutedBrush);
+        AddText(root, rightX + 10, gridBoxY + 6, "EXTERNAL 138 kV GRID", 9.4, TextMutedBrush, FontWeights.Bold);
+        AddRect(root, rightX + 10, gridBoxY + 23, rightW - 20, 20, 3, m.UtilityBlackoutActive ? RedDimBrush : RecessedBrush, m.UtilityBlackoutActive ? RedBrush : BorderMutedBrush, 1.0);
+        AddCenteredText(root, rightX + (rightW * 0.5), gridBoxY + 27, m.UtilityBlackoutActive ? "138 kV UTILITY BLACKOUT" : "UTILITY INTERTIE ONLINE", 8.8, m.UtilityBlackoutActive ? RedBrush : TealBrush, FontWeights.Bold);
+        AddText(root, rightX + 10, gridBoxY + 51, $"Spot: ${m.SpotPriceUsdPerMwh:F2}/MWh", 9.4, m.SpotPriceUsdPerMwh < 0.0 ? RedBrush : TextPrimaryBrush);
+        AddText(root, rightX + 10, gridBoxY + 67, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? $"Ext Feed: +{m.ExternalGridFeedMw:F1} MW" : "No Ext Supplement", 8.9, m.ExternalGridFeedMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw ? SkyBrush : TextMutedBrush);
 
         // Twin vertical delivery drops from Grid -> Connected Load
         double dropX1 = rightX + (rightW * 0.32);
@@ -749,28 +881,28 @@ public sealed class PlantGridDiagramRenderer
         DrawHybridFlow(root, [new Point(dropX2, gridBoxY + gridBoxH), new Point(dropX2, consBoxY)], SkyBrush, extDropActive, 2.8, reverse: false, showChevron: true);
         if (extDropActive)
         {
-            AddText(root, dropX2 + 10, gridBoxY + gridBoxH + 8, $"+{m.ExternalGridFeedMw:F1}", 8.6, SkyBrush, FontWeights.Bold);
+            AddText(root, dropX2 + 10, gridBoxY + gridBoxH + 5, $"+{m.ExternalGridFeedMw:F1}", 8.5, SkyBrush, FontWeights.Bold);
         }
 
         // Right Bottom: Connected Load (Single Hero Demand + Simplified KPI Push/Pull Bar + Animated Buildings)
         var cState = m.ConsumerAssessment.VisualState;
         Brush consBorder = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? RedBrush : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : BorderNominalBrush);
         AddRect(root, rightX, consBoxY, rightW, consBoxH, 5, CardBrush, consBorder, ReferenceEquals(consBorder, BorderNominalBrush) ? 1.0 : 1.6);
-        AddText(root, rightX + 10, consBoxY + 7, "CONNECTED LOAD", 9.6, TextMutedBrush, FontWeights.Bold);
+        AddText(root, rightX + 10, consBoxY + 6, "CONNECTED LOAD", 9.4, TextMutedBrush, FontWeights.Bold);
         string statusTxt = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? "OUTAGE" : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? "BROWNOUT" : "STEADY");
         Brush statusBrush = cState == ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE ? RedBrush : (cState == ConsumerPowerVisualState.DEGRADED_FLICKERING ? AmberBrush : TealBrush);
-        AddRect(root, rightX + rightW - 70, consBoxY + 5, 60, 15, 3, RecessedBrush, statusBrush, 1.0);
-        AddCenteredText(root, rightX + rightW - 40, consBoxY + 7, statusTxt, 8.8, statusBrush, FontWeights.Bold);
+        AddRect(root, rightX + rightW - 68, consBoxY + 5, 58, 14, 3, RecessedBrush, statusBrush, 1.0);
+        AddCenteredText(root, rightX + rightW - 39, consBoxY + 6.5, statusTxt, 8.6, statusBrush, FontWeights.Bold);
 
         // Single Hero Demand Number + Simplified KPI Push/Pull Bar (No GEN/DEM Pips)
-        double hmX = rightX + 10.0, hmY = consBoxY + 28.0, hmW = rightW - 20.0;
-        const double hmH = 72.0;
+        double hmX = rightX + 10.0, hmY = consBoxY + 24.0, hmW = rightW - 20.0;
+        const double hmH = 66.0;
         AddRect(root, hmX, hmY, hmW, hmH, 4, RecessedBrush, BorderMutedBrush, 1.0);
-        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 6, "GRID DEMAND", 8.8, TextMutedBrush, FontWeights.Bold);
-        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 20, $"{m.GridDemandMw:F1} MW", 22.0, m.UtilityBlackoutActive ? RedBrush : TextPrimaryBrush, FontWeights.Bold);
-        DrawSimplifiedPushPullBar(root, hmX + 10.0, hmY + 53.0, hmW - 20.0, 11.0, m.PowerBalance);
+        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 5, "GRID DEMAND", 8.6, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, hmX + (hmW * 0.5), hmY + 18, $"{m.GridDemandMw:F1} MW", 21.0, m.UtilityBlackoutActive ? RedBrush : TextPrimaryBrush, FontWeights.Bold);
+        DrawSimplifiedPushPullBar(root, hmX + 10.0, hmY + 49.0, hmW - 20.0, 10.5, m.PowerBalance);
 
-        DrawConsumerBuildings(root, rightX + 9.0, hmY + hmH + 12.0, rightW - 18.0, consBoxH - (hmH + 48.0), cState);
+        DrawConsumerBuildings(root, rightX + 9.0, hmY + hmH + 8.0, rightW - 18.0, consBoxH - (hmH + 38.0), cState);
     }
 
     private void DrawHybridFlow(
@@ -788,7 +920,6 @@ public sealed class PlantGridDiagramRenderer
 
         var geom = CreatePolylineGeometry(points);
 
-        // 1. Base recessed track
         var basePath = new Path
         {
             Data = geom,
@@ -804,7 +935,6 @@ public sealed class PlantGridDiagramRenderer
 
         if (!active) return;
 
-        // 2. Seamless modulo-aligned animated dash overlay
         var animPath = new Path
         {
             Data = geom,
@@ -819,7 +949,6 @@ public sealed class PlantGridDiagramRenderer
         root.Children.Add(animPath);
         _dashFlows.Add(new AnimatedDashFlow(animPath, HybridDashPeriod, 1.0, reverse));
 
-        // 3. Moving white-cored glowing energy pips
         var segments = new List<PolylineSegment>(points.Count - 1);
         double totalLen = 0.0;
         for (int i = 0; i < points.Count - 1; i++)
@@ -848,7 +977,6 @@ public sealed class PlantGridDiagramRenderer
         }
         _pipFlows.Add(new AnimatedPipFlow(pips, segments, totalLen, 1.0, reverse));
 
-        // 4. Optional directional midpoint chevron
         if (showChevron)
         {
             int midIdx = (points.Count - 1) / 2;
@@ -950,10 +1078,10 @@ public sealed class PlantGridDiagramRenderer
         double defaultPhaseDeg)
     {
         var st = slot.VisualState;
-        double tileW = (r + 3.0) * 2.0;
-        double tileH = (r * 2.55) + 4.0;
+        double tileW = (r + 2.8) * 2.0;
+        double tileH = (r * 2.55) + 3.6;
         double tileX = cx - (tileW * 0.5);
-        double tileY = cy - r - 2.2;
+        double tileY = cy - r - 2.0;
 
         if (st == MimicTurbineVisualState.LOTO)
         {
@@ -970,7 +1098,7 @@ public sealed class PlantGridDiagramRenderer
         else if (st is MimicTurbineVisualState.ACTIVE_NACELLE_FIRE or MimicTurbineVisualState.CATASTROPHIC_FAILURE)
         {
             Brush haloBrush = st == MimicTurbineVisualState.ACTIVE_NACELLE_FIRE ? OrangeFireBrush : RedBrush;
-            double hr = r + 3.0;
+            double hr = r + 2.8;
             var halo = new Ellipse
             {
                 Width = hr * 2.0,
@@ -1026,7 +1154,6 @@ public sealed class PlantGridDiagramRenderer
             Opacity = isOffshore ? 0.7 : 1.0
         });
 
-        // Rotating 3-blade rotor canvas centered at (cx, cy) with persistent angle
         double startAngle = _rotorAnglesByUnitId.TryGetValue(unitKey, out double savedDeg)
             ? savedDeg
             : (30.0 + defaultPhaseDeg) % 360.0;
@@ -1064,7 +1191,6 @@ public sealed class PlantGridDiagramRenderer
             _rotors.Add(new AnimatedRotor(unitKey, rotTransform, slot.RotorSpeedMultiplier));
         }
 
-        // Hub symbol (Parked = hollow ring, Timeout = ?, Fire = flame triangle, Default = solid hub)
         if (st == MimicTurbineVisualState.PARKED_OFFLINE)
         {
             double hr = Math.Max(2.0, r * 0.24);
@@ -1075,12 +1201,12 @@ public sealed class PlantGridDiagramRenderer
         }
         else if (st == MimicTurbineVisualState.COMMS_TIMEOUT)
         {
-            double hr = Math.Max(4.4, r * 0.48);
+            double hr = Math.Max(4.2, r * 0.48);
             var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = RecessedBrush, Stroke = AmberBrush, StrokeThickness = 1.1 };
             Canvas.SetLeft(hub, cx - hr);
             Canvas.SetTop(hub, cy - hr);
             root.Children.Add(hub);
-            AddCenteredText(root, cx, cy - (hr * 0.95), "?", Math.Max(7.2, r * 0.76), AmberBrush, FontWeights.Bold);
+            AddCenteredText(root, cx, cy - (hr * 0.95), "?", Math.Max(7.0, r * 0.76), AmberBrush, FontWeights.Bold);
         }
         else if (st == MimicTurbineVisualState.ACTIVE_NACELLE_FIRE)
         {
@@ -1151,16 +1277,16 @@ public sealed class PlantGridDiagramRenderer
     private void DrawConsumerBuildings(Canvas root, double x, double y, double w, double h, ConsumerPowerVisualState cState)
     {
         double houseRowH = h * 0.46;
-        double facRowY = y + houseRowH + 8.0;
-        double facRowH = h - houseRowH - 8.0;
+        double facRowY = y + houseRowH + 6.0;
+        double facRowH = h - houseRowH - 6.0;
 
         double houseW = Math.Min(48.0, (w - 18.0) / 3.0);
         double houseGap = (w - (houseW * 3.0)) / 4.0;
         for (int i = 0; i < 3; i++)
         {
             double hx = x + houseGap + (i * (houseW + houseGap));
-            double hy = y + 4.0;
-            double hh = Math.Min(46.0, houseRowH - 8.0);
+            double hy = y + 3.0;
+            double hh = Math.Min(42.0, houseRowH - 6.0);
             double roofH = hh * 0.36;
 
             root.Children.Add(new Polygon
@@ -1186,8 +1312,8 @@ public sealed class PlantGridDiagramRenderer
         for (int i = 0; i < 2; i++)
         {
             double fx = x + facGap + (i * (facW + facGap));
-            double fy = facRowY + 4.0;
-            double fh = Math.Min(50.0, facRowH - 8.0);
+            double fy = facRowY + 3.0;
+            double fh = Math.Min(46.0, facRowH - 6.0);
             double roofH = fh * 0.28;
 
             AddRect(root, fx + facW - 9, fy - 3, 6, roofH + 4, 0, BuildingRoofBrush, BorderNominalBrush, 1.0);
@@ -1274,7 +1400,7 @@ public sealed class PlantGridDiagramRenderer
     private static void DrawEmptyTurbineSlot(Canvas root, double cx, double cy, double cellW, double cellH)
     {
         double sw = Math.Max(12.0, cellW - 5.0);
-        double sh = Math.Max(14.0, cellH - 6.0);
+        double sh = Math.Max(14.0, cellH - 5.0);
         AddRect(root, cx - (sw * 0.5), cy - (sh * 0.5), sw, sh, 2.5, SlotBgBrush, SlotBorderBrush, 1.0, [3, 2.5]);
         var dot = new Ellipse { Width = 2.8, Height = 2.8, Fill = SlotDotBrush };
         Canvas.SetLeft(dot, cx - 1.4);
@@ -1298,9 +1424,9 @@ public sealed class PlantGridDiagramRenderer
     private static void DrawAuxTile(Canvas root, double x, double y, double w, double h, string title, string value, string sub, bool active, Brush accentBrush)
     {
         AddRect(root, x, y, w, h, 3, RecessedBrush, active ? accentBrush : BorderMutedBrush, active ? 1.5 : 1.0);
-        AddCenteredText(root, x + (w * 0.5), y + 8, title, 8.4, TextMutedBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 26, value, 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
-        AddCenteredText(root, x + (w * 0.5), y + 46, sub, 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
+        AddCenteredText(root, x + (w * 0.5), y + 7, title, 8.4, TextMutedBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 25, value, 11.0, active ? accentBrush : TextPrimaryBrush, FontWeights.Bold);
+        AddCenteredText(root, x + (w * 0.5), y + 45, sub, 7.8, active ? accentBrush : TextDimBrush, active ? FontWeights.Bold : FontWeights.Normal);
     }
 
     private static (Brush Fg, Brush Bg) ResolveFeederBadgeBrushes(MimicFeederModel f)

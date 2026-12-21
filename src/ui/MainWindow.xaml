@@ -409,12 +409,13 @@
             <!-- CENTER COLUMN (2D SITE MAP + MATRIX & WORK ORDERS) -->
             <Grid x:Name="WP_LEFT_COLUMN" Grid.Column="1" Margin="0,0,8,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="1.15*" />
-                    <RowDefinition Height="1*" />
+                    <RowDefinition x:Name="WP_LEFT_TOP_ROW" Height="1.15*" MinHeight="240" />
+                    <RowDefinition Height="8" />
+                    <RowDefinition x:Name="WP_LEFT_BOTTOM_ROW" Height="1*" MinHeight="180" />
                 </Grid.RowDefinitions>
 
                 <!-- 2D SITE LAYOUT & PLANT GRID DIAGRAM TABBED PANEL -->
-                <Border x:Name="WP_MAP_CARD" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8"
+                <Border x:Name="WP_MAP_CARD" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0"
                         debug:DebugTag.Info="[WP-MAP-CARD] Site Overview (2D Map &amp; Wake Cones) &amp; Plant Grid Diagram Tab Panel">
                     <TabControl x:Name="WP_MAP_TABS_CONTROL"
                                 Background="Transparent"
@@ -508,25 +509,48 @@
                                                Foreground="{StaticResource ScadaNominalBrush}"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
-                                    <Border Grid.Column="1"
-                                            Background="#0E151E"
-                                            BorderBrush="#263445"
-                                            BorderThickness="1"
-                                            CornerRadius="3"
-                                            Padding="8,2"
-                                            Margin="8,0,0,0"
-                                            VerticalAlignment="Center">
-                                        <TextBlock x:Name="WP_PLANT_DIAG_MAP_PILL"
-                                                   Text="PLANT  •  ONSHORE  •  TIER 1"
-                                                   FontFamily="Consolas"
-                                                   FontSize="10.5"
-                                                   Typography.NumeralAlignment="Tabular"
-                                                   Foreground="{StaticResource ScadaMutedBrush}"
-                                                   debug:DebugTag.Info="[WP-PLANT-DIAG-MAP-PILL] Active Map, Site Access, Substation Tier &amp; Fleet Buildout Summary" />
-                                    </Border>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <Border Background="#0E151E"
+                                                BorderBrush="#263445"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                Padding="8,2"
+                                                Margin="0,0,6,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock x:Name="WP_PLANT_DIAG_MAP_PILL"
+                                                       Text="PLANT  •  ONSHORE  •  TIER 1"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10.5"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       Foreground="{StaticResource ScadaMutedBrush}"
+                                                       debug:DebugTag.Info="[WP-PLANT-DIAG-MAP-PILL] Active Map, Site Access, Substation Tier &amp; Fleet Buildout Summary" />
+                                        </Border>
+                                        <Button x:Name="WP_PLANT_DIAG_RESET_BTN"
+                                                Content="Reset (100%)"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Click="ResetPlantDiagramViewButton_Click"
+                                                Visibility="Collapsed"
+                                                FontSize="10.5"
+                                                Padding="7,2"
+                                                Margin="0,0,5,0"
+                                                debug:DebugTag.PlayerTip="Reset mimic viewport zoom and pan to 100% auto-fit"
+                                                debug:DebugTag.Info="[WP-PLANT-DIAG-RESET-BTN] Reset Embedded Plant Mimic Viewport Zoom &amp; Pan" />
+                                        <Button x:Name="WP_PLANT_DIAG_POPOUT_BTN"
+                                                Content="Pop Out"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Click="OpenPlantMimicPopoutButton_Click"
+                                                FontSize="10.5"
+                                                Padding="8,2"
+                                                debug:DebugTag.PlayerTip="Open Plant &amp; Grid Mimic in a standalone window for a second monitor (F11 fullscreen)"
+                                                debug:DebugTag.Info="[WP-PLANT-DIAG-POPOUT-BTN] Open or Focus Standalone Multi-Monitor Plant &amp; Grid Mimic Wallboard" />
+                                    </StackPanel>
                                 </Grid>
                                 <Border x:Name="WP_PLANT_DIAG_VIEWPORT" Grid.Row="1" Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="3" ClipToBounds="True"
-                                        debug:DebugTag.Info="[WP-PLANT-DIAG-VIEWPORT] Passive SCADA Plant, Substation, BESS, Aux Bus &amp; Connected Load Wallboard Viewport">
+                                        MouseWheel="PlantDiagramViewport_MouseWheel"
+                                        MouseLeftButtonDown="PlantDiagramViewport_MouseLeftButtonDown"
+                                        MouseMove="PlantDiagramViewport_MouseMove"
+                                        MouseLeftButtonUp="PlantDiagramViewport_MouseLeftButtonUp"
+                                        debug:DebugTag.Info="[WP-PLANT-DIAG-VIEWPORT] Passive SCADA Plant, Substation, BESS, Aux Bus &amp; Connected Load Wallboard Viewport (Wheel to Zoom, Drag When Zoomed)">
                                     <Canvas x:Name="PlantDiagramCanvas" SizeChanged="PlantDiagramCanvas_SizeChanged" Background="Transparent" IsHitTestVisible="False"
                                             debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Passive Plant &amp; Grid One-Line Mimic Wallboard Canvas" />
                                 </Border>
@@ -585,8 +609,47 @@
                     </TabControl>
                 </Border>
 
+                <!-- HORIZONTAL SPLITTER BETWEEN TOP OVERVIEW/MIMIC PANEL AND BOTTOM TABLES PANEL -->
+                <GridSplitter x:Name="WP_LEFT_COL_SPLITTER"
+                              Grid.Row="1"
+                              Height="8"
+                              HorizontalAlignment="Stretch"
+                              VerticalAlignment="Center"
+                              ResizeDirection="Rows"
+                              ResizeBehavior="PreviousAndNext"
+                              ShowsPreview="False"
+                              Background="Transparent"
+                              Cursor="SizeNS"
+                              MouseDoubleClick="LeftColumnSplitter_MouseDoubleClick"
+                              debug:DebugTag.PlayerTip="Drag to resize top and bottom panels; double-click to reset"
+                              debug:DebugTag.Info="[WP-LEFT-COL-SPLITTER] Horizontal GridSplitter Between Top Overview/Mimic Card and Bottom Matrix/Work Orders Card">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Border Background="Transparent" SnapsToDevicePixels="True">
+                                <Border x:Name="GripPill"
+                                        Width="48"
+                                        Height="3"
+                                        CornerRadius="1.5"
+                                        Background="#263445"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="GripPill" Property="Background" Value="#4B637E" />
+                                    <Setter TargetName="GripPill" Property="Width" Value="64" />
+                                </Trigger>
+                                <Trigger Property="IsDragging" Value="True">
+                                    <Setter TargetName="GripPill" Property="Background" Value="#647D99" />
+                                    <Setter TargetName="GripPill" Property="Width" Value="72" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+
                 <!-- TURBINE MATRIX & WORK ORDERS -->
-                <Border x:Name="WP_TABS_CARD" Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}"
+                <Border x:Name="WP_TABS_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}"
                         debug:DebugTag.Info="[WP-TABS-CARD] Operational Tables Panel (Turbine Matrix &amp; Work Orders)">
                     <TabControl x:Name="WP_TABS_CONTROL" Background="Transparent" BorderBrush="{StaticResource ScadaBorderBrush}">
                         <TabItem x:Name="WP_TAB_MATRIX" Header="Turbine Matrix"

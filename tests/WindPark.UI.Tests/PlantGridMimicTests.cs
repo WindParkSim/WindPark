@@ -1,11 +1,14 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using WindPark.Adapters.CommandRouter;
+using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.Core.Presets;
+using WindPark.UI;
 using WindPark.UI.Rendering;
 using Xunit;
 
@@ -372,6 +375,213 @@ public sealed class PlantGridMimicTests
             Assert.Empty(mNv.VisibleFeeders);
             Assert.Single(canvas.Children);
         });
+    }
+
+    [Fact]
+    public void FluidLogicalWidth_AdaptsAcross1080pDpiUltrawideAndPopoutViewports()
+    {
+        // 1080p @ 125% DPI (~740x295 -> 2.51:1 -> ~983 logical width)
+        double w125 = PlantGridDiagramRenderer.ComputeFluidLogicalWidth(740, 295);
+        Assert.InRange(w125, 975.0, 995.0);
+
+        // 1080p @ 100% DPI (~930x385 -> 2.42:1 -> clamped cleanly at 960)
+        double w100 = PlantGridDiagramRenderer.ComputeFluidLogicalWidth(930, 385);
+        Assert.Equal(PlantGridDiagramRenderer.MinLogicalWidth, w100);
+
+        // Ultrawide (~1400x420 -> 3.33:1 -> clamped at MaxLogicalWidth 1280)
+        double wUltra = PlantGridDiagramRenderer.ComputeFluidLogicalWidth(1400, 420);
+        Assert.Equal(PlantGridDiagramRenderer.MaxLogicalWidth, wUltra);
+
+        // 16:9 Pop-Out (~1920x1040 -> 1.85:1 -> clamped at MinLogicalWidth 960)
+        double wPopout = PlantGridDiagramRenderer.ComputeFluidLogicalWidth(1920, 1040);
+        Assert.Equal(PlantGridDiagramRenderer.MinLogicalWidth, wPopout);
+
+        // Safe zero/invalid fallback
+        Assert.Equal(PlantGridDiagramRenderer.MinLogicalWidth, PlantGridDiagramRenderer.ComputeFluidLogicalWidth(0, 0));
+
+        // STA rendering across all 4 viewport aspect ratios preserves single passive root Canvas
+        WpfTestStaRunner.Run(() =>
+        {
+            string dataRoot = ResolveDataRoot();
+            var txBundle = MapPresetLoader.LoadMap(dataRoot, "texas-high-plains");
+            var txSnap = ToSnapshot(ScenarioBuildoutHelper.CreateScaledWorld(
+                txBundle,
+                new ScenarioBuildoutOptions(ScenarioBuildoutPreset.FULL_48_SCALE)));
+
+            var renderer = new PlantGridDiagramRenderer();
+            var sizes = new[] { new Size(740, 295), new Size(930, 385), new Size(1400, 420), new Size(1920, 1040) };
+
+            foreach (var sz in sizes)
+            {
+                var canvas = new Canvas { Width = sz.Width, Height = sz.Height };
+                canvas.Measure(sz);
+                canvas.Arrange(new Rect(0, 0, sz.Width, sz.Height));
+
+                renderer.Render(canvas, txSnap, txBundle.Map, "Texas High Plains");
+                var rootEl = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
+                Assert.False(rootEl.IsHitTestVisible);
+                Assert.Equal(PlantGridDiagramRenderer.ComputeFluidLogicalWidth(sz.Width, sz.Height), renderer.CurrentLogicalWidth);
+                Assert.Equal(PlantGridDiagramRenderer.LogicalHeight, rootEl.Height);
+                Assert.False(renderer.NeedsFluidRelayout(canvas));
+            }
+        });
+    }
+
+    [Fact]
+    public void ViewportZoomAndPan_ZoomsAroundCursor_ClampsPan_AndResetsCleanly()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var renderer = new PlantGridDiagramRenderer();
+            var canvas = new Canvas { Width = 960, Height = 392 };
+            canvas.Measure(new Size(960, 392));
+            canvas.Arrange(new Rect(0, 0, 960, 392));
+            renderer.Render(canvas, CreateBaseSnapshot(turbineCount: 6), null, "Texas High Plains");
+
+            Assert.Equal(1.0, renderer.ZoomFactor, precision: 4);
+            Assert.False(renderer.IsZoomedOrPanned);
+            Assert.False(renderer.PanBy(canvas, 50.0, 30.0)); // No pan when at 100%
+
+            // Zoom in around center-right
+            Assert.True(renderer.ZoomAt(canvas, 1.5, new Point(620, 200)));
+            Assert.InRange(renderer.ZoomFactor, 1.49, 1.51);
+            Assert.True(renderer.IsZoomedOrPanned);
+
+            // Attempt excessive zoom -> strictly clamped to MaxZoomFactor (3.0)
+            Assert.True(renderer.ZoomAt(canvas, 5.0, new Point(480, 196)));
+            Assert.Equal(PlantGridDiagramRenderer.MaxZoomFactor, renderer.ZoomFactor, precision: 4);
+
+            // Excessive pan offset -> strictly clamped to viewport half-overflow bounds
+            Assert.True(renderer.PanBy(canvas, 50_000.0, -50_000.0));
+            Assert.True(Math.Abs(renderer.PanX) <= 1000.0);
+            Assert.True(Math.Abs(renderer.PanY) <= 500.0);
+
+            // Reset returns to 100% centered with zero pan
+            renderer.ResetZoomAndPan(canvas);
+            Assert.Equal(1.0, renderer.ZoomFactor, precision: 4);
+            Assert.Equal(0.0, renderer.PanX, precision: 4);
+            Assert.Equal(0.0, renderer.PanY, precision: 4);
+            Assert.False(renderer.IsZoomedOrPanned);
+        });
+    }
+
+    [Fact]
+    public void PlantMimicWindow_RendersLiveSnapshot_AndUnsubscribesCleanlyOnClose()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var initialSnap = CreateBaseSnapshot(turbineCount: 6);
+            var fakeSession = new FakeMimicSessionHost(initialSnap);
+
+            var window = new PlantMimicWindow(fakeSession)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -32000,
+                Top = -32000,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+
+            Assert.Equal(1, fakeSession.SnapshotSubscriberCount);
+
+            try
+            {
+                window.Show();
+                window.UpdateLayout();
+
+                var popoutCanvas = Assert.IsType<Canvas>(window.FindName("PopoutDiagramCanvas"));
+                var resetBtn = Assert.IsType<Button>(window.FindName("WP_MIMIC_POPOUT_RESET_BTN"));
+                var mapPill = Assert.IsType<TextBlock>(window.FindName("WP_MIMIC_POPOUT_MAP_PILL"));
+                var telemetryText = Assert.IsType<TextBlock>(window.FindName("WP_MIMIC_POPOUT_TELEMETRY"));
+
+                var rootEl = Assert.IsType<Canvas>(Assert.Single(popoutCanvas.Children));
+                Assert.False(rootEl.IsHitTestVisible);
+                Assert.Equal(Visibility.Collapsed, resetBtn.Visibility);
+                Assert.Contains("ONSHORE", mapPill.Text, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("m/s", telemetryText.Text, StringComparison.OrdinalIgnoreCase);
+
+                // Push a live snapshot update and ensure telemetry header refreshes without error
+                var updatedSnap = initialSnap with
+                {
+                    WeatherSite = initialSnap.WeatherSite with { FreeStreamWindSpeedMps = 13.7, DayNumber = 3, MinuteOfDay = 845 }
+                };
+                fakeSession.PublishSnapshot(updatedSnap);
+                Assert.Contains("Day 3 14:05", telemetryText.Text, StringComparison.Ordinal);
+                Assert.Contains("13.7 m/s", telemetryText.Text, StringComparison.Ordinal);
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            Assert.Equal(0, fakeSession.SnapshotSubscriberCount);
+        });
+    }
+
+    private sealed class FakeMimicSessionHost : ISimulationSessionHost
+    {
+        private Action<ScadaSnapshot>? _snapshotUpdated;
+
+        public FakeMimicSessionHost(ScadaSnapshot initial)
+        {
+            CurrentSnapshot = initial;
+        }
+
+        public int SnapshotSubscriberCount => _snapshotUpdated?.GetInvocationList().Length ?? 0;
+        public string MapTitle => "Texas High Plains";
+        public string MapId => "texas-high-plains";
+        public string? ActiveSaveSlotId => "slot-1";
+        public bool DebugUiEnabled => false;
+        public ScadaSnapshot CurrentSnapshot { get; private set; }
+        public int SpeedMultiplier => 1;
+        public bool IsPaused => true;
+
+        public event Action<ScadaSnapshot>? SnapshotUpdated
+        {
+            add => _snapshotUpdated += value;
+            remove => _snapshotUpdated -= value;
+        }
+
+        public event Action<EventEnvelope>? SpeedAutoResetTo1x { add { } remove { } }
+        public event Action? WatchedSensorsChanged { add { } remove { } }
+        public event Action? UserAlarmRulesChanged { add { } remove { } }
+        public event Action? SilencedSensorAlertsChanged { add { } remove { } }
+        public event Action<string>? SessionSaved { add { } remove { } }
+
+        public void PublishSnapshot(ScadaSnapshot snapshot)
+        {
+            CurrentSnapshot = snapshot;
+            _snapshotUpdated?.Invoke(snapshot);
+        }
+
+        public CommandValidationResult SubmitCommand(CommandEnvelope command) => new(true);
+        public bool SaveNow(string? overrideSlotId = null) => true;
+        public IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId) => Array.Empty<SensorHistoryPoint>();
+        public SensorAlertHistorySummary GetSensorAlertHistory(string sensorId) => new(sensorId, 0, Array.Empty<SensorAlertRecord>());
+        public bool IsSensorWatched(string sensorId) => false;
+        public void SetSensorWatched(string sensorId, bool watched) { }
+        public IReadOnlySet<string> GetWatchedSensorIds() => new HashSet<string>();
+        public bool IsTurbineComponentWatched(string turbineId, string componentKey) => false;
+        public void SetTurbineComponentWatched(string turbineId, string componentKey, string displayName, bool watched) { }
+        public IReadOnlyList<WatchlistEntry> GetWatchlistEntries() => Array.Empty<WatchlistEntry>();
+        public bool RemoveWatchlistEntry(string entryId) => false;
+        public IReadOnlyList<UserSensorAlarmRule> GetUserAlarmRules(string? sensorId = null) => Array.Empty<UserSensorAlarmRule>();
+        public UserSensorAlarmRule AddUserAlarmRule(string sensorId, SensorAlarmComparisonOp comparisonOp, double thresholdValue, AlarmSeverity severity, string? customLabel = null) => throw new NotSupportedException();
+        public bool UpdateUserAlarmRule(string ruleId, SensorAlarmComparisonOp comparisonOp, double thresholdValue, AlarmSeverity severity, string? customLabel, bool enabled) => false;
+        public bool DeleteUserAlarmRule(string ruleId) => false;
+        public (int CopiedCount, int SkippedExistingCount, int TotalSimilarSensors, string AlarmCode) CopyUserAlarmRuleToSimilarSensors(string ruleId) => (0, 0, 0, string.Empty);
+        public bool IsOemSensorAlertSilenced(string sensorId, string alarmCode) => false;
+        public bool SetOemSensorAlertSilenced(string sensorId, string alarmCode, bool silenced) => false;
+        public IReadOnlySet<string> GetSilencedOemSensorAlertKeys() => new HashSet<string>();
+        public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() => Array.Empty<DailyFinancialSummary>();
+        public void SetSpeedMultiplier(int multiplier) { }
+        public void SetPaused(bool paused) { }
+        public void Start() { }
+        public Task<ScadaSnapshot> StepOnceAsync(CancellationToken cancellationToken = default) => Task.FromResult(CurrentSnapshot);
+        public Task<ScadaSnapshot> DebugJumpTicksAsync(int tickCount, CancellationToken cancellationToken = default) => Task.FromResult(CurrentSnapshot);
+        public DebugHiddenDiagnosticsSnapshot? GetDebugHiddenDiagnostics() => null;
+        public string? ExportDebugDiagnosticDump(string? outputDirectory = null) => null;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private static ScadaSnapshot CreateBaseSnapshot(int turbineCount)

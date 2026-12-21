@@ -47,7 +47,10 @@ public partial class MainWindow : Window
     private AlertsManagementWindow? _alertsManagementWindow;
     private FinancialReportWindow? _financialReportWindow;
     private PlantDashboardsWindow? _plantDashboardsWindow;
+    private PlantMimicWindow? _plantMimicWindow;
     private ControlRoomHelpWindow? _helpWindow;
+    private bool _isPanningPlantDiagram;
+    private Point _lastPlantDiagramPanPoint;
     private string? _lastShownAuthorityFineId;
     private bool _authorityFineDialogOpen;
     private string? _lastMapClickedTurbineId;
@@ -185,6 +188,9 @@ public partial class MainWindow : Window
         _mapZoom = 1.0;
         _mapPanX = 0.0;
         _mapPanY = 0.0;
+        _plantDiagramRenderer.ResetZoomAndPan(PlantDiagramCanvas);
+        SyncPlantDiagramResetButton();
+        ResetLeftColumnSplitterRatio();
 
         _viewModel = CreateBoundViewModel(newSession, _debugUiEnabled);
         _latestSnapshot = newSession.CurrentSnapshot;
@@ -270,6 +276,7 @@ public partial class MainWindow : Window
         _alertsManagementWindow?.Close();
         _financialReportWindow?.Close();
         _plantDashboardsWindow?.Close();
+        _plantMimicWindow?.Close();
         _helpWindow?.Close();
     }
 
@@ -1302,13 +1309,119 @@ public partial class MainWindow : Window
     private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
-        if (PlantDiagramCanvas.Children.Count == 0 || _plantDiagramRenderer.LatestModel is null)
+        if (PlantDiagramCanvas.Children.Count == 0
+            || _plantDiagramRenderer.LatestModel is null
+            || _plantDiagramRenderer.NeedsFluidRelayout(PlantDiagramCanvas))
         {
             DrawPlantDiagram();
         }
         else
         {
             _plantDiagramRenderer.UpdateViewportFit(PlantDiagramCanvas);
+        }
+    }
+
+    private void LeftColumnSplitter_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        ResetLeftColumnSplitterRatio();
+        e.Handled = true;
+    }
+
+    private void ResetLeftColumnSplitterRatio()
+    {
+        if (WP_LEFT_TOP_ROW is null || WP_LEFT_BOTTOM_ROW is null) return;
+        WP_LEFT_TOP_ROW.Height = new GridLength(1.15, GridUnitType.Star);
+        WP_LEFT_BOTTOM_ROW.Height = new GridLength(1.0, GridUnitType.Star);
+    }
+
+    private void OpenPlantMimicPopoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null || _session.IsStandbyMode) return;
+
+        if (_plantMimicWindow is not null && _plantMimicWindow.IsLoaded)
+        {
+            if (_plantMimicWindow.WindowState == WindowState.Minimized)
+            {
+                _plantMimicWindow.WindowState = WindowState.Normal;
+            }
+            _plantMimicWindow.Activate();
+            return;
+        }
+
+        // Intentionally unowned so operators can drag and maximize the wallboard on a second monitor independently.
+        _plantMimicWindow = new PlantMimicWindow(_session);
+        _plantMimicWindow.Closed += (_, _) =>
+        {
+            _plantMimicWindow = null;
+            if (WP_PLANT_DIAG_POPOUT_BTN is not null)
+            {
+                WP_PLANT_DIAG_POPOUT_BTN.Content = "Pop Out";
+            }
+        };
+        if (WP_PLANT_DIAG_POPOUT_BTN is not null)
+        {
+            WP_PLANT_DIAG_POPOUT_BTN.Content = "Focus Pop-Out";
+        }
+        _plantMimicWindow.Show();
+    }
+
+    private void PlantDiagramViewport_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _session.IsStandbyMode) return;
+        double factor = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+        Point pos = e.GetPosition(PlantDiagramCanvas);
+        if (_plantDiagramRenderer.ZoomAt(PlantDiagramCanvas, factor, pos))
+        {
+            SyncPlantDiagramResetButton();
+            e.Handled = true;
+        }
+    }
+
+    private void PlantDiagramViewport_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_plantDiagramRenderer.ZoomFactor <= 1.005) return;
+        _isPanningPlantDiagram = true;
+        _lastPlantDiagramPanPoint = e.GetPosition(WP_PLANT_DIAG_VIEWPORT);
+        WP_PLANT_DIAG_VIEWPORT.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void PlantDiagramViewport_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_isPanningPlantDiagram) return;
+        Point cur = e.GetPosition(WP_PLANT_DIAG_VIEWPORT);
+        double dx = cur.X - _lastPlantDiagramPanPoint.X;
+        double dy = cur.Y - _lastPlantDiagramPanPoint.Y;
+        _lastPlantDiagramPanPoint = cur;
+        _plantDiagramRenderer.PanBy(PlantDiagramCanvas, dx, dy);
+        SyncPlantDiagramResetButton();
+    }
+
+    private void PlantDiagramViewport_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isPanningPlantDiagram) return;
+        _isPanningPlantDiagram = false;
+        WP_PLANT_DIAG_VIEWPORT.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void ResetPlantDiagramViewButton_Click(object sender, RoutedEventArgs e)
+    {
+        _plantDiagramRenderer.ResetZoomAndPan(PlantDiagramCanvas);
+        SyncPlantDiagramResetButton();
+    }
+
+    private void SyncPlantDiagramResetButton()
+    {
+        if (WP_PLANT_DIAG_RESET_BTN is null) return;
+        if (_plantDiagramRenderer.IsZoomedOrPanned)
+        {
+            WP_PLANT_DIAG_RESET_BTN.Content = $"Reset ({_plantDiagramRenderer.ZoomFactor * 100.0:F0}%)";
+            WP_PLANT_DIAG_RESET_BTN.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            WP_PLANT_DIAG_RESET_BTN.Visibility = Visibility.Collapsed;
         }
     }
     private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
@@ -1408,6 +1521,7 @@ public partial class MainWindow : Window
         {
             WP_PLANT_DIAG_MAP_PILL.Text = model.HeaderMapPillText;
         }
+        SyncPlantDiagramResetButton();
     }
 
     private WindPark.Contracts.Presets.MapPreset? ResolveCachedMimicMapPreset()
