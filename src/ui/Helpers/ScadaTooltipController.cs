@@ -7,9 +7,9 @@ using WindPark.UI.Debug;
 namespace WindPark.UI.Helpers;
 
 /// <summary>
-/// Global WPF tooltip controller enforcing the player's hover pause duration (default 4,000 ms),
-/// zero between-show cascade delay (0 ms), and global enable/disable preference across every
-/// control, DataGrid header, chart, and dialog in WindPark.
+/// Global WPF tooltip controller enforcing the player's enable/disable preference (disabled by default
+/// to keep the SCADA console uncluttered), hover pause duration (default 4,000 ms when enabled),
+/// and zero between-show cascade delay (0 ms) across every control, DataGrid header, chart, and dialog.
 /// Debug Tags mode ([WP-...]) keeps snappy 150 ms tooltips when explicitly enabled for playtesting.
 /// </summary>
 public static class ScadaTooltipController
@@ -22,7 +22,7 @@ public static class ScadaTooltipController
     private static readonly object InitLock = new();
     private static bool _initialized;
 
-    public static bool TooltipsEnabled { get; private set; } = true;
+    public static bool TooltipsEnabled { get; private set; } = false;
     public static int HoverDelayMs { get; private set; } = TooltipPreferences.DefaultHoverDelayMs;
 
     /// <summary>
@@ -55,7 +55,13 @@ public static class ScadaTooltipController
             typeof(FrameworkElement),
             FrameworkElement.ToolTipOpeningEvent,
             new ToolTipEventHandler(OnAnyToolTipOpening),
-            handledEventsToo: false);
+            handledEventsToo: true);
+
+        EventManager.RegisterClassHandler(
+            typeof(FrameworkContentElement),
+            FrameworkContentElement.ToolTipOpeningEvent,
+            new ToolTipEventHandler(OnAnyToolTipOpening),
+            handledEventsToo: true);
 
         EventManager.RegisterClassHandler(
             typeof(FrameworkElement),

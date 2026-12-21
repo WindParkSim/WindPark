@@ -111,7 +111,7 @@
                     debug:DebugTag.Info="[WP-SETTINGS-TOOLTIPS-CARD] Hover Tooltip Visibility &amp; Pause Duration Preferences">
                 <StackPanel>
                     <TextBlock Text="HOVER TOOLTIPS" FontSize="13" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
-                    <TextBlock Text="Control hover tooltip visibility and pause duration across SCADA console controls, indicators, and tables. A longer pause keeps tooltips out of the way during active shift operation."
+                    <TextBlock Text="Hover tooltips are disabled by default to keep the console uncluttered. Enable them here to show hover guidance across SCADA controls, indicators, and tables, and adjust the pause duration before display."
                                FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
                     <CheckBox x:Name="WP_SETTINGS_TOOLTIPS_ENABLED"

@@ -20,24 +20,24 @@ public sealed class TooltipPreferencesTests
             string settingsPath = Path.Combine(tempDir, "user-settings.json");
             var store = new UserSettingsStore(settingsPath);
 
-            // 1. Fresh defaults: Enabled = true, 4.0s (4000ms) hover pause
+            // 1. Fresh defaults: Enabled = false (disabled by default), 4.0s (4000ms) hover pause when opted in
             var defaults = store.Load();
-            Assert.True(defaults.Tooltips.Enabled);
+            Assert.False(defaults.Tooltips.Enabled);
             Assert.Equal(4000, defaults.Tooltips.HoverDelayMs);
 
-            // 2. Persist disabled + 5.0s delay and reload
-            defaults.Tooltips.Enabled = false;
+            // 2. Persist enabled + 5.0s delay and reload
+            defaults.Tooltips.Enabled = true;
             defaults.Tooltips.HoverDelayMs = 5000;
             store.Save(defaults);
 
             var reloaded = store.Load();
-            Assert.False(reloaded.Tooltips.Enabled);
+            Assert.True(reloaded.Tooltips.Enabled);
             Assert.Equal(5000, reloaded.Tooltips.HoverDelayMs);
 
-            // 3. Legacy settings JSON without "tooltips" section falls back to 4000ms default cleanly
+            // 3. Legacy settings JSON without "tooltips" section falls back to disabled + 4000ms default cleanly
             File.WriteAllText(settingsPath, """{ "schemaVersion": "1.5.0" }""");
             var legacy = store.Load();
-            Assert.True(legacy.Tooltips.Enabled);
+            Assert.False(legacy.Tooltips.Enabled);
             Assert.Equal(4000, legacy.Tooltips.HoverDelayMs);
         }
         finally
@@ -64,8 +64,15 @@ public sealed class TooltipPreferencesTests
                 reportStatus: msg => lastStatus = msg,
                 settingsStore: store);
 
-            Assert.True(vm.EnableTooltips);
+            Assert.False(vm.EnableTooltips);
             Assert.Equal(4000, vm.SelectedTooltipDelay.DelayMs);
+
+            // Opting in enables player tooltips immediately and persists
+            DebugTag.SetEnabled(false);
+            vm.EnableTooltips = true;
+            Assert.True(ScadaTooltipController.TooltipsEnabled);
+            Assert.False(ScadaTooltipController.ShouldSuppressToolTipOpening());
+            Assert.True(store.Load().Tooltips.Enabled);
 
             // Switching delay applies immediately and persists
             vm.SelectedTooltipDelay = vm.AvailableTooltipDelays.Single(o => o.DelayMs == 5000);
@@ -74,19 +81,12 @@ public sealed class TooltipPreferencesTests
             Assert.Contains("5.0 s", lastStatus);
 
             // Disabling tooltips suppresses normal opening while keeping Debug Tags working if explicitly enabled
-            DebugTag.SetEnabled(false);
             vm.EnableTooltips = false;
             Assert.False(ScadaTooltipController.TooltipsEnabled);
             Assert.True(ScadaTooltipController.ShouldSuppressToolTipOpening());
             Assert.False(store.Load().Tooltips.Enabled);
 
             DebugTag.SetEnabled(true);
-            Assert.False(ScadaTooltipController.ShouldSuppressToolTipOpening());
-
-            // Re-enabling tooltips restores player tooltips at configured delay when Debug Tags are turned back off
-            DebugTag.SetEnabled(false);
-            vm.EnableTooltips = true;
-            Assert.True(ScadaTooltipController.TooltipsEnabled);
             Assert.False(ScadaTooltipController.ShouldSuppressToolTipOpening());
         }
         finally

@@ -167,7 +167,7 @@ public sealed class TooltipPreferences
     public const int MinHoverDelayMs = 500;
     public const int MaxHoverDelayMs = 10000;
 
-    public bool Enabled { get; set; } = true;
+    public bool Enabled { get; set; } = false;
     public int HoverDelayMs { get; set; } = DefaultHoverDelayMs;
 
     public void EnsureDefaults()

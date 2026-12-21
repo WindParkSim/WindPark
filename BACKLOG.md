@@ -160,6 +160,18 @@ Before implementing any planned item, align with these active cross-cutting inva
   - **Strict In-Play Firewall vs. Post-Mortem Audit:** Keep the playing agent strictly blind to `INTERNAL_ONLY` Chaos fields during execution (reading only `ScadaSnapshot`), then let the post-run analyzer compare player-visible outcomes against `ChaosInternalState` / `DebugHiddenDiagnosticsSnapshot` and expected catalog specs (`data/events/`, `data/wrenches/`) to classify expected vs. actual sensor/alarm/exception behavior.
   - **Token Discipline & Release Exclusion (`tools/`, `tools/publish-release.ps1`):** Store scenario manifests, incremental coverage state, and generated Markdown `Agentic Player Reports` strictly under dev-tooling / non-release paths (never bundled into release binaries or public packages per `security-release-hygiene`), with hard per-run step/token caps and optional resumable save checkpoints.
 
+### ⚪ [LOW] [BL-090] Revisit Hover Tooltip Design, Placement & Contextual Help Concepts
+- **Status:** Planned
+- **Priority:** ⚪ Low
+- **Approximate Effort:** Medium
+- **Details:** Revisit WindPark's hover tooltip design and interaction model from first principles after playtesting showed floating hover tooltips repeatedly got in the way during active shift operations (hover tooltips are disabled by default until revisited):
+  - **Explore Non-Intrusive Contextual Help Patterns:** Evaluate alternatives to traditional cursor-anchored hover popups, such as a quiet pinned footer/status-bar hint line, an on-demand hold-key inspect mode (e.g., holding `Alt` or `Shift` to reveal concise control explanations without accidental popups), cleaner inline micro-copy, or direct hooks into the `?` Help Hub's targeted element spotlights (`BL-083`).
+  - **Separate Essential Interlock Feedback From Descriptive Noise:** Audit all `ToolTip` bindings and `DebugTag.PlayerTip` entries across `MainWindow` and operational sub-windows so critical disabled-control gating reasons (LOTO, E-Stop lockout, missing hardware, insufficient funds) stay easy to discover without cluttering routine active controls.
+  - **Playtest-Validated Opt-In Reintroduction:** Keep floating hover tooltips off by default until a calmer, unobtrusive contextual help concept is designed and playtested.
+- **Technical Notes:**
+  - **Current Implementation (`src/ui/Audio/UserSettingsModels.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Debug/DebugTag.cs`, `src/ui/Settings/PlantSettingsSection.xaml`, `src/ui/ViewModels/PlantSettingsViewModel.cs`):** Player hover tooltips default to disabled (`TooltipPreferences.Enabled = false`, opt-in toggle + `1.5s / 3.0s / 4.0s / 5.0s` delay under `Settings -> Plant & Simulation -> Hover Tooltips`), suppressed globally via `FrameworkElement.ToolTipOpeningEvent` and `ContentElement.ToolTipOpeningEvent` class handlers while keeping playtester Debug Tags (`[WP-...]`) independent when `DebugTag.IsEnabled` is active.
+  - **Roadmap Alignment:** Coordinate future contextual help UX with `BL-083` (`ControlRoomHelpWindow` element-targeted walkthroughs and glossary) and disabled-control interlock guidance in the SCADA UI Style Guide (Section 4.4), ensuring zero cursor-obstruction flicker and Technical/Instructional voice compliance.
+
 <br>
 <br>
 
