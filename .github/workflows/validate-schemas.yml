@@ -5,7 +5,13 @@ on:
     paths:
       - "schemas/**"
       - "data/**"
+      - "BACKLOG.md"
+      - "docs/backlog/**"
+      - "docs/BACKLOG_ARCHIVE.md"
       - "tools/schema-validator/**"
+      - "tools/backlog/**"
+      - "tools/backlog-pruner/**"
+      - "tests/backlog/**"
       - ".github/workflows/validate-schemas.yml"
   pull_request:
     branches: ["main"]
@@ -29,3 +35,6 @@ jobs:
 
       - name: Run WindPark schema, preset & Chaos Firewall validator
         run: python tools/schema-validator/validate.py
+
+      - name: Run modular backlog CLI unit tests
+        run: python -m unittest discover -s tests/backlog -v

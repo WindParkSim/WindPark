@@ -1,6 +1,6 @@
 # WindPark — Archived Backlog Milestones & Historical Architecture Notes
 
-This archive holds older completed and shipped milestones pruned from [`BACKLOG.md`](../BACKLOG.md) once `## ✅ Complete` exceeds 25 entries, along with historical cross-feature architecture notes retained for reference. Maintained automatically by `uv run tools/backlog-pruner/prune_backlog.py`.
+This archive holds older completed and shipped milestones pruned from [`BACKLOG.md`](../BACKLOG.md) once `## ✅ Complete` exceeds 25 entries, along with historical cross-feature architecture notes retained for reference. Maintained automatically by `uv run tools/backlog/backlog.py prune`.
 
 ---
 
