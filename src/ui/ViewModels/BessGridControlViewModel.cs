@@ -88,6 +88,8 @@ public sealed class BessGridControlViewModel : ObservableBase
     private long _pendingAuxIssuedTick = -1;
     private bool _pendingAutoBalance;
     private bool _pendingRampIn;
+    private long _pendingRampInIssuedTick = -1;
+    private bool _canEnableAutoPlantBalance = true;
 
     public BessGridControlViewModel(ISimulationSessionHost session)
     {
@@ -220,11 +222,13 @@ public sealed class BessGridControlViewModel : ObservableBase
     public Brush BessThermalBrush { get; private set; } = NominalBrush;
     public string BlackStartSummary { get; private set; } = string.Empty;
     public Brush BlackStartBrush { get; private set; } = NominalBrush;
-    public string RampInButtonLabel => _pendingRampIn
-        ? "STARTING RAMP-IN..."
-        : (_session.CurrentSnapshot.PlantBessGrid.SequentialRampInActive
-            ? $"RAMPING IN ({_session.CurrentSnapshot.PlantBessGrid.SequentialRampInRemainingTicks}t)..."
-            : "Start Sequential Ramp-In");
+    public string RampInButtonLabel => "Sequential Ramp-In";
+
+    public bool CanEnableAutoPlantBalance
+    {
+        get => _canEnableAutoPlantBalance;
+        private set => SetProperty(ref _canEnableAutoPlantBalance, value);
+    }
 
     public ActionButtonLifecycleState AutoArbitrageEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AutoArbitrageDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
@@ -264,10 +268,12 @@ public sealed class BessGridControlViewModel : ObservableBase
         {
             _pendingEconomicCurtailment = null;
         }
-        if (_pendingAutoBalance && plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE)
+        if (_pendingAutoBalance && (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS))
         {
             _pendingAutoBalance = false;
         }
+        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        CanEnableAutoPlantBalance = hasBess && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
         bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
         bool auxRejectedOnSnapshot = (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
             .Any(static a => string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
@@ -287,9 +293,13 @@ public sealed class BessGridControlViewModel : ObservableBase
                 _pendingAuxIssuedTick = -1;
             }
         }
-        if (_pendingRampIn && plant.SequentialRampInActive)
+        bool rampInRejected = (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
+            .Any(static a => string.Equals(a.ActionBtnTag, "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", StringComparison.OrdinalIgnoreCase)
+                && a.ProgressState == ActuatorProgressState.REJECTED);
+        if (_pendingRampIn && (plant.SequentialRampInActive || rampInRejected || snapshot.Tick > _pendingRampInIssuedTick))
         {
             _pendingRampIn = false;
+            _pendingRampInIssuedTick = -1;
         }
         _pendingCurtailmentNote = null;
 
@@ -332,7 +342,11 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? (string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
             : trackedBess;
 
-        RampInActionState = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", _pendingRampIn || plant.SequentialRampInActive);
+        bool rampInRunning = _pendingRampIn || plant.SequentialRampInActive;
+        var trackedRampIn = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", rampInRunning);
+        RampInActionState = rampInRunning && trackedRampIn == ActionButtonLifecycleState.IDLE
+            ? pausedOrExec
+            : trackedRampIn;
 
         string manualCapLabel = plant.ManualPoiCapMw.HasValue ? $"{plant.ManualPoiCapMw.Value:F1} MW" : "NONE";
         CurtailmentSummary =
@@ -341,7 +355,6 @@ public sealed class BessGridControlViewModel : ObservableBase
             $"BESS Cap: {plant.BessCapturedCurtailmentMwh:F1} MWh  •  Spilled: {plant.SpilledExcessMwh:F1} MWh";
         CurtailmentSummaryBrush = plant.ActiveCurtailmentCause != CurtailmentCause.NONE ? WarningBrush : NominalBrush;
 
-        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
         string modeDisplay = !hasBess
             ? "NOT INSTALLED"
             : (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE
@@ -387,8 +400,11 @@ public sealed class BessGridControlViewModel : ObservableBase
                 ? $"TRANSFERRING → {_pendingAuxLabel}"
                 : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString()));
         string dieselLockTag = plant.DieselFailedToStartLocked ? " [LOCKED]" : string.Empty;
+        string rampStatusTag = plant.SequentialRampInActive
+            ? "  •  Ramp-In: Staging Export"
+            : (_pendingRampIn ? "  •  Ramp-In: Queued" : string.Empty);
         BlackStartSummary =
-            $"{gridStatus}  •  Aux Bus: {auxText}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({tel.DieselTotalRuntimeHours:F1} hr)  •  " +
+            $"{gridStatus}  •  Aux Bus: {auxText}{rampStatusTag}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({tel.DieselTotalRuntimeHours:F1} hr)  •  " +
             $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync ΔHz: {tel.PoiSyncDeltaHz:F2}";
         BlackStartBrush = (plant.UtilityBlackoutActive || isStationBlackout) ? CriticalBrush : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush);
 
@@ -741,9 +757,13 @@ public sealed class BessGridControlViewModel : ObservableBase
         {
             _pendingAuxLabel = sourceName;
             _pendingAuxIssuedTick = _session.CurrentSnapshot.Tick;
-            StatusMessage = string.Equals(sourceName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase)
-                ? "Command queued: Backup diesel generator start and bus synchronization ordered."
-                : $"Command queued: Auxiliary bus transfer to {sourceName} ordered.";
+            StatusMessage = sourceName.ToUpperInvariant() switch
+            {
+                nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) => "Command queued: Backup diesel generator start and bus synchronization ordered.",
+                nameof(AuxBusSource.BESS_ISLANDED_PCS) => "Command queued: Auxiliary bus transfer to BESS Islanded PCS ordered (backup diesel shutdown if running).",
+                nameof(AuxBusSource.GRID_STATION_SERVICE) => "Command queued: Auxiliary bus transfer to Grid Station Service ordered (backup diesel shutdown if running).",
+                _ => $"Command queued: Auxiliary bus transfer to {sourceName} ordered."
+            };
             StatusBrush = WarningBrush;
             RefreshFromSnapshot(_session.CurrentSnapshot);
         }
@@ -768,12 +788,10 @@ public sealed class BessGridControlViewModel : ObservableBase
         if (res.IsValid)
         {
             _pendingRampIn = true;
+            _pendingRampInIssuedTick = _session.CurrentSnapshot.Tick;
             StatusMessage = "Command queued: Sequential Ramp-In sent to plant switchyard.";
             StatusBrush = NominalBrush;
-            RampInActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
-            OnPropertyChanged(nameof(RampInButtonLabel));
-            OnPropertyChanged(nameof(RampInActionState));
-            OnPropertyChanged(nameof(RampInVisualState));
+            RefreshFromSnapshot(_session.CurrentSnapshot);
         }
         else
         {

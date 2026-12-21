@@ -1060,10 +1060,70 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         AlarmCode: "BESS-301",
                         Summary: "BES-001: PCS mode change blocked. BMS thermal lockout active.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Master BMS PLC (BES-001-PLC-BMS)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BMS thermal lockout active."));
+                }
+                else if (auxBusSource == AuxBusSource.BESS_ISLANDED_PCS && parsedBess != BessPcsMode.ISLANDED_BLACK_START)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"bess-isl-blk-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "BES-001",
+                        EventType: "BESS_COMMAND_BLOCKED",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "BESS-202",
+                        Summary: "BES-001: PCS mode change blocked. BESS Islanded PCS is energizing the station auxiliary bus.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS Islanded PCS active on auxiliary bus."));
+                }
+                else if (parsedBess == BessPcsMode.ISLANDED_BLACK_START && nextBessSocPct <= 10.0)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"bess-blk-lowsoc-t{input.Tick}",
+                        Tick: input.Tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "BES-001",
+                        EventType: "AUX_BUS_SWITCH_BLOCKED",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "AUX-202",
+                        Summary: "SUB-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS SoC <= 10%."));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS SoC too low for black-start."));
                 }
                 else
                 {
                     bessMode = parsedBess;
+                    if (parsedBess == BessPcsMode.ISLANDED_BLACK_START)
+                    {
+                        bool dieselWasActive = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                            || nextDieselSpoolUpTicks > 0
+                            || nextDieselTestTicks > 0;
+                        nextDieselSpoolUpTicks = 0;
+                        nextDieselTestTicks = 0;
+                        auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
+                        if (dieselWasActive)
+                        {
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"aux-bus-sw-bess-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: "SUB-001",
+                                EventType: "AUX_BUS_SOURCE_CHANGED",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "AUX-101",
+                                Summary: "SUB-001: Station auxiliary bus transferred to BESS_ISLANDED_PCS. Backup diesel generator shut down.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                                    ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                                }));
+                        }
+                    }
                     emitted.Add(new EventEnvelope(
                         EventId: $"bess-mode-t{input.Tick}",
                         Tick: input.Tick,
@@ -1075,6 +1135,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         AlarmCode: "BESS-101",
                         Summary: $"BES-001: PCS operating mode switched to {bessMode} (SoC {nextBessSocPct:F1}%).",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"BES-001: PCS mode set to {bessMode}."));
                 }
             }
             else if (cmd.CommandType == CommandType.SET_BESS_EMS_RULES)
@@ -1209,8 +1271,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
                 else
                 {
-                    bool dieselWasActive = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselSpoolUpTicks > 0;
+                    bool dieselWasActive = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                        || nextDieselSpoolUpTicks > 0
+                        || nextDieselTestTicks > 0;
                     nextDieselSpoolUpTicks = 0;
+                    nextDieselTestTicks = 0;
                     auxBusSource = parsedAux;
                     if (parsedAux == AuxBusSource.BESS_ISLANDED_PCS)
                     {
@@ -1229,8 +1294,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-101",
-                        Summary: dieselWasActive && parsedAux == AuxBusSource.GRID_STATION_SERVICE
-                            ? "SUB-001: Station auxiliary bus transferred to GRID_STATION_SERVICE. Backup diesel generator shut down."
+                        Summary: dieselWasActive
+                            ? $"SUB-001: Station auxiliary bus transferred to {auxBusSource}. Backup diesel generator shut down."
                             : $"SUB-001: Station auxiliary black-start bus transferred to {auxBusSource}.",
                         Metadata: new Dictionary<string, string>
                         {
@@ -1260,6 +1325,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         AlarmCode: "EMERG-203",
                         Summary: "SUB-001: Sequential ramp-in command failed. Plant Emergency isolation is active.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Plant Emergency isolation active."));
                     continue;
                 }
                 var subCur = assets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
@@ -1276,6 +1343,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GRID-204",
                         Summary: "SUB-001: Sequential Ramp-In rejected. Utility 138 kV line de-energized or POI breaker open."));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Utility 138 kV line or POI breaker open."));
                 }
                 else
                 {
@@ -1284,6 +1353,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     posture = PlantPosture.NORMAL_AUTO_DISPATCH;
                     targetPosture = null;
                     postureTicksRemaining = 0;
+                    nextDieselSpoolUpTicks = 0;
+                    nextDieselTestTicks = 0;
                     auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
                     if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
                     {
@@ -2134,6 +2205,16 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-104",
                     Summary: "SUB-001: Sequential Ramp-In complete. Plant export synchronized with 138 kV POI."));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick: input.Tick,
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    actionBtnTag: "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
+                    commandType: CommandType.START_SEQUENTIAL_RAMP_IN,
+                    kind: ActionButtonKind.ONE_SHOT,
+                    targetEntityId: "SUB-001",
+                    mutexGroupKey: "PLANT:RAMP_IN",
+                    progressState: ActuatorProgressState.COMPLETED,
+                    statusMessage: "SUB-001: Sequential Ramp-In complete."));
             }
         }
 
@@ -2335,7 +2416,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
         }
-        else if (bessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT)
+        else if (bessMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
+            && auxBusSource != AuxBusSource.BESS_ISLANDED_PCS)
         {
             var previousChargeMode = bessMode;
             if (nextBessSocPct >= 99.999)

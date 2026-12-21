@@ -907,6 +907,7 @@ public sealed partial class ScadaMainViewModel
         bool bessAvailable = plant.AuxBusSource != AuxBusSource.DE_ENERGIZED
             && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout));
         CanCommandBess = bessAvailable;
+        CanCommandBessNormalModes = bessAvailable && plant.AuxBusSource != AuxBusSource.BESS_ISLANDED_PCS;
 
         // Reconcile pending BESS PCS mode strictly once the engine confirms, locks out, or rejects.
         if (_pendingBessMode.HasValue)

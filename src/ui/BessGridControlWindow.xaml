@@ -69,7 +69,8 @@
                             </StackPanel>
                             <Button x:Name="WP_BESS_EMS_APPLY_BTN" Content="Apply EMS Rules" Command="{Binding ApplyEmsRulesCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:APPLY_EMS_RULES" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEmsRulesActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,8,6"
                                     debug:DebugTag.Info="[WP-BESS-EMS-APPLY-BTN] Submit Updated EMS Auto-Arbitrage Rules" />
-                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPlantBalanceActionState}" Padding="10,5" Margin="0,0,0,6"
+                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" IsEnabled="{Binding CanEnableAutoPlantBalance}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPlantBalanceActionState}" Padding="10,5" Margin="0,0,0,6"
+                                    debug:DebugTag.PlayerTip="Engage automatic plant-demand balance mode (disabled while BESS Islanded PCS energizes the station auxiliary bus)"
                                     debug:DebugTag.Info="[WP-BESS-AUTO-BALANCE-BTN] Engage BESS AUTO_PLANT_BALANCE Demand-Following Mode (BL-042)" />
                         </WrapPanel>
                     </StackPanel>
@@ -118,16 +119,22 @@
                 <Border x:Name="WP_BESS_BLACKSTART_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-BESS-BLACKSTART-CARD] Utility Blackout Survival, Station Aux Bus Transfer &amp; Sequential Ramp-In">
                     <StackPanel>
-                        <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,2" />
+                        <TextBlock Text="Select station auxiliary power during grid outages, or run Sequential Ramp-In after a blackout to stage plant export back onto the 138 kV POI without ramp-rate trips."
+                                   FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                         <WrapPanel>
                             <Button x:Name="WP_BESS_AUX_GRID_BTN" Content="Aux: Grid Station Service" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="GRID_STATION_SERVICE" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxGridActionState}" Padding="10,5" Margin="0,0,8,4"
+                                    debug:DebugTag.PlayerTip="Transfer the station auxiliary bus to 138 kV utility grid service and shut down the backup diesel generator"
                                     debug:DebugTag.Info="[WP-BESS-AUX-GRID-BTN] Transfer Station Aux Bus To Normal 138kV Grid Service" />
                             <Button x:Name="WP_BESS_AUX_DIESEL_BTN" Content="Aux: Backup Diesel Gen" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BACKUP_DIESEL_GENERATOR" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxDieselActionState}" Padding="10,5" Margin="0,0,8,4"
+                                    debug:DebugTag.PlayerTip="Start and synchronize the backup diesel generator to energize the station auxiliary bus"
                                     debug:DebugTag.Info="[WP-BESS-AUX-DIESEL-BTN] Start Backup Diesel Generator For Blackout Station Aux" />
                             <Button x:Name="WP_BESS_AUX_BESS_BTN" Content="Aux: BESS Islanded PCS" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BESS_ISLANDED_PCS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BESS_ISLANDED_PCS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxBessActionState}" Padding="10,5" Margin="0,0,14,4"
+                                    debug:DebugTag.PlayerTip="Transfer the station auxiliary bus to BESS Islanded Black-Start mode and shut down the backup diesel generator"
                                     debug:DebugTag.Info="[WP-BESS-AUX-BESS-BTN] Energize Station Aux Bus From BESS In Islanded Black-Start Mode" />
                             <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,0,4"
+                                    debug:DebugTag.PlayerTip="Return the station auxiliary bus to grid service and stage plant export smoothly onto the 138 kV POI after a blackout"
                                     debug:DebugTag.Info="[WP-BESS-RAMP-IN-BTN] Execute Staged Post-Blackout Sequential Ramp-In" />
                         </WrapPanel>
                     </StackPanel>

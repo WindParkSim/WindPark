@@ -245,7 +245,7 @@ public static class ScadaSnapshotProjector
                 "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
                 CommandType.START_SEQUENTIAL_RAMP_IN,
                 ActionButtonKind.ONE_SHOT,
-                null,
+                "SUB-001",
                 "PLANT:RAMP_IN",
                 ActuatorProgressState.EXECUTING,
                 tick,
