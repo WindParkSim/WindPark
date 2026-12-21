@@ -51,75 +51,24 @@ Examine live OEM power curves, command spin-downs, Flexible Power Rating, High-W
 
 ---
 
-## Playtesting and How to Run WindPark
+## Quick Start (Windows 11 / Windows 10 64-bit)
 
-### Download and Run a Playtest Release (Recommended)
-The easiest way to playtest WindPark on Windows 11 (or Windows 10 64-bit) is to download a standalone release package. No .NET SDK, Git, or developer tools are required.
+Jump straight into the control room with a standalone playtest release. No `.NET` installation, Git, or developer tools are required:
 
-1. Open the **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)** page and download the latest **`WindPark-v<version>-win-x64.zip`** archive (for example, `WindPark-v0.6.2-playtest-win-x64.zip`).
-2. Right-click the downloaded ZIP file and choose **Extract All...** to unpack it into a dedicated folder of your choice (such as `C:\Games\WindPark\`). Do not launch the game from inside the ZIP preview window, and keep the bundled `data\` folder next to `WindPark.exe`.
-3. Open the extracted folder and double-click **`WindPark.exe`** to launch WindPark.
-4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to create a **WindPark** shortcut on your Windows Desktop pointing to your extracted folder.
+1. Download the latest **`WindPark-v<version>-win-x64.zip`** from **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)**.
+2. Right-click the ZIP file and select **Extract All...** to a folder of your choice (for example, `C:\Games\WindPark\`).
+3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
 
-> **Windows SmartScreen and Download Verification:** Early playtest builds are distributed unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**. Every GitHub Release also includes **`RELEASE-MANIFEST.txt`** (a complete inventory of every shipped file with byte sizes and SHA-256 hashes) and **`SHA256SUMS.txt`** so you can verify your download before running it. Your career saves and settings are stored separately under `%LOCALAPPDATA%\WindPark\`, so upgrading to a newer release ZIP preserves your progress.
-
-### Enabling Playtester Debug and Test Mode (Optional)
-If you want to trigger specific scenarios for testing or capture UI element IDs for bug reports, you can turn on **Debug and Test mode** directly inside the game without using any command-line flags:
-
-1. Click **`MENU`** (in the top-left of the console or from the main menu) and open **`Settings...`**.
-2. Select **`Plant & Career`** in the left sidebar.
-3. Under **Debug and Test Mode**, check **`Enable Debug and Test mode`**.
-
-The setting takes effect immediately and saves automatically for future sessions, unlocking two controls in the **lower-right corner of the main window**:
-- **Debug Controls (`Debug...`).** Open the debug test panel to trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages, and export diagnostic reports.
-- **UI Overlay Tooltips (`Debug Tags`).** Toggle `[WP-...]` element ID tooltips on or off so hovering over any panel, button, or table column displays its exact identifier (such as `[WP-SCADA-SENSORS-GRID]`) when reporting layout or control issues.
-
-### Exporting Offline Diagnostic Bundles and Crash Logs
-WindPark runs 100% offline with zero telemetry and never uploads logs automatically. If you encounter a bug, visual glitch, or crash, you can generate a sanitized `.zip` diagnostic bundle in seconds:
-
-- **While WindPark is running:** Open **`MENU -> Settings... -> Plant & Career`** (or press **`F1`** / click **`?`** in the top bar) and click **`Export Diagnostic Bundle...`**. You can optionally check **`Include active career save slot`** before exporting. WindPark saves a `.zip` containing bounded rolling session logs, crash reports, settings, and non-PII system metadata, then opens the folder in Explorer.
-- **If WindPark crashes or will not launch:** Open your extracted WindPark folder, right-click **`Collect-WindParkDiagnostics.ps1`**, and select **Run with PowerShell** (or pass `-IncludeSaves` from PowerShell to attach local save slots). It creates a sanitized `WindPark-Diagnostics-<timestamp>.zip` on your Desktop.
-- **Automatic privacy scrubbing:** Local Windows user paths (`C:\Users\<name>`), usernames, and machine names are automatically replaced with placeholders (`%USERPROFILE%`, `<USER>`, `<HOST>`) before zipping.
-
-### Manual Installation: Clone and Run From Source
-If you prefer to build and run WindPark directly from the repository instead of downloading a release ZIP:
-
-1. **Prerequisites:** Install **[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)** and **[Git](https://git-scm.com/downloads)** on Windows 11 (64-bit).
-2. Open **Windows Terminal** or **PowerShell** and run:
-
-```powershell
-# 1. Clone the repository
-git clone https://github.com/WindParkSim/WindPark.git
-cd WindPark
-
-# 2. Launch WindPark SCADA
-dotnet run --project src/app/WindPark.App.csproj
-```
-
-Optional launch flags can be passed after `--` (for example, `dotnet run --project src/app/WindPark.App.csproj -- -debug-ui` to force Debug and Test mode on startup, `--clean-start` to reset local `%LOCALAPPDATA%\WindPark\` saves and settings for a fresh test run, or `--fixed-screen-size=1600x900` to force a specific centered window size on ultrawide or multi-monitor setups).
-
-### Quick Playtesting Tips
-- **Follow the built-in spotlight walkthroughs on your first shift.** WindPark opens short interactive walkthroughs the first time you visit the main console or major sub-panels. You can skip, disable, or reset walkthroughs anytime under **MENU → Settings → Plant & Career**.
-- **Open the in-game Control-Room Quick Reference anytime.** Press `F1` (or click `?` in the top bar) to review procedures, Lock-Out / Tag-Out (LOTO) rules, and keyboard shortcuts.
-- **Control simulation speed and alarm audio quickly.** Press `Spacebar` to pause or resume, `1` through `4` to switch between 1X, 10X, 50X, and 100X speed (speed drops automatically to 1X on warning or higher alarms), `F9` to silence active alarm horns, and `Ctrl+M` to mute or restore alarm audio.
-- **Use shortcuts for frequent control-room actions.** Press `Ctrl+D` to open the Dispatch Console and `Ctrl+S` to save your active career slot immediately.
-- **Check Plant Dashboards, finances, and console preferences.** Click any Plant-Wide Operations KPI card (or **Dashboards...**) for historical Generation, BESS, Market, and P&L charts, click **Cash Balance** in Plant-Wide Operations for the full Financial Ledger, or open `MENU` then `Settings...` to rename your station, adjust autosave intervals, and customize alarm audio.
+Need Windows SmartScreen notes, keyboard shortcuts, Debug and Test mode instructions, offline diagnostic bundle steps, or instructions to build from source? See the **[Playtester Guide (`PLAYTESTING.md`)](PLAYTESTING.md)**.
 
 ---
 
 ## Ready to Step Into the Control Room?
 
-WindPark is in active playtesting, and we need your help! Your feedback helps shape where the station goes next. Download a build, put your operational instincts to the test, and let us know what works, what trips you up, and what real-world wind or SCADA details you would love to see added.
+WindPark is in active playtesting, and we would love to have you on shift. Download the latest build, start in West Texas or take on a tougher US-state grid, and tell us what works, what trips you up, and what real-world wind or SCADA details you want to see next.
 
-**[Report a Bug or Request a Feature on GitHub](https://github.com/WindParkSim/WindPark/issues)**
-
-If you do not have a GitHub account, you can email your bug report and diagnostic bundle directly to **`maintainers@windparksim.com`**.
-
-When submitting a bug report (on GitHub Issues or by email), it helps tremendously to include:
-- **Your offline diagnostic `.zip` bundle** (generated via **`Export Diagnostic Bundle...`** in `MENU -> Settings... -> Plant & Career` / `F1` Help, or by running **`Collect-WindParkDiagnostics.ps1`** if WindPark will not launch). On GitHub Issues, drag and drop the `.zip` file directly into the issue description; by email, attach it normally.
-- **What happened versus what you expected** (including approximate in-game day, time, map, and speed setting).
-- **Screenshots or `[WP-...]` Debug Tag IDs** (from Debug and Test mode under **Settings → Plant & Career**) if reporting a layout or control issue.
-- **Feature ideas and realism notes.** Real-world wind operations, SCADA, electrical, and safety suggestions are especially welcome.
+- **Setup notices, playtester tips, debugging, and bug-reporting steps:** **[`PLAYTESTING.md`](PLAYTESTING.md)**
+- **Report a bug or request a feature:** **[GitHub Issues](https://github.com/WindParkSim/WindPark/issues)** (or email **`maintainers@windparksim.com`** if you do not have a GitHub account)
 
 ---
 
@@ -129,11 +78,11 @@ Technical architecture, repository layout, the five-engine Event Bus and Chaos V
 
 ---
 
-## Release Verification, Security, and Privacy
+## Security and Privacy
 
-WindPark is an offline, zero-telemetry Windows 11 simulation that stores saves and settings strictly locally under `%LOCALAPPDATA%\WindPark\`. The codebase is continuously scanned with **GitHub CodeQL (SAST)**, **Dependabot**, and **OpenSSF Scorecard**. All official releases are built exclusively in GitHub Actions, scanned with **Microsoft Defender**, attested with **GitHub SLSA Build Provenance** (`gh attestation verify`), and published with per-file SHA-256 manifests (`RELEASE-MANIFEST.txt` and `SHA256SUMS.txt`).
+WindPark is an offline, zero-telemetry Windows 11 simulation that stores saves, logs, and settings strictly locally under `%LOCALAPPDATA%\WindPark\`. All official releases are built in GitHub Actions, scanned with **Microsoft Defender**, attested with **GitHub SLSA Build Provenance**, and published with per-file SHA-256 manifests (`RELEASE-MANIFEST.txt` and `SHA256SUMS.txt`).
 
-For build provenance, future code-signing plans, and privacy details, see **[`docs/release/CODE_SIGNING_POLICY.md`](docs/release/CODE_SIGNING_POLICY.md)**. To report a vulnerability privately, see **[`SECURITY.md`](SECURITY.md)**.
+For build provenance and privacy details, see **[`docs/release/CODE_SIGNING_POLICY.md`](docs/release/CODE_SIGNING_POLICY.md)**. To report a security vulnerability privately, see **[`SECURITY.md`](SECURITY.md)**.
 
 ---
 
