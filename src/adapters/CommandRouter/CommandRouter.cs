@@ -21,6 +21,12 @@ public static class CommandRouter
             return new CommandValidationResult(false, "CHAOS_ENGINE is hidden and cannot be commanded.");
         }
 
+        if (!string.IsNullOrWhiteSpace(command.ActionBtnTag)
+            && !ActionButtonTagValidator.IsValid(command.ActionBtnTag))
+        {
+            return new CommandValidationResult(false, $"Invalid ActionBtnTag format '{command.ActionBtnTag}'.");
+        }
+
         return new CommandValidationResult(true);
     }
 }

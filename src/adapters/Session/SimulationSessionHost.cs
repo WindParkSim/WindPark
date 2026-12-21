@@ -55,6 +55,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly UserSensorAlarmStore _userAlarms = new();
     private readonly FinancialLedgerStore _financialLedger = new();
     private readonly CrewAnalyticsStore _crewAnalytics = new();
+    private readonly ScadaActionButtonTracker _actionButtons = new();
     private readonly HashSet<string> _watchedSensors = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<WatchlistEntry> _watchlistEntries = new();
     private readonly List<CustomInspectionTracker> _customInspectionTrackers = new();
@@ -716,6 +717,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public ScadaSnapshot CurrentSnapshot => _currentSnapshot;
     public int SpeedMultiplier => _speedMultiplier;
     public bool IsPaused => _isPaused;
+    public ScadaActionButtonTracker ActionButtons => _actionButtons;
 
     public event Action<ScadaSnapshot>? SnapshotUpdated;
     public event Action<EventEnvelope>? SpeedAutoResetTo1x;
@@ -865,6 +867,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         var validation = CommandRouter.CommandRouter.Validate(command);
         if (!validation.IsValid)
         {
+            _actionButtons.RecordImmediateRejection(command, validation.RejectionReason);
             return validation;
         }
 
@@ -1023,6 +1026,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             };
         }
 
+        _actionButtons.RecordSubmission(command, _isPaused);
         _orchestrator.EnqueueCommand(command);
         SnapshotUpdated?.Invoke(_currentSnapshot);
         return new CommandValidationResult(true);
@@ -1045,11 +1049,14 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         {
             _isPaused = false;
         }
+
+        _actionButtons.SetPaused(_isPaused);
     }
 
     public void SetPaused(bool paused)
     {
         _isPaused = paused;
+        _actionButtons.SetPaused(paused);
     }
 
     public void Start()
@@ -1160,7 +1167,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 report.SupervisionRecords,
                 historianCopy,
                 ackCopy,
-                opLogCopy);
+                opLogCopy,
+                report.EmittedEvents);
 
             // Evaluate operator-configured custom SCADA sensor alarms (USR-1, USR-2, ...).
             var customAlarmEvents = _userAlarms.Evaluate(projected);
@@ -1220,6 +1228,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
             projected = BindLedgerCashBalance(projected);
             _currentSnapshot = projected;
+            _actionButtons.ReconcileSnapshot(projected);
             _sensorHistory.RecordSnapshot(projected);
             if (_saveRepository is not null
                 && _activeSaveSlotId is not null
@@ -1358,7 +1367,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         report.SupervisionRecords,
                         historianCopy,
                         ackCopy,
-                        opLogCopy));
+                        opLogCopy,
+                        report.EmittedEvents));
                     _sensorHistory.RecordSnapshot(projected);
                 }
             }
@@ -1377,6 +1387,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             }
 
             _currentSnapshot = projected;
+            _actionButtons.ReconcileSnapshot(projected);
             if (anyCustomInspectionsReset)
             {
                 CustomInspectionTrackersChanged?.Invoke();
@@ -1671,12 +1682,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             CommandType.EMERGENCY_STOP_TURBINE => (
                 OperationalLogCategory.EMERGENCY,
                 $"Unit Emergency Stop triggered on {target}. Mechanical brake engaged and unit locked out."),
+            CommandType.ARM_TURBINE_EMERGENCY => (
+                OperationalLogCategory.EMERGENCY,
+                $"Unit Emergency SYS ARM ordered on {target}."),
             CommandType.PLANT_EMERGENCY_STOP => (
                 OperationalLogCategory.EMERGENCY,
                 "GENERAL ALARM: Plant Emergency Shutdown initiated by operator. Sequential isolation and safety inspection required."),
             CommandType.RESET_PLANT_EMERGENCY => (
                 OperationalLogCategory.EMERGENCY,
-                "Plant Emergency System reset ordered by operator."),
+                "Plant Emergency SYS ARM ordered by operator."),
             CommandType.CREATE_WORK_ORDER => (
                 OperationalLogCategory.WORK_ORDER,
                 $"Dispatched {(cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK")} crew on {target} ({(cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT")}, {(cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED")})."),
@@ -1987,6 +2001,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             return;
         }
 
+        _actionButtons.Dispose();
         await _loopCts.CancelAsync().ConfigureAwait(false);
         if (_backgroundLoopTask is not null)
         {

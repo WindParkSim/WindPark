@@ -48,7 +48,8 @@ public enum PlantEmergencyPhase
     STEP_6_ISOLATE_SWITCHYARD,
     STEP_7_NORMALIZE_CONTROLS,
     STEP_8_AWAITING_SAFETY_INSPECTION,
-    STEP_8_READY_FOR_RESET
+    STEP_8_READY_FOR_RESET,
+    STEP_9_SYS_ARMING
 }
 
 public enum AuxBusSource
@@ -271,7 +272,8 @@ public enum TurbineTransitionPhase
     SPINNING_DOWN_BRAKE,
     STARTING_BRAKE_RELEASE,
     STARTING_GRID_SYNC,
-    PLC_REBOOTING
+    PLC_REBOOTING,
+    EMERGENCY_SYS_ARMING
 }
 
 public sealed record PitchAlgorithmSpec(
@@ -924,7 +926,8 @@ public sealed record TurbineUnitState(
     int YawBackupBatteryLastTestedDay = 1,
     bool StormBroadsideDamageActive = false,
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
-    IReadOnlyList<string>? InstalledRetrofits = null)
+    IReadOnlyList<string>? InstalledRetrofits = null,
+    int EmergencySysArmTicksRemaining = 0)
 {
     public const int MaxCustomNameLength = 40;
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
@@ -1189,7 +1192,8 @@ public sealed record PlantBessGridState(
     long? PlantEmergencyInitiatedTick = null,
     int PlantEmergencyHoldMinutesRemaining = 0,
     PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
-    bool PlantSafetyInspectionPassed = false)
+    bool PlantSafetyInspectionPassed = false,
+    int PlantEmergencyArmingTicksRemaining = 0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;

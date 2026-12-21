@@ -314,14 +314,13 @@ public sealed class CrewResourceStatusViewModel : ObservableBase
         double roadMult = snapshot.WeatherSite.RoadTransitMultiplier;
         bool isOffshore = snapshot.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE;
 
-        // Reconcile pending CREW REST orders once confirmed by engine, rejected (busy), or timed out.
+        // Reconcile pending CREW REST orders once confirmed by engine or crew becomes busy/dispatched.
         foreach (var crew in roster)
         {
-            if (_pendingCrewRestOrders.TryGetValue(crew.CrewId, out long issuedTick))
+            if (_pendingCrewRestOrders.TryGetValue(crew.CrewId, out _))
             {
                 if (crew.Status == CrewOperationalStatus.CREW_REST
-                    || crew.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY
-                    || snapshot.Tick >= issuedTick + 3)
+                    || crew.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY)
                 {
                     _pendingCrewRestOrders.Remove(crew.CrewId);
                 }

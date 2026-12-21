@@ -113,6 +113,8 @@
                                     Content="{Binding HireButtonLabel}"
                                     IsEnabled="{Binding CanHirePlantCrew}"
                                     Style="{StaticResource ScadaButtonStyle}"
+                                    theme:ActionButton.Tag="ACTION_BTN:CREW:HIRE"
+                                    theme:ActionButton.Kind="ONE_SHOT"
                                     FontWeight="SemiBold"
                                     Padding="11,5"
                                     Margin="0,0,6,0"
@@ -124,6 +126,8 @@
                                     Content="Dismiss Idle Crew"
                                     IsEnabled="{Binding CanDismissPlantCrew}"
                                     Style="{StaticResource ScadaButtonStyle}"
+                                    theme:ActionButton.Tag="ACTION_BTN:CREW:DISMISS"
+                                    theme:ActionButton.Kind="ONE_SHOT"
                                     Padding="11,5"
                                     Click="DismissCrewButton_Click"
                                     ToolTipService.ShowOnDisabled="True"
@@ -430,6 +434,8 @@
                                             <Button Content="{Binding CrewRestButtonLabel}"
                                                     IsEnabled="{Binding CanOrderCrewRest}"
                                                     theme:ScadaControlState.VisualState="{Binding CrewRestVisualState}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:CREW:ORDER_REST"
+                                                    theme:ActionButton.Kind="ONE_SHOT"
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     FontFamily="Consolas"
                                                     FontSize="10.5"
@@ -631,11 +637,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Content="ALL" Tag="ALL" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AgencyAllState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="POLICE" Tag="POLICE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AgencyPoliceState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="FIRE" Tag="FIRE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AgencyFireState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="EMS" Tag="EMS" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AgencyEmsState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
-                                    <Button Content="SAR" Tag="SAR" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AgencySarState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" />
+                                    <Button Content="ALL" Tag="ALL" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:ALL" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyAllState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="POLICE" Tag="POLICE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:POLICE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyPoliceState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="FIRE" Tag="FIRE" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:FIRE" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyFireState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="EMS" Tag="EMS" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:EMS" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencyEmsState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" Margin="0,0,4,0" />
+                                    <Button Content="SAR" Tag="SAR" Click="AgencyFilterButton_Click" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:CREW:FILTER:SAR" theme:ActionButton.Kind="INSTANT_TOGGLE" theme:ScadaControlState.VisualState="{Binding AgencySarState}" FontFamily="Consolas" FontSize="10.5" Padding="8,2" />
                                 </StackPanel>
                                 <CheckBox x:Name="WP_CREW_EMG_AVAIL_CHK" Grid.Column="2" Content="Available Only" IsChecked="{Binding EmergencyAvailableOnly}"
                                           FontSize="11" Foreground="#CBD5E1" VerticalAlignment="Center"

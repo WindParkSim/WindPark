@@ -473,6 +473,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     private string _plantEmergencyButtonLabel = "PLANT EMERGENCY";
     private bool _isPlantEmergencyActive;
     private bool _isPlantEmergencyResetReady;
+    private bool _isPlantEmergencyArming;
+    private ActionButtonLifecycleState _plantEmergencyActionState = ActionButtonLifecycleState.IDLE;
     private Visibility _plantEmergencyBannerVisibility = Visibility.Collapsed;
     private string _plantEmergencyBannerText = string.Empty;
     private bool _isBootHydrating;
@@ -628,14 +630,24 @@ public sealed class ScadaMainViewModel : ObservableBase
             if (p is string rawMode && Enum.TryParse<BessPcsMode>(rawMode, true, out var mode))
             {
                 var snap = _session.CurrentSnapshot;
-                var res = _session.SubmitCommand(new CommandEnvelope(
+                string? controlId = mode switch
+                {
+                    BessPcsMode.AUTO_PLANT_BALANCE => "WP_SYS_BESS_AUTO",
+                    BessPcsMode.IDLE => "WP_SYS_BESS_IDLE",
+                    BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "WP_SYS_BESS_CHARGE",
+                    BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "WP_SYS_BESS_DISCHARGE",
+                    BessPcsMode.ISLANDED_BLACK_START => "WP_SYS_BESS_BLKSTART",
+                    _ => null
+                };
+                var res = _session.SubmitAction(new CommandEnvelope(
                     CommandId: NextCommandId(),
                     IssuedAtTick: snap.Tick,
                     Issuer: CommandIssuer.PLAYER_OPERATOR,
                     TargetEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "BES-001",
                     CommandType: CommandType.SET_BESS_PCS_MODE,
-                    Payload: new Dictionary<string, string> { ["mode"] = mode.ToString() }));
+                    Payload: new Dictionary<string, string> { ["mode"] = mode.ToString() },
+                    ActionBtnControlId: controlId));
                 if (res.IsValid)
                 {
                     _errorBessMode = null;
@@ -1584,6 +1596,8 @@ public sealed class ScadaMainViewModel : ObservableBase
     public string PlantEmergencyButtonLabel { get => _plantEmergencyButtonLabel; private set => SetProperty(ref _plantEmergencyButtonLabel, value); }
     public bool IsPlantEmergencyActive { get => _isPlantEmergencyActive; private set => SetProperty(ref _isPlantEmergencyActive, value); }
     public bool IsPlantEmergencyResetReady { get => _isPlantEmergencyResetReady; private set => SetProperty(ref _isPlantEmergencyResetReady, value); }
+    public bool IsPlantEmergencyArming { get => _isPlantEmergencyArming; private set => SetProperty(ref _isPlantEmergencyArming, value); }
+    public ActionButtonLifecycleState PlantEmergencyActionState { get => _plantEmergencyActionState; private set => SetProperty(ref _plantEmergencyActionState, value); }
     public Visibility PlantEmergencyBannerVisibility { get => _plantEmergencyBannerVisibility; private set => SetProperty(ref _plantEmergencyBannerVisibility, value); }
     public string PlantEmergencyBannerText { get => _plantEmergencyBannerText; private set => SetProperty(ref _plantEmergencyBannerText, value); }
     public Visibility StandbyStatusBannerVisibility => (IsStandbyMode || _isLoadingCareer || _isBootHydrating) ? Visibility.Visible : Visibility.Collapsed;
@@ -1688,6 +1702,7 @@ public sealed class ScadaMainViewModel : ObservableBase
 
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
+        _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         // Keep speed indicator & active outline synchronized with the session host (including auto-1X slowdowns).
         if (_session.IsPaused || _session.SpeedMultiplier <= 0)
         {
@@ -2039,45 +2054,58 @@ public sealed class ScadaMainViewModel : ObservableBase
             string.Equals(o.TemplateId, "pw-plant-emergency-safety-inspection", StringComparison.OrdinalIgnoreCase)
             && o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED));
 
-        if (_pendingPlantEmergencyTarget.HasValue
-            && (plantEmergActive == _pendingPlantEmergencyTarget.Value || snapshot.Tick >= _pendingPlantEmergencyIssuedTick + 3))
+        if (_pendingPlantEmergencyTarget.HasValue)
         {
-            _pendingPlantEmergencyTarget = null;
+            bool reconciled = _pendingPlantEmergencyTarget.Value
+                ? plantEmergActive
+                : (!plantEmergActive || plantEmergPhase == PlantEmergencyPhase.STEP_9_SYS_ARMING);
+            if (reconciled)
+            {
+                _pendingPlantEmergencyTarget = null;
+            }
         }
+
+        var pausedOrExec = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
 
         if (_pendingPlantEmergencyTarget == true && !plantEmergActive)
         {
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
+            IsPlantEmergencyArming = false;
             PlantEmergencyBannerVisibility = Visibility.Visible;
             PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
             PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
+            PlantEmergencyActionState = pausedOrExec;
             PlantEmergencyStopToolTip = "Plant Emergency Shutdown queued. General alarm, crew evacuation, and sequential isolation starting.";
         }
-        else if (_pendingPlantEmergencyTarget == false && plantEmergActive)
+        else if ((_pendingPlantEmergencyTarget == false || plantEmergPhase == PlantEmergencyPhase.STEP_9_SYS_ARMING) && plantEmergActive)
         {
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
+            IsPlantEmergencyArming = true;
             PlantEmergencyBannerVisibility = Visibility.Visible;
-            PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // RESETTING EMERGENCY SYSTEM...";
-            PlantEmergencyButtonLabel = "RESETTING...";
+            PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // SYS ARM INTERLOCK VERIFICATION IN PROGRESS...";
+            PlantEmergencyButtonLabel = "SYS ARM";
             CanPlantEmergencyStop = false;
-            PlantEmergencyStopToolTip = "Plant Emergency System reset queued. Clearing emergency isolation.";
+            PlantEmergencyActionState = pausedOrExec;
+            PlantEmergencyStopToolTip = "Plant Emergency SYS ARM sequence running across substations, BESS, and fleet interlocks.";
         }
         else if (plantEmergActive)
         {
             IsPlantEmergencyActive = true;
+            IsPlantEmergencyArming = false;
             PlantEmergencyBannerVisibility = Visibility.Visible;
             bool resetReady = plantEmergPhase == PlantEmergencyPhase.STEP_8_READY_FOR_RESET && safetyInspPassed;
             IsPlantEmergencyResetReady = resetReady;
 
             if (resetReady)
             {
-                PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION PASSED • READY FOR EMERGENCY SYSTEM RESET";
-                PlantEmergencyButtonLabel = "RESET EMERGENCY SYSTEM";
+                PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // SAFETY INSPECTION PASSED • SYS ARM REQUIRED";
+                PlantEmergencyButtonLabel = "SYS ARM";
                 CanPlantEmergencyStop = true;
-                PlantEmergencyStopToolTip = "Reset the Plant Emergency System, release contractor shelter-in-place holds, and unlock plant operations.";
+                PlantEmergencyActionState = ActionButtonLifecycleState.IDLE;
+                PlantEmergencyStopToolTip = "Execute Plant SYS ARM sequence, release contractor shelter-in-place holds, and re-arm plant operations.";
             }
             else if (plantEmergPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION)
             {
@@ -2094,17 +2122,19 @@ public sealed class ScadaMainViewModel : ObservableBase
                 }
                 else
                 {
-                    PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // PLANT-WIDE SAFETY INSPECTION REQUIRED BEFORE SYSTEM RESET";
+                    PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // PLANT-WIDE SAFETY INSPECTION REQUIRED BEFORE SYS ARM";
                     PlantEmergencyButtonLabel = "INSPECTION REQUIRED";
                 }
                 CanPlantEmergencyStop = false;
-                PlantEmergencyStopToolTip = "Plant Emergency Shutdown active. Dispatch and complete a Plant-Wide Safety Inspection (7 areas) via Dispatch Console before system reset unlocks.";
+                PlantEmergencyActionState = ActionButtonLifecycleState.LOCKED_RED;
+                PlantEmergencyStopToolTip = "Plant Emergency Shutdown active. Dispatch and complete a Plant-Wide Safety Inspection (7 areas) via Dispatch Console before SYS ARM unlocks.";
             }
             else
             {
                 PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
                 PlantEmergencyButtonLabel = "ISOLATING PLANT...";
                 CanPlantEmergencyStop = false;
+                PlantEmergencyActionState = pausedOrExec;
                 PlantEmergencyStopToolTip = "Plant Emergency Shutdown isolation sequence in progress (evacuation -> BESS idle -> turbine spin-down -> switchyard isolation -> fleet normalization).";
             }
         }
@@ -2112,13 +2142,15 @@ public sealed class ScadaMainViewModel : ObservableBase
         {
             IsPlantEmergencyActive = false;
             IsPlantEmergencyResetReady = false;
+            IsPlantEmergencyArming = false;
             PlantEmergencyBannerVisibility = Visibility.Collapsed;
             PlantEmergencyBannerText = string.Empty;
             PlantEmergencyButtonLabel = "PLANT EMERGENCY";
             CanPlantEmergencyStop = !isStandby;
+            PlantEmergencyActionState = ActionButtonLifecycleState.IDLE;
             PlantEmergencyStopToolTip = isStandby
                 ? "Plant Emergency Shutdown unavailable in standby mode."
-                : "Initiate Plant Emergency Shutdown (GENERAL ALARM klaxon, evacuate Plant Crews, shelter contractors, BESS IDLE, Spin-Down / Park turbines, isolate electrical stations, normalize controls). Requires 7-area Plant-Wide Safety Inspection before reset.";
+                : "Initiate Plant Emergency Shutdown (GENERAL ALARM klaxon, evacuate Plant Crews, shelter contractors, BESS IDLE, Spin-Down / Park turbines, isolate electrical stations, normalize controls). Requires 7-area Plant-Wide Safety Inspection before SYS ARM.";
         }
         PlantEmergencyStopCommand.RaiseCanExecuteChanged();
 
@@ -2813,9 +2845,9 @@ public sealed class ScadaMainViewModel : ObservableBase
 
             var resetReq = new FleetSupervisoryConfirmRequest(
                 Action: FleetSupervisoryAction.RESTART,
-                DialogTitle: "CONFIRM EMERGENCY SYSTEM RESET",
-                TargetLine: "PLANT EMERGENCY SYSTEM  ->  RESET TO NORMAL DISPATCH",
-                ImpactSummary: "Clear global Plant Emergency isolation, release External Contractor jobs from shelter-in-place hold, and unlock turbine starts, breaker closes, and plant crew dispatch. Electrical isolation breakers and parked turbines remain isolated until manually restored.",
+                DialogTitle: "CONFIRM PLANT SYS ARM",
+                TargetLine: "PLANT EMERGENCY SYSTEM  ->  SYS ARM TO NORMAL DISPATCH",
+                ImpactSummary: "Execute multi-system Plant SYS ARM verification, release External Contractor jobs from shelter-in-place hold, and unlock turbine starts, breaker closes, and plant crew dispatch. Electrical isolation breakers and parked turbines remain isolated until manually restored.",
                 IsHighRisk: false,
                 AffectedCount: snap.TurbineFleet.Turbines.Count,
                 SkippedCount: 0,
@@ -2823,31 +2855,35 @@ public sealed class ScadaMainViewModel : ObservableBase
 
             if (ConfirmFleetEmergencyStop is not null && !ConfirmFleetEmergencyStop(resetReq))
             {
-                LastCommandStatus = "Emergency system reset cancelled.";
+                LastCommandStatus = "Plant SYS ARM cancelled.";
                 return;
             }
 
-            var resetRes = _session.SubmitCommand(new CommandEnvelope(
+            var resetRes = _session.SubmitAction(new CommandEnvelope(
                 CommandId: NextCommandId(),
                 IssuedAtTick: snap.Tick,
                 Issuer: CommandIssuer.PLAYER_OPERATOR,
                 TargetEngine: EngineId.PLANT_BESS_GRID,
                 TargetEntityId: "SUB-001",
                 CommandType: CommandType.RESET_PLANT_EMERGENCY,
-                Payload: new Dictionary<string, string>()));
+                Payload: new Dictionary<string, string>(),
+                ActionBtnTag: "ACTION_BTN:PLANT:SYS_ARM",
+                ActionBtnControlId: "WP_ACT_PLANT_EMERGENCY"));
 
             if (resetRes.IsValid)
             {
                 _pendingPlantEmergencyTarget = false;
                 _pendingPlantEmergencyIssuedTick = snap.Tick;
-                PlantEmergencyButtonLabel = "RESETTING...";
+                PlantEmergencyButtonLabel = "SYS ARM";
                 CanPlantEmergencyStop = false;
                 IsPlantEmergencyResetReady = false;
-                LastCommandStatus = "Command queued: Plant Emergency System reset sent.";
+                IsPlantEmergencyArming = true;
+                PlantEmergencyActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+                LastCommandStatus = "Command queued: Plant Emergency SYS ARM sequence initiated.";
             }
             else
             {
-                LastCommandStatus = resetRes.RejectionReason ?? "Emergency system reset rejected.";
+                LastCommandStatus = resetRes.RejectionReason ?? "Plant SYS ARM rejected.";
             }
             return;
         }
@@ -2881,14 +2917,16 @@ public sealed class ScadaMainViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: NextCommandId(),
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.PLANT_BESS_GRID,
             TargetEntityId: "SUB-001",
             CommandType: CommandType.PLANT_EMERGENCY_STOP,
-            Payload: new Dictionary<string, string>()));
+            Payload: new Dictionary<string, string>(),
+            ActionBtnTag: "ACTION_BTN:PLANT:EMERGENCY_STOP",
+            ActionBtnControlId: "WP_ACT_PLANT_EMERGENCY"));
 
         if (res.IsValid)
         {
@@ -2896,10 +2934,12 @@ public sealed class ScadaMainViewModel : ObservableBase
             _pendingPlantEmergencyIssuedTick = snap.Tick;
             IsPlantEmergencyActive = true;
             IsPlantEmergencyResetReady = false;
+            IsPlantEmergencyArming = false;
             PlantEmergencyBannerVisibility = Visibility.Visible;
             PlantEmergencyBannerText = "PLANT EMERGENCY TRIP ACTIVE // GENERAL ALARM: EVACUATION & SEQUENTIAL ISOLATION IN PROGRESS";
             PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
+            PlantEmergencyActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
             _audioService?.TriggerImmediateGeneralEvacuationAlarm();
             LastCommandStatus = "GENERAL ALARM: Plant Emergency Shutdown initiated. Crews evacuating; sequential plant isolation in progress.";
         }
@@ -2967,12 +3007,13 @@ public sealed class ScadaMainViewModel : ObservableBase
             bool isLoto = a.LotoLocked;
             bool isIsolated = !a.BreakerClosed;
 
-            // Reconcile pending breaker or Electrical LOTO transitions once snapshot confirms or blocks them.
+            // Reconcile pending breaker or Electrical LOTO transitions strictly on engine confirmation, interlock block, or tracker rejection.
             bool? pendingBreakerTarget = null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blocked = pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive);
-                if (a.BreakerClosed == pb.TargetClosed || blocked || snapshot.Tick >= pb.IssuedTick + 3)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    || (pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                if (a.BreakerClosed == pb.TargetClosed || blocked)
                 {
                     _pendingBreakerTargets.Remove(a.AssetId);
                 }
@@ -2985,7 +3026,8 @@ public sealed class ScadaMainViewModel : ObservableBase
             bool? pendingLotoTarget = null;
             if (_pendingElectricalLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                if (a.LotoLocked == pl.TargetLocked || snapshot.Tick >= pl.IssuedTick + 3)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+                if (a.LotoLocked == pl.TargetLocked || blocked)
                 {
                     _pendingElectricalLotoTargets.Remove(a.AssetId);
                 }
@@ -3074,10 +3116,16 @@ public sealed class ScadaMainViewModel : ObservableBase
             && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout));
         CanCommandBess = bessAvailable;
 
-        // Reconcile pending BESS PCS mode once the engine confirms or locks out the BESS.
+        // Reconcile pending BESS PCS mode strictly once the engine confirms, locks out, or rejects.
         if (_pendingBessMode.HasValue)
         {
-            if (!bessAvailable || plant.BessPcsMode == _pendingBessMode.Value || snapshot.Tick >= _pendingBessIssuedTick + 3)
+            string pendingBessTag = $"ACTION_BTN:BESS:PCS_MODE:{_pendingBessMode.Value.ToString().ToUpperInvariant()}";
+            var trackerState = _session.ActionButtons.ResolveState(
+                pendingBessTag,
+                "BES-001",
+                isConfirmedOnSnapshot: plant.BessPcsMode == _pendingBessMode.Value);
+            bool trackerRejected = trackerState == ActionButtonLifecycleState.REJECTED;
+            if (!bessAvailable || plant.BessPcsMode == _pendingBessMode.Value || trackerRejected)
             {
                 _pendingBessMode = null;
             }
@@ -3728,7 +3776,7 @@ public sealed class ScadaMainViewModel : ObservableBase
             || (pending.TargetLoto.HasValue && unit.LotoLocked == pending.TargetLoto.Value)
             || (pending.TargetDeratePct.HasValue && (Math.Abs(unit.DerateCapPct - pending.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue))
             || (pending.IsEmergencyStop && unit.EmergencyStopLockout)
-            || currentTick >= pending.IssuedTick + 3;
+            || !unit.PlcHeartbeatOk;
 
         if (confirmed)
         {

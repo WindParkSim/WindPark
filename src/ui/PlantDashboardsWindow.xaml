@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Plant Analytics &amp; Historical Dashboards"
         Width="1020"
         MinWidth="840"
@@ -34,7 +35,7 @@
                     <TextBlock Text="Historical telemetry trends, supply vs. demand balance, wholesale market pricing, and financial visualizations" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="WP_DASH_RANGE_2H" Content="2H" Click="RangeButton_Click" Tag="2" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
+                    <Button x:Name="WP_DASH_RANGE_2H" Content="2H" Click="RangeButton_Click" Tag="2" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:RANGE:2H" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                                 <Style.Triggers>
@@ -47,7 +48,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button x:Name="WP_DASH_RANGE_24H" Content="24H" Click="RangeButton_Click" Tag="24" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
+                    <Button x:Name="WP_DASH_RANGE_24H" Content="24H" Click="RangeButton_Click" Tag="24" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:RANGE:24H" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                                 <Style.Triggers>
@@ -60,7 +61,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button x:Name="WP_DASH_RANGE_7D" Content="7D" Click="RangeButton_Click" Tag="168" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
+                    <Button x:Name="WP_DASH_RANGE_7D" Content="7D" Click="RangeButton_Click" Tag="168" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:RANGE:7D" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,4,0" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                                 <Style.Triggers>
@@ -73,7 +74,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button x:Name="WP_DASH_RANGE_30D" Content="30D" Click="RangeButton_Click" Tag="720" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
+                    <Button x:Name="WP_DASH_RANGE_30D" Content="30D" Click="RangeButton_Click" Tag="720" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:RANGE:30D" theme:ActionButton.Kind="INSTANT_TOGGLE" MinWidth="46" Padding="8,5" FontFamily="Consolas" FontWeight="Bold">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                                 <Style.Triggers>
@@ -93,7 +94,7 @@
         <!-- 4-TAB CATEGORY BAR -->
         <StackPanel x:Name="WP_DASH_TABS" Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-DASH-TABS] Unified Plant Dashboard Category Tabs">
-            <Button x:Name="WP_DASH_TAB_GEN" Content="Generation &amp; Fleet" Click="TabButton_Click" Tag="Generation" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
+            <Button x:Name="WP_DASH_TAB_GEN" Content="Generation &amp; Fleet" Click="TabButton_Click" Tag="Generation" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:TAB:GEN" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                         <Style.Triggers>
@@ -106,7 +107,7 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <Button x:Name="WP_DASH_TAB_DEMAND" Content="Grid Demand &amp; BESS" Click="TabButton_Click" Tag="DemandAndBess" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
+            <Button x:Name="WP_DASH_TAB_DEMAND" Content="Grid Demand &amp; BESS" Click="TabButton_Click" Tag="DemandAndBess" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:TAB:DEMAND" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                         <Style.Triggers>
@@ -119,7 +120,7 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <Button x:Name="WP_DASH_TAB_MARKET" Content="Market &amp; Prices" Click="TabButton_Click" Tag="MarketAndPrices" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
+            <Button x:Name="WP_DASH_TAB_MARKET" Content="Market &amp; Prices" Click="TabButton_Click" Tag="MarketAndPrices" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:TAB:MARKET" theme:ActionButton.Kind="INSTANT_TOGGLE" Margin="0,0,8,0" Padding="14,7" FontWeight="SemiBold">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                         <Style.Triggers>
@@ -132,7 +133,7 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <Button x:Name="WP_DASH_TAB_FIN" Content="Financials &amp; P&amp;L" Click="TabButton_Click" Tag="Financials" Padding="14,7" FontWeight="SemiBold">
+            <Button x:Name="WP_DASH_TAB_FIN" Content="Financials &amp; P&amp;L" Click="TabButton_Click" Tag="Financials" theme:ActionButton.Tag="ACTION_BTN:DASHBOARD:TAB:FIN" theme:ActionButton.Kind="INSTANT_TOGGLE" Padding="14,7" FontWeight="SemiBold">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
                         <Style.Triggers>

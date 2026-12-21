@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA — ACTION_BTN Final Spec Mockup (Rev 6)</title>
+<style>
+  :root {
+    --bg: #0B1016;
+    --panel: #131B24;
+    --recessed: #0E151E;
+    --border: #263445;
+    --btn-bg: #1E2A38;
+    --btn-border: #33465C;
+    --btn-hover-bg: #29394C;
+    --btn-hover-border: #4B637E;
+    --text: #E6EDF3;
+    --muted: #8B9EB0;
+    --teal: #2DD4BF;
+    --red: #F43F5E;
+    --red-solid: #991B1B;
+    --purple: #A855F7;
+    --info-blue: #38BDF8;
+    --amber: #F59E0B;
+
+    /* LOCKED Subtle Teal (#2DD4BF composited over #1E2A38) */
+    --exec-peak: #236669;     /* #2DD4BF @ 0.36 over #1E2A38 */
+    --exec-trough: #1F3642;   /* #2DD4BF @ 0.07 over #1E2A38 */
+    --exec-border: #324E5B;   /* Neutral-teal border (NOT bright Teal #2DD4BF) */
+    --paused-peak: #20474F;   /* #2DD4BF @ 0.18 over #1E2A38 */
+    --paused-trough: #1E313D; /* #2DD4BF @ 0.05 over #1E2A38 */
+    --paused-border: #2B424E;
+    --finished-bg: #1E444C;   /* #2DD4BF @ 0.16 dimmed solid subtle teal */
+
+    /* LOCKED Red Emergency Motif (NEVER grey, NEVER teal!) */
+    --emg-exec-peak: #B91C1C;
+    --emg-exec-trough: #4A111D;
+    --emg-paused-peak: #7A1826;
+    --emg-paused-trough: #3C1018;
+    --emg-locked-bg: #38121A;      /* Dimmed red motif when locked out */
+    --emg-locked-border: #88273A;
+    --emg-locked-text: #D48896;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .shell {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 20px 22px 48px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+  }
+  .eyebrow {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 4px 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #F8FAFC;
+  }
+  .subtitle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin: 0 0 4px;
+  }
+  .card-title.red-title { color: var(--red); }
+  .card-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+
+  /* =========================================================================
+     LOCKED ACTION_BTN VISUAL SPEC (REV 6)
+     ========================================================================= */
+  .action-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    padding: 5px 12px;
+    border-radius: 3px;
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid var(--btn-border);
+    font-family: "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.08s ease, border-color 0.08s ease, transform 0.05s ease;
+  }
+
+  /* Neutral hover lift (never teal) */
+  .action-btn:hover:not(:disabled):not([data-state="executing"]):not([data-state="queued_paused"]):not([data-state="finished"]):not([data-state="oneshot_done"]):not([data-state="rejected"]):not([data-state="locked_red"]) {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+  }
+
+  /* Immediate tactile press at mouse-down */
+  .action-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    background: var(--exec-peak);
+    border-color: var(--exec-border);
+    color: #FFFFFF;
+  }
+
+  /* Standard Disabled / gated (when NOT actively executing, queued, rejecting, or locked_red) */
+  .action-btn:disabled:not([data-state="executing"]):not([data-state="queued_paused"]):not([data-state="rejected"]):not([data-state="locked_red"]):not([data-state="oneshot_done"]) {
+    background: #121922;
+    border-color: #222E3D;
+    color: #64748B;
+    opacity: 0.58;
+    cursor: default;
+  }
+
+  /* 2. Queued (Paused): dimmed pulsing Subtle Teal, NO bright Teal outline */
+  .action-btn[data-state="queued_paused"] {
+    background: var(--paused-peak);
+    border: 1px solid var(--paused-border);
+    color: #E2E8F0;
+    opacity: 1 !important;
+    cursor: default;
+    animation: pulse-teal-dim 0.9s ease-in-out infinite alternate;
+  }
+
+  /* 3. Executing (In Motion): pulsing Subtle Teal (peak-first at t=0), NO bright Teal outline */
+  .action-btn[data-state="executing"] {
+    background: var(--exec-peak);
+    border: 1px solid var(--exec-border);
+    color: #FFFFFF;
+    opacity: 1 !important;
+    cursor: default;
+    animation: pulse-teal-active 0.65s ease-in-out infinite alternate;
+  }
+
+  /* 4. Finished (Stateful / Instant): motion stops, Bright Teal outline + dimmed solid Subtle Teal */
+  .action-btn[data-state="finished"] {
+    background: var(--finished-bg);
+    border: 1.5px solid var(--teal);
+    color: #FFFFFF;
+    animation: none;
+    cursor: default;
+  }
+
+  /* 5. Finished (One-Shot): solid Subtle Teal fill + flash Bright Teal outline 3 times -> returns to Idle slate */
+  .action-btn[data-state="oneshot_done"] {
+    background: var(--finished-bg);
+    border: 1.5px solid var(--teal);
+    color: #FFFFFF;
+    opacity: 1 !important;
+    cursor: default;
+    animation: oneshot-outline-3x 0.38s ease-in-out 6 alternate forwards;
+  }
+
+  /* 6. Rejected: brief stop -> natural slate (no bright outline) */
+  .action-btn[data-state="rejected"] {
+    background: var(--exec-peak);
+    border: 1px solid var(--exec-border);
+    color: #FFFFFF;
+    opacity: 1 !important;
+    cursor: default;
+    animation: pulse-teal-active 0.42s ease-in-out 4 alternate forwards;
+  }
+
+  /* =========================================================================
+     RED EMERGENCY SPECIAL CASE (DIMMED RED LOCKOUT + PULSING RED SYS ARM)
+     ========================================================================= */
+  .action-btn.emergency-red {
+    background: var(--red-solid);
+    border: 1.5px solid var(--red);
+    color: #FFFFFF;
+    font-weight: 700;
+  }
+  .action-btn.emergency-red:hover:not(:disabled):not([data-state="executing"]):not([data-state="queued_paused"]):not([data-state="locked_red"]):not([data-state="rejected"]) {
+    background: #B91C1C;
+    border-color: #FB7185;
+  }
+  .action-btn.emergency-red:active:not(:disabled) {
+    transform: translateY(1px);
+    background: #DC2626;
+    border-color: #FDA4AF;
+    color: #FFFFFF;
+  }
+  .action-btn.emergency-red[data-state="queued_paused"] {
+    background: var(--emg-paused-peak);
+    border: 1.5px solid #B83249;
+    color: #FFE4E6;
+    opacity: 1 !important;
+    animation: pulse-red-dim 0.9s ease-in-out infinite alternate;
+  }
+  .action-btn.emergency-red[data-state="executing"] {
+    background: var(--emg-exec-peak);
+    border: 1.5px solid #FB7185;
+    color: #FFFFFF;
+    opacity: 1 !important;
+    animation: pulse-red-active 0.62s ease-in-out infinite alternate;
+  }
+  /* Locked Out: DIMMED RED MOTIF, NEVER GREY! */
+  .action-btn.emergency-red[data-state="locked_red"] {
+    background: var(--emg-locked-bg) !important;
+    border: 1.5px solid var(--emg-locked-border) !important;
+    color: var(--emg-locked-text) !important;
+    opacity: 1 !important;
+    animation: none;
+    cursor: default;
+  }
+  /* SYS ARM ready button: crisp Red motif */
+  .action-btn.sys-arm-red {
+    background: #5C1622;
+    border: 1.5px solid var(--red);
+    color: #FFE4E6;
+    font-weight: 700;
+  }
+  .action-btn.sys-arm-red:hover:not(:disabled):not([data-state="executing"]):not([data-state="queued_paused"]) {
+    background: #7F1D1D;
+    border-color: #FB7185;
+    color: #FFFFFF;
+  }
+  .action-btn.sys-arm-red[data-state="queued_paused"] {
+    background: var(--emg-paused-peak);
+    border: 1.5px solid #B83249;
+    color: #FFE4E6;
+    opacity: 1 !important;
+    animation: pulse-red-dim 0.9s ease-in-out infinite alternate;
+  }
+  .action-btn.sys-arm-red[data-state="executing"] {
+    background: var(--emg-exec-peak);
+    border: 1.5px solid #FB7185;
+    color: #FFFFFF;
+    opacity: 1 !important;
+    animation: pulse-red-active 0.62s ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse-teal-active {
+    from { background: var(--exec-peak); }
+    to   { background: var(--exec-trough); }
+  }
+  @keyframes pulse-teal-dim {
+    from { background: var(--paused-peak); }
+    to   { background: var(--paused-trough); }
+  }
+  @keyframes oneshot-outline-3x {
+    from { border-color: #2DD4BF; box-shadow: 0 0 6px rgba(45, 212, 191, 0.45); }
+    to   { border-color: #33465C; box-shadow: none; }
+  }
+  @keyframes pulse-red-active {
+    from { background: var(--emg-exec-peak); }
+    to   { background: var(--emg-exec-trough); }
+  }
+  @keyframes pulse-red-dim {
+    from { background: var(--emg-paused-peak); }
+    to   { background: var(--emg-paused-trough); }
+  }
+
+  /* Galleries & Layouts */
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+  }
+  .legend-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (max-width: 980px) {
+    .legend-grid, .legend-grid-5 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .legend-item {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 9px 8px;
+    text-align: center;
+  }
+  .legend-item .cap {
+    margin-top: 7px;
+    font-size: 10.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .sim-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 12px;
+  }
+  .sim-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sim-label {
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 980px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  /* ANTI-JITTER FIXED-HEIGHT TWO-LINE STATUS BANNER (locked 54px height -> ZERO layout jump!) */
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 54px;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin-bottom: 11px;
+    overflow: hidden;
+  }
+  .status-badge {
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: #0C2A2C;
+    border: 1px solid var(--teal);
+    color: var(--teal);
+    width: 128px;
+    text-align: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .status-badge.red-badge {
+    background: #3B101A;
+    border-color: var(--red);
+    color: #FDA4AF;
+  }
+  .status-badge.offline-badge {
+    background: #3B101A;
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .status-text {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #E6EDF3;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .sec-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin: 0 0 5px;
+    text-transform: uppercase;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: #2A394A;
+    margin: 0 2px;
+  }
+  .ems-input {
+    width: 68px;
+    background: var(--recessed);
+    color: #F8FAFC;
+    border: 1px solid #2A3B4F;
+    border-radius: 3px;
+    padding: 5px 7px;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .stage-line {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    background: #0A1017;
+    border: 1px solid #1E2C3B;
+    border-radius: 3px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .stage-line strong {
+    color: #E6EDF3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Alarms & Engine Bus */
+  .alarm-box, .bus-log {
+    background: #090E14;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 9px 11px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    min-height: 145px;
+    max-height: 205px;
+    overflow-y: auto;
+  }
+  .alarm-row {
+    padding: 5px 8px;
+    margin-bottom: 5px;
+    border-radius: 3px;
+    font-weight: 700;
+  }
+  .alarm-row.crit {
+    background: #2E131A;
+    border: 1px solid var(--red);
+    color: #FECDD3;
+  }
+  .alarm-row.crit .code { color: var(--red); margin-right: 6px; }
+  .alarm-row.info {
+    background: #0E2233;
+    border: 1px solid var(--info-blue);
+    color: #E0F2FE;
+  }
+  .alarm-row.info .code { color: var(--info-blue); margin-right: 6px; }
+
+  .bus-entry {
+    padding: 2px 0;
+    border-bottom: 1px solid rgba(38, 52, 69, 0.45);
+    color: #CBD5E1;
+  }
+  .bus-entry .t { color: #64748B; }
+  .bus-entry .tag { color: var(--teal); font-weight: 700; }
+  .bus-entry .ph-exec { color: #5EEAD4; font-weight: 700; }
+  .bus-entry .ph-done { color: var(--teal); font-weight: 700; }
+  .bus-entry .ph-err { color: var(--red); font-weight: 700; }
+
+  /* Modal Confirm */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 460px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+  }
+  .modal-box h3 { margin: 0 0 6px; font-size: 15px; color: #FFFFFF; }
+  .modal-box p { margin: 0 0 16px; font-size: 12.5px; color: #CBD5E1; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 8px; }
+  .proceed-btn {
+    border: 1.5px solid var(--purple) !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div>
+      <div class="eyebrow">WINDPARK SCADA // FINAL LOCKED ACTION_BTN SPEC (REV 6)</div>
+      <h1>Anti-Jitter Banners, Extended Red SYS ARM &amp; Offline-System Rejection Handling</h1>
+      <p class="subtitle">Two-line-safe status strips (zero vertical jumping), <strong>SYS ARM</strong> with extended multi-system arming sequence &amp; <strong>"SYS ARM required."</strong> SCADA alerts, and authentic <strong>Offline PLC / System Failure</strong> handling (buttons keep last known state; new &amp; in-progress actions fail cleanly with SCADA alarm).</p>
+    </div>
+    <div style="text-align:right; font-family:Consolas,monospace; font-size:11px; color:var(--muted);">
+      <div>TICK: <span id="tickNum" style="color:var(--teal); font-weight:700;">120</span></div>
+      <div>REV 6 // FINAL SPEC</div>
+    </div>
+  </div>
+
+  <!-- STATE REFERENCE GALLERY -->
+  <div class="card">
+    <div class="card-title">Final State Gallery — Subtle Teal + Red Emergency &amp; SYS ARM Lifecycle</div>
+    <div class="card-sub">Every button state across normal, one-shot, emergency, and offline failure flows.</div>
+    <div class="legend-grid">
+      <div class="legend-item">
+        <button class="action-btn" data-state="idle" type="button">Spin-Down / Park</button>
+        <div class="cap"><strong>1. Idle / Ready</strong><br>Natural slate outline</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn" data-state="queued_paused" type="button">Spin-Down / Park</button>
+        <div class="cap"><strong>2. Queued (Paused)</strong><br>Dimmed subtle teal flash</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn" data-state="executing" type="button">Spin-Down / Park</button>
+        <div class="cap"><strong>3. Executing</strong><br>Subtle teal flash until verified</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn" data-state="finished" type="button">Spin-Down / Park</button>
+        <div class="cap"><strong>4. Stateful Finished</strong><br>Bright Teal outline + dimmed solid teal</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn" id="demoOneShotBtn" data-state="idle" type="button" onclick="replayOneShotFlash()">Preview 3× Flash</button>
+        <div class="cap"><strong>5. One-Shot Finished</strong><br>Solid teal + 3× Teal outline flash → Idle + INFO</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn" id="demoRejectBtn" data-state="idle" type="button" onclick="replayOneShotReject()">Test Reject</button>
+        <div class="cap"><strong>6. Rejected / Offline</strong><br>Stop flash, no outline → last state + alarm</div>
+      </div>
+    </div>
+
+    <div class="legend-grid-5">
+      <div class="legend-item">
+        <button class="action-btn emergency-red" data-state="idle" type="button">UNIT EMERGENCY</button>
+        <div class="cap"><strong>Red Armed (Idle)</strong><br>Solid Red Tier-1 button</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn emergency-red" data-state="executing" type="button">ISOLATING...</button>
+        <div class="cap"><strong>Red Executing</strong><br>Pulsing Red until locked</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn emergency-red" data-state="locked_red" disabled type="button">E-STOP LOCKED</button>
+        <div class="cap"><strong>Locked Out</strong><br>Dimmed Red motif (NEVER grey!)</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn sys-arm-red" data-state="idle" type="button">SYS ARM</button>
+        <div class="cap"><strong>Ready After Jobs</strong><br>SYS ARM unlocked (Red)</div>
+      </div>
+      <div class="legend-item">
+        <button class="action-btn sys-arm-red" data-state="executing" type="button">SYS ARM</button>
+        <div class="cap"><strong>Arming Systems</strong><br>Pulsing Red → returns to Armed Idle</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATOR TOOLBAR -->
+  <div class="card" style="padding:10px 14px;">
+    <div class="sim-bar">
+      <div class="sim-group">
+        <span class="sim-label">SIM SPEED:</span>
+        <button class="action-btn" id="spd-0" data-state="idle" onclick="setSpeed(0)">⏸ PAUSED</button>
+        <button class="action-btn" id="spd-1" data-state="finished" onclick="setSpeed(1)">1X (0.9s/tick)</button>
+        <button class="action-btn" id="spd-10" data-state="idle" onclick="setSpeed(10)">10X (0.4s/tick)</button>
+        <button class="action-btn" id="spd-100" data-state="idle" onclick="setSpeed(100)">100X (0.09s/tick)</button>
+      </div>
+      <div class="sim-group">
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#F59E0B; margin-right:10px;">
+          <input type="checkbox" id="plcOfflineToggle" onchange="togglePlcOffline(this.checked)" /> Force TUR-001 PLC Offline (Test Offline Failure + In-Progress Abort!)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#CBD5E1; margin-right:10px;">
+          <input type="checkbox" id="plcLag" /> Slow PLC Lag (+4t)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#FDA4AF;">
+          <input type="checkbox" id="forceReject" /> Fail Next Click
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHETYPE 1 & 2 -->
+  <div class="grid-2">
+    <!-- ARCHETYPE 1 -->
+    <div class="card">
+      <div class="card-title">Archetype 1 — Immediate Actions &amp; State Toggles (0 Ticks, Zero Pulse)</div>
+      <div class="card-sub">UI selectors and instant toggles snap straight to Bright Teal outline + dimmed solid Subtle Teal on frame 0.</div>
+
+      <div class="status-strip">
+        <div class="status-badge">INSTANT STATE</div>
+        <div class="status-text" id="instantStatus">Filter: ALL • Range: 24H • Watchlist: Not Watched • Audio: Active</div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div class="sec-label">Agency Filter &amp; Dashboard Timeframe (Instant)</div>
+        <div class="btn-row">
+          <button class="action-btn" id="agALL" data-state="finished" onclick="setInstant('agency','ALL')">ALL</button>
+          <button class="action-btn" id="agPOLICE" data-state="idle" onclick="setInstant('agency','POLICE')">POLICE</button>
+          <button class="action-btn" id="agFIRE" data-state="idle" onclick="setInstant('agency','FIRE')">FIRE</button>
+          <button class="action-btn" id="agEMS" data-state="idle" onclick="setInstant('agency','EMS')">EMS</button>
+          <div class="divider"></div>
+          <button class="action-btn" id="rng2H" data-state="idle" onclick="setInstant('range','2H')">2H</button>
+          <button class="action-btn" id="rng24H" data-state="finished" onclick="setInstant('range','24H')">24H</button>
+          <button class="action-btn" id="rng7D" data-state="idle" onclick="setInstant('range','7D')">7D</button>
+          <button class="action-btn" id="rng30D" data-state="idle" onclick="setInstant('range','30D')">30D</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Binary Instant Toggles</div>
+        <div class="btn-row">
+          <button class="action-btn" id="togWatch" data-state="idle" onclick="toggleInstant('watch')">☆ Watch Sensor</button>
+          <button class="action-btn" id="togMute" data-state="idle" onclick="toggleInstant('mute')">Mute Audio</button>
+          <button class="action-btn" id="togWakes" data-state="finished" onclick="toggleInstant('wakes')">Wake Cones: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARCHETYPE 2 -->
+    <div class="card">
+      <div class="card-title">Archetype 2 — One-Shot Actions (Solid Teal + 3× Outline Flash → Idle + INFO)</div>
+      <div class="card-sub">Idle slate → Subtle Teal flash while queued/executing → Solid Subtle Teal + 3× Bright Teal outline flash → returns to Idle slate + INFO message. Failed actions stop flashing immediately with no outline and raise a SCADA alarm.</div>
+
+      <div class="status-strip">
+        <div class="status-badge" id="osBadge">READY</div>
+        <div class="status-text" id="osStatus">All one-shot actuators standing by.</div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div class="sec-label">Controller, Sensor &amp; Switchyard One-Shots</div>
+        <div class="btn-row">
+          <button class="action-btn" id="osRebootPlc" data-state="idle" onclick="runPlcReboot()">Reboot PLC</button>
+          <button class="action-btn" id="osRebootSens" data-state="idle" onclick="runOneShot('osRebootSens','ACTION_BTN:SENSOR:REBOOT:TUR-001-OIL',2,'SENS-102','TUR-001-OIL: RTU sensor reboot verified online.', true)">Reboot Sensor</button>
+          <button class="action-btn" id="osBreaker" data-state="idle" onclick="runBreakerOneShot()">Open Breaker FDR-001</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-label">Workforce, CapEx &amp; EMS One-Shots</div>
+        <div class="btn-row">
+          <button class="action-btn" id="osCrewRest" data-state="idle" onclick="runOneShot('osCrewRest','ACTION_BTN:WORK:CREW_REST:PLT-01',1,'CREW-101','PLT-01 placed on mandatory 24h Crew Rest (5x recovery).', false)">Order 24h Crew Rest</button>
+          <button class="action-btn" id="osRack" data-state="idle" onclick="runOneShot('osRack','ACTION_BTN:BESS:EXPAND_BLOCK',1,'BESS-108','BES-001: +2 MW / 4 MWh LFP container order confirmed.', false)">Order +2 MW BESS Rack</button>
+          <div class="divider"></div>
+          <span style="font-size:11px; color:var(--muted);">EMS &lt;= $</span>
+          <input class="ems-input" id="emsPrice" type="number" value="18" />
+          <button class="action-btn" id="osEms" data-state="idle" onclick="runOneShot('osEms','ACTION_BTN:BESS:APPLY_EMS_RULES',1,'EMS-101','BES-001: EMS charge rule ($' + document.getElementById('emsPrice').value + '/MWh) applied.', false)">Apply EMS Rules</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARCHETYPE 3 & 4 -->
+  <div class="grid-2">
+    <!-- ARCHETYPE 3 + OFFLINE PLC TEST -->
+    <div class="card">
+      <div class="card-title">Archetype 3 — Very Long-Running Actions &amp; Offline-PLC Failure Handling</div>
+      <div class="card-sub">Toggle <strong>Force TUR-001 PLC Offline</strong> (or click <strong>Reboot PLC</strong>) while an action is running or idle: buttons stay in their last known state, in-progress actions abort cleanly, and any new click fails + raises a SCADA alarm!</div>
+
+      <div class="status-strip">
+        <div class="status-badge" id="longBadge">NOMINAL</div>
+        <div class="status-text" id="longStatus">All TUR-001 actuators standing by.</div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div class="sec-label">TUR-001 Staged Run State &amp; LOTO</div>
+        <div class="btn-row">
+          <button class="action-btn" id="lngPark" data-state="idle" onclick="startLongRun('PARK')">Spin-Down / Park</button>
+          <button class="action-btn" id="lngRun" data-state="finished" onclick="startLongRun('RUN')">Spin-Up / Run</button>
+          <div class="divider"></div>
+          <button class="action-btn" id="lngLotoOn" data-state="idle" disabled onclick="startLongLoto(true)">LOTO ON</button>
+          <button class="action-btn" id="lngLotoOff" data-state="finished" onclick="startLongLoto(false)">LOTO OFF</button>
+        </div>
+        <div class="stage-line" id="lngParkStage">TUR-001 Run State: <strong>ONLINE (12.4 RPM, 4.0° pitch, Breaker Closed)</strong></div>
+      </div>
+
+      <div>
+        <div class="sec-label">Extended One-Shots (Cable Untwist &amp; Fleet Spin-Down)</div>
+        <div class="btn-row">
+          <button class="action-btn" id="lngUntwist" data-state="idle" onclick="startLongOneShot('lngUntwist','ACTION_BTN:TURBINE:YAW_UNTWIST',12,'YAW-104',['Pausing rotor','Unwinding 2.4 → 1.8 turns','Unwinding 1.8 → 1.2 turns','Unwinding 1.2 → 0.5 turns','Unwinding 0.5 → 0.0 turns','Verifying zero-turn sensor'],'TUR-001: Down-tower cable untwist complete (0.00 turns).', true)">Untwist Cable Now</button>
+          <button class="action-btn" id="lngFleetPark" data-state="idle" onclick="openConfirm('CONFIRM FLEET SPIN-DOWN / PARK','Command staged spin-down across 8 eligible turbines?', () => startLongOneShot('lngFleetPark','ACTION_BTN:FLEET:PARK',10,'FLT-102',['1/8 units parked','2/8 units parked','4/8 units parked','5/8 units parked','7/8 units parked','8/8 units verified parked'],'FLEET: All 8 targeted turbines verified spun down and parked.', false))">Fleet Spin-Down / Park</button>
+        </div>
+        <div class="stage-line" id="lngAuxStage">Extended Actuators: <strong>Standing by</strong></div>
+      </div>
+    </div>
+
+    <!-- ARCHETYPE 4: RED EMERGENCY + DIMMED RED LOCKOUT + EXTENDED PULSING RED SYS ARM -->
+    <div class="card" style="border-color:#5C1E2B;">
+      <div class="card-title red-title">Archetype 4 — Red Emergency Special Case (Dimmed-Red Lockout + Extended SYS ARM)</div>
+      <div class="card-sub">Job completion raises an INFO alarm stating the task is complete + <strong>"SYS ARM required."</strong> Clicking <strong>SYS ARM</strong> pulses Red across a multi-system arming sequence before returning to Armed Idle.</div>
+
+      <div class="status-strip">
+        <div class="status-badge red-badge" id="emgBadge">ARMED</div>
+        <div class="status-text" id="emgStatus">Emergency stops armed. Full lifecycle: Armed → Pulsing Red → Dimmed-Red Locked → Job Complete (SYS ARM required) → Pulsing Red SYS ARM → Armed.</div>
+      </div>
+
+      <div style="margin-bottom:13px;">
+        <div class="sec-label">1. Individual Turbine Emergency Stop</div>
+        <div class="btn-row">
+          <button class="action-btn emergency-red" id="emgUnit" data-state="idle" onclick="triggerUnitEmergency()">UNIT EMERGENCY</button>
+          <button class="action-btn sys-arm-red" id="emgUnitSysArm" data-state="idle" style="display:none;" onclick="runUnitSysArm()">SYS ARM</button>
+          <button class="action-btn" id="emgUnitJobBtn" data-state="idle" style="display:none;" onclick="completeUnitJob()">Complete Inspection &amp; Brake Repair Job</button>
+        </div>
+        <div class="stage-line" id="emgUnitStage">TUR-001 E-Stop: <strong>Armed (Nominal)</strong></div>
+      </div>
+
+      <div>
+        <div class="sec-label">2. Plant-Wide Emergency Shutdown</div>
+        <div class="btn-row">
+          <button class="action-btn emergency-red" id="emgPlant" data-state="idle" onclick="triggerPlantEmergency()">PLANT EMERGENCY</button>
+          <button class="action-btn sys-arm-red" id="emgPlantSysArm" data-state="idle" style="display:none;" onclick="runPlantSysArm()">SYS ARM</button>
+          <button class="action-btn" id="emgPlantJobBtn" data-state="idle" style="display:none;" onclick="completePlantJob()">Complete 7-Area Safety Inspection Job</button>
+        </div>
+        <div class="stage-line" id="emgPlantStage">Plant Emergency Bus: <strong>Armed (Normal Auto Dispatch)</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCADA ALARMS (INFO + FAILURE) + ENGINE BUS -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">SCADA Alarms Rail Preview (Completion INFO, SYS ARM required. &amp; Offline Failures)</div>
+      <div class="card-sub">Watch completed one-shots, "SYS ARM required." prompts, and offline PLC failure alarms appear here.</div>
+      <div class="alarm-box" id="alarmBox">
+        <div style="color:var(--muted);">No SCADA messages yet. Trigger any one-shot, emergency cycle, or offline PLC test above.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Unified <code>ACTION_BTN</code> Engine Bus Trace</div>
+      <div class="card-sub">Every button emits its canonical <code>actionBtnTag</code> and reconciles against engine verification or offline-controller rejection.</div>
+      <div class="bus-log" id="busLog"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="confirmTitle">CONFIRM ACTION</h3>
+    <p id="confirmBody">Are you sure?</p>
+    <div class="modal-footer">
+      <button class="action-btn" onclick="closeConfirm(false)">CANCEL</button>
+      <button class="action-btn proceed-btn" onclick="closeConfirm(true)">PROCEED</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let tick = 120;
+let speed = 1;
+let tickTimer = null;
+
+const instant = { agency: 'ALL', range: '24H', watch: false, mute: false, wakes: true };
+let breakerOpen = false;
+let turPlcForcedOffline = false;
+let turPlcRebooting = false;
+const activeJobs = {};          // btnId -> { totalTicks, remTicks, tag, infoCode, stages[], doneMsg, onDone, stageTargetId, kind, needsTurPlc }
+const flashingDone = new Set();
+const rejectingBtns = new Set();
+
+const longTur = { parked: false, loto: false, act: null };
+// Emergency phases: 'ARMED' | 'ISOLATING' | 'LOCKED' | 'READY_ARM' | 'ARMING'
+const emgUnit = { phase: 'ARMED' };
+const emgPlant = { phase: 'ARMED' };
+
+let confirmCallback = null;
+
+function isTurPlcOffline() {
+  return turPlcForcedOffline || turPlcRebooting;
+}
+
+function extraLag() {
+  return document.getElementById('plcLag').checked ? 4 : 0;
+}
+
+function setSpeed(s) {
+  speed = s;
+  [0, 1, 10, 100].forEach(x => {
+    document.getElementById('spd-' + x).dataset.state = (x === s ? 'finished' : 'idle');
+  });
+  if (tickTimer) clearInterval(tickTimer);
+  if (s > 0) {
+    const ms = s === 1 ? 900 : (s === 10 ? 400 : 90);
+    tickTimer = setInterval(stepTick, ms);
+  }
+  renderAll();
+}
+
+function logBus(tag, phase, detail) {
+  const box = document.getElementById('busLog');
+  const cls = phase === 'COMPLETED' ? 'ph-done' : (phase === 'REJECTED' ? 'ph-err' : 'ph-exec');
+  const div = document.createElement('div');
+  div.className = 'bus-entry';
+  div.innerHTML = `<span class="t">[t=${tick}]</span> <span class="tag">${tag}</span> → <span class="${cls}">${phase}</span> — ${detail}`;
+  box.prepend(div);
+  while (box.children.length > 40) box.removeChild(box.lastChild);
+}
+
+function raiseScadaAlarm(severity, code, msg) {
+  const box = document.getElementById('alarmBox');
+  if (box.children.length === 1 && !box.children[0].classList.contains('alarm-row')) box.innerHTML = '';
+  const row = document.createElement('div');
+  row.className = 'alarm-row ' + (severity === 'INFO' ? 'info' : 'crit');
+  row.innerHTML = `<span class="code">[${severity} • ${code}]</span> ${msg}`;
+  box.prepend(row);
+}
+
+/* Abort all in-progress TUR-001 actions when TUR-001 PLC drops offline or reboots! */
+function abortInProgressTurActions(reason) {
+  if (longTur.act) {
+    const a = longTur.act;
+    longTur.act = null;
+    logBus(a.tag, 'REJECTED', `Aborted in progress — ${reason}`);
+    raiseScadaAlarm('FAILURE', 'PLC-402', `TUR-001: In-progress action ${a.tag} failed (${reason}). Restored last known state.`);
+  }
+  for (const [id, job] of Object.entries(activeJobs)) {
+    if (job.needsTurPlc) {
+      delete activeJobs[id];
+      logBus(job.tag, 'REJECTED', `Aborted in progress — ${reason}`);
+      raiseScadaAlarm('FAILURE', 'PLC-402', `TUR-001: In-progress action ${job.tag} failed (${reason}).`);
+      if (job.stageTargetId) {
+        document.getElementById(job.stageTargetId).innerHTML = `Extended Actuators: <strong style="color:var(--red);">Aborted — TUR-001 PLC offline</strong>`;
+      }
+    }
+  }
+}
+
+function togglePlcOffline(offline) {
+  turPlcForcedOffline = offline;
+  if (offline) {
+    abortInProgressTurActions('TUR-001 PLC comms loss / offline');
+    logBus('SYSTEM:TUR-001-PLC', 'REJECTED', 'TUR-001 PLC offline — buttons retain last known state; new commands will fail.');
+  } else {
+    logBus('SYSTEM:TUR-001-PLC', 'COMPLETED', 'TUR-001 PLC heartbeat restored online.');
+  }
+  renderAll();
+}
+
+/* Gallery Demos */
+function replayOneShotFlash() {
+  const btn = document.getElementById('demoOneShotBtn');
+  btn.dataset.state = 'idle';
+  void btn.offsetWidth;
+  btn.dataset.state = 'oneshot_done';
+  raiseScadaAlarm('INFO', 'PLC-101', 'TUR-001: One-shot action verified complete (3× Teal outline flash → Idle).');
+  setTimeout(() => { btn.dataset.state = 'idle'; }, 2320);
+}
+function replayOneShotReject() {
+  const btn = document.getElementById('demoRejectBtn');
+  btn.dataset.state = 'executing';
+  setTimeout(() => {
+    btn.dataset.state = 'idle';
+    raiseScadaAlarm('FAILURE', 'CMD-401', 'TUR-001: Command failed — PLC offline or interlock rejected action.');
+  }, 550);
+}
+
+function triggerOneShotDone3x(btnId, infoCode, msg) {
+  flashingDone.add(btnId);
+  const el = document.getElementById(btnId);
+  if (el) {
+    el.dataset.state = 'idle';
+    void el.offsetWidth;
+    el.dataset.state = 'oneshot_done';
+  }
+  if (infoCode && msg) raiseScadaAlarm('INFO', infoCode, msg);
+  setTimeout(() => {
+    flashingDone.delete(btnId);
+    renderAll();
+  }, 2320);
+}
+
+function triggerRejectImmediate(btnId, tag, alarmCode, reason) {
+  document.getElementById('forceReject').checked = false;
+  rejectingBtns.add(btnId);
+  const el = document.getElementById(btnId);
+  el.dataset.state = 'executing';
+  logBus(tag, 'EXECUTING', 'Command dispatched — awaiting controller handshake...');
+  setTimeout(() => {
+    rejectingBtns.delete(btnId);
+    el.dataset.state = 'idle';
+    logBus(tag, 'REJECTED', reason);
+    raiseScadaAlarm('FAILURE', alarmCode, `${tag}: ${reason}`);
+    renderAll();
+  }, 550);
+}
+
+/* ---- ARCHETYPE 1: IMMEDIATE ---- */
+function setInstant(kind, val) {
+  instant[kind] = val;
+  logBus(`ACTION_BTN:UI:${kind.toUpperCase()}:${val}`, 'COMPLETED', 'Immediate UI selector applied (0 ticks, no pulse).');
+  renderAll();
+}
+function toggleInstant(key) {
+  instant[key] = !instant[key];
+  logBus(`ACTION_BTN:UI:TOGGLE_${key.toUpperCase()}`, 'COMPLETED', `Toggled ${key} = ${instant[key]} immediately (0 ticks).`);
+  renderAll();
+}
+
+/* ---- ARCHETYPE 2: ONE-SHOT ---- */
+function runPlcReboot() {
+  const btnId = 'osRebootPlc';
+  const tag = 'ACTION_BTN:TURBINE:REBOOT_PLC';
+  if (activeJobs[btnId] || flashingDone.has(btnId) || rejectingBtns.has(btnId)) return;
+  if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'PLC-402', 'PLC reboot command failed — watchdog bus unreachable.');
+  turPlcRebooting = true;
+  abortInProgressTurActions('TUR-001 PLC rebooting');
+  const total = 3 + extraLag();
+  activeJobs[btnId] = {
+    totalTicks: total, remTicks: total, tag, infoCode: 'PLC-101',
+    doneMsg: 'TUR-001: Local PLC reboot complete and heartbeat verified online.',
+    kind: 'ONESHOT', needsTurPlc: false,
+    onDone: () => {
+      turPlcRebooting = false;
+      document.getElementById('osBadge').textContent = 'COMPLETE';
+      document.getElementById('osStatus').textContent = 'TUR-001: Local PLC reboot complete and heartbeat verified online.';
+    }
+  };
+  document.getElementById('osBadge').textContent = speed === 0 ? 'QUEUED' : 'PLC REBOOT';
+  document.getElementById('osStatus').textContent = 'TUR-001: Local PLC firmware reboot and relay self-test underway.';
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `PLC cycling offline for ${total} ticks.`);
+  renderAll();
+}
+
+function runOneShot(btnId, tag, baseTicks, infoCode, doneMsg, needsTurPlc) {
+  if (activeJobs[btnId] || flashingDone.has(btnId) || rejectingBtns.has(btnId)) return;
+  if (needsTurPlc && isTurPlcOffline()) {
+    return triggerRejectImmediate(btnId, tag, 'PLC-402', 'TUR-001 command failed — local PLC is offline / rebooting.');
+  }
+  if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'CMD-402', 'Action failed — local controller interlock blocked execution.');
+  const total = baseTicks + extraLag();
+  activeJobs[btnId] = {
+    totalTicks: total, remTicks: total, tag, infoCode, doneMsg, kind: 'ONESHOT', needsTurPlc,
+    onDone: () => {
+      document.getElementById('osBadge').textContent = 'COMPLETE';
+      document.getElementById('osStatus').textContent = doneMsg;
+    }
+  };
+  document.getElementById('osBadge').textContent = speed === 0 ? 'QUEUED' : 'EXECUTING';
+  document.getElementById('osStatus').textContent = `Running ${tag} (${total} ticks until verified)...`;
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Dispatched (${total} ticks).`);
+  renderAll();
+}
+
+function runBreakerOneShot() {
+  const btnId = 'osBreaker';
+  if (activeJobs[btnId] || flashingDone.has(btnId) || rejectingBtns.has(btnId)) return;
+  const tag = breakerOpen ? 'ACTION_BTN:SWITCHYARD:CLOSE_BREAKER:FDR-001' : 'ACTION_BTN:SWITCHYARD:OPEN_BREAKER:FDR-001';
+  if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'SWG-401', 'FDR-001 breaker operation failed — LOTO interlock engaged.');
+  const total = 2 + extraLag();
+  const doneMsg = breakerOpen ? 'FDR-001: MV feeder breaker verified CLOSED & energized.' : 'FDR-001: MV feeder breaker verified OPEN & isolated.';
+  activeJobs[btnId] = {
+    totalTicks: total, remTicks: total, tag, infoCode: 'SWG-101', doneMsg, kind: 'ONESHOT', needsTurPlc: false,
+    onDone: () => {
+      breakerOpen = !breakerOpen;
+      document.getElementById(btnId).textContent = breakerOpen ? 'Close Breaker FDR-001' : 'Open Breaker FDR-001';
+      document.getElementById('osBadge').textContent = 'COMPLETE';
+      document.getElementById('osStatus').textContent = doneMsg;
+    }
+  };
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Actuating MV breaker (${total} ticks).`);
+  renderAll();
+}
+
+/* ---- ARCHETYPE 3: LONG-RUNNING + OFFLINE PLC FAILURE ---- */
+function startLongRun(dir) {
+  if (longTur.loto) return;
+  if (dir === 'PARK' && ((longTur.parked && !longTur.act) || longTur.act?.kind === 'PARK')) return;
+  if (dir === 'RUN' && ((!longTur.parked && !longTur.act) || longTur.act?.kind === 'RUN')) return;
+  const tag = dir === 'PARK' ? 'ACTION_BTN:TURBINE:PARK' : 'ACTION_BTN:TURBINE:RESTART';
+  const btnId = dir === 'PARK' ? 'lngPark' : 'lngRun';
+  if (isTurPlcOffline()) return triggerRejectImmediate(btnId, tag, 'PLC-402', 'TUR-001 command failed — local PLC is offline / rebooting.');
+  if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'PITCH-401', 'Turbine transition rejected by safety PLC.');
+  const total = (dir === 'PARK' ? 8 : 6) + extraLag();
+  const stages = dir === 'PARK'
+    ? ['Pitching blades to feather (35°)', 'Ramping active power to 0.0 MW', 'Opening MV unit breaker', 'Rotor coasting (4.2 RPM)', 'Rotor coasting (1.1 RPM)', 'Engaging holding brake (88°)', 'Verifying 0.0 RPM & brake latch']
+    : ['Verifying interlocks clear', 'Releasing mechanical holding brake', 'Pitching blades to wind (42°)', 'Accelerating rotor to sync RPM', 'Closing MV unit breaker', 'Verifying grid synchronization'];
+  longTur.act = { kind: dir, totalTicks: total, remTicks: total, tag, btnId, stages };
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Long staged sequence started (${total} ticks — pulses until verified).`);
+  renderAll();
+}
+
+function startLongLoto(engage) {
+  if (engage && (!longTur.parked || longTur.loto || longTur.act)) return;
+  if (!engage && (!longTur.loto || longTur.act)) return;
+  const go = () => {
+    const tag = engage ? 'ACTION_BTN:TURBINE:LOTO_ON' : 'ACTION_BTN:TURBINE:LOTO_OFF';
+    const btnId = engage ? 'lngLotoOn' : 'lngLotoOff';
+    if (isTurPlcOffline()) return triggerRejectImmediate(btnId, tag, 'PLC-402', 'TUR-001 LOTO command failed — local PLC is offline / rebooting.');
+    if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'LOTO-402', 'LOTO change blocked by active crew check-in.');
+    const total = 2 + extraLag();
+    longTur.act = { kind: engage ? 'LOTO_ON' : 'LOTO_OFF', totalTicks: total, remTicks: total, tag, btnId, stages: [engage ? 'Latching LOTO interlock...' : 'Clearing LOTO interlock...', 'Verifying safety relay state...'] };
+    logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `LOTO actuation started (${total} ticks).`);
+    renderAll();
+  };
+  if (!engage) openConfirm('CONFIRM LOTO REMOVAL', 'Remove Lock-Out / Tag-Out isolation on TUR-001?', go);
+  else go();
+}
+
+function startLongOneShot(btnId, tag, baseTicks, infoCode, stages, doneMsg, needsTurPlc) {
+  if (activeJobs[btnId] || flashingDone.has(btnId) || rejectingBtns.has(btnId)) return;
+  if (needsTurPlc && isTurPlcOffline()) return triggerRejectImmediate(btnId, tag, 'PLC-402', 'TUR-001 command failed — local PLC is offline / rebooting.');
+  if (document.getElementById('forceReject').checked) return triggerRejectImmediate(btnId, tag, 'CMD-405', `${tag} failed mid-sequence.`);
+  const total = baseTicks + extraLag();
+  activeJobs[btnId] = {
+    totalTicks: total, remTicks: total, tag, infoCode, stages, doneMsg, stageTargetId: 'lngAuxStage', kind: 'ONESHOT', needsTurPlc,
+    onDone: () => {
+      document.getElementById('lngAuxStage').innerHTML = `Extended Actuators: <strong style="color:var(--teal);">${doneMsg}</strong>`;
+    }
+  };
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Long one-shot started (${total} ticks — pulses until verified, then 3× outline flash).`);
+  renderAll();
+}
+
+/* ---- ARCHETYPE 4: RED EMERGENCY + DIMMED RED LOCKOUT + EXTENDED PULSING RED SYS ARM ---- */
+function triggerUnitEmergency() {
+  if (emgUnit.phase !== 'ARMED') return;
+  openConfirm('CONFIRM UNIT EMERGENCY STOP', 'Engage mechanical holding brake on TUR-001, open unit breaker, and lock out until inspection & brake repair complete?', () => {
+    const tag = 'ACTION_BTN:TURBINE:EMERGENCY_STOP';
+    if (document.getElementById('forceReject').checked) return triggerRejectImmediate('emgUnit', tag, 'EMERG-401', 'Unit E-Stop relay timeout — try again or isolate feeder.');
+    emgUnit.phase = 'ISOLATING';
+    const total = 3 + extraLag();
+    activeJobs['emgUnit'] = {
+      totalTicks: total, remTicks: total, tag, kind: 'EMERGENCY_LOCK', needsTurPlc: false,
+      stages: ['Tripping MV breaker', 'Clamping emergency brake caliper', 'Verifying zero-speed lockout'],
+      stageTargetId: 'emgUnitStage',
+      doneMsg: 'TUR-001 verified locked out by Unit Emergency Stop.',
+      onDone: () => {
+        emgUnit.phase = 'LOCKED';
+        raiseScadaAlarm('FAILURE', 'BRAKE-201', 'TUR-001: Emergency Stop lockout engaged. Complete Safety Inspection & Brake Repair before SYS ARM.');
+      }
+    };
+    logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Unit E-Stop underway (pulsing RED for ${total} ticks).`);
+    renderAll();
+  });
+}
+function completeUnitJob() {
+  if (emgUnit.phase !== 'LOCKED') return;
+  emgUnit.phase = 'READY_ARM';
+  raiseScadaAlarm('INFO', 'MAINT-109', 'TUR-001: Emergency safety inspection and brake repair complete. SYS ARM required.');
+  renderAll();
+}
+function runUnitSysArm() {
+  if (emgUnit.phase !== 'READY_ARM') return;
+  const tag = 'ACTION_BTN:TURBINE:SYS_ARM';
+  emgUnit.phase = 'ARMING';
+  const total = 5 + extraLag();
+  activeJobs['emgUnitSysArm'] = {
+    totalTicks: total, remTicks: total, tag, kind: 'EMERGENCY_ARM', needsTurPlc: false,
+    stages: [
+      'Stage 1/5: Clearing E-Stop safety relay latch...',
+      'Stage 2/5: Verifying hydraulic brake caliper pressure...',
+      'Stage 3/5: Testing pitch safety loop continuity...',
+      'Stage 4/5: Arming MV breaker protection relay...',
+      'Stage 5/5: Confirming TUR-001 emergency bus armed...'
+    ],
+    stageTargetId: 'emgUnitStage',
+    doneMsg: 'TUR-001: Multi-system emergency arming verified complete. Returned to Armed Idle.',
+    onDone: () => {
+      emgUnit.phase = 'ARMED';
+      raiseScadaAlarm('INFO', 'EMERG-105', 'TUR-001: Emergency system armed and ready. Unit returned to normal standby.');
+    }
+  };
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Unit SYS ARM underway (extended 5-tick pulsing RED arming sequence).`);
+  renderAll();
+}
+
+function triggerPlantEmergency() {
+  if (emgPlant.phase !== 'ARMED') return;
+  openConfirm('CONFIRM PLANT EMERGENCY SHUTDOWN', 'Sound GENERAL ALARM, evacuate Plant Crews, set BESS IDLE, spin down all turbines, and isolate all electrical stations?', () => {
+    const tag = 'ACTION_BTN:PLANT:EMERGENCY_STOP';
+    if (document.getElementById('forceReject').checked) return triggerRejectImmediate('emgPlant', tag, 'EMERG-402', 'Plant Emergency bus handshake failed.');
+    emgPlant.phase = 'ISOLATING';
+    const total = 6 + extraLag();
+    activeJobs['emgPlant'] = {
+      totalTicks: total, remTicks: total, tag, kind: 'EMERGENCY_LOCK', needsTurPlc: false,
+      stages: [
+        'Step 1/6: General Alarm & Crew Evacuation',
+        'Step 2/6: BESS PCS forced to IDLE',
+        'Step 3/6: Fleet aerodynamic spin-down',
+        'Step 4/6: MV collector feeders opening',
+        'Step 5/6: 138 kV POI breaker tripping',
+        'Step 6/6: Locking Plant Emergency hold'
+      ],
+      stageTargetId: 'emgPlantStage',
+      doneMsg: 'Plant Emergency isolation verified complete — 7-Area Safety Inspection required.',
+      onDone: () => {
+        emgPlant.phase = 'LOCKED';
+        raiseScadaAlarm('FAILURE', 'EMERG-901', 'PLANT-WIDE: Emergency isolation locked out. Complete 7-Area Safety Inspection before SYS ARM.');
+      }
+    };
+    logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Plant Emergency underway (pulsing RED for ${total} ticks).`);
+    renderAll();
+  });
+}
+function completePlantJob() {
+  if (emgPlant.phase !== 'LOCKED') return;
+  emgPlant.phase = 'READY_ARM';
+  raiseScadaAlarm('INFO', 'EMERG-108', 'PLANT-WIDE: 7-Area Safety Inspection complete. SYS ARM required.');
+  renderAll();
+}
+function runPlantSysArm() {
+  if (emgPlant.phase !== 'READY_ARM') return;
+  const tag = 'ACTION_BTN:PLANT:SYS_ARM';
+  emgPlant.phase = 'ARMING';
+  const total = 6 + extraLag();
+  activeJobs['emgPlantSysArm'] = {
+    totalTicks: total, remTicks: total, tag, kind: 'EMERGENCY_ARM', needsTurPlc: false,
+    stages: [
+      'Stage 1/6: Clearing Plant Emergency trip latches...',
+      'Stage 2/6: Re-arming 138 kV substation & POI relays...',
+      'Stage 3/6: Verifying MV feeder switchgear readiness...',
+      'Stage 4/6: Re-arming BESS PCS & aux bus interlocks...',
+      'Stage 5/6: Polling turbine fleet PLC safety loops...',
+      'Stage 6/6: Confirming plant-wide emergency bus armed...'
+    ],
+    stageTargetId: 'emgPlantStage',
+    doneMsg: 'PLANT-WIDE: Multi-system SYS ARM verified complete. Returned to Armed Idle.',
+    onDone: () => {
+      emgPlant.phase = 'ARMED';
+      raiseScadaAlarm('INFO', 'EMERG-110', 'PLANT-WIDE: Emergency systems armed and ready. Normal supervisory control restored.');
+    }
+  };
+  logBus(tag, speed === 0 ? 'QUEUED_PAUSED' : 'EXECUTING', `Plant SYS ARM underway (extended 6-tick pulsing RED arming sequence).`);
+  renderAll();
+}
+
+function openConfirm(title, body, cb) {
+  confirmCallback = cb;
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmBody').textContent = body;
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm(ok) {
+  document.getElementById('confirmModal').classList.remove('open');
+  const cb = confirmCallback;
+  confirmCallback = null;
+  if (ok && cb) cb();
+}
+
+function stepTick() {
+  tick++;
+  document.getElementById('tickNum').textContent = tick;
+
+  if (longTur.act) {
+    longTur.act.remTicks--;
+    if (longTur.act.remTicks <= 0) {
+      const a = longTur.act;
+      if (a.kind === 'PARK') longTur.parked = true;
+      else if (a.kind === 'RUN') longTur.parked = false;
+      else if (a.kind === 'LOTO_ON') { longTur.loto = true; longTur.parked = true; }
+      else if (a.kind === 'LOTO_OFF') longTur.loto = false;
+      logBus(a.tag, 'COMPLETED', `${a.kind} verified complete after ${a.totalTicks} ticks.`);
+      longTur.act = null;
+    }
+  }
+
+  for (const [id, a] of Object.entries(activeJobs)) {
+    a.remTicks--;
+    if (a.remTicks <= 0) {
+      if (a.onDone) a.onDone();
+      logBus(a.tag, 'COMPLETED', `${a.doneMsg} (${a.totalTicks} ticks)`);
+      delete activeJobs[id];
+      if (a.kind === 'ONESHOT') {
+        triggerOneShotDone3x(id, a.infoCode, a.doneMsg);
+      }
+    }
+  }
+
+  renderAll();
+}
+
+function setBtn(id, state, disabled = false) {
+  if (rejectingBtns.has(id) || flashingDone.has(id)) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.dataset.state = state;
+  el.disabled = disabled;
+}
+
+function renderAll() {
+  const activeState = speed === 0 ? 'queued_paused' : 'executing';
+
+  // Archetype 1
+  ['ALL', 'POLICE', 'FIRE', 'EMS'].forEach(a => setBtn('ag' + a, instant.agency === a ? 'finished' : 'idle', false));
+  ['2H', '24H', '7D', '30D'].forEach(r => setBtn('rng' + r, instant.range === r ? 'finished' : 'idle', false));
+  setBtn('togWatch', instant.watch ? 'finished' : 'idle', false);
+  document.getElementById('togWatch').textContent = instant.watch ? '★ Watched' : '☆ Watch Sensor';
+  setBtn('togMute', instant.mute ? 'finished' : 'idle', false);
+  document.getElementById('togMute').textContent = instant.mute ? 'Audio Muted' : 'Mute Audio';
+  setBtn('togWakes', instant.wakes ? 'finished' : 'idle', false);
+  document.getElementById('togWakes').textContent = instant.wakes ? 'Wake Cones: ON' : 'Wake Cones: OFF';
+  document.getElementById('instantStatus').textContent =
+    `Filter: ${instant.agency} • Range: ${instant.range} • Watchlist: ${instant.watch ? 'Watched' : 'Not Watched'} • Audio: ${instant.mute ? 'Muted' : 'Active'}`;
+
+  // Archetype 2 & 3 One-Shots
+  ['osRebootPlc', 'osRebootSens', 'osBreaker', 'osCrewRest', 'osRack', 'osEms', 'lngUntwist', 'lngFleetPark'].forEach(id => {
+    const j = activeJobs[id];
+    setBtn(id, j ? activeState : 'idle', !!j);
+    if (j && j.stageTargetId && j.stages) {
+      const done = j.totalTicks - j.remTicks;
+      const idx = Math.min(j.stages.length - 1, Math.floor((done / j.totalTicks) * j.stages.length));
+      document.getElementById(j.stageTargetId).innerHTML =
+        `In Progress (${done}/${j.totalTicks} ticks — <strong>still pulsing until verified</strong>): <strong>${j.stages[idx]}</strong>`;
+    }
+  });
+
+  // Archetype 3: Long turbine (NOTE: when PLC is offline, buttons STAY in last known state & clickable so failed click raises SCADA alarm!)
+  const la = longTur.act;
+  setBtn('lngPark', la?.kind === 'PARK' ? activeState : (!longTur.loto && longTur.parked && !la ? 'finished' : 'idle'),
+    longTur.loto || la?.kind === 'PARK' || la?.kind === 'LOTO_ON' || la?.kind === 'LOTO_OFF');
+  setBtn('lngRun', la?.kind === 'RUN' ? activeState : (!longTur.loto && !longTur.parked && !la ? 'finished' : 'idle'),
+    longTur.loto || la?.kind === 'RUN' || la?.kind === 'LOTO_ON' || la?.kind === 'LOTO_OFF');
+  setBtn('lngLotoOn', la?.kind === 'LOTO_ON' ? activeState : (longTur.loto && !la ? 'finished' : 'idle'),
+    !longTur.parked || (la !== null && la.kind !== 'LOTO_ON'));
+  setBtn('lngLotoOff', la?.kind === 'LOTO_OFF' ? activeState : (!longTur.loto && !la ? 'finished' : 'idle'),
+    la !== null && la.kind !== 'LOTO_OFF');
+
+  const lBadge = document.getElementById('longBadge');
+  if (isTurPlcOffline()) {
+    lBadge.textContent = turPlcRebooting ? 'PLC REBOOTING' : 'PLC OFFLINE';
+    lBadge.className = 'status-badge offline-badge';
+    document.getElementById('longStatus').textContent =
+      'TUR-001 PLC offline — buttons retain last known state; clicking any TUR-001 command will fail cleanly and raise a SCADA alarm.';
+  } else if (la) {
+    lBadge.className = 'status-badge';
+    const done = la.totalTicks - la.remTicks;
+    const idx = Math.min(la.stages.length - 1, Math.floor((done / la.totalTicks) * la.stages.length));
+    lBadge.textContent = speed === 0 ? 'QUEUED (PAUSED)' : 'IN TRANSITION';
+    document.getElementById('longStatus').textContent = `${la.tag}: ${la.stages[idx]} (${done}/${la.totalTicks} ticks)`;
+    document.getElementById('lngParkStage').innerHTML =
+      `TUR-001 (${done}/${la.totalTicks} ticks — <strong>pulsing until verified</strong>): <strong>${la.stages[idx]}</strong>`;
+  } else {
+    lBadge.className = 'status-badge';
+    lBadge.textContent = longTur.loto ? 'LOTO LOCKED' : (longTur.parked ? 'PARKED' : 'NOMINAL');
+    document.getElementById('longStatus').textContent = longTur.loto
+      ? 'LOTO verified engaged. Breaker open, holding brake latched.'
+      : (longTur.parked ? 'Spin-Down verified complete (0.0 RPM, 88° feather).' : 'Generating online. All long-running actuators idle.');
+    document.getElementById('lngParkStage').innerHTML = longTur.loto
+      ? 'TUR-001 Run State: <strong>LOTO LOCKED (Verified)</strong>'
+      : (longTur.parked ? 'TUR-001 Run State: <strong style="color:var(--teal);">PARKED / SAFE (0.0 RPM, 88° — Verified)</strong>' : 'TUR-001 Run State: <strong>ONLINE (12.4 RPM, 4.0° pitch, Breaker Closed)</strong>');
+  }
+
+  // Archetype 4: Unit Emergency
+  const uBtn = document.getElementById('emgUnit');
+  const uArmBtn = document.getElementById('emgUnitSysArm');
+  const uJobBtn = document.getElementById('emgUnitJobBtn');
+  if (emgUnit.phase === 'ARMED') {
+    uBtn.style.display = 'inline-flex'; uBtn.textContent = 'UNIT EMERGENCY'; setBtn('emgUnit', 'idle', false);
+    uArmBtn.style.display = 'none'; uJobBtn.style.display = 'none';
+    document.getElementById('emgUnitStage').innerHTML = 'TUR-001 E-Stop: <strong>Armed (Nominal)</strong>';
+  } else if (emgUnit.phase === 'ISOLATING') {
+    uBtn.style.display = 'inline-flex'; uBtn.textContent = 'STOPPING UNIT...'; setBtn('emgUnit', activeState, true);
+    uArmBtn.style.display = 'none'; uJobBtn.style.display = 'none';
+    const j = activeJobs['emgUnit'];
+    if (j) {
+      const done = j.totalTicks - j.remTicks;
+      const idx = Math.min(j.stages.length - 1, Math.floor((done / j.totalTicks) * j.stages.length));
+      document.getElementById('emgUnitStage').innerHTML = `TUR-001 E-Stop (${done}/${j.totalTicks}t — <strong style="color:var(--red);">pulsing RED</strong>): <strong>${j.stages[idx]}</strong>`;
+    }
+  } else if (emgUnit.phase === 'LOCKED') {
+    uBtn.style.display = 'inline-flex'; uBtn.textContent = 'E-STOP LOCKED'; setBtn('emgUnit', 'locked_red', true);
+    uArmBtn.style.display = 'none'; uJobBtn.style.display = 'inline-flex';
+    document.getElementById('emgUnitStage').innerHTML = 'TUR-001 E-Stop: <strong style="color:#D48896;">LOCKED OUT (Dimmed Red Motif — Complete Job to Unlock SYS ARM)</strong>';
+  } else if (emgUnit.phase === 'READY_ARM') {
+    uBtn.style.display = 'none'; uJobBtn.style.display = 'none';
+    uArmBtn.style.display = 'inline-flex'; uArmBtn.textContent = 'SYS ARM'; setBtn('emgUnitSysArm', 'idle', false);
+    document.getElementById('emgUnitStage').innerHTML = 'TUR-001 E-Stop: <strong style="color:var(--red);">Inspection &amp; Brake Repair Complete — SYS ARM required.</strong>';
+  } else if (emgUnit.phase === 'ARMING') {
+    uBtn.style.display = 'none'; uJobBtn.style.display = 'none';
+    uArmBtn.style.display = 'inline-flex'; uArmBtn.textContent = 'SYS ARM'; setBtn('emgUnitSysArm', activeState, true);
+    const j = activeJobs['emgUnitSysArm'];
+    if (j) {
+      const done = j.totalTicks - j.remTicks;
+      const idx = Math.min(j.stages.length - 1, Math.floor((done / j.totalTicks) * j.stages.length));
+      document.getElementById('emgUnitStage').innerHTML = `TUR-001 SYS ARM (${done}/${j.totalTicks}t — <strong style="color:var(--red);">pulsing RED</strong>): <strong>${j.stages[idx]}</strong>`;
+    }
+  }
+
+  // Archetype 4: Plant Emergency
+  const pBtn = document.getElementById('emgPlant');
+  const pArmBtn = document.getElementById('emgPlantSysArm');
+  const pJobBtn = document.getElementById('emgPlantJobBtn');
+  if (emgPlant.phase === 'ARMED') {
+    pBtn.style.display = 'inline-flex'; pBtn.textContent = 'PLANT EMERGENCY'; setBtn('emgPlant', 'idle', false);
+    pArmBtn.style.display = 'none'; pJobBtn.style.display = 'none';
+    document.getElementById('emgPlantStage').innerHTML = 'Plant Emergency Bus: <strong>Armed (Normal Auto Dispatch)</strong>';
+  } else if (emgPlant.phase === 'ISOLATING') {
+    pBtn.style.display = 'inline-flex'; pBtn.textContent = 'ISOLATING PLANT...'; setBtn('emgPlant', activeState, true);
+    pArmBtn.style.display = 'none'; pJobBtn.style.display = 'none';
+    const j = activeJobs['emgPlant'];
+    if (j) {
+      const done = j.totalTicks - j.remTicks;
+      const idx = Math.min(j.stages.length - 1, Math.floor((done / j.totalTicks) * j.stages.length));
+      document.getElementById('emgPlantStage').innerHTML = `Plant Emergency (${done}/${j.totalTicks}t — <strong style="color:var(--red);">pulsing RED</strong>): <strong>${j.stages[idx]}</strong>`;
+    }
+  } else if (emgPlant.phase === 'LOCKED') {
+    pBtn.style.display = 'inline-flex'; pBtn.textContent = 'INSPECTION REQUIRED'; setBtn('emgPlant', 'locked_red', true);
+    pArmBtn.style.display = 'none'; pJobBtn.style.display = 'inline-flex';
+    document.getElementById('emgPlantStage').innerHTML = 'Plant Emergency Bus: <strong style="color:#D48896;">LOCKED OUT (Dimmed Red Motif — Complete 7-Area Inspection to Unlock SYS ARM)</strong>';
+  } else if (emgPlant.phase === 'READY_ARM') {
+    pBtn.style.display = 'none'; pJobBtn.style.display = 'none';
+    pArmBtn.style.display = 'inline-flex'; pArmBtn.textContent = 'SYS ARM'; setBtn('emgPlantSysArm', 'idle', false);
+    document.getElementById('emgPlantStage').innerHTML = 'Plant Emergency Bus: <strong style="color:var(--red);">7-Area Safety Inspection Complete — SYS ARM required.</strong>';
+  } else if (emgPlant.phase === 'ARMING') {
+    pBtn.style.display = 'none'; pJobBtn.style.display = 'none';
+    pArmBtn.style.display = 'inline-flex'; pArmBtn.textContent = 'SYS ARM'; setBtn('emgPlantSysArm', activeState, true);
+    const j = activeJobs['emgPlantSysArm'];
+    if (j) {
+      const done = j.totalTicks - j.remTicks;
+      const idx = Math.min(j.stages.length - 1, Math.floor((done / j.totalTicks) * j.stages.length));
+      document.getElementById('emgPlantStage').innerHTML = `Plant SYS ARM (${done}/${j.totalTicks}t — <strong style="color:var(--red);">pulsing RED</strong>): <strong>${j.stages[idx]}</strong>`;
+    }
+  }
+
+  const anyEmgBusy = emgUnit.phase === 'ISOLATING' || emgUnit.phase === 'ARMING' || emgPlant.phase === 'ISOLATING' || emgPlant.phase === 'ARMING';
+  const anyEmgReady = emgUnit.phase === 'READY_ARM' || emgPlant.phase === 'READY_ARM';
+  const anyEmgLocked = emgUnit.phase === 'LOCKED' || emgPlant.phase === 'LOCKED';
+  document.getElementById('emgBadge').textContent = anyEmgBusy ? (speed === 0 ? 'QUEUED' : 'TRANSITION') : (anyEmgReady ? 'SYS ARM REQ' : (anyEmgLocked ? 'LOCKED OUT' : 'ARMED'));
+  document.getElementById('emgStatus').textContent = anyEmgBusy
+    ? 'Emergency actuation or multi-system SYS ARM underway (pulsing RED on button only until verified).'
+    : (anyEmgReady ? 'Mandatory safety/repair task complete. SYS ARM required to transition systems back to armed standby.'
+      : (anyEmgLocked ? 'Locked out in Dimmed Red motif (never grey). Complete required jobs to unlock SYS ARM.'
+        : 'Emergency stops armed. Full lifecycle: Armed → Pulsing Red → Dimmed-Red Locked → Job Complete (SYS ARM required) → Pulsing Red SYS ARM → Armed.'));
+}
+
+logBus('ACTION_BTN:SYSTEM', 'COMPLETED', 'Rev 6 final mockup ready — Anti-jitter 2-line banners, SYS ARM extended pulse & Offline PLC failure tests.');
+setSpeed(1);
+</script>
+</body>
+</html>

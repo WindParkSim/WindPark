@@ -7,7 +7,9 @@ public sealed record CommandEnvelope(
     EngineId TargetEngine,
     string? TargetEntityId,
     CommandType CommandType,
-    IReadOnlyDictionary<string, string> Payload);
+    IReadOnlyDictionary<string, string> Payload,
+    string? ActionBtnTag = null,
+    string? ActionBtnControlId = null);
 
 public sealed record EventEnvelope(
     string EventId,

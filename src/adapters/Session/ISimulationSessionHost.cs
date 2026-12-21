@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -24,6 +25,8 @@ public interface ISimulationSessionHost : IAsyncDisposable
     ScadaSnapshot CurrentSnapshot { get; }
     int SpeedMultiplier { get; }
     bool IsPaused { get; }
+    ScadaActionButtonTracker ActionButtons => DefaultActionTrackers.GetOrCreateValue(this);
+    private static readonly ConditionalWeakTable<ISimulationSessionHost, ScadaActionButtonTracker> DefaultActionTrackers = new();
 
     event Action<ScadaSnapshot>? SnapshotUpdated;
     event Action<EventEnvelope>? SpeedAutoResetTo1x;

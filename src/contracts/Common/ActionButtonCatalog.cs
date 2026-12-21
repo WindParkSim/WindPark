@@ -1,0 +1,468 @@
+namespace WindPark.Contracts.Common;
+
+/// <summary>
+/// Resolved canonical ACTION_BTN metadata for any dispatched operational command.
+/// Keeps UI windows, ScadaActionButtonTracker, CommandRouter, and SnapshotProjector aligned on
+/// identical tags, archetypes, and mutex group keys.
+/// </summary>
+public sealed record ActionButtonDescriptor(
+    string ActionBtnTag,
+    ActionButtonKind Kind,
+    string MutexGroupKey);
+
+/// <summary>
+/// Single source of truth mapping operational CommandType (+ payload parameters) to canonical
+/// ACTION_BTN:&lt;DOMAIN&gt;:&lt;ACTION&gt;[:&lt;PARAM&gt;] tags, archetypes, and mutex group keys.
+/// </summary>
+public static class ActionButtonCatalog
+{
+    public const string ActuatorReceiptEventType = "ACTUATOR_RECEIPT";
+
+    public static ActionButtonDescriptor Resolve(CommandEnvelope command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return Resolve(command.CommandType, command.TargetEntityId, command.Payload, command.ActionBtnTag);
+    }
+
+    public static EventEnvelope CreateReceiptEvent(
+        long tick,
+        EngineId sourceEngine,
+        CommandEnvelope command,
+        ActuatorProgressState progressState,
+        string? statusMessage = null,
+        int? estimatedTicksRemaining = null)
+    {
+        var desc = Resolve(command);
+        return CreateReceiptEvent(
+            tick: tick,
+            sourceEngine: sourceEngine,
+            actionBtnTag: desc.ActionBtnTag,
+            commandType: command.CommandType,
+            kind: desc.Kind,
+            targetEntityId: command.TargetEntityId,
+            mutexGroupKey: desc.MutexGroupKey,
+            progressState: progressState,
+            statusMessage: statusMessage,
+            estimatedTicksRemaining: estimatedTicksRemaining);
+    }
+
+    public static EventEnvelope CreateReceiptEvent(
+        long tick,
+        EngineId sourceEngine,
+        string actionBtnTag,
+        CommandType commandType,
+        ActionButtonKind kind,
+        string? targetEntityId,
+        string mutexGroupKey,
+        ActuatorProgressState progressState,
+        string? statusMessage = null,
+        int? estimatedTicksRemaining = null)
+    {
+        var meta = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["actionBtnTag"] = actionBtnTag,
+            ["commandType"] = commandType.ToString(),
+            ["kind"] = kind.ToString(),
+            ["mutexGroupKey"] = mutexGroupKey,
+            ["progressState"] = progressState.ToString()
+        };
+        if (estimatedTicksRemaining.HasValue)
+        {
+            meta["estimatedTicksRemaining"] = Math.Max(0, estimatedTicksRemaining.Value).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (!string.IsNullOrWhiteSpace(statusMessage))
+        {
+            meta["statusMessage"] = statusMessage.Length > 240 ? statusMessage[..240] : statusMessage;
+        }
+
+        string safeScope = string.IsNullOrWhiteSpace(targetEntityId) ? "PLANT" : targetEntityId;
+        return new EventEnvelope(
+            EventId: $"act-rcpt-{safeScope}-{commandType}-{progressState}-t{tick}-{Guid.NewGuid().ToString("N")[..6]}",
+            Tick: tick,
+            SourceEngine: sourceEngine,
+            TargetEntityId: targetEntityId,
+            EventType: ActuatorReceiptEventType,
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: statusMessage ?? $"{safeScope}: {commandType} -> {progressState}",
+            Metadata: meta);
+    }
+
+    public static bool TryParseReceiptEvent(EventEnvelope ev, out ActiveActuatorRecord? record)
+    {
+        record = null;
+        if (ev is null
+            || ev.SourceEngine == EngineId.CHAOS_ENGINE
+            || !string.Equals(ev.EventType, ActuatorReceiptEventType, StringComparison.Ordinal)
+            || ev.Metadata is null)
+        {
+            return false;
+        }
+
+        if (!ev.Metadata.TryGetValue("actionBtnTag", out var tag) || !ActionButtonTagValidator.IsValid(tag))
+        {
+            return false;
+        }
+        if (!ev.Metadata.TryGetValue("commandType", out var rawCmd) || !Enum.TryParse<CommandType>(rawCmd, out var cmdType))
+        {
+            return false;
+        }
+        if (!ev.Metadata.TryGetValue("kind", out var rawKind) || !Enum.TryParse<ActionButtonKind>(rawKind, out var kind))
+        {
+            return false;
+        }
+        if (!ev.Metadata.TryGetValue("mutexGroupKey", out var mutex) || string.IsNullOrWhiteSpace(mutex))
+        {
+            return false;
+        }
+        if (!ev.Metadata.TryGetValue("progressState", out var rawState) || !Enum.TryParse<ActuatorProgressState>(rawState, out var progressState))
+        {
+            return false;
+        }
+
+        int? rem = null;
+        if (ev.Metadata.TryGetValue("estimatedTicksRemaining", out var rawRem)
+            && int.TryParse(rawRem, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int parsedRem))
+        {
+            rem = Math.Max(0, parsedRem);
+        }
+
+        ev.Metadata.TryGetValue("statusMessage", out var msg);
+        record = new ActiveActuatorRecord(
+            ActionBtnTag: tag,
+            CommandType: cmdType,
+            Kind: kind,
+            TargetEntityId: ev.TargetEntityId,
+            MutexGroupKey: mutex,
+            ProgressState: progressState,
+            StartedTick: ev.Tick,
+            CompletedTick: progressState is ActuatorProgressState.COMPLETED or ActuatorProgressState.REJECTED or ActuatorProgressState.SUPERSEDED
+                ? ev.Tick
+                : null,
+            EstimatedTicksRemaining: rem,
+            StatusMessage: string.IsNullOrWhiteSpace(msg) ? null : msg);
+        return true;
+    }
+
+    public static ActionButtonDescriptor Resolve(
+        CommandType commandType,
+        string? targetEntityId,
+        IReadOnlyDictionary<string, string>? payload,
+        string? explicitTag = null)
+    {
+        string scope = string.IsNullOrWhiteSpace(targetEntityId)
+            ? "PLANT"
+            : targetEntityId.Trim().ToUpperInvariant();
+        string? GetParam(params string[] keys)
+        {
+            if (payload is null) return null;
+            foreach (var k in keys)
+            {
+                if (payload.TryGetValue(k, out var val) && !string.IsNullOrWhiteSpace(val))
+                {
+                    return val.Trim();
+                }
+            }
+            return null;
+        }
+
+        string SanitizeToken(string? raw, string fallback = "DEFAULT")
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return fallback;
+            var chars = raw.Trim().ToUpperInvariant()
+                .Select(static c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_')
+                .ToArray();
+            string cleaned = new string(chars).Trim('_');
+            return string.IsNullOrWhiteSpace(cleaned) ? fallback : cleaned;
+        }
+
+        ActionButtonDescriptor resolved = commandType switch
+        {
+            // ---- Turbine Unit & Fleet Run/Power/Mode Controls (Stateful) ----
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(
+                scope == "PLANT" ? "ACTION_BTN:FLEET:SPIN_DOWN_PARK" : "ACTION_BTN:TURBINE:SPIN_DOWN_PARK",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:RUN_STATE"),
+
+            CommandType.COMMAND_TURBINE_RESTART => new(
+                scope == "PLANT" ? "ACTION_BTN:FLEET:SPIN_UP_RUN" : "ACTION_BTN:TURBINE:SPIN_UP_RUN",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:RUN_STATE"),
+
+            CommandType.ENGAGE_TURBINE_LOTO => new(
+                scope == "PLANT" ? "ACTION_BTN:FLEET:LOTO:ON" : "ACTION_BTN:TURBINE:LOTO:ON",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:LOTO"),
+
+            CommandType.REMOVE_TURBINE_LOTO => new(
+                scope == "PLANT" ? "ACTION_BTN:FLEET:LOTO:OFF" : "ACTION_BTN:TURBINE:LOTO:OFF",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:LOTO"),
+
+            CommandType.SET_TURBINE_DERATE_CAP => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:DERATE" : "ACTION_BTN:TURBINE:DERATE")}:{NormalizePercentToken(GetParam("derateCapPct", "pct", "capPct"))}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:DERATE"),
+
+            CommandType.SET_TURBINE_PITCH_ALGORITHM => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:PITCH" : "ACTION_BTN:TURBINE:PITCH")}:{SanitizeToken(GetParam("algorithm", "pitchAlgorithm"), "BALANCED_NOMINAL")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:PITCH"),
+
+            CommandType.SET_TURBINE_BLADE_HEATER_MODE => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:BLADE_HEATER" : "ACTION_BTN:TURBINE:BLADE_HEATER")}:{SanitizeToken(GetParam("mode", "bladeHeaterMode"), "AUTO")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:BLADE_HEATER"),
+
+            CommandType.SET_TURBINE_HVAC_MODE => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:HVAC_INTAKE" : "ACTION_BTN:TURBINE:HVAC_INTAKE")}:{SanitizeToken(GetParam("mode", "hvacRecirculationMode"), "FRESH_AIR")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:HVAC_INTAKE"),
+
+            CommandType.SET_TURBINE_HVAC_COOLING_MODE => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:HVAC_CHILLER" : "ACTION_BTN:TURBINE:HVAC_CHILLER")}:{SanitizeToken(GetParam("mode", "hvacCoolingMode"), "AUTO")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:HVAC_CHILLER"),
+
+            CommandType.SET_TURBINE_HIGH_WIND_MODE => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:HIGH_WIND" : "ACTION_BTN:TURBINE:HIGH_WIND")}:{SanitizeToken(GetParam("mode", "highWindOperationMode"), "STANDARD_CUTOUT")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:HIGH_WIND"),
+
+            CommandType.SET_TURBINE_REACTIVE_MODE => new(
+                $"{(scope == "PLANT" ? "ACTION_BTN:FLEET:REACTIVE" : "ACTION_BTN:TURBINE:REACTIVE")}:{SanitizeToken(GetParam("mode", "reactivePowerMode"), "UNITY_PF")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:REACTIVE"),
+
+            CommandType.SET_WAKE_STEERING_OFFSET => new(
+                $"ACTION_BTN:TURBINE:WAKE_STEER:{SanitizeToken(GetParam("offsetDeg", "wakeSteeringOffsetDeg"), "0")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:WAKE_STEER"),
+
+            CommandType.SET_TURBINE_ENV_OVERRIDES => new(
+                "ACTION_BTN:TURBINE:ENV_OVERRIDE",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ENV_OVERRIDE"),
+
+            // ---- Turbine One-Shot Actions ----
+            CommandType.REBOOT_TURBINE_CONTROLLER => new(
+                "ACTION_BTN:TURBINE:REBOOT_PLC",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:REBOOT_PLC"),
+
+            CommandType.COMMAND_YAW_UNTWIST => new(
+                "ACTION_BTN:TURBINE:YAW_UNTWIST",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:YAW_UNTWIST"),
+
+            CommandType.ORDER_TURBINE_RETROFIT => new(
+                $"ACTION_BTN:TURBINE:RETROFIT:{SanitizeToken(GetParam("retrofitId"), "CUSTOM")}",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:RETROFIT:{SanitizeToken(GetParam("retrofitId"), "CUSTOM")}"),
+
+            CommandType.ACTIVATE_FIRE_SUPPRESSION => new(
+                "ACTION_BTN:TURBINE:FIRE_SUPPRESS",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:FIRE_SUPPRESS"),
+
+            CommandType.RENAME_TURBINE => new(
+                "ACTION_BTN:TURBINE:RENAME",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:RENAME"),
+
+            // ---- Emergency Red & SYS ARM ----
+            CommandType.EMERGENCY_STOP_TURBINE => new(
+                "ACTION_BTN:TURBINE:UNIT_EMERGENCY",
+                ActionButtonKind.EMERGENCY_RED,
+                $"{scope}:EMERGENCY"),
+
+            CommandType.ARM_TURBINE_EMERGENCY => new(
+                "ACTION_BTN:TURBINE:UNIT_SYS_ARM",
+                ActionButtonKind.SYS_ARM_RED,
+                $"{scope}:EMERGENCY"),
+
+            CommandType.PLANT_EMERGENCY_STOP => new(
+                "ACTION_BTN:PLANT:EMERGENCY_STOP",
+                ActionButtonKind.EMERGENCY_RED,
+                "PLANT:EMERGENCY"),
+
+            CommandType.RESET_PLANT_EMERGENCY => new(
+                "ACTION_BTN:PLANT:SYS_ARM",
+                ActionButtonKind.SYS_ARM_RED,
+                "PLANT:EMERGENCY"),
+
+            // ---- Plant, BESS, Switchyard & Grid ----
+            CommandType.SET_PLANT_POSTURE => new(
+                $"ACTION_BTN:PLANT:POSTURE:{SanitizeToken(GetParam("posture", "plantPosture"), "NORMAL_AUTO_DISPATCH")}",
+                ActionButtonKind.STATEFUL,
+                "PLANT:POSTURE"),
+
+            CommandType.SET_BESS_PCS_MODE => new(
+                $"ACTION_BTN:BESS:PCS_MODE:{SanitizeToken(GetParam("pcsMode", "mode"), "IDLE")}",
+                ActionButtonKind.STATEFUL,
+                "PLANT:BESS_PCS_MODE"),
+
+            CommandType.SET_BESS_EMS_RULES => new(
+                "ACTION_BTN:BESS:APPLY_EMS_RULES",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:BESS_EMS_RULES"),
+
+            CommandType.SET_ECONOMIC_CURTAILMENT_RULE => new(
+                $"ACTION_BTN:GRID:ECON_CURTAIL:{(string.Equals(GetParam("enabled"), "true", StringComparison.OrdinalIgnoreCase) ? "ENABLE" : "DISABLE")}",
+                ActionButtonKind.STATEFUL,
+                "PLANT:ECON_CURTAIL"),
+
+            CommandType.SET_MANUAL_POI_CAP => new(
+                string.IsNullOrWhiteSpace(GetParam("capMw", "manualPoiCapMw")) || string.Equals(GetParam("clear"), "true", StringComparison.OrdinalIgnoreCase)
+                    ? "ACTION_BTN:GRID:POI_CAP:CLEAR"
+                    : "ACTION_BTN:GRID:POI_CAP:SET",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:POI_CAP"),
+
+            CommandType.SET_AUX_BLACK_START_SOURCE => new(
+                $"ACTION_BTN:AUX:SOURCE:{SanitizeToken(GetParam("source", "auxSource"), "GRID_STATION_SERVICE")}",
+                ActionButtonKind.STATEFUL,
+                "PLANT:AUX_SOURCE"),
+
+            CommandType.START_SEQUENTIAL_RAMP_IN => new(
+                "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:RAMP_IN"),
+
+            CommandType.OPEN_ELECTRICAL_BREAKER or CommandType.ISOLATE_ELECTRICAL_ASSET => new(
+                $"ACTION_BTN:SWITCHYARD:BREAKER:OPEN",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:BREAKER"),
+
+            CommandType.CLOSE_ELECTRICAL_BREAKER or CommandType.RESTORE_ELECTRICAL_ASSET => new(
+                $"ACTION_BTN:SWITCHYARD:BREAKER:CLOSE",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:BREAKER"),
+
+            CommandType.ENGAGE_ELECTRICAL_LOTO => new(
+                "ACTION_BTN:SWITCHYARD:LOTO:ON",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ELEC_LOTO"),
+
+            CommandType.REMOVE_ELECTRICAL_LOTO => new(
+                "ACTION_BTN:SWITCHYARD:LOTO:OFF",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:ELEC_LOTO"),
+
+            // ---- Sensors ----
+            CommandType.REBOOT_SENSOR => new(
+                "ACTION_BTN:SENSOR:REBOOT",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:SENSOR_REBOOT:{SanitizeToken(GetParam("sensorId"), scope)}"),
+
+            // ---- Workforce, Work Orders, Construction & Dispatch (One-Shot) ----
+            CommandType.HIRE_PLANT_CREW => new(
+                "ACTION_BTN:CREW:HIRE",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:CREW_HIRE"),
+
+            CommandType.DISMISS_PLANT_CREW => new(
+                "ACTION_BTN:CREW:DISMISS",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:CREW_DISMISS"),
+
+            CommandType.ORDER_CREW_REST => new(
+                "ACTION_BTN:CREW:ORDER_REST",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:CREW_REST"),
+
+            CommandType.RENAME_PLANT_CREW => new(
+                "ACTION_BTN:CREW:RENAME",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:CREW_RENAME"),
+
+            CommandType.CREATE_WORK_ORDER => new(
+                "ACTION_BTN:WORK_ORDER:CREATE",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:WO_CREATE:{SanitizeToken(GetParam("templateId", "workType"), "GENERAL")}"),
+
+            CommandType.UPDATE_WORK_ORDER_PRIORITY => new(
+                $"ACTION_BTN:WORK_ORDER:PRIORITY:{SanitizeToken(GetParam("priority"), "NORMAL")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:WO_PRIORITY"),
+
+            CommandType.EXPEDITE_WORK_ORDER => new(
+                "ACTION_BTN:WORK_ORDER:EXPEDITE",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:WO_EXPEDITE"),
+
+            CommandType.CANCEL_WORK_ORDER => new(
+                "ACTION_BTN:WORK_ORDER:CANCEL",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:WO_CANCEL"),
+
+            CommandType.BOOK_INSPECTION_SERVICE => new(
+                "ACTION_BTN:INSPECTION:BOOK",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:INSPECTION_BOOK"),
+
+            CommandType.DISPATCH_EMERGENCY_SERVICE => new(
+                "ACTION_BTN:EMERGENCY:DISPATCH_911",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:DISPATCH_911"),
+
+            CommandType.ORDER_NEW_TURBINE => new(
+                "ACTION_BTN:EXPANSION:ORDER_TURBINE",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:ORDER_TURBINE"),
+
+            CommandType.ORDER_TURBINE_REPOWER => new(
+                "ACTION_BTN:EXPANSION:REPOWER_TURBINE",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:REPOWER"),
+
+            CommandType.ORDER_SUBSTATION_UPGRADE => new(
+                "ACTION_BTN:EXPANSION:UPGRADE_SUBSTATION",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:UPGRADE_SUBSTATION"),
+
+            CommandType.ORDER_NEW_BESS_RACK or CommandType.EXPAND_BESS_BLOCK => new(
+                "ACTION_BTN:EXPANSION:ORDER_BESS",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:ORDER_BESS"),
+
+            CommandType.ACKNOWLEDGE_ALARM => new(
+                "ACTION_BTN:ALARMS:ACK",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:ALARMS_ACK"),
+
+            CommandType.REACTIVATE_ALARM => new(
+                "ACTION_BTN:ALARMS:REACTIVATE",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:ALARM_REACTIVATE"),
+
+            CommandType.ADD_OPERATIONAL_LOG_NOTE => new(
+                "ACTION_BTN:LOG:ADD_NOTE",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:ADD_LOG_NOTE"),
+
+            _ => new(
+                $"ACTION_BTN:CMD:{SanitizeToken(commandType.ToString())}",
+                ActionButtonKind.ONE_SHOT,
+                $"{scope}:{commandType}")
+        };
+
+        if (!string.IsNullOrWhiteSpace(explicitTag) && ActionButtonTagValidator.IsValid(explicitTag))
+        {
+            return resolved with { ActionBtnTag = explicitTag };
+        }
+
+        return resolved;
+    }
+
+    private static string NormalizePercentToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "100";
+        if (double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double pct))
+        {
+            return ((int)Math.Round(pct)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return "100";
+    }
+}

@@ -7160,7 +7160,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "SAFE-100",
-            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. Emergency system reset unlocked.",
+            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. SYS ARM required.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",

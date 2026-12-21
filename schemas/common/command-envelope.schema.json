@@ -52,6 +52,7 @@
         "ENGAGE_TURBINE_LOTO",
         "REMOVE_TURBINE_LOTO",
         "EMERGENCY_STOP_TURBINE",
+        "ARM_TURBINE_EMERGENCY",
         "PLANT_EMERGENCY_STOP",
         "RESET_PLANT_EMERGENCY",
         "SET_TURBINE_PITCH_ALGORITHM",
@@ -115,6 +116,20 @@
     "payload": {
       "type": "object",
       "description": "Command-specific parameters validated by src/adapters/command-router/."
+    },
+    "actionBtnTag": {
+      "oneOf": [
+        { "$ref": "./action-button-contract.schema.json#/$defs/ActionButtonTag" },
+        { "type": "null" }
+      ],
+      "description": "Optional canonical ACTION_BTN:<DOMAIN>:<ACTION>[:<PARAM>] tag identifying the SCADA UI button that originated this command."
+    },
+    "actionBtnControlId": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 120 },
+        { "type": "null" }
+      ],
+      "description": "Optional WPF control debug tag / x:Name (e.g., WP_TDET_SPINDOWN_BTN) for end-to-end diagnostic tracing."
     }
   }
 }

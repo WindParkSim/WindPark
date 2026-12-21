@@ -52,7 +52,9 @@ public sealed class PlantBessGridEngine : ISimulationEngine
         int plantEmergencyHoldMinutesRemaining = 0;
         var plantEmergencyPhase = prev.PlantEmergencyPhase;
         bool plantSafetyInspectionPassed = prev.PlantSafetyInspectionPassed;
+        int plantEmergencyArmingTicksRemaining = prev.PlantEmergencyArmingTicksRemaining;
         bool plantEmergencyJustInitiatedThisTick = false;
+        bool plantSysArmJustInitiatedThisTick = false;
         if (plantEmergencyActive && plantEmergencyPhase == PlantEmergencyPhase.NONE)
         {
             plantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION;
@@ -902,6 +904,12 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         ["controllerModuleId"] = "SUB-001-RTU-AUX",
                         ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
                     }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.REJECTED,
+                    "SUB-001: Station auxiliary bus de-energized."));
                 continue;
             }
 
@@ -958,6 +966,12 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             {
                 if (!plantEmergencyActive)
                 {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "PLANT: No active emergency lockout."));
+                    continue;
+                }
+                if (plantEmergencyPhase == PlantEmergencyPhase.STEP_9_SYS_ARMING)
+                {
                     continue;
                 }
                 if (plantEmergencyPhase != PlantEmergencyPhase.STEP_8_READY_FOR_RESET || !plantSafetyInspectionPassed)
@@ -971,49 +985,28 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "EMERG-201",
-                        Summary: "PLANT: Emergency system reset blocked. Plant-wide safety inspection required before reset.",
+                        Summary: "PLANT: SYS ARM blocked. Plant-wide safety inspection required before arming.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Plant Emergency Shutdown Controller",
                             ["phase"] = plantEmergencyPhase.ToString()
                         }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "PLANT: Safety inspection required before SYS ARM."));
                     continue;
                 }
 
-                plantEmergencyActive = false;
-                plantEmergencyInitiatedTick = null;
-                plantEmergencyHoldMinutesRemaining = 0;
-                plantSafetyInspectionPassed = false;
-                plantEmergencyPhase = PlantEmergencyPhase.NONE;
-                posture = PlantPosture.NORMAL_AUTO_DISPATCH;
-                targetPosture = null;
-                postureTicksRemaining = 0;
-
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-rst-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_SYSTEM_RESET",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-100",
-                    Summary: "PLANT: Plant Emergency System reset by operator. Global emergency posture cleared; electrical breakers and turbines remain isolated/parked.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "Plant Emergency Shutdown Controller"
-                    }));
-
-                emitted.Add(new EventEnvelope(
-                    EventId: $"int-plant-emerg-rst-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "PLANT",
-                    EventType: "INTERNAL_PLANT_EMERGENCY_RESET",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: "Internal bus broadcast: Plant Emergency System reset."));
+                // Multi-tick pulsing-Red Plant SYS ARM arming sequence (6 ticks across switchyard, BESS, and fleet interlocks).
+                plantEmergencyPhase = PlantEmergencyPhase.STEP_9_SYS_ARMING;
+                plantEmergencyArmingTicksRemaining = 6;
+                plantSysArmJustInitiatedThisTick = true;
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.EXECUTING,
+                    "PLANT: SYS ARM interlock verification underway across switchyard, BESS, and turbines.",
+                    estimatedTicksRemaining: 6));
                 continue;
             }
 
@@ -1034,6 +1027,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         AlarmCode: "EMERG-203",
                         Summary: "BES-001: PCS energize command failed. Plant Emergency isolation is active.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: Plant Emergency active."));
                     continue;
                 }
                 bool bessLockedOut = bessAssetPre is not null && (!bessAssetPre.BreakerClosed || bessAssetPre.LotoLocked || bessAssetPre.Faulted);
@@ -1768,6 +1762,62 @@ public sealed class PlantBessGridEngine : ISimulationEngine
                         {
                             ["sensorSource"] = "Plant Emergency Shutdown Controller"
                         }));
+                    break;
+
+                case PlantEmergencyPhase.STEP_9_SYS_ARMING:
+                    if (!plantSysArmJustInitiatedThisTick)
+                    {
+                        plantEmergencyArmingTicksRemaining = Math.Max(0, plantEmergencyArmingTicksRemaining - 1);
+                        if (plantEmergencyArmingTicksRemaining <= 0)
+                        {
+                            plantEmergencyActive = false;
+                            plantEmergencyInitiatedTick = null;
+                            plantEmergencyHoldMinutesRemaining = 0;
+                            plantSafetyInspectionPassed = false;
+                            plantEmergencyPhase = PlantEmergencyPhase.NONE;
+                            plantEmergencyArmingTicksRemaining = 0;
+                            posture = PlantPosture.NORMAL_AUTO_DISPATCH;
+                            targetPosture = null;
+                            postureTicksRemaining = 0;
+
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"plant-emerg-rst-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: "SUB-001",
+                                EventType: "PLANT_EMERGENCY_SYSTEM_RESET",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "EMERG-100",
+                                Summary: "PLANT: Plant Emergency System armed and verified across substations, BESS, and fleet interlocks. Global emergency posture cleared; electrical breakers and turbines remain isolated/parked.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["sensorSource"] = "Plant Emergency Shutdown Controller"
+                                }));
+
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"int-plant-emerg-rst-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: "PLANT",
+                                EventType: "INTERNAL_PLANT_EMERGENCY_RESET",
+                                Severity: AlarmSeverity.INFO,
+                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                                AlarmCode: null,
+                                Summary: "Internal bus broadcast: Plant Emergency System armed and cleared."));
+
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                "ACTION_BTN:PLANT:SYS_ARM",
+                                CommandType.RESET_PLANT_EMERGENCY,
+                                ActionButtonKind.SYS_ARM_RED,
+                                null,
+                                "PLANT:EMERGENCY",
+                                ActuatorProgressState.COMPLETED,
+                                "PLANT: Emergency interlocks armed."));
+                        }
+                    }
                     break;
             }
         }
@@ -3539,6 +3589,7 @@ public sealed class PlantBessGridEngine : ISimulationEngine
             PlantEmergencyHoldMinutesRemaining = plantEmergencyHoldMinutesRemaining,
             PlantEmergencyPhase = plantEmergencyPhase,
             PlantSafetyInspectionPassed = plantSafetyInspectionPassed,
+            PlantEmergencyArmingTicksRemaining = plantEmergencyArmingTicksRemaining,
             UpsChargePct = nextUpsChargePct,
             SequentialRampInActive = nextRampInActive,
             SequentialRampInRemainingTicks = nextRampInTicks,

@@ -129,6 +129,11 @@
           "netHourlyCashflowUsd": { "type": "number" }
         }
       }
+    },
+    "activeActuators": {
+      "type": "array",
+      "description": "Unified player-safe actuator execution and recent completion/rejection records projected from engine state and command receipts for canonical ACTION_BTN UI synchronization. Strictly zero Chaos fields.",
+      "items": { "$ref": "../common/action-button-contract.schema.json#/$defs/ActiveActuatorRecord" }
     }
   }
 }

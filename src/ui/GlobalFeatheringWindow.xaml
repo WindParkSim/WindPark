@@ -42,45 +42,45 @@
                 <TextBlock Text="{Binding FleetHeaterSummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,0,0,6" TextWrapping="Wrap" />
                 <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
                     <TextBlock Text="Fleet Blade Heaters:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
-                    <Button x:Name="WP_GFEATH_HEAT_AUTO_BTN" Content="Auto (Thermostat)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="AUTO" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHeaterAutoVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_HEAT_AUTO_BTN" Content="Auto (Thermostat)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="AUTO" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:BLADE_HEATER:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHeaterAutoVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-HEAT-AUTO-BTN] Set Equipped Turbine Blade Heaters To Automatic Thermostat Mode" />
-                    <Button x:Name="WP_GFEATH_HEAT_ON_BTN" Content="Manual On (120 kW/unit)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="MANUAL_ON" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHeaterOnVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_HEAT_ON_BTN" Content="Manual On (120 kW/unit)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="MANUAL_ON" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:BLADE_HEATER:MANUAL_ON" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHeaterOnVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-HEAT-ON-BTN] Force Equipped Turbine Blade Heaters ON For Pre-Heating Or Heavy De-Icing" />
-                    <Button x:Name="WP_GFEATH_HEAT_OFF_BTN" Content="Off (Save Aux Power)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="OFF" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHeaterOffVisualState}" Padding="9,4" Margin="0,0,16,4"
+                    <Button x:Name="WP_GFEATH_HEAT_OFF_BTN" Content="Off (Save Aux Power)" Command="{Binding SetFleetBladeHeaterModeCommand}" CommandParameter="OFF" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:BLADE_HEATER:OFF" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHeaterOffVisualState}" Padding="9,4" Margin="0,0,16,4"
                             debug:DebugTag.Info="[WP-GFEATH-HEAT-OFF-BTN] Disable Equipped Turbine Blade Heaters To Conserve Auxiliary Power" />
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                         <TextBlock Text="Ice-Throw Exclusion:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button x:Name="WP_GFEATH_ICE_EXCL_ENABLE_BTN" Content="ENABLE" Command="{Binding SetIceExclusionCommand}" CommandParameter="true" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding IceExclusionEnableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4" Margin="0,0,4,0"
+                        <Button x:Name="WP_GFEATH_ICE_EXCL_ENABLE_BTN" Content="ENABLE" Command="{Binding SetIceExclusionCommand}" CommandParameter="true" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:ICE_EXCLUSION:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding IceExclusionEnableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4" Margin="0,0,4,0"
                                 debug:DebugTag.Info="[WP-GFEATH-ICE-EXCL-ENABLE-BTN] Engage Site-Wide Ice-Throw Safety Exclusion Zone For Field Crews" />
-                        <Button x:Name="WP_GFEATH_ICE_EXCL_DISABLE_BTN" Content="DISABLE" Command="{Binding SetIceExclusionCommand}" CommandParameter="false" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding IceExclusionDisableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4"
+                        <Button x:Name="WP_GFEATH_ICE_EXCL_DISABLE_BTN" Content="DISABLE" Command="{Binding SetIceExclusionCommand}" CommandParameter="false" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:ICE_EXCLUSION:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding IceExclusionDisableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4"
                                 debug:DebugTag.Info="[WP-GFEATH-ICE-EXCL-DISABLE-BTN] Clear Site-Wide Ice-Throw Safety Exclusion Zone" />
                     </StackPanel>
                 </WrapPanel>
                 <TextBlock Text="{Binding FleetHvacSummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,2,0,6" TextWrapping="Wrap" />
                 <WrapPanel VerticalAlignment="Center">
                     <TextBlock Text="Fleet Nacelle HVAC:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
-                    <Button x:Name="WP_GFEATH_HVAC_FRESH_BTN" Content="Fresh Air (Nominal Cooling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="FRESH_AIR" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacFreshVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_HVAC_FRESH_BTN" Content="Fresh Air (Nominal Cooling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="FRESH_AIR" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:HVAC_INTAKE:FRESH_AIR" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHvacFreshVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-FRESH-BTN] Set All Turbines Nacelle HVAC To Fresh Air Intake Mode" />
-                    <Button x:Name="WP_GFEATH_HVAC_RECIRC_BTN" Content="Smoke / Dust Recirc (-80% Fouling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacRecircVisualState}" Padding="9,4" Margin="0,0,12,4"
+                    <Button x:Name="WP_GFEATH_HVAC_RECIRC_BTN" Content="Smoke / Dust Recirc (-80% Fouling)" Command="{Binding SetFleetHvacModeCommand}" CommandParameter="SMOKE_RECIRC" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:HVAC_INTAKE:SMOKE_RECIRC" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHvacRecircVisualState}" Padding="9,4" Margin="0,0,12,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-RECIRC-BTN] Set All Turbines Nacelle HVAC To Smoke/Dust Recirculation (-80% Filter Clogging, +6.5°C Internal Offset)" />
                     <TextBlock Text="Active Cooling:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,4" />
-                    <Button x:Name="WP_GFEATH_HVAC_COOL_AUTO_BTN" Content="Auto (&gt;=22°C)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="AUTO" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolAutoVisualState}" Padding="9,4" Margin="0,0,4,4"
+                    <Button x:Name="WP_GFEATH_HVAC_COOL_AUTO_BTN" Content="Auto (&gt;=22°C)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="AUTO" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:HVAC_CHILLER:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolAutoVisualState}" Padding="9,4" Margin="0,0,4,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-COOL-AUTO-BTN] Set All Active HVAC Chiller Turbines To AUTO Mode" />
-                    <Button x:Name="WP_GFEATH_HVAC_COOL_ECO_BTN" Content="Eco-Off (Save Wear)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="ECO_OFF" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolEcoOffVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_HVAC_COOL_ECO_BTN" Content="Eco-Off (Save Wear)" Command="{Binding SetFleetHvacCoolingModeCommand}" CommandParameter="ECO_OFF" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:HVAC_CHILLER:ECO_OFF" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetHvacCoolEcoOffVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-HVAC-COOL-ECO-BTN] Set All Active HVAC Chiller Turbines To ECO-OFF Mode" />
                 </WrapPanel>
                 <TextBlock Text="{Binding WildlifePolicySummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,4,0,6" TextWrapping="Wrap" />
                 <WrapPanel VerticalAlignment="Center">
                     <TextBlock Text="Wildlife Curtailment:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,4" />
-                    <Button x:Name="WP_GFEATH_WILD_MANUAL_BTN" Content="Manual Compliance" Command="{Binding SetWildlifePolicyCommand}" CommandParameter="MANUAL" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding WildlifeManualVisualState}" Padding="9,4" Margin="0,0,6,4"
+                    <Button x:Name="WP_GFEATH_WILD_MANUAL_BTN" Content="Manual Compliance" Command="{Binding SetWildlifePolicyCommand}" CommandParameter="MANUAL" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:WILDLIFE:MANUAL" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding WildlifeManualVisualState}" Padding="9,4" Margin="0,0,6,4"
                             debug:DebugTag.Info="[WP-GFEATH-WILD-MANUAL-BTN] Manage Migratory Bird And Bat Windows Manually" />
-                    <Button x:Name="WP_GFEATH_WILD_AUTO_BTN" Content="Auto Smart (Avian Radar &amp; Bat Detector)" Command="{Binding SetWildlifePolicyCommand}" CommandParameter="AUTO_SMART" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding WildlifeAutoVisualState}" Padding="9,4" Margin="0,0,14,4"
+                    <Button x:Name="WP_GFEATH_WILD_AUTO_BTN" Content="Auto Smart (Avian Radar &amp; Bat Detector)" Command="{Binding SetWildlifePolicyCommand}" CommandParameter="AUTO_SMART" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:WILDLIFE:AUTO_SMART" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding WildlifeAutoVisualState}" Padding="9,4" Margin="0,0,14,4"
                             debug:DebugTag.Info="[WP-GFEATH-WILD-AUTO-BTN] Enable Automated Wildlife Smart Curtailment Driven By Avian Radar And Ultrasonic Bat Detector" />
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                         <TextBlock Text="Shadow Flicker:" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <Button x:Name="WP_GFEATH_FLICKER_ENABLE_BTN" Content="ENABLE" Command="{Binding SetShadowFlickerCommand}" CommandParameter="true" IsEnabled="{Binding ShadowFlickerToggleEnabled}" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding ShadowFlickerEnableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4" Margin="0,0,4,0"
+                        <Button x:Name="WP_GFEATH_FLICKER_ENABLE_BTN" Content="ENABLE" Command="{Binding SetShadowFlickerCommand}" CommandParameter="true" IsEnabled="{Binding ShadowFlickerToggleEnabled}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:SHADOW_FLICKER:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding ShadowFlickerEnableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4" Margin="0,0,4,0"
                                 debug:DebugTag.Info="[WP-GFEATH-FLICKER-ENABLE-BTN] Enable Auto Shadow-Flicker Curtailment During Clear Sunrise/Sunset Windows (Onshore Only)" />
-                        <Button x:Name="WP_GFEATH_FLICKER_DISABLE_BTN" Content="DISABLE" Command="{Binding SetShadowFlickerCommand}" CommandParameter="false" IsEnabled="{Binding ShadowFlickerToggleEnabled}" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding ShadowFlickerDisableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4"
+                        <Button x:Name="WP_GFEATH_FLICKER_DISABLE_BTN" Content="DISABLE" Command="{Binding SetShadowFlickerCommand}" CommandParameter="false" IsEnabled="{Binding ShadowFlickerToggleEnabled}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:SHADOW_FLICKER:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding ShadowFlickerDisableVisualState}" FontWeight="SemiBold" FontSize="11" Padding="9,4"
                                 debug:DebugTag.Info="[WP-GFEATH-FLICKER-DISABLE-BTN] Disable Auto Shadow-Flicker Curtailment" />
                     </StackPanel>
                 </WrapPanel>
@@ -108,7 +108,7 @@
                     <ComboBox x:Name="WP_GFEATH_PROFILE_COMBO" Grid.Column="1" ItemsSource="{Binding SavedProfiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="ProfileName" VerticalAlignment="Center"
                               debug:DebugTag.Info="[WP-GFEATH-PROFILE-COMBO] Select Saved Global Blade Pitch &amp; Yaw Steer Profile" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
-                        <Button x:Name="WP_GFEATH_APPLY_BTN" Content="Recall &amp; Apply Profile" Style="{StaticResource ScadaButtonStyle}" Command="{Binding ApplySelectedProfileCommand}" FontWeight="SemiBold" Margin="0,0,6,0"
+                        <Button x:Name="WP_GFEATH_APPLY_BTN" Content="Recall &amp; Apply Profile" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:APPLY_PROFILE" theme:ActionButton.Kind="ONE_SHOT" Command="{Binding ApplySelectedProfileCommand}" FontWeight="SemiBold" Margin="0,0,6,0"
                                 debug:DebugTag.Info="[WP-GFEATH-APPLY-BTN] Apply Selected Saved Blade Pitch &amp; Yaw Steer Profile Across All Turbines" />
                         <Button x:Name="WP_GFEATH_DELETE_BTN" Content="Delete" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding DeleteSelectedProfileCommand}"
                                 ToolTip="{Binding DeleteProfileToolTip}" ToolTipService.ShowOnDisabled="True"
@@ -164,26 +164,26 @@
                     <TextBlock x:Name="WP_GFEATH_POWER_LIMIT_LABEL" Text="ACTIVE POWER LIMIT" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,4"
                                debug:DebugTag.Info="[WP-GFEATH-POWER-LIMIT-LABEL] Fleet Active Power Limit Grouped Toggle Row Label" />
                     <WrapPanel Margin="0,0,0,6">
-                        <Button x:Name="WP_GFEATH_SUP_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetDerate70VisualState}" Command="{Binding FleetDerate70Command}" ToolTip="{Binding FleetDerate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_DERATE_70" Content="Derate 70%" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:DERATE:70" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetDerate70VisualState}" Command="{Binding FleetDerate70Command}" ToolTip="{Binding FleetDerate70ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-DERATE-70] Cap Eligible Non-LOTO Turbines At 70% Rated Output (Confirmation Required)" />
-                        <Button x:Name="WP_GFEATH_SUP_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetFull100VisualState}" Command="{Binding FleetFull100Command}" ToolTip="{Binding FleetFull100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_DERATE_100" Content="Full 100%" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:DERATE:100" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetFull100VisualState}" Command="{Binding FleetFull100Command}" ToolTip="{Binding FleetFull100ToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,0" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-DERATE-100] Restore 100% Rated Output Limit On Eligible Non-LOTO Turbines (Confirmation Required)" />
                     </WrapPanel>
 
                     <TextBlock x:Name="WP_GFEATH_FLEET_CMDS_LABEL" Text="FLEET COMMANDS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,4"
                                debug:DebugTag.Info="[WP-GFEATH-FLEET-CMDS-LABEL] Fleet-Wide Operational Commands Row Label" />
                     <WrapPanel>
-                        <Button x:Name="WP_GFEATH_SUP_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetParkVisualState}" Command="{Binding FleetParkCommand}" ToolTip="{Binding FleetParkToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_PARK" Content="Spin-Down / Park" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:SPIN_DOWN_PARK" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetParkVisualState}" Command="{Binding FleetParkCommand}" ToolTip="{Binding FleetParkToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-PARK] Command Staged Aerodynamic Spin-Down &amp; Park Across Eligible Units (Confirmation Required)" />
-                        <Button x:Name="WP_GFEATH_SUP_RESTART" Content="Spin-Up / Run" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRestartVisualState}" Command="{Binding FleetRestartCommand}" ToolTip="{Binding FleetRestartToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_RESTART" Content="Spin-Up / Run" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:SPIN_UP_RUN" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetRestartVisualState}" Command="{Binding FleetRestartCommand}" ToolTip="{Binding FleetRestartToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-RESTART] Clear Park State &amp; Resume Grid Resync On Eligible Parked Units (Confirmation Required)" />
                         <Border Width="1" Background="#2A394A" Margin="2,2,8,6" />
-                        <Button x:Name="WP_GFEATH_SUP_LOTO_ENGAGE" Content="LOTO ON" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetEngageLotoVisualState}" Command="{Binding FleetEngageLotoCommand}" ToolTip="{Binding FleetEngageLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,4" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_LOTO_ENGAGE" Content="LOTO ON" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:LOTO:ON" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetEngageLotoVisualState}" Command="{Binding FleetEngageLotoCommand}" ToolTip="{Binding FleetEngageLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,4" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-LOTO-ENGAGE] Engage LOTO Isolation Strictly On Safely Parked Turbines (Confirmation Required)" />
-                        <Button x:Name="WP_GFEATH_SUP_LOTO_REMOVE" Content="LOTO OFF" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRemoveLotoVisualState}" Command="{Binding FleetRemoveLotoCommand}" ToolTip="{Binding FleetRemoveLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,4" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_LOTO_REMOVE" Content="LOTO OFF" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:LOTO:OFF" theme:ActionButton.Kind="STATEFUL" theme:ScadaControlState.VisualState="{Binding FleetRemoveLotoVisualState}" Command="{Binding FleetRemoveLotoCommand}" ToolTip="{Binding FleetRemoveLotoToolTip}" ToolTipService.ShowOnDisabled="True" FontWeight="SemiBold" Margin="0,0,6,4" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-LOTO-REMOVE] Remove LOTO Isolation Across Locked-Out Turbines (Confirmation Required)" />
                         <Border Width="1" Background="#2A394A" Margin="2,2,8,6" />
-                        <Button x:Name="WP_GFEATH_SUP_REBOOT_PLC" Content="Reboot PLC" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding FleetRebootPlcVisualState}" Command="{Binding FleetRebootPlcCommand}" ToolTip="{Binding FleetRebootPlcToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
+                        <Button x:Name="WP_GFEATH_SUP_REBOOT_PLC" Content="Reboot PLC" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:FLEET:REBOOT_PLC" theme:ActionButton.Kind="ONE_SHOT" theme:ScadaControlState.VisualState="{Binding FleetRebootPlcVisualState}" Command="{Binding FleetRebootPlcCommand}" ToolTip="{Binding FleetRebootPlcToolTip}" ToolTipService.ShowOnDisabled="True" Margin="0,0,6,4" Padding="10,5"
                                 debug:DebugTag.Info="[WP-GFEATH-SUP-REBOOT-PLC] Reboot Local Turbine PLCs Across Eligible Non-LOTO Units (Confirmation Required)" />
                     </WrapPanel>
                 </StackPanel>
@@ -231,27 +231,15 @@
                                     CornerRadius="4"
                                     Padding="0"
                                     VerticalAlignment="Center"
-                                    debug:DebugTag.Info="[WP-GFEATH-ROW-ACTIVE-ALGO] Live Active Blade Pitch Program (Slow-Flashing Teal = Slewing; Solid Teal = Active)">
+                                    debug:DebugTag.Info="[WP-GFEATH-ROW-ACTIVE-ALGO] Live Active Blade Pitch Program Readout">
                                 <Grid>
                                     <Border Background="{StaticResource ScadaSelectedFillBrush}" CornerRadius="3" IsHitTestVisible="False">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Opacity" Value="0.32" />
+                                                <Setter Property="Opacity" Value="0.28" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding HasUniformActiveFill}" Value="False">
                                                         <Setter Property="Opacity" Value="0" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsTransitioning}" Value="True">
-                                                        <DataTrigger.EnterActions>
-                                                            <BeginStoryboard x:Name="PulseAlgoFillStoryboard">
-                                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.12" To="0.62" Duration="0:0:0.85" />
-                                                                </Storyboard>
-                                                            </BeginStoryboard>
-                                                        </DataTrigger.EnterActions>
-                                                        <DataTrigger.ExitActions>
-                                                            <StopStoryboard BeginStoryboardName="PulseAlgoFillStoryboard" />
-                                                        </DataTrigger.ExitActions>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -307,7 +295,7 @@
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="0,0,0,8">
                     <TextBlock Text="FLEET FEATHERING ALGORITHMS &amp; HYDRAULIC ACTUATION STATUS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="Slow-Flashing Teal = Slewing Hydraulics / Implementing New Program  •  Solid Teal = Active &amp; Implemented  •  TUR-000 sets all active units"
+                    <TextBlock Text="TUR-000 sets all active units  •  Active hydraulic pitch &amp; yaw slewing updates live per unit"
                                FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                 </StackPanel>
 

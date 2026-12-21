@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/common/action-button-contract.schema.json",
+  "title": "WindPark Canonical Action Button (ACTION_BTN) Contract",
+  "description": "Unifies interactive SCADA action button identity, archetype classification, lifecycle states, and engine-projected actuator records across schemas, engines, adapters, and WPF UI (locked to docs/ui/action-btn-reference.html).",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "ActionButtonTag": {
+      "type": "string",
+      "pattern": "^ACTION_BTN:[A-Z0-9_]+:[A-Z0-9_]+(:[A-Z0-9_-]+)?$",
+      "description": "Canonical debug/telemetry identifier for an interactive action button or instant selector: ACTION_BTN:<DOMAIN>:<ACTION>[:<PARAM>]."
+    },
+    "ActionButtonKind": {
+      "type": "string",
+      "enum": [
+        "STATEFUL",
+        "ONE_SHOT",
+        "INSTANT_TOGGLE",
+        "EMERGENCY_RED",
+        "SYS_ARM_RED"
+      ],
+      "description": "Visual and lifecycle archetype governing click feedback, pulsing behavior, and completion styling."
+    },
+    "ActionButtonLifecycleState": {
+      "type": "string",
+      "enum": [
+        "IDLE",
+        "QUEUED_PAUSED",
+        "EXECUTING",
+        "CONFIRMED_SELECTED",
+        "CONFIRMED_COMPLETE",
+        "REJECTED",
+        "LOCKED_RED",
+        "EMERGENCY_SELECTED"
+      ],
+      "description": "Canonical player-facing visual lifecycle state of an interactive SCADA button."
+    },
+    "ActuatorProgressState": {
+      "type": "string",
+      "enum": [
+        "QUEUED_PAUSED",
+        "EXECUTING",
+        "COMPLETED",
+        "REJECTED",
+        "SUPERSEDED"
+      ],
+      "description": "Authoritative engine-projected execution state for a tracked operator command or physical actuator."
+    },
+    "ActiveActuatorRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionBtnTag",
+        "commandType",
+        "kind",
+        "mutexGroupKey",
+        "progressState",
+        "startedTick"
+      ],
+      "properties": {
+        "actionBtnTag": { "$ref": "#/$defs/ActionButtonTag" },
+        "commandType": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/ActionButtonKind" },
+        "targetEntityId": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/EntityId" },
+            { "type": "null" }
+          ]
+        },
+        "mutexGroupKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Scope key within which conflicting commands supersede each other (e.g., TUR-001:RUN_STATE, PLANT:BESS_PCS_MODE)."
+        },
+        "progressState": { "$ref": "#/$defs/ActuatorProgressState" },
+        "startedTick": { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+        "completedTick": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+            { "type": "null" }
+          ]
+        },
+        "estimatedTicksRemaining": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "statusMessage": {
+          "oneOf": [
+            { "type": "string", "maxLength": 240 },
+            { "type": "null" }
+          ],
+          "description": "Optional player-safe status or rejection summary projected from telemetry/command validation (never hidden Chaos root cause)."
+        }
+      }
+    }
+  }
+}
