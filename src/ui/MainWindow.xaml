@@ -111,10 +111,19 @@
                                debug:DebugTag.Info="[WP-TOP-BRAND] Application Title Badge" />
                     <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"
                                debug:DebugTag.Info="[WP-TOP-TICK] Simulation Day, 24h Clock &amp; Tick Counter (1 simulated minute per tick; 1 game hr = 10 real min at 1x)" />
-                    <Button x:Name="WP_TOP_SPEED_PAUSE" Content="⏸" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,4,0"
+                    <Button x:Name="WP_TOP_SPEED_PAUSE" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,4,0"
+                            MinWidth="34" Padding="9,4" VerticalAlignment="Stretch"
+                            AutomationProperties.Name="Pause Simulation"
                             theme:ScadaControlState.VisualState="{Binding SpeedPauseVisualState}"
                             debug:DebugTag.PlayerTip="Pause simulation (0x)"
-                            debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause Simulation (0x)" />
+                            debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause Simulation (0x)">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True">
+                            <Rectangle Width="4.5" Height="15" RadiusX="1" RadiusY="1"
+                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <Rectangle Width="4.5" Height="15" RadiusX="1" RadiusY="1" Margin="4,0,0,0"
+                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,4,0"
                             theme:ScadaControlState.VisualState="{Binding Speed1xVisualState}"
                             debug:DebugTag.PlayerTip="1X speed (1 game hr = 10 real min)"
