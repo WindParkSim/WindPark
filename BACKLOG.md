@@ -42,7 +42,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ### Recommended Implementation Order
 - **Waves 1–7 — ✅ COMPLETE** *(76 archived milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
-- **Immediate Critical Engineering Velocity Pass:** `BL-101` (Context, Docs & Backlog Modularization — quick wins first) → `BL-102` (Monolithic Source File Decomposition across Engines, Contracts, Adapters & WPF UI).
+- **Immediate Critical Engineering Velocity Pass:** `BL-103` (Modular Backlog Architecture, Deterministic CLI & Global Reusable `backlog-manager` Skill) → `BL-101` (Developer Context, `CODEBASE_MAP.md` & Local Agent Doc Trimming) → `BL-102` (Monolithic Source File Decomposition across Engines, Contracts, Adapters & WPF UI).
 - **Wave 8 (Finishing Up — 9/10 Complete):** `BL-083` (Reworked `?` Help Hub: Full Help Menu, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary).
 - **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit — 2/4 Complete):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review). *(`BL-086` and `BL-087` Complete)*
 - **Wave 10 (UI Component Unification, Top-Bar/Console Polish & Playtester Diagnostics):** Quick win `BL-095` (Disable Accidental Double-Click Launch) → Foundational visual unifications `BL-092` (Unified Reusable Status Bar) → `BL-097` (Unified `WP_TOP_BAR` Redesign & Plant-Wide Status Bar) and `BL-093` (Sensor Alarm Mock-up & `Short`/`Long`/`Info` Card Taxonomy) → `BL-094` (`SensorDetailWindow` Tabs & Configurable 64-Point Sampling) + `BL-098` (`TurbineDetailWindow` Dedicated `Alarms` & `Work Orders` Tabs) + `BL-096` (`DispatchOrderWindow` Live Ticket Preview Sidebar) + `BL-091` (Offline Playtester Logging & Crash Report Bundler).
@@ -58,24 +58,23 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ## 📋 Planned
 
-### 🔴 [CRITICAL] [BL-101] Developer Context, Documentation & Backlog Modularization (Token Efficiency & Fast Navigation)
+### 🔴 [CRITICAL] [BL-101] Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)
 > **[CRITICAL PRIORITY]** Eliminate recurring per-turn context bloat, duplicate workspace rule loading, and multi-file discovery overhead before tackling remaining Wave 8–10 features.
 - **Status:** Planned
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** Low
-- **Details:** Restructure project navigation docs, backlog storage, and local developer agent instructions to sharply reduce per-session token spend and speed up everyday development without losing architectural rigor:
-  - **Compact `BACKLOG.md` Index + Per-Item Specs:** Refactor `BACKLOG.md` (~75 KB) into a lightweight, scannable root index (~3–5 KB listing ID, Priority, Status, Effort, 1-line summary, and dependencies) paired with standalone per-item spec files under `docs/backlog/BL-XXX.md` so sessions only load the specific item(s) being implemented rather than ~18–20k tokens on Turn 1.
+- **Details:** Restructure project navigation docs and local developer agent instructions to sharply reduce per-session token spend and speed up everyday development without losing architectural rigor *(backlog modularization & skill tooling broken out into `BL-103`)*:
   - **Root `CODEBASE_MAP.md` (1–2 KB):** Add a concise architectural map at the repository root mapping major feature areas (LOTO gates, BESS/Grid, Alarms rail, Save/Load & migrations, `ACTION_BTN` state machine, 4-tier OT/SCADA sensors, UI walkthroughs, Chaos Engine) to their exact 3–4 source files to eliminate repeated exploratory searches.
   - **Eliminate Duplicate & Bloated Local Agent Context:**
     - Keep only the primary `WindPark` repository open in normal multi-root workspaces (syncing private config on demand) so always-on rules are never injected twice per turn (~18 KB saved every turn).
-    - Trim top-level local rule instructions to a ~3 KB core invariant + pointer sheet, moving detailed `ACTION_BTN` state transitions and release/security checklists strictly into their dedicated on-demand skill docs.
+    - Trim top-level local rule instructions to a ~3 KB core invariant + pointer sheet, moving detailed `ACTION_BTN` state transitions and release/security checklists strictly into their dedicated on-demand skill docs (and trimming the always-on backlog rule to a ~5-line pointer once `BL-103` ships).
     - Remove historical Change Logs from schema skill docs (currently 52–71% of each file, already tracked in Git history).
     - Split the 42 KB UI style guide skill into a concise ~5–8 KB core cheat sheet plus on-demand topic reference files (buttons/toggles, DataGrids, dialogs, alarms), and scope mandatory reads of `docs/ui/action-btn-reference.html` (62 KB) strictly to edits touching interactive `ACTION_BTN` / `SYS ARM` styling or state transitions.
   - **Lean Build/Test Iteration Conventions:** Document filtered test/build iteration commands (`dotnet test --no-restore --nologo -v minimal --filter ...`, reserving full-suite runs for pre-commit verification) and clean single-feature session / compaction habits.
 - **Technical Notes:**
-  - **Backlog Tooling Parity (`tools/schema-validator/validate.py`, `tools/backlog-pruner/prune_backlog.py`):** Update `validate_backlog_pruning` and `prune_backlog.py` so the new compact `BACKLOG.md` index + `docs/backlog/BL-XXX.md` layout validates cleanly in CI (including when local-only config directories are absent) and continues archiving completed items cleanly into `docs/BACKLOG_ARCHIVE.md`.
+  - **Sibling Coordination (`BL-103`):** Backlog storage modularization, CLI tooling, and the global reusable `backlog-manager` skill are tracked independently under `BL-103` so `BL-101` remains narrowly focused on `CODEBASE_MAP.md`, local agent context trimming, and test-iteration hygiene.
   - **Validator Skill Checks (`tools/schema-validator/validate.py`):** Verify `validate_skills` continues passing after removing historical Change Log sections and splitting the UI style guide into a compact `SKILL.md` + `references/` sub-docs.
-  - **Public Privacy Boundary:** Keep `CODEBASE_MAP.md`, `BACKLOG.md`, and `docs/backlog/` free of personal identifiers, local machine paths, or broken links to local-only excluded configuration files.
+  - **Public Privacy Boundary:** Keep `CODEBASE_MAP.md` free of personal identifiers, local machine paths, or broken links to local-only excluded configuration files.
 
 ### 🔴 [CRITICAL] [BL-102] Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)
 > **[CRITICAL PRIORITY]** Break up the 12 oversized `>1,500`-line source files (up to 6,847 lines / 374 KB) into focused 250–600-line modules to slash agent read/edit token costs, prevent unintended side effects, and improve maintainability.
@@ -100,6 +99,22 @@ Before implementing any planned item, align with these active cross-cutting inva
   - **Pure Structural Refactor Invariants:** Use `partial class` splits first for zero-risk API/namespace stability, extracting pure internal collaborator classes only where state boundaries are already clean. Preserve exact deterministic stage ordering, PRNG substream call order, and Chaos Visibility Firewall boundaries—every existing headless determinism, Chaos, OT/SCADA audit, and UI test MUST pass unmodified after each phase.
   - **Walkthrough & XAML Target Parity (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/`):** When extracting `UserControl`s from `MainWindow.xaml`, verify `VisualTreeHelper` / `FindName` lookup used by `UiWalkthroughOverlay` and `DebugTag.Info` still resolves every walkthrough target and screenshot automation selector cleanly.
   - **Incremental Delivery:** Execute and verify in clean phase-by-phase checkpoints (Phase 1 Engines → Phase 2 Contracts/Adapters → Phase 3 WPF UI), running `dotnet build` and full `dotnet test` + `uv run tools/schema-validator/validate.py` at the end of each phase.
+
+### 🔴 [CRITICAL] [BL-103] Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill
+> **[CRITICAL PRIORITY]** Break backlog management into a dedicated, durable, token-efficient system usable by both humans and agents across WindPark and other repositories.
+- **Status:** Planned
+- **Priority:** 🔴 Critical
+- **Approximate Effort:** Medium
+- **Details:** Replace manual monolithic `BACKLOG.md` (~86 KB) editing with a mechanically enforced, multi-repo-ready backlog workflow powered by a global reusable Antigravity skill and a zero-dependency deterministic CLI:
+  - **Compact Generated `BACKLOG.md` Index (~3–5 KB) + Per-Item Specs (`docs/backlog/BL-XXX.md`):** Refactor `BACKLOG.md` into a lightweight, machine-generated root index (Active Cross-Feature Synergies, Recommended Build Order, compact Status/Priority tables linking to each item, and up to 25 recent completed items) paired with standalone Markdown spec files under `docs/backlog/BL-XXX.md` using structured YAML frontmatter (`id`, `title`, `status`, `priority`, `effort`, `wave`, `hold`, `holdReason`, `dependsOn`, `completedDate`) plus `Details` and `Technical Notes` sections so sessions only read the specific item(s) being worked on.
+  - **Global Reusable Antigravity Skill (`~/.gemini/config/skills/backlog-manager/`):** Author a repo-agnostic global user skill (`SKILL.md`, templates, and portable helper scripts) usable directly by both the user and any agent across multiple projects—covering interactive backlog triage, rough-entry auto-enrichment, status transitions, `HOLD` guardrails, dependency inspection, and archiving—while auto-detecting repo-local CLI/config overrides when present (e.g., WindPark's conventions).
+  - **Deterministic Repo Backlog CLI (`tools/backlog/backlog.py`):** Provide a stdlib-only Python CLI (unifying and superseding `tools/backlog-pruner/prune_backlog.py`) supporting `list`, `show`, `add`, `update`, `status`, `render`, `prune`, and `validate`—mechanically guaranteeing collision-proof sequential `BL-XXX` IDs across active specs and `docs/BACKLOG_ARCHIVE.md`, strict canonical sorting (`In-progress → Planned → Complete`, `MVP → Critical → High → Medium → Low`, ID tie-breaker), hard `HOLD` protection (`BL-055`, `BL-061`, `BL-089`), automatic overflow archiving past 25 completed items, and reproducible `BACKLOG.md` generation.
+  - **Lightweight Local Pointer Rule:** Shrink the always-on local backlog governance rule down to a concise ~5-line pointer directing sessions to scan the compact `BACKLOG.md` index and activate the `backlog-manager` skill for any backlog mutations.
+- **Technical Notes:**
+  - **CI & Validator Parity (`tools/schema-validator/validate.py`, `tools/backlog/backlog.py`, `.github/workflows/`):** Extend `tools/schema-validator/validate.py` (`validate_backlog_pruning` / `validate_backlog_integrity`) to verify 1:1 `BACKLOG.md` index ↔ `docs/backlog/BL-XXX.md` parity, valid frontmatter schema/enums, unique `BL-XXX` IDs across active items and `docs/BACKLOG_ARCHIVE.md`, canonical sorting, `--check` generated-index drift detection, and `<= 25` completed items—running 100% standalone in CI without depending on the user's global skill directory.
+  - **Zero-Loss Migration & Archive Continuity (`docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`):** Migrate every active item from `BACKLOG.md` into `docs/backlog/BL-XXX.md` with zero loss of Details, Technical Notes, or `⛔ HOLD` notices, while preserving `docs/BACKLOG_ARCHIVE.md` and automated overflow archiving seamlessly.
+  - **Global Skill Portability & Public Privacy Boundary:** Keep the global skill (`~/.gemini/config/skills/backlog-manager/`) strictly outside tracked WindPark repository files; keep all public tracked files (`BACKLOG.md`, `docs/backlog/*.md`, `tools/backlog/`) free of personal identifiers, local machine paths, or broken links to excluded local/global configuration directories.
+  - **Automated Verification (`tests/` / Python unittest):** Add unit tests validating sequential ID collision prevention (active + archive), canonical sort ordering, `HOLD` transition blocks unless explicitly forced, deterministic index rendering, `--check` drift failure, and `> 25` completed-item archiving.
 
 ---
 
