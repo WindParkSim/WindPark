@@ -171,6 +171,94 @@ public sealed class PlantOverviewAndDashboardsTests
         Assert.DoesNotContain("wear", detailVm.WindExposureNote, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void CashBalanceHeroTile_ComputesFormattingRateAndExceptionSeverity_AndRelocatesOutOfTopBar()
+    {
+        var nominalSnap = BuildSnapshot(genMw: 28.4, ratedMw: 42.0, demandMw: 24.0, poiExportMw: 28.4, spotPrice: 46.5, bessSoc: 68.0, blackout: false, faultUnits: 0);
+        nominalSnap = nominalSnap with
+        {
+            PlantBessGrid = nominalSnap.PlantBessGrid with
+            {
+                CashBalanceUsd = 4_812_400.0,
+                TickRevenueUsd = 80.0,
+                TickOpexUsd = 11.3333333333
+            }
+        };
+
+        var nominalCash = PlantOverviewMetricsCalculator.ComputeCashBalance(nominalSnap);
+        Assert.Equal("$4,812,400", nominalCash.FormattedBalance);
+        Assert.Equal("+$4,120/hr", nominalCash.FormattedNetPerHour);
+        Assert.False(nominalCash.IsNegativeCashflow);
+        Assert.Equal(OverviewStatusSeverity.NOMINAL, nominalCash.Severity);
+        Assert.Equal(string.Empty, nominalCash.StatusBadgeText);
+
+        var lowSnap = nominalSnap with { PlantBessGrid = nominalSnap.PlantBessGrid with { CashBalanceUsd = 185_400.0 } };
+        var lowCash = PlantOverviewMetricsCalculator.ComputeCashBalance(lowSnap);
+        Assert.Equal("$185,400", lowCash.FormattedBalance);
+        Assert.Equal(OverviewStatusSeverity.WARNING, lowCash.Severity);
+        Assert.Equal("LOW", lowCash.StatusBadgeText);
+
+        var overdrawnSnap = nominalSnap with
+        {
+            PlantBessGrid = nominalSnap.PlantBessGrid with
+            {
+                CashBalanceUsd = -42_500.0,
+                TickRevenueUsd = 5.0,
+                TickOpexUsd = 40.8333333333
+            }
+        };
+        var overdrawnCash = PlantOverviewMetricsCalculator.ComputeCashBalance(overdrawnSnap);
+        Assert.Equal("-$42,500", overdrawnCash.FormattedBalance);
+        Assert.Equal("-$2,150/hr", overdrawnCash.FormattedNetPerHour);
+        Assert.True(overdrawnCash.IsNegativeCashflow);
+        Assert.Equal(OverviewStatusSeverity.CRITICAL, overdrawnCash.Severity);
+        Assert.Equal("OVERDRAWN", overdrawnCash.StatusBadgeText);
+
+        var standbySnap = StandbySimulationSessionHost.BuildEmptyStandbySnapshot();
+        var standbyCash = PlantOverviewMetricsCalculator.ComputeCashBalance(standbySnap, isStandby: true);
+        Assert.Equal("$0", standbyCash.FormattedBalance);
+        Assert.Equal("+$0/hr", standbyCash.FormattedNetPerHour);
+        Assert.Equal(OverviewStatusSeverity.NOMINAL, standbyCash.Severity);
+
+        // Verify ViewModel updates live cash display and net hourly rate
+        var host = new StubDashboardSessionHost(nominalSnap);
+        var vm = new ScadaMainViewModel(host);
+        Assert.Equal("$4,812,400", vm.CashDisplay);
+        Assert.Equal("+$4,120/hr", vm.PlantHeroCashRateText);
+
+        vm.ApplySnapshot(overdrawnSnap);
+        Assert.Equal("-$42,500", vm.CashDisplay);
+        Assert.Equal("-$2,150/hr", vm.PlantHeroCashRateText);
+
+        // Verify MainWindow.xaml removes WP_TOP_KPI_CASH from top bar and embeds WP_PLANT_STAT_CASH in WP_PLANT_STATS_CARD
+        var repoRoot = LocateRepoRoot();
+        string mainXaml = System.IO.File.ReadAllText(System.IO.Path.Combine(repoRoot, "src", "ui", "MainWindow.xaml"));
+        Assert.DoesNotContain("x:Name=\"WP_TOP_KPI_CASH\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"WP_PLANT_STAT_CASH\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"WP_PLANT_STAT_CASH_VAL\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("x:Name=\"WP_PLANT_STAT_CASH_RATE\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("PlantStatCashCard_Click", mainXaml, StringComparison.Ordinal);
+
+        string helpGuideHtml = System.IO.File.ReadAllText(System.IO.Path.Combine(repoRoot, "docs", "help", "operations-overview-guide.html"));
+        Assert.Contains("CASH BALANCE", helpGuideHtml, StringComparison.Ordinal);
+        Assert.Contains("UX Element Key", helpGuideHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("—", helpGuideHtml, StringComparison.Ordinal);
+    }
+
+    private static string LocateRepoRoot()
+    {
+        var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "WindPark.sln")))
+            {
+                return dir.FullName;
+            }
+            dir = dir.Parent;
+        }
+        throw new System.IO.DirectoryNotFoundException("Could not locate WindPark repository root.");
+    }
+
     private static ScadaSnapshot BuildSnapshot(
         double genMw,
         double ratedMw,

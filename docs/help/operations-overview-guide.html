@@ -25,7 +25,7 @@
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .grid-2col { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: start; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     @media (max-width: 860px) {
       .grid-2col, .grid-3, .grid-4 { grid-template-columns: 1fr; }
@@ -54,11 +54,57 @@
     .scada-clickable { cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
     .scada-clickable:hover { background-color: #162230 !important; border-color: #4B637E !important; }
     .pip-smooth { transition: left 120ms ease-out, width 120ms ease-out; }
-    .slider-group { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #263445; }
-    .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .slider-group { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #263445; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
     input[type="range"] { width: 100%; accent-color: #2DD4BF; cursor: pointer; }
     .swatch { width: 40px; height: 14px; border-radius: 3px; flex-shrink: 0; }
     .callout { background: #0E151E; border: 1px solid #263445; border-radius: 6px; padding: 12px; font-size: 12px; margin-top: 12px; }
+    .zone-box { position: relative; transition: box-shadow 150ms ease; }
+    .zone-highlight { box-shadow: 0 0 0 2px #2DD4BF, 0 0 12px rgba(45, 212, 191, 0.45) !important; }
+    .pin-dot {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #164E56;
+      border: 1.5px solid #2DD4BF;
+      color: #FFFFFF;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .key-card {
+      background: #0E151E;
+      border: 1px solid #233346;
+      border-radius: 6px;
+      padding: 12px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+    .key-card:hover { border-color: #4B637E; }
+    .key-card.active { border-color: #2DD4BF; background: #13252C; }
+    .callout-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      background: #164E56;
+      border: 1px solid #2DD4BF;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -66,29 +112,30 @@
     <header class="card">
       <div class="row-between">
         <span class="eyebrow">WindPark Control-Room Operator Guide</span>
-        <div style="display:flex; gap:6px; align-items:center;">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <span class="muted" style="font-size:12px;">Preview Width:</span>
           <button id="width-wide" class="active" onclick="setRailWidth('wide')">Standard (1920px)</button>
           <button id="width-narrow" onclick="setRailWidth('narrow')">Compact (1260px)</button>
+          <button id="pins-toggle" class="active" onclick="togglePins()">Numbered Pins</button>
         </div>
       </div>
       <h1>Reading the Plant-Wide Operations Overview &amp; Dashboards</h1>
-      <p class="muted" style="margin-top:6px; max-width:820px;">
-        The <strong style="color:#E6EDF3;">Plant-Wide Operations</strong> panel sits at the top of your right-hand control rail and highlights the three live metrics you rely on most during every shift: <strong style="color:#E6EDF3;">Generation</strong>, <strong style="color:#E6EDF3;">Grid Demand</strong>, and <strong style="color:#E6EDF3;">Market Price</strong>. Use the interactive controls below to practice reading real operating states before taking command of a live plant.
+      <p class="muted" style="margin-top:6px; max-width:840px;">
+        The <strong style="color:#E6EDF3;">Plant-Wide Operations</strong> panel sits at the top of your right-hand control rail and brings together the four live metrics you monitor on every shift: <strong style="color:#E6EDF3;">Generation</strong>, <strong style="color:#E6EDF3;">Grid Demand</strong>, <strong style="color:#E6EDF3;">Cash Balance</strong> (with live net hourly cashflow), and <strong style="color:#E6EDF3;">Market Price</strong>. Use the controls below to practice reading real operating states before taking command of a live plant.
       </p>
     </header>
 
     <div class="grid-2col">
       <section class="card">
         <h2>Interactive Panel Preview</h2>
-        <p class="muted" style="font-size:12px; margin-top:2px;">Click any card or the Dashboards button to switch the historical dashboard preview below.</p>
+        <p class="muted" style="font-size:12px; margin-top:2px;">Click any KPI tile, the balance bar, or Dashboards... to preview its matching historical dashboard view below.</p>
         <div class="preview-shell" id="preview-main"></div>
         <div class="callout" id="live-callout"></div>
       </section>
 
       <aside class="card">
         <h2>Try Different Operating Conditions</h2>
-        <p class="muted" style="font-size:12px; margin-top:2px; margin-bottom:12px;">Pick a realistic plant scenario or drag the sliders to see how the moving balance pips, zebra stripes, and split-color price chart respond.</p>
+        <p class="muted" style="font-size:12px; margin-top:2px; margin-bottom:10px;">Pick a realistic plant scenario or drag the sliders to see how the 3-column hero row, moving balance pips, zebra stripes, split-color price chart, and cash alerts respond.</p>
         <div class="grid-2">
           <button data-preset="normal" class="preset-btn" onclick="applyPreset('normal')">Normal Surplus</button>
           <button data-preset="negative" class="preset-btn" onclick="applyPreset('negative')">Negative Spot Price</button>
@@ -96,6 +143,8 @@
           <button data-preset="peak" class="preset-btn" onclick="applyPreset('peak')">Peak Price Surge</button>
           <button data-preset="curtailed" class="preset-btn" onclick="applyPreset('curtailed')">AGC Curtailment + LOTO</button>
           <button data-preset="blackout" class="preset-btn" onclick="applyPreset('blackout')">138 kV Grid Blackout</button>
+          <button data-preset="lowcash" class="preset-btn" onclick="applyPreset('lowcash')">Low Cash (&lt; $250k)</button>
+          <button data-preset="overdrawn" class="preset-btn" onclick="applyPreset('overdrawn')">Overdrawn Cash (&lt; $0)</button>
         </div>
 
         <div class="slider-group">
@@ -115,13 +164,25 @@
             <div class="slider-label"><span class="muted">Wholesale Spot Price</span><span id="lbl-price" class="mono" style="color:#2DD4BF; font-weight:700;">$46.5/MWh</span></div>
             <input id="sl-price" type="range" min="-25" max="150" step="0.5" value="46.5" oninput="onSliderChange()" />
           </label>
+          <label>
+            <div class="slider-label"><span class="muted">Station Cash Balance</span><span id="lbl-cash" class="mono" style="color:#F8FAFC; font-weight:700;">$4,812,400</span></div>
+            <input id="sl-cash" type="range" min="-150000" max="12000000" step="25000" value="4812400" oninput="onSliderChange()" />
+          </label>
         </div>
       </aside>
     </div>
 
     <section class="card" style="display:flex; flex-direction:column; gap:12px;">
       <div>
-        <h2>How to Read the Visual Indicators</h2>
+        <h2>UX Element Key (Click or Hover to Highlight)</h2>
+        <p class="muted" style="font-size:12px; margin-top:4px;">Every number below corresponds to a numbered pin on the interactive preview above.</p>
+      </div>
+      <div class="grid-3" id="ux-key-grid"></div>
+    </section>
+
+    <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <h2>How to Read the Live Power Balance Zones</h2>
         <p class="muted" style="font-size:12px; margin-top:4px;">
           The <strong style="color:#E6EDF3;">Live Power Balance</strong> meter tracks two moving markers along your plant's megawatt scale: the top marker (<strong style="color:#2DD4BF;">▼ GEN</strong>) shows your net plant supply (wind plus or minus BESS flow), and the bottom marker (<strong style="color:#38BDF8;">▲ DEM</strong>) shows live utility grid demand.
         </p>
@@ -152,9 +213,9 @@
     </section>
 
     <section class="card">
-      <h2>Opening Detailed History: Plant Dashboards</h2>
+      <h2>Opening Detailed History: Plant Dashboards &amp; Financial Ledger</h2>
       <p class="muted" style="font-size:12px; margin-top:4px; margin-bottom:12px;">
-        Click <strong style="color:#E6EDF3;">Generation</strong>, <strong style="color:#E6EDF3;">Grid Demand</strong>, the <strong style="color:#E6EDF3;">Live Power Balance</strong> bar, <strong style="color:#E6EDF3;">Market Price</strong>, or <strong style="color:#E6EDF3;">Dashboards...</strong> at any time to open the unified Plant Dashboards window straight to its matching tab.
+        Click <strong style="color:#E6EDF3;">GEN</strong>, <strong style="color:#E6EDF3;">DEMAND</strong>, the <strong style="color:#E6EDF3;">Live Power Balance</strong> bar, <strong style="color:#E6EDF3;">Market Price</strong>, or <strong style="color:#E6EDF3;">Dashboards...</strong> to open the unified Plant Dashboards window straight to its matching tab. Click <strong style="color:#E6EDF3;">Cash Balance</strong> anytime to open the full Financial Ledger and Lost-MWh report.
       </p>
       <div id="unified-dashboard-frame" style="background:#0B1016; border:1.5px solid #2A3C52; border-radius:8px; overflow:hidden;"></div>
     </section>
@@ -162,17 +223,32 @@
 
   <script>
     const PRESETS = {
-      normal: { gen: 28.4, dem: 24.0, bess: -2.0, price: 46.5, rated: 42.0, poiCap: 145.0, bessSoc: 68, auxBus: 'GRID AUX', online: 12, total: 12, faults: 0, loto: 0, curtCause: 'None', curtMw: 0, blackout: false },
-      negative: { gen: 35.6, dem: 14.0, bess: -4.0, price: -14.5, rated: 42.0, poiCap: 145.0, bessSoc: 41, auxBus: 'GRID AUX', online: 12, total: 12, faults: 0, loto: 0, curtCause: 'Economic Floor Inactive', curtMw: 0, blackout: false },
-      deficit: { gen: 16.2, dem: 31.8, bess: 4.0, price: 64.0, rated: 42.0, poiCap: 145.0, bessSoc: 54, auxBus: 'GRID AUX', online: 12, total: 12, faults: 0, loto: 0, curtCause: 'None', curtMw: 0, blackout: false },
-      peak: { gen: 36.8, dem: 40.5, bess: 6.5, price: 128.5, rated: 42.0, poiCap: 145.0, bessSoc: 78, auxBus: 'GRID AUX', online: 12, total: 12, faults: 0, loto: 0, curtCause: 'None', curtMw: 0, blackout: false },
-      curtailed: { gen: 18.0, dem: 29.0, bess: 0.0, price: 39.0, rated: 42.0, poiCap: 18.0, bessSoc: 88, auxBus: 'GRID AUX', online: 10, total: 12, faults: 0, loto: 2, curtCause: 'AGC Grid Order (18 MW Cap)', curtMw: 14.4, blackout: false },
-      blackout: { gen: 0.0, dem: 31.0, bess: 0.0, price: 0.0, rated: 42.0, poiCap: 0.0, bessSoc: 16, auxBus: 'BACKUP DIESEL', online: 0, total: 12, faults: 1, loto: 0, curtCause: '138 kV Utility Blackout', curtMw: 27.5, blackout: true }
+      normal:    { gen: 28.4, dem: 24.0, bess: -2.0, price: 46.5,  rated: 42.0, poiCap: 145.0, bessSoc: 68, auxBus: 'GRID AUX',      online: 12, total: 12, faults: 0, loto: 0, curtMw: 0,    blackout: false, cash: 4812400, rateHr: 4120 },
+      negative:  { gen: 35.6, dem: 14.0, bess: -4.0, price: -14.5, rated: 42.0, poiCap: 145.0, bessSoc: 41, auxBus: 'GRID AUX',      online: 12, total: 12, faults: 0, loto: 0, curtMw: 0,    blackout: false, cash: 2514800, rateHr: -1240 },
+      deficit:   { gen: 16.2, dem: 31.8, bess: 4.0,  price: 64.0,  rated: 42.0, poiCap: 145.0, bessSoc: 54, auxBus: 'GRID AUX',      online: 12, total: 12, faults: 0, loto: 0, curtMw: 0,    blackout: false, cash: 3940200, rateHr: 2980 },
+      peak:      { gen: 36.8, dem: 40.5, bess: 6.5,  price: 128.5, rated: 42.0, poiCap: 145.0, bessSoc: 78, auxBus: 'GRID AUX',      online: 12, total: 12, faults: 0, loto: 0, curtMw: 0,    blackout: false, cash: 8425600, rateHr: 12650 },
+      curtailed: { gen: 18.0, dem: 29.0, bess: 0.0,  price: 39.0,  rated: 42.0, poiCap: 18.0,  bessSoc: 88, auxBus: 'GRID AUX',      online: 10, total: 12, faults: 0, loto: 2, curtMw: 14.4, blackout: false, cash: 3180500, rateHr: 1420 },
+      blackout:  { gen: 0.0,  dem: 31.0, bess: 0.0,  price: 0.0,   rated: 42.0, poiCap: 0.0,   bessSoc: 16, auxBus: 'BACKUP DIESEL', online: 0,  total: 12, faults: 1, loto: 0, curtMw: 27.5, blackout: true,  cash: 1940000, rateHr: -1860 },
+      lowcash:   { gen: 19.2, dem: 27.5, bess: 2.5,  price: 54.0,  rated: 42.0, poiCap: 145.0, bessSoc: 52, auxBus: 'GRID AUX',      online: 11, total: 12, faults: 0, loto: 1, curtMw: 0,    blackout: false, cash: 185400,  rateHr: 890 },
+      overdrawn: { gen: 12.0, dem: 30.2, bess: 0.0,  price: 38.0,  rated: 42.0, poiCap: 145.0, bessSoc: 18, auxBus: 'GRID AUX',      online: 9,  total: 12, faults: 1, loto: 2, curtMw: 0,    blackout: false, cash: -42500,  rateHr: -2150 }
     };
+
+    const UX_KEY_ITEMS = [
+      { id: 1, zone: 'zone-1', title: 'Header, Online Ratio & Dashboards', desc: 'Displays the live online-to-commissioned turbine ratio badge (colored only on faults, LOTO, or curtailment) and opens the 4-tab Plant Dashboards window.' },
+      { id: 2, zone: 'zone-2', title: 'Generation KPI (GEN)', desc: 'Live active wind generation in MW. Stays calm slate nominally, turns amber if curtailed, and turns red during a utility blackout. Click for Generation & Fleet trends.' },
+      { id: 3, zone: 'zone-3', title: 'Grid Demand KPI (DEMAND)', desc: 'Live utility consumer load in MW. Click to inspect Grid Demand & BESS history.' },
+      { id: 4, zone: 'zone-4', title: 'Cash Balance & Hourly Rate', desc: 'Live station USD cash balance paired with net hourly cashflow (+$/hr or -$/hr). Turns amber below $250,000 and red if overdrawn (< $0). Click to open the full Financial Ledger.' },
+      { id: 5, zone: 'zone-5', title: 'Live Power Balance Meter', desc: 'Tracks moving ▼ GEN and ▲ DEM markers across the plant scale: teal surplus, red-zebra unprofitable negative-LMP over-production, or blue-zebra grid deficit.' },
+      { id: 6, zone: 'zone-6', title: 'Market Price & 2-Hour Trend', desc: 'Shows live wholesale spot LMP ($/MWh) and a split-color 2-hour sparkline crossing the $0 break-even axis. Border elevates red when spot prices go negative.' },
+      { id: 7, zone: 'zone-7', title: 'Switchyard & Exception Strip', desc: 'One-line summary of switchyard status, BESS SoC/flow, auxiliary bus source, and active equipment exceptions. Click to open BESS & Switchyard controls.' }
+    ];
+
     const PRICE_SHAPE_OFFSETS = [14.0, 11.8, 12.6, 9.4, 7.2, 8.1, 5.5, 3.8, 4.4, 2.2, 1.0, 0.0];
-    let state = { ...PRESETS.negative }, activePreset = 'negative', railWidth = 'wide', dashTab = 'market', dashRange = '24H';
+    let state = { ...PRESETS.negative }, activePreset = 'negative', railWidth = 'wide', dashTab = 'market', dashRange = '24H', showPins = true, highlightedZone = null;
 
     function formatPrice(p) { return p < 0 ? `-$${Math.abs(p).toFixed(1)}` : `$${p.toFixed(1)}`; }
+    function formatUsd(v) { const a = Math.round(Math.abs(v)).toLocaleString('en-US'); return v < 0 ? `-$${a}` : `$${a}`; }
+    function formatRate(r) { const a = Math.round(Math.abs(r)).toLocaleString('en-US'); return r >= 0 ? `+$${a}/hr` : `-$${a}/hr`; }
 
     function deriveVisuals(s) {
       const effectiveSupply = Math.max(0, s.gen + s.bess);
@@ -200,6 +276,13 @@
       const genAccent = s.blackout ? '#F43F5E' : (isCurtailed ? '#F59E0B' : '#2DD4BF');
       const badgeColor = (s.blackout || s.faults > 0) ? '#F43F5E' : ((s.loto > 0 || isCurtailed) ? '#F59E0B' : '#2DD4BF');
 
+      const cashCrit = s.cash < 0;
+      const cashWarn = !cashCrit && s.cash < 250000;
+      const cashBg = cashCrit ? '#2A1219' : (cashWarn ? '#221C11' : '#0E151E');
+      const cashBorder = cashCrit ? '#F43F5E' : (cashWarn ? '#F59E0B' : '#233346');
+      const cashValColor = cashCrit ? '#FDA4AF' : (cashWarn ? '#FCD34D' : '#F8FAFC');
+      const cashRateColor = s.rateHr < -0.5 ? '#F43F5E' : '#2DD4BF';
+
       const exceptions = [];
       let statusKind = 'nominal';
       if (s.blackout) { exceptions.push(`138 kV BLACKOUT (${s.auxBus})`); statusKind = 'critical'; }
@@ -224,14 +307,16 @@
           });
 
       let callout = '';
-      if (s.blackout) callout = '<strong>138 kV Utility Blackout:</strong> Main POI breaker is open and the plant cannot export power. Your Station Auxiliary Bus has shifted to the Backup Diesel Generator.';
-      else if (isNegativeOverprod) callout = '<strong>Negative Market Price (Over-Production Loss):</strong> Only the Market Price border turns red while the Live Power Balance bar switches to Red Zebra Stripes and flags OVER-PROD (LOSS). Charge BESS or apply economic curtailment to stop exporting at a loss.';
+      if (cashCrit) callout = '<strong>Overdrawn Cash Balance (&lt; $0):</strong> The Cash Balance tile highlights in red to warn of negative liquidity. Click the tile to open the Financial Ledger and diagnose revenue, payroll, or penalty drains.';
+      else if (cashWarn) callout = '<strong>Low Cash Balance (&lt; $250,000):</strong> The Cash Balance tile highlights in amber while operating reserves are tight. Avoid major unbudgeted CapEx or rush contractor fees until reserves recover.';
+      else if (s.blackout) callout = '<strong>138 kV Utility Blackout:</strong> Main POI breaker is open and the plant cannot export power. Your Station Auxiliary Bus has shifted to the Backup Diesel Generator.';
+      else if (isNegativeOverprod) callout = '<strong>Negative Market Price (Over-Production Loss):</strong> The Market Price border turns red while the Live Power Balance bar switches to Red Zebra Stripes and flags OVER-PROD (LOSS), accompanied by negative hourly cashflow.';
       else if (isCurtailed) callout = '<strong>Active AGC Curtailment:</strong> Output is capped below available wind capacity by a grid order, and two turbines are isolated under LOTO.';
-      else if (s.price >= 85) callout = '<strong>Peak Market Pricing:</strong> Wholesale prices are elevated. Discharging BESS or running healthy turbines at full output maximizes revenue.';
+      else if (s.price >= 85) callout = '<strong>Peak Market Pricing:</strong> Wholesale prices are elevated. Discharging BESS or running healthy turbines at full output maximizes hourly cashflow.';
       else if (netDelta < -0.4) callout = '<strong>Grid Demand Deficit (Blue Zebra):</strong> Local demand exceeds current plant supply, so external grid generators cover the shortfall.';
-      else callout = '<strong>Nominal Operation:</strong> Cards stay calm in neutral slate so abnormal conditions stand out immediately when they arrive.';
+      else callout = '<strong>Nominal Operation:</strong> All hero tiles, including Cash Balance, stay calm in neutral slate so abnormal conditions stand out immediately when they arrive.';
 
-      return { effectiveSupply, netDelta, isNegativeOverprod, balanceLabel, balanceColor, priceColor, posLineColor, priceTier, priceBorder, isCurtailed, genColor, genAccent, statusKind, statusText, badgeColor, genSeries, demSeries, priceSeries, callout };
+      return { effectiveSupply, netDelta, isNegativeOverprod, balanceLabel, balanceColor, priceColor, posLineColor, priceTier, priceBorder, isCurtailed, genColor, genAccent, cashBg, cashBorder, cashValColor, cashRateColor, statusKind, statusText, badgeColor, genSeries, demSeries, priceSeries, callout };
     }
 
     function splitPriceChartSvg(data, posColor, opts = {}) {
@@ -271,7 +356,10 @@
     }
 
     function renderMainPanel(s, v) {
-      const numSize = railWidth === 'narrow' ? '22px' : '25px';
+      const narrow = railWidth === 'narrow';
+      const mwSize = narrow ? '16px' : '20px';
+      const cashSize = narrow ? '14px' : '16.5px';
+      const priceSize = narrow ? '19px' : '21px';
       const maxScale = Math.max(s.rated, s.dem, 42);
       const supplyPct = Math.max(0, Math.min(100, (v.effectiveSupply / maxScale) * 100));
       const demPct = Math.max(0, Math.min(100, (s.dem / maxScale) * 100));
@@ -286,29 +374,41 @@
       const stripBorder = v.statusKind === 'critical' ? '#F43F5E' : (v.statusKind === 'warning' ? '#F59E0B' : '#233346');
       const stripBg = v.statusKind === 'critical' ? '#2A1219' : (v.statusKind === 'warning' ? '#221C11' : '#0E151E');
       const stripFg = v.statusKind === 'critical' ? '#FDA4AF' : (v.statusKind === 'warning' ? '#FCD34D' : '#8B9EB0');
+      const pin = n => showPins ? `<span class="pin-dot">${n}</span>` : '';
+      const hl = z => highlightedZone === z ? ' zone-highlight' : '';
 
       return `<div style="background:#111923; border:1px solid #2A3C52; border-radius:6px; padding:10px;">
-        <div class="row-between" style="margin-bottom:8px;">
+        <div class="zone-box row-between${hl('zone-1')}" style="margin-bottom:7px; border-radius:4px;">
+          ${pin(1)}
           <span style="font-size:11.5px; font-weight:700; color:#2DD4BF;">PLANT-WIDE OPERATIONS</span>
           <div style="display:flex; gap:6px; align-items:center;">
-            <span class="mono" style="background:#0E151E; border:1px solid ${v.badgeColor}; color:${v.badgeColor}; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:3px;">${s.online}/${s.total} ONLINE</span>
-            <button onclick="selectDashTab('generation')" style="font-size:10.5px; padding:3px 8px;">Dashboards...</button>
+            <span class="mono" style="background:#0E151E; border:1px solid ${v.badgeColor}; color:${v.badgeColor}; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px;">${s.online}/${s.total} ONLINE</span>
+            <button onclick="selectDashTab('generation')" style="font-size:10.5px; padding:2.5px 8px;">Dashboards...</button>
           </div>
         </div>
-        <div class="grid-2" style="gap:8px;">
-          <div onclick="selectDashTab('generation')" class="scada-clickable" style="background:#0E151E; border:1px solid ${s.blackout ? '#F43F5E' : (v.isCurtailed ? '#F59E0B' : '#233346')}; border-radius:4px; padding:8px 10px;">
-            <div class="row-between"><span style="font-size:10px; font-weight:700; color:#8B9EB0;"><span style="color:${supplyPipColor};">▼</span> GENERATION</span><span class="mono muted" style="font-size:10.5px;">↗</span></div>
-            <div class="mono" style="margin-top:2px;"><span style="font-size:${numSize}; font-weight:700; color:${v.genColor};">${s.gen.toFixed(1)}</span> <span class="muted" style="font-size:11.5px;">MW</span></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1.28fr; gap:6px;">
+          <div onclick="selectDashTab('generation')" class="zone-box scada-clickable${hl('zone-2')}" style="background:#0E151E; border:1px solid ${s.blackout ? '#F43F5E' : (v.isCurtailed ? '#F59E0B' : '#233346')}; border-radius:4px; padding:6px 8px; min-width:0;">
+            ${pin(2)}
+            <div class="row-between" style="gap:4px;"><span style="font-size:9.5px; font-weight:700; color:#8B9EB0;"><span style="color:${supplyPipColor};">▼</span> GEN</span><span class="mono muted" style="font-size:10px;">↗</span></div>
+            <div class="mono" style="margin-top:2px; white-space:nowrap;"><span style="font-size:${mwSize}; font-weight:700; color:${v.genColor};">${s.gen.toFixed(1)}</span> <span class="muted" style="font-size:10.5px;">MW</span></div>
           </div>
-          <div onclick="selectDashTab('demand')" class="scada-clickable" style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:8px 10px;">
-            <div class="row-between"><span style="font-size:10px; font-weight:700; color:#8B9EB0;"><span style="color:#38BDF8;">▲</span> GRID DEMAND</span><span class="mono muted" style="font-size:10.5px;">↗</span></div>
-            <div class="mono" style="margin-top:2px;"><span style="font-size:${numSize}; font-weight:700; color:#F8FAFC;">${s.dem.toFixed(1)}</span> <span class="muted" style="font-size:11.5px;">MW</span></div>
+          <div onclick="selectDashTab('demand')" class="zone-box scada-clickable${hl('zone-3')}" style="background:#0E151E; border:1px solid #233346; border-radius:4px; padding:6px 8px; min-width:0;">
+            ${pin(3)}
+            <div class="row-between" style="gap:4px;"><span style="font-size:9.5px; font-weight:700; color:#8B9EB0;"><span style="color:#38BDF8;">▲</span> DEMAND</span><span class="mono muted" style="font-size:10px;">↗</span></div>
+            <div class="mono" style="margin-top:2px; white-space:nowrap;"><span style="font-size:${mwSize}; font-weight:700; color:#F8FAFC;">${s.dem.toFixed(1)}</span> <span class="muted" style="font-size:10.5px;">MW</span></div>
+          </div>
+          <div onclick="selectDashTab('financials')" class="zone-box scada-clickable${hl('zone-4')}" style="background:${v.cashBg}; border:1px solid ${v.cashBorder}; border-radius:4px; padding:6px 8px; min-width:0;">
+            ${pin(4)}
+            <div class="row-between" style="gap:4px;"><span style="font-size:9.5px; font-weight:700; color:#8B9EB0;">CASH BALANCE</span><span class="mono muted" style="font-size:10px;">↗</span></div>
+            <div class="mono" style="margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:${cashSize}; font-weight:700; color:${v.cashValColor};">${formatUsd(s.cash)}</div>
+            <div class="mono" style="font-size:9.5px; font-weight:700; color:${v.cashRateColor}; margin-top:1px;">${formatRate(s.rateHr)}</div>
           </div>
         </div>
-        <div onclick="selectDashTab('demand')" class="scada-clickable" style="margin-top:8px; background:#0E151E; border:1px solid #233346; border-radius:4px; padding:8px 10px;">
-          <div class="row-between" style="margin-bottom:6px;">
-            <span style="font-size:10px; font-weight:700; color:#8B9EB0;">LIVE POWER BALANCE${bessNote}</span>
-            <span class="mono" style="font-size:11px; font-weight:700; color:${v.balanceColor};">${v.balanceLabel}</span>
+        <div onclick="selectDashTab('demand')" class="zone-box scada-clickable${hl('zone-5')}" style="margin-top:7px; background:#0E151E; border:1px solid #233346; border-radius:4px; padding:7px 9px;">
+          ${pin(5)}
+          <div class="row-between" style="margin-bottom:5px;">
+            <span style="font-size:9.5px; font-weight:700; color:#8B9EB0;">LIVE POWER BALANCE${bessNote}</span>
+            <span class="mono" style="font-size:10.5px; font-weight:700; color:${v.balanceColor};">${v.balanceLabel}</span>
           </div>
           <div style="position:relative; height:16px; margin-bottom:2px;">
             <div class="pip-smooth" style="position:absolute; left:${Math.max(8, Math.min(92, supplyPct)).toFixed(1)}%; transform:translateX(-50%); text-align:center; line-height:1;">
@@ -329,21 +429,37 @@
             </div>
           </div>
         </div>
-        <div onclick="selectDashTab('market')" class="scada-clickable" style="margin-top:8px; background:#0E151E; border:1px solid ${v.priceBorder}; border-radius:4px; padding:8px 10px;">
-          <div class="row-between" style="margin-bottom:5px;">
+        <div onclick="selectDashTab('market')" class="zone-box scada-clickable${hl('zone-6')}" style="margin-top:7px; background:#0E151E; border:1px solid ${v.priceBorder}; border-radius:4px; padding:7px 9px;">
+          ${pin(6)}
+          <div class="row-between" style="margin-bottom:4px;">
             <div style="display:flex; align-items:center; gap:7px;">
-              <span style="font-size:10px; font-weight:700; color:#8B9EB0;">MARKET PRICE</span>
-              <span class="mono" style="font-size:9.5px; font-weight:700; background:#162230; color:${v.priceColor}; border:1px solid ${v.priceColor}; padding:1px 6px; border-radius:3px;">${v.priceTier}</span>
+              <span style="font-size:9.5px; font-weight:700; color:#8B9EB0;">MARKET PRICE</span>
+              <span class="mono" style="font-size:9px; font-weight:700; background:#162230; color:${v.priceColor}; border:1px solid ${v.priceColor}; padding:1px 6px; border-radius:3px;">${v.priceTier}</span>
             </div>
-            <div class="mono"><span style="font-size:${numSize}; font-weight:700; color:${v.priceColor};">${formatPrice(s.price)}</span> <span class="muted" style="font-size:11px;">/MWh ↗</span></div>
+            <div class="mono"><span style="font-size:${priceSize}; font-weight:700; color:${v.priceColor};">${formatPrice(s.price)}</span> <span class="muted" style="font-size:10.5px;">/MWh ↗</span></div>
           </div>
-          ${splitPriceChartSvg(v.priceSeries, v.posLineColor, { w: 420, h: 56 })}
+          ${splitPriceChartSvg(v.priceSeries, v.posLineColor, { w: 420, h: 52 })}
         </div>
-        <div onclick="selectDashTab('demand')" class="scada-clickable row-between" style="margin-top:8px; background:${stripBg}; border:1px solid ${stripBorder}; border-radius:4px; padding:6px 10px;">
-          <span class="mono" style="font-size:10.5px; font-weight:600; color:${stripFg};">${v.statusText}</span>
-          <span class="mono muted" style="font-size:10px;">BESS &amp; Grid ↗</span>
+        <div onclick="selectDashTab('demand')" class="zone-box scada-clickable row-between${hl('zone-7')}" style="margin-top:7px; background:${stripBg}; border:1px solid ${stripBorder}; border-radius:4px; padding:6px 9px;">
+          ${pin(7)}
+          <span class="mono" style="font-size:10px; font-weight:600; color:${stripFg};">${v.statusText}</span>
+          <span class="mono muted" style="font-size:9.5px;">BESS &amp; Grid ↗</span>
         </div>
       </div>`;
+    }
+
+    function renderUxKey() {
+      document.getElementById('ux-key-grid').innerHTML = UX_KEY_ITEMS.map(item => `
+        <div class="key-card ${highlightedZone === item.zone ? 'active' : ''}"
+             onmouseenter="setHighlight('${item.zone}')"
+             onmouseleave="setHighlight(null)"
+             onclick="toggleHighlight('${item.zone}')">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
+            <span class="callout-badge">${item.id}</span>
+            <strong style="font-size:12px; color:#F8FAFC;">${item.title}</strong>
+          </div>
+          <p class="muted" style="font-size:11.5px;">${item.desc}</p>
+        </div>`).join('');
     }
 
     function renderUnifiedDashboard(s, v) {
@@ -365,7 +481,7 @@
       } else {
         title = 'DAILY REVENUE VS. OPERATING COST (LAST 7 DAYS)';
         chartSvg = splitPriceChartSvg([31, 28, 39, 22, 44, 36, 41], '#2DD4BF', { w: 720, h: 130 });
-        kpis = [['Cumulative Revenue', '$241,820', '#2DD4BF'], ['Payroll & Maint', '$92,150', '#F59E0B'], ['Net Profit', '+$149,670', '#2DD4BF'], ['Cash Balance', '$4,812,400', '#E6EDF3']];
+        kpis = [['Cash Balance', formatUsd(s.cash), v.cashValColor], ['Live Net Rate', formatRate(s.rateHr), v.cashRateColor], ['Cumulative Revenue', '$241,820', '#2DD4BF'], ['Payroll & Maint', '$92,150', '#F59E0B']];
       }
 
       document.getElementById('unified-dashboard-frame').innerHTML = `
@@ -387,17 +503,43 @@
       document.getElementById('lbl-bess').textContent = `${state.bess > 0 ? '+' : ''}${state.bess.toFixed(1)} MW`;
       document.getElementById('lbl-price').textContent = `${formatPrice(state.price)}/MWh`;
       document.getElementById('lbl-price').style.color = v.priceColor;
+      document.getElementById('lbl-cash').textContent = formatUsd(state.cash);
+      document.getElementById('lbl-cash').style.color = v.cashValColor;
       const shell = document.getElementById('preview-main');
       shell.style.maxWidth = railWidth === 'narrow' ? '396px' : '520px';
       shell.innerHTML = renderMainPanel(state, v);
       document.getElementById('live-callout').innerHTML = v.callout;
+      renderUxKey();
       renderUnifiedDashboard(state, v);
       document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === activePreset));
+      document.getElementById('pins-toggle').classList.toggle('active', showPins);
     }
 
-    function applyPreset(k) { activePreset = k; state = { ...PRESETS[k] }; document.getElementById('sl-gen').value = state.gen; document.getElementById('sl-dem').value = state.dem; document.getElementById('sl-bess').value = state.bess; document.getElementById('sl-price').value = state.price; renderAll(); }
-    function onSliderChange() { activePreset = ''; state.gen = +document.getElementById('sl-gen').value; state.dem = +document.getElementById('sl-dem').value; state.bess = +document.getElementById('sl-bess').value; state.price = +document.getElementById('sl-price').value; state.blackout = false; renderAll(); }
+    function applyPreset(k) {
+      activePreset = k;
+      state = { ...PRESETS[k] };
+      document.getElementById('sl-gen').value = state.gen;
+      document.getElementById('sl-dem').value = state.dem;
+      document.getElementById('sl-bess').value = state.bess;
+      document.getElementById('sl-price').value = state.price;
+      document.getElementById('sl-cash').value = state.cash;
+      renderAll();
+    }
+    function onSliderChange() {
+      activePreset = '';
+      state.gen = +document.getElementById('sl-gen').value;
+      state.dem = +document.getElementById('sl-dem').value;
+      state.bess = +document.getElementById('sl-bess').value;
+      state.price = +document.getElementById('sl-price').value;
+      state.cash = +document.getElementById('sl-cash').value;
+      state.blackout = false;
+      state.rateHr = Math.round((state.gen * Math.max(-25, state.price) * 0.4 + state.gen * 44 * 0.6) - 820);
+      renderAll();
+    }
     function setRailWidth(m) { railWidth = m; document.getElementById('width-wide').classList.toggle('active', m === 'wide'); document.getElementById('width-narrow').classList.toggle('active', m === 'narrow'); renderAll(); }
+    function togglePins() { showPins = !showPins; renderAll(); }
+    function setHighlight(z) { highlightedZone = z; renderAll(); }
+    function toggleHighlight(z) { highlightedZone = highlightedZone === z ? null : z; renderAll(); }
     function selectDashTab(t) { dashTab = t; renderAll(); }
     function selectDashRange(r) { dashRange = r; renderAll(); }
     applyPreset('negative');

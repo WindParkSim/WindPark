@@ -58,6 +58,15 @@ public sealed record OverviewStatusStripMetrics(
     string FleetBadgeText,
     OverviewStatusSeverity FleetBadgeSeverity);
 
+public sealed record CashBalanceMetrics(
+    double CashBalanceUsd,
+    string FormattedBalance,
+    double NetPerHourUsd,
+    string FormattedNetPerHour,
+    bool IsNegativeCashflow,
+    OverviewStatusSeverity Severity,
+    string StatusBadgeText);
+
 /// <summary>
 /// Pure, headless-testable computation engine for the redesigned Plant-Wide Operations Overview
 /// (Hybrid 1 moving Supply/Demand pips with Red Zebra negative-LMP over-production, Blue Zebra
@@ -68,6 +77,7 @@ public static class PlantOverviewMetricsCalculator
     public const double LowPriceThresholdUsdPerMwh = 15.0;
     public const double HighPriceThresholdUsdPerMwh = 85.0;
     public const double BalancedDeadbandMw = 0.4;
+    public const double LowCashThresholdUsd = 250_000.0;
 
     public static PowerBalanceMetrics ComputePowerBalance(ScadaSnapshot snapshot)
     {
@@ -307,6 +317,55 @@ public static class PlantOverviewMetricsCalculator
         }
 
         return new OverviewStatusStripMetrics(summary, stripSeverity, fleetBadgeText, fleetSeverity);
+    }
+
+    public static CashBalanceMetrics ComputeCashBalance(ScadaSnapshot snapshot, bool isStandby = false)
+    {
+        var plant = snapshot.PlantBessGrid;
+        double cashUsd = plant.CashBalanceUsd;
+        string formattedBalance = cashUsd < 0.0
+            ? $"-${Math.Abs(cashUsd):N0}"
+            : $"${cashUsd:N0}";
+
+        double netPerHourUsd = isStandby
+            ? 0.0
+            : (plant.TickRevenueUsd - plant.TickOpexUsd) * 60.0;
+        bool isNegativeCashflow = !isStandby && netPerHourUsd < -0.5;
+        string formattedRate = netPerHourUsd >= 0.0
+            ? $"+${Math.Abs(netPerHourUsd):N0}/hr"
+            : $"-${Math.Abs(netPerHourUsd):N0}/hr";
+
+        OverviewStatusSeverity severity;
+        string badgeText;
+        if (isStandby)
+        {
+            severity = OverviewStatusSeverity.NOMINAL;
+            badgeText = string.Empty;
+        }
+        else if (cashUsd < 0.0)
+        {
+            severity = OverviewStatusSeverity.CRITICAL;
+            badgeText = "OVERDRAWN";
+        }
+        else if (cashUsd < LowCashThresholdUsd)
+        {
+            severity = OverviewStatusSeverity.WARNING;
+            badgeText = "LOW";
+        }
+        else
+        {
+            severity = OverviewStatusSeverity.NOMINAL;
+            badgeText = string.Empty;
+        }
+
+        return new CashBalanceMetrics(
+            CashBalanceUsd: cashUsd,
+            FormattedBalance: formattedBalance,
+            NetPerHourUsd: netPerHourUsd,
+            FormattedNetPerHour: formattedRate,
+            IsNegativeCashflow: isNegativeCashflow,
+            Severity: severity,
+            StatusBadgeText: badgeText);
     }
 
     public static string FormatCurtailmentShort(PlantBessGridState plant, WeatherSiteState wx) =>

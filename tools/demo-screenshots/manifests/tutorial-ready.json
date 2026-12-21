@@ -35,19 +35,19 @@
           "labelPosition": "BOTTOM_LEFT"
         },
         {
-          "targetElement": "WP_TOP_KPI_CASH",
+          "targetElement": "WP_TOP_KPI_POI",
           "style": "BOX",
           "colorToken": "NOMINAL_GREEN",
           "badgeText": "3",
-          "label": "Financial Ledger",
+          "label": "Live POI Output",
           "labelPosition": "BOTTOM_RIGHT"
         }
       ],
-      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, live site wind telemetry, and clickable Cash Balance Financial Ledger button.",
+      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, live site wind telemetry, and POI megawatt export versus grid demand.",
       "featuredControls": [
         "WP_TOP_SPEED_10X (Speed Controls)",
         "WP_TOP_KPI_WIND (Live Wind Telemetry)",
-        "WP_TOP_KPI_CASH (Financial Ledger Launcher)"
+        "WP_TOP_KPI_POI (POI Export vs. Grid Demand)"
       ],
       "tags": [
         "tutorial",

@@ -39,8 +39,8 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_TOP_BAR",
-                    "Control Room Bar, Clock & Cash",
-                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Track live wind and output here, click the Cash badge for financials, or press ? for Help."),
+                    "Control Room Bar, Clock & Weather",
+                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and plant output here, or press ? for Help."),
                 new(
                     "WP_ALARMS_PANEL",
                     "SCADA Alarms Annunciator",
@@ -55,8 +55,8 @@ public static class UiWalkthroughCatalog
                     "Monitor every turbine, individual sensor, pinned Watchlist tag, and active crew Work Order across these tabs. Double-click any row to jump straight into its detail console."),
                 new(
                     "WP_PLANT_STATS_CARD",
-                    "Operations Overview, Dispatch & Storage",
-                    "Compare live Generation against Grid Demand and wholesale market prices here. Scroll down this right-hand rail for Turbine Details, Crew Dispatch (with Lock-Out / Tag-Out safety locks), and BESS & Switchyard controls.")
+                    "Operations Overview, Cash & Storage",
+                    "Compare live Generation, Grid Demand, Cash Balance, and wholesale prices here. Click Cash Balance for the Financial Ledger, or scroll this right rail for Turbine Details, Dispatch, and Switchyard controls.")
             ]),
 
         new(

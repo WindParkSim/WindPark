@@ -35,7 +35,7 @@ Add a new card anywhere under `## Planned` using the template below (at minimum 
 Before implementing any planned item, align with these active cross-cutting invariants across the remaining roadmap *(historical Waves 1–7 architecture notes and 76 shipped milestones are archived in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*:
 
 ### Active Architectural Invariants & Synergies
-1. **UI Consistency, Help Hub & Walkthrough Parity (`BL-085` + `BL-086` + `BL-087` ↔ `BL-083`):** Moving `WP_TOP_KPI_CASH` into `WP_PLANT_STATS_CARD` (`BL-086`), redesigning the Plant & Grid Mimic (`BL-085`), and overhauling `CrewResourceStatusWindow` (`BL-087`) all affect UI targets and screenshots referenced by `UiWalkthroughCatalog` and the `?` Help Hub (`BL-083`)—keep XAML `x:Name` parity, walkthrough targets, and offline Help guides synchronized.
+1. **UI Consistency, Help Hub & Walkthrough Parity (`BL-085` + `BL-087` ↔ `BL-083`):** Redesigning the Plant & Grid Mimic (`BL-085`) and overhauling `CrewResourceStatusWindow` (`BL-087`) affect UI targets and screenshots referenced by `UiWalkthroughCatalog` and the `?` Help Hub (`BL-083`)—keep XAML `x:Name` parity, walkthrough targets, and offline Help guides synchronized.
 2. **Markdown-First `Map / Event / Wrench` Catalog (`BL-088`, `BL-061`):** Every Event, Wrench, and Map change is authored first under `docs/catalog/{events,wrenches,maps}/`, regenerated via `tools/catalog-generator/generate_presets.py`, and validated with `tools/schema-validator/validate.py` (never hand-editing generated `data/` JSON out of band).
 3. **Save-Schema Forward Compatibility (`BL-087`, `BL-088`, `BL-061`):** Every planned feature adding persistent state (`SaveSessionBuffers` crew history/utilization in `BL-087`, catalog/map updates) MUST supply backward-compatible defaults in `SaveGameMigrator.cs` (`0.4.0+`) so existing careers load cleanly.
 4. **Hidden Chaos Visibility Firewall & Release Boundary (`BL-088`, `BL-089`):** Never leak `INTERNAL_ONLY` Chaos fields, event probabilities, or dev-only playtest/screenshot tooling into `ScadaSnapshot`, player UI, or release packages.
@@ -43,7 +43,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 ### Recommended Implementation Order
 - **Waves 1–7 — ✅ COMPLETE** *(76 archived milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
 - **Wave 8 (Finishing Up — 9/10 Complete):** `BL-083` (Reworked `?` Help Hub: Full Help Menu, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary).
-- **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-086` (Relocate Cash Balance KPI Into `WP_PLANT_STATS_CARD`) → `BL-087` (Crew & Emergency Resource Status Report Redesign: Tabbed DataGrids, Crew Load & Job History) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review).
+- **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit — 1/4 Complete):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-087` (Crew & Emergency Resource Status Report Redesign: Tabbed DataGrids, Crew Load & Job History) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review). *(`BL-086` Complete)*
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program), `BL-061` (All 50 US States + Puerto Rico Map Expansion), and `BL-089` (Autonomous Agentic Playtester & Full Event Simulation Test Suite).
 
 ---
@@ -92,17 +92,6 @@ Before implementing any planned item, align with these active cross-cutting inva
   - **UI Style Guide & Tests (`tests/WindPark.UI.Tests/`):** Enforce dark-board exception-only borders (`#263445` nominal, Amber/Red/LOTO Grey only on abnormal states), zero em-dashes in header copy, and add unit tests validating directional flow sign, seamless modulo-aligned animation wrap, and `0..48` turbine feeder aggregation across onshore/offshore/from-scratch snapshots.
 
 ---
-
-### 🔵 [MEDIUM] [BL-086] Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)
-- **Status:** Planned
-- **Priority:** 🔵 Medium
-- **Approximate Effort:** Low
-- **Details:** Revisit where and how WindPark displays the plant's live **Cash Balance (USD)** (`WP_TOP_KPI_CASH`), which was omitted during the `BL-068` `WP_PLANT_STATS_CARD` redesign:
-  - **Consolidate Into `WP_PLANT_STATS_CARD`:** Integrate the live Cash Balance cleanly inside the right-rail **Plant-Wide Operations** overview card as a crisp, clickable tabular readout (opening `FinancialReportWindow` on click, optionally paired with live net `+$X/hr` / `-$X/hr` cashflow rate or compact balance styling consistent with `BL-068`'s compact visual language).
-  - **Declutter Top Bar:** Remove the standalone `WP_TOP_KPI_CASH` button from `WP_TOP_BAR` once cash is cleanly surfaced in `WP_PLANT_STATS_CARD`, keeping the top header bar focused on clock/speed, emergency status, and global window chrome while preserving zero right-rail vertical scrolling at `1280×720` / `1080p`.
-- **Technical Notes:**
-  - **Main Console Layout (`src/ui/MainWindow.xaml`, `src/ui/MainWindow.xaml.cs`, `src/ui/ViewModels/ScadaMainViewModel.cs`):** Move the clickable Cash Balance element (`OpenFinancialReportButton_Click`) from `WP_TOP_BAR` into `WP_PLANT_STATS_CARD` with `Consolas` tabular numerals, neutral dark button/tile chrome (zero static teal outline; exception-only red tint only on negative/low cash if desired), and compact vertical geometry so `WP_PLANT_STATS_CARD` + `WP_DETAIL_CARD` continue to fit cleanly without scrolling.
-  - **Walkthrough & Screenshot Manifest Parity (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tools/demo-screenshots/manifests/`, `tests/WindPark.UI.Tests/`):** Update any walkthrough copy, `[WP-...]` debug tags, or tests referencing `WP_TOP_KPI_CASH` so all static XAML element parity tests remain green.
 
 ### 🔵 [MEDIUM] [BL-087] Crew & Emergency Resource Status Report Redesign: Tabbed DataGrids, Rolling 7-Day Crew Load & Double-Click Crew History
 - **Status:** Planned
@@ -197,6 +186,13 @@ Before implementing any planned item, align with these active cross-cutting inva
 ---
 
 ## ✅ Complete
+
+### ✅ `[BL-086]` Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Decluttered `WP_TOP_BAR` by removing the standalone `WP_TOP_KPI_CASH` button and relocated live **Cash Balance (USD)** into Row 1 of `WP_PLANT_STATS_CARD` as an approved **3-column hero grid** (`GEN` | `DEMAND` | `CASH BALANCE`, `1* : 1* : 1.28*`) with zero added vertical height: (1) displays `Consolas` tabular `CashDisplay` (auto-scaled via `Viewbox StretchDirection="DownOnly"` for 8–9 figure late-game balances at `1260px`) paired with live net hourly cashflow (`+$X/hr` / `-$X/hr`); (2) enforces exception-only dark-board highlighting (quiet slate when `>= $250,000` or offline standby, Amber under `$250,000`, Red when overdrawn `< $0`, neutral hover lift) and opens `FinancialReportWindow` on click; (3) wired into the SCADA boot-hydration reveal sequence alongside `WP_PLANT_STAT_GEN` and `WP_PLANT_STAT_DEMAND`; and (4) upgraded the offline Help Guide mockup (`docs/help/operations-overview-guide.html`) to match the 3-column hero row with live Cash presets/slider and an interactive numbered **UX Element Key** (matching `docs/help/turbine-summary-card-guide.html`), plus synced `UiWalkthroughCatalog.cs`, `ControlRoomHelpWindow.xaml`, `tools/demo-screenshots/manifests/tutorial-ready.json`, `README.md`, and `site/features.html`.
+- **Technical Notes:** Added `CashBalanceMetrics` and `PlantOverviewMetricsCalculator.ComputeCashBalance(snapshot, isStandby)` in `src/ui/Helpers/PlantOverviewMetricsCalculator.cs`; wired ViewModel properties in `src/ui/ViewModels/ScadaMainViewModel.cs`; updated `src/ui/MainWindow.xaml(.cs)`, `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/ControlRoomHelpWindow.xaml`, `docs/help/operations-overview-guide.html`, `tools/demo-screenshots/manifests/tutorial-ready.json`, `README.md`, `site/features.html`, and added `CashBalanceHeroTile_ComputesFormattingRateAndExceptionSeverity_AndRelocatesOutOfTopBar` in `tests/WindPark.UI.Tests/PlantOverviewAndDashboardsTests.cs`. Verified with `validate.py`, Release build (`0w/0e`), and `364/364` tests passing (`269/269` `WindPark.Tests` + `95/95` `WindPark.UI.Tests`).
 
 ### ✅ `[BL-065]` Equipment Inspections, Safety Compliance & Maintenance Tracker (`Inspections` Tab)
 - **Status:** Complete

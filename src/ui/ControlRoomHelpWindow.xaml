@@ -92,7 +92,7 @@
                             • Watch the 24-hour demand and price forecast. Check upcoming load curves and wholesale pricing in the Grid Market &amp; Forecast tab before making fleet-wide changes or assigning work tickets to crews. Planning ahead helps you schedule maintenance during calm winds or low-price periods.<LineBreak />
                             • Use the BESS to bridge shifts in the natural wind pattern and demand. Charge your battery racks during low-price off-peak hours or when excess generation would otherwise go unused. Discharge stored power during high-value peak windows, use Auto mode for automatic plant balancing, and rely on Blk-Start (Black-Start) controls if a regional transmission failure knocks the external grid offline.<LineBreak />
                             • Respond thoughtfully to grid curtailment and negative pricing. During oversupply or transmission congestion, the utility may cap your export limit at the Point of Interconnection (POI), or spot prices may dip below zero. Running uncurtailed into negative prices costs money and adds mechanical wear to your turbines for no return. Consider feathering, derating, or parking units until conditions improve.<LineBreak /><LineBreak />
-                            Tip: Excess energy that cannot be exported to the grid or stored in a full BESS generates zero revenue. Review your Lost-MWh breakdown in the Financial Ledger (accessible by clicking your cash balance in the top bar) to spot patterns where better storage timing or curtailment could protect your margins.
+                            Tip: Excess energy that cannot be exported to the grid or stored in a full BESS generates zero revenue. Review your Lost-MWh breakdown in the Financial Ledger (accessible by clicking Cash Balance in Plant-Wide Operations) to spot patterns where better storage timing or curtailment could protect your margins.
                         </TextBlock>
                     </StackPanel>
                 </Border>
@@ -156,7 +156,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="Tip: Open the Financial Ledger (accessible by clicking your cash balance in the top bar) anytime to review 60-day revenue, operating costs, and Lost-MWh trends." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="0" Text="Tip: Open the Financial Ledger (accessible by clicking Cash Balance in Plant-Wide Operations) anytime to review 60-day revenue, operating costs, and Lost-MWh trends." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
             <Button x:Name="WP_HELP_CLOSE_BTN" Grid.Column="1" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
                     debug:DebugTag.Info="[WP-HELP-CLOSE-BTN] Close Control-Room Quick Reference Window" />
         </Grid>
