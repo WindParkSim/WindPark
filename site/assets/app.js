@@ -60,7 +60,58 @@
     });
   }
 
-  // 2. Full-Resolution Screenshot Lightbox
+  // 2. Live Feature List Search Filter (features.html)
+  const featureSearch = document.querySelector("[data-feature-search]");
+  if (featureSearch) {
+    const zones = Array.from(document.querySelectorAll("[data-feature-zone]"));
+    const allCards = Array.from(document.querySelectorAll("[data-feature-card]"));
+    const countLabel = document.querySelector("[data-feature-count]");
+    const emptyState = document.querySelector("[data-feature-empty]");
+    const clearBtn = document.querySelector("[data-feature-clear]");
+
+    function applyFilter() {
+      const q = featureSearch.value.trim().toLowerCase();
+      let visibleCards = 0;
+
+      zones.forEach(function (zone) {
+        const cards = Array.from(zone.querySelectorAll("[data-feature-card]"));
+        let zoneVisible = 0;
+        cards.forEach(function (card) {
+          const match = !q || card.textContent.toLowerCase().indexOf(q) !== -1 || zone.getAttribute("data-zone-title").toLowerCase().indexOf(q) !== -1;
+          card.hidden = !match;
+          if (match) {
+            zoneVisible += 1;
+            visibleCards += 1;
+          }
+        });
+        zone.hidden = zoneVisible === 0;
+      });
+
+      if (countLabel) {
+        countLabel.textContent = q
+          ? "Showing " + visibleCards + " of " + allCards.length + " feature groups"
+          : allCards.length + " feature groups across " + zones.length + " UI sections";
+      }
+      if (emptyState) {
+        emptyState.hidden = visibleCards > 0;
+      }
+      if (clearBtn) {
+        clearBtn.hidden = !q;
+      }
+    }
+
+    featureSearch.addEventListener("input", applyFilter);
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        featureSearch.value = "";
+        applyFilter();
+        featureSearch.focus();
+      });
+    }
+    applyFilter();
+  }
+
+  // 3. Full-Resolution Screenshot Lightbox
   const lightbox = document.getElementById("lightbox");
   const lightboxImg = document.getElementById("lightbox-img");
   const lightboxTitle = document.getElementById("lightbox-title");

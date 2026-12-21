@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complete Feature List | WindPark SCADA Wind Power Plant Simulation</title>
+  <meta name="description" content="Explore the complete UI-organized feature list for WindPark: every SCADA control bar, annunciator alarm system, 2D site map, grid mimic, 6-tab turbine console, BESS switchyard, 4-tier CMMS dispatch workflow, financial ledger, construction system, and US operating region.">
+  <meta name="keywords" content="WindPark features, wind power plant simulator features, SCADA HMI simulation, BESS energy arbitrage, LOTO safety interlocks, wind turbine OEM power curve, CMMS dispatch game, utility grid simulation, Windows 11 simulation game">
+  <meta name="author" content="WindParkSim Contributors">
+  <meta name="application-name" content="WindPark">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#0b1016">
+
+  <!-- OpenGraph / Social Share Card -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WindPark">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://windparksim.com/features.html">
+  <meta property="og:title" content="WindPark Complete Feature List: Organized by Control-Room UI">
+  <meta property="og:description" content="A comprehensive breakdown of every screen, control, sensor hierarchy, electrical interlock, turbine subsystem, market tool, and workforce system inside WindPark.">
+  <meta property="og:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="WindPark SCADA control-room console displaying live wind power plant telemetry, wake cones, power balance bar, and turbine matrix.">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="WindPark Complete Feature List: Organized by Control-Room UI">
+  <meta name="twitter:description" content="Inspect the complete wall of features inside WindPark, organized by SCADA console element, operational dialog, and utility-scale subsystem.">
+  <meta name="twitter:image" content="https://windparksim.com/assets/images/og-preview.jpg">
+  <meta name="twitter:image:alt" content="WindPark SCADA control-room console displaying live wind power plant telemetry, wake cones, power balance bar, and turbine matrix.">
+
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/images/favicon-48x48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="canonical" href="https://windparksim.com/features.html">
+  <link rel="stylesheet" href="assets/styles.css">
+
+  <!-- Structured Data (Schema.org) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://windparksim.com/features.html#webpage",
+        "url": "https://windparksim.com/features.html",
+        "name": "WindPark Complete Feature List",
+        "description": "Comprehensive UI-organized breakdown of all operational, electrical, mechanical, market, workforce, and safety features in WindPark, a Windows 11 utility-scale wind power plant SCADA simulation.",
+        "isPartOf": {
+          "@id": "https://windparksim.com/#website"
+        },
+        "about": {
+          "@id": "https://windparksim.com/#software"
+        },
+        "inLanguage": "en-US"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://windparksim.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Feature List",
+            "item": "https://windparksim.com/features.html"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="WindPark Home">
+        <img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28">
+        <span class="brand-title">WINDPARK</span>
+        <span class="brand-tag">SCADA</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="index.html#capabilities">Capabilities</a>
+        <a href="index.html#control-room">Control Room</a>
+        <a href="features.html" aria-current="page">Feature List</a>
+        <a href="index.html#playtest">Playtest</a>
+        <a href="about.html">About</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-sm nav-social" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer" aria-label="Join the WindPark Reddit community at r/WindParkSim">Reddit</a>
+        <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">Download Playtest</a>
+      </div>
+    </div>
+    <nav class="mobile-subnav" aria-label="Mobile navigation">
+      <div class="container mobile-subnav-inner">
+        <a href="index.html#capabilities">Capabilities</a>
+        <a href="index.html#control-room">Control Room</a>
+        <a href="features.html" aria-current="page">Feature List</a>
+        <a href="index.html#playtest">Playtest</a>
+        <a href="about.html">About</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <!-- Page Hero -->
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="index.html">WindPark</a>
+          <span aria-hidden="true">/</span>
+          <span>Feature List</span>
+        </nav>
+        <div class="eyebrow">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Complete Control-Room Reference • Spoiler-Free Operational Breakdown</span>
+        </div>
+        <h1>Every Screen, System, and Interlock Inside WindPark.</h1>
+        <p class="page-lead">
+          WindPark is built to reward curiosity and systems thinking. Below is a comprehensive, UI-organized tour of every panel, dialog, electrical bus, turbine capability, market tool, and workforce workflow in the simulator. Everything listed here is interactive today, while the unscripted operational puzzles, layered challenges, and technical faults you will encounter during a shift remain spoiler-free for you to uncover firsthand.
+        </p>
+
+        <div class="meta-strip">
+          <div class="meta-tile">
+            <div class="meta-tile-val">12 UI Zones</div>
+            <div class="meta-tile-label">Main console surfaces and specialized SCADA dialogs</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-val">4-Tier OT Chain</div>
+            <div class="meta-tile-label">Facility, Asset, PLC/RTU/IED Controller, Single-Value Sensor</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-val">8 US Regions</div>
+            <div class="meta-tile-label">Onshore plains, mountain ridges, desert builds, offshore waters</div>
+          </div>
+          <div class="meta-tile">
+            <div class="meta-tile-val">100% Offline</div>
+            <div class="meta-tile-label">Native Windows 11 desktop simulation with zero telemetry</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sticky Jump Index & Live Keyword Filter -->
+    <section class="feature-nav-band" aria-label="Feature directory and search">
+      <div class="container">
+        <div class="feature-toolbar">
+          <div class="feature-search-wrap">
+            <label for="feature-search" class="sr-only">Filter features by keyword</label>
+            <input
+              id="feature-search"
+              class="feature-search"
+              type="search"
+              placeholder="Filter features (e.g. LOTO, BESS, HVAC, diesel, offshore, PLC, repower)..."
+              autocomplete="off"
+              data-feature-search
+            >
+            <button type="button" class="btn btn-sm" data-feature-clear hidden>Clear</button>
+          </div>
+          <div class="feature-filter-count" data-feature-count aria-live="polite"></div>
+        </div>
+
+        <nav class="toc-pills" aria-label="Jump to UI section">
+          <a class="toc-pill" href="#zone-top-bar"><span class="toc-pill-num">01</span>Top Control Bar</a>
+          <a class="toc-pill" href="#zone-alarms"><span class="toc-pill-num">02</span>SCADA Alarms &amp; Audio</a>
+          <a class="toc-pill" href="#zone-center-canvas"><span class="toc-pill-num">03</span>Site Map, Mimic &amp; Forecast</a>
+          <a class="toc-pill" href="#zone-right-rail"><span class="toc-pill-num">04</span>Operations Overview &amp; Unit Card</a>
+          <a class="toc-pill" href="#zone-bottom-tabs"><span class="toc-pill-num">05</span>Fleet, Sensors, Logs &amp; Inspections</a>
+          <a class="toc-pill" href="#zone-turbine-detail"><span class="toc-pill-num">06</span>6-Tab Turbine Detail &amp; OEM Tech</a>
+          <a class="toc-pill" href="#zone-bess-switchyard"><span class="toc-pill-num">07</span>BESS, Black-Start &amp; Switchyard</a>
+          <a class="toc-pill" href="#zone-dispatch"><span class="toc-pill-num">08</span>CMMS Dispatch, Crews &amp; 911</a>
+          <a class="toc-pill" href="#zone-dashboards-finance"><span class="toc-pill-num">09</span>Plant Dashboards &amp; Financials</a>
+          <a class="toc-pill" href="#zone-construction"><span class="toc-pill-num">10</span>Construction &amp; Repowering</a>
+          <a class="toc-pill" href="#zone-policies-alerts"><span class="toc-pill-num">11</span>Fleet Policies, Custom Alerts &amp; Sensors</a>
+          <a class="toc-pill" href="#zone-regions-platform"><span class="toc-pill-num">12</span>US Regions, Puzzles &amp; Platform</a>
+        </nav>
+      </div>
+    </section>
+
+    <div class="container feature-empty" data-feature-empty hidden>
+      <p>No feature groups matched your search filter. Try a broader term or clear the filter to view the full list.</p>
+    </div>
+
+    <!-- ZONE 01: Top Control Bar -->
+    <section id="zone-top-bar" class="feature-zone" data-feature-zone data-zone-title="01 Top Control Bar Time Engine Weather Strip Menu Shortcuts">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 01 // Top Control Bar &amp; Station Header</div>
+            <h2>Top Control Bar, Time Engine, and Global Console Chrome</h2>
+            <p>
+              Anchored across the top edge of the main window, the control bar gives you single-click command over simulation speed, ambient weather telemetry, live megawatt generation versus demand, station cash, career saves, and in-game reference help.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">TOP BAR</span>
+                <span>TIME SPEED CONTROLS, AMBIENT WEATHER STRIP, OUTPUT &amp; LEDGER JUMP</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/ui-top-control-bar.webp"
+              data-lightbox-title="Top Control Bar: Time Speed, Live Weather Telemetry & Financial Ledger Shortcut"
+              data-lightbox-caption="Instant access to Menu, Quick Save, pause and 1X to 100X speed controls, ambient wind/temperature/precipitation strip, net MW output vs. demand, clickable cash balance, and F1 Help."
+              aria-label="Inspect Top Control Bar screenshot at full resolution"
+            >
+              <img src="assets/images/ui-top-control-bar.webp" alt="WindPark Top Control Bar showing Menu, Save, simulation clock, Pause and 1X to 100X speed buttons, live wind telemetry, temperature, precipitation, generation versus demand, cash balance, and Help button." width="1904" height="111">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Time Engine &amp; Speed Control</h3>
+              <span class="feature-tag">CLOCK</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Multi-Speed Control:</strong> Pause at any time with <code>Spacebar</code> or switch between <code>1X</code>, <code>10X</code>, <code>50X</code>, and <code>100X</code> with number keys <code>1</code> through <code>4</code>.</li>
+              <li><strong>Automatic Alarm Slow-Down:</strong> High-speed shifts automatically drop back to <code>1X</code> when a warning or critical SCADA alarm arrives so fast-forward runs never blindside your plant.</li>
+              <li><strong>Full 365-Day Calendar:</strong> Continuous day-by-day progression across Winter, Spring, Summer, and Autumn with shifting sunrise/sunset curves, demand profiles, and seasonal weather patterns.</li>
+              <li><strong>Realistic Physical Timing:</strong> Commands acknowledge immediately in the UI with a calm pending indicator while breakers, yaw motors, pitch actuators, and LOTO interlocks physically complete.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Live Weather &amp; Station KPI Strip</h3>
+              <span class="feature-tag">TELEMETRY</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Ambient Met Readout:</strong> Continuous display of hub-area wind speed and compass direction, ambient temperature, relative humidity, cloud cover, and active rain or snowfall rate.</li>
+              <li><strong>Generation vs. Demand Pill:</strong> Instant side-by-side readout of live plant megawatt export against current grid demand directly in the top rail.</li>
+              <li><strong>Clickable Cash Balance:</strong> Tabular live USD cash readout that opens the full Financial Ledger and P&amp;L report on click.</li>
+              <li><strong>Status Bar Feedback:</strong> Dedicated bottom status bar confirming every queued operator command and active control-room state without intrusive pop-up clutter.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Menu, Saves, Settings &amp; Hotkeys</h3>
+              <span class="feature-tag">WORKSPACE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Multi-Slot Career Manager:</strong> Maintain multiple independent station careers with custom station names, Quick Save (<code>Ctrl+S</code>), manual save/load slots, and configurable autosave intervals.</li>
+              <li><strong>In-Game Quick Reference (<code>?</code> / <code>F1</code>):</strong> Built-in Control-Room Reference covering LOTO safety procedures, four-tier OT diagnostics, market rules, and keyboard shortcuts.</li>
+              <li><strong>Interactive First-Shift Walkthroughs:</strong> Context-aware spotlight walkthroughs on the main console and operational dialogs, with options to skip, disable, or reset tours anytime in Settings.</li>
+              <li><strong>Control-Room Hotkeys:</strong> Fast keyboard access for Pause (<code>Space</code>), Speed (<code>1</code>–<code>4</code>), Dispatch (<code>Ctrl+D</code>), Save (<code>Ctrl+S</code>), Silence Horn (<code>F9</code>), Mute Audio (<code>Ctrl+M</code>), and Help (<code>F1</code>).</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 02: SCADA Alarms & Annunciator Audio -->
+    <section id="zone-alarms" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="02 SCADA Alarms Annunciator Audio Watchlist Triage">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 02 // Left-Rail SCADA Alarms Annunciator</div>
+            <h2>SCADA Alarms Annunciator, Triage Drawer, and Control-Room Audio</h2>
+            <p>
+              Modelled on real industrial control-room annunciators, the left rail surfaces every active equipment fault, safety hold, weather bulletin, and custom threshold trigger with strict operator accountability.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-split">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill shot-bar-pill--red">ANNUNCIATOR</span>
+                <span>ALARM RAIL</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/ui-scada-alarms-rail.webp"
+              data-lightbox-title="Left-Rail SCADA Alarms Annunciator & Inspection Drawer"
+              data-lightbox-caption="Severity-coded active alarm list, operator acknowledgement controls, horn silence and mute buttons, custom Alerts Management launcher, and inline source-controller inspection card."
+              aria-label="Inspect SCADA Alarms Annunciator screenshot at full resolution"
+            >
+              <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark left-rail SCADA Alarms Annunciator showing severity-coded alarm pills, Acknowledge, Silence, Mute, Alerts Management button, and inline alarm inspection drawer." width="276" height="947" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <div class="feature-cards feature-cards--two">
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>Severity-Coded Active Queue</h3>
+                <span class="feature-tag">TRIAGE</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>Instant Visual Hierarchy:</strong> Color-coded severity pills distinguish Critical trips, Warnings, LOTO safety states, and Informational bulletins at a glance.</li>
+                <li><strong>No Silent Auto-Clear:</strong> Unread alarms stay visually bold until you click them to inspect the details, ensuring nothing slips past during busy shifts.</li>
+                <li><strong>Inline Inspection Drawer:</strong> Clicking any alarm opens a pinned detail drawer showing timestamp, affected unit, exact parent PLC/RTU/IED source, measured condition, and one-click jump to the impacted asset.</li>
+                <li><strong>Targeted or Batch Ack:</strong> Acknowledge individual alarms after inspection or clear reviewed items with <code>ACK ALARMS</code> while active physical faults remain tracked until resolved.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>Industrial Annunciator Audio</h3>
+                <span class="feature-tag">AUDIO</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>Distinct Procedural Tones:</strong> Purpose-built control-room tones immediately differentiate fire alarms, electrical breaker trips, security intrusions, emergency evacuation klaxons, and routine advisories.</li>
+                <li><strong>Silence vs. Mute Controls:</strong> Press <code>SILENCE</code> (<code>F9</code>) to quiet active horns while letting new alarms ring in, or toggle <code>MUTE ALARMS</code> (<code>Ctrl+M</code>) when you want a silent console.</li>
+                <li><strong>Custom <code>.wav</code> Sound Packs:</strong> Drop your own local <code>.wav</code> files into the audio folder or configure per-category audio preferences inside Settings.</li>
+                <li><strong>Life-Safety Protection:</strong> Critical life-safety, LOTO breach, and emergency alerts remain permanently protected so operator alert filters can never mask a dangerous condition.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>Strict Hardware Alert Alignment</h3>
+                <span class="feature-tag">OT REALISM</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>1:1 Physical Sensor Mapping:</strong> Hardware alerts originate strictly from real physical sensors installed on that specific turbine model or plant asset, with zero ghost alarms for unequipped options.</li>
+                <li><strong>Controller-to-Sensor Cascading:</strong> When an upstream PLC, RTU, or I/O module loses communications, downstream sensors report authentic <code>COMMS_LOSS</code> so you diagnose upstream faults accurately.</li>
+                <li><strong>Operational vs. Sensor Separation:</strong> Field crew reports, National Weather Service bulletins, regulatory notices, and LOTO interlock events are kept cleanly distinct from physical instrument alarms.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>Alarms History &amp; Alerts Launcher</h3>
+                <span class="feature-tag">ARCHIVE</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>Full Chronological Archive:</strong> Every acknowledged and cleared alarm is retained in the bounded <strong>Alarms History</strong> tab for post-incident correlation and trend investigation.</li>
+                <li><strong>Direct Custom Alerts Access:</strong> Launch the <strong>Alerts Management</strong> dialog straight from the left rail to arm or edit personal <code>USR-*</code> sensor thresholds.</li>
+                <li><strong>Clue Correlation Workflow:</strong> Pair alarm timestamps with weather shifts, maintenance history, and sensor trends to trace multi-layered faults to their true mechanical, electrical, or environmental source.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 03: Central Operations Canvas -->
+    <section id="zone-center-canvas" class="feature-zone" data-feature-zone data-zone-title="03 Central Operations Canvas 2D Site Map Wake Cones Plant Grid Mimic 24-Hour Market Forecast">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 03 // Central Operations Canvas (Three Live Views)</div>
+            <h2>2D Site Map, Plant &amp; Consumer Grid Mimic, and 24-Hour Market Forecast</h2>
+            <p>
+              The center of the console switches seamlessly between three rich live visualizers: the interactive 2D geographic plant layout, the animated electrical one-line and consumer grid mimic, and the 24-hour market demand and wholesale price forecast.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-cards feature-cards--two" style="margin-bottom: 24px;">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">TAB 1 // SITE OVERVIEW</span>
+                <span>2D SITE MAP, WAKE CONES &amp; HISTORIAN</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/hero-scada-overview.webp"
+              data-lightbox-title="Site Overview Tab: 2D Plant Layout, Directional Wake Cones & Wind/MW Historian"
+              data-lightbox-caption="Interactive pan-and-zoom site map displaying live rotor animations, wake cone overlays, wind compass, collector topology, and paired wind-versus-output historian strip."
+              aria-label="Inspect 2D Site Overview screenshot at full resolution"
+            >
+              <img src="assets/images/hero-scada-overview.webp" alt="WindPark Site Overview 2D map showing wind turbines with directional wake cones, wind direction compass, and wind speed versus POI megawatt historian." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">TAB 2 // PLANT &amp; GRID MIMIC</span>
+                <span>ONE-LINE DIAGRAM &amp; DOWNSTREAM LOAD</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/overview-plant-mimic.webp"
+              data-lightbox-title="Plant & Grid Mimic Tab: Live Electrical One-Line & Consumer Load Status"
+              data-lightbox-caption="Live schematic connecting turbine array, medium-voltage feeders, 34.5kV/138kV substation transformer, BESS yard, auxiliary/black-start bus, and downstream consumer homes and factories."
+              aria-label="Inspect Plant and Grid Mimic screenshot at full resolution"
+            >
+              <img src="assets/images/overview-plant-mimic.webp" alt="WindPark Plant and Consumer Grid Mimic displaying turbine array output, switchyard transformer, BESS storage and PCS status, auxiliary bus, and lit downstream homes and factories." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill shot-bar-pill--amber">TAB 3 // GRID MARKET &amp; FORECAST</span>
+                <span>24-HOUR DEMAND, WHOLESALE LMP &amp; NEGATIVE PRICING FORECAST</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/market-24h-forecast.webp"
+              data-lightbox-title="Grid Market & Forecast Tab: 24-Hour Demand, Wholesale Spot LMP & Off-Peak Windows"
+              data-lightbox-caption="Forward-looking 24-hour grid demand and wholesale spot price curves highlighting negative overnight pricing troughs, PPA contract rates, and favorable maintenance windows."
+              aria-label="Inspect 24-Hour Grid Market and Forecast screenshot at full resolution"
+            >
+              <img src="assets/images/market-24h-forecast.webp" alt="WindPark 24-hour Grid Market and Forecast tab showing hourly demand curves, negative overnight wholesale pricing highlighted in red, and POI export controls." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Site Overview (2D Interactive Map)</h3>
+              <span class="feature-tag">MAP CANVAS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Pan, Zoom &amp; Click Inspection:</strong> Smooth mouse-wheel zoom, drag panning, one-click view reset, and direct click selection on any turbine pad, substation, or BESS yard.</li>
+              <li><strong>Live Directional Wake Cones:</strong> Visualize turbulent aerodynamic wakes streaming downwind behind every spinning rotor, with toggleable wake display modes so you can see exactly which units are shadowed.</li>
+              <li><strong>Live Rotor &amp; State Markers:</strong> Every turbine renders live status color coding (Nominal, Derated, Parked, Fault Trip, LOTO Locked, Under Construction) plus per-unit megawatt output.</li>
+              <li><strong>Paired Wind vs. Output Historian:</strong> Embedded rolling trend strip beneath the map compares ambient wind speed bands (Dead, Nominal, Upper, Critical) directly against net POI megawatt export.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Plant &amp; Consumer Grid Mimic</h3>
+              <span class="feature-tag">ONE-LINE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>End-to-End Electrical Schematic:</strong> Live visualization from the turbine array and medium-voltage collector feeders through the 34.5 kV / 138 kV step-up transformer to the high-voltage POI circuit breaker.</li>
+              <li><strong>BESS &amp; Auxiliary Bus Readouts:</strong> Shows live battery State-of-Charge, State-of-Health, PCS operating mode, and whether station auxiliaries are powered by Grid Station Service, Backup Diesel, or Islanded BESS.</li>
+              <li><strong>Animated Power Flow &amp; Load Response:</strong> Watch energy flow toward downstream homes and industrial factories whose lights stay steady under nominal supply, flicker under brownouts, and go dark during outages.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>24-Hour Grid Market &amp; Forecast</h3>
+              <span class="feature-tag">ECONOMICS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Hourly Demand &amp; Price Curves:</strong> Inspect the next 24 hours of utility grid demand and wholesale spot Locational Marginal Pricing (LMP) alongside your fixed PPA contract baseline.</li>
+              <li><strong>Negative-Pricing Alerts:</strong> Overnight or high-supply troughs where wholesale spot prices dip below $0/MWh are clearly highlighted so you can charge BESS or curtail export instead of paying to dump power.</li>
+              <li><strong>Maintenance Window Hinting:</strong> Identify low-wind or low-price windows ahead of time to schedule routine work orders at discounted rates with minimal lost revenue.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 04: Right-Rail Plant-Wide Operations & Selected Turbine Card -->
+    <section id="zone-right-rail" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="04 Right Rail Plant Wide Operations Power Balance Selected Turbine Summary Card Emergency Dispatch">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 04 // Right-Rail Operations &amp; Asset Summary</div>
+            <h2>Plant-Wide Operations Card, Selected Turbine Summary, and Quick Actions</h2>
+            <p>
+              The right rail distills real-time station balance, market pricing, high-level action launchers, selected turbine telemetry, and quick workforce/switchyard controls into a zero-scroll control column.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Plant-Wide Operations Hero Card</h3>
+              <span class="feature-tag">OVERVIEW</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Generation &amp; Grid Demand KPIs:</strong> High-contrast tabular megawatt readouts with online fleet count pill and one-click access to the 4-tab <strong>Plant Dashboards</strong>.</li>
+              <li><strong>Live Moving-Pip Power Balance Bar:</strong> Dynamic <code>GEN</code> and <code>DEM</code> markers track real-time balance with teal profitable surplus, red zebra-stripe over-production loss cues during negative spot pricing, and sky-blue deficit cues.</li>
+              <li><strong>Split-Color 2-Hour Price Chart:</strong> Edge-to-edge live wholesale market curve that shifts color smoothly across the $0/MWh break-even line so negative pricing is unmistakable.</li>
+              <li><strong>Slim Switchyard &amp; Exception Strip:</strong> One-line live summary of Switchyard, BESS SoC/flow, Aux Bus source, and active plant exceptions that opens <strong>BESS &amp; Grid</strong> controls on click.</li>
+              <li><strong>Primary Control Launchers:</strong> Direct buttons for <strong>Fleet Policies &amp; Pitch</strong>, <strong>Construction</strong>, and the red <strong>PLANT EMERGENCY</strong> shutdown sequence.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Selected Turbine Summary Card</h3>
+              <span class="feature-tag">UNIT CARD</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Unit Identity &amp; State Header:</strong> Displays turbine ID, OEM model or custom operator name, live operational state badge, and an exception-only active alarm counter pill.</li>
+              <li><strong>Clickable Active Output Bar:</strong> Real-time megawatt output versus nameplate rated capacity bar with percent-of-rated indicator and zero artificial video-game spoiler gauges.</li>
+              <li><strong>Live Status &amp; Hazard Banner:</strong> Reports live physical status (rotor RPM, pitch angle, active command transitions with gentle teal pulse) plus high-visibility banners on faults, PLC comms loss, or environmental hazards.</li>
+              <li><strong>Basic Telemetry &amp; Interlock Pills:</strong> Compact 3-tile readout for Local Wind, Rotor Speed, and Blade Pitch (automatically masking to <code>---</code> on PLC comms loss), paired with Breaker, LOTO, and PLC status pills and <strong>View Details...</strong>.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Right-Rail Dispatch &amp; Switchyard Tabs</h3>
+              <span class="feature-tag">QUICK CTRL</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Workforce Readiness Bar:</strong> Shows ready versus total on-site plant crews and average crew stamina at a glance.</li>
+              <li><strong>Fast Operational Launchers:</strong> Single-click access to <strong>Crew Status Report</strong>, <strong>Logistics &amp; Cranes</strong>, red-outlined <strong>Emergency Services (911 / USCG)</strong>, and the full <strong>Dispatch &amp; Ticketing</strong> console.</li>
+              <li><strong>Switchyard Quick Tab:</strong> Toggle directly to quick electrical bus controls and breaker status without leaving the main console.</li>
+              <li><strong>Plant Emergency Shutdown Procedure:</strong> Initiates an ordered plant-wide emergency shutdown with crew evacuation, electrical isolation, backup diesel failover, mandatory safety hold, and a 7-area post-incident safety inspection before reset.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 05: Bottom Control-Room Tabs -->
+    <section id="zone-bottom-tabs" class="feature-zone" data-feature-zone data-zone-title="05 Bottom Control Room Tabs Turbine Matrix Sensors Watchlist Operational Log Work Orders Inspections Alarms History">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 05 // Bottom Operational DataGrids (Seven Live Tabs)</div>
+            <h2>Turbine Matrix, Live Sensors, Watchlist, Operational Log, Work Orders, Inspections &amp; History</h2>
+            <p>
+              Seven unified, sortable industrial DataGrids sit beneath the central canvas, letting you inspect every machine, physical instrument, pinned probe, active work order, recurring compliance schedule, and operational log entry from one workspace.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill shot-bar-pill--red">LIVE TABS</span>
+                <span>TURBINE MATRIX, SENSORS, WATCHLIST, OPERATIONAL LOG, WORK ORDERS, INSPECTIONS &amp; HISTORY</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/crisis-california-alarms.webp"
+              data-lightbox-title="Bottom Control-Room Tabs: Active Work Orders, Safety Holds & Fleet Triage"
+              data-lightbox-caption="Unified SCADA tables tracking active work orders, LOTO clearance gates, responder assignments, live sensors, fleet status, and compliance schedules."
+              aria-label="Inspect Bottom Control-Room Tabs screenshot at full resolution"
+            >
+              <img src="assets/images/crisis-california-alarms.webp" alt="WindPark main console showing the bottom tabs including active Work Orders awaiting LOTO clearance, Turbine Matrix, Sensors, Watchlist, Operational Log, Inspections, and Alarms History." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Turbine Matrix Tab</h3>
+              <span class="feature-tag">TAB 1</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Full Fleet Spreadsheet View:</strong> Compare every turbine's ID, archetype, collector feeder, operational state, live megawatt output, aerodynamic wake loss percentage, active power cap, and status flags side by side.</li>
+              <li><strong>Click &amp; Double-Click Navigation:</strong> Single-click selects the turbine in the right-rail summary card; double-click launches the full 6-tab <strong>Turbine Detail</strong> console.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Plant-Wide Sensors Tab</h3>
+              <span class="feature-tag">TAB 2</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Hundreds to 1,000+ Physical Instruments:</strong> Browse every single-value temperature, pressure, vibration, oil debris, electrical, weather, BESS, and security sensor across the facility.</li>
+              <li><strong>Multi-Facet Filtering:</strong> Filter instantly by Category, Location, Component, live text search, <strong>Alerts / Faults Only</strong>, or <strong>Watched Only</strong>.</li>
+              <li><strong>Double-Click Diagnostics:</strong> Open any sensor's dedicated detail dialog for live polling latency, parent OT controller health, rolling chart history, Watchlist pinning, or remote reboot.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Watchlist Tab</h3>
+              <span class="feature-tag">TAB 3</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Personal Control-Room Pinboard:</strong> Pin any physical sensor or custom alert you want to monitor closely across shifts so creeping thermal, oil, or wind trends stay front and center.</li>
+              <li><strong>Live Updating Telemetry:</strong> Watched sensors stream live values and status changes continuously and persist across saved career slots.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Operational Log Tab</h3>
+              <span class="feature-tag">TAB 4</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Chronological Shift Logbook:</strong> Automatically records operator commands, work-order completions, weather advisories, LOTO actions, and major plant transitions.</li>
+              <li><strong>Custom Operator Notes (<code>+</code>):</strong> Add your own timestamped shift notes (handover reminders, fault hypotheses, planned maintenance notes) directly into the persisted career logbook.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Work Orders Tab</h3>
+              <span class="feature-tag">TAB 5</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Live CMMS Ticket Queue:</strong> Track every active, scheduled, held, and completed work order across plant crews, external contractors, and emergency responders with live ETA and work-duration columns.</li>
+              <li><strong>Authentic Safety Hold Visibility:</strong> Held tickets clearly flag missing LOTO clearance, weather/crane lift holds, or material delays while leaving safety diagnosis to the operator.</li>
+              <li><strong>Work Order Detail Inspection:</strong> Double-click any ticket to review full scope, responder status, Master/Child fleet sweep progress, or cancel/preempt jobs when priorities shift.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Inspections &amp; Alarms History Tabs</h3>
+              <span class="feature-tag">TABS 6–7</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Calm Compliance Tracker (<code>Inspections</code>):</strong> Automatically projects capability-gated 30-day routine, 90-day heater/HVAC/battery/diesel, and 720-hour service schedules with zero nuisance alarms, plus fleet-sweep grouping and custom user trackers (<code>+</code>).</li>
+              <li><strong>Pre-Filtered Dispatch Launch:</strong> Double-click any inspection row to inspect fleet unit breakdown and jump straight into pre-filtered CMMS dispatch; completed matching work orders auto-reset due timers.</li>
+              <li><strong>Alarms History:</strong> Searchable, bounded historical archive of every past SCADA event and cleared alarm across your career.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 06: 6-Tab Turbine Detail Console -->
+    <section id="zone-turbine-detail" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="06 Six Tab Turbine Detail OEM Capabilities Power Curve Boost HWRT WindFREE STATCOM Oil Debris CMS Retrofits">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 06 // Six-Tab Turbine Detail Console</div>
+            <h2>Turbine Detail, Live OEM Power Curves, Subsystems, and Hardware Retrofits</h2>
+            <p>
+              Every wind turbine model brings authentic OEM engineering differences. Opening a turbine reveals six focused operational tabs covering live aerodynamic performance, direct controls, environmental systems, diagnostics, retrofits, and per-unit instrumentation.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">ASSET CONSOLE</span>
+                <span>SIX-TAB TURBINE DETAIL, OEM POWER CURVE &amp; HARDWARE CAPABILITIES</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-turbine-detail.webp"
+              data-lightbox-title="Six-Tab Turbine Detail Console & Live OEM Power Curve"
+              data-lightbox-caption="Live aerodynamic power curve with cut-in, rated, re-cut-in, and cut-out wind bands, equipped hardware badges, direct Spin-Down/LOTO/PLC Reboot/Emergency Stop controls, and subsystem tabs."
+              aria-label="Inspect Six-Tab Turbine Detail screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-turbine-detail.webp" alt="WindPark Six-Tab Turbine Detail console displaying live OEM power curve, rotor speed, blade pitch, equipped hardware capability badges, and unit control buttons." width="1064" height="681" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Overview &amp; Live OEM Power Curve</h3>
+              <span class="feature-tag">AERODYNAMICS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Live Operating Envelope Plot:</strong> Plots real-time local wind speed and megawatt output directly against the OEM's cut-in, rated plateau, re-cut-in hysteresis, and high-wind cut-out curve.</li>
+              <li><strong>Direct Unit Command Deck:</strong> Execute <strong>Spin-Down / Park</strong>, <strong>Spin-Up / Run</strong>, mechanical <strong>LOTO Lock</strong>, remote <strong>PLC Reboot</strong>, or immediate <strong>Unit Emergency Stop</strong>.</li>
+              <li><strong>Custom Turbine Naming:</strong> Rename individual turbines to match your own site naming conventions while retaining canonical SCADA unit IDs.</li>
+              <li><strong>Capability-Gated Architecture:</strong> Equipped hardware badges show exactly what each OEM machine carries (geared DFIG vs. direct-drive permanent magnet, rotor diameter, cooling class, retrofits).</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Power Control, HWRT &amp; Grid Support</h3>
+              <span class="feature-tag">OEM TECH</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Flexible Power Rating &amp; Power Boost:</strong> Derate output to extend mechanical life or engage health-gated OEM Power Boost during lucrative price spikes when hardware allows.</li>
+              <li><strong>High-Wind Ride-Through (HWRT):</strong> Supported utility turbines gradually taper output through gale-force gusts instead of slamming offline abruptly at standard cut-out speed.</li>
+              <li><strong><code>WindFREE™</code> STATCOM Support:</strong> Capable models deliver reactive voltage support to the grid even when rotors are parked in low wind, earning grid-stability standing.</li>
+              <li><strong>Yaw Wake Steering &amp; Cable Untwist:</strong> Adjust per-unit yaw offsets to deflect turbulent wakes away from downwind turbines and monitor nacelle cable twist limits.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Thermal, Weather &amp; Protective Systems</h3>
+              <span class="feature-tag">RELIABILITY</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Blade Anti-Icing Heaters:</strong> Manage Auto, Manual, or Off heater modes on cold-climate units, balancing parasitic auxiliary draw and heater wear against rotor icing losses.</li>
+              <li><strong>Active Nacelle HVAC &amp; Smoke Recirculation:</strong> Switch between fresh-air cooling and recirculated filtration during wildfire smoke or dust storms, and manage ambient thermal derates above 30 °C.</li>
+              <li><strong>Storm Yaw Backup Batteries:</strong> Keep nacelles pointing safely into shifting storm winds even when grid auxiliary power fails.</li>
+              <li><strong>Predictive Oil Debris CMS &amp; Retrofits:</strong> Monitor leading-indicator metallic wear particles in gearbox lubrication, track per-unit compliance overrides, install eligible OEM hardware retrofits, and drill into dedicated per-turbine <strong>Sensors</strong> and tracked PLC/RTU modules.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 07: BESS, Black-Start & Switchyard Console -->
+    <section id="zone-bess-switchyard" class="feature-zone" data-feature-zone data-zone-title="07 BESS Energy Arbitrage Black Start Switchyard PCS Mode Curtailment POI Breaker Electrical LOTO Backup Diesel">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 07 // BESS Energy Arbitrage, Black-Start &amp; Switchyard Console</div>
+            <h2>Modular Battery Storage, Automated Arbitrage, High-Voltage Switchgear, and Black-Start</h2>
+            <p>
+              Take full electrical command of your Battery Energy Storage System (BESS), Power Conversion System (PCS), station auxiliary bus, backup diesel generator, and high-voltage isolation breakers.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">ELECTRICAL CONSOLE</span>
+                <span>BESS PCS MODES, AUTO-ARBITRAGE RULES, AUXILIARY BUS &amp; SWITCHYARD LOTO</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-bess-switchgear.webp"
+              data-lightbox-title="BESS Energy Arbitrage, Black-Start & Switchyard Console"
+              data-lightbox-caption="Configure PCS operating modes, automated $/MWh charge and discharge arbitrage thresholds, POI export caps, economic curtailment floors, 125V UPS/diesel/islanded aux bus switching, and electrical LOTO switchgear."
+              aria-label="Inspect BESS and Switchyard Console screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark BESS Energy Arbitrage, Black-Start and Switchyard Console showing PCS modes, EMS arbitrage rules, curtailment limits, backup diesel bus, and substation switchgear LOTO." width="964" height="661" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>BESS PCS Modes &amp; EMS Arbitrage</h3>
+              <span class="feature-tag">STORAGE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Flexible PCS Operating Modes:</strong> Switch cleanly between <code>AUTO_PLANT_BALANCE</code>, manual Charge, manual Discharge, and Standby with live State-of-Charge, State-of-Health, and thermal rack monitoring.</li>
+              <li><strong>Automated Price Arbitrage Rules:</strong> Configure wholesale $/MWh charge ceilings (including charging from the grid during negative pricing) and peak discharge floors while protecting a minimum reserve State-of-Charge.</li>
+              <li><strong>Modular Rack Degradation &amp; Scaling:</strong> Track cycle degradation across installed battery racks and scale storage capacity as your station grows.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>POI Export Caps &amp; Economic Curtailment</h3>
+              <span class="feature-tag">GRID PPC</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Manual POI Export Limits:</strong> Dial in an exact megawatt cap at the 138 kV Point of Interconnection to manage congestion, protect warm transformers, or match contracted output.</li>
+              <li><strong>Automatic $/MWh Cutoff Floor:</strong> Set an economic curtailment price floor so the Plant Power Controller automatically throttles exports whenever spot prices dip below profitable margins.</li>
+              <li><strong>Utility AGC Dispatch Tracking:</strong> Monitor live transmission system operator curtailment orders alongside your own operator-set caps.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>High-Voltage Switchgear &amp; Black-Start</h3>
+              <span class="feature-tag">ISOLATION</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Granular Circuit Breakers &amp; Electrical LOTO:</strong> Open and apply electrical Lock-Out / Tag-Out independently to the 138 kV POI breaker, main substation transformer, BESS yard, or any individual medium-voltage collector feeder (<code>FDR-001</code> through <code>FDR-008</code>).</li>
+              <li><strong>125V DC UPS, ATS &amp; Backup Diesel:</strong> Keep critical PLC/SCADA telemetry alive during regional utility blackouts with automatic transfer switching, monitored diesel fuel runtime, and sequential islanded BESS black-start recovery.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 08: Four-Tier CMMS Dispatch, Crews & Emergency Services -->
+    <section id="zone-dispatch" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="08 Four Tier CMMS Dispatch Work Orders Plant Crews Stamina Specialist Contractors Heavy Cranes 911 Coast Guard">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 08 // Four-Tier CMMS Dispatch, Workforce &amp; Logistics</div>
+            <h2>Hierarchy-Driven Dispatch, Field Crews, Specialist Contractors, and 911 Responders</h2>
+            <p>
+              Work orders follow authentic utility Computerized Maintenance Management System (CMMS) discipline, pairing four-tier target selection with three distinct responder pools, real stamina limits, freight logistics, and safety interlocks.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">4-TIER CMMS</span>
+                <span>DISPATCH &amp; TICKETING // PLANT CREWS, CONTRACTORS &amp; 911 / USCG</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-dispatch-cmms.webp"
+              data-lightbox-title="Hierarchy-Driven Four-Tier CMMS Dispatch & Ticketing Console"
+              data-lightbox-caption="Drill down from Plant-Wide to Asset, Tracked Controller, or Single-Value Sensor, choose responder pool and standardized job template, compare scheduled discounts vs. rush rates, and verify LOTO/crane prerequisites."
+              aria-label="Inspect CMMS Dispatch Console screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-dispatch-cmms.webp" alt="WindPark CMMS Dispatch and Ticketing dialog showing four-tier targeting, Plant Crew, External Contractor, and 911 responder options, scheduling discounts, and LOTO safety indicators." width="964" height="801" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Four-Tier CMMS Target Picker</h3>
+              <span class="feature-tag">HIERARCHY</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Exact Asset-to-Sensor Scoping:</strong> Target jobs at the <strong>Plant-Wide</strong> level (Master/Child fleet sweeps), a specific <strong>Asset/Unit</strong>, an upstream <strong>Tracked Controller</strong> (PLC/RTU/IED), or a single <strong>Physical Sensor</strong>.</li>
+              <li><strong>Standardized Job Templates:</strong> Select from authentic inspection, diagnostic, calibration, mechanical, electrical, security, and emergency response templates with transparent cost and duration estimates.</li>
+              <li><strong>Scheduled vs. Emergency Pricing:</strong> Book routine maintenance in advance to unlock substantial scheduling discounts, or dispatch immediate rush teams when uptime is on the line.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Plant Crews, Stamina &amp; Contractors</h3>
+              <span class="feature-tag">WORKFORCE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>On-Site Plant Field Crews:</strong> Hire, schedule, and rest your own technicians via the <strong>Crew &amp; Emergency Resource Status</strong> report. Pushing fatigued crews without mandatory rest raises repair-failure and safety risks.</li>
+              <li><strong>Specialist External Contractors:</strong> Contract aerial drone blade inspections, rope-access composite repair teams, heavy-lift crawler cranes, offshore jack-up ships, and OEM diagnostic engineers when specialized equipment is needed.</li>
+              <li><strong>Logistics, Cranes &amp; Weather Gates:</strong> Track inbound major replacement parts and crane bookings in the <strong>Logistics &amp; Cranes</strong> window; high winds pause crane lifts and high seas hold offshore crew vessels.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Emergency Services &amp; LOTO Interlocks</h3>
+              <span class="feature-tag">LIFE SAFETY</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>911 &amp; Coast Guard Coordination:</strong> Dispatch Fire, Police, EMS, or US Coast Guard Search &amp; Rescue responders during life-safety, fire, medical, marine, or site-security escalations (with accountability for false dispatches).</li>
+              <li><strong>Mandatory LOTO Gatekeeping:</strong> Technicians hold safely outside hazardous zones if required electrical or mechanical Lock-Out / Tag-Out interlocks are not engaged, and re-energizing occupied equipment carries severe real-world consequences.</li>
+              <li><strong>Site Security Lockdowns:</strong> Monitor perimeter fence intrusion zones and access gates, and initiate facility shelter-in-place lockdowns when threats emerge.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 09: Unified Plant Dashboards & Financial Ledger -->
+    <section id="zone-dashboards-finance" class="feature-zone" data-feature-zone data-zone-title="09 Unified Plant Dashboards Financial Ledger P&L Lost MWh Attribution Revenue Payroll OpEx CapEx">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 09 // Unified 4-Tab Plant Dashboards &amp; Financial Ledger</div>
+            <h2>Multi-Resolution Operational Dashboards, P&amp;L Accounting, and Lost-MWh Attribution</h2>
+            <p>
+              Diagnose profitability with utility-grade analytics. Inspect multi-resolution trend charts across four dashboard tabs or drill into every line item of revenue, payroll, maintenance spend, CapEx, and energy curtailment in the Financial Ledger.
+            </p>
+          </div>
+        </div>
+
+        <div class="zone-shot-banner">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">ECONOMICS</span>
+                <span>FINANCIAL LEDGER, P&amp;L STATEMENTS &amp; SIX-BUCKET LOST-MWH ATTRIBUTION</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-financial-ledger.webp"
+              data-lightbox-title="Financial Ledger, P&L Statements & Six-Bucket Lost-MWh Attribution"
+              data-lightbox-caption="Track live cash balance, 60-day revenue, payroll and maintenance OpEx, CapEx, penalties, daily P&L ledger rows, excess wind capture, and six-bucket Lost-MWh attribution."
+              aria-label="Inspect Financial Ledger screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-financial-ledger.webp" alt="WindPark Financial Ledger showing cash balance, revenue, OpEx, CapEx, six-bucket Lost-MWh attribution bars, and daily accounting ledger." width="1064" height="621" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards feature-cards--two">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Unified 4-Tab Plant Dashboards</h3>
+              <span class="feature-tag">ANALYTICS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Four Dedicated Trend Views:</strong> Switch cleanly across <strong>Generation &amp; Fleet</strong>, <strong>Grid Demand &amp; BESS</strong>, <strong>Market &amp; Prices</strong>, and <strong>Financials &amp; P&amp;L</strong>.</li>
+              <li><strong>Multi-Resolution Time Horizons:</strong> Zoom smoothly across <code>2H</code> (1-minute), <code>24H</code> (15-minute), <code>7D</code>, and <code>30D</code> (hourly) bounded session historians that persist across career saves.</li>
+              <li><strong>Direct Cross-Links:</strong> Click any right-rail hero card to jump straight to the matching dashboard tab, or jump seamlessly between dashboards and the detailed accounting ledger.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Financial Ledger &amp; Lost-MWh Attribution</h3>
+              <span class="feature-tag">ACCOUNTING</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Daily P&amp;L Line Items:</strong> Review export MWh, PPA and wholesale spot revenue, crew payroll, contractor/maintenance OpEx, capital construction CapEx, regulatory fines, and net daily cashflow.</li>
+              <li><strong>Six-Bucket Lost-MWh Breakdown:</strong> Separate Mother Nature's wind deficit from AGC curtailment, grid congestion, operator economic caps, equipment faults, and LOTO maintenance downtime.</li>
+              <li><strong>Excess Wind Capture Metrics:</strong> Measure exactly how much surplus wind energy your BESS captured versus how much spilled unstored so you can justify battery bay expansions with real numbers.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 10: Plant Construction, Substation Tiers & Repowering -->
+    <section id="zone-construction" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="10 Plant Construction Capacity Expansion Substation Tiers BESS Racks Multi Phase Buildout Turbine Repowering Salvage">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 10 // Plant Construction, Expansion &amp; Repowering Consoles</div>
+            <h2>Substation Tiers, Modular BESS Bays, Four-Stage Turbine Builds, and Pad Repowering</h2>
+            <p>
+              Turn operating profits into mega-scale utility infrastructure. Expansion never pops in with one click: every substation upgrade, battery rack, new turbine pad, and repowering project runs through realistic engineering phases and safety clearances.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-cards feature-cards--two" style="margin-bottom: 24px;">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">EXPANSION</span>
+                <span>SUBSTATION TIERS, BESS RACKS &amp; NEW TURBINE BUILDS</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-expansion-buildout.webp"
+              data-lightbox-title="Plant Construction, Substation Tiers & Capacity Expansion Console"
+              data-lightbox-caption="Fund sequential Substation Tier upgrades, add modular BESS racks, hire additional plant field crews, and commission new OEM turbines through 4-stage construction workflows."
+              aria-label="Inspect Plant Construction and Expansion screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-expansion-buildout.webp" alt="WindPark Plant Construction and Capacity Expansion window showing Substation Tier 4, modular BESS rack construction, 4-stage turbine buildout progress, and OEM model catalog." width="964" height="701" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">REPOWERING</span>
+                <span>UPGRADE COMMISSIONED PADS WITH SALVAGE CREDITS</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-turbine-repowering.webp"
+              data-lightbox-title="Repower & Upgrade Commissioned Turbine Console"
+              data-lightbox-caption="Select an aging commissioned turbine pad, review estimated salvage credit, compare eligible replacement OEM models and sensor counts, and launch a phased pad repowering project."
+              aria-label="Inspect Turbine Repowering screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-turbine-repowering.webp" alt="WindPark Repower and Upgrade Commissioned Turbine dialog displaying salvage credits, net CapEx comparison, capability tags, and OT sensor count changes across OEM models." width="944" height="621" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Substation Tiers &amp; BESS Expansion</h3>
+              <span class="feature-tag">GRID CAPEX</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Sequential Substation Upgrades:</strong> Expand main transformer capacity from starter tiers up to mega-scale ratings, unlocking larger fleets, additional collector feeders, larger rotor classes, and expanded staffing caps.</li>
+              <li><strong>Modular BESS Bay Buildout:</strong> Commission additional pre-engineered battery racks with real discharge/SoC safety gates and electrical LOTO isolation during tie-in.</li>
+              <li><strong>Workforce Scaling:</strong> Hire additional on-site plant field crews directly from the expansion console as your asset count grows.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Four-Stage Turbine Pad Construction</h3>
+              <span class="feature-tag">BUILDOUT</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Multi-Phase Engineering Flow:</strong> Every new turbine progresses through distinct construction stages (site/foundation prep, tower &amp; nacelle erection, rotor/electrical tie-in, commissioning) tracked via master and per-phase work orders.</li>
+              <li><strong>Adjacent Corridor LOTO Safety:</strong> Heavy haul deliveries and crane booms crossing active pads require neighboring corridor units to be safely parked and isolated before work proceeds.</li>
+              <li><strong>Map-Authentic Rotor &amp; Mega Gates:</strong> Each region enforces realistic terrain, offshore/onshore, and maximum rotor-class eligibility rules.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Aging-Pad Repowering &amp; Salvage</h3>
+              <span class="feature-tag">UPGRADE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Condition-Based Salvage Credits:</strong> Decommission older legacy turbines and credit their remaining salvage value directly against the net CapEx of a modern replacement OEM model.</li>
+              <li><strong>Transparent Capability Diffs:</strong> Compare cooling class, power boost, blade heaters, Oil Debris CMS, and exact OT sensor count changes before funding a repower.</li>
+              <li><strong>Zero-Infrastructure Starts:</strong> Build an entire plant from bare ground on dedicated From-Scratch sites where every feeder, battery rack, and turbine is your design.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 11: Fleet Policies, Custom Alerts & Single-Value Sensors -->
+    <section id="zone-policies-alerts" class="feature-zone" data-feature-zone data-zone-title="11 Fleet Supervisory Policies Prop Feathering Custom Alerts USR Rules Single Value Physical Sensor Detail">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 11 // Fleet Policies, Custom Alerts &amp; Sensor Diagnostics</div>
+            <h2>Fleet Supervisory Policies, Custom User SCADA Rules, and Physical Sensor Inspection</h2>
+            <p>
+              Coordinate plant-wide environmental and operating policies in one sweep, build your own early-warning alarm layer, and inspect any single physical instrument down to its polling latency and parent I/O controller.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-cards" style="margin-bottom: 24px;">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">FLEET POLICIES</span>
+                <span>BLADE HEATERS, HVAC, WILDLIFE &amp; FEATHERING</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-fleet-feathering.webp"
+              data-lightbox-title="Global Turbine Fleet Policies & Blade Pitch Manager"
+              data-lightbox-caption="Manage fleet blade heaters, ice-throw exclusions, nacelle HVAC and smoke recirculation, avian radar and bat smart curtailment, shadow flicker compliance, saved custom profiles, and fleet-wide supervisory commands."
+              aria-label="Inspect Fleet Policies and Feathering screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-fleet-feathering.webp" alt="WindPark Global Turbine Fleet Policies and Blade Pitch Manager dialog showing blade heater modes, HVAC smoke recirculation, wildlife smart curtailment, saved profiles, and fleet supervisory commands." width="1004" height="661" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">USR-* RULES</span>
+                <span>CUSTOM SCADA ALERTS MANAGEMENT</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-alerts-management.webp"
+              data-lightbox-title="Alerts Management & Custom User SCADA Rules (USR-*)"
+              data-lightbox-caption="Build, arm, pause, and edit custom early-warning threshold alerts on any live physical sensor in the plant."
+              aria-label="Inspect Alerts Management screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-alerts-management.webp" alt="WindPark Alerts Management dialog displaying custom USR-1 and USR-2 sensor threshold alert rules." width="924" height="561" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">INSTRUMENTATION</span>
+                <span>SINGLE-VALUE SENSOR DETAIL &amp; TREND</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-sensor-detail.webp"
+              data-lightbox-title="Single-Value Physical Sensor Detail & Rolling Telemetry History"
+              data-lightbox-caption="Inspect live reading, SCADA polling latency in milliseconds, parent PLC/RTU/IED module health, min/avg/peak trend chart, Watchlist toggle, and remote sensor reboot."
+              aria-label="Inspect Sensor Detail screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-sensor-detail.webp" alt="WindPark Sensor Detail dialog showing live reading, SCADA polling latency, parent controller module health, and historical trend chart." width="744" height="661" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Fleet Policies &amp; Pitch Manager</h3>
+              <span class="feature-tag">SUPERVISORY</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Consolidated Environmental Controls:</strong> Toggle fleet-wide Blade Heaters, Ice-Throw Exclusions, Nacelle HVAC Smoke/Dust Recirculation, Active Cooling Eco mode, Avian Radar &amp; Bat Smart Curtailment, and Shadow Flicker compliance.</li>
+              <li><strong>Saved Fleet Profiles:</strong> Save and recall your own named operating mixes (such as winter storm, wildfire smoke, or peak-summer profiles) in one click.</li>
+              <li><strong>Fleet-Wide Commands &amp; Pitch Algorithms:</strong> Issue bulk derate, spin-down, spin-up, or PLC reboot commands and tune individual blade feathering algorithms.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Custom SCADA Alerts (<code>USR-*</code>)</h3>
+              <span class="feature-tag">ALARM ENG</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Operator-Defined Thresholds:</strong> Create custom greater-than or less-than Warning or Critical rules on any physical sensor across the facility so you catch creeping problems before factory trips fire.</li>
+              <li><strong>Live Rule Control:</strong> Arm, disable, edit, or delete custom rules anytime, and double-click any rule to jump straight to its live sensor telemetry history.</li>
+              <li><strong>Persisted Per Career:</strong> Your custom alarm engineering stays saved with each station career slot.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Single-Value Sensor Detail</h3>
+              <span class="feature-tag">4-TIER OT</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Zero Bundled Multi-Value Probes:</strong> Every sensor reports one dedicated physical quantity or discrete contact state (never bundling voltage+current or temperature+motion into one fake probe).</li>
+              <li><strong>Parent Controller Chain of Custody:</strong> View exact sensor ID, live SCADA polling latency, service interval history, and parent PLC/RTU/IED health to separate sensor drift from real equipment faults.</li>
+              <li><strong>Direct Instrument Actions:</strong> Pin to Watchlist, remotely reboot a hung sensor, or launch a pre-targeted calibration or replacement work order.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 12: Eight US Operating Regions, Unscripted Puzzles & Platform -->
+    <section id="zone-regions-platform" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="12 Eight US Operating Regions Texas Nebraska Nevada Colorado Utah Michigan Virginia Offshore California Puzzles Challenges Offline Verified">
+      <div class="container">
+        <div class="zone-header">
+          <div class="zone-header-copy">
+            <div class="section-index">UI Zone 12 // US Map Selector, Regional Climates, Operational Puzzles &amp; Platform</div>
+            <h2>Eight US Operating Regions, Unscripted Operational Puzzles, and Offline Security</h2>
+            <p>
+              Choose from eight distinct US wind regions, face living unscripted challenges that emerge naturally from weather, hardware, and human factors, and run everything locally with full build verification.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature-cards feature-cards--two" style="margin-bottom: 24px;">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">MAP SELECTOR</span>
+                <span>EIGHT US OPERATING REGIONS &amp; DIFFICULTY TIERS</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-map-selector.webp"
+              data-lightbox-title="WindPark US-State Map Selector"
+              data-lightbox-caption="Compare terrain, onshore/offshore/from-scratch access modes, starting fleets, regional power market economics, and operational difficulty across eight US locations."
+              aria-label="Inspect US-State Map Selector screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-map-selector.webp" alt="WindPark Map Selector dialog showcasing eight US operating regions from beginner West Texas to extreme Virginia offshore and California coastal basin." width="1064" height="721" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">OFFSHORE OPS</span>
+                <span>VIRGINIA ATLANTIC OFFSHORE ARRAY</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/offshore-virginia-array.webp"
+              data-lightbox-title="Virginia Atlantic Offshore Array"
+              data-lightbox-caption="Direct-drive offshore wind turbines operating over Atlantic marine corridors with high-value coastal pricing and wave-height logistics constraints."
+              aria-label="Inspect Virginia Atlantic Offshore Array screenshot at full resolution"
+            >
+              <img src="assets/images/offshore-virginia-array.webp" alt="WindPark Virginia Atlantic Offshore Array displaying offshore direct-drive turbines and live telemetry." width="1904" height="1041" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+        </div>
+
+        <div class="feature-cards">
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Eight Distinct US Operating Regions</h3>
+              <span class="feature-tag">8 MAPS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Beginner to Extreme Progression:</strong> Start on wide-open <strong>Texas</strong> High Plains, step into <strong>Nebraska</strong> storm tracks, build from bare ground in <strong>Nevada</strong>, tackle mountain shear in <strong>Colorado</strong>, canyon wakes in <strong>Utah</strong>, or lake-effect winter icing in <strong>Michigan</strong>.</li>
+              <li><strong>Offshore &amp; Legacy Extremes:</strong> Manage marine crew vessels and mega-class direct-drive units off <strong>Virginia</strong>, or inherit an aging, wildfire-exposed coastal fleet in <strong>California</strong>.</li>
+              <li><strong>Regional Wind &amp; Market Regimes:</strong> Every state models distinct wind persistence, gusts, seasonal shifts, local grid pricing, wildlife windows, and access constraints.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Unscripted Puzzles &amp; Technical Faults</h3>
+              <span class="feature-tag">SPOILER-FREE</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Multi-Layered Operational Challenges:</strong> No two careers unfold the same way. Weather fronts, wear patterns, grid swings, maintenance quality, and community sentiment combine into unique puzzles and interconnected technical faults to uncover.</li>
+              <li><strong>Pure Telemetry Investigation:</strong> Nothing spoils the answer behind the curtain. You diagnose subtle root causes using authentic SCADA clues, sensor trends, weather bulletins, and targeted field inspections.</li>
+              <li><strong>Environmental &amp; Community Stewardship:</strong> Manage FAA aviation obstruction lighting, wildlife migrations, noise and shadow-flicker limits, and public trust alongside profitability.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Offline, Open Source &amp; Playtester Tools</h3>
+              <span class="feature-tag">PLATFORM</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>100% Offline &amp; Zero Telemetry:</strong> Native Windows 11 desktop application storing saves and settings strictly under <code>%LOCALAPPDATA%\WindPark\</code> with zero analytics, accounts, or outbound network calls.</li>
+              <li><strong>Verified Releases:</strong> Every official build is compiled in GitHub Actions, scanned with Microsoft Defender, attested with GitHub SLSA Build Provenance, and shipped with per-file SHA-256 manifests.</li>
+              <li><strong>Built-In Playtester Debug Mode:</strong> Toggle Debug &amp; Test mode inside <strong>Settings → Plant &amp; Career</strong> to unlock scenario test triggers and <code>[WP-...]</code> UI element hover tags for fast bug reporting.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Call to Action -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <h2>Ready to Put Every System to the Test?</h2>
+            <p>Download the latest standalone Windows 11 playtest build, explore our story on the About page, or join fellow operators on Reddit at r/WindParkSim.</p>
+          </div>
+          <div class="nav-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">Download Playtest</a>
+            <a class="btn btn-lg" href="about.html">About the Project</a>
+            <a class="btn btn-lg" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Join r/WindParkSim</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>WindPark</strong> • Licensed under the MIT License • Copyright © 2026 WindParkSim Contributors
+      </div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="index.html">Home</a>
+        <a href="features.html">Feature List</a>
+        <a href="about.html">About</a>
+        <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
+        <a href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/WindParkSim/WindPark/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/WindParkSim/WindPark/issues" target="_blank" rel="noopener noreferrer">Issues &amp; Feedback</a>
+        <a href="https://github.com/WindParkSim/WindPark/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a>
+        <a href="https://github.com/WindParkSim/WindPark/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Full-Resolution Screenshot Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <div class="lightbox-title-wrap">
+          <h2 id="lightbox-title" class="lightbox-title">WindPark Screenshot</h2>
+          <p id="lightbox-caption" class="lightbox-caption"></p>
+        </div>
+        <div class="lightbox-controls">
+          <span id="lightbox-counter" class="mono showcase-counter" aria-live="polite"></span>
+          <button type="button" id="lightbox-prev" class="btn btn-sm" aria-label="Previous screenshot">Prev</button>
+          <button type="button" id="lightbox-next" class="btn btn-sm" aria-label="Next screenshot">Next</button>
+          <button type="button" id="lightbox-close" class="btn btn-sm" aria-label="Close screenshot viewer">CLOSE</button>
+        </div>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

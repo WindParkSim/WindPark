@@ -55,4 +55,36 @@
       <image:title>WindPark Alerts Management and Custom User SCADA Rules</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://windparksim.com/features.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/ui-top-control-bar.webp</image:loc>
+      <image:title>WindPark Top Control Bar, Time Speed and Live Weather Strip</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/ui-scada-alarms-rail.webp</image:loc>
+      <image:title>WindPark Left-Rail SCADA Alarms Annunciator and Inspection Drawer</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/overview-plant-mimic.webp</image:loc>
+      <image:title>WindPark Plant and Consumer Grid Mimic One-Line Diagram</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-fleet-feathering.webp</image:loc>
+      <image:title>WindPark Global Turbine Fleet Policies and Blade Pitch Manager</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-turbine-repowering.webp</image:loc>
+      <image:title>WindPark Repower and Upgrade Commissioned Turbine Console</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://windparksim.com/about.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
