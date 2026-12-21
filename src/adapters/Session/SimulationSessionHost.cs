@@ -713,6 +713,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public string MapTitle { get; }
     public string MapId { get; }
     public string? ActiveSaveSlotId => _activeSaveSlotId;
+    public ulong? MasterSeed => _orchestrator.MasterSeed;
     public bool DebugUiEnabled => _debugUiEnabled;
     public ScadaSnapshot CurrentSnapshot => _currentSnapshot;
     public int SpeedMultiplier => _speedMultiplier;

@@ -216,7 +216,13 @@ jobs:
           - WindPark is 100% offline with zero telemetry. Career saves and settings are stored locally under `%LOCALAPPDATA%\WindPark\` so upgrading to a newer release ZIP keeps your existing careers intact.
 
           ### Feedback and Bug Reports
-          Found a bug or have realism feedback? Open an issue at https://github.com/WindParkSim/WindPark/issues with version **`v__VERSION__`**, your map name, world seed, and approximate in-game day/time.
+          Found a bug, crash, or realism issue in **`v__VERSION__`**? You can capture a sanitized offline diagnostic `.zip` bundle in two ways (WindPark never uploads logs automatically, and local Windows usernames and profile paths are scrubbed automatically):
+          - **In-App:** Open **MENU -> Settings... -> Plant & Career** (or press **F1** / click **`?`**) and click **Export Diagnostic Bundle...** (optionally check *Include active career save slot*).
+          - **If WindPark crashes or will not launch:** Right-click **`Collect-WindParkDiagnostics.ps1`** in your extracted WindPark folder and choose **Run with PowerShell** to generate a diagnostic `.zip` on your Desktop.
+
+          **Where to submit your report:**
+          - **GitHub Issues (Primary):** Open an issue at https://github.com/WindParkSim/WindPark/issues and drag-and-drop the generated `.zip` file into the description along with your map name, approximate in-game day/time, and what happened.
+          - **Email (No GitHub Account Required):** Email the `.zip` file and a brief description directly to **`maintainers@windparksim.com`**.
 
           ---
           '@

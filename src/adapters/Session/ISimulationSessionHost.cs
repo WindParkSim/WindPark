@@ -21,6 +21,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     int AutosaveIntervalHours => 6;
     bool AutosaveOnExit => true;
     string? ActiveSaveSlotId { get; }
+    ulong? MasterSeed => null;
     bool DebugUiEnabled { get; }
     ScadaSnapshot CurrentSnapshot { get; }
     int SpeedMultiplier { get; }

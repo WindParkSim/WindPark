@@ -982,7 +982,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _helpWindow = new ControlRoomHelpWindow { Owner = this };
+        _helpWindow = new ControlRoomHelpWindow(_session) { Owner = this };
         _helpWindow.Closed += (_, _) => _helpWindow = null;
         _helpWindow.Show();
     }

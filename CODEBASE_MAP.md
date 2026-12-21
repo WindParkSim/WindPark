@@ -27,23 +27,23 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 
 ## 5. Persistence & Save Migrations (Offline Zero-Telemetry)
 - **Models, Serialization & Migrations:** `src/persistence/SaveGameModels.cs`, `src/persistence/SaveGameSerializer.cs`, `src/persistence/SaveGameMigrator.cs`
-- **Contained Local Slot I/O:** `src/persistence/SaveSlotRepository.cs`, `src/persistence/LocalUserDataCleaner.cs`
+- **Contained Local Slot I/O & Offline Diagnostics:** `src/persistence/SaveSlotRepository.cs`, `src/persistence/LocalUserDataCleaner.cs`, `src/persistence/DiagnosticSanitizer.cs`, `src/persistence/DiagnosticLogger.cs`, `src/persistence/DiagnosticBundleExporter.cs`
 
 ## 6. WPF SCADA Console, Operational Consoles & Helpers
 - **App Entry & Startup Guard:** `src/app/App.xaml.cs`, `src/app/SingleInstanceGuard.cs`, `src/ui/Helpers/MainWindowPlacementHelper.cs`, `src/ui/Helpers/ScadaBootHydrationSequencer.cs`
-- **Main Console & Theme:** `src/ui/MainWindow.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs` (Core), `.FiltersAndViews.cs`, `.SnapshotAndFleet.cs`, `.Commands.cs`, `src/ui/Theme/ScadaTheme.xaml`, `src/ui/Theme/ScadaControlState.cs`
+- **Main Console, Reusable Controls & Theme:** `src/ui/MainWindow.xaml(.cs)`, `src/ui/Controls/ScadaStatusBar.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs` (Core), `.FiltersAndViews.cs`, `.SnapshotAndFleet.cs`, `.Commands.cs`, `src/ui/Theme/ScadaTheme.xaml`, `src/ui/Theme/ScadaControlState.cs`
 - **Key Operational Consoles:**
   - Turbines & Fleet: `src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineDetailViewModel.cs` (Core), `.SnapshotAndDiagnostics.cs`, `.Controls.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`
   - BESS & Switchyard: `src/ui/BessGridControlWindow.xaml(.cs)`, `src/ui/ViewModels/BessGridControlViewModel.cs`, `src/ui/Rendering/PlantGridDiagramRenderer.cs`
   - Dispatch, Crews & Inspections: `src/ui/DispatchOrderWindow.xaml(.cs)`, `src/ui/ViewModels/DispatchOrderViewModel.cs`, `src/ui/CrewResourceStatusWindow.xaml(.cs)`, `src/ui/CrewDetailWindow.xaml(.cs)`, `src/ui/Helpers/InspectionTrackerCatalog.cs`
   - Sensors, Alerts & Dashboards: `src/ui/SensorDetailWindow.xaml(.cs)`, `src/ui/AlertsManagementWindow.xaml(.cs)`, `src/ui/PlantDashboardsWindow.xaml(.cs)`, `src/ui/FinancialReportWindow.xaml(.cs)`, `src/ui/FarmExpansionWindow.xaml(.cs)`
-- **Walkthroughs, Audio, Settings & Dialog Chrome:** `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/Debug/DebugTag.cs`
+- **Walkthroughs, Audio, Diagnostics, Settings & Dialog Chrome:** `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/DiagnosticExportHelper.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/Debug/DebugTag.cs`
 
 ## 7. Schemas, Data Catalog, Backlog & Release Tooling
 - **JSON Schemas (Source of Truth):** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`
 - **Markdown-First Catalog → JSON Presets:** `docs/catalog/{maps,events,wrenches}/` → `uv run tools/catalog-generator/generate_presets.py` → `data/`
 - **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
-- **Validators & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
+- **Validators, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
 
 ## 8. Lean Build & Test Iteration Commands
 - **Fast targeted loop during active edits:**

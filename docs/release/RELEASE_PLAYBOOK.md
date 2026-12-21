@@ -2,7 +2,7 @@
 
 WindPark supports two clean, audited standalone Windows 11 (`win-x64`) packaging profiles built from one unified script (`tools/publish-release.ps1`):
 
-1. **Portable GitHub Releases (`-PackageMode Portable`, default):** A minimal, single-file self-contained ZIP (`WindPark.exe` + `Create-Desktop-Shortcut.cmd` + `Playtest-QuickStart.txt` + `RELEASE-MANIFEST.txt` + `LICENSE` + strict-allowlist `data/` presets) designed for frictionless playtester downloads.
+1. **Portable GitHub Releases (`-PackageMode Portable`, default):** A minimal, single-file self-contained ZIP (`WindPark.exe` + `Create-Desktop-Shortcut.cmd` + `Collect-WindParkDiagnostics.ps1` + `Playtest-QuickStart.txt` + `RELEASE-MANIFEST.txt` + `LICENSE` + strict-allowlist `data/` presets) designed for frictionless playtester downloads.
 2. **SteamPipe Depot Builds (`-PackageMode SteamPipe`):** An unpacked multi-file self-contained layout (`PublishSingleFile=false`, zero `.pdb` symbols) aligned with Steamworks delta-patching recommendations.
 
 ---
@@ -46,7 +46,8 @@ Run from the repository root in Windows PowerShell:
 Extracting `dist/WindPark-v<Version>-win-x64.zip` creates one top-level folder `WindPark-v<Version>-win-x64/` containing only what is required to run:
 - `WindPark.exe` — Self-contained `.NET 10` Windows 11 single-file executable with embedded SCADA icon and English-only resources (zero `.pdb`/`.xml` files, zero loose runtime DLLs)
 - `Create-Desktop-Shortcut.cmd` — Optional one-click helper creating a local Windows Desktop `.lnk` shortcut (resolving OneDrive-redirected Desktop folders automatically)
-- `Playtest-QuickStart.txt` — Installation, SmartScreen guidance, keyboard shortcuts, in-game Debug & Test mode toggle, and `%LOCALAPPDATA%\WindPark\` save paths
+- `Collect-WindParkDiagnostics.ps1` — Auditable 100% offline PowerShell fallback script that collects PII-scrubbed crash logs, rolling session logs, settings, and optional saves into a Desktop `.zip` even if `WindPark.exe` fails to launch
+- `Playtest-QuickStart.txt` — Installation, SmartScreen guidance, keyboard shortcuts, in-game Debug & Test mode toggle, offline diagnostic bundle export, bug-reporting instructions (GitHub Issues and `maintainers@windparksim.com`), and `%LOCALAPPDATA%\WindPark\` local paths
 - `RELEASE-MANIFEST.txt` — Deterministic inventory of every shipped file with byte sizes and SHA-256 hashes (also copied to `dist/RELEASE-MANIFEST.txt` for release inspection)
 - `LICENSE` — MIT license
 - `data/` — Runtime `.json` presets (`maps/`, `events/`, `wrenches/`, `turbines/`, `dispatch/`) and `audio/README.txt` (plus any bundled `.wav` assets)

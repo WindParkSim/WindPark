@@ -183,4 +183,47 @@ public sealed class PropertyBasedFuzzTests
         return snapshot.ActiveAlarms.All(a => a.SourceEngine != EngineId.CHAOS_ENGINE)
             && snapshot.SystemHealth.All(h => h.OwnerEngine != EngineId.CHAOS_ENGINE);
     }
+
+    [Property(MaxTest = 100)]
+    public bool DiagnosticSanitizer_NeverLeaksProfilePathsOrChaosTokens(NonEmptyString suffix)
+    {
+        string safeUser = "PlaytesterFuzzUser";
+        string sample = $"C:\\Users\\{safeUser}\\{suffix.Get}\nchaosInternal={suffix.Get}\ntrueRootCause={suffix.Get}";
+        string scrubbed = DiagnosticSanitizer.SanitizeText(
+            sample,
+            userProfileOverride: $@"C:\Users\{safeUser}",
+            userNameOverride: safeUser,
+            machineNameOverride: "FUZZ-HOST");
+
+        return !scrubbed.Contains(safeUser, StringComparison.OrdinalIgnoreCase)
+            && !scrubbed.Contains("chaosInternal", StringComparison.OrdinalIgnoreCase)
+            && !scrubbed.Contains("trueRootCause", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Property(MaxTest = 100)]
+    public bool DiagnosticSanitizer_ResolveContainedChildPath_RejectsTraversalInputs(NonEmptyString raw)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "windpark-fuzz-root");
+        string candidate = raw.Get;
+        bool hasUnsafeSyntax = string.IsNullOrWhiteSpace(candidate)
+            || candidate.Contains("..", StringComparison.Ordinal)
+            || candidate.Contains(Path.DirectorySeparatorChar)
+            || candidate.Contains(Path.AltDirectorySeparatorChar)
+            || Path.IsPathRooted(candidate);
+
+        if (hasUnsafeSyntax)
+        {
+            try
+            {
+                DiagnosticSanitizer.ResolveContainedChildPath(root, candidate);
+                return false;
+            }
+            catch (InvalidOperationException)
+            {
+                return true;
+            }
+        }
+
+        return true;
+    }
 }

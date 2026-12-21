@@ -74,6 +74,13 @@ The setting takes effect immediately and saves automatically for future sessions
 - **Debug Controls (`Debug...`).** Open the debug test panel to trigger or clear weather fronts, high winds, flooding, security incidents, equipment faults, compliance windows, or grid outages, and export diagnostic reports.
 - **UI Overlay Tooltips (`Debug Tags`).** Toggle `[WP-...]` element ID tooltips on or off so hovering over any panel, button, or table column displays its exact identifier (such as `[WP-SCADA-SENSORS-GRID]`) when reporting layout or control issues.
 
+### Exporting Offline Diagnostic Bundles and Crash Logs
+WindPark runs 100% offline with zero telemetry and never uploads logs automatically. If you encounter a bug, visual glitch, or crash, you can generate a sanitized `.zip` diagnostic bundle in seconds:
+
+- **While WindPark is running:** Open **`MENU -> Settings... -> Plant & Career`** (or press **`F1`** / click **`?`** in the top bar) and click **`Export Diagnostic Bundle...`**. You can optionally check **`Include active career save slot`** before exporting. WindPark saves a `.zip` containing bounded rolling session logs, crash reports, settings, and non-PII system metadata, then opens the folder in Explorer.
+- **If WindPark crashes or will not launch:** Open your extracted WindPark folder, right-click **`Collect-WindParkDiagnostics.ps1`**, and select **Run with PowerShell** (or pass `-IncludeSaves` from PowerShell to attach local save slots). It creates a sanitized `WindPark-Diagnostics-<timestamp>.zip` on your Desktop.
+- **Automatic privacy scrubbing:** Local Windows user paths (`C:\Users\<name>`), usernames, and machine names are automatically replaced with placeholders (`%USERPROFILE%`, `<USER>`, `<HOST>`) before zipping.
+
 ### Manual Installation: Clone and Run From Source
 If you prefer to build and run WindPark directly from the repository instead of downloading a release ZIP:
 
@@ -106,7 +113,10 @@ WindPark is in active playtesting, and we need your help! Your feedback helps sh
 
 **[Report a Bug or Request a Feature on GitHub](https://github.com/WindParkSim/WindPark/issues)**
 
-When filing an issue, it helps tremendously to include:
+If you do not have a GitHub account, you can email your bug report and diagnostic bundle directly to **`maintainers@windparksim.com`**.
+
+When submitting a bug report (on GitHub Issues or by email), it helps tremendously to include:
+- **Your offline diagnostic `.zip` bundle** (generated via **`Export Diagnostic Bundle...`** in `MENU -> Settings... -> Plant & Career` / `F1` Help, or by running **`Collect-WindParkDiagnostics.ps1`** if WindPark will not launch). On GitHub Issues, drag and drop the `.zip` file directly into the issue description; by email, attach it normally.
 - **What happened versus what you expected** (including approximate in-game day, time, map, and speed setting).
 - **Screenshots or `[WP-...]` Debug Tag IDs** (from Debug and Test mode under **Settings → Plant & Career**) if reporting a layout or control issue.
 - **Feature ideas and realism notes.** Real-world wind operations, SCADA, electrical, and safety suggestions are especially welcome.

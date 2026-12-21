@@ -21,11 +21,14 @@ To report a security issue privately:
 
 We aim to acknowledge private security reports within **72 hours** and coordinate a fix and release advisory before public disclosure.
 
+*(For non-security gameplay bugs or crash reports, please use [GitHub Issues](https://github.com/WindParkSim/WindPark/issues) or email `maintainers@windparksim.com` if you do not have a GitHub account.)*
+
 ---
 
 ## Release Integrity & Security Practices
 
 WindPark is an offline, zero-telemetry Windows 11 desktop application with no network server or outbound telemetry. To maximize transparency and build integrity:
+- **Offline Diagnostics & PII Scrubbing:** Bounded local session and crash logs are stored strictly under `%LOCALAPPDATA%\WindPark\logs\` (max 5 rotating 1 MB files) with path-containment validation. Both the in-app **Export Diagnostic Bundle...** action and the bundled standalone `Collect-WindParkDiagnostics.ps1` script run 100% offline with zero outbound network calls and automatically scrub local Windows user profile paths (`C:\Users\<name>`), usernames, and machine names before creating a `.zip`.
 - **Static Analysis (SAST):** Every push, pull request, and weekly scheduled run is scanned with **GitHub CodeQL** across both C# (`.NET 10`) and Python tooling.
 - **Supply-Chain Auditing:** Dependencies (`NuGet` and GitHub Actions) are continuously monitored via **Dependabot** and graded via **OpenSSF Scorecard**.
 - **Verifiable Builds (SLSA Provenance):** Official GitHub Releases are built exclusively on ephemeral `windows-latest` GitHub Actions runners, scanned with **Microsoft Defender (`MpCmdRun.exe`)**, published with per-file SHA-256 manifests (`RELEASE-MANIFEST.txt` and `SHA256SUMS.txt`), and cryptographically attested with **GitHub Artifact Attestations** (`gh attestation verify`).
