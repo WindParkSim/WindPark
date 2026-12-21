@@ -8,6 +8,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -26,7 +27,9 @@ public sealed record DynamicFeederBreakerItem(
     Brush RowBackgroundBrush,
     Brush RowBorderBrush,
     ScadaButtonVisualState BreakerButtonVisualState,
-    ScadaButtonVisualState LotoButtonVisualState);
+    ScadaButtonVisualState LotoButtonVisualState,
+    ActionButtonLifecycleState BreakerActionState = ActionButtonLifecycleState.IDLE,
+    ActionButtonLifecycleState LotoActionState = ActionButtonLifecycleState.IDLE);
 
 public sealed record BessRackDetailItem(
     string RackId,
@@ -222,18 +225,33 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? $"RAMPING IN ({_session.CurrentSnapshot.PlantBessGrid.SequentialRampInRemainingTicks}t)..."
             : "Start Sequential Ramp-In");
 
-    public ScadaButtonVisualState AutoArbitrageEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AutoArbitrageDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState AutoPlantBalanceVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EconCurtailEnableVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EconCurtailDisableVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState AuxGridVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState AuxDieselVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState AuxBessVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState RampInVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState AutoArbitrageEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AutoArbitrageDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState ApplyEmsRulesActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AutoPlantBalanceActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState EconCurtailEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState EconCurtailDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState ApplyEconFloorActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState SetPoiCapActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ClearPoiCapActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AuxGridActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState AuxDieselActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AuxBessActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState RampInActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+
+    public ScadaButtonVisualState AutoArbitrageEnableVisualState => ActionButtonDispatch.ToLegacy(AutoArbitrageEnableActionState);
+    public ScadaButtonVisualState AutoArbitrageDisableVisualState => ActionButtonDispatch.ToLegacy(AutoArbitrageDisableActionState);
+    public ScadaButtonVisualState AutoPlantBalanceVisualState => ActionButtonDispatch.ToLegacy(AutoPlantBalanceActionState);
+    public ScadaButtonVisualState EconCurtailEnableVisualState => ActionButtonDispatch.ToLegacy(EconCurtailEnableActionState);
+    public ScadaButtonVisualState EconCurtailDisableVisualState => ActionButtonDispatch.ToLegacy(EconCurtailDisableActionState);
+    public ScadaButtonVisualState AuxGridVisualState => ActionButtonDispatch.ToLegacy(AuxGridActionState);
+    public ScadaButtonVisualState AuxDieselVisualState => ActionButtonDispatch.ToLegacy(AuxDieselActionState);
+    public ScadaButtonVisualState AuxBessVisualState => ActionButtonDispatch.ToLegacy(AuxBessActionState);
+    public ScadaButtonVisualState RampInVisualState => ActionButtonDispatch.ToLegacy(RampInActionState);
 
     public void RefreshFromSnapshot(ScadaSnapshot snapshot)
     {
+        _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         var plant = snapshot.PlantBessGrid;
         var tel = plant.SafeSubstationTelemetry;
 
@@ -262,34 +280,37 @@ public sealed class BessGridControlViewModel : ObservableBase
         bool actualAutoArb = plant.SafeEmsRules.AutoArbitrageEnabled;
         bool effAutoArb = _pendingAutoArbitrage ?? actualAutoArb;
         bool autoArbExec = _pendingAutoArbitrage.HasValue && _pendingAutoArbitrage.Value != actualAutoArb;
-        AutoArbitrageEnableVisualState = effAutoArb ? (autoArbExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        AutoArbitrageDisableVisualState = !effAutoArb ? (autoArbExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        var pausedOrExec = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+        AutoArbitrageEnableActionState = effAutoArb ? (autoArbExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        AutoArbitrageDisableActionState = !effAutoArb ? (autoArbExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        ApplyEmsRulesActionState = _session.ResolveOneShot("ACTION_BTN:BESS:APPLY_EMS_RULES", "BES-001", false);
 
-        AutoPlantBalanceVisualState = _pendingAutoBalance
-            ? ScadaButtonVisualState.Executing
-            : (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
+        AutoPlantBalanceActionState = _pendingAutoBalance
+            ? pausedOrExec
+            : _session.ResolveStateful("ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE", "BES-001", plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE);
 
         bool actualEconCurt = plant.EconomicCurtailmentEnabled;
         bool effEconCurt = _pendingEconomicCurtailment ?? actualEconCurt;
         bool econCurtExec = _pendingEconomicCurtailment.HasValue && _pendingEconomicCurtailment.Value != actualEconCurt;
-        EconCurtailEnableVisualState = effEconCurt ? (econCurtExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        EconCurtailDisableVisualState = !effEconCurt ? (econCurtExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        EconCurtailEnableActionState = effEconCurt ? (econCurtExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        EconCurtailDisableActionState = !effEconCurt ? (econCurtExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED) : ActionButtonLifecycleState.IDLE;
+        ApplyEconFloorActionState = _session.ResolveOneShot("ACTION_BTN:GRID:ECON_CURTAIL:APPLY", "SUB-001", false);
+        SetPoiCapActionState = _session.ResolveOneShot("ACTION_BTN:GRID:POI_CAP:SET", "SUB-001", false);
+        ClearPoiCapActionState = _session.ResolveOneShot("ACTION_BTN:GRID:POI_CAP:CLEAR", "SUB-001", false);
 
         string activeAuxName = _pendingAuxLabel ?? plant.AuxBusSource.ToString();
         bool auxExec = _pendingAuxLabel is not null && !string.Equals(plant.AuxBusSource.ToString(), _pendingAuxLabel, StringComparison.OrdinalIgnoreCase);
-        AuxGridVisualState = string.Equals(activeAuxName, nameof(AuxBusSource.GRID_STATION_SERVICE), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-            : ScadaButtonVisualState.Normal;
-        AuxDieselVisualState = string.Equals(activeAuxName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-            : ScadaButtonVisualState.Normal;
-        AuxBessVisualState = string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-            : ScadaButtonVisualState.Normal;
+        AuxGridActionState = string.Equals(activeAuxName, nameof(AuxBusSource.GRID_STATION_SERVICE), StringComparison.OrdinalIgnoreCase)
+            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
+            : ActionButtonLifecycleState.IDLE;
+        AuxDieselActionState = string.Equals(activeAuxName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase)
+            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
+            : ActionButtonLifecycleState.IDLE;
+        AuxBessActionState = string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase)
+            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
+            : ActionButtonLifecycleState.IDLE;
 
-        RampInVisualState = (_pendingRampIn || plant.SequentialRampInActive)
-            ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
+        RampInActionState = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", _pendingRampIn || plant.SequentialRampInActive);
 
         string manualCapLabel = plant.ManualPoiCapMw.HasValue ? $"{plant.ManualPoiCapMw.Value:F1} MW" : "NONE";
         CurtailmentSummary =
@@ -353,6 +374,19 @@ public sealed class BessGridControlViewModel : ObservableBase
         OnPropertyChanged(nameof(BlackStartSummary));
         OnPropertyChanged(nameof(BlackStartBrush));
         OnPropertyChanged(nameof(RampInButtonLabel));
+        OnPropertyChanged(nameof(AutoArbitrageEnableActionState));
+        OnPropertyChanged(nameof(AutoArbitrageDisableActionState));
+        OnPropertyChanged(nameof(ApplyEmsRulesActionState));
+        OnPropertyChanged(nameof(AutoPlantBalanceActionState));
+        OnPropertyChanged(nameof(EconCurtailEnableActionState));
+        OnPropertyChanged(nameof(EconCurtailDisableActionState));
+        OnPropertyChanged(nameof(ApplyEconFloorActionState));
+        OnPropertyChanged(nameof(SetPoiCapActionState));
+        OnPropertyChanged(nameof(ClearPoiCapActionState));
+        OnPropertyChanged(nameof(AuxGridActionState));
+        OnPropertyChanged(nameof(AuxDieselActionState));
+        OnPropertyChanged(nameof(AuxBessActionState));
+        OnPropertyChanged(nameof(RampInActionState));
         OnPropertyChanged(nameof(AutoArbitrageEnableVisualState));
         OnPropertyChanged(nameof(AutoArbitrageDisableVisualState));
         OnPropertyChanged(nameof(AutoPlantBalanceVisualState));
@@ -375,17 +409,20 @@ public sealed class BessGridControlViewModel : ObservableBase
         var nextFeeders = new List<DynamicFeederBreakerItem>(assets.Count);
         foreach (var a in assets)
         {
-            // Reconcile pending breaker & LOTO visual states once confirmed by engine snapshot or bounded timeout.
+            // Reconcile pending breaker & LOTO visual states strictly on engine confirmation or interlock/blackout block.
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                if (a.BreakerClosed == pb.TargetClosed || a.LotoLocked || a.Faulted || a.FireActive || snapshot.Tick >= pb.IssuedTick + 3)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    || (pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                if (a.BreakerClosed == pb.TargetClosed || blocked)
                 {
                     _pendingBreakerTargets.Remove(a.AssetId);
                 }
             }
             if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                if (a.LotoLocked == pl.TargetLocked || snapshot.Tick >= pl.IssuedTick + 3)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+                if (a.LotoLocked == pl.TargetLocked || blocked)
                 {
                     _pendingLotoTargets.Remove(a.AssetId);
                 }
@@ -432,12 +469,12 @@ public sealed class BessGridControlViewModel : ObservableBase
                     ? LotoBrush
                     : (isIsolated ? WarningBrush : NeutralRowBorderBrush));
 
-            ScadaButtonVisualState breakerBtnState = pendingBreakerTarget.HasValue
-                ? ScadaButtonVisualState.Executing
-                : ScadaButtonVisualState.Normal;
-            ScadaButtonVisualState lotoBtnState = pendingLotoTarget.HasValue
-                ? ScadaButtonVisualState.Executing
-                : ScadaButtonVisualState.Normal;
+            ActionButtonLifecycleState breakerActionState = pendingBreakerTarget.HasValue
+                ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+                : ActionButtonLifecycleState.IDLE;
+            ActionButtonLifecycleState lotoActionState = pendingLotoTarget.HasValue
+                ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+                : ActionButtonLifecycleState.IDLE;
 
             nextFeeders.Add(new DynamicFeederBreakerItem(
                 AssetId: a.AssetId,
@@ -452,8 +489,10 @@ public sealed class BessGridControlViewModel : ObservableBase
                 StatusBrush: brush,
                 RowBackgroundBrush: rowBg,
                 RowBorderBrush: rowBorderBrush,
-                BreakerButtonVisualState: breakerBtnState,
-                LotoButtonVisualState: lotoBtnState));
+                BreakerButtonVisualState: ActionButtonDispatch.ToLegacy(breakerActionState),
+                LotoButtonVisualState: ActionButtonDispatch.ToLegacy(lotoActionState),
+                BreakerActionState: breakerActionState,
+                LotoActionState: lotoActionState));
         }
         SyncInPlace(Feeders, nextFeeders);
 
@@ -524,7 +563,7 @@ public sealed class BessGridControlViewModel : ObservableBase
 
     private void ApplyEmsRules()
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-bess-ems-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -537,7 +576,8 @@ public sealed class BessGridControlViewModel : ObservableBase
                 ["chargeBelowUsdPerMwh"] = ChargeBelowUsdPerMwh.ToString(CultureInfo.InvariantCulture),
                 ["dischargeAboveUsdPerMwh"] = DischargeAboveUsdPerMwh.ToString(CultureInfo.InvariantCulture),
                 ["reserveSocFloorPct"] = ReserveSocFloorPct.ToString(CultureInfo.InvariantCulture)
-            }));
+            },
+            ActionBtnTag: "ACTION_BTN:BESS:APPLY_EMS_RULES"));
 
         if (res.IsValid)
         {
@@ -559,7 +599,7 @@ public sealed class BessGridControlViewModel : ObservableBase
 
     private void ApplyEconomicCurtailmentRule()
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-econ-curt-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -609,14 +649,15 @@ public sealed class BessGridControlViewModel : ObservableBase
             ManualPoiCapText = string.Empty;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-manual-poi-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.PLANT_BESS_GRID,
             TargetEntityId: "SUB-001",
             CommandType: CommandType.SET_MANUAL_POI_CAP,
-            Payload: new Dictionary<string, string> { ["capMw"] = payloadValue }));
+            Payload: new Dictionary<string, string> { ["capMw"] = payloadValue },
+            ActionBtnTag: clear ? "ACTION_BTN:GRID:POI_CAP:CLEAR" : "ACTION_BTN:GRID:POI_CAP:SET"));
 
         if (res.IsValid)
         {
@@ -639,7 +680,7 @@ public sealed class BessGridControlViewModel : ObservableBase
 
     private void SetAutoPlantBalanceMode()
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-bess-auto-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -663,7 +704,7 @@ public sealed class BessGridControlViewModel : ObservableBase
     private void SetAuxBusSource(string? sourceName)
     {
         if (string.IsNullOrWhiteSpace(sourceName)) return;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-aux-src-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -688,7 +729,7 @@ public sealed class BessGridControlViewModel : ObservableBase
 
     private void StartSequentialRampIn()
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-ramp-in-{Guid.NewGuid():N}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -702,8 +743,9 @@ public sealed class BessGridControlViewModel : ObservableBase
             _pendingRampIn = true;
             StatusMessage = "Command queued: Sequential Ramp-In sent to plant switchyard.";
             StatusBrush = NominalBrush;
-            RampInVisualState = ScadaButtonVisualState.Executing;
+            RampInActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
             OnPropertyChanged(nameof(RampInButtonLabel));
+            OnPropertyChanged(nameof(RampInActionState));
             OnPropertyChanged(nameof(RampInVisualState));
         }
         else
@@ -728,7 +770,7 @@ public sealed class BessGridControlViewModel : ObservableBase
         if (asset is null) return;
 
         var cmdType = asset.BreakerClosed ? CommandType.ISOLATE_ELECTRICAL_ASSET : CommandType.RESTORE_ELECTRICAL_ASSET;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-fdr-{assetId}-{Guid.NewGuid():N}",
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -779,7 +821,7 @@ public sealed class BessGridControlViewModel : ObservableBase
         }
 
         var cmdType = currentlyLocked ? CommandType.REMOVE_ELECTRICAL_LOTO : CommandType.ENGAGE_ELECTRICAL_LOTO;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"cmd-loto-{assetId}-{Guid.NewGuid():N}",
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,

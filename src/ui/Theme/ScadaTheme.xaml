@@ -1,6 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:theme="clr-namespace:WindPark.UI.Theme">
+    <!-- Global hover tooltip timing tokens (updated dynamically at runtime by ScadaTooltipController) -->
+    <sys:Int32 x:Key="ScadaTooltipInitialShowDelayMs">4000</sys:Int32>
+    <sys:Int32 x:Key="ScadaTooltipBetweenShowDelayMs">0</sys:Int32>
     <SolidColorBrush x:Key="ScadaBgBrush" Color="#0B1016" />
     <SolidColorBrush x:Key="ScadaPanelBrush" Color="#131B24" />
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#1A2430" />
@@ -46,7 +50,8 @@
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -216,7 +221,8 @@
         <Setter Property="Padding" Value="12,5" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="Template">
             <Setter.Value>
@@ -249,7 +255,8 @@
     <Style TargetType="ComboBox">
         <Setter Property="Foreground" Value="#0F172A" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Style.Triggers>
@@ -268,7 +275,8 @@
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -279,10 +287,11 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="3"
-                            Padding="0">
+                            Padding="0"
+                            ClipToBounds="True">
                         <Grid>
-                            <Border x:Name="TealStateOverlay"
-                                    Background="{StaticResource ScadaSelectedFillBrush}"
+                            <Border x:Name="SubtleTealOverlay"
+                                    Background="{StaticResource ScadaNominalBrush}"
                                     CornerRadius="2"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
@@ -291,8 +300,10 @@
                                     CornerRadius="2"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
-                            <Border x:Name="ErrorFlashOverlay"
-                                    Background="{StaticResource ScadaErrorFlashFillBrush}"
+                            <Border x:Name="OneShotOutlineOverlay"
+                                    Background="Transparent"
+                                    BorderBrush="{StaticResource ScadaNominalBrush}"
+                                    BorderThickness="1.5"
                                     CornerRadius="2"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
@@ -308,85 +319,126 @@
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaHoverBorderBrush}" />
                         </Trigger>
 
-                        <!-- Stage 1: Immediate click/command registration -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Pending">
+                        <!-- Finished Stateful / Instant Selection: motion stops -> Bright Teal 1.5px outline + dimmed solid Subtle Teal fill -->
+                        <Trigger Property="theme:ActionButton.State" Value="CONFIRMED_SELECTED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
                             <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
-                        </Trigger>
-
-                        <!-- Stage 3: Confirmed / active selection (teal outline + solid subtle teal fill) -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Selected">
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
-                            <Setter TargetName="TealStateOverlay" Property="Opacity" Value="0.45" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.16" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
 
-                        <!-- Sole emergency selection exception: 911 / USCG selected state -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="EmergencySelected">
+                        <!-- Finished One-Shot: motion stops into solid Subtle Teal fill + 3x Bright Teal outline flash (~2.28s) -> Idle -->
+                        <Trigger Property="theme:ActionButton.State" Value="CONFIRMED_COMPLETE">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.16" />
+                            <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="1.0" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="OneShotOutlineFlashStoryboard">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="OneShotOutlineOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="1.0"
+                                                         To="0.0"
+                                                         Duration="0:0:0.38"
+                                                         AutoReverse="True"
+                                                         RepeatBehavior="3x"
+                                                         FillBehavior="Stop" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="OneShotOutlineFlashStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+
+                        <!-- Sole emergency choice selection exception: 911 / USCG selected state -->
+                        <Trigger Property="theme:ActionButton.State" Value="EMERGENCY_SELECTED">
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaCriticalBrush}" />
                             <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
                             <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0.52" />
                             <Setter Property="Foreground" Value="{StaticResource ScadaSoftDangerTextBrush}" />
                         </Trigger>
 
-                        <!-- Stage 4 fallback: brief dim red fill flash on unexpected engine rejection -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Error">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard x:Name="ErrorRedFlashStoryboard">
-                                    <Storyboard RepeatBehavior="2x">
-                                        <DoubleAnimation Storyboard.TargetName="ErrorFlashOverlay"
-                                                         Storyboard.TargetProperty="Opacity"
-                                                         From="0.68"
-                                                         To="0.0"
-                                                         Duration="0:0:0.45" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="ErrorRedFlashStoryboard" />
-                            </Trigger.ExitActions>
+                        <!-- Rejected / Failed / Offline: stop flash immediately, NO bright Teal outline, clean Idle slate -->
+                        <Trigger Property="theme:ActionButton.State" Value="REJECTED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0" />
+                            <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="0" />
                         </Trigger>
 
-                        <!-- Tactile mouse-down confirmation: brief teal outline while pressed -->
+                        <!-- Tactile mouse-down press ignition: immediate Subtle Teal fill before release -->
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="BtnBorder" Property="Background" Value="#16222E" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#324E5B" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.28" />
                         </Trigger>
 
                         <!-- Proactively disabled / gated state -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="BtnBorder" Property="Background" Value="#121922" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#222E3D" />
-                            <Setter TargetName="TealStateOverlay" Property="Opacity" Value="0" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0" />
+                            <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="0" />
                             <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0" />
                             <Setter Property="Foreground" Value="#64748B" />
                             <Setter Property="Opacity" Value="0.60" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
 
-                        <!-- Stage 2: Executing / in-transition (teal outline + slow-flashing subtle teal fill).
-                             Placed AFTER IsEnabled="False" so repeat-click-guarded executing actions preserve
-                             their full bright teal outline and pulse animation while transitioning. -->
-                        <Trigger Property="theme:ScadaControlState.VisualState" Value="Executing">
+                        <!-- Queued (Paused): dimmed Subtle Teal pulse (0.18 <-> 0.05, 0.90s), muted border (NO bright Teal outline).
+                             Placed AFTER IsEnabled="False" so repeat-click-disabled queued buttons remain crisp at Opacity 1.0. -->
+                        <Trigger Property="theme:ActionButton.State" Value="QUEUED_PAUSED">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#2B424E" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.18" />
+                            <Setter Property="Foreground" Value="#D5E4EE" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="QueuedPausedTealPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="SubtleTealOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.18"
+                                                         To="0.05"
+                                                         Duration="0:0:0.90" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="QueuedPausedTealPulseStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+
+                        <!-- Executing (In Motion): peak-first Subtle Teal pulse (0.36 <-> 0.07, 0.65s), muted border (NO bright Teal outline).
+                             Persists until engine verifies completion, supersedes, or rejects. -->
+                        <Trigger Property="theme:ActionButton.State" Value="EXECUTING">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#324E5B" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.36" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                             <Setter Property="Opacity" Value="1.0" />
                             <Trigger.EnterActions>
                                 <BeginStoryboard x:Name="ExecutingTealPulseStoryboard">
                                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                        <DoubleAnimation Storyboard.TargetName="TealStateOverlay"
+                                        <DoubleAnimation Storyboard.TargetName="SubtleTealOverlay"
                                                          Storyboard.TargetProperty="Opacity"
-                                                         From="0.14"
-                                                         To="0.62"
-                                                         Duration="0:0:0.85" />
+                                                         From="0.36"
+                                                         To="0.07"
+                                                         Duration="0:0:0.65" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
+                                <RemoveStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
                             </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -405,7 +457,8 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -451,7 +504,8 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -487,7 +541,8 @@
         </Setter>
     </Style>
 
-    <!-- Tier-1 Solid Danger: strictly for irreversible destructive actions & immediate physical E-Stops -->
+    <!-- Tier-1 Solid Danger: strictly for irreversible destructive actions & immediate physical E-Stops.
+         Locked to docs/ui/action-btn-reference.html (Red-only pulse, Dimmed Red LOCKED_RED — NEVER Teal, NEVER Grey). -->
     <Style x:Key="ScadaDangerButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="#991B1B" />
         <Setter Property="Foreground" Value="#FFFFFF" />
@@ -497,30 +552,204 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}"
+                    <Border x:Name="BtnBorder"
+                            Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="3"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            Padding="0"
+                            ClipToBounds="True">
+                        <Grid>
+                            <Border x:Name="RedPulseOverlay"
+                                    Background="#DC2626"
+                                    CornerRadius="2"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#B91C1C" />
-                            <Setter Property="BorderBrush" Value="#FDA4AF" />
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#B91C1C" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#FDA4AF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter Property="Background" Value="#7F1D1D" />
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#7F1D1D" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
                             <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <!-- Locked-Out E-Stop: Dimmed Red motif (NEVER grey!), placed AFTER IsEnabled="False" -->
+                        <Trigger Property="theme:ActionButton.State" Value="LOCKED_RED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#38121A" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#88273A" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0" />
+                            <Setter Property="Foreground" Value="#D48896" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <!-- Queued (Paused) Red Emergency -->
+                        <Trigger Property="theme:ActionButton.State" Value="QUEUED_PAUSED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#3C1018" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#B83249" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0.42" />
+                            <Setter Property="Foreground" Value="#FFE4E6" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="EmergencyQueuedRedPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="RedPulseOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.42"
+                                                         To="0.08"
+                                                         Duration="0:0:0.90" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="EmergencyQueuedRedPulseStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <!-- Executing Red Emergency Isolation -->
+                        <Trigger Property="theme:ActionButton.State" Value="EXECUTING">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#4A111D" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#FB7185" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0.72" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="EmergencyExecutingRedPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="RedPulseOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.72"
+                                                         To="0.08"
+                                                         Duration="0:0:0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="EmergencyExecutingRedPulseStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Post-Emergency SYS ARM Button: ready dark-crimson with bright red border -> pulsing Red multi-tick arming sequence -->
+    <Style x:Key="ScadaSysArmButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#5C1622" />
+        <Setter Property="Foreground" Value="#FFE4E6" />
+        <Setter Property="BorderBrush" Value="#F43F5E" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Padding" Value="11,5" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
+        <Setter Property="ToolTipService.ShowDuration" Value="15000" />
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BtnBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="3"
+                            Padding="0"
+                            ClipToBounds="True">
+                        <Grid>
+                            <Border x:Name="RedPulseOverlay"
+                                    Background="#DC2626"
+                                    CornerRadius="2"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#7A1C2C" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#FB7185" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#4A111D" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#38121A" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#88273A" />
+                            <Setter Property="Foreground" Value="#D48896" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <Trigger Property="theme:ActionButton.State" Value="LOCKED_RED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#38121A" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#88273A" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0" />
+                            <Setter Property="Foreground" Value="#D48896" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                        <Trigger Property="theme:ActionButton.State" Value="QUEUED_PAUSED">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#3C1018" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#B83249" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0.42" />
+                            <Setter Property="Foreground" Value="#FFE4E6" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="SysArmQueuedRedPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="RedPulseOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.42"
+                                                         To="0.08"
+                                                         Duration="0:0:0.90" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="SysArmQueuedRedPulseStoryboard" />
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="theme:ActionButton.State" Value="EXECUTING">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="#4A111D" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#FB7185" />
+                            <Setter TargetName="RedPulseOverlay" Property="Opacity" Value="0.72" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                            <Setter Property="Opacity" Value="1.0" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="SysArmExecutingRedPulseStoryboard">
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetName="RedPulseOverlay"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.72"
+                                                         To="0.08"
+                                                         Duration="0:0:0.65" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <RemoveStoryboard BeginStoryboardName="SysArmExecutingRedPulseStoryboard" />
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -534,7 +763,8 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="10" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
     </Style>
 

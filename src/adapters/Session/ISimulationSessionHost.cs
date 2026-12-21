@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -24,6 +25,8 @@ public interface ISimulationSessionHost : IAsyncDisposable
     ScadaSnapshot CurrentSnapshot { get; }
     int SpeedMultiplier { get; }
     bool IsPaused { get; }
+    ScadaActionButtonTracker ActionButtons => DefaultActionTrackers.GetOrCreateValue(this);
+    private static readonly ConditionalWeakTable<ISimulationSessionHost, ScadaActionButtonTracker> DefaultActionTrackers = new();
 
     event Action<ScadaSnapshot>? SnapshotUpdated;
     event Action<EventEnvelope>? SpeedAutoResetTo1x;
@@ -79,6 +82,11 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool DeleteCustomInspectionTracker(string trackerId) => false;
     IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger();
     IReadOnlyList<HistorianSample> GetPlantHistorian(int horizonHours) => CurrentSnapshot.RecentHistorian ?? Array.Empty<HistorianSample>();
+    PlantCrewLoadSummary GetPlantCrewLoadSummary() => new(0.0, [0, 0, 0, 0, 0, 0, 0], ["D-6", "D-5", "D-4", "D-3", "D-2", "D-1", "NOW"], 0.0);
+    IReadOnlyDictionary<string, double> GetCrewSevenDayLoads() => new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+    CrewPerformanceSummary GetCrewPerformanceSummary(string crewId) => new(
+        crewId, 0, 0, 0, 0.0, [0, 0, 0, 0, 0, 0, 0], ["D-6", "D-5", "D-4", "D-3", "D-2", "D-1", "NOW"],
+        new CrewSpendRecord(crewId), Array.Empty<CrewJobHistoryEntry>());
     double GetLedgerCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     double GetLedgerOpeningCashBalanceUsd() => CurrentSnapshot.PlantBessGrid.CashBalanceUsd;
     void SetSpeedMultiplier(int multiplier);

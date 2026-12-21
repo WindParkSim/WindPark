@@ -232,7 +232,7 @@ public sealed class ImmediateUiFeedbackTests
         Assert.Contains("SAFETY INSPECTION REQUIRED", vm.PlantEmergencyBannerText);
         Assert.False(vm.PlantEmergencyStopCommand.CanExecute(null));
 
-        // Safety inspection passed -> button unlocks as RESET EMERGENCY SYSTEM!
+        // Safety inspection passed -> button unlocks as SYS ARM!
         var readyTick = step8Tick with
         {
             Tick = 95,
@@ -244,9 +244,9 @@ public sealed class ImmediateUiFeedbackTests
         };
         session.CurrentSnapshot = readyTick;
         vm.ApplySnapshot(readyTick);
-        Assert.Equal("RESET EMERGENCY SYSTEM", vm.PlantEmergencyButtonLabel);
+        Assert.Equal("SYS ARM", vm.PlantEmergencyButtonLabel);
         Assert.Equal(System.Windows.Visibility.Visible, vm.PlantEmergencyBannerVisibility);
-        Assert.Contains("READY FOR EMERGENCY SYSTEM RESET", vm.PlantEmergencyBannerText);
+        Assert.Contains("SYS ARM", vm.PlantEmergencyBannerText, StringComparison.OrdinalIgnoreCase);
         Assert.True(vm.PlantEmergencyStopCommand.CanExecute(null));
 
         // Reset complete -> banner collapses cleanly!

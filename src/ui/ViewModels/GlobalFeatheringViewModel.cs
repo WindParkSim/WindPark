@@ -694,6 +694,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
+        _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         DemandAndWindSummary =
             $"Live Wind: {snapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s @ {snapshot.WeatherSite.WindDirectionDeg:F0}°  •  " +
             $"Ambient: {snapshot.WeatherSite.AmbientTempC:F1}°C  •  POI Export: {snapshot.PlantKpis.TotalOutputMw:F1} MW  •  " +
@@ -1079,7 +1080,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-heat-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1108,7 +1109,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
     private void SetIceThrowExclusion(bool target)
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-ice-excl-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1138,7 +1139,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-hvac-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1168,7 +1169,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-hvac-cool-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1198,7 +1199,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-wild-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1231,7 +1232,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private void SetShadowFlicker(bool target)
     {
         if (!ShadowFlickerToggleEnabled) return;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"gfeath-flick-{Interlocked.Increment(ref _cmdSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -1553,7 +1554,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             var payload = derateCapValue is not null
                 ? new Dictionary<string, string> { ["derateCapPct"] = derateCapValue }
                 : new Dictionary<string, string>();
-            var res = _session.SubmitCommand(new CommandEnvelope(
+            var res = _session.SubmitAction(new CommandEnvelope(
                 CommandId: $"gfeath-sup-{action.ToString().ToLowerInvariant()}-{Interlocked.Increment(ref _cmdSeq)}",
                 IssuedAtTick: snap.Tick,
                 Issuer: CommandIssuer.PLAYER_OPERATOR,

@@ -79,4 +79,5 @@ public sealed record ScadaSnapshot(
     PlantKpis PlantKpis,
     IReadOnlyList<HistorianSample>? RecentHistorian = null,
     IReadOnlyList<AcknowledgedAlarmRecord>? AcknowledgedAlarms = null,
-    IReadOnlyList<OperationalLogEntry>? OperationalLog = null);
+    IReadOnlyList<OperationalLogEntry>? OperationalLog = null,
+    IReadOnlyList<ActiveActuatorRecord>? ActiveActuators = null);

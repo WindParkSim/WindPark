@@ -60,7 +60,8 @@ public sealed record TurbineRetrofitItemViewModel(
     Brush StatusBrush,
     bool CanOrder,
     string OrderButtonText,
-    RelayCommand OrderCommand);
+    RelayCommand OrderCommand,
+    ActionButtonLifecycleState OrderActionState = ActionButtonLifecycleState.IDLE);
 
 public sealed record TurbineComponentDetailRow(
     string ComponentKey,
@@ -80,7 +81,9 @@ public sealed record TurbineComponentDetailRow(
     string ServiceActionLabel,
     RelayCommand ViewSensorsCommand,
     RelayCommand InspectCommand,
-    RelayCommand ServiceCommand);
+    RelayCommand ServiceCommand,
+    ActionButtonLifecycleState InspectActionState = ActionButtonLifecycleState.IDLE,
+    ActionButtonLifecycleState ServiceActionState = ActionButtonLifecycleState.IDLE);
 
 /// <summary>
 /// Live SCADA ViewModel for the Detailed Turbine Inspection Window ("View Details").
@@ -230,6 +233,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         bool IsEmergencyStop = false);
 
     private PendingUnitAction? _pendingUnitAction;
+    private bool _isTransitionExecuting;
     private bool _isFeatheringTransitioning;
     private string _featherActuationStatusText = "ACTIVE: Balanced Nominal (OEM Default)";
     private Brush _featherActuationBrush = ActiveGreenBrush;
@@ -311,6 +315,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = 0);
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
+        _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
 
         ServiceOilCommand = new RelayCommand(_ => DispatchComponentService(
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX,
@@ -363,6 +368,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             DispatchDirectUnitCommand(CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>(), $"PLC controller reboot issued for {_turbineId}.");
         }, _ => CanRebootPlc);
         UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanUnitEmergencyStop);
+        UnitSysArmCommand = new RelayCommand(_ => ExecuteUnitSysArm(), _ => CanUnitSysArm);
         SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
         SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
         SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()));
@@ -401,14 +407,22 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public string EnvOverrideStatusText { get => _envOverrideStatusText; private set => SetProperty(ref _envOverrideStatusText, value); }
     public Brush EnvOverrideStatusBrush { get => _envOverrideStatusBrush; private set => SetProperty(ref _envOverrideStatusBrush, value); }
     public bool EnvOverrideCustomEnabled { get => _envOverrideCustomEnabled; private set => SetProperty(ref _envOverrideCustomEnabled, value); }
-    public ScadaButtonVisualState EnvInheritVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState EnvCustomVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState NightNoiseOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState NightNoiseOffVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState ShadowOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ShadowOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState BatOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState BatOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState EnvInheritActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState EnvCustomActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState NightNoiseOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState NightNoiseOffActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState ShadowOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ShadowOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState BatOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState BatOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState EnvInheritVisualState => ActionButtonDispatch.ToLegacy(EnvInheritActionState);
+    public ScadaButtonVisualState EnvCustomVisualState => ActionButtonDispatch.ToLegacy(EnvCustomActionState);
+    public ScadaButtonVisualState NightNoiseOnVisualState => ActionButtonDispatch.ToLegacy(NightNoiseOnActionState);
+    public ScadaButtonVisualState NightNoiseOffVisualState => ActionButtonDispatch.ToLegacy(NightNoiseOffActionState);
+    public ScadaButtonVisualState ShadowOnVisualState => ActionButtonDispatch.ToLegacy(ShadowOnActionState);
+    public ScadaButtonVisualState ShadowOffVisualState => ActionButtonDispatch.ToLegacy(ShadowOffActionState);
+    public ScadaButtonVisualState BatOnVisualState => ActionButtonDispatch.ToLegacy(BatOnActionState);
+    public ScadaButtonVisualState BatOffVisualState => ActionButtonDispatch.ToLegacy(BatOffActionState);
     public ObservableCollection<string> InstalledCapabilityBadges { get; } = new();
     public RelayCommand PreviousTurbineCommand { get; }
     public RelayCommand NextTurbineCommand { get; }
@@ -478,13 +492,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Brush ReactiveStatusBrush { get => _reactiveStatusBrush; private set => SetProperty(ref _reactiveStatusBrush, value); }
     public string ReactiveToolTip { get => _reactiveToolTip; private set => SetProperty(ref _reactiveToolTip, value); }
     public string StatcomToolTip { get => _statcomToolTip; private set => SetProperty(ref _statcomToolTip, value); }
-    public ScadaButtonVisualState ReactiveUnityVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState ReactiveAutoQVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ReactiveManualVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState ReactiveStatcomVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState ReactiveUnityActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState ReactiveAutoQActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ReactiveManualActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState ReactiveStatcomActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState ReactiveUnityVisualState => ActionButtonDispatch.ToLegacy(ReactiveUnityActionState);
+    public ScadaButtonVisualState ReactiveAutoQVisualState => ActionButtonDispatch.ToLegacy(ReactiveAutoQActionState);
+    public ScadaButtonVisualState ReactiveManualVisualState => ActionButtonDispatch.ToLegacy(ReactiveManualActionState);
+    public ScadaButtonVisualState ReactiveStatcomVisualState => ActionButtonDispatch.ToLegacy(ReactiveStatcomActionState);
     public Brush HighWindStatusBrush { get => _highWindStatusBrush; private set => SetProperty(ref _highWindStatusBrush, value); }
-    public ScadaButtonVisualState HighWindStdVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState HighWindHwrtVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState HighWindStdActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState HighWindHwrtActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState HighWindStdVisualState => ActionButtonDispatch.ToLegacy(HighWindStdActionState);
+    public ScadaButtonVisualState HighWindHwrtVisualState => ActionButtonDispatch.ToLegacy(HighWindHwrtActionState);
     public double CurveActivePowerMw { get => _curveActivePowerMw; private set => SetProperty(ref _curveActivePowerMw, value); }
     public double CurveRatedPowerMw { get => _curveRatedPowerMw; private set => SetProperty(ref _curveRatedPowerMw, value); }
     public double CurveDerateCapPct { get => _curveDerateCapPct; private set => SetProperty(ref _curveDerateCapPct, value); }
@@ -514,7 +534,20 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public void Cleanup()
     {
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
+        _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
     }
+
+    private void OnActionButtonStatesChanged()
+    {
+        var disp = Application.Current?.Dispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            disp.BeginInvoke(() => ApplySnapshot(_lastSnapshot));
+            return;
+        }
+        ApplySnapshot(_lastSnapshot);
+    }
+
     public RelayCommand ServiceOilCommand { get; }
     public RelayCommand InspectOilCommand { get; }
     public RelayCommand OrderRoutineComplianceCommand { get; }
@@ -527,11 +560,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public RelayCommand RestartCommand { get; }
     public RelayCommand RebootPlcCommand { get; }
     public RelayCommand UnitEmergencyStopCommand { get; }
+    public RelayCommand UnitSysArmCommand { get; }
+    public bool CanUnitSysArm { get; private set; }
+    public Visibility ShowUnitEmergencyButton { get; private set; } = Visibility.Visible;
+    public Visibility ShowUnitSysArmButton { get; private set; } = Visibility.Collapsed;
+    public string UnitEmergencyButtonLabel { get; private set; } = "UNIT EMERGENCY";
+    public string UnitSysArmToolTip { get; private set; } = "Re-arm turbine emergency interlocks after mandatory inspection and brake repair complete.";
+    public ActionButtonLifecycleState UnitEmergencyActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState UnitSysArmActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState RoutineComplianceActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState EmergencySafetyActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public RelayCommand SetBladeHeaterModeCommand { get; }
     public RelayCommand SetHvacModeCommand { get; }
     public RelayCommand SetHvacCoolingModeCommand { get; }
-    public ScadaButtonVisualState HvacCoolAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState HvacCoolEcoOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState HvacCoolAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState HvacCoolEcoOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState HvacCoolAutoVisualState => ActionButtonDispatch.ToLegacy(HvacCoolAutoActionState);
+    public ScadaButtonVisualState HvacCoolEcoOffVisualState => ActionButtonDispatch.ToLegacy(HvacCoolEcoOffActionState);
     public RelayCommand SetHighWindModeCommand { get; }
     public RelayCommand SetYawOffsetCommand { get; }
     public RelayCommand YawUntwistCommand { get; }
@@ -546,21 +591,32 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Brush HeaterAutoBorder { get => _heaterAutoBorder; private set => SetProperty(ref _heaterAutoBorder, value); }
     public Brush HeaterOnBorder { get => _heaterOnBorder; private set => SetProperty(ref _heaterOnBorder, value); }
     public Brush HeaterOffBorder { get => _heaterOffBorder; private set => SetProperty(ref _heaterOffBorder, value); }
-    public ScadaButtonVisualState HeaterAutoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState HeaterOnVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState HeaterOffVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState HeaterAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState HeaterOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState HeaterOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState HeaterAutoVisualState => ActionButtonDispatch.ToLegacy(HeaterAutoActionState);
+    public ScadaButtonVisualState HeaterOnVisualState => ActionButtonDispatch.ToLegacy(HeaterOnActionState);
+    public ScadaButtonVisualState HeaterOffVisualState => ActionButtonDispatch.ToLegacy(HeaterOffActionState);
     public string HvacStatusText { get => _hvacStatusText; private set => SetProperty(ref _hvacStatusText, value); }
     public Brush HvacStatusBrush { get => _hvacStatusBrush; private set => SetProperty(ref _hvacStatusBrush, value); }
     public Brush HvacFreshBorder { get => _hvacFreshBorder; private set => SetProperty(ref _hvacFreshBorder, value); }
     public Brush HvacRecircBorder { get => _hvacRecircBorder; private set => SetProperty(ref _hvacRecircBorder, value); }
-    public ScadaButtonVisualState HvacFreshVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState HvacRecircVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState Derate50VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState Derate70VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState Derate85VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState Derate100VisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState Boost105VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState Boost110VisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState HvacFreshActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState HvacRecircActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState Derate50ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState Derate70ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState Derate85ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState Derate100ActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState Boost105ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState Boost110ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState HvacFreshVisualState => ActionButtonDispatch.ToLegacy(HvacFreshActionState);
+    public ScadaButtonVisualState HvacRecircVisualState => ActionButtonDispatch.ToLegacy(HvacRecircActionState);
+    public ScadaButtonVisualState Derate50VisualState => ActionButtonDispatch.ToLegacy(Derate50ActionState);
+    public ScadaButtonVisualState Derate70VisualState => ActionButtonDispatch.ToLegacy(Derate70ActionState);
+    public ScadaButtonVisualState Derate85VisualState => ActionButtonDispatch.ToLegacy(Derate85ActionState);
+    public ScadaButtonVisualState Derate100VisualState => ActionButtonDispatch.ToLegacy(Derate100ActionState);
+    public ScadaButtonVisualState Boost105VisualState => ActionButtonDispatch.ToLegacy(Boost105ActionState);
+    public ScadaButtonVisualState Boost110VisualState => ActionButtonDispatch.ToLegacy(Boost110ActionState);
     public bool CanDerate50 { get => _canDerate50; private set => SetProperty(ref _canDerate50, value); }
     public bool CanDerate85 { get => _canDerate85; private set => SetProperty(ref _canDerate85, value); }
     public bool CanBoost105 { get => _canBoost105; private set => SetProperty(ref _canBoost105, value); }
@@ -580,18 +636,30 @@ public sealed class TurbineDetailViewModel : ObservableBase
         <= 106.0 => CanBoost105,
         _ => CanBoost110
     };
-    public ScadaButtonVisualState ParkVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState LotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EngageLotoVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState RemoveLotoVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState RestartVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState RebootPlcVisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState YawM15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState YawM10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState YawZeroVisualState { get; private set; } = ScadaButtonVisualState.Selected;
-    public ScadaButtonVisualState YawP10VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState YawP15VisualState { get; private set; } = ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState YawUntwistVisualState { get; private set; } = ScadaButtonVisualState.Normal;
+    public ActionButtonLifecycleState ParkActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState LotoActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState EngageLotoActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState RemoveLotoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState RestartActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState RebootPlcActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState YawM15ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState YawM10ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState YawZeroActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState YawP10ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState YawP15ActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState YawUntwistActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ScadaButtonVisualState ParkVisualState => ActionButtonDispatch.ToLegacy(ParkActionState);
+    public ScadaButtonVisualState LotoVisualState => ActionButtonDispatch.ToLegacy(LotoActionState);
+    public ScadaButtonVisualState EngageLotoVisualState => ActionButtonDispatch.ToLegacy(EngageLotoActionState);
+    public ScadaButtonVisualState RemoveLotoVisualState => ActionButtonDispatch.ToLegacy(RemoveLotoActionState);
+    public ScadaButtonVisualState RestartVisualState => ActionButtonDispatch.ToLegacy(RestartActionState);
+    public ScadaButtonVisualState RebootPlcVisualState => ActionButtonDispatch.ToLegacy(RebootPlcActionState);
+    public ScadaButtonVisualState YawM15VisualState => ActionButtonDispatch.ToLegacy(YawM15ActionState);
+    public ScadaButtonVisualState YawM10VisualState => ActionButtonDispatch.ToLegacy(YawM10ActionState);
+    public ScadaButtonVisualState YawZeroVisualState => ActionButtonDispatch.ToLegacy(YawZeroActionState);
+    public ScadaButtonVisualState YawP10VisualState => ActionButtonDispatch.ToLegacy(YawP10ActionState);
+    public ScadaButtonVisualState YawP15VisualState => ActionButtonDispatch.ToLegacy(YawP15ActionState);
+    public ScadaButtonVisualState YawUntwistVisualState => ActionButtonDispatch.ToLegacy(YawUntwistActionState);
     public Brush UnitActionsCardBorderBrush { get; private set; } = NeutralBorderBrush;
     public Brush FeatherCardBorderBrush { get; private set; } = NeutralBorderBrush;
     public Brush ComplianceCardBorderBrush { get; private set; } = NeutralBorderBrush;
@@ -652,6 +720,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Brush FeatherBrush { get => _featherBrush; private set => SetProperty(ref _featherBrush, value); }
     public Brush FeatherBadgeBackground { get => _featherBadgeBackground; private set => SetProperty(ref _featherBadgeBackground, value); }
     public string FeatherSummaryText { get => _featherSummaryText; private set => SetProperty(ref _featherSummaryText, value); }
+    public bool IsTransitionExecuting { get => _isTransitionExecuting; private set => SetProperty(ref _isTransitionExecuting, value); }
     public bool IsFeatheringTransitioning { get => _isFeatheringTransitioning; private set => SetProperty(ref _isFeatheringTransitioning, value); }
     public string FeatherActuationStatusText { get => _featherActuationStatusText; private set => SetProperty(ref _featherActuationStatusText, value); }
     public Brush FeatherActuationBrush { get => _featherActuationBrush; private set => SetProperty(ref _featherActuationBrush, value); }
@@ -712,6 +781,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             {
                 _pendingPitchAlgorithm = value.Algorithm;
                 IsFeatheringTransitioning = true;
+                IsTransitionExecuting = true;
                 FeatherActuationStatusText = $"SLEWING HYDRAULICS → {value.DisplayName}...";
                 FeatherActuationBrush = InfoBrush;
                 FeatherSummaryText = $"{value.OperationalSummary}  (Wake Width {value.WakeWidthScale:F2}x, Depth {value.WakeDepthScale:F2}x)";
@@ -783,14 +853,16 @@ public sealed class TurbineDetailViewModel : ObservableBase
     {
         string? sanitized = TurbineUnitState.SanitizeCustomName(CustomNameDraft);
         IsEditingCustomName = false;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-rename-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: _turbineId,
             CommandType: CommandType.RENAME_TURBINE,
-            Payload: new Dictionary<string, string> { ["customName"] = sanitized ?? string.Empty }));
+            Payload: new Dictionary<string, string> { ["customName"] = sanitized ?? string.Empty },
+            ActionBtnTag: "ACTION_BTN:TURBINE:RENAME",
+            ActionBtnControlId: "WP_TDET_RENAME_SAVE_BTN"));
 
         if (res.IsValid)
         {
@@ -852,6 +924,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
         _lastSnapshot = snapshot;
+        _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         var turbines = snapshot.TurbineFleet.Turbines;
         int fleetIdx = -1;
         for (int i = 0; i < turbines.Count; i++)
@@ -909,16 +982,41 @@ public sealed class TurbineDetailViewModel : ObservableBase
         }
         string? shownCustomName = _hasPendingCustomName ? _pendingCustomName : unit.CustomName;
 
-        // Reconcile pending unit supervisory action once the engine snapshot reflects the transition or target state.
+        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+        bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+
+        // Reconcile pending unit supervisory action STRICTLY via engine-authoritative state or ActionButtons tracker
+        // (ZERO arbitrary tick timeouts — pulse persists until engine verifies completion, supersedes, or rejects!).
         if (_pendingUnitAction is not null)
         {
-            bool confirmed = unit.TransitionPhase != TurbineTransitionPhase.NONE
-                || (_pendingUnitAction.TargetLoto.HasValue && unit.LotoLocked == _pendingUnitAction.TargetLoto.Value)
-                || (_pendingUnitAction.TargetDeratePct.HasValue && (Math.Abs(unit.DerateCapPct - _pendingUnitAction.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue))
-                || (_pendingUnitAction.IsEmergencyStop && unit.EmergencyStopLockout)
-                || snapshot.Tick >= _pendingUnitAction.IssuedTick + 3;
+            bool confirmed = _pendingUnitAction.ActionType switch
+            {
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => isSpinningDown || unit.ParkedByOperator,
+                CommandType.COMMAND_TURBINE_RESTART => isStarting || (!unit.ParkedByOperator && unit.BreakerClosed && unit.TransitionPhase == TurbineTransitionPhase.NONE),
+                CommandType.REBOOT_TURBINE_CONTROLLER => isRebootingPlc,
+                CommandType.ENGAGE_TURBINE_LOTO => unit.LotoLocked,
+                CommandType.REMOVE_TURBINE_LOTO => !unit.LotoLocked,
+                CommandType.SET_TURBINE_DERATE_CAP when _pendingUnitAction.TargetDeratePct.HasValue =>
+                    Math.Abs(unit.DerateCapPct - _pendingUnitAction.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue,
+                CommandType.EMERGENCY_STOP_TURBINE => unit.EmergencyStopLockout,
+                CommandType.ARM_TURBINE_EMERGENCY => unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING || !unit.EmergencyStopLockout,
+                _ => unit.TransitionPhase != TurbineTransitionPhase.NONE
+            };
 
-            if (confirmed)
+            string pendingMutex = ActionButtonCatalog.Resolve(
+                _pendingUnitAction.ActionType,
+                _turbineId,
+                _pendingUnitAction.TargetDeratePct.HasValue
+                    ? new Dictionary<string, string> { ["derateCapPct"] = _pendingUnitAction.TargetDeratePct.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                    : null).MutexGroupKey;
+            bool rejectedOrClearedByEngine = snapshot.Tick > _pendingUnitAction.IssuedTick
+                && !_session.ActionButtons.TryGetPendingByMutex(pendingMutex, out _);
+
+            if (confirmed || rejectedOrClearedByEngine)
             {
                 _pendingUnitAction = null;
             }
@@ -1000,18 +1098,17 @@ public sealed class TurbineDetailViewModel : ObservableBase
         bool hwrtModeSelected = unit.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && modelCaps.HighWindRideThroughSupported;
         CurveHwrtRampStartMps = hwrtModeSelected ? modelCaps.HwrtRampStartMps : null;
         CurveHwrtFinalCutOutMps = hwrtModeSelected ? modelCaps.HwrtFinalCutOutMps : null;
-        if (_pendingHighWindMode.HasValue && unit.HighWindOperationMode == _pendingHighWindMode.Value)
+        if (_pendingHighWindMode.HasValue && (unit.HighWindOperationMode == _pendingHighWindMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:HIGH_WIND", out _)))
         {
             _pendingHighWindMode = null;
         }
         var shownHwMode = _pendingHighWindMode ?? unit.HighWindOperationMode;
-        bool hwExec = _pendingHighWindMode.HasValue && _pendingHighWindMode.Value != unit.HighWindOperationMode;
-        HighWindStdVisualState = shownHwMode == HighWindOperationMode.STANDARD_CUTOUT
-            ? (hwExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-            : ScadaButtonVisualState.Normal;
-        HighWindHwrtVisualState = shownHwMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && modelCaps.HighWindRideThroughSupported
-            ? (hwExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected)
-            : ScadaButtonVisualState.Normal;
+        HighWindStdActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:HIGH_WIND:STANDARD_CUTOUT", _turbineId, unit.HighWindOperationMode == HighWindOperationMode.STANDARD_CUTOUT && !_pendingHighWindMode.HasValue);
+        HighWindHwrtActionState = modelCaps.HighWindRideThroughSupported
+            ? _session.ResolveStateful("ACTION_BTN:TURBINE:HIGH_WIND:HIGH_WIND_RIDE_THROUGH", _turbineId, unit.HighWindOperationMode == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && !_pendingHighWindMode.HasValue)
+            : ActionButtonLifecycleState.IDLE;
+        OnPropertyChanged(nameof(HighWindStdActionState));
+        OnPropertyChanged(nameof(HighWindHwrtActionState));
         OnPropertyChanged(nameof(HighWindStdVisualState));
         OnPropertyChanged(nameof(HighWindHwrtVisualState));
 
@@ -1026,16 +1123,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
         // BL-072: Reactive Power & WindFREE™ Stopped-Rotor STATCOM status & buttons
         SupportsOnlineReactive = modelCaps.ReactivePowerCapability != ReactivePowerCapability.NONE;
         SupportsStoppedRotorStatcom = modelCaps.ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM;
-        if (_pendingReactiveMode.HasValue && unit.ReactivePowerMode == _pendingReactiveMode.Value)
+        if (_pendingReactiveMode.HasValue && (unit.ReactivePowerMode == _pendingReactiveMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:REACTIVE", out _)))
         {
             _pendingReactiveMode = null;
         }
         var shownQMode = _pendingReactiveMode ?? unit.ReactivePowerMode;
-        bool qExec = _pendingReactiveMode.HasValue && _pendingReactiveMode.Value != unit.ReactivePowerMode;
-        ReactiveUnityVisualState = shownQMode == ReactivePowerMode.UNITY_PF ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        ReactiveAutoQVisualState = SupportsOnlineReactive && shownQMode == ReactivePowerMode.AUTO_VOLTAGE_Q ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        ReactiveManualVisualState = SupportsOnlineReactive && shownQMode == ReactivePowerMode.MANUAL_MVAR ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        ReactiveStatcomVisualState = SupportsStoppedRotorStatcom && shownQMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM ? (qExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        ReactiveUnityActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:REACTIVE:UNITY_PF", _turbineId, unit.ReactivePowerMode == ReactivePowerMode.UNITY_PF && !_pendingReactiveMode.HasValue);
+        ReactiveAutoQActionState = SupportsOnlineReactive ? _session.ResolveStateful("ACTION_BTN:TURBINE:REACTIVE:AUTO_VOLTAGE_Q", _turbineId, unit.ReactivePowerMode == ReactivePowerMode.AUTO_VOLTAGE_Q && !_pendingReactiveMode.HasValue) : ActionButtonLifecycleState.IDLE;
+        ReactiveManualActionState = SupportsOnlineReactive ? _session.ResolveStateful("ACTION_BTN:TURBINE:REACTIVE:MANUAL_MVAR", _turbineId, unit.ReactivePowerMode == ReactivePowerMode.MANUAL_MVAR && !_pendingReactiveMode.HasValue) : ActionButtonLifecycleState.IDLE;
+        ReactiveStatcomActionState = SupportsStoppedRotorStatcom ? _session.ResolveStateful("ACTION_BTN:TURBINE:REACTIVE:STOPPED_ROTOR_STATCOM", _turbineId, unit.ReactivePowerMode == ReactivePowerMode.STOPPED_ROTOR_STATCOM && !_pendingReactiveMode.HasValue) : ActionButtonLifecycleState.IDLE;
+        OnPropertyChanged(nameof(ReactiveUnityActionState));
+        OnPropertyChanged(nameof(ReactiveAutoQActionState));
+        OnPropertyChanged(nameof(ReactiveManualActionState));
+        OnPropertyChanged(nameof(ReactiveStatcomActionState));
         OnPropertyChanged(nameof(ReactiveUnityVisualState));
         OnPropertyChanged(nameof(ReactiveAutoQVisualState));
         OnPropertyChanged(nameof(ReactiveManualVisualState));
@@ -1054,13 +1154,13 @@ public sealed class TurbineDetailViewModel : ObservableBase
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
-            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
+            : (_pendingUnitAction is not null
                 ? _pendingUnitAction.BadgeText
                 : unit.OperationalState.ToString());
         StateBrush = isLoto
             ? LotoBorderBrush
-            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
-                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush)
+            : (_pendingUnitAction is not null
+                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
                 : ScadaMainViewModel.GetStateBrush(unit.OperationalState));
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
@@ -1155,6 +1255,32 @@ public sealed class TurbineDetailViewModel : ObservableBase
                 : eval.ToggleLotoDisabledReason;
         }
 
+        bool isSysArmReady = unit.EmergencyStopLockout
+            && unit.EmergencyInspectionCompleted
+            && unit.EmergencyRepairCompleted
+            && !unit.CatastrophicFailure
+            && !unit.NacelleFireActive;
+        bool isSysArmingNow = unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING;
+        CanUnitSysArm = isSysArmReady && !isSysArmingNow && !_session.ActionButtons.IsButtonBusy("ACTION_BTN:TURBINE:UNIT_SYS_ARM", _turbineId);
+        ShowUnitSysArmButton = (isSysArmReady || isSysArmingNow) ? Visibility.Visible : Visibility.Collapsed;
+        ShowUnitEmergencyButton = (isSysArmReady || isSysArmingNow) ? Visibility.Collapsed : Visibility.Visible;
+        UnitEmergencyButtonLabel = unit.EmergencyStopLockout ? "LOCKED OUT" : "UNIT EMERGENCY";
+        UnitEmergencyActionState = _session.ActionButtons.ResolveState(
+            "ACTION_BTN:TURBINE:UNIT_EMERGENCY",
+            _turbineId,
+            isConfirmedOnSnapshot: false,
+            isLockedRed: unit.EmergencyStopLockout);
+        UnitSysArmActionState = isSysArmingNow
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : _session.ActionButtons.ResolveState("ACTION_BTN:TURBINE:UNIT_SYS_ARM", _turbineId, isConfirmedOnSnapshot: false, isLockedRed: false);
+        OnPropertyChanged(nameof(CanUnitSysArm));
+        OnPropertyChanged(nameof(ShowUnitSysArmButton));
+        OnPropertyChanged(nameof(ShowUnitEmergencyButton));
+        OnPropertyChanged(nameof(UnitEmergencyButtonLabel));
+        OnPropertyChanged(nameof(UnitEmergencyActionState));
+        OnPropertyChanged(nameof(UnitSysArmActionState));
+        UnitSysArmCommand.RaiseCanExecuteChanged();
+
         DerateCommand.RaiseCanExecuteChanged();
         ParkCommand.RaiseCanExecuteChanged();
         ToggleLotoCommand.RaiseCanExecuteChanged();
@@ -1199,12 +1325,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
         }
 
         // Live Operational Status & Active Command Execution Banner (shared with WP-DETAIL-STATUS-BAR)
-        if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        bool isPitchActuatingNow = unit.TargetPitchAlgorithm.HasValue
+            || (_pendingPitchAlgorithm.HasValue && _pendingPitchAlgorithm.Value != unit.PitchAlgorithm);
+        IsTransitionExecuting = !unit.EmergencyStopLockout
+            && !unit.NacelleFireActive
+            && (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                || (_pendingUnitAction is not null && !_pendingUnitAction.IsEmergencyStop)
+                || (!isLoto && (isPitchActuatingNow
+                    || unit.TargetDerateCapPct.HasValue
+                    || unit.TargetWakeSteeringOffsetDeg.HasValue
+                    || unit.YawUntwistTicksRemaining > 0)));
+
+        if (_pendingUnitAction is not null)
         {
             ActiveCommandBadge = _pendingUnitAction.BadgeText;
             ActiveCommandStatusText = _pendingUnitAction.StatusText;
-            ActiveCommandBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
-            ActiveCommandBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+            ActiveCommandBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush;
+            ActiveCommandBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : NominalBgBrush;
         }
         else
         {
@@ -1218,11 +1355,11 @@ public sealed class TurbineDetailViewModel : ObservableBase
             UnitControlBadgeBrush = CriticalBrush;
             UnitControlBadgeBg = CriticalBgBrush;
         }
-        else if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        else if (_pendingUnitAction is not null)
         {
             UnitControlBadgeText = _pendingUnitAction.IsEmergencyStop ? "E-STOP ORDERED" : "COMMANDED";
-            UnitControlBadgeBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
-            UnitControlBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+            UnitControlBadgeBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush;
+            UnitControlBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : NominalBgBrush;
         }
         else if (isLoto)
         {
@@ -1233,8 +1370,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
         else if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
             UnitControlBadgeText = "IN TRANSITION";
-            UnitControlBadgeBrush = InfoBrush;
-            UnitControlBadgeBg = InfoBgBrush;
+            UnitControlBadgeBrush = NominalBrush;
+            UnitControlBadgeBg = NominalBgBrush;
         }
         else
         {
@@ -1250,53 +1387,58 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         if (!eval.CanSelectDerateChoice)
         {
-            Derate50VisualState = ScadaButtonVisualState.Normal;
-            Derate70VisualState = ScadaButtonVisualState.Normal;
-            Derate85VisualState = ScadaButtonVisualState.Normal;
-            Derate100VisualState = ScadaButtonVisualState.Normal;
-            Boost105VisualState = ScadaButtonVisualState.Normal;
-            Boost110VisualState = ScadaButtonVisualState.Normal;
+            Derate50ActionState = ActionButtonLifecycleState.IDLE;
+            Derate70ActionState = ActionButtonLifecycleState.IDLE;
+            Derate85ActionState = ActionButtonLifecycleState.IDLE;
+            Derate100ActionState = ActionButtonLifecycleState.IDLE;
+            Boost105ActionState = ActionButtonLifecycleState.IDLE;
+            Boost110ActionState = ActionButtonLifecycleState.IDLE;
         }
         else
         {
-            double effDerate = _pendingUnitAction?.TargetDeratePct ?? unit.TargetDerateCapPct ?? unit.DerateCapPct;
-            bool derateExec = (_pendingUnitAction?.TargetDeratePct is double pd && Math.Abs(pd - unit.DerateCapPct) >= 0.5)
-                || (unit.TargetDerateCapPct is double td && Math.Abs(td - unit.DerateCapPct) >= 0.5);
-            ScadaButtonVisualState activeState = derateExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected;
-            Derate50VisualState = Math.Abs(effDerate - 50.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
-            Derate70VisualState = Math.Abs(effDerate - 70.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
-            Derate85VisualState = Math.Abs(effDerate - 85.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
-            Derate100VisualState = Math.Abs(effDerate - 100.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
-            Boost105VisualState = Math.Abs(effDerate - 105.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
-            Boost110VisualState = Math.Abs(effDerate - 110.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
+            bool anyDeratePending = _session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:DERATE", out _)
+                || unit.TargetDerateCapPct.HasValue;
+            Derate50ActionState = ResolveDerateState(50.0, unit, anyDeratePending);
+            Derate70ActionState = ResolveDerateState(70.0, unit, anyDeratePending);
+            Derate85ActionState = ResolveDerateState(85.0, unit, anyDeratePending);
+            Derate100ActionState = ResolveDerateState(100.0, unit, anyDeratePending);
+            Boost105ActionState = ResolveDerateState(105.0, unit, anyDeratePending);
+            Boost110ActionState = ResolveDerateState(110.0, unit, anyDeratePending);
         }
 
-        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
-            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
-        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
-            or TurbineTransitionPhase.STARTING_GRID_SYNC;
-        bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+        ParkActionState = (isParkPending || (isSpinningDown && !isRestartPending))
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : _session.ResolveStateful("ACTION_BTN:TURBINE:SPIN_DOWN_PARK", _turbineId, isParkedSelected);
+        LotoActionState = lotoPending
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : ActionButtonLifecycleState.IDLE;
+        EngageLotoActionState = isLotoPendingOn
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : _session.ResolveStateful("ACTION_BTN:TURBINE:LOTO:ON", _turbineId, isLotoOnSelected);
+        RemoveLotoActionState = isLotoPendingOff
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : _session.ResolveStateful("ACTION_BTN:TURBINE:LOTO:OFF", _turbineId, isLotoOffSelected);
+        RestartActionState = (isRestartPending || (isStarting && !isParkPending))
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : _session.ResolveStateful("ACTION_BTN:TURBINE:SPIN_UP_RUN", _turbineId, isRunningSelected);
+        RebootPlcActionState = _session.ResolveOneShot("ACTION_BTN:TURBINE:REBOOT_PLC", _turbineId, isRebootPending || isRebootingPlc);
+        RoutineComplianceActionState = _session.ResolveOneShot("ACTION_BTN:WORK_ORDER:CREATE", _turbineId, false);
+        EmergencySafetyActionState = _session.ResolveOneShot("ACTION_BTN:WORK_ORDER:CREATE", _turbineId, false);
 
-        ParkVisualState = (isParkPending || isSpinningDown)
-            ? ScadaButtonVisualState.Executing
-            : (isParkedSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        LotoVisualState = lotoPending
-            ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-        EngageLotoVisualState = isLotoPendingOn
-            ? ScadaButtonVisualState.Executing
-            : (isLotoOnSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        RemoveLotoVisualState = isLotoPendingOff
-            ? ScadaButtonVisualState.Executing
-            : (isLotoOffSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        RestartVisualState = (isRestartPending || isStarting)
-            ? ScadaButtonVisualState.Executing
-            : (isRunningSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        RebootPlcVisualState = (isRebootPending || isRebootingPlc)
-            ? ScadaButtonVisualState.Executing
-            : ScadaButtonVisualState.Normal;
-
+        OnPropertyChanged(nameof(Derate50ActionState));
+        OnPropertyChanged(nameof(Derate70ActionState));
+        OnPropertyChanged(nameof(Derate85ActionState));
+        OnPropertyChanged(nameof(Derate100ActionState));
+        OnPropertyChanged(nameof(Boost105ActionState));
+        OnPropertyChanged(nameof(Boost110ActionState));
+        OnPropertyChanged(nameof(ParkActionState));
+        OnPropertyChanged(nameof(LotoActionState));
+        OnPropertyChanged(nameof(EngageLotoActionState));
+        OnPropertyChanged(nameof(RemoveLotoActionState));
+        OnPropertyChanged(nameof(RestartActionState));
+        OnPropertyChanged(nameof(RebootPlcActionState));
+        OnPropertyChanged(nameof(RoutineComplianceActionState));
+        OnPropertyChanged(nameof(EmergencySafetyActionState));
         OnPropertyChanged(nameof(Derate50VisualState));
         OnPropertyChanged(nameof(Derate70VisualState));
         OnPropertyChanged(nameof(Derate85VisualState));
@@ -1390,7 +1532,9 @@ public sealed class TurbineDetailViewModel : ObservableBase
             OilBadgeBackground = ResolveBadgeBackground(OilBrush);
             string inspState = unit.EmergencyInspectionCompleted ? "DONE" : "PENDING";
             string repState = unit.EmergencyRepairCompleted ? "DONE" : "PENDING";
-            HazardBannerText = $"EMERGENCY STOP LOCKOUT ACTIVE | Safety Inspection: {inspState} • Mechanical Brake/Drivetrain Repair: {repState}.";
+            HazardBannerText = (unit.EmergencyInspectionCompleted && unit.EmergencyRepairCompleted)
+                ? "EMERGENCY STOP LOCKOUT: Inspection and brake repair complete. SYS ARM required."
+                : $"EMERGENCY STOP LOCKOUT ACTIVE | Safety Inspection: {inspState} • Mechanical Brake/Drivetrain Repair: {repState}.";
             HazardBannerVisibility = Visibility.Visible;
         }
         else if (unit.CatastrophicFailure)
@@ -1466,7 +1610,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             CmsPredictiveStatusBrush = NominalBrush;
         }
 
-        if (_pendingHeaterMode.HasValue && unit.BladeHeaterMode == _pendingHeaterMode.Value)
+        if (_pendingHeaterMode.HasValue && (unit.BladeHeaterMode == _pendingHeaterMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:BLADE_HEATER", out _)))
         {
             _pendingHeaterMode = null;
         }
@@ -1482,29 +1626,28 @@ public sealed class TurbineDetailViewModel : ObservableBase
         BladeHeaterStatusText = $"Blade Heaters: {heaterStateTxt}  •  Ice: {unit.BladeIceAccumulationPct:F1}%{heaterRunSuffix}";
         BladeHeaterStatusBrush = unit.BladeHeaterFaulted || unit.BladeIceAccumulationPct >= 45.0 ? CriticalBrush
             : (unit.BladeIceAccumulationPct >= 20.0 ? WarningBrush : (tel.HeatersActive ? InfoBrush : NominalBrush));
-        bool heaterExec = _pendingHeaterMode.HasValue && _pendingHeaterMode.Value != unit.BladeHeaterMode;
         HeaterAutoBorder = shownHeater == BladeHeaterMode.AUTO ? NominalBrush : NeutralBorderBrush;
         HeaterOnBorder = shownHeater == BladeHeaterMode.MANUAL_ON ? NominalBrush : NeutralBorderBrush;
         HeaterOffBorder = shownHeater == BladeHeaterMode.OFF ? NominalBrush : NeutralBorderBrush;
-        HeaterAutoVisualState = shownHeater == BladeHeaterMode.AUTO ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        HeaterOnVisualState = shownHeater == BladeHeaterMode.MANUAL_ON ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        HeaterOffVisualState = shownHeater == BladeHeaterMode.OFF ? (heaterExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HeaterAutoActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:BLADE_HEATER:AUTO", _turbineId, unit.BladeHeaterMode == BladeHeaterMode.AUTO && !_pendingHeaterMode.HasValue);
+        HeaterOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:BLADE_HEATER:MANUAL_ON", _turbineId, unit.BladeHeaterMode == BladeHeaterMode.MANUAL_ON && !_pendingHeaterMode.HasValue);
+        HeaterOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:BLADE_HEATER:OFF", _turbineId, unit.BladeHeaterMode == BladeHeaterMode.OFF && !_pendingHeaterMode.HasValue);
+        OnPropertyChanged(nameof(HeaterAutoActionState));
+        OnPropertyChanged(nameof(HeaterOnActionState));
+        OnPropertyChanged(nameof(HeaterOffActionState));
         OnPropertyChanged(nameof(HeaterAutoVisualState));
         OnPropertyChanged(nameof(HeaterOnVisualState));
         OnPropertyChanged(nameof(HeaterOffVisualState));
 
-        if (_pendingHvacMode.HasValue && unit.HvacRecirculationMode == _pendingHvacMode.Value)
+        if (_pendingHvacMode.HasValue && (unit.HvacRecirculationMode == _pendingHvacMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:HVAC_INTAKE", out _)))
         {
             _pendingHvacMode = null;
         }
-        if (_pendingHvacCoolingMode.HasValue && unit.HvacCoolingMode == _pendingHvacCoolingMode.Value)
+        if (_pendingHvacCoolingMode.HasValue && (unit.HvacCoolingMode == _pendingHvacCoolingMode.Value || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:HVAC_CHILLER", out _)))
         {
             _pendingHvacCoolingMode = null;
         }
         HvacRecirculationMode shownHvac = _pendingHvacMode ?? unit.HvacRecirculationMode;
-        bool hvacExec = _pendingHvacMode.HasValue && _pendingHvacMode.Value != unit.HvacRecirculationMode;
-        HvacCoolingMode shownCool = _pendingHvacCoolingMode ?? unit.HvacCoolingMode;
-        bool coolExec = _pendingHvacCoolingMode.HasValue && _pendingHvacCoolingMode.Value != unit.HvacCoolingMode;
         string hvacLabel = _pendingHvacMode.HasValue ? $"SWITCHING → {_pendingHvacMode.Value}..." : unit.HvacRecirculationMode.ToString();
         string coolPart = HasActiveHvacHardware
             ? (unit.HvacCoolingFaulted
@@ -1518,28 +1661,37 @@ public sealed class TurbineDetailViewModel : ObservableBase
             : (unit.IntakeFilterFoulingPct >= 45.0 ? WarningBrush : (shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? InfoBrush : NominalBrush));
         HvacFreshBorder = shownHvac == HvacRecirculationMode.FRESH_AIR ? NominalBrush : NeutralBorderBrush;
         HvacRecircBorder = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? NominalBrush : NeutralBorderBrush;
-        HvacFreshVisualState = shownHvac == HvacRecirculationMode.FRESH_AIR ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        HvacRecircVisualState = shownHvac == HvacRecirculationMode.SMOKE_RECIRC ? (hvacExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        HvacCoolAutoVisualState = HasActiveHvacHardware && shownCool == HvacCoolingMode.AUTO ? (coolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
-        HvacCoolEcoOffVisualState = HasActiveHvacHardware && shownCool == HvacCoolingMode.ECO_OFF ? (coolExec ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected) : ScadaButtonVisualState.Normal;
+        HvacFreshActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:HVAC_INTAKE:FRESH_AIR", _turbineId, unit.HvacRecirculationMode == HvacRecirculationMode.FRESH_AIR && !_pendingHvacMode.HasValue);
+        HvacRecircActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:HVAC_INTAKE:SMOKE_RECIRC", _turbineId, unit.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC && !_pendingHvacMode.HasValue);
+        HvacCoolAutoActionState = HasActiveHvacHardware ? _session.ResolveStateful("ACTION_BTN:TURBINE:HVAC_CHILLER:AUTO", _turbineId, unit.HvacCoolingMode == HvacCoolingMode.AUTO && !_pendingHvacCoolingMode.HasValue) : ActionButtonLifecycleState.IDLE;
+        HvacCoolEcoOffActionState = HasActiveHvacHardware ? _session.ResolveStateful("ACTION_BTN:TURBINE:HVAC_CHILLER:ECO_OFF", _turbineId, unit.HvacCoolingMode == HvacCoolingMode.ECO_OFF && !_pendingHvacCoolingMode.HasValue) : ActionButtonLifecycleState.IDLE;
+        OnPropertyChanged(nameof(HvacFreshActionState));
+        OnPropertyChanged(nameof(HvacRecircActionState));
+        OnPropertyChanged(nameof(HvacCoolAutoActionState));
+        OnPropertyChanged(nameof(HvacCoolEcoOffActionState));
         OnPropertyChanged(nameof(HvacFreshVisualState));
         OnPropertyChanged(nameof(HvacRecircVisualState));
         OnPropertyChanged(nameof(HvacCoolAutoVisualState));
         OnPropertyChanged(nameof(HvacCoolEcoOffVisualState));
 
-        if (_pendingYawOffsetDeg.HasValue && Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue)
+        if (_pendingYawOffsetDeg.HasValue && ((Math.Abs(unit.WakeSteeringOffsetDeg - _pendingYawOffsetDeg.Value) < 0.2 && !unit.TargetWakeSteeringOffsetDeg.HasValue) || !_session.ActionButtons.TryGetPendingByMutex($"{_turbineId.ToUpperInvariant()}:WAKE_STEER", out _)))
         {
             _pendingYawOffsetDeg = null;
         }
         double shownYaw = unit.TargetWakeSteeringOffsetDeg ?? _pendingYawOffsetDeg ?? unit.WakeSteeringOffsetDeg;
         bool yawSlewing = unit.TargetWakeSteeringOffsetDeg.HasValue || (_pendingYawOffsetDeg.HasValue && Math.Abs(_pendingYawOffsetDeg.Value - unit.WakeSteeringOffsetDeg) >= 0.2);
-        ScadaButtonVisualState yawActiveState = yawSlewing ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Selected;
-        YawM15VisualState = Math.Abs(shownYaw - (-15.0)) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
-        YawM10VisualState = Math.Abs(shownYaw - (-10.0)) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
-        YawZeroVisualState = Math.Abs(shownYaw) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
-        YawP10VisualState = Math.Abs(shownYaw - 10.0) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
-        YawP15VisualState = Math.Abs(shownYaw - 15.0) < 1.0 ? yawActiveState : ScadaButtonVisualState.Normal;
-        YawUntwistVisualState = unit.YawUntwistTicksRemaining > 0 ? ScadaButtonVisualState.Executing : ScadaButtonVisualState.Normal;
+        YawM15ActionState = ResolveYawState(-15.0, unit, yawSlewing);
+        YawM10ActionState = ResolveYawState(-10.0, unit, yawSlewing);
+        YawZeroActionState = ResolveYawState(0.0, unit, yawSlewing);
+        YawP10ActionState = ResolveYawState(10.0, unit, yawSlewing);
+        YawP15ActionState = ResolveYawState(15.0, unit, yawSlewing);
+        YawUntwistActionState = _session.ResolveOneShot("ACTION_BTN:TURBINE:YAW_UNTWIST", _turbineId, unit.YawUntwistTicksRemaining > 0);
+        OnPropertyChanged(nameof(YawM15ActionState));
+        OnPropertyChanged(nameof(YawM10ActionState));
+        OnPropertyChanged(nameof(YawZeroActionState));
+        OnPropertyChanged(nameof(YawP10ActionState));
+        OnPropertyChanged(nameof(YawP15ActionState));
+        OnPropertyChanged(nameof(YawUntwistActionState));
         OnPropertyChanged(nameof(YawM15VisualState));
         OnPropertyChanged(nameof(YawM10VisualState));
         OnPropertyChanged(nameof(YawZeroVisualState));
@@ -2123,10 +2275,33 @@ public sealed class TurbineDetailViewModel : ObservableBase
         return NominalBgBrush;
     }
 
+    private ActionButtonLifecycleState ResolveDerateState(double pct, TurbineUnitState unit, bool anyDeratePending)
+    {
+        string tag = $"ACTION_BTN:TURBINE:DERATE:{(int)Math.Round(pct)}";
+        if (unit.TargetDerateCapPct.HasValue && Math.Abs(unit.TargetDerateCapPct.Value - pct) < 1.0)
+        {
+            return _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+        }
+        bool isConfirmed = !anyDeratePending && Math.Abs(unit.DerateCapPct - pct) < 1.0;
+        return _session.ResolveStateful(tag, _turbineId, isConfirmed);
+    }
+
+    private ActionButtonLifecycleState ResolveYawState(double deg, TurbineUnitState unit, bool yawSlewing)
+    {
+        string token = ((int)Math.Round(deg)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string tag = $"ACTION_BTN:TURBINE:WAKE_STEER:{token}";
+        if (unit.TargetWakeSteeringOffsetDeg.HasValue && Math.Abs(unit.TargetWakeSteeringOffsetDeg.Value - deg) < 1.0)
+        {
+            return _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
+        }
+        bool isConfirmed = !yawSlewing && Math.Abs(unit.WakeSteeringOffsetDeg - deg) < 1.0;
+        return _session.ResolveStateful(tag, _turbineId, isConfirmed);
+    }
+
     private void DispatchDirectUnitCommand(CommandType type, Dictionary<string, string> payload, string okMessage)
     {
         var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-unit-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2137,17 +2312,19 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         if (res.IsValid)
         {
+            string pausedSuffix = _session.IsPaused ? " (Simulation paused; will execute on resume.)" : string.Empty;
             PendingUnitAction? pending = type switch
             {
-                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
-                CommandType.COMMAND_TURBINE_RESTART => new(type, "SPIN-UP ORDERED", "Command queued: Spin-Up / Run sent. Awaiting brake release.", snap.Tick),
-                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", "Command queued: LOTO ON sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
-                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", "Command queued: LOTO OFF sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
-                CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
-                CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", $"Command queued: Spin-down and park sent. Awaiting PLC blade feathering.{pausedSuffix}", snap.Tick),
+                CommandType.COMMAND_TURBINE_RESTART => new(type, "SPIN-UP ORDERED", $"Command queued: Spin-Up / Run sent. Awaiting brake release.{pausedSuffix}", snap.Tick),
+                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", $"Command queued: LOTO ON sent. Awaiting interlock confirmation.{pausedSuffix}", snap.Tick, TargetLoto: true),
+                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", $"Command queued: LOTO OFF sent. Awaiting interlock confirmation.{pausedSuffix}", snap.Tick, TargetLoto: false),
+                CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", $"Command queued: Remote PLC reboot sent. Awaiting controller cycle.{pausedSuffix}", snap.Tick),
+                CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", $"Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.{pausedSuffix}", snap.Tick, IsEmergencyStop: true),
+                CommandType.ARM_TURBINE_EMERGENCY => new(type, "ARMING INTERLOCKS", $"SYS ARM initiated on {_turbineId}. Verifying safety interlocks.{pausedSuffix}", snap.Tick, IsEmergencyStop: true),
                 CommandType.SET_TURBINE_DERATE_CAP when payload.TryGetValue("derateCapPct", out string? raw)
                     && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct)
-                    => new(type, $"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.", snap.Tick, TargetDeratePct: pct),
+                    => new(type, $"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.{pausedSuffix}", snap.Tick, TargetDeratePct: pct),
                 _ => null
             };
 
@@ -2216,6 +2393,15 @@ public sealed class TurbineDetailViewModel : ObservableBase
             $"Command queued: Unit Emergency Stop sent to {_turbineId}.");
     }
 
+    private void ExecuteUnitSysArm()
+    {
+        if (!CanUnitSysArm) return;
+        DispatchDirectUnitCommand(
+            CommandType.ARM_TURBINE_EMERGENCY,
+            new Dictionary<string, string>(),
+            $"SYS ARM sequence initiated on {_turbineId}.");
+    }
+
     private void DispatchRoutineCompliance(bool emergencySafety)
     {
         if (OpenDispatchDialogRequested is not null)
@@ -2233,7 +2419,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         var workType = emergencySafety ? WorkOrderType.EMERGENCY_SAFETY_INSPECTION : WorkOrderType.ROUTINE_COMPLIANCE;
         var mode = emergencySafety ? WorkSchedulingMode.EMERGENCY_EXPEDITED : WorkSchedulingMode.PLANNED_WINDOW;
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-comp-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2269,7 +2455,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-insp-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2331,7 +2517,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             ? WorkSchedulingMode.EMERGENCY_EXPEDITED
             : WorkSchedulingMode.PLANNED_WINDOW;
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-svc-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2357,7 +2543,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-heat-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2389,7 +2575,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-hwrt-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2417,7 +2603,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-react-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2446,14 +2632,22 @@ public sealed class TurbineDetailViewModel : ObservableBase
     {
         var ov = unit.SafeEnvironmentalOverrides;
         EnvOverrideCustomEnabled = !ov.InheritFleet;
-        EnvInheritVisualState = ov.InheritFleet ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        EnvCustomVisualState = !ov.InheritFleet ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        NightNoiseOnVisualState = ov.NightLowNoiseEnabled ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        NightNoiseOffVisualState = !ov.NightLowNoiseEnabled ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        ShadowOnVisualState = !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        ShadowOffVisualState = !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        BatOnVisualState = !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-        BatOffVisualState = !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+        EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, ov.InheritFleet);
+        EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !ov.InheritFleet);
+        NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, ov.NightLowNoiseEnabled);
+        NightNoiseOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF", _turbineId, !ov.NightLowNoiseEnabled);
+        ShadowOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON", _turbineId, !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_ON);
+        ShadowOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF", _turbineId, !ov.InheritFleet && ov.ShadowFlickerOverride == ComplianceOverrideSetting.FORCE_OFF);
+        BatOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON", _turbineId, !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_ON);
+        BatOffActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF", _turbineId, !ov.InheritFleet && ov.BatCurtailmentOverride == ComplianceOverrideSetting.FORCE_OFF);
+        OnPropertyChanged(nameof(EnvInheritActionState));
+        OnPropertyChanged(nameof(EnvCustomActionState));
+        OnPropertyChanged(nameof(NightNoiseOnActionState));
+        OnPropertyChanged(nameof(NightNoiseOffActionState));
+        OnPropertyChanged(nameof(ShadowOnActionState));
+        OnPropertyChanged(nameof(ShadowOffActionState));
+        OnPropertyChanged(nameof(BatOnActionState));
+        OnPropertyChanged(nameof(BatOffActionState));
         OnPropertyChanged(nameof(EnvInheritVisualState));
         OnPropertyChanged(nameof(EnvCustomVisualState));
         OnPropertyChanged(nameof(NightNoiseOnVisualState));
@@ -2493,7 +2687,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
                 StatusBrush: installed ? NominalBrush : (inProgress ? InfoBrush : WarningBrush),
                 CanOrder: !installed && !inProgress,
                 OrderButtonText: installed ? "Installed" : (inProgress ? "In Progress" : $"Order (${spec.CapexUsd / 1000.0:F0}k)"),
-                OrderCommand: new RelayCommand(_ => OrderRetrofit(capturedId))));
+                OrderCommand: new RelayCommand(_ => OrderRetrofit(capturedId)),
+                OrderActionState: _session.ResolveOneShot($"ACTION_BTN:TURBINE:RETROFIT:{spec.RetrofitId.ToUpperInvariant()}", _turbineId, false)));
         }
         SyncListInPlace(AvailableRetrofits, nextRetrofits);
     }
@@ -2506,14 +2701,22 @@ public sealed class TurbineDetailViewModel : ObservableBase
         if (!string.IsNullOrWhiteSpace(shadowOverride)) payload["shadowFlickerOverride"] = shadowOverride;
         if (!string.IsNullOrWhiteSpace(batOverride)) payload["batCurtailmentOverride"] = batOverride;
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        string envTag = inheritFleet.HasValue
+            ? (inheritFleet.Value ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM")
+            : (nightLowNoise.HasValue
+                ? (nightLowNoise.Value ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_OFF")
+                : (!string.IsNullOrWhiteSpace(shadowOverride)
+                    ? (string.Equals(shadowOverride, "FORCE_ON", StringComparison.OrdinalIgnoreCase) ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:SHADOW_OFF")
+                    : (string.Equals(batOverride, "FORCE_ON", StringComparison.OrdinalIgnoreCase) ? "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_ON" : "ACTION_BTN:TURBINE:ENV_OVERRIDE:BAT_OFF")));
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-envov-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: _turbineId,
             CommandType: CommandType.SET_TURBINE_ENV_OVERRIDES,
-            Payload: payload));
+            Payload: payload,
+            ActionBtnTag: envTag));
 
         DispatchStatus = res.IsValid
             ? $"[{_turbineId}] Environmental compliance override updated."
@@ -2524,7 +2727,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     private void OrderRetrofit(string retrofitId)
     {
         var spec = TurbineRetrofitCatalog.Find(retrofitId);
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-rtrf-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2546,7 +2749,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-hvac-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2574,7 +2777,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-hvac-cool-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2606,7 +2809,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         }
 
         double clamped = Math.Clamp(deg, -15.0, 15.0);
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-yaw-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -2632,7 +2835,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
     private void ExecuteYawUntwist()
     {
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-untwist-{Interlocked.Increment(ref _commandSeq)}",
             IssuedAtTick: _session.CurrentSnapshot.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,

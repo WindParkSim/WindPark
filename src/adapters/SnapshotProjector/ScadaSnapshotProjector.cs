@@ -17,11 +17,14 @@ public static class ScadaSnapshotProjector
         IReadOnlyList<SubsystemSupervisionRecord> supervisionRecords,
         IReadOnlyList<HistorianSample>? recentHistorian = null,
         IReadOnlyList<AcknowledgedAlarmRecord>? acknowledgedAlarms = null,
-        IReadOnlyList<OperationalLogEntry>? operationalLog = null)
+        IReadOnlyList<OperationalLogEntry>? operationalLog = null,
+        IReadOnlyList<EventEnvelope>? rawTickEvents = null)
     {
         var playerAlarms = tickEvents
             .Where(static e => e.Visibility == EventVisibility.PLAYER_SCADA && e.SourceEngine != EngineId.CHAOS_ENGINE)
             .ToList();
+
+        var activeActuators = ProjectActiveActuators(world, rawTickEvents);
 
         var playerSystemHealth = supervisionRecords
             .Where(static r => r.OwnerEngine != EngineId.CHAOS_ENGINE)
@@ -77,6 +80,270 @@ public static class ScadaSnapshotProjector
             PlantKpis: kpis,
             RecentHistorian: recentHistorian ?? Array.Empty<HistorianSample>(),
             AcknowledgedAlarms: acknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: operationalLog ?? Array.Empty<OperationalLogEntry>());
+            OperationalLog: operationalLog ?? Array.Empty<OperationalLogEntry>(),
+            ActiveActuators: activeActuators);
+    }
+
+    private static IReadOnlyList<ActiveActuatorRecord> ProjectActiveActuators(
+        SimulationWorldState world,
+        IReadOnlyList<EventEnvelope>? rawTickEvents)
+    {
+        var list = new List<ActiveActuatorRecord>();
+        long tick = world.Tick;
+
+        // 1. Live ongoing turbine actuators
+        foreach (var t in world.TurbineFleet.Turbines)
+        {
+            string scope = t.TurbineId.ToUpperInvariant();
+            switch (t.TransitionPhase)
+            {
+                case TurbineTransitionPhase.SPINNING_DOWN_PITCH:
+                case TurbineTransitionPhase.SPINNING_DOWN_BREAKER:
+                case TurbineTransitionPhase.SPINNING_DOWN_BRAKE:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:SPIN_DOWN_PARK",
+                        CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK,
+                        ActionButtonKind.STATEFUL,
+                        t.TurbineId,
+                        $"{scope}:RUN_STATE",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.STARTING_BRAKE_RELEASE:
+                case TurbineTransitionPhase.STARTING_GRID_SYNC:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:SPIN_UP_RUN",
+                        CommandType.COMMAND_TURBINE_RESTART,
+                        ActionButtonKind.STATEFUL,
+                        t.TurbineId,
+                        $"{scope}:RUN_STATE",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.PLC_REBOOTING:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:REBOOT_PLC",
+                        CommandType.REBOOT_TURBINE_CONTROLLER,
+                        ActionButtonKind.ONE_SHOT,
+                        t.TurbineId,
+                        $"{scope}:REBOOT_PLC",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
+                    break;
+
+                case TurbineTransitionPhase.EMERGENCY_SYS_ARMING:
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:TURBINE:UNIT_SYS_ARM",
+                        CommandType.ARM_TURBINE_EMERGENCY,
+                        ActionButtonKind.SYS_ARM_RED,
+                        t.TurbineId,
+                        $"{scope}:EMERGENCY",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: Math.Max(1, t.EmergencySysArmTicksRemaining)));
+                    break;
+            }
+
+            if (t.TargetDerateCapPct.HasValue)
+            {
+                int pct = (int)Math.Round(t.TargetDerateCapPct.Value);
+                list.Add(new ActiveActuatorRecord(
+                    $"ACTION_BTN:TURBINE:DERATE:{pct}",
+                    CommandType.SET_TURBINE_DERATE_CAP,
+                    ActionButtonKind.STATEFUL,
+                    t.TurbineId,
+                    $"{scope}:DERATE",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: 1));
+            }
+
+            if (t.TargetPitchAlgorithm.HasValue && t.PitchAlgorithmTransitionTicks > 0)
+            {
+                list.Add(new ActiveActuatorRecord(
+                    $"ACTION_BTN:TURBINE:PITCH:{t.TargetPitchAlgorithm.Value}",
+                    CommandType.SET_TURBINE_PITCH_ALGORITHM,
+                    ActionButtonKind.STATEFUL,
+                    t.TurbineId,
+                    $"{scope}:PITCH",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: t.PitchAlgorithmTransitionTicks));
+            }
+
+            if (t.YawUntwistTicksRemaining > 0)
+            {
+                list.Add(new ActiveActuatorRecord(
+                    "ACTION_BTN:TURBINE:YAW_UNTWIST",
+                    CommandType.COMMAND_YAW_UNTWIST,
+                    ActionButtonKind.ONE_SHOT,
+                    t.TurbineId,
+                    $"{scope}:YAW_UNTWIST",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: t.YawUntwistTicksRemaining));
+            }
+
+            if (t.TargetWakeSteeringOffsetDeg.HasValue)
+            {
+                int deg = (int)Math.Round(t.TargetWakeSteeringOffsetDeg.Value);
+                list.Add(new ActiveActuatorRecord(
+                    $"ACTION_BTN:TURBINE:WAKE_STEER:{deg}",
+                    CommandType.SET_WAKE_STEERING_OFFSET,
+                    ActionButtonKind.STATEFUL,
+                    t.TurbineId,
+                    $"{scope}:WAKE_STEER",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: 1));
+            }
+
+            if (t.Sensors is not null)
+            {
+                foreach (var s in t.Sensors)
+                {
+                    if (s.RebootTicksRemaining > 0)
+                    {
+                        string sid = s.SensorId.ToUpperInvariant();
+                        list.Add(new ActiveActuatorRecord(
+                            "ACTION_BTN:SENSOR:REBOOT",
+                            CommandType.REBOOT_SENSOR,
+                            ActionButtonKind.ONE_SHOT,
+                            s.SensorId,
+                            $"{sid}:SENSOR_REBOOT:{sid}",
+                            ActuatorProgressState.EXECUTING,
+                            tick,
+                            EstimatedTicksRemaining: s.RebootTicksRemaining));
+                    }
+                }
+            }
+        }
+
+        // 2. Live ongoing plant / BESS / switchyard / emergency actuators
+        var plant = world.PlantBessGrid;
+        if (plant.TargetPlantPosture.HasValue && plant.PostureTransitionTicksRemaining > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                $"ACTION_BTN:PLANT:POSTURE:{plant.TargetPlantPosture.Value}",
+                CommandType.SET_PLANT_POSTURE,
+                ActionButtonKind.STATEFUL,
+                null,
+                "PLANT:POSTURE",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: plant.PostureTransitionTicksRemaining));
+        }
+
+        if (plant.SequentialRampInActive && plant.SequentialRampInRemainingTicks > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
+                CommandType.START_SEQUENTIAL_RAMP_IN,
+                ActionButtonKind.ONE_SHOT,
+                null,
+                "PLANT:RAMP_IN",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: plant.SequentialRampInRemainingTicks));
+        }
+
+        if (plant.PlantEmergencyActive)
+        {
+            if (plant.PlantEmergencyPhase is PlantEmergencyPhase.STEP_1_GENERAL_ALARM_EVACUATION
+                or PlantEmergencyPhase.STEP_4_BESS_IDLE
+                or PlantEmergencyPhase.STEP_5_TURBINE_SPIN_DOWN
+                or PlantEmergencyPhase.STEP_6_ISOLATE_SWITCHYARD
+                or PlantEmergencyPhase.STEP_7_NORMALIZE_CONTROLS)
+            {
+                list.Add(new ActiveActuatorRecord(
+                    "ACTION_BTN:PLANT:EMERGENCY_STOP",
+                    CommandType.PLANT_EMERGENCY_STOP,
+                    ActionButtonKind.EMERGENCY_RED,
+                    null,
+                    "PLANT:EMERGENCY",
+                    ActuatorProgressState.EXECUTING,
+                    plant.PlantEmergencyInitiatedTick ?? tick));
+            }
+            else if (plant.PlantEmergencyPhase == PlantEmergencyPhase.STEP_9_SYS_ARMING)
+            {
+                list.Add(new ActiveActuatorRecord(
+                    "ACTION_BTN:PLANT:SYS_ARM",
+                    CommandType.RESET_PLANT_EMERGENCY,
+                    ActionButtonKind.SYS_ARM_RED,
+                    null,
+                    "PLANT:EMERGENCY",
+                    ActuatorProgressState.EXECUTING,
+                    tick,
+                    EstimatedTicksRemaining: Math.Max(1, plant.PlantEmergencyArmingTicksRemaining)));
+            }
+        }
+
+        if (plant.SensorHealth is not null)
+        {
+            foreach (var s in plant.SensorHealth)
+            {
+                if (s.RebootTicksRemaining > 0)
+                {
+                    string sid = s.SensorId.ToUpperInvariant();
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:SENSOR:REBOOT",
+                        CommandType.REBOOT_SENSOR,
+                        ActionButtonKind.ONE_SHOT,
+                        s.SensorId,
+                        $"{sid}:SENSOR_REBOOT:{sid}",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: s.RebootTicksRemaining));
+                }
+            }
+        }
+
+        if (world.WeatherSite.SensorHealth is not null)
+        {
+            foreach (var s in world.WeatherSite.SensorHealth)
+            {
+                if (s.RebootTicksRemaining > 0)
+                {
+                    string sid = s.SensorId.ToUpperInvariant();
+                    list.Add(new ActiveActuatorRecord(
+                        "ACTION_BTN:SENSOR:REBOOT",
+                        CommandType.REBOOT_SENSOR,
+                        ActionButtonKind.ONE_SHOT,
+                        s.SensorId,
+                        $"{sid}:SENSOR_REBOOT:{sid}",
+                        ActuatorProgressState.EXECUTING,
+                        tick,
+                        EstimatedTicksRemaining: s.RebootTicksRemaining));
+                }
+            }
+        }
+
+        // 3. Explicit engine ACTUATOR_RECEIPT events emitted on this tick (COMPLETED / REJECTED / EXECUTING)
+        if (rawTickEvents is not null)
+        {
+            foreach (var ev in rawTickEvents)
+            {
+                if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt) && receipt is not null)
+                {
+                    // Avoid duplicate EXECUTING entries when live state already projected the same mutex group & tag
+                    bool alreadyExecuting = receipt.ProgressState == ActuatorProgressState.EXECUTING
+                        && list.Any(r =>
+                            r.ProgressState == ActuatorProgressState.EXECUTING
+                            && string.Equals(r.MutexGroupKey, receipt.MutexGroupKey, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(r.ActionBtnTag, receipt.ActionBtnTag, StringComparison.OrdinalIgnoreCase));
+                    if (!alreadyExecuting)
+                    {
+                        list.Add(receipt);
+                    }
+                }
+            }
+        }
+
+        return list;
     }
 }

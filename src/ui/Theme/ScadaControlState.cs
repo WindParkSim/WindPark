@@ -1,12 +1,11 @@
 using System.Windows;
+using WindPark.Contracts.Common;
 
 namespace WindPark.UI.Theme;
 
 /// <summary>
-/// Canonical visual lifecycle state for SCADA buttons and choice controls per ui-style-guide:
-/// Normal -> Pending (teal outline) -> Executing (teal outline + slow-flashing subtle teal fill)
-/// -> Selected (teal outline + solid subtle teal fill), with EmergencySelected (red) reserved solely
-/// for Emergency Services (911 / USCG) and Error (brief dim red flash) on unexpected command rejection.
+/// Legacy compatibility enum bridged directly into ActionButton.State (ActionButtonLifecycleState).
+/// Prefer binding theme:ActionButton.State + theme:ActionButton.Tag directly on all operational buttons.
 /// </summary>
 public enum ScadaButtonVisualState
 {
@@ -19,8 +18,8 @@ public enum ScadaButtonVisualState
 }
 
 /// <summary>
-/// Attached dependency properties enabling unified selection, execution-pulse, and error-flash
-/// styling across all ScadaButtonStyle controls without duplicating XAML storyboards.
+/// Compatibility bridge forwarding legacy ScadaControlState.VisualState updates into theme:ActionButton.State
+/// so one canonical Subtle Teal / Red Emergency trigger pipeline governs every SCADA button.
 /// </summary>
 public static class ScadaControlState
 {
@@ -29,11 +28,31 @@ public static class ScadaControlState
             "VisualState",
             typeof(ScadaButtonVisualState),
             typeof(ScadaControlState),
-            new PropertyMetadata(ScadaButtonVisualState.Normal));
+            new PropertyMetadata(ScadaButtonVisualState.Normal, OnVisualStateChanged));
 
     public static ScadaButtonVisualState GetVisualState(DependencyObject element)
         => (ScadaButtonVisualState)element.GetValue(VisualStateProperty);
 
     public static void SetVisualState(DependencyObject element, ScadaButtonVisualState value)
         => element.SetValue(VisualStateProperty, value);
+
+    private static void OnVisualStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is not ScadaButtonVisualState legacy)
+        {
+            return;
+        }
+
+        ActionButtonLifecycleState mapped = legacy switch
+        {
+            ScadaButtonVisualState.Pending => ActionButtonLifecycleState.EXECUTING,
+            ScadaButtonVisualState.Executing => ActionButtonLifecycleState.EXECUTING,
+            ScadaButtonVisualState.Selected => ActionButtonLifecycleState.CONFIRMED_SELECTED,
+            ScadaButtonVisualState.EmergencySelected => ActionButtonLifecycleState.EMERGENCY_SELECTED,
+            ScadaButtonVisualState.Error => ActionButtonLifecycleState.REJECTED,
+            _ => ActionButtonLifecycleState.IDLE
+        };
+
+        ActionButton.SetState(d, mapped);
+    }
 }

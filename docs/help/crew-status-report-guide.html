@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WindPark Operator Guide: Crew &amp; Emergency Resource Status Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0B1016;
+      color: #E6EDF3;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: #131B24; border: 1px solid #263445; border-radius: 8px; padding: 18px; }
+    .subcard { background: #0E151E; border: 1px solid #233346; border-radius: 6px; padding: 12px; position: relative; }
+    .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: #8B9EB0; }
+    .teal { color: #2DD4BF; }
+    .sky { color: #38BDF8; }
+    .amber { color: #F59E0B; }
+    .red { color: #F43F5E; }
+    .eyebrow { color: #2DD4BF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { font-size: 20px; font-weight: 700; margin-top: 4px; color: #F8FAFC; }
+    h2 { font-size: 14px; font-weight: 700; color: #F8FAFC; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      background: #1E2A38;
+      border: 1px solid #33465C;
+      color: #E6EDF3;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover:not(:disabled) { background: #29394C; border-color: #4B637E; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.active { background: #164E56; border-color: #2DD4BF; color: #FFFFFF; }
+    button.wo-tag {
+      display: inline-flex;
+      align-items: center;
+      background: #1B2838;
+      border: 1px solid #3B526B;
+      color: #38BDF8;
+      border-radius: 3px;
+      padding: 1px 6px;
+      margin-right: 6px;
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    button.wo-tag:hover { background: #273A50; border-color: #60A5FA; color: #FFFFFF; }
+    button.wo-tag.emg { background: #2E141B; border-color: #F43F5E; color: #FDA4AF; }
+    button.inline-row { font-family: Consolas, monospace; font-size: 10.5px; padding: 2px 8px; border-color: #2A3B4F; }
+
+    .preview-shell {
+      background: #0B1016;
+      border: 1.5px solid #2E4057;
+      border-radius: 6px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .key-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .guide-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 900px) { .kpi-grid-4, .key-grid, .guide-grid-2 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 620px) { .kpi-grid-4, .key-grid, .guide-grid-2 { grid-template-columns: 1fr; } }
+
+    .exc-amber { border-color: #F59E0B !important; }
+    .exc-red { border-color: #F43F5E !important; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #33465C;
+      background: #0E151E;
+      white-space: nowrap;
+    }
+    .badge-teal { color: #2DD4BF; border-color: #2DD4BF; background: #0C2A2C; }
+    .badge-sky { color: #38BDF8; border-color: #38BDF8; background: #0F2942; }
+    .badge-amber { color: #F59E0B; border-color: #F59E0B; background: #362A0C; }
+    .badge-red { color: #F43F5E; border-color: #F43F5E; background: #4A111D; }
+    .badge-grey { color: #9CA3AF; border-color: #6B7280; background: #262E3A; }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #8B9EB0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .kpi-hero { font-size: 18px; font-weight: 700; color: #F8FAFC; margin-top: 4px; }
+    .kpi-sub { font-size: 10.5px; color: #8B9EB0; margin-top: 3px; }
+    .spark-7d { display: flex; align-items: flex-end; gap: 4px; height: 34px; width: 118px; }
+    .spark-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+    .spark-track { width: 100%; flex: 1; background: #131B24; border-radius: 2px; display: flex; align-items: flex-end; overflow: hidden; }
+    .spark-fill { width: 100%; border-radius: 2px 2px 0 0; }
+    .spark-day { font-size: 8.5px; color: #64748B; }
+
+    .tab-strip { display: flex; gap: 4px; }
+    .tab-btn {
+      background: #131B24;
+      border: 1px solid #263445;
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      color: #8B9EB0;
+      padding: 6px 12px;
+      font-size: 11.5px;
+    }
+    .tab-btn.active { background: #111923; color: #FFFFFF; border-color: #2DD4BF; }
+    .grid-shell { background: #0E141C; border: 1px solid #263445; border-radius: 0 4px 4px 4px; overflow: hidden; }
+    .grid-banner { background: #111923; border-bottom: 1px solid #243447; padding: 8px 10px; }
+    table.scada-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    table.scada-grid th {
+      background: #1B2736;
+      color: #E6EDF3;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border-right: 1px solid #2E4057;
+      border-bottom: 1px solid #2E4057;
+    }
+    table.scada-grid tr { background: #131B24; border-bottom: 1px solid #223042; cursor: pointer; }
+    table.scada-grid tbody tr:nth-child(even) { background: #17202B; }
+    table.scada-grid tbody tr:hover { background: #1D2836; }
+    table.scada-grid td {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      padding: 5px 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stamina-track { display: inline-block; width: 48px; height: 7px; background: #080C12; border: 1px solid #263445; border-radius: 2px; overflow: hidden; vertical-align: middle; margin-right: 5px; }
+    .stamina-fill { height: 100%; }
+
+    .zone-box { position: relative; transition: box-shadow 150ms ease; }
+    .zone-highlight { box-shadow: 0 0 0 2px #2DD4BF, 0 0 12px rgba(45, 212, 191, 0.45) !important; }
+    .pin-dot {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #164E56;
+      border: 1.5px solid #2DD4BF;
+      color: #FFFFFF;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .key-card {
+      background: #0E151E;
+      border: 1px solid #233346;
+      border-radius: 6px;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .key-card:hover { border-color: #4B637E; }
+    .key-card.active { border-color: #2DD4BF; background: #13252C; }
+    .callout-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      background: #164E56;
+      border: 1px solid #2DD4BF;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .mutual-strip {
+      background: #111923;
+      border-top: 1px solid #2E4057;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    ul.handbook-list { padding-left: 18px; margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+    ul.handbook-list li { color: #CBD5E1; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="row-between">
+        <span class="eyebrow">WindPark Control-Room Operator Guide</span>
+        <span class="mono muted" style="font-size:11px;">100% Offline Interactive Reference • Crew &amp; Emergency Resource Status Report</span>
+      </div>
+      <h1>Crew &amp; Emergency Resource Status Report</h1>
+      <p class="muted" style="margin-top:6px;">
+        Open <strong>Crew Status Report...</strong> on the right rail of the Main Console to monitor plant field crews, external contractors, and public emergency units (911 / USCG). Use the interactive console preview below to explore rolling 7-day workload tiers, single-click Work Order tags, locked unit identifiers, and custom plant crew naming.
+      </p>
+    </header>
+
+    <!-- INTERACTIVE CONSOLE PREVIEW + SCENARIO SWITCHER -->
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <h2>Interactive Console Preview</h2>
+          <p class="muted" style="font-size:12px;">Switch operating scenarios or tabs to see how readiness, 7-day load thresholds, and exception borders respond.</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btnScBalanced" class="active" onclick="setScenario('balanced')">Balanced Shift (68% Load)</button>
+          <button id="btnScOverworked" onclick="setScenario('overworked')">Overworked Plant (89% Load)</button>
+          <button id="btnScCrisis" onclick="setScenario('crisis')">911 + OSHA Citations</button>
+        </div>
+      </div>
+
+      <div class="preview-shell">
+        <!-- HEADER & 4-TILE KPI STRIP -->
+        <div id="zone1" class="subcard zone-box" style="background:#131B24;">
+          <span class="pin-dot">1</span>
+          <div class="row-between" style="margin-bottom:10px;">
+            <div>
+              <div class="teal" style="font-size:14px; font-weight:700;">CREW &amp; EMERGENCY RESOURCE STATUS REPORT</div>
+              <div class="muted" style="font-size:11px;">Single-click any WO tag to open that work order, or double-click any row for crew details, custom names, financial spend, and 50-job history.</div>
+            </div>
+            <div id="zone2" class="zone-box" style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; padding:4px; border-radius:4px;">
+              <span class="pin-dot">2</span>
+              <div style="display:flex; gap:6px;">
+                <button>+ Hire Plant Crew ($35,000)</button>
+                <button>Dismiss Idle Crew</button>
+              </div>
+              <span class="mono muted" style="font-size:10px;" id="pvPayroll">Slots: 6/8 • Extra Shift Payroll: +$725/hr • Cash: $648,000</span>
+            </div>
+          </div>
+
+          <div class="kpi-grid-4">
+            <div id="zone3" class="subcard zone-box">
+              <span class="pin-dot">3</span>
+              <div class="kpi-label"><span>Plant Readiness</span><span id="pvStamBadge" class="badge badge-teal">AVG 76%</span></div>
+              <div id="pvReadyHero" class="kpi-hero mono">4 / 6 READY</div>
+              <div id="pvReadySub" class="kpi-sub mono">1 Working • 1 Resting • 0 Fatigued</div>
+            </div>
+            <div id="zone4" class="subcard zone-box">
+              <span class="pin-dot">4</span>
+              <div class="kpi-label"><span>7-Day Crew Load</span><span id="pvLoadBadge" class="badge badge-teal">BALANCED</span></div>
+              <div class="row-between" style="align-items:flex-end;">
+                <div>
+                  <div id="pvLoadHero" class="kpi-hero mono">68%</div>
+                  <div class="kpi-sub mono">Rolling 7d active</div>
+                </div>
+                <div id="pvSpark" class="spark-7d"></div>
+              </div>
+            </div>
+            <div id="zone5" class="subcard zone-box">
+              <span class="pin-dot">5</span>
+              <div class="kpi-label"><span>Active Dispatches</span><span id="pvQueueBadge" class="badge badge-grey">0 QUEUED</span></div>
+              <div id="pvDispHero" class="kpi-hero mono">2 ACTIVE</div>
+              <div id="pvDispSub" class="kpi-sub mono">1 Plant • 1 Contractor • 0 911</div>
+            </div>
+            <div id="zone6" class="subcard zone-box">
+              <span class="pin-dot">6</span>
+              <div class="kpi-label"><span>30-Day 911 &amp; OSHA</span><span id="pvRecBadge" class="badge badge-teal">CLEAN</span></div>
+              <div id="pvRecHero" class="kpi-hero mono">0 CITATIONS</div>
+              <div id="pvRecSub" class="kpi-sub mono">0 False 911 • 0 OSHA LOTO</div>
+              <div class="row-between mono" style="margin-top:5px; padding-top:4px; border-top:1px solid #1E2C3C; font-size:10px;">
+                <span class="muted">Fines Total (911+OSHA):</span>
+                <span id="pvFines" style="font-weight:700;">$0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-TAB UNIFIED DATAGRID -->
+        <div id="zone7" class="zone-box">
+          <span class="pin-dot">7</span>
+          <div class="tab-strip">
+            <button id="tPlant" class="tab-btn active" onclick="setTab('plant')">Plant Field Crews (6)</button>
+            <button id="tCnt" class="tab-btn" onclick="setTab('cnt')">External Contractors (3)</button>
+            <button id="tEmg" class="tab-btn" onclick="setTab('emg')">Emergency Services (911) (12)</button>
+          </div>
+          <div class="grid-shell">
+            <div class="grid-banner row-between">
+              <div>
+                <div id="pvGridTitle" class="teal" style="font-size:11px; font-weight:700;">PLANT WORKFORCE (ON-SITE FIELD CREWS)</div>
+                <div class="muted" style="font-size:10.5px;">Filter by <strong>Available Only</strong> or search by ID, name, or WO-ID. Single-click any WO tag to open Work Order Details.</div>
+              </div>
+              <span class="badge badge-teal" id="pvShowing">Showing 4 / 6</span>
+            </div>
+            <table class="scada-grid">
+              <thead id="pvHead"></thead>
+              <tbody id="pvBody"></tbody>
+            </table>
+            <div id="pvMutual" class="mutual-strip" style="display:none;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge badge-amber">REGIONAL MUTUAL AID</span>
+                <span class="mono teal" style="font-weight:700;">MA-01</span>
+                <span class="mono" style="font-weight:700;">Remote Emergency Services</span>
+                <span class="mono muted">State / Neighboring County Mutual Aid Network</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="mono" style="font-size:11px;">Next ETA: ~20 min • Active Deployed: 0</span>
+                <button class="inline-row" onclick="showFeedback('Opens CrewDetailWindow for MA-01 Regional Mutual Aid pool response history.')">Inspect Pool...</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PINNED FOOTER -->
+        <div id="zone8" class="subcard zone-box row-between" style="background:#131B24; padding:8px 10px;">
+          <span class="pin-dot">8</span>
+          <span id="pvFeedback" class="mono muted" style="font-size:11px;">Click any WO tag, button, or numbered UX Element Key card below to inspect its role.</span>
+          <button style="min-width:86px; font-weight:700;">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- NUMBERED UX ELEMENT KEY -->
+      <div class="key-grid" id="keyGrid"></div>
+    </section>
+
+    <!-- OPERATOR HANDBOOK REFERENCE (INSTRUCTIONAL VOICE) -->
+    <section class="card">
+      <h2>Operating Procedures &amp; Workforce Guidance</h2>
+      <div class="guide-grid-2">
+        <div class="subcard">
+          <div class="eyebrow">Reading Rolling 7-Day Crew Load</div>
+          <ul class="handbook-list">
+            <li><strong>Underutilized (below 40%):</strong> Your on-site workforce has ample spare capacity for preventive inspections and scheduled maintenance windows.</li>
+            <li><strong>Balanced (40% to 74%):</strong> Healthy operating range that balances payroll efficiency with fast storm and fault response.</li>
+            <li><strong>High Load (75% to 84%):</strong> Stamina reserves will trend down during busy weeks. Schedule proactive 24-hour rest periods before storms arrive.</li>
+            <li><strong>Overworked (85% and above):</strong> Work orders risk queuing up and exhausted crews below 20% stamina carry higher task-failure risk. Consider hiring an additional plant field crew.</li>
+          </ul>
+        </div>
+
+        <div class="subcard">
+          <div class="eyebrow">Crew Detail, Renaming &amp; Quick Work Order Access</div>
+          <ul class="handbook-list">
+            <li><strong>Jump straight to active jobs:</strong> Single-click any blue or red <strong>WO</strong> tag in the table (or click <strong>Open Active Work Order...</strong> inside Crew Details) to change priority or cancel an active assignment.</li>
+            <li><strong>Rename plant field crews:</strong> Double-click any on-site plant crew and click <strong>Rename</strong> in the header to assign a custom team name (up to 40 characters). Leave the field blank to revert to the default designation. Locked unit prefixes (such as <strong>PLT-01</strong>) stay permanent for clear SCADA tracking.</li>
+            <li><strong>Track crew spend and history:</strong> Double-click any plant crew, contractor, emergency station, or the <strong>MA-01</strong> Regional Mutual Aid strip to review cumulative career spend, response metrics, and the last 50 recorded work orders.</li>
+            <li><strong>Protect your compliance record:</strong> Keep Lock-Out / Tag-Out (LOTO) engaged until crews enter Returning status, and reserve 911 dispatches for real emergencies to keep your 30-day record and Fines Total at $0.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let scenario = 'balanced';
+    let tab = 'plant';
+    let activeKey = null;
+
+    const KEYS = [
+      { id: 1, zone: 'zone1', title: 'Console Header', desc: 'Summarizes active workforce telemetry and quick click-paths for Work Orders and Crew Details.' },
+      { id: 2, zone: 'zone2', title: 'Hire & Dismiss Controls', desc: 'Onboard additional on-site plant crews ($35,000 + $145/hr shift payroll) or release idle extra crews.' },
+      { id: 3, zone: 'zone3', title: 'Plant Readiness & Stamina', desc: 'Shows available versus total plant crews, working/resting counts, and fleet average stamina.' },
+      { id: 4, zone: 'zone4', title: 'Rolling 7-Day Crew Load', desc: 'Displays 7-day active utilization % and daily bars to guide staffing and rest planning.' },
+      { id: 5, zone: 'zone5', title: 'Active Dispatches & Queue', desc: 'Counts live Plant, Contractor, and 911 jobs plus any queued orders waiting on available crews.' },
+      { id: 6, zone: 'zone6', title: '30-Day 911, OSHA & Fines', desc: 'Remains calm slate when clean; highlights false 911 calls, OSHA LOTO citations, and accrued Fines Total.' },
+      { id: 7, zone: 'zone7', title: '3-Tab Grid & WO Jump Tags', desc: 'Organizes Plant Crews, Contractors, and Emergency Services with locked IDs, Available Only filter, and clickable WO tags.' },
+      { id: 8, zone: 'zone8', title: 'Status Bar & Pinned CLOSE', desc: 'Confirms queued commands and keeps CLOSE anchored bottom-right.' }
+    ];
+
+    const SCENARIOS = {
+      balanced: {
+        payroll: 'Slots: 6/8 • Extra Shift Payroll: +$725/hr • Cash: $648,000',
+        readyHero: '4 / 6 READY', readySub: '1 Working • 1 Resting • 0 Fatigued', stam: 'AVG 76%', stamCls: 'badge-teal', rExc: '',
+        loadHero: '68%', loadLbl: 'BALANCED', loadCls: 'badge-teal', lExc: '', days: [58, 64, 71, 69, 76, 72, 66],
+        dispHero: '2 ACTIVE', dispSub: '1 Plant • 1 Contractor • 0 911', qLbl: '0 QUEUED', qCls: 'badge-grey', dExc: '',
+        recHero: '0 CITATIONS', recSub: '0 False 911 • 0 OSHA LOTO', recLbl: 'CLEAN', recCls: 'badge-teal', recExc: '', fines: '$0', finesCol: '#8B9EB0'
+      },
+      overworked: {
+        payroll: 'Slots: 8/8 • Extra Shift Payroll: +$1,015/hr • Cash: $1,420,000',
+        readyHero: '1 / 8 READY', readySub: '5 Working • 1 Resting • 1 Fatigued', stam: 'AVG 41%', stamCls: 'badge-amber', rExc: 'exc-amber',
+        loadHero: '89%', loadLbl: 'OVERWORKED', loadCls: 'badge-red', lExc: 'exc-red', days: [78, 84, 88, 91, 94, 92, 96],
+        dispHero: '7 ACTIVE', dispSub: '5 Plant • 2 Contractor • 0 911', qLbl: '3 QUEUED', qCls: 'badge-amber', dExc: 'exc-amber',
+        recHero: '0 CITATIONS', recSub: '0 False 911 • 0 OSHA LOTO', recLbl: 'CLEAN', recCls: 'badge-teal', recExc: '', fines: '$0', finesCol: '#8B9EB0'
+      },
+      crisis: {
+        payroll: 'Slots: 6/8 • Extra Shift Payroll: +$725/hr • Cash: $192,000',
+        readyHero: '1 / 6 READY', readySub: '3 Working • 1 Resting • 1 Fatigued', stam: 'AVG 46%', stamCls: 'badge-amber', rExc: 'exc-amber',
+        loadHero: '82%', loadLbl: 'HIGH LOAD', loadCls: 'badge-amber', lExc: 'exc-amber', days: [65, 72, 79, 82, 86, 91, 94],
+        dispHero: '6 ACTIVE', dispSub: '3 Plant • 1 Contractor • 2 911', qLbl: '2 QUEUED', qCls: 'badge-amber', dExc: 'exc-red',
+        recHero: '3 LOGGED', recSub: '2 False 911 • 1 OSHA LOTO', recLbl: 'OSHA ALERT', recCls: 'badge-red', recExc: 'exc-red', fines: '$40,000', finesCol: '#F43F5E'
+      }
+    };
+
+    function loadColor(v) { return v >= 85 ? '#F43F5E' : (v >= 75 ? '#F59E0B' : (v >= 40 ? '#2DD4BF' : '#38BDF8')); }
+
+    function showFeedback(msg) { document.getElementById('pvFeedback').textContent = msg; }
+
+    function setScenario(s) {
+      scenario = s;
+      document.getElementById('btnScBalanced').classList.toggle('active', s === 'balanced');
+      document.getElementById('btnScOverworked').classList.toggle('active', s === 'overworked');
+      document.getElementById('btnScCrisis').classList.toggle('active', s === 'crisis');
+      render();
+    }
+
+    function setTab(t) {
+      tab = t;
+      document.getElementById('tPlant').classList.toggle('active', t === 'plant');
+      document.getElementById('tCnt').classList.toggle('active', t === 'cnt');
+      document.getElementById('tEmg').classList.toggle('active', t === 'emg');
+      renderTable();
+    }
+
+    function render() {
+      const d = SCENARIOS[scenario];
+      document.getElementById('pvPayroll').textContent = d.payroll;
+      document.getElementById('pvReadyHero').textContent = d.readyHero;
+      document.getElementById('pvReadySub').textContent = d.readySub;
+      document.getElementById('pvStamBadge').textContent = d.stam;
+      document.getElementById('pvStamBadge').className = `badge ${d.stamCls}`;
+      document.getElementById('zone3').className = `subcard zone-box ${d.rExc}`;
+
+      document.getElementById('pvLoadHero').textContent = d.loadHero;
+      document.getElementById('pvLoadBadge').textContent = d.loadLbl;
+      document.getElementById('pvLoadBadge').className = `badge ${d.loadCls}`;
+      document.getElementById('zone4').className = `subcard zone-box ${d.lExc}`;
+      const lbls = ['6','5','4','3','2','1','N'];
+      document.getElementById('pvSpark').innerHTML = d.days.map((v, i) => `
+        <div class="spark-col" title="${i === 6 ? 'Today' : 'Day -' + (6 - i)}: ${v}% active utilization">
+          <div class="spark-track"><div class="spark-fill" style="height:${Math.max(10, v)}%; background:${loadColor(v)};"></div></div>
+          <span class="spark-day mono">${lbls[i]}</span>
+        </div>`).join('');
+
+      document.getElementById('pvDispHero').textContent = d.dispHero;
+      document.getElementById('pvDispSub').textContent = d.dispSub;
+      document.getElementById('pvQueueBadge').textContent = d.qLbl;
+      document.getElementById('pvQueueBadge').className = `badge ${d.qCls}`;
+      document.getElementById('zone5').className = `subcard zone-box ${d.dExc}`;
+
+      document.getElementById('pvRecHero').textContent = d.recHero;
+      document.getElementById('pvRecSub').textContent = d.recSub;
+      document.getElementById('pvRecBadge').textContent = d.recLbl;
+      document.getElementById('pvRecBadge').className = `badge ${d.recCls}`;
+      document.getElementById('zone6').className = `subcard zone-box ${d.recExc}`;
+      document.getElementById('pvFines').textContent = d.fines;
+      document.getElementById('pvFines').style.color = d.finesCol;
+      renderTable();
+    }
+
+    function renderTable() {
+      const head = document.getElementById('pvHead');
+      const body = document.getElementById('pvBody');
+      const mutual = document.getElementById('pvMutual');
+      mutual.style.display = tab === 'emg' ? 'flex' : 'none';
+
+      if (tab === 'plant') {
+        document.getElementById('pvGridTitle').textContent = 'PLANT WORKFORCE (ON-SITE FIELD CREWS)';
+        document.getElementById('pvShowing').textContent = 'Showing 4 / 6';
+        head.innerHTML = '<tr><th style="width:66px;">ID</th><th style="width:170px;">Crew</th><th style="width:92px;">Status</th><th style="width:110px;">Stamina</th><th style="width:66px;">7d Load</th><th>Active Assignment</th><th style="width:90px;">Action</th></tr>';
+        body.innerHTML = `
+          <tr onclick="showFeedback('Double-click PLT-01 to open CrewDetailWindow (Rename, Financial Spend, 50-Job History).')">
+            <td class="teal" style="font-weight:700;">PLT-01</td><td>Plant Field Crew Alpha</td><td class="sky" style="font-weight:700;">WORKING</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:68%; background:#2DD4BF;"></span></span>68%</td><td class="amber">78%</td>
+            <td><button class="wo-tag" onclick="event.stopPropagation(); showFeedback('Single-click WO-0422 opens WorkOrderDetailWindow directly to change priority or cancel.');">WO-0422</button>TUR-04 Gearbox Oil Service</td>
+            <td><button class="inline-row" disabled>CREW REST</button></td>
+          </tr>
+          <tr onclick="showFeedback('PLT-02 shows a player custom name while preserving its locked PLT-02 SCADA prefix.')">
+            <td class="teal" style="font-weight:700;">PLT-02</td><td>Torque Wizards</td><td class="teal" style="font-weight:700;">NOMINAL</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:91%; background:#2DD4BF;"></span></span>91%</td><td class="teal">64%</td>
+            <td class="muted">Standby: Available for dispatch</td>
+            <td><button class="inline-row" onclick="event.stopPropagation(); showFeedback('Opens 24-hour Mandatory Crew Rest confirmation dialog (5x stamina recovery).');">CREW REST</button></td>
+          </tr>
+          <tr onclick="showFeedback('PLT-04 is on Mandatory 24-Hour Crew Rest (unavailable for all dispatches, 5x stamina recovery).')">
+            <td class="teal" style="font-weight:700;">PLT-04</td><td>Plant Field Crew Delta</td><td style="color:#9CA3AF; font-weight:700;">CREW REST</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:52%; background:#9CA3AF;"></span></span>52%</td><td class="amber">82%</td>
+            <td class="muted">Mandatory 24h Crew Rest (15h 15m remaining)</td>
+            <td><button class="inline-row" disabled>RESTING</button></td>
+          </tr>
+          <tr onclick="showFeedback('PLT-05 has low stamina; consider scheduling proactive 24-hour rest before a major storm.')">
+            <td class="teal" style="font-weight:700;">PLT-05</td><td>Night Shift Owls</td><td class="teal" style="font-weight:700;">NOMINAL</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:44%; background:#F59E0B;"></span></span>44%</td><td class="teal">61%</td>
+            <td class="muted">Standby: Available for dispatch</td>
+            <td><button class="inline-row" onclick="event.stopPropagation(); showFeedback('Opens 24-hour Mandatory Crew Rest confirmation dialog for PLT-05.');">CREW REST</button></td>
+          </tr>`;
+      } else if (tab === 'cnt') {
+        document.getElementById('pvGridTitle').textContent = 'EXTERNAL CONTRACTORS (SPECIALIZED VENDORS)';
+        document.getElementById('pvShowing').textContent = 'Showing 3 / 3';
+        head.innerHTML = '<tr><th style="width:66px;">ID</th><th style="width:230px;">Contractor</th><th style="width:92px;">Status</th><th style="width:110px;">Stamina</th><th style="width:76px;">Live ETA</th><th>Active Assignment / Rest</th></tr>';
+        body.innerHTML = `
+          <tr onclick="showFeedback('EXT-01 cannot be renamed; double-click for cumulative contractor spend and 50-job history.')">
+            <td class="sky" style="font-weight:700;">EXT-01</td><td>Heavy Crane &amp; Drivetrain Contractor</td><td class="teal" style="font-weight:700;">NOMINAL</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:88%; background:#2DD4BF;"></span></span>88%</td><td>~40 min</td><td class="muted">Standby: Available for dispatch</td>
+          </tr>
+          <tr onclick="showFeedback('EXT-02 is actively assigned to BES-001; single-click WO-0421 to open WorkOrderDetailWindow.')">
+            <td class="sky" style="font-weight:700;">EXT-02</td><td>HV Substation &amp; BESS Specialist Crew</td><td class="sky" style="font-weight:700;">WORKING</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:74%; background:#2DD4BF;"></span></span>74%</td><td>~30 min</td>
+            <td><button class="wo-tag" onclick="event.stopPropagation(); showFeedback('Single-click WO-0421 opens WorkOrderDetailWindow for BES-001.');">WO-0421</button>BES-001 PCS Inverter Service</td>
+          </tr>
+          <tr onclick="showFeedback('EXT-03 automatically enters 12-hour rest (10x recovery) if stamina reaches 10% or lower.')">
+            <td class="sky" style="font-weight:700;">EXT-03</td><td>Civil Earthworks &amp; Road Contractor</td><td class="teal" style="font-weight:700;">NOMINAL</td>
+            <td><span class="stamina-track"><span class="stamina-fill" style="width:96%; background:#2DD4BF;"></span></span>96%</td><td>~35 min</td><td class="muted">Standby: Available for dispatch</td>
+          </tr>`;
+      } else {
+        document.getElementById('pvGridTitle').textContent = 'LOCAL EMERGENCY SERVICES (POLICE / FIRE / EMS / SAR)';
+        document.getElementById('pvShowing').textContent = 'Showing 3 / 12';
+        head.innerHTML = '<tr><th style="width:68px;">ID</th><th style="width:210px;">Emergency Unit</th><th style="width:72px;">Agency</th><th style="width:94px;">Status</th><th style="width:74px;">Live ETA</th><th>Home Station / Active Response</th></tr>';
+        body.innerHTML = `
+          <tr onclick="showFeedback('Double-click PD-01 to inspect station details and response history.')">
+            <td class="sky" style="font-weight:700;">PD-01</td><td>Police Squad 1</td><td class="sky" style="font-weight:700;">POLICE</td>
+            <td class="${scenario==='crisis'?'red':'teal'}" style="font-weight:700;">${scenario==='crisis'?'EMERGENCY':'NOMINAL'}</td><td>~5 min</td>
+            <td>${scenario==='crisis'?'<button class="wo-tag emg" onclick="event.stopPropagation(); showFeedback(\'Opens active emergency dispatch WO-0432.\');">WO-0432</button>GAT-001 Active Perimeter Intrusion':'County Substation South (9 km)'}</td>
+          </tr>
+          <tr onclick="showFeedback('Double-click FD-02 to inspect Fire Station 2 response history.')">
+            <td class="red" style="font-weight:700;">FD-02</td><td>Fire Pumper Truck (Engine 2)</td><td class="red" style="font-weight:700;">FIRE</td>
+            <td class="${scenario==='crisis'?'red':'teal'}" style="font-weight:700;">${scenario==='crisis'?'EMERGENCY':'NOMINAL'}</td><td>~6 min</td>
+            <td>${scenario==='crisis'?'<button class="wo-tag emg" onclick="event.stopPropagation(); showFeedback(\'Opens active emergency dispatch WO-0433.\');">WO-0433</button>BES-001 Rack 02 Thermal Suppression':'Township Fire Station 2 (15 km)'}</td>
+          </tr>
+          <tr onclick="showFeedback('Double-click SAR-02 to inspect aerial rescue wind limits and response history.')">
+            <td class="amber" style="font-weight:700;">SAR-02</td><td>SAR Aerial Helicopter Team</td><td class="amber" style="font-weight:700;">SAR</td>
+            <td class="teal" style="font-weight:700;">NOMINAL</td><td>~7 min</td><td class="muted">Regional Airfield Helipad (48 km air)</td>
+          </tr>`;
+      }
+    }
+
+    function renderKeys() {
+      document.getElementById('keyGrid').innerHTML = KEYS.map(k => `
+        <div class="key-card ${activeKey===k.id?'active':''}" onclick="toggleKey(${k.id}, '${k.zone}')">
+          <div style="display:flex; align-items:center; gap:6px; font-weight:700; font-size:11.5px; color:#F8FAFC;">
+            <span class="callout-badge">${k.id}</span><span>${k.title}</span>
+          </div>
+          <div class="muted" style="font-size:11px; margin-top:4px;">${k.desc}</div>
+        </div>`).join('');
+    }
+
+    function toggleKey(id, zoneId) {
+      document.querySelectorAll('.zone-highlight').forEach(el => el.classList.remove('zone-highlight'));
+      if (activeKey === id) { activeKey = null; renderKeys(); return; }
+      activeKey = id;
+      const el = document.getElementById(zoneId);
+      if (el) el.classList.add('zone-highlight');
+      const item = KEYS.find(k => k.id === id);
+      if (item) showFeedback(`[${item.id}] ${item.title}: ${item.desc}`);
+      renderKeys();
+    }
+
+    renderKeys();
+    render();
+  </script>
+</body>
+</html>

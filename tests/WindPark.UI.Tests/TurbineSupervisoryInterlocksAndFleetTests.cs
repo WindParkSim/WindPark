@@ -488,7 +488,7 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         session.CurrentSnapshot = resetReadySnap;
         mainVm.ApplySnapshot(resetReadySnap);
         Assert.True(mainVm.PlantEmergencyStopCommand.CanExecute(null));
-        Assert.Equal("RESET EMERGENCY SYSTEM", mainVm.PlantEmergencyButtonLabel);
+        Assert.Equal("SYS ARM", mainVm.PlantEmergencyButtonLabel);
 
         mainVm.PlantEmergencyStopCommand.Execute(null);
         Assert.Equal(2, session.SubmittedCommands.Count);

@@ -243,9 +243,21 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             if (orch.CurrentState.WorkEmergency.WorkOrders!.All(o => o.Status is WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED)) break;
         }
 
-        Assert.True(sawUnlockedEvent, "Expected MAINT-105 alert when emergency-stop lockout clears after inspection & repair.");
+        Assert.True(sawUnlockedEvent, "Expected MAINT-105 alert when emergency-stop inspection & repair finish.");
+        var t1AwaitingSysArm = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        Assert.True(t1AwaitingSysArm.EmergencyStopLockout, "Unit should remain in E-Stop lockout until operator executes SYS ARM.");
+        Assert.True(t1AwaitingSysArm.EmergencyInspectionCompleted);
+        Assert.True(t1AwaitingSysArm.EmergencyRepairCompleted);
+        Assert.True(t1AwaitingSysArm.LotoLocked, "Unit should stay in LOTO until operator manually removes LOTO.");
+
+        // Operator executes Unit SYS ARM (5-tick pulsing-Red arming sequence) -> clears emergency lockout while keeping LOTO active.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "sys-arm-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ARM_TURBINE_EMERGENCY, new Dictionary<string, string>()));
+        for (int i = 0; i < 6; i++) await orch.StepTickAsync();
+
         var t1StillLoto = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
-        Assert.False(t1StillLoto.EmergencyStopLockout);
+        Assert.False(t1StillLoto.EmergencyStopLockout, "Unit E-Stop lockout should clear once 5-tick SYS ARM finishes.");
         Assert.True(t1StillLoto.LotoLocked, "Unit should stay in LOTO until operator manually removes LOTO.");
 
         // Operator removes LOTO & restarts unit -> resumes normal generation!

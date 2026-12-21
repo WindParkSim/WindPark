@@ -378,14 +378,28 @@
     },
     "crewRoster": {
       "type": "array",
-      "description": "Discrete dispatchable workforce, external contractors, local emergency stations, and infinite remote mutual aid.",
+      "description": "Discrete dispatchable workforce, external contractors, local emergency stations, and regional mutual aid.",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["crewId", "displayName", "resourceType", "status", "fatiguePct", "cooldownTicksRemaining"],
         "properties": {
           "crewId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "unitCode": {
+            "oneOf": [
+              { "type": "string", "pattern": "^[A-Z]{2,4}-[0-9]{2}$" },
+              { "type": "null" }
+            ],
+            "description": "Permanently locked canonical SCADA unit identifier prefix (e.g., PLT-01, EXT-01, PD-01, FD-01, EMS-01, SAR-01, MA-01)."
+          },
           "displayName": { "type": "string" },
+          "customName": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 40 },
+              { "type": "null" }
+            ],
+            "description": "Optional operator-assigned custom display name suffix for PLANT_WORKFORCE crews only (max 40 chars; null uses displayName)."
+          },
           "resourceType": { "type": "string", "enum": ["PLANT_WORKFORCE", "EXTERNAL_CONTRACTOR", "EMERGENCY_SERVICES"] },
           "status": { "type": "string", "enum": ["NOMINAL", "WORKING", "EMERGENCY", "UNAVAILABLE", "FATIGUED", "CREW_REST"] },
           "fatiguePct": {

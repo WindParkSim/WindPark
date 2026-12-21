@@ -199,12 +199,12 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_CREW_HEADER_CARD",
-                    "Crew Stamina & Active Assignments",
-                    "Track live stamina, readiness, and active jobs across plant crews, contractors, and emergency responders. Exhausted crews carry higher task-failure and equipment-damage risk."),
+                    "Readiness, 7-Day Crew Load & Compliance",
+                    "Track plant crew readiness, rolling 7-day active workload, active dispatches, and your 30-day 911 and OSHA citation and Fines Total record at a glance."),
                 new(
                     "WP_CREW_HIRE_BTN",
-                    "Hiring & Mandatory Rest",
-                    "Hire or dismiss plant crews and schedule 24-hour rest periods so technicians stay sharp ahead of major repairs or incoming storms.")
+                    "Hiring, Quick Work Orders & Crew Details",
+                    "Hire or dismiss plant crews here, single-click any WO tag in the tabs below to open that work order, or double-click any row to rename plant crews, review spend, order 24-hour rest, and inspect job history.")
             ])
     ];
 

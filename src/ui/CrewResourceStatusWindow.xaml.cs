@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Runtime;
@@ -18,7 +19,7 @@ public partial class CrewResourceStatusWindow : Window
         InitializeComponent();
         DialogSizeMemory.Attach(this, "CrewResourceStatusWindow");
         _session = session;
-        _viewModel = new CrewResourceStatusViewModel(session.CurrentSnapshot);
+        _viewModel = new CrewResourceStatusViewModel(session.CurrentSnapshot, session);
         DataContext = _viewModel;
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
@@ -84,6 +85,7 @@ public partial class CrewResourceStatusWindow : Window
 
     private void CrewRestButton_Click(object sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         if (sender is not Button { Tag: CrewResourceCardItem card } || !card.CanOrderCrewRest)
         {
             return;
@@ -91,8 +93,8 @@ public partial class CrewResourceStatusWindow : Window
 
         var confirm = new ConfirmActionDialog(
             title: "CONFIRM MANDATORY 24-HOUR CREW REST",
-            targetLine: $"{card.DisplayName.ToUpperInvariant()}  ->  24-HOUR MANDATORY CREW REST",
-            impactSummary: $"Place {card.DisplayName} off duty for 24 hours. Crew unavailable for all dispatches, including emergencies. Stamina recovery rate: 5x.",
+            targetLine: $"{card.UnitCode} {card.DisplayName.ToUpperInvariant()}  ->  24-HOUR MANDATORY CREW REST",
+            impactSummary: $"Place {card.UnitCode} ({card.DisplayName}) off duty for 24 hours. Crew unavailable for all dispatches, including emergencies. Stamina recovery rate: 5x.",
             isHighRisk: true)
         {
             Owner = this
@@ -100,7 +102,7 @@ public partial class CrewResourceStatusWindow : Window
 
         if (confirm.ShowDialog() != true)
         {
-            _viewModel.ActionStatusMessage = $"Cancelled mandatory 24-hour crew rest order for {card.DisplayName}.";
+            _viewModel.ActionStatusMessage = $"Cancelled mandatory 24-hour crew rest order for {card.UnitCode} ({card.DisplayName}).";
             return;
         }
 
@@ -117,13 +119,86 @@ public partial class CrewResourceStatusWindow : Window
         if (res.IsValid)
         {
             _viewModel.MarkCrewRestOrdered(card.CrewId, snap);
-            _viewModel.ActionStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {card.DisplayName}.";
+            _viewModel.ActionStatusMessage = $"Command queued: Mandatory 24-hour rest ordered for {card.UnitCode} ({card.DisplayName}).";
         }
         else
         {
             _viewModel.ActionStatusMessage = res.RejectionReason ?? "Crew rest command rejected.";
         }
     }
+
+    private void WoTagButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Button { Tag: string workOrderId } || string.IsNullOrWhiteSpace(workOrderId))
+        {
+            return;
+        }
+
+        var dialog = new WorkOrderDetailWindow(_session, workOrderId)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        {
+            _viewModel.ActionStatusMessage = dialog.LastActionStatus;
+        }
+        _viewModel.ApplySnapshot(_session.CurrentSnapshot);
+    }
+
+    private void CrewGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGrid { SelectedItem: CrewResourceCardItem card })
+        {
+            return;
+        }
+
+        OpenCrewDetail(card.CrewId);
+    }
+
+    private void InspectMutualAidButton_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (_viewModel.RemoteMutualAidCard is not null)
+        {
+            OpenCrewDetail(_viewModel.RemoteMutualAidCard.CrewId);
+        }
+    }
+
+    private void MutualAidStrip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount >= 2 && _viewModel.RemoteMutualAidCard is not null)
+        {
+            OpenCrewDetail(_viewModel.RemoteMutualAidCard.CrewId);
+        }
+    }
+
+    private void OpenCrewDetail(string crewId)
+    {
+        var detail = new CrewDetailWindow(_session, crewId)
+        {
+            Owner = this
+        };
+        detail.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(detail.LastActionStatus))
+        {
+            _viewModel.ActionStatusMessage = detail.LastActionStatus;
+        }
+        _viewModel.ApplySnapshot(_session.CurrentSnapshot);
+    }
+
+    private void AgencyFilterButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string agency })
+        {
+            _viewModel.EmergencyAgencyFilter = agency;
+        }
+    }
+
+    private void ClearPlantSearch_Click(object sender, RoutedEventArgs e) => _viewModel.PlantSearchText = string.Empty;
+    private void ClearContractorSearch_Click(object sender, RoutedEventArgs e) => _viewModel.ContractorSearchText = string.Empty;
+    private void ClearEmergencySearch_Click(object sender, RoutedEventArgs e) => _viewModel.EmergencySearchText = string.Empty;
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

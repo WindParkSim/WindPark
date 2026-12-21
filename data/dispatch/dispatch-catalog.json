@@ -1798,6 +1798,7 @@
   "initialCrewRoster": [
     {
       "crewId": "plant-crew-alpha",
+      "unitCode": "PLT-01",
       "displayName": "Plant Field Crew Alpha",
       "resourceType": "PLANT_WORKFORCE",
       "emergencyAgency": "NONE",
@@ -1809,6 +1810,7 @@
     },
     {
       "crewId": "contractor-crane-1",
+      "unitCode": "EXT-01",
       "displayName": "Heavy Crane & Drivetrain Contractor",
       "resourceType": "EXTERNAL_CONTRACTOR",
       "emergencyAgency": "NONE",
@@ -1820,6 +1822,7 @@
     },
     {
       "crewId": "contractor-hv-1",
+      "unitCode": "EXT-02",
       "displayName": "HV Substation & BESS Specialist Crew",
       "resourceType": "EXTERNAL_CONTRACTOR",
       "emergencyAgency": "NONE",
@@ -1831,6 +1834,7 @@
     },
     {
       "crewId": "contractor-civil-1",
+      "unitCode": "EXT-03",
       "displayName": "Civil Earthworks & Road Contractor",
       "resourceType": "EXTERNAL_CONTRACTOR",
       "emergencyAgency": "NONE",
@@ -1842,6 +1846,7 @@
     },
     {
       "crewId": "pol-squad-1",
+      "unitCode": "PD-01",
       "displayName": "Police Squad 1",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "POLICE",
@@ -1853,6 +1858,7 @@
     },
     {
       "crewId": "pol-squad-2",
+      "unitCode": "PD-02",
       "displayName": "Police Squad 2",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "POLICE",
@@ -1864,6 +1870,7 @@
     },
     {
       "crewId": "pol-k9-1",
+      "unitCode": "PD-03",
       "displayName": "Police K9 Unit",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "POLICE",
@@ -1875,6 +1882,7 @@
     },
     {
       "crewId": "pol-inv-1",
+      "unitCode": "PD-04",
       "displayName": "Police Investigative Unit",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "POLICE",
@@ -1886,6 +1894,7 @@
     },
     {
       "crewId": "fire-wildfire-1",
+      "unitCode": "FD-01",
       "displayName": "Wildfire Response Truck (Brush 1)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "FIRE",
@@ -1897,6 +1906,7 @@
     },
     {
       "crewId": "fire-pumper-1",
+      "unitCode": "FD-02",
       "displayName": "Fire Pumper Truck (Engine 2)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "FIRE",
@@ -1908,6 +1918,7 @@
     },
     {
       "crewId": "fire-ladder-1",
+      "unitCode": "FD-03",
       "displayName": "Fire Ladder Company (Truck 4)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "FIRE",
@@ -1919,6 +1930,7 @@
     },
     {
       "crewId": "fire-aerial-1",
+      "unitCode": "FD-04",
       "displayName": "High-Rise Aerial Platform (Tower 7)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "FIRE",
@@ -1930,6 +1942,7 @@
     },
     {
       "crewId": "ems-amb-1",
+      "unitCode": "EMS-01",
       "displayName": "EMS Ambulance 1 (Medic 1)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "EMS",
@@ -1941,6 +1954,7 @@
     },
     {
       "crewId": "ems-amb-2",
+      "unitCode": "EMS-02",
       "displayName": "EMS Ambulance 2 (Medic 2)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "EMS",
@@ -1952,6 +1966,7 @@
     },
     {
       "crewId": "sar-harness-1",
+      "unitCode": "SAR-01",
       "displayName": "SAR High-Angle Harness Team",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "SAR",
@@ -1963,6 +1978,7 @@
     },
     {
       "crewId": "sar-heli-1",
+      "unitCode": "SAR-02",
       "displayName": "SAR Aerial Helicopter Team (Air Rescue 1)",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "SAR",
@@ -1974,6 +1990,7 @@
     },
     {
       "crewId": "remote-ems-pool",
+      "unitCode": "MA-01",
       "displayName": "Remote Emergency Services",
       "resourceType": "EMERGENCY_SERVICES",
       "emergencyAgency": "NONE",

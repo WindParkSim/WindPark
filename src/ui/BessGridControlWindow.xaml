@@ -44,11 +44,11 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,16,6" VerticalAlignment="Center">
                                 <TextBlock Text="Auto-Arbitrage:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
                                 <Button x:Name="WP_BESS_EMS_ENABLE_BTN" Content="ENABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="true"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AutoArbitrageEnableVisualState}"
+                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageEnableActionState}"
                                         FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0"
                                         debug:DebugTag.Info="[WP-BESS-EMS-ENABLE-BTN] Enable Automatic BESS Price Arbitrage" />
                                 <Button x:Name="WP_BESS_EMS_DISABLE_BTN" Content="DISABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="false"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AutoArbitrageDisableVisualState}"
+                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageDisableActionState}"
                                         FontWeight="SemiBold" FontSize="11" Padding="10,4"
                                         debug:DebugTag.Info="[WP-BESS-EMS-DISABLE-BTN] Disable Automatic BESS Price Arbitrage" />
                             </StackPanel>
@@ -67,9 +67,9 @@
                                 <TextBox x:Name="WP_BESS_EMS_FLOOR_BOX" Text="{Binding ReserveSocFloorPct, UpdateSourceTrigger=PropertyChanged}" Width="54" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
                                          debug:DebugTag.Info="[WP-BESS-EMS-FLOOR-BOX] Minimum BESS Reserve State-Of-Charge Floor (%)" />
                             </StackPanel>
-                            <Button x:Name="WP_BESS_EMS_APPLY_BTN" Content="Apply EMS Rules" Command="{Binding ApplyEmsRulesCommand}" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,8,6"
+                            <Button x:Name="WP_BESS_EMS_APPLY_BTN" Content="Apply EMS Rules" Command="{Binding ApplyEmsRulesCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:APPLY_EMS_RULES" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEmsRulesActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,8,6"
                                     debug:DebugTag.Info="[WP-BESS-EMS-APPLY-BTN] Submit Updated EMS Auto-Arbitrage Rules" />
-                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AutoPlantBalanceVisualState}" Padding="10,5" Margin="0,0,0,6"
+                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPlantBalanceActionState}" Padding="10,5" Margin="0,0,0,6"
                                     debug:DebugTag.Info="[WP-BESS-AUTO-BALANCE-BTN] Engage BESS AUTO_PLANT_BALANCE Demand-Following Mode (BL-042)" />
                         </WrapPanel>
                     </StackPanel>
@@ -85,11 +85,11 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,6" VerticalAlignment="Center">
                                 <TextBlock Text="Economic Curtailment:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
                                 <Button x:Name="WP_BESS_CURT_ENABLE_BTN" Content="ENABLE" Command="{Binding SetEconomicCurtailmentEnabledCommand}" CommandParameter="true"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding EconCurtailEnableVisualState}"
+                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EconCurtailEnableActionState}"
                                         FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0"
                                         debug:DebugTag.Info="[WP-BESS-CURT-ENABLE-BTN] Enable Automatic PPC Curtailment Below Spot Price Floor" />
                                 <Button x:Name="WP_BESS_CURT_DISABLE_BTN" Content="DISABLE" Command="{Binding SetEconomicCurtailmentEnabledCommand}" CommandParameter="false"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding EconCurtailDisableVisualState}"
+                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EconCurtailDisableActionState}"
                                         FontWeight="SemiBold" FontSize="11" Padding="10,4"
                                         debug:DebugTag.Info="[WP-BESS-CURT-DISABLE-BTN] Disable Automatic PPC Curtailment Below Spot Price Floor" />
                             </StackPanel>
@@ -98,7 +98,7 @@
                                 <TextBox x:Name="WP_BESS_CURT_FLOOR_BOX" Text="{Binding EconomicCurtailmentFloorUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="62" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
                                          debug:DebugTag.Info="[WP-BESS-CURT-FLOOR-BOX] Economic Curtailment Wholesale Spot Price Floor ($/MWh)" />
                             </StackPanel>
-                            <Button x:Name="WP_BESS_CURT_APPLY_BTN" Content="Apply Floor" Command="{Binding ApplyEconomicCurtailmentCommand}" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" Padding="10,4" Margin="0,0,18,6"
+                            <Button x:Name="WP_BESS_CURT_APPLY_BTN" Content="Apply Floor" Command="{Binding ApplyEconomicCurtailmentCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:APPLY" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEconFloorActionState}" FontWeight="SemiBold" Padding="10,4" Margin="0,0,18,6"
                                     debug:DebugTag.Info="[WP-BESS-CURT-APPLY-BTN] Submit Economic Curtailment Toggle &amp; Floor Rule" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
@@ -106,9 +106,9 @@
                                 <TextBox x:Name="WP_BESS_CURT_POICAP_BOX" Text="{Binding ManualPoiCapText, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
                                          debug:DebugTag.Info="[WP-BESS-CURT-POICAP-BOX] Optional Operator Manual POI Export Limit (MW)" />
                             </StackPanel>
-                            <Button x:Name="WP_BESS_CURT_POICAP_APPLY_BTN" Content="Set POI Cap" Command="{Binding ApplyManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" Padding="10,4" Margin="0,0,6,6"
+                            <Button x:Name="WP_BESS_CURT_POICAP_APPLY_BTN" Content="Set POI Cap" Command="{Binding ApplyManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:POI_CAP:SET" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding SetPoiCapActionState}" Padding="10,4" Margin="0,0,6,6"
                                     debug:DebugTag.Info="[WP-BESS-CURT-POICAP-APPLY-BTN] Apply Manual POI Export Ceiling (MW)" />
-                            <Button x:Name="WP_BESS_CURT_POICAP_CLEAR_BTN" Content="Clear Cap" Command="{Binding ClearManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" Padding="10,4" Margin="0,0,0,6"
+                            <Button x:Name="WP_BESS_CURT_POICAP_CLEAR_BTN" Content="Clear Cap" Command="{Binding ClearManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:POI_CAP:CLEAR" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ClearPoiCapActionState}" Padding="10,4" Margin="0,0,0,6"
                                     debug:DebugTag.Info="[WP-BESS-CURT-POICAP-CLEAR-BTN] Clear Operator Manual POI Export Cap" />
                         </WrapPanel>
                     </StackPanel>
@@ -121,13 +121,13 @@
                         <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaWarningBrush}" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                         <WrapPanel>
-                            <Button x:Name="WP_BESS_AUX_GRID_BTN" Content="Aux: Grid Station Service" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="GRID_STATION_SERVICE" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AuxGridVisualState}" Padding="10,5" Margin="0,0,8,4"
+                            <Button x:Name="WP_BESS_AUX_GRID_BTN" Content="Aux: Grid Station Service" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="GRID_STATION_SERVICE" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxGridActionState}" Padding="10,5" Margin="0,0,8,4"
                                     debug:DebugTag.Info="[WP-BESS-AUX-GRID-BTN] Transfer Station Aux Bus To Normal 138kV Grid Service" />
-                            <Button x:Name="WP_BESS_AUX_DIESEL_BTN" Content="Aux: Backup Diesel Gen" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BACKUP_DIESEL_GENERATOR" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AuxDieselVisualState}" Padding="10,5" Margin="0,0,8,4"
+                            <Button x:Name="WP_BESS_AUX_DIESEL_BTN" Content="Aux: Backup Diesel Gen" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BACKUP_DIESEL_GENERATOR" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxDieselActionState}" Padding="10,5" Margin="0,0,8,4"
                                     debug:DebugTag.Info="[WP-BESS-AUX-DIESEL-BTN] Start Backup Diesel Generator For Blackout Station Aux" />
-                            <Button x:Name="WP_BESS_AUX_BESS_BTN" Content="Aux: BESS Islanded PCS" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BESS_ISLANDED_PCS" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding AuxBessVisualState}" Padding="10,5" Margin="0,0,14,4"
+                            <Button x:Name="WP_BESS_AUX_BESS_BTN" Content="Aux: BESS Islanded PCS" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BESS_ISLANDED_PCS" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BESS_ISLANDED_PCS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxBessActionState}" Padding="10,5" Margin="0,0,14,4"
                                     debug:DebugTag.Info="[WP-BESS-AUX-BESS-BTN] Energize Station Aux Bus From BESS In Islanded Black-Start Mode" />
-                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding RampInVisualState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,0,4"
+                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,0,4"
                                     debug:DebugTag.Info="[WP-BESS-RAMP-IN-BTN] Execute Staged Post-Blackout Sequential Ramp-In" />
                         </WrapPanel>
                     </StackPanel>
@@ -170,12 +170,12 @@
                                                 <Button Content="{Binding ActionLabel}" IsEnabled="{Binding CanToggleBreaker}"
                                                         Command="{Binding DataContext.ToggleFeederBreakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding BreakerButtonVisualState}" Padding="10,5" FontSize="11" Margin="0,0,6,0"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" Padding="10,5" FontSize="11" Margin="0,0,6,0"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-ISOLATE-BTN] Open Breaker To Isolate or Close Breaker To Restore Electrical Asset" />
                                                 <Button Content="{Binding LotoButtonLabel}" IsEnabled="{Binding CanToggleLoto}"
                                                         Command="{Binding DataContext.ToggleElectricalLotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ScadaControlState.VisualState="{Binding LotoButtonVisualState}" FontWeight="SemiBold" Padding="10,5" FontSize="11"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:LOTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LotoActionState}" FontWeight="SemiBold" Padding="10,5" FontSize="11"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-LOTO-BTN] Engage or Remove Electrical LOTO On Isolated Asset (Confirmation Required To Remove)" />
                                             </StackPanel>
                                         </Grid>

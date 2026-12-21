@@ -367,13 +367,20 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(PlantEmergencyPhase.STEP_8_READY_FOR_RESET, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
         Assert.True(orch.CurrentState.PlantBessGrid.PlantSafetyInspectionPassed);
 
-        // Execute RESET_PLANT_EMERGENCY -> clears emergency mode and resumes contractor work order!
+        // Execute RESET_PLANT_EMERGENCY (SYS ARM) -> enters 6-tick STEP_9_SYS_ARMING before clearing emergency mode and resuming contractor work order!
         orch.EnqueueCommand(new CommandEnvelope(
             "valid-reset", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.RESET_PLANT_EMERGENCY, new Dictionary<string, string>()));
         var r1 = await orch.StepTickAsync();
-        var r2 = await orch.StepTickAsync();
-        var resetEvs = r1.EmittedEvents.Concat(r2.EmittedEvents).ToList();
+        Assert.Equal(PlantEmergencyPhase.STEP_9_SYS_ARMING, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
+        Assert.True(orch.CurrentState.PlantBessGrid.PlantEmergencyActive);
+
+        var resetEvs = r1.EmittedEvents.ToList();
+        for (int i = 0; i < 7; i++)
+        {
+            var rNext = await orch.StepTickAsync();
+            resetEvs.AddRange(rNext.EmittedEvents);
+        }
 
         Assert.Contains(resetEvs, e => e.AlarmCode == "EMERG-100");
         Assert.Contains(resetEvs, e => e.AlarmCode == "EMERG-106");

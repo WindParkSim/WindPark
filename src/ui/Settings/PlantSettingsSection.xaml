@@ -107,6 +107,40 @@
                 </StackPanel>
             </Border>
 
+            <Border x:Name="WP_SETTINGS_TOOLTIPS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
+                    debug:DebugTag.Info="[WP-SETTINGS-TOOLTIPS-CARD] Hover Tooltip Visibility &amp; Pause Duration Preferences">
+                <StackPanel>
+                    <TextBlock Text="HOVER TOOLTIPS" FontSize="13" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="Hover tooltips are disabled by default to keep the console uncluttered. Enable them here to show hover guidance across SCADA controls, indicators, and tables, and adjust the pause duration before display."
+                               FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                    <CheckBox x:Name="WP_SETTINGS_TOOLTIPS_ENABLED"
+                              Content="Show hover tooltips on SCADA controls and indicators"
+                              IsChecked="{Binding EnableTooltips, Mode=TwoWay}"
+                              Foreground="#F8FAFC"
+                              FontSize="12"
+                              Margin="0,0,0,10"
+                              debug:DebugTag.Info="[WP-SETTINGS-TOOLTIPS-ENABLED] Toggle Player Hover Tooltips On Or Off Immediately" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="220" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="HOVER PAUSE BEFORE DISPLAY:" FontSize="11" FontWeight="Bold" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                        <ComboBox x:Name="WP_SETTINGS_TOOLTIPS_DELAY"
+                                  Grid.Column="1"
+                                  ItemsSource="{Binding AvailableTooltipDelays}"
+                                  SelectedItem="{Binding SelectedTooltipDelay, Mode=TwoWay}"
+                                  DisplayMemberPath="Label"
+                                  IsEnabled="{Binding EnableTooltips}"
+                                  FontFamily="Consolas"
+                                  FontSize="12"
+                                  debug:DebugTag.Info="[WP-SETTINGS-TOOLTIPS-DELAY] Select Hover Pause Before Displaying Tooltips (1.5s / 3.0s / 4.0s / 5.0s)" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="WP_SETTINGS_DEBUG_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-DEBUG-CARD] Playtester Debug &amp; Test Mode Configuration Card">
                 <StackPanel>

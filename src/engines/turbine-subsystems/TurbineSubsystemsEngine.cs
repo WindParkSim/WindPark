@@ -1852,6 +1852,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             || string.Equals(subsystem, nameof(WorkOrderSubsystem.NACELLE_HOUSING_SEAL), StringComparison.OrdinalIgnoreCase)
                             || string.Equals(subsystem, nameof(WorkOrderSubsystem.CMS_ANCILLARY), StringComparison.OrdinalIgnoreCase));
 
+                    bool wasReadyForArm = current.EmergencyInspectionCompleted && current.EmergencyRepairCompleted;
                     bool inspDone = current.EmergencyInspectionCompleted || completedInspection;
                     bool repDone = current.EmergencyRepairCompleted || completedMechRepair;
                     current = current with
@@ -1860,26 +1861,18 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         EmergencyRepairCompleted = repDone
                     };
 
-                    if (inspDone && repDone && !current.CatastrophicFailure && !current.NacelleFireActive)
+                    if (inspDone && repDone && !wasReadyForArm && !current.CatastrophicFailure && !current.NacelleFireActive)
                     {
-                        current = current with
-                        {
-                            EmergencyStopLockout = false,
-                            EmergencyInspectionCompleted = false,
-                            EmergencyRepairCompleted = false,
-                            ParkedByOperator = current.LotoLocked,
-                            BreakerClosed = !current.LotoLocked
-                        };
                         events.Add(new EventEnvelope(
-                            EventId: $"estop-unlock-{current.TurbineId}-t{input.Tick}",
+                            EventId: $"estop-ready-arm-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
                             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                             TargetEntityId: current.TurbineId,
-                            EventType: "EMERGENCY_LOCKOUT_CLEARED",
+                            EventType: "EMERGENCY_LOCKOUT_READY_FOR_SYS_ARM",
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "MAINT-105",
-                            Summary: $"{current.TurbineId}: Emergency-stop inspection and mechanical repairs verified. Unit control lockout cleared.",
+                            Summary: $"{current.TurbineId}: Emergency safety inspection and brake repair complete. SYS ARM required.",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Site Safety & Maintenance Sign-Off Registry"
@@ -1910,6 +1903,46 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         ["controllerModuleId"] = "SUB-001-RTU-AUX",
                         ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
                     }));
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    cmd,
+                    ActuatorProgressState.REJECTED,
+                    $"{current.TurbineId}: Station auxiliary control bus de-energized."));
+                continue;
+            }
+
+            bool plcOfflineOrRebooting = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING || !current.PlcHeartbeatOk;
+            bool allowWhilePlcOffline = cmd.Issuer == CommandIssuer.DEBUG_TOOLS
+                || cmd.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                || cmd.CommandType == CommandType.RENAME_TURBINE
+                || (cmd.CommandType == CommandType.REBOOT_TURBINE_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING);
+            if (plcOfflineOrRebooting && !allowWhilePlcOffline)
+            {
+                string reason = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING
+                    ? $"{current.TurbineId}: Command failed. Local turbine PLC is rebooting."
+                    : $"{current.TurbineId}: Command failed. Local turbine PLC heartbeat lost (controller offline).";
+                events.Add(new EventEnvelope(
+                    EventId: $"plc-offline-rej-{current.TurbineId}-{cmd.CommandType}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: current.TurbineId,
+                    EventType: "TURBINE_PLC_OFFLINE_COMMAND_REJECTED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "PLC-402",
+                    Summary: reason,
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
+                        ["sensorSource"] = $"Turbine {current.TurbineId} Local PLC Controller"
+                    }));
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    input.Tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    cmd,
+                    ActuatorProgressState.REJECTED,
+                    reason));
                 continue;
             }
 
@@ -1919,11 +1952,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap)
@@ -2001,6 +2036,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                                     ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
                                     ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
                                 }));
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
                         }
 
@@ -2026,6 +2062,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                                     ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
                                     ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
                                 }));
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
                         }
 
@@ -2174,11 +2211,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("offsetDeg", out string? rawOffset)
@@ -2193,11 +2232,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
                     {
@@ -2230,11 +2271,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("algorithm", out string? rawAlgo)
@@ -2278,6 +2321,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             {
                                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"
                             }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Unit must be parked before LOTO."));
                         break;
                     }
 
@@ -2334,10 +2378,12 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.CatastrophicFailure || current.NacelleFireActive || current.EmergencyStopLockout)
                     {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Unit locked out."));
                         break;
                     }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
@@ -2463,6 +2509,49 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     }
                     break;
 
+                case CommandType.ARM_TURBINE_EMERGENCY:
+                    if (!current.EmergencyStopLockout
+                        || !current.EmergencyInspectionCompleted
+                        || !current.EmergencyRepairCompleted
+                        || current.CatastrophicFailure
+                        || current.NacelleFireActive)
+                    {
+                        events.Add(new EventEnvelope(
+                            EventId: $"unit-sysarm-blk-{current.TurbineId}-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                            TargetEntityId: current.TurbineId,
+                            EventType: "UNIT_EMERGENCY_SYS_ARM_BLOCKED",
+                            Severity: AlarmSeverity.WARNING,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "EMERG-201",
+                            Summary: $"{current.TurbineId}: SYS ARM blocked. Mandatory safety inspection and brake repair must complete first.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({current.TurbineId})"
+                            }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: SYS ARM prerequisites incomplete."));
+                        break;
+                    }
+
+                    if (current.TransitionPhase != TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
+                    {
+                        current = current with
+                        {
+                            TransitionPhase = TurbineTransitionPhase.EMERGENCY_SYS_ARMING,
+                            TransitionTicksRemaining = 5,
+                            EmergencySysArmTicksRemaining = 5
+                        };
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.EXECUTING,
+                            $"{current.TurbineId}: SYS ARM interlock self-check initiated.",
+                            estimatedTicksRemaining: 5));
+                    }
+                    break;
+
                 case CommandType.COMMAND_TURBINE_RESTART:
                     if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive)
                     {
@@ -2480,16 +2569,19 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                             {
                                 ["sensorSource"] = "Plant Emergency Shutdown Controller"
                             }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Plant Emergency active."));
                         break;
                     }
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
                     if (current.PitchLockoutActive)
@@ -2510,6 +2602,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                                 ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
                                 ["sensorSource"] = $"Hub Pitch PLC ({current.TurbineId}-PLC-PTCH)"
                             }));
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Pitch safety lockout active."));
                         break;
                     }
                     if (current.ParkedByOperator || !current.BreakerClosed || current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
@@ -2537,13 +2630,17 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     if (current.LotoLocked)
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.EmergencyStopLockout)
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
+                    // Abort any in-progress turbine actuators cleanly when PLC goes offline for reboot (Offline Systems Rule).
+                    current = AbortInProgressTurbineActuators(current, input.Tick, events, $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
                     // Staged 2-tick PLC firmware reboot & relay self-test (clears soft electrical trips, NOT physical seizure/fire).
                     current = current with
                     {
@@ -2551,6 +2648,13 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                         TransitionPhase = TurbineTransitionPhase.PLC_REBOOTING,
                         TransitionTicksRemaining = 2
                     };
+                    events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.TURBINE_SUBSYSTEMS,
+                        cmd,
+                        ActuatorProgressState.EXECUTING,
+                        $"{current.TurbineId}: Local PLC rebooting.",
+                        estimatedTicksRemaining: 2));
                     break;
 
                 case CommandType.OPEN_ELECTRICAL_BREAKER:
@@ -3140,6 +3244,73 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             }
         }
 
+        // Handle multi-tick pulsing-Red Unit SYS ARM re-arming sequence before LOTO/lockout early returns
+        // (post-E-Stop units remain LOTO-locked until the operator explicitly removes LOTO after SYS ARM).
+        if (turbine.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
+        {
+            int remArm = Math.Max(0, (turbine.EmergencySysArmTicksRemaining > 0 ? turbine.EmergencySysArmTicksRemaining : turbine.TransitionTicksRemaining) - 1);
+            if (remArm <= 0)
+            {
+                string scope = turbine.TurbineId.ToUpperInvariant();
+                events.Add(new EventEnvelope(
+                    EventId: $"estop-armed-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "EMERGENCY_LOCKOUT_CLEARED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "MAINT-105",
+                    Summary: $"{turbine.TurbineId}: Emergency safety interlocks verified and armed. Unit ready for normal operation.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({turbine.TurbineId})"
+                    }));
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    "ACTION_BTN:TURBINE:UNIT_SYS_ARM",
+                    CommandType.ARM_TURBINE_EMERGENCY,
+                    ActionButtonKind.SYS_ARM_RED,
+                    turbine.TurbineId,
+                    $"{scope}:EMERGENCY",
+                    ActuatorProgressState.COMPLETED,
+                    $"{turbine.TurbineId}: Emergency interlocks armed."));
+                return turbine with
+                {
+                    EmergencyStopLockout = false,
+                    EmergencyInspectionCompleted = false,
+                    EmergencyRepairCompleted = false,
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    EmergencySysArmTicksRemaining = 0,
+                    ParkedByOperator = true,
+                    BreakerClosed = false,
+                    OperationalState = turbine.LotoLocked
+                        ? TurbineOperationalState.LOTO_MAINTENANCE
+                        : TurbineOperationalState.STANDBY,
+                    ActivePowerMw = 0.0,
+                    ReactivePowerMvar = 0.0,
+                    WindExposureTier = exposureTier,
+                    Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
+                };
+            }
+
+            return turbine with
+            {
+                TransitionTicksRemaining = remArm,
+                EmergencySysArmTicksRemaining = remArm,
+                OperationalState = turbine.LotoLocked
+                    ? TurbineOperationalState.LOTO_MAINTENANCE
+                    : TurbineOperationalState.FAULT_TRIP,
+                ActivePowerMw = 0.0,
+                ReactivePowerMvar = 0.0,
+                BreakerClosed = false,
+                WindExposureTier = exposureTier,
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
+            };
+        }
+
         // Determine stopped / faulted / LOTO states first.
         if (turbine.LotoLocked)
         {
@@ -3160,6 +3331,7 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             int rem = turbine.TransitionTicksRemaining - 1;
             if (rem <= 0)
             {
+                string scope = turbine.TurbineId.ToUpperInvariant();
                 events.Add(new EventEnvelope(
                     EventId: $"plc-reboot-{turbine.TurbineId}-t{tick}",
                     Tick: tick,
@@ -3174,6 +3346,16 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
                     {
                         ["sensorSource"] = $"Turbine {turbine.TurbineId} Local PLC Controller"
                     }));
+                events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.TURBINE_SUBSYSTEMS,
+                    "ACTION_BTN:TURBINE:REBOOT_PLC",
+                    CommandType.REBOOT_TURBINE_CONTROLLER,
+                    ActionButtonKind.ONE_SHOT,
+                    turbine.TurbineId,
+                    $"{scope}:REBOOT_PLC",
+                    ActuatorProgressState.COMPLETED,
+                    $"{turbine.TurbineId}: Local PLC reboot complete."));
                 return turbine with
                 {
                     GroundFaultAlarm = false,
@@ -4551,6 +4733,115 @@ public sealed class TurbineSubsystemsEngine : ISimulationEngine
             LpsReceptorIntegrityPct = nextIntegrity,
             OverallHealthPct = Math.Max(10.0, Math.Round(current.OverallHealthPct - 24.0, 2)),
             Telemetry = tel
+        };
+    }
+
+    private static TurbineUnitState AbortInProgressTurbineActuators(
+        TurbineUnitState unit,
+        long tick,
+        List<EventEnvelope> events,
+        string reason)
+    {
+        string scope = unit.TurbineId.ToUpperInvariant();
+        bool abortedAny = false;
+
+        if (unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+        {
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, "ACTION_BTN:TURBINE:SPIN_DOWN_PARK",
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, ActionButtonKind.STATEFUL,
+                unit.TurbineId, $"{scope}:RUN_STATE", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+        else if (unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC)
+        {
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, "ACTION_BTN:TURBINE:SPIN_UP_RUN",
+                CommandType.COMMAND_TURBINE_RESTART, ActionButtonKind.STATEFUL,
+                unit.TurbineId, $"{scope}:RUN_STATE", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+        else if (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
+        {
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, "ACTION_BTN:TURBINE:UNIT_SYS_ARM",
+                CommandType.ARM_TURBINE_EMERGENCY, ActionButtonKind.SYS_ARM_RED,
+                unit.TurbineId, $"{scope}:EMERGENCY", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+
+        if (unit.TargetDerateCapPct.HasValue)
+        {
+            int pct = (int)Math.Round(unit.TargetDerateCapPct.Value);
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, $"ACTION_BTN:TURBINE:DERATE:{pct}",
+                CommandType.SET_TURBINE_DERATE_CAP, ActionButtonKind.STATEFUL,
+                unit.TurbineId, $"{scope}:DERATE", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+
+        if (unit.TargetPitchAlgorithm.HasValue && unit.PitchAlgorithmTransitionTicks > 0)
+        {
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, $"ACTION_BTN:TURBINE:PITCH:{unit.TargetPitchAlgorithm.Value}",
+                CommandType.SET_TURBINE_PITCH_ALGORITHM, ActionButtonKind.STATEFUL,
+                unit.TurbineId, $"{scope}:PITCH", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+
+        if (unit.TargetWakeSteeringOffsetDeg.HasValue)
+        {
+            int deg = (int)Math.Round(unit.TargetWakeSteeringOffsetDeg.Value);
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, $"ACTION_BTN:TURBINE:WAKE_STEER:{deg}",
+                CommandType.SET_WAKE_STEERING_OFFSET, ActionButtonKind.STATEFUL,
+                unit.TurbineId, $"{scope}:WAKE_STEER", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+
+        if (unit.YawUntwistTicksRemaining > 0)
+        {
+            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick, EngineId.TURBINE_SUBSYSTEMS, "ACTION_BTN:TURBINE:YAW_UNTWIST",
+                CommandType.COMMAND_YAW_UNTWIST, ActionButtonKind.ONE_SHOT,
+                unit.TurbineId, $"{scope}:YAW_UNTWIST", ActuatorProgressState.REJECTED, reason));
+            abortedAny = true;
+        }
+
+        if (!abortedAny)
+        {
+            return unit;
+        }
+
+        events.Add(new EventEnvelope(
+            EventId: $"plc-abort-{unit.TurbineId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: unit.TurbineId,
+            EventType: "TURBINE_ACTUATOR_ABORTED_PLC_OFFLINE",
+            Severity: AlarmSeverity.WARNING,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "PLC-402",
+            Summary: reason,
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = $"{unit.TurbineId}-PLC-CONV",
+                ["sensorSource"] = $"Turbine {unit.TurbineId} Local PLC Controller"
+            }));
+
+        return unit with
+        {
+            TransitionPhase = TurbineTransitionPhase.NONE,
+            TransitionTicksRemaining = 0,
+            EmergencySysArmTicksRemaining = 0,
+            TargetDerateCapPct = null,
+            TargetPitchAlgorithm = null,
+            PitchAlgorithmTransitionTicks = 0,
+            TargetWakeSteeringOffsetDeg = null,
+            YawUntwistTicksRemaining = 0
         };
     }
 

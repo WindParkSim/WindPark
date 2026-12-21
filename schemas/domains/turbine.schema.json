@@ -66,7 +66,8 @@
         "SPINNING_DOWN_BRAKE",
         "STARTING_BRAKE_RELEASE",
         "STARTING_GRID_SYNC",
-        "PLC_REBOOTING"
+        "PLC_REBOOTING",
+        "EMERGENCY_SYS_ARMING"
       ],
       "description": "Physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, or PLC reboots."
     },
@@ -323,6 +324,11 @@
         "emergencyStopLockout": { "type": "boolean" },
         "emergencyInspectionCompleted": { "type": "boolean" },
         "emergencyRepairCompleted": { "type": "boolean" },
+        "emergencySysArmTicksRemaining": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Remaining ticks in the multi-tick pulsing-Red Unit SYS ARM re-arming sequence after mandatory emergency inspection and brake repair complete."
+        },
         "transitionPhase": { "$ref": "#/$defs/TurbineTransitionPhase" },
         "transitionTicksRemaining": { "type": "integer", "minimum": 0 },
         "acousticNoiseDba": {
