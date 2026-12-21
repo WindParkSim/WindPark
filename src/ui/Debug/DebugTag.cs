@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.Debug;
 
@@ -35,7 +36,11 @@ public static class DebugTag
     public static void SetEnabled(bool enabled)
     {
         IsEnabled = enabled;
+        RefreshAll();
+    }
 
+    public static void RefreshAll()
+    {
         List<FrameworkElement> alive = new();
         lock (SyncLock)
         {
@@ -101,7 +106,8 @@ public static class DebugTag
             string? debugInfo = GetInfo(el);
             el.ToolTip = debugInfo;
             ToolTipService.SetIsEnabled(el, !string.IsNullOrWhiteSpace(debugInfo));
-            ToolTipService.SetInitialShowDelay(el, 150);
+            ToolTipService.SetInitialShowDelay(el, ScadaTooltipController.DebugModeHoverDelayMs);
+            ToolTipService.SetBetweenShowDelay(el, ScadaTooltipController.DebugModeHoverDelayMs);
             ToolTipService.SetShowDuration(el, 15000);
             ToolTipService.SetShowOnDisabled(el, true);
         }
@@ -109,7 +115,9 @@ public static class DebugTag
         {
             string? playerTip = GetPlayerTip(el);
             el.ToolTip = playerTip;
-            ToolTipService.SetIsEnabled(el, !string.IsNullOrWhiteSpace(playerTip));
+            ToolTipService.SetIsEnabled(el, ScadaTooltipController.TooltipsEnabled && !string.IsNullOrWhiteSpace(playerTip));
+            ToolTipService.SetInitialShowDelay(el, ScadaTooltipController.HoverDelayMs);
+            ToolTipService.SetBetweenShowDelay(el, ScadaTooltipController.StandardBetweenShowDelayMs);
         }
     }
 }

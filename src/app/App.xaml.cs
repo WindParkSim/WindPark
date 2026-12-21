@@ -72,6 +72,7 @@ public partial class App : Application
             }
 
             _saveRepository = new SaveSlotRepository();
+            ScadaTooltipController.Initialize();
             bool automatedHeadlessAudio = _launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets;
             _audioService = new ScadaAudioService(
                 enableDispatcherTimer: !automatedHeadlessAudio,
@@ -126,6 +127,7 @@ public partial class App : Application
         try
         {
             var savedSettings = _audioService!.SettingsStore.Load();
+            ScadaTooltipController.Apply(savedSettings.Tooltips);
             _debugUiModeEnabled = _launchOptions.DebugUiOverride ?? savedSettings.Developer.DebugAndTestModeEnabled;
             DebugTag.SetEnabled(_debugUiModeEnabled);
 

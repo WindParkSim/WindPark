@@ -1,6 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
                     xmlns:theme="clr-namespace:WindPark.UI.Theme">
+    <!-- Global hover tooltip timing tokens (updated dynamically at runtime by ScadaTooltipController) -->
+    <sys:Int32 x:Key="ScadaTooltipInitialShowDelayMs">4000</sys:Int32>
+    <sys:Int32 x:Key="ScadaTooltipBetweenShowDelayMs">0</sys:Int32>
     <SolidColorBrush x:Key="ScadaBgBrush" Color="#0B1016" />
     <SolidColorBrush x:Key="ScadaPanelBrush" Color="#131B24" />
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#1A2430" />
@@ -46,7 +50,8 @@
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -216,7 +221,8 @@
         <Setter Property="Padding" Value="12,5" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="Template">
             <Setter.Value>
@@ -249,7 +255,8 @@
     <Style TargetType="ComboBox">
         <Setter Property="Foreground" Value="#0F172A" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Style.Triggers>
@@ -268,7 +275,8 @@
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -405,7 +413,8 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -451,7 +460,8 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -497,7 +507,8 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <Setter Property="Template">
@@ -534,7 +545,8 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="10" />
-        <Setter Property="ToolTipService.InitialShowDelay" Value="150" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="{DynamicResource ScadaTooltipInitialShowDelayMs}" />
+        <Setter Property="ToolTipService.BetweenShowDelay" Value="{DynamicResource ScadaTooltipBetweenShowDelayMs}" />
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
     </Style>
 

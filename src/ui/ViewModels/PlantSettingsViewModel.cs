@@ -1,13 +1,16 @@
 using WindPark.Adapters.Session;
 using WindPark.UI.Audio;
 using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.ViewModels;
+
+public sealed record TooltipDelayOption(int DelayMs, string Label);
 
 /// <summary>
 /// BL-043 Plant &amp; Career Identity Settings section allowing operators to rename
 /// their active wind park cleanly across the SCADA header, Operational Log, and Save Slots,
-/// and toggle playtester Debug &amp; Test mode without requiring CLI flags.
+/// configure hover tooltips &amp; walkthroughs, and toggle playtester Debug &amp; Test mode without requiring CLI flags.
 /// </summary>
 public sealed class PlantSettingsViewModel : ObservableBase
 {
@@ -20,6 +23,8 @@ public sealed class PlantSettingsViewModel : ObservableBase
     private bool _debugAndTestModeEnabled;
     private bool _enableStartupOnlineSequence;
     private bool _enableUiWalkthroughs;
+    private bool _enableTooltips;
+    private TooltipDelayOption _selectedTooltipDelay;
     private int _completedWalkthroughCount;
 
     public PlantSettingsViewModel(
@@ -35,6 +40,14 @@ public sealed class PlantSettingsViewModel : ObservableBase
         _defaultMapTitle = session?.MapTitle ?? "No Active Career Loaded";
         _plantNameInput = session?.EffectivePlantName ?? string.Empty;
 
+        AvailableTooltipDelays =
+        [
+            new(1500, "1.5 seconds (Quick)"),
+            new(3000, "3.0 seconds (Moderate)"),
+            new(4000, "4.0 seconds (Recommended)"),
+            new(5000, "5.0 seconds (Patient)")
+        ];
+
         var loadedDoc = settingsStore?.Load();
         bool persistedDebug = loadedDoc?.Developer.DebugAndTestModeEnabled ?? false;
         _debugAndTestModeEnabled = session is not null
@@ -43,6 +56,11 @@ public sealed class PlantSettingsViewModel : ObservableBase
         _enableStartupOnlineSequence = loadedDoc?.Startup.EnableStartupOnlineSequence ?? true;
         _enableUiWalkthroughs = loadedDoc?.Walkthrough.Enabled ?? true;
         _completedWalkthroughCount = loadedDoc?.Walkthrough.CompletedSurfaceIds.Count ?? 0;
+
+        _enableTooltips = loadedDoc?.Tooltips.Enabled ?? ScadaTooltipController.TooltipsEnabled;
+        int delayMs = loadedDoc?.Tooltips.HoverDelayMs ?? ScadaTooltipController.HoverDelayMs;
+        _selectedTooltipDelay = AvailableTooltipDelays.FirstOrDefault(o => o.DelayMs == delayMs)
+            ?? AvailableTooltipDelays.OrderBy(o => Math.Abs(o.DelayMs - delayMs)).First();
 
         ApplyPlantNameCommand = new RelayCommand(_ => ApplyPlantName(), _ => HasActiveSession);
         ResetPlantNameCommand = new RelayCommand(_ => ResetPlantName(), _ => HasActiveSession);
@@ -119,9 +137,51 @@ public sealed class PlantSettingsViewModel : ObservableBase
     public string WalkthroughProgressHint =>
         $"Completed walkthroughs: {_completedWalkthroughCount} of {Helpers.UiWalkthroughCatalog.AllSurfaces.Count} surfaces.";
 
+    public IReadOnlyList<TooltipDelayOption> AvailableTooltipDelays { get; }
+
+    public bool EnableTooltips
+    {
+        get => _enableTooltips;
+        set
+        {
+            if (SetProperty(ref _enableTooltips, value))
+            {
+                PersistAndApplyTooltips();
+            }
+        }
+    }
+
+    public TooltipDelayOption SelectedTooltipDelay
+    {
+        get => _selectedTooltipDelay;
+        set
+        {
+            if (value is not null && SetProperty(ref _selectedTooltipDelay, value))
+            {
+                PersistAndApplyTooltips();
+            }
+        }
+    }
+
     public RelayCommand ApplyPlantNameCommand { get; }
     public RelayCommand ResetPlantNameCommand { get; }
     public RelayCommand ResetWalkthroughsCommand { get; }
+
+    private void PersistAndApplyTooltips()
+    {
+        if (_settingsStore is not null)
+        {
+            var doc = _settingsStore.Load();
+            doc.Tooltips.Enabled = _enableTooltips;
+            doc.Tooltips.HoverDelayMs = _selectedTooltipDelay.DelayMs;
+            _settingsStore.Save(doc);
+        }
+
+        ScadaTooltipController.Apply(_enableTooltips, _selectedTooltipDelay.DelayMs);
+        _reportStatus(_enableTooltips
+            ? $"Hover tooltips enabled ({_selectedTooltipDelay.DelayMs / 1000.0:0.0} s hover pause)."
+            : "Hover tooltips disabled across SCADA controls.");
+    }
 
     private void PersistWalkthroughEnabled(bool enabled)
     {

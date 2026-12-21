@@ -161,6 +161,33 @@ public sealed class StartupPreferences
     };
 }
 
+public sealed class TooltipPreferences
+{
+    public const int DefaultHoverDelayMs = 4000;
+    public const int MinHoverDelayMs = 500;
+    public const int MaxHoverDelayMs = 10000;
+
+    public bool Enabled { get; set; } = true;
+    public int HoverDelayMs { get; set; } = DefaultHoverDelayMs;
+
+    public void EnsureDefaults()
+    {
+        HoverDelayMs = HoverDelayMs <= 0
+            ? DefaultHoverDelayMs
+            : Math.Clamp(HoverDelayMs, MinHoverDelayMs, MaxHoverDelayMs);
+    }
+
+    public TooltipPreferences Clone()
+    {
+        EnsureDefaults();
+        return new TooltipPreferences
+        {
+            Enabled = Enabled,
+            HoverDelayMs = HoverDelayMs
+        };
+    }
+}
+
 public sealed class WalkthroughPreferences
 {
     public bool Enabled { get; set; } = true;
@@ -264,13 +291,14 @@ public sealed class WindowPreferences
 /// </summary>
 public sealed class UserSettingsDocument
 {
-    public const string CurrentSchemaVersion = "1.5.0";
+    public const string CurrentSchemaVersion = "1.6.0";
 
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
     public ScadaAudioSettings Audio { get; set; } = ScadaAudioSettings.CreateDefault();
     public AutosavePreferences Autosave { get; set; } = new();
     public DeveloperPreferences Developer { get; set; } = new();
     public StartupPreferences Startup { get; set; } = new();
+    public TooltipPreferences Tooltips { get; set; } = new();
     public WalkthroughPreferences Walkthrough { get; set; } = new();
     public WindowPreferences Window { get; set; } = new();
 
@@ -286,6 +314,8 @@ public sealed class UserSettingsDocument
         Autosave.EnsureDefaults();
         Developer ??= new DeveloperPreferences();
         Startup ??= new StartupPreferences();
+        Tooltips ??= new TooltipPreferences();
+        Tooltips.EnsureDefaults();
         Walkthrough ??= new WalkthroughPreferences();
         Walkthrough.EnsureDefaults();
         Window ??= new WindowPreferences();
@@ -302,6 +332,7 @@ public sealed class UserSettingsDocument
             Autosave = Autosave.Clone(),
             Developer = Developer.Clone(),
             Startup = Startup.Clone(),
+            Tooltips = Tooltips.Clone(),
             Walkthrough = Walkthrough.Clone(),
             Window = Window.Clone()
         };
