@@ -33,7 +33,7 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## 📋 Planned (17)
+## 📋 Planned (16)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -44,7 +44,6 @@ Before implementing any planned item, align with these active cross-cutting inva
 | [`BL-092`](docs/backlog/BL-092.md) | 🔵 Medium | Medium | **Unified Reusable Status Bar Component & Cross-Console Visual Audit** | — |
 | [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
-| [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** | — |
 | [`BL-096`](docs/backlog/BL-096.md) | 🔵 Medium | Medium | **`DispatchOrderWindow` Live Ticket Details Preview Sidebar (Mock-up, Implementation & Offline Help Reference)** | Deps: `BL-092` |
 | [`BL-097`](docs/backlog/BL-097.md) | 🔵 Medium | Medium | **Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)** | Deps: `BL-092` |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
@@ -57,10 +56,11 @@ Before implementing any planned item, align with these active cross-cutting inva
 
 ---
 
-## ✅ Complete (10 recent / max 25)
+## ✅ Complete (11 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** |
 | [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** |
 | [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** |
 | [`BL-103`](docs/backlog/BL-103.md) | 🔴 Critical | Medium | **Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill** |

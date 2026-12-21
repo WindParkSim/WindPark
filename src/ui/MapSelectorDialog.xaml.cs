@@ -27,10 +27,11 @@ public partial class MapSelectorDialog : Window
         ConfirmSelection();
     }
 
-    private void MapList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void MapList_KeyDown(object sender, KeyEventArgs e)
     {
-        if (_viewModel.CanStartCareer)
+        if (e.Key == Key.Enter && _viewModel.CanStartCareer)
         {
+            e.Handled = true;
             ConfirmSelection();
         }
     }

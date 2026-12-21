@@ -37,9 +37,8 @@
                  BorderThickness="0"
                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 MouseDoubleClick="SlotList_MouseDoubleClick"
                  KeyDown="SlotList_KeyDown"
-                 debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Scrollable Career Save Slot Cards (Click Anywhere to Select, Double-Click to Launch)">
+                 debug:DebugTag.Info="[WP-MENU-SLOTS-LIST] Scrollable Career Save Slot Cards (Click to Select, Then Click Start New Map / Load Map or Press Enter)">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -155,6 +154,7 @@
                                 debug:DebugTag.Info="[WP-MENU-RETURN-BTN] Close Menu And Return To Active SCADA Session" />
                         <Button x:Name="WP_MENU_PROCEED_BTN"
                                 Content="{Binding ProceedButtonLabel}"
+                                IsDefault="True"
                                 IsEnabled="{Binding CanProceed}"
                                 ToolTip="{Binding ProceedButtonToolTip}"
                                 ToolTipService.ShowOnDisabled="True"

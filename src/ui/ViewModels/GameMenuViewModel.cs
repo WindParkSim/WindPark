@@ -111,7 +111,7 @@ public sealed class GameMenuViewModel : ObservableBase
     }
 
     public string HeaderSubtitle => _isStartupLaunch
-        ? "Click anywhere on a save card below to select it, then click Start New Map or Load Map (or double-click a card)."
+        ? "Click anywhere on a save card below to select it, then click Start New Map or Load Map."
         : $"Active session: {(_activeSlotId ?? "unsaved").ToUpperInvariant()}. Select any save card below to switch careers or start a new wind power plant.";
 
     public string StatusMessage
@@ -125,7 +125,7 @@ public sealed class GameMenuViewModel : ObservableBase
 
             if (_selectedSlot is null)
             {
-                return "Click anywhere on a save card above to select it (or double-click a card to launch).";
+                return "Click anywhere on a save card above to select it, then click Start New Map or Load Map.";
             }
 
             if (_selectedSlot.IsCurrentActiveSlot)

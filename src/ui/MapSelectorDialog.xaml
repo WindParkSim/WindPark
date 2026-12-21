@@ -37,8 +37,8 @@
                  BorderThickness="0"
                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 MouseDoubleClick="MapList_MouseDoubleClick"
-                 debug:DebugTag.Info="[WP-MAPSEL-LIST] Selectable US-State Map Cards (Double-Click or Click Start Career)">
+                 KeyDown="MapList_KeyDown"
+                 debug:DebugTag.Info="[WP-MAPSEL-LIST] Selectable US-State Map Cards (Click to Select, Then Click PROCEED or Press Enter)">
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -136,6 +136,7 @@
                             debug:DebugTag.Info="[WP-MAPSEL-CANCEL-BTN] Return To Main Game Menu Without Starting Career" />
                     <Button x:Name="WP_MAPSEL_START_BTN"
                             Content="PROCEED"
+                            IsDefault="True"
                             IsEnabled="{Binding CanStartCareer}"
                             ToolTip="{Binding ProceedButtonToolTip}"
                             ToolTipService.ShowOnDisabled="True"
