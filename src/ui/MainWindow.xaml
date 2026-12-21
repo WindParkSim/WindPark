@@ -486,23 +486,49 @@
                             </Grid>
                         </TabItem>
 
-                        <!-- TAB 2: GRAPHIC OVERALL PLANT & CONSUMER GRID DIAGRAM -->
+                        <!-- TAB 2: PASSIVE WALLBOARD ONE-LINE PLANT & GRID MIMIC (BL-085) -->
                         <TabItem x:Name="WP_MAP_TAB_PLANT_DIAGRAM" Header="Plant &amp; Grid Mimic"
-                                 debug:DebugTag.Info="[WP-MAP-TAB-PLANT-DIAGRAM] Tab: Live SCADA Plant &amp; Grid Mimic of Turbines, BESS, 138 kV Switchyard &amp; Connected Load">
+                                 debug:DebugTag.Info="[WP-MAP-TAB-PLANT-DIAGRAM] Tab: Passive SCADA Plant &amp; Grid One-Line Wallboard Mimic">
                             <Grid Margin="0,6,0,0">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <StackPanel x:Name="WP_PLANT_DIAG_HEADER" Grid.Row="0" Margin="0,0,0,8"
-                                            debug:DebugTag.Info="[WP-PLANT-DIAG-HEADER] Graphic Plant &amp; Consumer Grid Diagram Header">
-                                    <TextBlock Text="OVERALL PLANT &amp; CONSUMER GRID MIMIC DIAGRAM" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource ScadaNominalBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="Steady Lights = Nominal  •  Flickering = Brownout / Fault  •  Dark = Outage" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
+                                <Grid x:Name="WP_PLANT_DIAG_HEADER" Grid.Row="0" Margin="0,0,0,6"
+                                      debug:DebugTag.Info="[WP-PLANT-DIAG-HEADER] Plant &amp; Grid One-Line Mimic Single-Row Header">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0"
+                                               Text="PLANT &amp; GRID ONE-LINE MIMIC"
+                                               FontFamily="Consolas"
+                                               FontWeight="Bold"
+                                               FontSize="12.5"
+                                               Foreground="{StaticResource ScadaNominalBrush}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="1"
+                                            Background="#0E151E"
+                                            BorderBrush="#263445"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="8,2"
+                                            Margin="8,0,0,0"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="WP_PLANT_DIAG_MAP_PILL"
+                                                   Text="PLANT  •  ONSHORE  •  TIER 1"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10.5"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                                   debug:DebugTag.Info="[WP-PLANT-DIAG-MAP-PILL] Active Map, Site Access, Substation Tier &amp; Fleet Buildout Summary" />
+                                    </Border>
+                                </Grid>
                                 <Border x:Name="WP_PLANT_DIAG_VIEWPORT" Grid.Row="1" Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="3" ClipToBounds="True"
-                                        debug:DebugTag.Info="[WP-PLANT-DIAG-VIEWPORT] Live Graphic Plant, Switchyard, BESS &amp; Consumer Buildings Viewport">
-                                    <Canvas x:Name="PlantDiagramCanvas" SizeChanged="PlantDiagramCanvas_SizeChanged" Background="Transparent"
-                                            debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Graphic Plant &amp; Grid Mimic Canvas" />
+                                        debug:DebugTag.Info="[WP-PLANT-DIAG-VIEWPORT] Passive SCADA Plant, Substation, BESS, Aux Bus &amp; Connected Load Wallboard Viewport">
+                                    <Canvas x:Name="PlantDiagramCanvas" SizeChanged="PlantDiagramCanvas_SizeChanged" Background="Transparent" IsHitTestVisible="False"
+                                            debug:DebugTag.Info="[WP-PLANT-DIAGRAM-CANVAS] Passive Plant &amp; Grid One-Line Mimic Wallboard Canvas" />
                                 </Border>
                             </Grid>
                         </TabItem>

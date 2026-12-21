@@ -176,10 +176,10 @@
     {
       "turbineId": "TUR-002",
       "modelId": "offshore-starter-6mw",
-      "feederId": "FDR-001",
+      "feederId": "FDR-002",
       "position": {
-        "xM": 920.0,
-        "yM": 80.0
+        "xM": 380.0,
+        "yM": 1150.0
       }
     },
     {
@@ -187,17 +187,17 @@
       "modelId": "offshore-direct-drive-10mw",
       "feederId": "FDR-001",
       "position": {
-        "xM": 1840.0,
-        "yM": 160.0
+        "xM": 920.0,
+        "yM": 80.0
       }
     },
     {
       "turbineId": "TUR-004",
       "modelId": "offshore-direct-drive-10mw",
-      "feederId": "FDR-001",
+      "feederId": "FDR-002",
       "position": {
-        "xM": 2760.0,
-        "yM": 240.0
+        "xM": 1300.0,
+        "yM": 1230.0
       }
     }
   ],
@@ -207,8 +207,8 @@
       "turbineId": "TUR-005",
       "feederId": "FDR-001",
       "position": {
-        "xM": 3680.0,
-        "yM": 320.0
+        "xM": 1840.0,
+        "yM": 160.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -223,10 +223,10 @@
     {
       "padIndex": 6,
       "turbineId": "TUR-006",
-      "feederId": "FDR-001",
+      "feederId": "FDR-002",
       "position": {
-        "xM": 4600.0,
-        "yM": 400.0
+        "xM": 2220.0,
+        "yM": 1310.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -243,8 +243,8 @@
       "turbineId": "TUR-007",
       "feederId": "FDR-001",
       "position": {
-        "xM": 5520.0,
-        "yM": 480.0
+        "xM": 2760.0,
+        "yM": 240.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -259,10 +259,10 @@
     {
       "padIndex": 8,
       "turbineId": "TUR-008",
-      "feederId": "FDR-001",
+      "feederId": "FDR-002",
       "position": {
-        "xM": 6440.0,
-        "yM": 560.0
+        "xM": 3140.0,
+        "yM": 1390.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -277,10 +277,10 @@
     {
       "padIndex": 9,
       "turbineId": "TUR-009",
-      "feederId": "FDR-002",
+      "feederId": "FDR-001",
       "position": {
-        "xM": 380.0,
-        "yM": 1150.0
+        "xM": 3680.0,
+        "yM": 320.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -297,8 +297,8 @@
       "turbineId": "TUR-010",
       "feederId": "FDR-002",
       "position": {
-        "xM": 1300.0,
-        "yM": 1230.0
+        "xM": 4060.0,
+        "yM": 1470.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -313,10 +313,10 @@
     {
       "padIndex": 11,
       "turbineId": "TUR-011",
-      "feederId": "FDR-002",
+      "feederId": "FDR-001",
       "position": {
-        "xM": 2220.0,
-        "yM": 1310.0
+        "xM": 4600.0,
+        "yM": 400.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -333,8 +333,8 @@
       "turbineId": "TUR-012",
       "feederId": "FDR-002",
       "position": {
-        "xM": 3140.0,
-        "yM": 1390.0
+        "xM": 4980.0,
+        "yM": 1550.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -349,10 +349,10 @@
     {
       "padIndex": 13,
       "turbineId": "TUR-013",
-      "feederId": "FDR-002",
+      "feederId": "FDR-001",
       "position": {
-        "xM": 4060.0,
-        "yM": 1470.0
+        "xM": 5520.0,
+        "yM": 480.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -369,8 +369,8 @@
       "turbineId": "TUR-014",
       "feederId": "FDR-002",
       "position": {
-        "xM": 4980.0,
-        "yM": 1550.0
+        "xM": 5900.0,
+        "yM": 1630.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [
@@ -385,10 +385,10 @@
     {
       "padIndex": 15,
       "turbineId": "TUR-015",
-      "feederId": "FDR-002",
+      "feederId": "FDR-001",
       "position": {
-        "xM": 5900.0,
-        "yM": 1630.0
+        "xM": 6440.0,
+        "yM": 560.0
       },
       "substationTierRequired": 1,
       "adjacentLotoUnitIds": [

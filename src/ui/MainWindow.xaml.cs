@@ -31,6 +31,9 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
+    private long _lastDiagramAnimTimestamp;
+    private string? _cachedMimicMapId;
+    private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
     private ScadaSnapshot _latestSnapshot;
     private bool _debugUiEnabled;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
@@ -93,14 +96,18 @@ public partial class MainWindow : Window
 
         _diagramAnimationTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(125)
+            Interval = TimeSpan.FromMilliseconds(33)
         };
+        _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         _diagramAnimationTimer.Tick += (_, _) =>
         {
-            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            double dt = (now - _lastDiagramAnimTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency;
+            _lastDiagramAnimTimestamp = now;
+
+            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected && !_session.IsStandbyMode)
             {
-                _plantDiagramRenderer.AdvanceAnimation(_latestSnapshot);
-                DrawPlantDiagram();
+                _plantDiagramRenderer.AdvanceAnimationInPlace(dt, isPaused: _session.IsPaused);
             }
         };
 
@@ -1292,7 +1299,18 @@ public partial class MainWindow : Window
 
     private void SiteWakeCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawSiteWakeMap();
     private void HistorianSparkCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawHistorianSparkline();
-    private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawPlantDiagram();
+    private void PlantDiagramCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
+        if (PlantDiagramCanvas.Children.Count == 0 || _plantDiagramRenderer.LatestModel is null)
+        {
+            DrawPlantDiagram();
+        }
+        else
+        {
+            _plantDiagramRenderer.UpdateViewportFit(PlantDiagramCanvas);
+        }
+    }
     private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
 
     private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1301,6 +1319,7 @@ public partial class MainWindow : Window
 
         if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
         {
+            _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
             _diagramAnimationTimer.Start();
             Dispatcher.BeginInvoke(DrawPlantDiagram);
         }
@@ -1327,6 +1346,7 @@ public partial class MainWindow : Window
             HistorianSparkCanvas?.Children.Clear();
             if (_session.IsStandbyMode)
             {
+                PlantDiagramCanvas?.Children.Clear();
                 WP_POWER_BALANCE_CANVAS?.Children.Clear();
                 WP_MARKET_PRICE_CANVAS?.Children.Clear();
             }
@@ -1378,12 +1398,38 @@ public partial class MainWindow : Window
 
     private void DrawPlantDiagram()
     {
-        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected) return;
-        _plantDiagramRenderer.Render(
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
+        var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,
-            _viewModel.SelectedTurbineId,
-            id => _viewModel.SelectTurbineById(id));
+            ResolveCachedMimicMapPreset(),
+            _session.EffectivePlantName);
+        if (WP_PLANT_DIAG_MAP_PILL is not null)
+        {
+            WP_PLANT_DIAG_MAP_PILL.Text = model.HeaderMapPillText;
+        }
+    }
+
+    private WindPark.Contracts.Presets.MapPreset? ResolveCachedMimicMapPreset()
+    {
+        string mapId = _session.MapId;
+        if (string.IsNullOrWhiteSpace(mapId)) return null;
+        if (string.Equals(_cachedMimicMapId, mapId, StringComparison.OrdinalIgnoreCase))
+        {
+            return _cachedMimicMapPreset;
+        }
+
+        _cachedMimicMapId = mapId;
+        try
+        {
+            _cachedMimicMapPreset = WindPark.Adapters.Catalog.MapCatalogAdapter.LoadMapBundle(mapId).Map;
+        }
+        catch
+        {
+            _cachedMimicMapPreset = null;
+        }
+
+        return _cachedMimicMapPreset;
     }
 
     private void DrawSiteWakeMap()

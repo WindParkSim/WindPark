@@ -155,16 +155,18 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
 
     coords: list[tuple[float, float]] = []
     if map_id == "texas-high-plains":
-        # Purpose-built 210 deg S/SW layout:
+        # Purpose-built 210 deg S/SW layout with N+1 balanced dual-bus buildout:
         # - Starter FDR-001 (TUR-001..003): clean upwind leading-edge row.
         # - Starter FDR-002 (TUR-004..006): TUR-004 & TUR-005 get teachable ~9.5% grazing wakes from TUR-001 & TUR-002
         #   (steerable cleanly to 0% via -15 deg yaw steering), while TUR-006 sits in clean staggered freestream!
-        # - Pads 7..9 complete FDR-001 eastward; Pads 10..12 complete FDR-002 eastward; Pads 13..48 fill FDR-003..008.
+        # - Pads 7..12 alternate FDR-001 / FDR-002 eastward (N+1 dual-bus redundancy) until both reach 6/6;
+        # - Pads 13..48 fill FDR-003..008 sequentially.
         coords = [
             (100.0, 100.0), (640.0, 120.0), (1180.0, 140.0),
             (220.0, 620.0), (760.0, 640.0), (1800.0, 660.0),
-            (1720.0, 160.0), (2260.0, 180.0), (2800.0, 200.0),
-            (2340.0, 680.0), (2880.0, 700.0), (3420.0, 720.0),
+            (1720.0, 160.0), (2340.0, 680.0),
+            (2260.0, 180.0), (2880.0, 700.0),
+            (2800.0, 200.0), (3420.0, 720.0),
         ]
         for idx in range(12, max_pads):
             row = idx // 6  # rows 2..7 -> FDR-003..008
@@ -173,12 +175,16 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
             y = round(1480.0 + ((row - 2) * 860.0) + (col * 20.0), 1)
             coords.append((x, y))
     elif map_id == "nebraska-great-plains":
-        # Preserve exact classic 6 starter pad coordinates, then expand cleanly in 6-unit E-W staggered rows.
+        # Preserve classic 6 starter pad coordinates (3 on FDR-001, 3 on FDR-002), then alternate Pads 7..12
+        # across FDR-001/FDR-002 eastward before filling FDR-003..008 sequentially.
         coords = [
             (0.0, 0.0), (480.0, 120.0), (960.0, 240.0),
             (300.0, 1050.0), (850.0, 1180.0), (1400.0, 1310.0),
+            (1440.0, 360.0), (1950.0, 1440.0),
+            (1920.0, 480.0), (2500.0, 1570.0),
+            (2400.0, 600.0), (3050.0, 1700.0),
         ]
-        for idx in range(6, max_pads):
+        for idx in range(12, max_pads):
             row = idx // 6
             col = idx % 6
             x = round((col * 520.0) + ((row % 2) * 180.0), 1)
@@ -248,12 +254,33 @@ def build_map_geometry_pads(fm: dict[str, Any]) -> tuple[list[dict[str, Any]], l
 
     pads_per_feeder = max(1, math.ceil(max_pads / max_feeders))
 
+    # Enforce N+1 dual-bus redundancy across the first two feeders (FDR-001 / FDR-002)
+    # on every map until both buses are built out, then expand sequentially (FDR-003+).
+    # Texas and Nebraska already place their 6 starter coords as 3 on FDR-001 + 3 on FDR-002
+    # followed by alternating Pads 7..12 above; interleave the first two bus rows on all other maps
+    # so 2D site collector trunks remain cleanly separated by row with zero criss-crossing cables.
+    dual_bus_cap = min(max_pads, 2 * pads_per_feeder) if max_feeders >= 2 else 0
+    if map_id not in ("texas-high-plains", "nebraska-great-plains") and dual_bus_cap > 0:
+        bus_a_coords = coords[:pads_per_feeder]
+        bus_b_coords = coords[pads_per_feeder:dual_bus_cap]
+        interleaved: list[tuple[float, float]] = []
+        for pair_i in range(pads_per_feeder):
+            if pair_i < len(bus_a_coords):
+                interleaved.append(bus_a_coords[pair_i])
+            if pair_i < len(bus_b_coords):
+                interleaved.append(bus_b_coords[pair_i])
+        coords = interleaved + coords[dual_bus_cap:]
+
     def feeder_for(idx: int) -> str:
-        if map_id == "texas-high-plains":
-            if idx < 3 or (6 <= idx < 9):
+        if map_id in ("texas-high-plains", "nebraska-great-plains"):
+            if idx < 3:
                 return "FDR-001"
-            if (3 <= idx < 6) or (9 <= idx < 12):
+            if idx < 6:
                 return "FDR-002"
+            if idx < 12:
+                return "FDR-001" if (idx % 2 == 0) else "FDR-002"
+        elif idx < dual_bus_cap:
+            return "FDR-001" if (idx % 2 == 0) else "FDR-002"
         f_num = min(max_feeders, (idx // pads_per_feeder) + 1)
         return f"FDR-{f_num:03d}"
 

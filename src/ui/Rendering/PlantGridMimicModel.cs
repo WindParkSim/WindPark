@@ -1,0 +1,1077 @@
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+
+namespace WindPark.UI.Rendering;
+
+public enum MimicTurbineVisualState
+{
+    EMPTY_SLOT,
+    NOMINAL,
+    DERATED_CURTAILED,
+    PARKED_OFFLINE,
+    LOTO,
+    FAULT_TRIP,
+    CATASTROPHIC_FAILURE,
+    ACTIVE_NACELLE_FIRE,
+    COMMS_TIMEOUT,
+    CONSTRUCTION_LOTO,
+    CONSTRUCTION_NO_LOTO
+}
+
+public enum MimicSwitchKind
+{
+    UNBUILT,
+    FLOW,
+    IDLE_CLOSED,
+    OPEN,
+    FAULT,
+    LOTO
+}
+
+public enum MimicConstructionOverlay
+{
+    NONE,
+    LOTO_REQUIRED,
+    NO_LOTO
+}
+
+public enum MimicBessVisualMode
+{
+    UNBUILT,
+    IDLE,
+    CHARGE,
+    DISCHARGE,
+    AUTO,
+    ISLANDED,
+    BLACKOUT_FAULT,
+    LOTO
+}
+
+public enum MimicBessRackVisualState
+{
+    HEALTHY,
+    WARNING,
+    FAILED_EOL,
+    COMMS_TIMEOUT,
+    CONSTRUCTION_LOTO,
+    CONSTRUCTION_NO_LOTO
+}
+
+public sealed record MimicTurbineSlot(
+    string? TurbineId,
+    MimicTurbineVisualState VisualState,
+    double ActivePowerMw,
+    double RotorSpeedMultiplier);
+
+public sealed record MimicFeederModel(
+    string FeederId,
+    int PlannedSlotCount,
+    int BuiltTurbineCount,
+    int OnlineTurbineCount,
+    int FaultTurbineCount,
+    int TimeoutTurbineCount,
+    double ExportMw,
+    bool BreakerClosed,
+    bool LotoLocked,
+    bool BreakerFaulted,
+    bool IsExporting,
+    MimicConstructionOverlay ConstructionOverlay,
+    MimicSwitchKind SwitchKind,
+    string StatusBadgeText,
+    IReadOnlyList<MimicTurbineSlot> Slots);
+
+public sealed record MimicBessRackModel(
+    string RackId,
+    MimicBessRackVisualState VisualState);
+
+public sealed record MimicBessModel(
+    bool IsBuilt,
+    MimicBessVisualMode VisualMode,
+    MimicConstructionOverlay ConstructionOverlay,
+    string ModeBadgeText,
+    string ModeDetailText,
+    double SocPct,
+    double SohPct,
+    double RatedPowerMw,
+    double CapacityMwh,
+    bool LotoLocked,
+    bool CommsLoss,
+    MimicSwitchKind TopSwitchKind,
+    double WindToBessMw,
+    double GridToBessMw,
+    double BessToSubMw,
+    double DieselToBessMw,
+    double BessToAuxMw,
+    IReadOnlyList<MimicBessRackModel> Racks);
+
+public sealed record MimicSubstationModel(
+    int Tier,
+    bool IsBuilt,
+    bool LotoLocked,
+    bool CommsLoss,
+    bool IsTrippedOrBlackout,
+    bool IsThermalWarning,
+    double TopOilTempC,
+    double EffectivePoiCapMw,
+    MimicConstructionOverlay ConstructionOverlay,
+    string? BannerOverrideText,
+    string StatusFooterText,
+    MimicSwitchKind PoiSwitchKind,
+    bool PoiBreakerClosed);
+
+public sealed record MimicAuxBusModel(
+    AuxBusSource Source,
+    bool IsDeadBus,
+    bool GridAuxFeedActive,
+    bool DieselRunning,
+    bool DieselStartFailed,
+    bool DieselTestOrSpooling,
+    double DieselFuelPct,
+    double UpsChargePct,
+    bool DieselToAtsFlowActive,
+    bool AtsToUpsFlowActive,
+    bool UpsToAtsFlowActive,
+    string AtsLabel,
+    string AtsSubLabel,
+    string DieselValueLabel,
+    string DieselSubLabel,
+    string UpsSubLabel);
+
+public sealed record PlantGridMimicModel(
+    string HeaderMapPillText,
+    bool IsOffshore,
+    int MaxFeederCount,
+    int BuiltTurbineCount,
+    int MaxPadCount,
+    double TotalFeederGenerationMw,
+    double WindToSubstationMw,
+    double PoiExportMw,
+    double PoiImportMw,
+    double ExternalGridFeedMw,
+    double GridDemandMw,
+    double SpotPriceUsdPerMwh,
+    bool UtilityBlackoutActive,
+    bool PlantEmergencyActive,
+    bool Bus34KvEnergized,
+    ConsumerGridAssessment ConsumerAssessment,
+    PowerBalanceMetrics PowerBalance,
+    IReadOnlyList<MimicFeederModel> VisibleFeeders,
+    MimicSubstationModel Substation,
+    MimicBessModel Bess,
+    MimicAuxBusModel AuxBus);
+
+/// <summary>
+/// Pure, deterministic projection mapping a player-safe ScadaSnapshot (and optional MapPreset blueprint)
+/// into the Wallboard A3 Plant &amp; Grid One-Line Mimic state model.
+/// </summary>
+public static class PlantGridMimicModelBuilder
+{
+    public const double FlowActiveThresholdMw = 0.05;
+
+    public static PlantGridMimicModel Build(
+        ScadaSnapshot snapshot,
+        MapPreset? mapPreset = null,
+        string? displayPlantName = null)
+    {
+        var plant = snapshot.PlantBessGrid;
+        var wx = snapshot.WeatherSite;
+        var work = snapshot.WorkEmergency;
+        var turbines = snapshot.TurbineFleet.Turbines;
+        var elecAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var workOrders = work.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        var systemHealth = snapshot.SystemHealth ?? Array.Empty<PlayerSystemHealthRecord>();
+
+        bool isOffshore = wx.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        bool utilityBlackout = plant.UtilityBlackoutActive;
+        bool plantEmergency = plant.PlantEmergencyActive || plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP;
+
+        var subAsset = FindAsset(elecAssets, "SUB-001");
+        var bessAsset = FindAsset(elecAssets, "BES-001");
+        bool subBuilt = plant.SubstationTier > 0;
+        bool subLoto = subAsset?.LotoLocked == true;
+        bool subBreakerClosed = subBuilt && (subAsset?.BreakerClosed ?? true) && !plantEmergency && !utilityBlackout;
+        bool subAssetFault = subAsset is not null && (subAsset.Faulted || subAsset.FireActive || subAsset.EmergencyLockout);
+        bool subCommsLoss = HasControllerFault(systemHealth, "SUB-001-RTU-XFMR")
+            || HasControllerFault(systemHealth, "SUB-001-IED-POI");
+        var subTel = plant.SafeSubstationTelemetry;
+        bool subBuchholzTrip = !subTel.MainXfmrBuchholzNormal;
+        bool subThermalWarn = subTel.MainXfmrThermalDerateActive || subTel.MainXfmrTopOilTempC >= 75.0;
+
+        // Determine per-feeder planned slot capacity from MapPreset (falling back gracefully when absent).
+        var plannedSlotsByFeeder = ResolvePlannedSlotsByFeeder(mapPreset, turbines, work.ActiveConstructionProject, isOffshore, out int maxFeederCount, out int maxPadCount);
+
+        // Identify active (open) work orders for construction/upgrade overlay detection.
+        var openWorkOrders = workOrders
+            .Where(static w => w.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
+            .ToList();
+
+        // Build visible (non-zero-turbine) feeders in canonical order (FDR-001..FDR-00N).
+        bool plantExportBlocked = utilityBlackout || plantEmergency || subLoto || !subBuilt || subAssetFault || subBuchholzTrip;
+        var turbinesByFeeder = turbines
+            .GroupBy(static t => t.FeederId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(static g => g.Key.ToUpperInvariant(), static g => g.OrderBy(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase).ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var activeNewPad = work.ActiveConstructionProject is { ProjectKind: ConstructionProjectKind.NEW_PAD } np
+            && !turbines.Any(t => string.Equals(t.TurbineId, np.TurbineId, StringComparison.OrdinalIgnoreCase))
+            ? np
+            : null;
+
+        var candidateFeederIds = plannedSlotsByFeeder.Keys
+            .Concat(turbinesByFeeder.Keys)
+            .Concat(activeNewPad is not null ? [activeNewPad.FeederId.ToUpperInvariant()] : Array.Empty<string>())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var visibleFeeders = new List<MimicFeederModel>();
+        double totalFeederGenMw = 0.0;
+
+        foreach (string feederId in candidateFeederIds)
+        {
+            turbinesByFeeder.TryGetValue(feederId, out var fdrTurbines);
+            fdrTurbines ??= [];
+            bool hasNewPadHere = activeNewPad is not null
+                && string.Equals(activeNewPad.FeederId, feederId, StringComparison.OrdinalIgnoreCase);
+
+            // Hide feeders with zero turbines (neither commissioned nor actively building).
+            if (fdrTurbines.Count == 0 && !hasNewPadHere)
+            {
+                continue;
+            }
+
+            var fdrAsset = FindAsset(elecAssets, feederId);
+            bool fdrLoto = fdrAsset?.LotoLocked == true;
+            bool fdrFaulted = fdrAsset is not null && (fdrAsset.Faulted || fdrAsset.FireActive || fdrAsset.EmergencyLockout);
+            bool fdrBreakerClosed = !fdrLoto && !fdrFaulted && (fdrAsset?.BreakerClosed ?? true) && !utilityBlackout && !plantEmergency;
+            bool fdrBlocked = plantExportBlocked || !fdrBreakerClosed || fdrLoto || fdrFaulted;
+
+            var fdrConstruction = ResolveFeederConstructionOverlay(feederId, fdrLoto, openWorkOrders);
+
+            int plannedSlots = plannedSlotsByFeeder.TryGetValue(feederId, out int ps)
+                ? Math.Max(ps, fdrTurbines.Count + (hasNewPadHere ? 1 : 0))
+                : Math.Max(isOffshore ? 8 : 6, fdrTurbines.Count + (hasNewPadHere ? 1 : 0));
+
+            var slots = new List<MimicTurbineSlot>(plannedSlots);
+            int onlineCount = 0;
+            int faultCount = 0;
+            int timeoutCount = 0;
+            double feederMw = 0.0;
+
+            foreach (var t in fdrTurbines)
+            {
+                var (tState, speedMult) = ClassifyTurbine(
+                    t,
+                    fdrBlocked,
+                    systemHealth,
+                    work.ActiveConstructionProject,
+                    openWorkOrders);
+
+                bool isGenerating = !fdrBlocked && tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED && t.ActivePowerMw > FlowActiveThresholdMw;
+                double unitMw = isGenerating ? Math.Max(0.0, t.ActivePowerMw) : 0.0;
+                feederMw += unitMw;
+
+                if (tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED)
+                {
+                    onlineCount++;
+                }
+                else if (tState is MimicTurbineVisualState.FAULT_TRIP or MimicTurbineVisualState.CATASTROPHIC_FAILURE or MimicTurbineVisualState.ACTIVE_NACELLE_FIRE)
+                {
+                    faultCount++;
+                }
+                else if (tState == MimicTurbineVisualState.COMMS_TIMEOUT)
+                {
+                    timeoutCount++;
+                }
+
+                slots.Add(new MimicTurbineSlot(
+                    TurbineId: t.TurbineId,
+                    VisualState: tState,
+                    ActivePowerMw: unitMw,
+                    RotorSpeedMultiplier: isGenerating ? speedMult : 0.0));
+            }
+
+            if (hasNewPadHere && activeNewPad is not null)
+            {
+                bool newPadRequiresLoto = DoesConstructionRequireLoto(activeNewPad, openWorkOrders, isTurbineLotoLocked: false);
+                slots.Add(new MimicTurbineSlot(
+                    TurbineId: activeNewPad.TurbineId,
+                    VisualState: newPadRequiresLoto ? MimicTurbineVisualState.CONSTRUCTION_LOTO : MimicTurbineVisualState.CONSTRUCTION_NO_LOTO,
+                    ActivePowerMw: 0.0,
+                    RotorSpeedMultiplier: 0.0));
+            }
+
+            int builtCount = slots.Count;
+            while (slots.Count < plannedSlots)
+            {
+                slots.Add(new MimicTurbineSlot(null, MimicTurbineVisualState.EMPTY_SLOT, 0.0, 0.0));
+            }
+
+            feederMw = Math.Round(feederMw, 1);
+            bool feederExporting = !fdrBlocked && feederMw > FlowActiveThresholdMw;
+            totalFeederGenMw += feederMw;
+
+            MimicSwitchKind fdrSwitchKind = fdrLoto
+                ? MimicSwitchKind.LOTO
+                : fdrFaulted
+                    ? MimicSwitchKind.FAULT
+                    : !fdrBreakerClosed
+                        ? MimicSwitchKind.OPEN
+                        : feederExporting
+                            ? MimicSwitchKind.FLOW
+                            : MimicSwitchKind.IDLE_CLOSED;
+
+            string badgeText = fdrConstruction != MimicConstructionOverlay.NONE
+                ? "WO"
+                : fdrLoto
+                    ? "LOTO"
+                    : fdrFaulted
+                        ? "TRIP"
+                        : !fdrBreakerClosed
+                            ? "OPEN"
+                            : faultCount > 0
+                                ? $"{faultCount} FLT"
+                                : timeoutCount > 0
+                                    ? "COMMS"
+                                    : $"{onlineCount}/{builtCount}";
+
+            visibleFeeders.Add(new MimicFeederModel(
+                FeederId: feederId,
+                PlannedSlotCount: plannedSlots,
+                BuiltTurbineCount: builtCount,
+                OnlineTurbineCount: onlineCount,
+                FaultTurbineCount: faultCount,
+                TimeoutTurbineCount: timeoutCount,
+                ExportMw: feederMw,
+                BreakerClosed: fdrBreakerClosed,
+                LotoLocked: fdrLoto,
+                BreakerFaulted: fdrFaulted,
+                IsExporting: feederExporting,
+                ConstructionOverlay: fdrConstruction,
+                SwitchKind: fdrSwitchKind,
+                StatusBadgeText: badgeText,
+                Slots: slots));
+        }
+
+        totalFeederGenMw = Math.Round(totalFeederGenMw, 1);
+
+        // =====================================================================
+        // BESS 3-PATH FLOW DECOMPOSITION, RACK STATES & MODE GRAMMAR
+        // =====================================================================
+        var bessModel = BuildBessModel(
+            plant,
+            bessAsset,
+            work.ActiveBessConstructionProject,
+            openWorkOrders,
+            systemHealth,
+            subBuilt,
+            subLoto,
+            utilityBlackout,
+            plantEmergency,
+            totalFeederGenMw);
+
+        // Wind reaching Substation = total active feeder generation minus wind diverted straight into BESS!
+        double windToSubMw = Math.Round(Math.Max(0.0, totalFeederGenMw - bessModel.WindToBessMw), 1);
+
+        // =====================================================================
+        // MAIN SUBSTATION & POI BREAKER MODEL
+        // =====================================================================
+        var subModel = BuildSubstationModel(
+            plant,
+            subTel,
+            subBuilt,
+            subLoto,
+            subBreakerClosed,
+            subAssetFault,
+            subBuchholzTrip,
+            subCommsLoss,
+            subThermalWarn,
+            utilityBlackout,
+            plantEmergency,
+            work.ActiveSubstationUpgrade,
+            bessModel.GridToBessMw);
+
+        // =====================================================================
+        // STATION AUXILIARY & BLACK-START BUS MODEL
+        // =====================================================================
+        var auxModel = BuildAuxBusModel(
+            plant,
+            subTel,
+            subBuilt,
+            subLoto,
+            utilityBlackout,
+            plantEmergency,
+            bessModel.DieselToBessMw);
+
+        // =====================================================================
+        // HEADER PILL, BUS ENERGIZATION, CONSUMER LOAD & PUSH/PULL METRICS
+        // =====================================================================
+        bool bus34Energized = subBuilt && !utilityBlackout && !plantEmergency && !subLoto
+            && (totalFeederGenMw > FlowActiveThresholdMw || bessModel.WindToBessMw > FlowActiveThresholdMw);
+
+        var consumerAssessment = ConsumerGridPowerEvaluator.Evaluate(snapshot);
+        var powerBalance = PlantOverviewMetricsCalculator.ComputePowerBalance(snapshot);
+
+        string mapLabel = string.IsNullOrWhiteSpace(displayPlantName)
+            ? (mapPreset?.DisplayName ?? wx.MapId.Replace('-', ' ').ToUpperInvariant())
+            : displayPlantName.Trim();
+        int dashIdx = mapLabel.IndexOf(" - ", StringComparison.Ordinal);
+        if (dashIdx > 0)
+        {
+            mapLabel = mapLabel[..dashIdx];
+        }
+
+        string accessText = isOffshore ? "OFFSHORE" : "ONSHORE";
+        string headerPill = $"{mapLabel.ToUpperInvariant()}  •  {accessText}  •  TIER {plant.SubstationTier}  •  {turbines.Count} / {maxPadCount} TURBINES";
+
+        return new PlantGridMimicModel(
+            HeaderMapPillText: headerPill,
+            IsOffshore: isOffshore,
+            MaxFeederCount: maxFeederCount,
+            BuiltTurbineCount: turbines.Count,
+            MaxPadCount: maxPadCount,
+            TotalFeederGenerationMw: totalFeederGenMw,
+            WindToSubstationMw: windToSubMw,
+            PoiExportMw: Math.Round(Math.Max(0.0, plant.PoiExportMw), 1),
+            PoiImportMw: Math.Round(Math.Max(0.0, plant.PoiImportMw), 1),
+            ExternalGridFeedMw: Math.Round(Math.Max(0.0, plant.ExternalGridFeedMw), 1),
+            GridDemandMw: Math.Round(Math.Max(0.0, plant.GridDemandMw), 1),
+            SpotPriceUsdPerMwh: plant.SpotPriceUsdPerMwh,
+            UtilityBlackoutActive: utilityBlackout,
+            PlantEmergencyActive: plantEmergency,
+            Bus34KvEnergized: bus34Energized,
+            ConsumerAssessment: consumerAssessment,
+            PowerBalance: powerBalance,
+            VisibleFeeders: visibleFeeders,
+            Substation: subModel,
+            Bess: bessModel,
+            AuxBus: auxModel);
+    }
+
+    private static (MimicTurbineVisualState State, double SpeedMult) ClassifyTurbine(
+        TurbineUnitState t,
+        bool feederBlocked,
+        IReadOnlyList<PlayerSystemHealthRecord> systemHealth,
+        ConstructionProjectRecord? activeConstruction,
+        IReadOnlyList<WorkOrderRecord> openWorkOrders)
+    {
+        if (t.NacelleFireActive)
+        {
+            return (MimicTurbineVisualState.ACTIVE_NACELLE_FIRE, 0.0);
+        }
+
+        if (t.CatastrophicFailure)
+        {
+            return (MimicTurbineVisualState.CATASTROPHIC_FAILURE, 0.0);
+        }
+
+        bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+
+        // Check active construction / repowering / capital expansion WO targeting this turbine.
+        bool isActiveConstructionTarget = activeConstruction is not null
+            && string.Equals(activeConstruction.TurbineId, t.TurbineId, StringComparison.OrdinalIgnoreCase);
+        var matchingExpansionWo = openWorkOrders.FirstOrDefault(w =>
+            string.Equals(w.TargetEntityId, t.TurbineId, StringComparison.OrdinalIgnoreCase)
+            && (w.IsCapitalExpansion || w.WorkType == WorkOrderType.MAJOR_COMPONENT_SWAP));
+
+        if (isActiveConstructionTarget || matchingExpansionWo is not null)
+        {
+            bool reqLoto = isLoto
+                || (activeConstruction is not null && isActiveConstructionTarget && DoesConstructionRequireLoto(activeConstruction, openWorkOrders, isLoto))
+                || (matchingExpansionWo?.RequiresLoto == true);
+            return (reqLoto ? MimicTurbineVisualState.CONSTRUCTION_LOTO : MimicTurbineVisualState.CONSTRUCTION_NO_LOTO, 0.0);
+        }
+
+        if (isLoto)
+        {
+            return (MimicTurbineVisualState.LOTO, 0.0);
+        }
+
+        if (!t.PlcHeartbeatOk || HasTurbineControllerTimeout(systemHealth, t.TurbineId))
+        {
+            return (MimicTurbineVisualState.COMMS_TIMEOUT, 0.0);
+        }
+
+        if (t.OperationalState == TurbineOperationalState.FAULT_TRIP
+            || t.EmergencyStopLockout
+            || t.StormBroadsideDamageActive
+            || t.BladeDelaminationDetected
+            || t.PitchLockoutActive)
+        {
+            return (MimicTurbineVisualState.FAULT_TRIP, 0.0);
+        }
+
+        if (feederBlocked
+            || !t.BreakerClosed
+            || t.ParkedByOperator
+            || t.OperationalState is TurbineOperationalState.STANDBY or TurbineOperationalState.PITCH_TO_FEATHER)
+        {
+            return (MimicTurbineVisualState.PARKED_OFFLINE, 0.0);
+        }
+
+        if (t.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            return (MimicTurbineVisualState.DERATED_CURTAILED, 0.0);
+        }
+
+        bool isDeratedOrCurtailed = t.OperationalState is TurbineOperationalState.DERATED
+                or TurbineOperationalState.CURTAILMENT
+                or TurbineOperationalState.HIGH_WIND_WARN
+            || t.DerateCapPct < 99.5
+            || t.ThermalDerateActive
+            || t.AmbientThermalDeratePct > 0.5;
+
+        if (t.ActivePowerMw <= FlowActiveThresholdMw)
+        {
+            return (isDeratedOrCurtailed ? MimicTurbineVisualState.DERATED_CURTAILED : MimicTurbineVisualState.PARKED_OFFLINE, 0.0);
+        }
+
+        double loadFrac = Math.Clamp(t.ActivePowerMw / Math.Max(0.5, t.RatedPowerMw), 0.25, 1.25);
+        if (isDeratedOrCurtailed)
+        {
+            return (MimicTurbineVisualState.DERATED_CURTAILED, Math.Clamp(0.45 * loadFrac, 0.28, 0.65));
+        }
+
+        double nominalSpeed = t.OperationalState == TurbineOperationalState.POWER_MAX ? 1.20 : 1.00;
+        return (MimicTurbineVisualState.NOMINAL, Math.Clamp(nominalSpeed * (0.65 + (0.45 * loadFrac)), 0.65, 1.30));
+    }
+
+    private static MimicBessModel BuildBessModel(
+        PlantBessGridState plant,
+        ElectricalAssetState? bessAsset,
+        BessConstructionProjectRecord? activeBessBuild,
+        IReadOnlyList<WorkOrderRecord> openWorkOrders,
+        IReadOnlyList<PlayerSystemHealthRecord> systemHealth,
+        bool subBuilt,
+        bool subLoto,
+        bool utilityBlackout,
+        bool plantEmergency,
+        double totalFeederGenMw)
+    {
+        var racks = plant.SafeSubstationTelemetry.SafeRacks;
+        bool hasBuiltCapacity = (plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01) || racks.Count > 0;
+        bool isBuilt = hasBuiltCapacity || activeBessBuild is not null;
+
+        bool bessLoto = bessAsset?.LotoLocked == true;
+        bool bessAssetFault = bessAsset is not null && (bessAsset.Faulted || bessAsset.FireActive || bessAsset.EmergencyLockout);
+        bool bessBreakerClosed = !bessLoto && !bessAssetFault && (bessAsset?.BreakerClosed ?? true);
+        bool bessCommsLoss = HasControllerFault(systemHealth, "BES-001-PLC-BMS")
+            || HasControllerFault(systemHealth, "BES-001-PLC-PCS")
+            || HasControllerFault(systemHealth, "BES-001-RTU-SAFE");
+        bool bessFaultedOrLocked = plant.BessPcsMode == BessPcsMode.FAULT_ISOLATED
+            || plant.BessThermalLockoutActive
+            || plant.BessOffGasDetected
+            || bessAssetFault
+            || bessCommsLoss
+            || plantEmergency;
+
+        // Exact 3-Path Flow Decomposition (strictly zero when IDLE, LOTO, or FAULT_ISOLATED!)
+        double voltageV = plant.SystemAvgVoltageV > 100.0
+            ? plant.SystemAvgVoltageV
+            : Math.Max(100.0, plant.SafeSubstationTelemetry.BessBankDcVoltageV);
+        double totalChargeMw = (Math.Max(0.0, plant.SystemChargeCurrentA) * voltageV) / 1_000_000.0;
+        double totalDischargeMw = (Math.Max(0.0, plant.SystemDischargeCurrentA) * voltageV) / 1_000_000.0;
+
+        // Fallback if snapshot came from a synthetic test fixture where only BankDcCurrentA was populated.
+        if (totalChargeMw <= 0.001 && totalDischargeMw <= 0.001)
+        {
+            double bankMw = (plant.SafeSubstationTelemetry.BessBankDcCurrentA * plant.SafeSubstationTelemetry.BessBankDcVoltageV) / 1_000_000.0;
+            if (bankMw < -FlowActiveThresholdMw) totalChargeMw = Math.Abs(bankMw);
+            else if (bankMw > FlowActiveThresholdMw) totalDischargeMw = bankMw;
+        }
+
+        double windToBessMw = 0.0;
+        double gridToBessMw = 0.0;
+        double bessToSubMw = 0.0;
+        double dieselToBessMw = 0.0;
+        double bessToAuxMw = 0.0;
+
+        bool canMovePower = hasBuiltCapacity && !bessLoto && !bessFaultedOrLocked && bessBreakerClosed;
+        if (canMovePower)
+        {
+            if (plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS || plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START)
+            {
+                bessToAuxMw = 0.35;
+            }
+            else if (plant.BessPcsMode != BessPcsMode.IDLE)
+            {
+                if (totalChargeMw > FlowActiveThresholdMw)
+                {
+                    gridToBessMw = (!utilityBlackout && !subLoto && subBuilt)
+                        ? Math.Min(totalChargeMw, Math.Max(0.0, plant.PoiImportMw))
+                        : 0.0;
+                    double nonGridCharge = Math.Max(0.0, totalChargeMw - gridToBessMw);
+
+                    if (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                    {
+                        double availableWind = (utilityBlackout || subLoto || !subBuilt) ? 0.0 : totalFeederGenMw;
+                        windToBessMw = Math.Min(nonGridCharge, availableWind);
+                        dieselToBessMw = Math.Max(0.0, nonGridCharge - windToBessMw);
+                    }
+                    else
+                    {
+                        windToBessMw = nonGridCharge;
+                    }
+                }
+                else if (totalDischargeMw > FlowActiveThresholdMw && !utilityBlackout && !subLoto && subBuilt)
+                {
+                    bessToSubMw = totalDischargeMw;
+                }
+            }
+        }
+
+        windToBessMw = Math.Round(windToBessMw, 2);
+        gridToBessMw = Math.Round(gridToBessMw, 2);
+        bessToSubMw = Math.Round(bessToSubMw, 2);
+        dieselToBessMw = Math.Round(dieselToBessMw, 2);
+        bessToAuxMw = Math.Round(bessToAuxMw, 2);
+
+        // Construction overlay (LOTO Required vs Non-LOTO Greenfield)
+        var bessConstruction = MimicConstructionOverlay.NONE;
+        if (activeBessBuild is not null)
+        {
+            bool greenfieldBess = !hasBuiltCapacity && bessAsset is null;
+            bool woReqLoto = !greenfieldBess && (bessLoto || openWorkOrders.Any(w =>
+                string.Equals(w.ExpansionProjectId, activeBessBuild.ProjectId, StringComparison.OrdinalIgnoreCase)
+                && w.RequiresLoto));
+            bessConstruction = woReqLoto ? MimicConstructionOverlay.LOTO_REQUIRED : MimicConstructionOverlay.NO_LOTO;
+        }
+
+        // Visual Mode & Border Grammar
+        MimicBessVisualMode visualMode;
+        if (!hasBuiltCapacity && activeBessBuild is null)
+        {
+            visualMode = MimicBessVisualMode.UNBUILT;
+        }
+        else if (bessLoto)
+        {
+            visualMode = MimicBessVisualMode.LOTO;
+        }
+        else if (bessFaultedOrLocked)
+        {
+            visualMode = MimicBessVisualMode.BLACKOUT_FAULT;
+        }
+        else if (bessToAuxMw > FlowActiveThresholdMw)
+        {
+            visualMode = MimicBessVisualMode.ISLANDED;
+        }
+        else if (plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE)
+        {
+            visualMode = MimicBessVisualMode.AUTO;
+        }
+        else if (windToBessMw > FlowActiveThresholdMw || gridToBessMw > FlowActiveThresholdMw || dieselToBessMw > FlowActiveThresholdMw
+                 || plant.BessPcsMode is BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT)
+        {
+            visualMode = MimicBessVisualMode.CHARGE;
+        }
+        else if (bessToSubMw > FlowActiveThresholdMw
+                 || plant.BessPcsMode is BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE)
+        {
+            visualMode = MimicBessVisualMode.DISCHARGE;
+        }
+        else
+        {
+            visualMode = MimicBessVisualMode.IDLE;
+        }
+
+        string modeBadge = bessConstruction != MimicConstructionOverlay.NONE
+            ? "CONSTRUCT"
+            : visualMode switch
+            {
+                MimicBessVisualMode.UNBUILT => "UNBUILT",
+                MimicBessVisualMode.LOTO => "LOTO",
+                MimicBessVisualMode.CHARGE => "CHARGING",
+                MimicBessVisualMode.DISCHARGE => "DISCHARGING",
+                MimicBessVisualMode.AUTO => "AUTO",
+                MimicBessVisualMode.ISLANDED => "ISLANDED",
+                MimicBessVisualMode.BLACKOUT_FAULT => bessCommsLoss ? "COMMS LOSS" : (plant.BessOffGasDetected ? "OFF-GAS" : (plant.BessThermalLockoutActive ? "THERMAL" : "ISOLATED")),
+                _ => "IDLE"
+            };
+
+        string modeDetail = BuildBessDetailText(
+            plant,
+            activeBessBuild,
+            bessConstruction,
+            visualMode,
+            bessCommsLoss,
+            windToBessMw,
+            gridToBessMw,
+            bessToSubMw,
+            dieselToBessMw,
+            bessToAuxMw);
+
+        // Top Substation <-> BESS Breaker Indicator
+        bool topFlowActive = gridToBessMw > FlowActiveThresholdMw || bessToSubMw > FlowActiveThresholdMw;
+        MimicSwitchKind topSwitch = !hasBuiltCapacity
+            ? MimicSwitchKind.UNBUILT
+            : bessLoto
+                ? MimicSwitchKind.LOTO
+                : bessFaultedOrLocked
+                    ? MimicSwitchKind.FAULT
+                    : (!bessBreakerClosed || utilityBlackout || subLoto)
+                        ? MimicSwitchKind.OPEN
+                        : topFlowActive
+                            ? MimicSwitchKind.FLOW
+                            : MimicSwitchKind.IDLE_CLOSED;
+
+        // Per-Rack Cell Models (Healthy / Warning / Failed EOL / Comms Timeout / In-Construction)
+        var rackModels = new List<MimicBessRackModel>(racks.Count + (activeBessBuild is not null ? 1 : 0));
+        foreach (var r in racks)
+        {
+            MimicBessRackVisualState rState;
+            if (HasControllerFault(systemHealth, $"{r.RackId}-IO-CELL"))
+            {
+                rState = MimicBessRackVisualState.COMMS_TIMEOUT;
+            }
+            else if (r.IsEolIsolated || r.CellHealthEolRaised)
+            {
+                rState = MimicBessRackVisualState.FAILED_EOL;
+            }
+            else if (r.CellHealthWarnRaised || r.CellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct || r.MaxTempC >= 42.0)
+            {
+                rState = MimicBessRackVisualState.WARNING;
+            }
+            else
+            {
+                rState = MimicBessRackVisualState.HEALTHY;
+            }
+
+            rackModels.Add(new MimicBessRackModel(r.RackId, rState));
+        }
+
+        if (activeBessBuild is not null && !rackModels.Any(r => string.Equals(r.RackId, activeBessBuild.TargetRackId, StringComparison.OrdinalIgnoreCase)))
+        {
+            rackModels.Add(new MimicBessRackModel(
+                activeBessBuild.TargetRackId,
+                bessConstruction == MimicConstructionOverlay.LOTO_REQUIRED
+                    ? MimicBessRackVisualState.CONSTRUCTION_LOTO
+                    : MimicBessRackVisualState.CONSTRUCTION_NO_LOTO));
+        }
+
+        return new MimicBessModel(
+            IsBuilt: isBuilt,
+            VisualMode: visualMode,
+            ConstructionOverlay: bessConstruction,
+            ModeBadgeText: modeBadge,
+            ModeDetailText: modeDetail,
+            SocPct: plant.BessSocPct,
+            SohPct: plant.BessSohPct,
+            RatedPowerMw: plant.BessRatedPowerMw,
+            CapacityMwh: plant.BessCapacityMwh,
+            LotoLocked: bessLoto,
+            CommsLoss: bessCommsLoss,
+            TopSwitchKind: topSwitch,
+            WindToBessMw: windToBessMw,
+            GridToBessMw: gridToBessMw,
+            BessToSubMw: bessToSubMw,
+            DieselToBessMw: dieselToBessMw,
+            BessToAuxMw: bessToAuxMw,
+            Racks: rackModels);
+    }
+
+    private static string BuildBessDetailText(
+        PlantBessGridState plant,
+        BessConstructionProjectRecord? activeBuild,
+        MimicConstructionOverlay construction,
+        MimicBessVisualMode mode,
+        bool commsLoss,
+        double windChg,
+        double gridChg,
+        double disMw,
+        double dieselChg,
+        double auxMw)
+    {
+        if (activeBuild is not null)
+        {
+            return construction == MimicConstructionOverlay.LOTO_REQUIRED
+                ? $"WO: {activeBuild.TargetRackId} BUILD (LOTO)"
+                : $"WO: {activeBuild.TargetRackId} BUILD (NO LOTO)";
+        }
+
+        return mode switch
+        {
+            MimicBessVisualMode.UNBUILT => "UNBUILT",
+            MimicBessVisualMode.LOTO => "ELECTRICAL LOTO LOCKED",
+            MimicBessVisualMode.BLACKOUT_FAULT => commsLoss
+                ? "BMS / PCS COMMS TIMEOUT"
+                : plant.BessOffGasDetected
+                    ? "OFF-GAS SAFETY ISOLATION"
+                    : plant.BessThermalLockoutActive
+                        ? "THERMAL LOCKOUT ACTIVE"
+                        : "FAULT / E-STOP ISOLATED",
+            MimicBessVisualMode.ISLANDED => $"ISLANDED BLACK-START ({auxMw:F2} MW)",
+            MimicBessVisualMode.AUTO => windChg > FlowActiveThresholdMw
+                ? $"AUTO BALANCE (WIND CHG {windChg:F1} MW)"
+                : disMw > FlowActiveThresholdMw
+                    ? $"AUTO BALANCE (DIS {disMw:F1} MW)"
+                    : plant.AutoBalanceSubState == BessAutoBalanceSubState.INHIBITED
+                        ? "AUTO BALANCE (INHIBITED)"
+                        : "AUTO BALANCE (HOLD 0.0 MW)",
+            MimicBessVisualMode.CHARGE => dieselChg > FlowActiveThresholdMw
+                ? $"CHARGING FROM DIESEL ({dieselChg:F2} MW)"
+                : gridChg > FlowActiveThresholdMw
+                    ? $"CHARGE ARBITRAGE (IMP {gridChg:F1} MW)"
+                    : windChg > FlowActiveThresholdMw
+                        ? $"CHARGING FROM WIND ({windChg:F1} MW)"
+                        : "CHARGE READY (0.0 MW)",
+            MimicBessVisualMode.DISCHARGE => disMw > FlowActiveThresholdMw
+                ? $"DISCHARGING ({disMw:F1} MW)"
+                : "DISCHARGE READY (0.0 MW)",
+            _ => "IDLE  •  STANDBY (0.0 MW)"
+        };
+    }
+
+    private static MimicSubstationModel BuildSubstationModel(
+        PlantBessGridState plant,
+        PlantBessSubstationTelemetry subTel,
+        bool subBuilt,
+        bool subLoto,
+        bool subBreakerClosed,
+        bool subAssetFault,
+        bool subBuchholzTrip,
+        bool subCommsLoss,
+        bool subThermalWarn,
+        bool utilityBlackout,
+        bool plantEmergency,
+        SubstationUpgradeProjectRecord? activeUpgrade,
+        double gridToBessMw)
+    {
+        var construction = MimicConstructionOverlay.NONE;
+        string? bannerOverride = null;
+        if (activeUpgrade is not null)
+        {
+            bool reqLoto = activeUpgrade.RequiresFullSubstationLoto || subLoto;
+            construction = reqLoto ? MimicConstructionOverlay.LOTO_REQUIRED : MimicConstructionOverlay.NO_LOTO;
+            bannerOverride = reqLoto
+                ? $"WO: SUB UPGRADE → TIER {activeUpgrade.TargetTier} (LOTO)"
+                : $"WO: BUILDING SUB TIER {activeUpgrade.TargetTier} (NO LOTO)";
+        }
+        else if (plantEmergency)
+        {
+            bannerOverride = "EMERGENCY PLANT TRIP";
+        }
+        else if (subBuchholzTrip)
+        {
+            bannerOverride = "MAIN XFMR BUCHHOLZ TRIP";
+        }
+        else if (subCommsLoss)
+        {
+            bannerOverride = "RTU / IED COMMS TIMEOUT";
+        }
+        else if (subThermalWarn)
+        {
+            bannerOverride = "XFMR THERMAL DERATE WARN";
+        }
+
+        bool trippedOrBlackout = utilityBlackout || plantEmergency || subAssetFault || subBuchholzTrip;
+        bool poiFlowActive = subBuilt && subBreakerClosed && !subLoto && !trippedOrBlackout
+            && (plant.PoiExportMw > FlowActiveThresholdMw || gridToBessMw > FlowActiveThresholdMw);
+
+        MimicSwitchKind poiSwitch = !subBuilt
+            ? MimicSwitchKind.UNBUILT
+            : subLoto
+                ? MimicSwitchKind.LOTO
+                : trippedOrBlackout
+                    ? MimicSwitchKind.FAULT
+                    : !subBreakerClosed
+                        ? MimicSwitchKind.OPEN
+                        : poiFlowActive
+                            ? MimicSwitchKind.FLOW
+                            : MimicSwitchKind.IDLE_CLOSED;
+
+        string footer = subLoto
+            ? "ISOLATED  •  LOTO"
+            : trippedOrBlackout
+                ? "BUS DE-ENERGIZED"
+                : subCommsLoss
+                    ? "TELEMETRY TIMEOUT"
+                    : "ENERGIZED  •  60.00 Hz";
+
+        return new MimicSubstationModel(
+            Tier: plant.SubstationTier,
+            IsBuilt: subBuilt || activeUpgrade is not null,
+            LotoLocked: subLoto,
+            CommsLoss: subCommsLoss,
+            IsTrippedOrBlackout: trippedOrBlackout,
+            IsThermalWarning: subThermalWarn,
+            TopOilTempC: subTel.MainXfmrTopOilTempC,
+            EffectivePoiCapMw: Math.Round(plant.EffectivePoiCapMw, 0),
+            ConstructionOverlay: construction,
+            BannerOverrideText: bannerOverride,
+            StatusFooterText: footer,
+            PoiSwitchKind: poiSwitch,
+            PoiBreakerClosed: subBreakerClosed);
+    }
+
+    private static MimicAuxBusModel BuildAuxBusModel(
+        PlantBessGridState plant,
+        PlantBessSubstationTelemetry subTel,
+        bool subBuilt,
+        bool subLoto,
+        bool utilityBlackout,
+        bool plantEmergency,
+        double dieselToBessMw)
+    {
+        var src = plant.AuxBusSource;
+        bool deadBus = src == AuxBusSource.DE_ENERGIZED;
+        bool gridAuxActive = subBuilt && !subLoto && !utilityBlackout && !plantEmergency && src == AuxBusSource.GRID_STATION_SERVICE;
+        bool dieselStartFailed = plant.DieselFailedToStartLocked;
+        bool dieselTestOrSpool = plant.DieselTestRunTicksRemaining > 0 || plant.DieselSpoolUpTicksRemaining > 0;
+        bool dieselRunning = src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool;
+
+        bool dslToAts = src == AuxBusSource.BACKUP_DIESEL_GENERATOR && !dieselStartFailed;
+        bool upsToAts = src == AuxBusSource.UPS_BATTERY && plant.UpsChargePct > 0.1;
+        bool atsToUps = !deadBus && !upsToAts;
+
+        string atsLabel = src switch
+        {
+            AuxBusSource.GRID_STATION_SERVICE => "GRID",
+            AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL",
+            AuxBusSource.BESS_ISLANDED_PCS => "BESS",
+            AuxBusSource.UPS_BATTERY => "UPS",
+            _ => "DEAD"
+        };
+
+        string atsSub = deadBus
+            ? "NO POWER"
+            : dieselToBessMw > FlowActiveThresholdMw
+                ? "AUX+BESS"
+                : src == AuxBusSource.GRID_STATION_SERVICE
+                    ? "NORMAL"
+                    : "BACKUP";
+
+        string dieselVal = dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%";
+        string dieselSub = dieselStartFailed
+            ? "LOCKED"
+            : plant.DieselSpoolUpTicksRemaining > 0
+                ? "SPOOLING"
+                : plant.DieselTestRunTicksRemaining > 0
+                    ? "TEST RUN"
+                    : src == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                        ? "1.50 MW"
+                        : "STANDBY";
+
+        string upsSub = deadBus ? "DEPLETED" : (upsToAts ? "BRIDGING" : "FLOAT");
+
+        return new MimicAuxBusModel(
+            Source: src,
+            IsDeadBus: deadBus,
+            GridAuxFeedActive: gridAuxActive,
+            DieselRunning: dieselRunning,
+            DieselStartFailed: dieselStartFailed,
+            DieselTestOrSpooling: dieselTestOrSpool,
+            DieselFuelPct: plant.DieselFuelReservePct,
+            UpsChargePct: plant.UpsChargePct,
+            DieselToAtsFlowActive: dslToAts,
+            AtsToUpsFlowActive: atsToUps,
+            UpsToAtsFlowActive: upsToAts,
+            AtsLabel: atsLabel,
+            AtsSubLabel: atsSub,
+            DieselValueLabel: dieselVal,
+            DieselSubLabel: dieselSub,
+            UpsSubLabel: upsSub);
+    }
+
+    private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(
+        MapPreset? mapPreset,
+        IReadOnlyList<TurbineUnitState> turbines,
+        ConstructionProjectRecord? activeConstruction,
+        bool isOffshore,
+        out int maxFeederCount,
+        out int maxPadCount)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        if (mapPreset is not null)
+        {
+            foreach (var p in mapPreset.TurbinePlacements)
+            {
+                string fid = p.FeederId.ToUpperInvariant();
+                map[fid] = map.TryGetValue(fid, out int cur) ? cur + 1 : 1;
+            }
+
+            foreach (var pad in mapPreset.ExpansionPads)
+            {
+                string fid = pad.FeederId.ToUpperInvariant();
+                map[fid] = map.TryGetValue(fid, out int cur) ? cur + 1 : 1;
+            }
+
+            maxFeederCount = Math.Max(1, Math.Max(mapPreset.MaxFeeders, map.Count));
+            maxPadCount = Math.Max(mapPreset.MaxPads, turbines.Count);
+            return map;
+        }
+
+        int fallbackSlotsPerFeeder = isOffshore ? 8 : 6;
+        foreach (var g in turbines.GroupBy(static t => t.FeederId, StringComparer.OrdinalIgnoreCase))
+        {
+            map[g.Key.ToUpperInvariant()] = Math.Max(fallbackSlotsPerFeeder, g.Count());
+        }
+
+        if (activeConstruction is not null && !map.ContainsKey(activeConstruction.FeederId))
+        {
+            map[activeConstruction.FeederId.ToUpperInvariant()] = fallbackSlotsPerFeeder;
+        }
+
+        maxFeederCount = Math.Max(isOffshore ? 4 : 8, map.Count);
+        maxPadCount = Math.Max(maxFeederCount * fallbackSlotsPerFeeder, turbines.Count);
+        return map;
+    }
+
+    private static MimicConstructionOverlay ResolveFeederConstructionOverlay(
+        string feederId,
+        bool fdrLoto,
+        IReadOnlyList<WorkOrderRecord> openWorkOrders)
+    {
+        var fdrWo = openWorkOrders.FirstOrDefault(w =>
+            string.Equals(w.TargetEntityId, feederId, StringComparison.OrdinalIgnoreCase)
+            && w.IsCapitalExpansion);
+        if (fdrWo is null)
+        {
+            return MimicConstructionOverlay.NONE;
+        }
+
+        return (fdrLoto || fdrWo.RequiresLoto)
+            ? MimicConstructionOverlay.LOTO_REQUIRED
+            : MimicConstructionOverlay.NO_LOTO;
+    }
+
+    private static bool DoesConstructionRequireLoto(
+        ConstructionProjectRecord project,
+        IReadOnlyList<WorkOrderRecord> openWorkOrders,
+        bool isTurbineLotoLocked)
+    {
+        if (isTurbineLotoLocked || project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING)
+        {
+            return true;
+        }
+
+        var activeWo = openWorkOrders.FirstOrDefault(w =>
+            string.Equals(w.ExpansionProjectId, project.ProjectId, StringComparison.OrdinalIgnoreCase)
+            && w.Status is WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.WAITING_OFFLINE_WINDOW);
+        if (activeWo is not null)
+        {
+            return activeWo.RequiresLoto;
+        }
+
+        return project.Stage == ConstructionStage.ELECTRICAL_TIE_IN && project.RequiresFullFarmOutage;
+    }
+
+    private static ElectricalAssetState? FindAsset(IReadOnlyList<ElectricalAssetState> assets, string assetId) =>
+        assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
+
+    private static bool HasControllerFault(IReadOnlyList<PlayerSystemHealthRecord> health, string moduleId) =>
+        health.Any(h =>
+            string.Equals(h.ModuleId, moduleId, StringComparison.OrdinalIgnoreCase)
+            && h.HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT);
+
+    private static bool HasTurbineControllerTimeout(IReadOnlyList<PlayerSystemHealthRecord> health, string turbineId)
+    {
+        string prefix = $"{turbineId}-";
+        return health.Any(h =>
+            h.ModuleId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && h.HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT);
+    }
+}
