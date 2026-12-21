@@ -41,7 +41,7 @@
                                 debug:DebugTag.Info="[WP-TOP-SAVE-BTN] Save Active Career Slot Immediately" />
                         <TextBlock x:Name="WP_TOP_BRAND" Text="WINDPARK SCADA" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" Margin="0,0,12,0"
                                    debug:DebugTag.Info="[WP-TOP-BRAND] Application Title Badge" />
-                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"
+                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="156" Margin="0,0,10,0"
                                    debug:DebugTag.Info="[WP-TOP-TICK] Simulation Day, 24h Clock &amp; Tick Counter (1 simulated minute per tick; 1 game hr = 10 real min at 1x)" />
                         <Button x:Name="WP_TOP_SPEED_PAUSE" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,6,0"
                                 Width="35" Padding="0" VerticalAlignment="Stretch"
@@ -98,18 +98,18 @@
 
                     <StackPanel x:Name="WP_TOP_KPIS" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"
                                 debug:DebugTag.Info="[WP-TOP-KPIS] Live Site Weather Telemetry &amp; Help Shortcut">
-                        <Border x:Name="WP_TOP_KPI_WIND" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" Margin="0,0,6,0"
+                        <Border x:Name="WP_TOP_KPI_WIND" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="126" Margin="0,0,6,0"
                                 debug:DebugTag.Info="[WP-TOP-KPI-WIND] Free-Stream Wind Speed (m/s) &amp; Meteorological Wind Direction (deg)">
-                            <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" TextAlignment="Center" />
                         </Border>
-                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" Margin="0,0,6,0"
+                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="198" Margin="0,0,6,0"
                                 debug:DebugTag.PlayerTip="Live Ambient Temperature (°C), Relative Humidity (%), and Sky Cloud Cover (NWS METAR code)"
                                 debug:DebugTag.Info="[WP-TOP-KPI-WEATHER-SUMMARY] Live Site Ambient Temperature, Relative Humidity &amp; Sky Cloud Cover Summary">
-                            <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" />
+                            <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" TextAlignment="Center" />
                         </Border>
-                        <Border x:Name="WP_TOP_KPI_RAIN" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" Margin="0,0,6,0"
+                        <Border x:Name="WP_TOP_KPI_RAIN" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="124" Margin="0,0,6,0"
                                 debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate (mm/h): Rain Alert Badge">
-                            <TextBlock Text="{Binding RainDisplay}" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding RainDisplay}" Typography.NumeralAlignment="Tabular" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" />
                         </Border>
                         <Button x:Name="WP_TOP_HELP_BTN" Content="?" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" FontSize="12" Width="28" Padding="0,3" Click="OpenHelpHandbookButton_Click"
                                 debug:DebugTag.PlayerTip="Open Control-Room Quick Reference &amp; Operator Handbook (F1)"
@@ -172,6 +172,7 @@
                                 <Setter Property="Margin" Value="0,0,0,4" />
                                 <Setter Property="Background" Value="Transparent" />
                                 <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -194,7 +195,9 @@
                                         BorderBrush="{Binding RowBorderBrush}"
                                         BorderThickness="{Binding RowBorderThickness}"
                                         CornerRadius="3"
-                                        Padding="6,5"
+                                        Padding="{Binding RowPadding}"
+                                        UseLayoutRounding="True"
+                                        SnapsToDevicePixels="True"
                                         Cursor="Hand"
                                         debug:DebugTag.PlayerTip="Click to view full alarm details (dims once read)"
                                         debug:DebugTag.Info="[WP-ALARM-ROW] Compact SCADA Alarm Row (Color-Coded Unread Outline + Dimmed Read State)">

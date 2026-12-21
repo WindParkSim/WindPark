@@ -93,26 +93,34 @@
                                 <Setter Property="Margin" Value="0,0,0,6" />
                                 <Setter Property="Background" Value="Transparent" />
                                 <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Border x:Name="NavBorder"
                                                     Background="#16202C"
-                                                    BorderBrush="#263445"
-                                                    BorderThickness="1"
                                                     CornerRadius="4"
-                                                    Padding="10,8">
-                                                <ContentPresenter />
+                                                    UseLayoutRounding="True"
+                                                    SnapsToDevicePixels="True">
+                                                <Grid>
+                                                    <ContentPresenter Margin="11,9" />
+                                                    <Border x:Name="NavOutline"
+                                                            BorderBrush="#263445"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            IsHitTestVisible="False"
+                                                            SnapsToDevicePixels="True" />
+                                                </Grid>
                                             </Border>
                                             <ControlTemplate.Triggers>
-                                                <Trigger Property="IsSelected" Value="True">
-                                                    <Setter TargetName="NavBorder" Property="Background" Value="#12343A" />
-                                                    <Setter TargetName="NavBorder" Property="BorderBrush" Value="#2DD4BF" />
-                                                    <Setter TargetName="NavBorder" Property="BorderThickness" Value="1.5" />
-                                                </Trigger>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="NavBorder" Property="Background" Value="#212F40" />
-                                                    <Setter TargetName="NavBorder" Property="BorderBrush" Value="#4B637E" />
+                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="#4B637E" />
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="NavBorder" Property="Background" Value="#12343A" />
+                                                    <Setter TargetName="NavOutline" Property="BorderBrush" Value="#2DD4BF" />
+                                                    <Setter TargetName="NavOutline" Property="BorderThickness" Value="1.5" />
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>

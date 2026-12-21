@@ -36,6 +36,9 @@ public sealed class AlarmRowItem : ObservableBase
 {
     private static readonly Thickness UnreadBorderThickness = new(2.0);
     private static readonly Thickness ReadBorderThickness = new(1.0);
+    // Compensate padding by +1px per edge when Read (1px border vs 2px Unread) so clicking an unread alarm produces 0px list shift.
+    private static readonly Thickness UnreadRowPadding = new(6, 5, 6, 5);
+    private static readonly Thickness ReadRowPadding = new(7, 6, 7, 6);
 
     private readonly Brush _unreadBackgroundBrush;
     private readonly Brush _unreadBorderBrush;
@@ -115,6 +118,7 @@ public sealed class AlarmRowItem : ObservableBase
             {
                 OnPropertyChanged(nameof(RowFontWeight));
                 OnPropertyChanged(nameof(RowBorderThickness));
+                OnPropertyChanged(nameof(RowPadding));
                 OnPropertyChanged(nameof(RowBackgroundBrush));
                 OnPropertyChanged(nameof(RowBorderBrush));
                 OnPropertyChanged(nameof(CodeForegroundBrush));
@@ -125,6 +129,7 @@ public sealed class AlarmRowItem : ObservableBase
 
     public FontWeight RowFontWeight => IsRead ? FontWeights.Normal : FontWeights.Bold;
     public Thickness RowBorderThickness => IsRead ? ReadBorderThickness : UnreadBorderThickness;
+    public Thickness RowPadding => IsRead ? ReadRowPadding : UnreadRowPadding;
     public Brush RowBackgroundBrush => IsRead ? _readBackgroundBrush : _unreadBackgroundBrush;
     public Brush RowBorderBrush => IsRead ? _readBorderBrush : _unreadBorderBrush;
     public Brush CodeForegroundBrush => IsRead ? _readCodeForegroundBrush : _unreadCodeForegroundBrush;
@@ -873,6 +878,27 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     {
         int nextSpeed = _session.IsPaused || _session.SpeedMultiplier == 0 ? 1 : 0;
         SetSpeedCommand.Execute(nextSpeed.ToString());
+    }
+
+    /// <summary>
+    /// Synchronizes speed/pause button highlights and status text immediately with the session host
+    /// (e.g., when boot hydration or the UI walkthrough pauses/resumes between 1X ticks).
+    /// </summary>
+    public void SyncPlaybackState()
+    {
+        if (_session.IsPaused || _session.SpeedMultiplier <= 0)
+        {
+            if (!SpeedStatusDisplay.StartsWith("PAUSED", StringComparison.Ordinal))
+            {
+                SpeedStatusDisplay = "PAUSED";
+            }
+        }
+        else if (!_wasAutoSlowedTo1x || _session.SpeedMultiplier != 1)
+        {
+            _wasAutoSlowedTo1x = false;
+            SpeedStatusDisplay = $"{_session.SpeedMultiplier}X LIVE";
+        }
+        UpdateSpeedHighlight();
     }
 
     public RelayCommand SetSpeedCommand { get; }

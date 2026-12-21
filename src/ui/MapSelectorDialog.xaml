@@ -45,25 +45,35 @@
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="Margin" Value="0,0,8,10" />
                     <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="CardRoot"
                                         Background="{StaticResource ScadaPanelAltBrush}"
-                                        BorderBrush="#263547"
-                                        BorderThickness="1.4"
                                         CornerRadius="4"
-                                        Padding="12">
-                                    <ContentPresenter />
+                                        UseLayoutRounding="True"
+                                        SnapsToDevicePixels="True">
+                                    <Grid>
+                                        <ContentPresenter Margin="13" />
+                                        <Border x:Name="CardOutline"
+                                                BorderBrush="#263547"
+                                                BorderThickness="1.4"
+                                                CornerRadius="4"
+                                                IsHitTestVisible="False"
+                                                SnapsToDevicePixels="True" />
+                                    </Grid>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="#4B637E" />
+                                        <Setter TargetName="CardRoot" Property="Background" Value="#1D2938" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="#4B637E" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter TargetName="CardRoot" Property="Background" Value="#231836" />
-                                        <Setter TargetName="CardRoot" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
-                                        <Setter TargetName="CardRoot" Property="BorderThickness" Value="2.2" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
+                                        <Setter TargetName="CardOutline" Property="BorderThickness" Value="2.2" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -116,14 +126,22 @@
         <!-- FOOTER -->
         <Border x:Name="WP_MAPSEL_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,12,0,0"
                 debug:DebugTag.Info="[WP-MAPSEL-FOOTER] Selected Map Summary &amp; Start Career Actions">
-            <Grid>
+            <Grid MinHeight="34">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding SelectedFooterSummary}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding SelectedFooterSummary}"
+                           ToolTip="{Binding SelectedFooterSummary}"
+                           FontSize="11"
+                           Foreground="{StaticResource ScadaMutedBrush}"
+                           VerticalAlignment="Center"
+                           MaxHeight="32"
+                           TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="WP_MAPSEL_CANCEL_BTN"
                             Content="CANCEL"
                             Style="{StaticResource ScadaButtonStyle}"

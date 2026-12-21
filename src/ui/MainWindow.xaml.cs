@@ -192,8 +192,23 @@ public partial class MainWindow : Window
         SyncPlantDiagramResetButton();
         ResetLeftColumnSplitterRatio();
 
+        // Hold simulation paused BEFORE ViewModel creation & session.Start() when hydrating so RunLoopAsync
+        // cannot race tick 0->1 and the UI never flashes full-bright "PLANT ONLINE / 1X" for one frame.
+        if (willStartHydration)
+        {
+            _session.SetPaused(true);
+        }
+
         _viewModel = CreateBoundViewModel(newSession, _debugUiEnabled);
         _latestSnapshot = newSession.CurrentSnapshot;
+
+        if (willStartHydration)
+        {
+            _bootRevealedElements.Clear();
+            SetBootStandbyState();
+            _viewModel.SetBootHydrationBannerState(true, "Establishing SCADA telemetry channels...");
+        }
+
         DataContext = _viewModel;
         SubscribeToSession(_session);
 
@@ -252,6 +267,7 @@ public partial class MainWindow : Window
         session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         session.SessionSaved += OnSessionSaved;
         session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
+        session.PlaybackStateChanged += OnPlaybackStateChanged;
     }
 
     private void UnsubscribeFromSession(ISimulationSessionHost session)
@@ -261,7 +277,20 @@ public partial class MainWindow : Window
         session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         session.SessionSaved -= OnSessionSaved;
         session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
+        session.PlaybackStateChanged -= OnPlaybackStateChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            _viewModel.SyncPlaybackState();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(_viewModel.SyncPlaybackState);
+        }
     }
 
     private void CloseAllChildWindows()
@@ -305,10 +334,12 @@ public partial class MainWindow : Window
                 RestoreAllBootElementsImmediate();
                 _viewModel.SetBootVisibleTurbineLimit(null);
                 _viewModel.SetBootHydrationBannerState(false);
+                _viewModel.SyncPlaybackState();
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
                 UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
+                _viewModel.SyncPlaybackState();
             });
         };
         _bootHydrationSequencer.Begin();
@@ -1569,14 +1600,16 @@ public partial class MainWindow : Window
         {
             var emptyText = new TextBlock
             {
-                Text = "0 Turbines Commissioned. Open Farm Expansion to build Pad #1.",
+                Text = "0 Turbines Commissioned. Open Construction... to build Pad #1.",
                 Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeights.SemiBold,
+                TextAlignment = TextAlignment.Center
             };
-            Canvas.SetLeft(emptyText, Math.Max(16, (w - 460) * 0.5));
-            Canvas.SetTop(emptyText, Math.Max(16, (h - 20) * 0.5));
+            emptyText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(emptyText, Math.Max(16, (w - emptyText.DesiredSize.Width) * 0.5));
+            Canvas.SetTop(emptyText, Math.Max(16, (h - emptyText.DesiredSize.Height) * 0.5));
             SiteWakeCanvas.Children.Add(emptyText);
             return;
         }

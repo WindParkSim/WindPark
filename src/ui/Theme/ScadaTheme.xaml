@@ -282,48 +282,58 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="BtnBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="3"
-                            Padding="0"
-                            ClipToBounds="True">
-                        <Grid>
-                            <Border x:Name="SubtleTealOverlay"
-                                    Background="{StaticResource ScadaNominalBrush}"
-                                    CornerRadius="2"
-                                    IsHitTestVisible="False"
-                                    Opacity="0" />
-                            <Border x:Name="EmergencyStateOverlay"
-                                    Background="{StaticResource ScadaEmergencySelectedFillBrush}"
-                                    CornerRadius="2"
-                                    IsHitTestVisible="False"
-                                    Opacity="0" />
-                            <Border x:Name="OneShotOutlineOverlay"
-                                    Background="Transparent"
-                                    BorderBrush="{StaticResource ScadaNominalBrush}"
-                                    BorderThickness="1.5"
-                                    CornerRadius="2"
-                                    IsHitTestVisible="False"
-                                    Opacity="0" />
-                            <ContentPresenter Margin="{TemplateBinding Padding}"
-                                              HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
+                    <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
+                        <Border x:Name="BtnBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                Padding="0"
+                                ClipToBounds="True">
+                            <Grid>
+                                <Border x:Name="SubtleTealOverlay"
+                                        Background="{StaticResource ScadaNominalBrush}"
+                                        CornerRadius="2"
+                                        IsHitTestVisible="False"
+                                        Opacity="0" />
+                                <Border x:Name="EmergencyStateOverlay"
+                                        Background="{StaticResource ScadaEmergencySelectedFillBrush}"
+                                        CornerRadius="2"
+                                        IsHitTestVisible="False"
+                                        Opacity="0" />
+                                <Border x:Name="OneShotOutlineOverlay"
+                                        Background="Transparent"
+                                        BorderBrush="{StaticResource ScadaNominalBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="2"
+                                        IsHitTestVisible="False"
+                                        Opacity="0" />
+                                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <!-- Overlay stroke keeps outer button geometry constant across 1px <-> 1.5px state transitions -->
+                        <Border x:Name="BtnOutline"
+                                Background="Transparent"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                IsHitTestVisible="False"
+                                SnapsToDevicePixels="True" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <!-- Hover uses slightly brighter neutral fill + neutral slate lift (NEVER teal) -->
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaHoverBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaHoverBorderBrush}" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{StaticResource ScadaHoverBorderBrush}" />
                         </Trigger>
 
                         <!-- Finished Stateful / Instant Selection: motion stops -> Bright Teal 1.5px outline + dimmed solid Subtle Teal fill -->
                         <Trigger Property="theme:ActionButton.State" Value="CONFIRMED_SELECTED">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.16" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
@@ -331,8 +341,8 @@
                         <!-- Finished One-Shot: motion stops into solid Subtle Teal fill + 3x Bright Teal outline flash (~2.28s) -> Idle -->
                         <Trigger Property="theme:ActionButton.State" Value="CONFIRMED_COMPLETE">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.16" />
                             <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="1.0" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
@@ -358,8 +368,8 @@
 
                         <!-- Sole emergency choice selection exception: 911 / USCG selected state -->
                         <Trigger Property="theme:ActionButton.State" Value="EMERGENCY_SELECTED">
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaCriticalBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{StaticResource ScadaCriticalBrush}" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1.5" />
                             <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0.52" />
                             <Setter Property="Foreground" Value="{StaticResource ScadaSoftDangerTextBrush}" />
                         </Trigger>
@@ -367,8 +377,8 @@
                         <!-- Rejected / Failed / Offline: stop flash immediately, NO bright Teal outline, clean Idle slate -->
                         <Trigger Property="theme:ActionButton.State" Value="REJECTED">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="{StaticResource ScadaNeutralButtonBorderBrush}" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0" />
                             <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="0" />
                         </Trigger>
@@ -376,14 +386,14 @@
                         <!-- Tactile mouse-down press ignition: immediate Subtle Teal fill before release -->
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="BtnBorder" Property="Background" Value="#16222E" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#324E5B" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="#324E5B" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.28" />
                         </Trigger>
 
                         <!-- Proactively disabled / gated state -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="BtnBorder" Property="Background" Value="#121922" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#222E3D" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="#222E3D" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0" />
                             <Setter TargetName="OneShotOutlineOverlay" Property="Opacity" Value="0" />
                             <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0" />
@@ -396,8 +406,8 @@
                              Placed AFTER IsEnabled="False" so repeat-click-disabled queued buttons remain crisp at Opacity 1.0. -->
                         <Trigger Property="theme:ActionButton.State" Value="QUEUED_PAUSED">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#2B424E" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="#2B424E" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.18" />
                             <Setter Property="Foreground" Value="#D5E4EE" />
                             <Setter Property="Opacity" Value="1.0" />
@@ -421,8 +431,8 @@
                              Persists until engine verifies completion, supersedes, or rejects. -->
                         <Trigger Property="theme:ActionButton.State" Value="EXECUTING">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
-                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#324E5B" />
-                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="BtnOutline" Property="BorderBrush" Value="#324E5B" />
+                            <Setter TargetName="BtnOutline" Property="BorderThickness" Value="1" />
                             <Setter TargetName="SubtleTealOverlay" Property="Opacity" Value="0.36" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                             <Setter Property="Opacity" Value="1.0" />

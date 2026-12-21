@@ -728,6 +728,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public event Action? CustomInspectionTrackersChanged;
     public event Action<string>? SessionSaved;
     public event Action<bool>? DebugUiEnabledChanged;
+    public event Action? PlaybackStateChanged;
 
     public void SetDebugUiEnabled(bool enabled)
     {
@@ -1035,6 +1036,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
     public void SetSpeedMultiplier(int multiplier)
     {
+        int prevSpeed = _speedMultiplier;
+        bool prevPaused = _isPaused;
         _speedMultiplier = multiplier switch
         {
             <= 0 => 0,
@@ -1052,12 +1055,21 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
 
         _actionButtons.SetPaused(_isPaused);
+        if (_speedMultiplier != prevSpeed || _isPaused != prevPaused)
+        {
+            PlaybackStateChanged?.Invoke();
+        }
     }
 
     public void SetPaused(bool paused)
     {
+        bool changed = _isPaused != paused;
         _isPaused = paused;
         _actionButtons.SetPaused(paused);
+        if (changed)
+        {
+            PlaybackStateChanged?.Invoke();
+        }
     }
 
     public void Start()

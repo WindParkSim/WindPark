@@ -328,13 +328,17 @@ public partial class ScadaStatusBar : UserControl
         Brush resolvedBadgeBorder = BadgeForegroundOverride ?? BorderBrushOverride ?? badgeBorder;
         Brush resolvedMsgFg = MessageForegroundOverride ?? msgFg;
 
+        bool hasAccentBottomBorder = Severity is ScadaStatusSeverity.Critical or ScadaStatusSeverity.Offline;
         SetValue(EffectiveBackgroundPropertyKey, bg);
         SetValue(EffectiveBorderBrushPropertyKey, resolvedBorder);
-        SetValue(EffectiveBorderThicknessPropertyKey, Severity is ScadaStatusSeverity.Critical or ScadaStatusSeverity.Offline
+        SetValue(EffectiveBorderThicknessPropertyKey, hasAccentBottomBorder
             ? new Thickness(1, 1, 1, 1.5)
             : new Thickness(1));
         SetValue(EffectiveCornerRadiusPropertyKey, new CornerRadius(isTwoLine ? 4 : 3));
-        SetValue(EffectivePaddingPropertyKey, isTwoLine ? new Thickness(7, 4, 7, 4) : new Thickness(8, 3, 8, 3));
+        // Compensate bottom padding by 0.5px when bottom border is 1.5px so inner text baseline stays strictly motionless.
+        SetValue(EffectivePaddingPropertyKey, isTwoLine
+            ? new Thickness(7, 4, 7, hasAccentBottomBorder ? 3.5 : 4)
+            : new Thickness(8, 3, 8, hasAccentBottomBorder ? 2.5 : 3));
 
         SetValue(EffectiveBadgeBackgroundPropertyKey, resolvedBadgeBg);
         SetValue(EffectiveBadgeBorderBrushPropertyKey, resolvedBadgeBorder);
