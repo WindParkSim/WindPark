@@ -294,6 +294,11 @@
                                     CornerRadius="2"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
+                            <Border x:Name="ExecutingPulseOverlay"
+                                    Background="{StaticResource ScadaNominalBrush}"
+                                    CornerRadius="2"
+                                    IsHitTestVisible="False"
+                                    Opacity="0" />
                             <Border x:Name="EmergencyStateOverlay"
                                     Background="{StaticResource ScadaEmergencySelectedFillBrush}"
                                     CornerRadius="2"
@@ -385,16 +390,16 @@
                             <Trigger.EnterActions>
                                 <BeginStoryboard x:Name="ExecutingTealPulseStoryboard">
                                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                        <DoubleAnimation Storyboard.TargetName="TealStateOverlay"
+                                        <DoubleAnimation Storyboard.TargetName="ExecutingPulseOverlay"
                                                          Storyboard.TargetProperty="Opacity"
-                                                         From="0.14"
-                                                         To="0.62"
-                                                         Duration="0:0:0.85" />
+                                                         From="0.06"
+                                                         To="0.42"
+                                                         Duration="0:0:0.75" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
+                                <RemoveStoryboard BeginStoryboardName="ExecutingTealPulseStoryboard" />
                             </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>

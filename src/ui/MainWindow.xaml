@@ -2014,39 +2014,49 @@
                                                 BorderBrush="{Binding SelectedStatusBannerBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="4"
-                                                Padding="7,5"
+                                                Padding="0"
                                                 Margin="0,0,0,5"
                                                 debug:DebugTag.Info="[WP-DETAIL-STATUS-BAR] Live Turbine Operational Status &amp; Active Command Transition Bar">
-                                            <Border.Style>
-                                                <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="#0E151E" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSelectedTransitionExecuting}" Value="True">
-                                                            <DataTrigger.EnterActions>
-                                                                <BeginStoryboard x:Name="TransitionPulseStoryboard">
-                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                        <ColorAnimation Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                                                                                        From="#102930" To="#164E56" Duration="0:0:0.9" />
-                                                                    </Storyboard>
-                                                                </BeginStoryboard>
-                                                            </DataTrigger.EnterActions>
-                                                            <DataTrigger.ExitActions>
-                                                                <StopStoryboard BeginStoryboardName="TransitionPulseStoryboard" />
-                                                            </DataTrigger.ExitActions>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
+                                            <Border.Background>
+                                                <SolidColorBrush Color="#0E151E" />
+                                            </Border.Background>
                                             <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="9" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Border Grid.Column="0" Background="{Binding SelectedStatusBadgeBg}" BorderBrush="{Binding SelectedStatusBannerBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding SelectedStatusBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedStatusBannerBrush}" HorizontalAlignment="Center" />
+                                                <Border x:Name="WP_DETAIL_STATUS_PULSE_OVERLAY"
+                                                        Background="{StaticResource ScadaNominalBrush}"
+                                                        CornerRadius="3"
+                                                        IsHitTestVisible="False"
+                                                        Opacity="0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelectedTransitionExecuting}" Value="True">
+                                                                    <DataTrigger.EnterActions>
+                                                                        <BeginStoryboard x:Name="TransitionPulseStoryboard">
+                                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                                 From="0.06" To="0.34" Duration="0:0:0.75" />
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </DataTrigger.EnterActions>
+                                                                    <DataTrigger.ExitActions>
+                                                                        <RemoveStoryboard BeginStoryboardName="TransitionPulseStoryboard" />
+                                                                    </DataTrigger.ExitActions>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
                                                 </Border>
-                                                <TextBlock Grid.Column="2" Text="{Binding SelectedStatusDetailText}" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                <Grid Margin="7,5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="9" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Background="{Binding SelectedStatusBadgeBg}" BorderBrush="{Binding SelectedStatusBannerBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SelectedStatusBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SelectedStatusBannerBrush}" HorizontalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="2" Text="{Binding SelectedStatusDetailText}" FontSize="11" FontWeight="SemiBold" Foreground="#F1F5F9" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                </Grid>
                                             </Grid>
                                         </Border>
 

@@ -230,6 +230,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         bool IsEmergencyStop = false);
 
     private PendingUnitAction? _pendingUnitAction;
+    private bool _isTransitionExecuting;
     private bool _isFeatheringTransitioning;
     private string _featherActuationStatusText = "ACTIVE: Balanced Nominal (OEM Default)";
     private Brush _featherActuationBrush = ActiveGreenBrush;
@@ -652,6 +653,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
     public Brush FeatherBrush { get => _featherBrush; private set => SetProperty(ref _featherBrush, value); }
     public Brush FeatherBadgeBackground { get => _featherBadgeBackground; private set => SetProperty(ref _featherBadgeBackground, value); }
     public string FeatherSummaryText { get => _featherSummaryText; private set => SetProperty(ref _featherSummaryText, value); }
+    public bool IsTransitionExecuting { get => _isTransitionExecuting; private set => SetProperty(ref _isTransitionExecuting, value); }
     public bool IsFeatheringTransitioning { get => _isFeatheringTransitioning; private set => SetProperty(ref _isFeatheringTransitioning, value); }
     public string FeatherActuationStatusText { get => _featherActuationStatusText; private set => SetProperty(ref _featherActuationStatusText, value); }
     public Brush FeatherActuationBrush { get => _featherActuationBrush; private set => SetProperty(ref _featherActuationBrush, value); }
@@ -712,6 +714,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             {
                 _pendingPitchAlgorithm = value.Algorithm;
                 IsFeatheringTransitioning = true;
+                IsTransitionExecuting = true;
                 FeatherActuationStatusText = $"SLEWING HYDRAULICS → {value.DisplayName}...";
                 FeatherActuationBrush = InfoBrush;
                 FeatherSummaryText = $"{value.OperationalSummary}  (Wake Width {value.WakeWidthScale:F2}x, Depth {value.WakeDepthScale:F2}x)";
@@ -909,14 +912,28 @@ public sealed class TurbineDetailViewModel : ObservableBase
         }
         string? shownCustomName = _hasPendingCustomName ? _pendingCustomName : unit.CustomName;
 
-        // Reconcile pending unit supervisory action once the engine snapshot reflects the transition or target state.
+        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+        bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+
+        // Reconcile pending unit supervisory action once the engine snapshot reflects the matching transition or target state.
         if (_pendingUnitAction is not null)
         {
-            bool confirmed = unit.TransitionPhase != TurbineTransitionPhase.NONE
-                || (_pendingUnitAction.TargetLoto.HasValue && unit.LotoLocked == _pendingUnitAction.TargetLoto.Value)
-                || (_pendingUnitAction.TargetDeratePct.HasValue && (Math.Abs(unit.DerateCapPct - _pendingUnitAction.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue))
-                || (_pendingUnitAction.IsEmergencyStop && unit.EmergencyStopLockout)
-                || snapshot.Tick >= _pendingUnitAction.IssuedTick + 3;
+            bool confirmed = _pendingUnitAction.ActionType switch
+            {
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => isSpinningDown || unit.ParkedByOperator,
+                CommandType.COMMAND_TURBINE_RESTART => isStarting || (!unit.ParkedByOperator && unit.BreakerClosed && unit.TransitionPhase == TurbineTransitionPhase.NONE),
+                CommandType.REBOOT_TURBINE_CONTROLLER => isRebootingPlc,
+                CommandType.ENGAGE_TURBINE_LOTO => unit.LotoLocked,
+                CommandType.REMOVE_TURBINE_LOTO => !unit.LotoLocked,
+                CommandType.SET_TURBINE_DERATE_CAP when _pendingUnitAction.TargetDeratePct.HasValue =>
+                    Math.Abs(unit.DerateCapPct - _pendingUnitAction.TargetDeratePct.Value) < 0.5 || unit.TargetDerateCapPct.HasValue,
+                CommandType.EMERGENCY_STOP_TURBINE => unit.EmergencyStopLockout,
+                _ => unit.TransitionPhase != TurbineTransitionPhase.NONE
+            } || snapshot.Tick >= _pendingUnitAction.IssuedTick + 3;
 
             if (confirmed)
             {
@@ -1054,13 +1071,13 @@ public sealed class TurbineDetailViewModel : ObservableBase
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
-            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
+            : (_pendingUnitAction is not null
                 ? _pendingUnitAction.BadgeText
                 : unit.OperationalState.ToString());
         StateBrush = isLoto
             ? LotoBorderBrush
-            : (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE
-                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush)
+            : (_pendingUnitAction is not null
+                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
                 : ScadaMainViewModel.GetStateBrush(unit.OperationalState));
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
@@ -1199,12 +1216,23 @@ public sealed class TurbineDetailViewModel : ObservableBase
         }
 
         // Live Operational Status & Active Command Execution Banner (shared with WP-DETAIL-STATUS-BAR)
-        if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        bool isPitchActuatingNow = unit.TargetPitchAlgorithm.HasValue
+            || (_pendingPitchAlgorithm.HasValue && _pendingPitchAlgorithm.Value != unit.PitchAlgorithm);
+        IsTransitionExecuting = !unit.EmergencyStopLockout
+            && !unit.NacelleFireActive
+            && (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                || (_pendingUnitAction is not null && !_pendingUnitAction.IsEmergencyStop)
+                || (!isLoto && (isPitchActuatingNow
+                    || unit.TargetDerateCapPct.HasValue
+                    || unit.TargetWakeSteeringOffsetDeg.HasValue
+                    || unit.YawUntwistTicksRemaining > 0)));
+
+        if (_pendingUnitAction is not null)
         {
             ActiveCommandBadge = _pendingUnitAction.BadgeText;
             ActiveCommandStatusText = _pendingUnitAction.StatusText;
-            ActiveCommandBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
-            ActiveCommandBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+            ActiveCommandBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush;
+            ActiveCommandBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : NominalBgBrush;
         }
         else
         {
@@ -1218,11 +1246,11 @@ public sealed class TurbineDetailViewModel : ObservableBase
             UnitControlBadgeBrush = CriticalBrush;
             UnitControlBadgeBg = CriticalBgBrush;
         }
-        else if (_pendingUnitAction is not null && unit.TransitionPhase == TurbineTransitionPhase.NONE)
+        else if (_pendingUnitAction is not null)
         {
             UnitControlBadgeText = _pendingUnitAction.IsEmergencyStop ? "E-STOP ORDERED" : "COMMANDED";
-            UnitControlBadgeBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : InfoBrush;
-            UnitControlBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : InfoBgBrush;
+            UnitControlBadgeBrush = _pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush;
+            UnitControlBadgeBg = _pendingUnitAction.IsEmergencyStop ? CriticalBgBrush : NominalBgBrush;
         }
         else if (isLoto)
         {
@@ -1233,8 +1261,8 @@ public sealed class TurbineDetailViewModel : ObservableBase
         else if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
             UnitControlBadgeText = "IN TRANSITION";
-            UnitControlBadgeBrush = InfoBrush;
-            UnitControlBadgeBg = InfoBgBrush;
+            UnitControlBadgeBrush = NominalBrush;
+            UnitControlBadgeBg = NominalBgBrush;
         }
         else
         {
@@ -1271,14 +1299,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
             Boost110VisualState = Math.Abs(effDerate - 110.0) < 1.0 ? activeState : ScadaButtonVisualState.Normal;
         }
 
-        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
-            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
-        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
-            or TurbineTransitionPhase.STARTING_GRID_SYNC;
-        bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
-
-        ParkVisualState = (isParkPending || isSpinningDown)
+        ParkVisualState = (isParkPending || (isSpinningDown && !isRestartPending))
             ? ScadaButtonVisualState.Executing
             : (isParkedSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
         LotoVisualState = lotoPending
@@ -1290,7 +1311,7 @@ public sealed class TurbineDetailViewModel : ObservableBase
         RemoveLotoVisualState = isLotoPendingOff
             ? ScadaButtonVisualState.Executing
             : (isLotoOffSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
-        RestartVisualState = (isRestartPending || isStarting)
+        RestartVisualState = (isRestartPending || (isStarting && !isParkPending))
             ? ScadaButtonVisualState.Executing
             : (isRunningSelected ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal);
         RebootPlcVisualState = (isRebootPending || isRebootingPlc)

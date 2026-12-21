@@ -146,17 +146,47 @@
                 </UniformGrid>
 
                 <!-- Line 3: Compact Live Operational Status & Active Command Execution Strip -->
-                <Border x:Name="WP_TDET_STATUS_BAR" Background="#0E151E" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4"
+                <Border x:Name="WP_TDET_STATUS_BAR" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="0"
                         debug:DebugTag.Info="[WP-TDET-STATUS-BAR] Live Turbine Operational Status &amp; Active Command Execution">
+                    <Border.Background>
+                        <SolidColorBrush Color="#0E151E" />
+                    </Border.Background>
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="128" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="{Binding ActiveCommandBadgeBg}" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ActiveCommandBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding ActiveCommandBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Border x:Name="WP_TDET_STATUS_PULSE_OVERLAY"
+                                Background="{StaticResource ScadaNominalBrush}"
+                                CornerRadius="2"
+                                IsHitTestVisible="False"
+                                Opacity="0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTransitionExecuting}" Value="True">
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="TurbineDetailTransitionPulseStoryboard">
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                         From="0.06" To="0.34" Duration="0:0:0.75" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <RemoveStoryboard BeginStoryboardName="TurbineDetailTransitionPulseStoryboard" />
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                         </Border>
-                        <TextBlock Grid.Column="1" Text="{Binding ActiveCommandStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <Grid Margin="7,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="128" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{Binding ActiveCommandBadgeBg}" BorderBrush="{Binding ActiveCommandBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ActiveCommandBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding ActiveCommandBrush}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding ActiveCommandStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0" />
+                        </Grid>
                     </Grid>
                 </Border>
             </StackPanel>

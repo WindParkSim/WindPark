@@ -78,7 +78,7 @@ public static class TurbineStatusFormatter
                     $"Turbine PLC cycling and running relay self-test (~{rem} min)."),
                 _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
             };
-            return new(badge, text, InfoBrush, InfoBgBrush);
+            return new(badge, text, NominalBrush, NominalBgBrush);
         }
 
         if (unit.EmergencyStopLockout)
@@ -130,8 +130,8 @@ public static class TurbineStatusFormatter
             return new(
                 "FEATHERING CHANGE",
                 $"Feathering program switching to {spec.DisplayName}. Slewing pitch hydraulics{eta}.{pendingSuffix}",
-                InfoBrush,
-                InfoBgBrush,
+                NominalBrush,
+                NominalBgBrush,
                 IsFeatheringTransition: true);
         }
 
