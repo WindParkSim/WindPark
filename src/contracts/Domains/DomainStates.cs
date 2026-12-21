@@ -1184,6 +1184,7 @@ public sealed record PlantBessGridState(
     int DieselLastTestMinuteOfDay = 360,
     bool DieselFailedToStartLocked = false,
     int DieselTestRunTicksRemaining = 0,
+    int DieselSpoolUpTicksRemaining = 0,
     double PoiVoltagePu = 1.0,
     double PoiReactiveTargetMvar = 0.0,
     double PoiReactiveSupportMvar = 0.0,

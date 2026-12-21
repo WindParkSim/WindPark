@@ -34,7 +34,9 @@ public sealed class BessGridControlViewModelTests
 
         vm.StartSequentialRampInCommand.Execute(null);
         Assert.Contains(session.Commands, c => c.CommandType == CommandType.START_SEQUENTIAL_RAMP_IN);
-        Assert.Contains("STARTING RAMP-IN", vm.RampInButtonLabel, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Sequential Ramp-In", vm.RampInButtonLabel);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.RampInActionState);
+        Assert.Contains("Ramp-In: Queued", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.NotEmpty(vm.Racks);
         Assert.Contains("LFP Containers", vm.BessSizingSummary, StringComparison.OrdinalIgnoreCase);
@@ -195,6 +197,58 @@ public sealed class BessGridControlViewModelTests
 
         finVm.InspectDay(Assert.Single(finVm.DailyRows));
         Assert.Contains("Grid Import 20.00 MWh (+$450.00 Neg-LMP Rev)", finVm.SelectedDayDetail);
+    }
+
+    [Fact]
+    public void BessIslandedAuxSource_DisablesNormalBessModesAndAutoPlantBalance_UntilAuxTransfersAway()
+    {
+        var session = new StubBessSessionHost();
+        var mainVm = new ScadaMainViewModel(session);
+        var bessVm = new BessGridControlViewModel(session);
+
+        Assert.True(mainVm.CanCommandBessNormalModes);
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.CHARGE_ARBITRAGE)));
+        Assert.True(bessVm.CanEnableAutoPlantBalance);
+
+        var islandedSnap = session.CurrentSnapshot with
+        {
+            Tick = 11,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 11,
+                AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
+                BessPcsMode = BessPcsMode.ISLANDED_BLACK_START
+            }
+        };
+
+        mainVm.ApplySnapshot(islandedSnap);
+        bessVm.RefreshFromSnapshot(islandedSnap);
+
+        Assert.False(mainVm.CanCommandBessNormalModes);
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.AUTO_PLANT_BALANCE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.IDLE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.CHARGE_ARBITRAGE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.DISCHARGE_FIRM)));
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.ISLANDED_BLACK_START)));
+        Assert.False(bessVm.CanEnableAutoPlantBalance);
+
+        var restoredSnap = islandedSnap with
+        {
+            Tick = 12,
+            PlantBessGrid = islandedSnap.PlantBessGrid with
+            {
+                Tick = 12,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                BessPcsMode = BessPcsMode.IDLE
+            }
+        };
+
+        mainVm.ApplySnapshot(restoredSnap);
+        bessVm.RefreshFromSnapshot(restoredSnap);
+
+        Assert.True(mainVm.CanCommandBessNormalModes);
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.CHARGE_ARBITRAGE)));
+        Assert.True(bessVm.CanEnableAutoPlantBalance);
     }
 
     private sealed class StubBessSessionHost : ISimulationSessionHost

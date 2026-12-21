@@ -9,6 +9,7 @@ and in GitHub Actions CI.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import sys
@@ -606,6 +607,20 @@ def validate_demo_screenshots(
 
 
 def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) -> None:
+    backlog_cli_path = REPO_ROOT / "tools" / "backlog" / "backlog.py"
+    backlog_specs_dir = REPO_ROOT / "docs" / "backlog"
+    if backlog_cli_path.exists() and backlog_specs_dir.exists():
+        spec = importlib.util.spec_from_file_location("windpark_backlog_cli", backlog_cli_path)
+        if spec is None or spec.loader is None:
+            errs.add(f"Unable to load backlog validator at {backlog_cli_path.relative_to(REPO_ROOT)}")
+            return
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+        for err in mod.validate_backlog(REPO_ROOT, max_complete_override=max_complete):
+            errs.add(f"Backlog: {err}")
+        return
+
     backlog_path = REPO_ROOT / "BACKLOG.md"
     if not backlog_path.exists():
         return
@@ -619,7 +634,7 @@ def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) 
     if len(complete_cards) > max_complete:
         errs.add(
             f"BACKLOG.md: '## ✅ Complete' has {len(complete_cards)} items (max {max_complete}). "
-            f"Run: uv run tools/backlog-pruner/prune_backlog.py"
+            f"Run: uv run tools/backlog/backlog.py prune"
         )
 
 

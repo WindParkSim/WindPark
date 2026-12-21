@@ -245,11 +245,24 @@ public static class ScadaSnapshotProjector
                 "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
                 CommandType.START_SEQUENTIAL_RAMP_IN,
                 ActionButtonKind.ONE_SHOT,
-                null,
+                "SUB-001",
                 "PLANT:RAMP_IN",
                 ActuatorProgressState.EXECUTING,
                 tick,
                 EstimatedTicksRemaining: plant.SequentialRampInRemainingTicks));
+        }
+
+        if (plant.DieselSpoolUpTicksRemaining > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                "ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR",
+                CommandType.SET_AUX_BLACK_START_SOURCE,
+                ActionButtonKind.STATEFUL,
+                "SUB-001",
+                "PLANT:AUX_SOURCE",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: plant.DieselSpoolUpTicksRemaining));
         }
 
         if (plant.PlantEmergencyActive)

@@ -1,0 +1,852 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Media;
+using WindPark.Adapters.Catalog;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Audio;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed partial class ScadaMainViewModel
+{
+    private string _mapTitle = string.Empty;
+
+    public string MapTitle { get => _mapTitle; private set => SetProperty(ref _mapTitle, value); }
+    public Visibility HasCommissionedTurbinesVisibility => _session.CurrentSnapshot.TurbineFleet.Turbines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility EmptyFleetPlaceholderVisibility => _session.CurrentSnapshot.TurbineFleet.Turbines.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private Visibility _debugControlsVisibility = Visibility.Collapsed;
+
+    public Visibility DebugControlsVisibility
+    {
+        get => _debugControlsVisibility;
+        private set => SetProperty(ref _debugControlsVisibility, value);
+    }
+
+    public void SetDebugModeEnabled(bool enabled)
+    {
+        DebugControlsVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public IReadOnlyList<WorkOrderSubsystem> WorkSubsystems { get; }
+    public IReadOnlyList<WorkSchedulingMode> WorkSchedulingModes { get; }
+
+    public ObservableCollection<TurbineRowItem> Turbines { get; } = new();
+
+    public ObservableCollection<AlarmRowItem> ActiveAlarms { get; } = new();
+
+    public ObservableCollection<AlarmHistoryRowItem> AcknowledgedAlarms { get; } = new();
+
+    public ObservableCollection<OperationalLogRowItem> OperationalLog { get; } = new();
+
+    public ObservableCollection<WorkOrderRowItem> WorkOrders { get; } = new();
+
+    public ObservableCollection<InspectionTrackerRowItem> Inspections { get; } = new();
+
+    public ObservableCollection<ElectricalAssetRowItem> ElectricalAssets { get; } = new();
+
+    public ObservableCollection<ScadaSensorRowItem> ScadaSensors { get; } = new();
+
+    public ObservableCollection<WatchlistRowItem> Watchlist { get; } = new();
+
+    public Visibility WatchlistEmptyVisibility => Watchlist.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public string WatchlistCountDisplay => $"{Watchlist.Count} Pinned";
+
+    private string _turbineMatrixCountDisplay = "0 Turbines";
+
+    public string TurbineMatrixCountDisplay { get => _turbineMatrixCountDisplay; private set => SetProperty(ref _turbineMatrixCountDisplay, value); }
+
+    private string _workOrdersMatchCountDisplay = "0 / 0";
+
+    public string WorkOrdersMatchCountDisplay { get => _workOrdersMatchCountDisplay; private set => SetProperty(ref _workOrdersMatchCountDisplay, value); }
+
+    private Visibility _workOrdersEmptyVisibility = Visibility.Collapsed;
+
+    public Visibility WorkOrdersEmptyVisibility { get => _workOrdersEmptyVisibility; private set => SetProperty(ref _workOrdersEmptyVisibility, value); }
+
+    private string _inspectionsMatchCountDisplay = "0 / 0";
+
+    public string InspectionsMatchCountDisplay { get => _inspectionsMatchCountDisplay; private set => SetProperty(ref _inspectionsMatchCountDisplay, value); }
+
+    private Visibility _inspectionsEmptyVisibility = Visibility.Collapsed;
+
+    public Visibility InspectionsEmptyVisibility { get => _inspectionsEmptyVisibility; private set => SetProperty(ref _inspectionsEmptyVisibility, value); }
+
+    public ICollectionView ScadaSensorsView { get; private set; } = null!;
+
+    public ICollectionView OperationalLogView { get; private set; } = null!;
+
+    public ICollectionView WorkOrdersView { get; private set; } = null!;
+
+    public ICollectionView InspectionsView { get; private set; } = null!;
+
+    public ICollectionView AcknowledgedAlarmsView { get; private set; } = null!;
+
+    public IReadOnlyList<string> InspectionTypeFilters { get; } = ["All Types", "Safety", "Maintenance", "Other"];
+
+    public ObservableCollection<string> SensorCategoryFilters { get; } = ["All Categories"];
+
+    public ObservableCollection<string> SensorLocationFilters { get; } = ["All Locations"];
+
+    public ObservableCollection<string> SensorComponentFilters { get; } = ["All Components"];
+
+    private bool HasActiveSensorFilters =>
+        !string.Equals(_selectedSensorCategory, "All Categories", StringComparison.OrdinalIgnoreCase)
+        || !string.Equals(_selectedSensorLocation, "All Locations", StringComparison.OrdinalIgnoreCase)
+        || !string.Equals(_selectedSensorComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+        || _sensorsAlertsOnly
+        || _sensorsWatchedOnly
+        || !string.IsNullOrWhiteSpace(_sensorsFilterText);
+
+    public string SensorsFilterText
+    {
+        get => _sensorsFilterText;
+        set
+        {
+            if (SetProperty(ref _sensorsFilterText, value))
+            {
+                ClearSensorsFilterCommand.RaiseCanExecuteChanged();
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public string SelectedSensorCategory
+    {
+        get => _selectedSensorCategory;
+        set
+        {
+            if (SetProperty(ref _selectedSensorCategory, string.IsNullOrWhiteSpace(value) ? "All Categories" : value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public string SelectedSensorLocation
+    {
+        get => _selectedSensorLocation;
+        set
+        {
+            if (SetProperty(ref _selectedSensorLocation, string.IsNullOrWhiteSpace(value) ? "All Locations" : value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public string SelectedSensorComponent
+    {
+        get => _selectedSensorComponent;
+        set
+        {
+            if (SetProperty(ref _selectedSensorComponent, string.IsNullOrWhiteSpace(value) ? "All Components" : value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public bool SensorsAlertsOnly
+    {
+        get => _sensorsAlertsOnly;
+        set
+        {
+            if (SetProperty(ref _sensorsAlertsOnly, value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public bool SensorsWatchedOnly
+    {
+        get => _sensorsWatchedOnly;
+        set
+        {
+            if (SetProperty(ref _sensorsWatchedOnly, value))
+            {
+                ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
+                RefreshSensorsViewAndCount();
+            }
+        }
+    }
+
+    public void ResetAllSensorFilters()
+    {
+        SelectedSensorCategory = "All Categories";
+        SelectedSensorLocation = "All Locations";
+        SelectedSensorComponent = "All Components";
+        SensorsAlertsOnly = false;
+        SensorsWatchedOnly = false;
+        SensorsFilterText = string.Empty;
+    }
+
+    /// <summary>
+    /// Applies an equipment-and-component sensor filter emitted by TurbineDetailWindow or any
+    /// future equipment detail dialog so WP-TAB-SENSORS immediately focuses on those sensors.
+    /// </summary>
+    public void ApplyEquipmentSensorFilter(SensorFilterNavigationRequest request)
+    {
+        string targetCategory = string.IsNullOrWhiteSpace(request.Category)
+            ? "All Categories"
+            : request.Category.Trim();
+        string targetLocation = string.IsNullOrWhiteSpace(request.HostEntityId)
+            ? "All Locations"
+            : ScadaSensorStatusBuilder.ResolveLocationDisplay(request.HostEntityId);
+        string targetComponent = string.IsNullOrWhiteSpace(request.ComponentKey)
+            ? "All Components"
+            : SensorCatalog.ResolveComponentDisplay(request.ComponentKey);
+
+        EnsureFilterOptionPresent(SensorCategoryFilters, targetCategory);
+        EnsureFilterOptionPresent(SensorLocationFilters, targetLocation);
+        EnsureFilterOptionPresent(SensorComponentFilters, targetComponent);
+
+        SelectedSensorCategory = targetCategory;
+        SelectedSensorLocation = targetLocation;
+        SelectedSensorComponent = targetComponent;
+        SensorsAlertsOnly = false;
+        SensorsWatchedOnly = false;
+        SensorsFilterText = request.SearchText?.Trim() ?? string.Empty;
+        RefreshSensorsViewAndCount();
+
+        string scopeLabel = string.Equals(targetComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+            ? targetLocation
+            : $"{targetLocation} / {targetComponent}";
+        LastCommandStatus = $"Opened Sensors tab filtered to {scopeLabel} ({SensorsMatchCountDisplay}).";
+    }
+
+    private static void EnsureFilterOptionPresent(ObservableCollection<string> options, string value)
+    {
+        if (!options.Any(o => string.Equals(o, value, StringComparison.OrdinalIgnoreCase)))
+        {
+            options.Add(value);
+        }
+    }
+
+    public string SensorsMatchCountDisplay
+    {
+        get => _sensorsMatchCountDisplay;
+        private set => SetProperty(ref _sensorsMatchCountDisplay, value);
+    }
+
+    private void RefreshSensorsViewAndCount()
+    {
+        ScadaSensorsView?.Refresh();
+        int visible = ScadaSensorsView?.Cast<object>().Count() ?? ScadaSensors.Count;
+        SensorsMatchCountDisplay = $"{visible} / {ScadaSensors.Count}";
+    }
+
+    public string OperationalLogFilterText
+    {
+        get => _operationalLogFilterText;
+        set { if (SetProperty(ref _operationalLogFilterText, value)) OperationalLogView?.Refresh(); }
+    }
+
+    public string WorkOrdersFilterText
+    {
+        get => _workOrdersFilterText;
+        set
+        {
+            if (SetProperty(ref _workOrdersFilterText, value))
+            {
+                ClearWorkOrdersFilterCommand.RaiseCanExecuteChanged();
+                RefreshWorkOrdersViewAndCount();
+            }
+        }
+    }
+
+    public bool WorkOrdersHideCompleted
+    {
+        get => _workOrdersHideCompleted;
+        set
+        {
+            if (SetProperty(ref _workOrdersHideCompleted, value))
+            {
+                RefreshWorkOrdersViewAndCount();
+            }
+        }
+    }
+
+    private void RefreshWorkOrdersViewAndCount()
+    {
+        WorkOrdersView?.Refresh();
+        int visible = WorkOrdersView?.Cast<object>().Count() ?? WorkOrders.Count;
+        WorkOrdersMatchCountDisplay = $"{visible} / {WorkOrders.Count}";
+        WorkOrdersEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public string InspectionsFilterText
+    {
+        get => _inspectionsFilterText;
+        set
+        {
+            if (SetProperty(ref _inspectionsFilterText, value))
+            {
+                ClearInspectionsFilterCommand.RaiseCanExecuteChanged();
+                RefreshInspectionsViewAndCount();
+            }
+        }
+    }
+
+    public string InspectionsTypeFilter
+    {
+        get => _inspectionsTypeFilter;
+        set
+        {
+            string normalized = string.IsNullOrWhiteSpace(value) ? "All Types" : value;
+            if (SetProperty(ref _inspectionsTypeFilter, normalized))
+            {
+                RefreshInspectionsViewAndCount();
+            }
+        }
+    }
+
+    public bool InspectionsGroupFleetSweeps
+    {
+        get => _inspectionsGroupFleetSweeps;
+        set
+        {
+            if (SetProperty(ref _inspectionsGroupFleetSweeps, value))
+            {
+                RefreshInspections(_session.CurrentSnapshot);
+            }
+        }
+    }
+
+    public bool InspectionsDueSoonOnly
+    {
+        get => _inspectionsDueSoonOnly;
+        set
+        {
+            if (SetProperty(ref _inspectionsDueSoonOnly, value))
+            {
+                RefreshInspectionsViewAndCount();
+            }
+        }
+    }
+
+    private void RefreshInspectionsViewAndCount()
+    {
+        InspectionsView?.Refresh();
+        int visible = InspectionsView?.Cast<object>().Count() ?? Inspections.Count;
+        InspectionsMatchCountDisplay = $"{visible} / {Inspections.Count}";
+        InspectionsEmptyVisibility = visible == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public string AlarmsHistoryFilterText
+    {
+        get => _alarmsHistoryFilterText;
+        set { if (SetProperty(ref _alarmsHistoryFilterText, value)) AcknowledgedAlarmsView?.Refresh(); }
+    }
+
+    private void InitializeCollectionViews()
+    {
+        ScadaSensorsView = CollectionViewSource.GetDefaultView(ScadaSensors);
+        ScadaSensorsView.Filter = item =>
+        {
+            if (item is not ScadaSensorRowItem s) return true;
+
+            if (!string.Equals(_selectedSensorCategory, "All Categories", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(s.Category, _selectedSensorCategory, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (!string.Equals(_selectedSensorLocation, "All Locations", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(s.LocationDisplay, _selectedSensorLocation, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (!string.Equals(_selectedSensorComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(s.ComponentDisplay, _selectedSensorComponent, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(s.ComponentKey, _selectedSensorComponent, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (_sensorsAlertsOnly && !s.IsAlertOrFault)
+            {
+                return false;
+            }
+
+            if (_sensorsWatchedOnly && !s.IsWatched)
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(_sensorsFilterText)) return true;
+            string q = _sensorsFilterText.Trim();
+            return s.Category.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.LocationDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.ComponentDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.ComponentKey.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.ControllerModuleId.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.ControllerDisplayName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.SensorName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.SensorId.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || s.StatusLabel.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || (s.IsWatched && "watched".Contains(q, StringComparison.OrdinalIgnoreCase));
+        };
+
+        OperationalLogView = CollectionViewSource.GetDefaultView(OperationalLog);
+        OperationalLogView.Filter = item =>
+        {
+            if (string.IsNullOrWhiteSpace(_operationalLogFilterText)) return true;
+            if (item is not OperationalLogRowItem e) return true;
+            string q = _operationalLogFilterText.Trim();
+            return e.CategoryLabel.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || e.HeaderLineDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || e.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+        };
+
+        WorkOrdersView = CollectionViewSource.GetDefaultView(WorkOrders);
+        WorkOrdersView.Filter = item =>
+        {
+            if (item is not WorkOrderRowItem w) return true;
+            if (_workOrdersHideCompleted && w.IsTerminal) return false;
+            if (string.IsNullOrWhiteSpace(_workOrdersFilterText)) return true;
+            string q = _workOrdersFilterText.Trim();
+            return w.WorkOrderId.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.TitleDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.TargetEntityId.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.ResourceDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.PriorityDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.CrewDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || w.StatusDisplay.Contains(q, StringComparison.OrdinalIgnoreCase);
+        };
+
+        AcknowledgedAlarmsView = CollectionViewSource.GetDefaultView(AcknowledgedAlarms);
+        AcknowledgedAlarmsView.Filter = item =>
+        {
+            if (string.IsNullOrWhiteSpace(_alarmsHistoryFilterText)) return true;
+            if (item is not AlarmHistoryRowItem a) return true;
+            string q = _alarmsHistoryFilterText.Trim();
+            return a.AlarmCode.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || a.Severity.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || a.Unit.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || a.SensorSource.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+        };
+
+        InspectionsView = CollectionViewSource.GetDefaultView(Inspections);
+        InspectionsView.Filter = item =>
+        {
+            if (item is not InspectionTrackerRowItem row) return true;
+            if (!string.Equals(_inspectionsTypeFilter, "All Types", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(row.TypeDisplay, _inspectionsTypeFilter, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (_inspectionsDueSoonOnly && row.Data.Urgency == InspectionDueUrgency.NOMINAL)
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(_inspectionsFilterText)) return true;
+            string q = _inspectionsFilterText.Trim();
+            return row.LocationDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || row.Description.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || row.TypeDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || row.LastTestDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || row.DueDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || (row.Data.IsCustom && "custom".Contains(q, StringComparison.OrdinalIgnoreCase));
+        };
+    }
+
+    public void RefreshScadaSensors(ScadaSnapshot snapshot)
+    {
+        var watched = _session.GetWatchedSensorIds();
+        var nextSensorRows = new List<ScadaSensorRowItem>();
+        foreach (var sensor in ScadaSensorStatusBuilder.BuildAllSensors(snapshot))
+        {
+            Brush statusBrush = sensor.HealthLevel switch
+            {
+                ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
+                ScadaSensorHealthLevel.WARNING => WarningBrush,
+                _ => NominalBrush
+            };
+            bool isWatched = watched.Contains(sensor.SensorId);
+            bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
+                || sensor.SoftGlitchActive
+                || sensor.HardwareFaultActive
+                || sensor.RebootTicksRemaining > 0;
+            nextSensorRows.Add(new ScadaSensorRowItem(
+                SensorId: sensor.SensorId,
+                Category: sensor.Category,
+                LocationDisplay: sensor.LocationDisplay,
+                SensorName: sensor.SensorName,
+                StatusLabel: sensor.StatusLabel,
+                StatusBrush: statusBrush,
+                IsWatched: isWatched,
+                WatchedLabel: isWatched ? "★ YES" : "-",
+                WatchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+                IsAlertOrFault: isAlertOrFault,
+                HostEntityId: sensor.HostEntityId,
+                ComponentKey: sensor.ComponentKey,
+                ComponentDisplay: sensor.ComponentDisplay,
+                ControllerModuleId: sensor.ControllerModuleId,
+                ControllerDisplayName: sensor.ControllerDisplayName));
+        }
+        SyncCollectionInPlace(ScadaSensors, nextSensorRows);
+        SyncFilterOptions(
+            SensorCategoryFilters,
+            "All Categories",
+            nextSensorRows.Select(static r => r.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorCategory);
+        SyncFilterOptions(
+            SensorLocationFilters,
+            "All Locations",
+            nextSensorRows.Select(static r => r.LocationDisplay).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static l => l, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorLocation);
+        SyncFilterOptions(
+            SensorComponentFilters,
+            "All Components",
+            nextSensorRows.Select(static r => r.ComponentDisplay).Where(static c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
+            _selectedSensorComponent);
+        RefreshSensorsViewAndCount();
+        RefreshWatchlist(snapshot);
+    }
+
+    private static void SyncFilterOptions(ObservableCollection<string> target, string allLabel, IEnumerable<string> values, string? preservedSelection = null)
+    {
+        var desired = new List<string> { allLabel };
+        desired.AddRange(values);
+        if (!string.IsNullOrWhiteSpace(preservedSelection)
+            && !desired.Any(v => string.Equals(v, preservedSelection, StringComparison.OrdinalIgnoreCase)))
+        {
+            desired.Add(preservedSelection);
+        }
+        if (target.Count == desired.Count && target.SequenceEqual(desired, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        // Sync incrementally instead of Clear() so WPF ComboBox SelectedItem bindings do not reset to null mid-tick.
+        for (int i = target.Count - 1; i >= 0; i--)
+        {
+            if (!desired.Any(v => string.Equals(v, target[i], StringComparison.OrdinalIgnoreCase)))
+            {
+                target.RemoveAt(i);
+            }
+        }
+        for (int i = 0; i < desired.Count; i++)
+        {
+            int existing = -1;
+            for (int j = i; j < target.Count; j++)
+            {
+                if (string.Equals(target[j], desired[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = j;
+                    break;
+                }
+            }
+            if (existing < 0)
+            {
+                target.Insert(i, desired[i]);
+            }
+            else if (existing != i)
+            {
+                target.Move(existing, i);
+            }
+        }
+    }
+
+    public void RefreshWatchlist(ScadaSnapshot snapshot)
+    {
+        var entries = _session.GetWatchlistEntries();
+        if (entries.Count == 0)
+        {
+            if (Watchlist.Count > 0) Watchlist.Clear();
+            OnPropertyChanged(nameof(WatchlistEmptyVisibility));
+            return;
+        }
+
+        var sensorMap = ScadaSensorStatusBuilder.BuildAllSensors(snapshot)
+            .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
+        var turbineMap = snapshot.TurbineFleet.Turbines
+            .ToDictionary(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase);
+
+        var next = new List<WatchlistRowItem>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (entry.Kind == WatchlistEntryKind.SENSOR)
+            {
+                sensorMap.TryGetValue(entry.TargetId, out var s);
+                Brush sb = s?.HealthLevel switch
+                {
+                    ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
+                    ScadaSensorHealthLevel.WARNING => WarningBrush,
+                    _ => NominalBrush
+                };
+                int alertCount = _session.GetSensorAlertHistory(entry.TargetId).TotalAlertCount;
+                next.Add(new WatchlistRowItem(
+                    EntryId: entry.EntryId,
+                    Kind: WatchlistEntryKind.SENSOR,
+                    TargetId: entry.TargetId,
+                    HostEntityId: s?.HostEntityId ?? entry.HostEntityId,
+                    TypeLabel: "Sensor",
+                    LocationDisplay: s?.LocationDisplay ?? ScadaSensorStatusBuilder.ResolveLocationDisplay(entry.HostEntityId),
+                    ItemName: s?.SensorName ?? entry.DisplayName,
+                    LiveReadingDisplay: s?.CurrentValueDisplay ?? "--",
+                    StatusLabel: s?.StatusLabel ?? "ONLINE",
+                    StatusBrush: sb,
+                    AlertCountDisplay: alertCount.ToString()));
+            }
+            else
+            {
+                turbineMap.TryGetValue(entry.HostEntityId, out var u);
+                var tel = u?.SafeTelemetry ?? TurbineComponentTelemetry.Default;
+                var (reading, status, brush) = ResolveWatchedComponentSummary(entry.TargetId, u, tel);
+                next.Add(new WatchlistRowItem(
+                    EntryId: entry.EntryId,
+                    Kind: WatchlistEntryKind.TURBINE_COMPONENT,
+                    TargetId: entry.TargetId,
+                    HostEntityId: entry.HostEntityId,
+                    TypeLabel: "Component",
+                    LocationDisplay: entry.HostEntityId,
+                    ItemName: entry.DisplayName,
+                    LiveReadingDisplay: reading,
+                    StatusLabel: status,
+                    StatusBrush: brush,
+                    AlertCountDisplay: "--"));
+            }
+        }
+
+        SyncCollectionInPlace(Watchlist, next);
+        OnPropertyChanged(nameof(WatchlistEmptyVisibility));
+        OnPropertyChanged(nameof(WatchlistCountDisplay));
+    }
+
+    private static (string Reading, string Status, Brush Brush) ResolveWatchedComponentSummary(
+        string componentKey,
+        TurbineUnitState? unit,
+        TurbineComponentTelemetry tel)
+    {
+        if (unit is null) return ("--", "OFFLINE", OfflineBrush);
+        return componentKey switch
+        {
+            "drivetrain" => (
+                $"Oil {tel.GearboxOilLevelPct:F1}% • {tel.GearboxOilTempC:F1}°C • {tel.GearboxVibrationMmS:F2} mm/s",
+                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= 15.0 ? "CRITICAL" : (tel.GearboxOilLevelPct <= 30.0 ? "LOW OIL" : "NOMINAL"),
+                unit.CatastrophicFailure || tel.GearboxOilLevelPct <= 15.0 ? CriticalBrush : (tel.GearboxOilLevelPct <= 30.0 ? WarningBrush : NominalBrush)),
+            "rotor" => (
+                $"{tel.RotorRpm:F1} RPM • Pitch {tel.PitchAngleDeg:F1}° • {tel.AcousticNoiseDba:F1} dBA",
+                tel.LeadingEdgeErosionPct >= 45.0 ? "EROSION" : "NOMINAL",
+                tel.LeadingEdgeErosionPct >= 45.0 ? WarningBrush : NominalBrush),
+            "generator" => (
+                $"Stator {tel.StatorWindingTempC:F1}°C • Brg {tel.MainBearingTempC:F1}°C",
+                tel.StatorWindingTempC >= 105.0 ? "OVER-TEMP" : "NOMINAL",
+                tel.StatorWindingTempC >= 105.0 ? CriticalBrush : NominalBrush),
+            "braking" => (
+                $"Pads {tel.BrakePadWearPct:F0}% • Disc {tel.BrakeDiscTempC:F0}°C",
+                tel.BrakePadWearPct >= 65.0 ? "PADS WORN" : (tel.HoldingBrakeEngaged ? "ENGAGED" : "NOMINAL"),
+                tel.BrakePadWearPct >= 65.0 ? WarningBrush : NominalBrush),
+            "yaw" => (
+                $"Yaw {tel.YawAngleDeg:F0}° • Twist {tel.CableTwistTurns:F2}t",
+                unit.NacelleFireActive || tel.SmokeDetected ? "FIRE/SMOKE" : "NOMINAL",
+                unit.NacelleFireActive || tel.SmokeDetected ? CriticalBrush : NominalBrush),
+            "seal" => (
+                $"Humidity {tel.NacelleHumidityPct:F0}% • Moisture {(unit.NacelleMoistureAlert ? "WET" : "DRY")}",
+                unit.NacelleMoistureAlert ? "MOISTURE" : "NOMINAL",
+                unit.NacelleMoistureAlert ? WarningBrush : NominalBrush),
+            "converter" => (
+                $"Conv {tel.ConverterTempC:F1}°C • PLC {(unit.PlcHeartbeatOk ? "OK" : "LOSS")}",
+                unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? "ELEC FAULT" : "NOMINAL",
+                unit.GroundFaultAlarm || !unit.PlcHeartbeatOk ? CriticalBrush : NominalBrush),
+            _ => (
+                $"Health {unit.OverallHealthPct:F1}% • LPS {(tel.LpsIntact ? "OK" : "CHECK")}",
+                !tel.LpsIntact ? "LPS FAULT" : "NOMINAL",
+                !tel.LpsIntact ? WarningBrush : NominalBrush)
+        };
+    }
+
+    private static readonly Brush InspectionOtherBrush = Freeze(Color.FromRgb(203, 213, 225));
+
+    public void RefreshInspectionsFromCurrentSnapshot()
+    {
+        RefreshInspections(_session.CurrentSnapshot);
+    }
+
+    public int AddCustomInspectionTracker(
+        string locationId,
+        bool applyToAllTurbines,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId,
+        string? notes,
+        int? initialLastCompletedDay)
+    {
+        int added = 0;
+        if (applyToAllTurbines)
+        {
+            var turbineIds = _session.CurrentSnapshot.TurbineFleet.Turbines
+                .Select(static t => t.TurbineId)
+                .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            foreach (var turId in turbineIds)
+            {
+                if (_session.AddCustomInspectionTracker(turId, description, type, intervalDays, linkedTemplateId, notes, initialLastCompletedDay) is not null)
+                {
+                    added++;
+                }
+            }
+        }
+        else
+        {
+            if (_session.AddCustomInspectionTracker(locationId, description, type, intervalDays, linkedTemplateId, notes, initialLastCompletedDay) is not null)
+            {
+                added = 1;
+            }
+        }
+
+        if (added > 0)
+        {
+            RefreshInspections(_session.CurrentSnapshot);
+            LastCommandStatus = added == 1
+                ? $"Added custom inspection tracker for {locationId}: {description}."
+                : $"Added {added} custom inspection trackers across commissioned turbines: {description}.";
+        }
+        return added;
+    }
+
+    public bool UpdateCustomInspectionTracker(
+        string trackerId,
+        string locationId,
+        string description,
+        InspectionTrackerType type,
+        int intervalDays,
+        string? linkedTemplateId,
+        string? notes)
+    {
+        bool ok = _session.UpdateCustomInspectionTracker(trackerId, locationId, description, type, intervalDays, linkedTemplateId, notes);
+        if (ok)
+        {
+            RefreshInspections(_session.CurrentSnapshot);
+            LastCommandStatus = $"Updated custom inspection tracker {trackerId} ({locationId}).";
+        }
+        return ok;
+    }
+
+    public bool MarkCustomInspectionCompletedToday(string trackerId)
+    {
+        int today = Math.Max(1, _session.CurrentSnapshot.WeatherSite.DayNumber);
+        bool ok = _session.MarkCustomInspectionCompleted(trackerId, today);
+        if (ok)
+        {
+            RefreshInspections(_session.CurrentSnapshot);
+            LastCommandStatus = $"Recorded inspection tracker {trackerId} completed on Day {today}.";
+        }
+        return ok;
+    }
+
+    public bool DeleteCustomInspectionTracker(string trackerId)
+    {
+        bool ok = _session.DeleteCustomInspectionTracker(trackerId);
+        if (ok)
+        {
+            RefreshInspections(_session.CurrentSnapshot);
+            LastCommandStatus = $"Deleted custom inspection tracker {trackerId}.";
+        }
+        return ok;
+    }
+
+    private void RefreshInspections(ScadaSnapshot snapshot)
+    {
+        var customTrackers = _session.GetCustomInspectionTrackers();
+        var dataRows = InspectionTrackerCatalog.BuildRows(
+            snapshot,
+            customTrackers,
+            _turbineModels,
+            groupFleetSweeps: _inspectionsGroupFleetSweeps);
+
+        var nextRows = new List<InspectionTrackerRowItem>(dataRows.Count);
+        foreach (var d in dataRows)
+        {
+            Brush typeBrush = d.TrackerType switch
+            {
+                InspectionTrackerType.SAFETY => InfoAccentBrush,
+                InspectionTrackerType.MAINTENANCE => NominalBrush,
+                _ => InspectionOtherBrush
+            };
+            Brush dueBrush = d.Urgency switch
+            {
+                InspectionDueUrgency.OVERDUE => CriticalBrush,
+                InspectionDueUrgency.DUE_SOON => WarningBrush,
+                _ => PrimaryTextBrush
+            };
+            FontWeight dueWeight = d.Urgency == InspectionDueUrgency.NOMINAL
+                ? FontWeights.Normal
+                : FontWeights.Bold;
+
+            string tip = $"{d.LocationDisplay} | {d.Description}\nCycle: {d.CycleWindowDisplay}";
+            if (!string.IsNullOrWhiteSpace(d.ActiveWorkOrderSummary))
+            {
+                tip += $"\nOpen Work Order: {d.ActiveWorkOrderSummary}";
+            }
+            tip += d.IsCustom
+                ? "\nDouble-click to edit, log completion, or dispatch crew."
+                : "\nDouble-click to inspect details or dispatch crew.";
+
+            nextRows.Add(new InspectionTrackerRowItem(
+                RowKey: d.RowKey,
+                LocationDisplay: d.LocationDisplay,
+                Description: d.Description,
+                TypeDisplay: d.TypeDisplay,
+                TypeBrush: typeBrush,
+                LastTestDisplay: d.LastTestDisplay,
+                DueDisplay: d.DueDisplay,
+                DueBrush: dueBrush,
+                DueFontWeight: dueWeight,
+                UrgencySortKey: d.UrgencySortKey,
+                LastTestSortKey: d.LastTestSortKey,
+                RowToolTip: tip,
+                Data: d));
+        }
+
+        SyncCollectionInPlace(Inspections, nextRows);
+        RefreshInspectionsViewAndCount();
+    }
+
+    private static void SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+    {
+        for (int i = 0; i < next.Count; i++)
+        {
+            if (i < target.Count)
+            {
+                if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
+                {
+                    target[i] = next[i];
+                }
+            }
+            else
+            {
+                target.Add(next[i]);
+            }
+        }
+
+        while (target.Count > next.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+        }
+    }
+}
