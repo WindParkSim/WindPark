@@ -96,7 +96,7 @@ Optional launch flags can be passed after `--` (for example, `dotnet run --proje
 - **Open the in-game Control-Room Quick Reference anytime.** Press `F1` (or click `?` in the top bar) to review procedures, Lock-Out / Tag-Out (LOTO) rules, and keyboard shortcuts.
 - **Control simulation speed and alarm audio quickly.** Press `Spacebar` to pause or resume, `1` through `4` to switch between 1X, 10X, 50X, and 100X speed (speed drops automatically to 1X on warning or higher alarms), `F9` to silence active alarm horns, and `Ctrl+M` to mute or restore alarm audio.
 - **Use shortcuts for frequent control-room actions.** Press `Ctrl+D` to open the Dispatch Console and `Ctrl+S` to save your active career slot immediately.
-- **Check Plant Dashboards, finances, and console preferences.** Click any Plant-Wide Operations KPI card (or **Dashboards...**) for historical Generation, BESS, Market, and P&L charts, click your cash balance in the top bar for the full Financial Ledger, or open `MENU` then `Settings...` to rename your station, adjust autosave intervals, and customize alarm audio.
+- **Check Plant Dashboards, finances, and console preferences.** Click any Plant-Wide Operations KPI card (or **Dashboards...**) for historical Generation, BESS, Market, and P&L charts, click **Cash Balance** in Plant-Wide Operations for the full Financial Ledger, or open `MENU` then `Settings...` to rename your station, adjust autosave intervals, and customize alarm audio.
 
 ---
 

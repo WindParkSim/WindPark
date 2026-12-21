@@ -386,6 +386,11 @@ public sealed class ScadaMainViewModel : ObservableBase
     private Brush _plantHeroGenPipBrush = NominalBrush;
     private Brush _plantHeroGenBorderBrush = HeroNeutralBorderBrush;
     private string _plantHeroDemandNumber = "12.0";
+    private string _plantHeroCashRateText = "+$0/hr";
+    private Brush _plantHeroCashRateBrush = NominalBrush;
+    private Brush _plantHeroCashBgBrush = HeroTileBgBrush;
+    private Brush _plantHeroCashBorderBrush = HeroNeutralBorderBrush;
+    private Brush _plantHeroCashValueBrush = WhiteBrush;
     private string _plantBalanceHeaderText = "LIVE POWER BALANCE";
     private string _plantBalanceBadgeText = "BALANCED (±0.0 MW)";
     private Brush _plantBalanceBadgeBrush = NominalBrush;
@@ -1488,6 +1493,11 @@ public sealed class ScadaMainViewModel : ObservableBase
     public Brush PlantHeroGenPipBrush { get => _plantHeroGenPipBrush; private set => SetProperty(ref _plantHeroGenPipBrush, value); }
     public Brush PlantHeroGenBorderBrush { get => _plantHeroGenBorderBrush; private set => SetProperty(ref _plantHeroGenBorderBrush, value); }
     public string PlantHeroDemandNumber { get => _plantHeroDemandNumber; private set => SetProperty(ref _plantHeroDemandNumber, value); }
+    public string PlantHeroCashRateText { get => _plantHeroCashRateText; private set => SetProperty(ref _plantHeroCashRateText, value); }
+    public Brush PlantHeroCashRateBrush { get => _plantHeroCashRateBrush; private set => SetProperty(ref _plantHeroCashRateBrush, value); }
+    public Brush PlantHeroCashBgBrush { get => _plantHeroCashBgBrush; private set => SetProperty(ref _plantHeroCashBgBrush, value); }
+    public Brush PlantHeroCashBorderBrush { get => _plantHeroCashBorderBrush; private set => SetProperty(ref _plantHeroCashBorderBrush, value); }
+    public Brush PlantHeroCashValueBrush { get => _plantHeroCashValueBrush; private set => SetProperty(ref _plantHeroCashValueBrush, value); }
     public string PlantBalanceHeaderText { get => _plantBalanceHeaderText; private set => SetProperty(ref _plantBalanceHeaderText, value); }
     public string PlantBalanceBadgeText { get => _plantBalanceBadgeText; private set => SetProperty(ref _plantBalanceBadgeText, value); }
     public Brush PlantBalanceBadgeBrush { get => _plantBalanceBadgeBrush; private set => SetProperty(ref _plantBalanceBadgeBrush, value); }
@@ -1760,7 +1770,8 @@ public sealed class ScadaMainViewModel : ObservableBase
             ? WarningBrush
             : (pGrid.SpotPriceUsdPerMwh < 0.0 ? CriticalBrush : NominalBrush);
         MarketMaintenanceHintDisplay = BuildMaintenanceWindowHint(pGrid.SafeForecast24h);
-        CashDisplay = $"${snapshot.PlantBessGrid.CashBalanceUsd:N0}";
+        var cashMetrics = PlantOverviewMetricsCalculator.ComputeCashBalance(snapshot, IsStandbyMode);
+        CashDisplay = cashMetrics.FormattedBalance;
         AvailabilityDisplay = $"{snapshot.PlantKpis.PlantAvailabilityPct:F1}%";
 
         int totalModules = snapshot.SystemHealth.Count;
@@ -3259,10 +3270,11 @@ public sealed class ScadaMainViewModel : ObservableBase
             PlantSwitchyardBrush = NominalBrush;
         }
 
-        // Compute BL-068 Hero KPIs, Hybrid 1 Moving-Pip Power Balance, Split-Color Price & Calm Status Strip
+        // Compute BL-068 / BL-086 Hero KPIs, Hybrid 1 Moving-Pip Power Balance, Split-Color Price & Calm Status Strip
         var balance = PlantOverviewMetricsCalculator.ComputePowerBalance(snapshot);
         var price = PlantOverviewMetricsCalculator.ComputeMarketPrice(snapshot);
         var strip = PlantOverviewMetricsCalculator.ComputeStatusStrip(snapshot);
+        var cash = PlantOverviewMetricsCalculator.ComputeCashBalance(snapshot, IsStandbyMode);
         _latestPowerBalance = balance;
         _latestMarketPrice = price;
 
@@ -3286,6 +3298,16 @@ public sealed class ScadaMainViewModel : ObservableBase
             : (balance.IsCurtailed ? WarningBrush : HeroNeutralBorderBrush);
 
         PlantHeroDemandNumber = $"{balance.GridDemandMw:F1}";
+        PlantHeroCashRateText = cash.FormattedNetPerHour;
+        PlantHeroCashRateBrush = IsStandbyMode
+            ? MutedTextBrush
+            : (cash.IsNegativeCashflow ? CriticalBrush : NominalBrush);
+        (PlantHeroCashBgBrush, PlantHeroCashBorderBrush, PlantHeroCashValueBrush) = cash.Severity switch
+        {
+            OverviewStatusSeverity.CRITICAL => (StatusCritBgBrush, CriticalBrush, StatusCritFgBrush),
+            OverviewStatusSeverity.WARNING => (StatusWarnBgBrush, WarningBrush, StatusWarnFgBrush),
+            _ => (HeroTileBgBrush, HeroNeutralBorderBrush, WhiteBrush)
+        };
         PlantBalanceHeaderText = balance.HeaderContextText;
         PlantBalanceBadgeText = balance.BalanceBadgeText;
         PlantBalanceBadgeBrush = balance.ZoneKind switch

@@ -312,6 +312,7 @@ public partial class MainWindow : Window
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
         DimBootElement(WP_PLANT_STAT_GEN, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_DEMAND, BootStandbyDimOpacity);
+        DimBootElement(WP_PLANT_STAT_CASH, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
@@ -357,6 +358,7 @@ public partial class MainWindow : Window
             WP_PLANT_STATS_CARD,
             WP_PLANT_STAT_GEN,
             WP_PLANT_STAT_DEMAND,
+            WP_PLANT_STAT_CASH,
             WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
             WP_PLANT_STAT_SWITCHYARD_BAR,
@@ -412,6 +414,7 @@ public partial class MainWindow : Window
             RevealBootElement(WP_PLANT_STATS_CARD, 120);
             RevealBootElement(WP_PLANT_STAT_GEN, 150);
             RevealBootElement(WP_PLANT_STAT_DEMAND, 150);
+            RevealBootElement(WP_PLANT_STAT_CASH, 150);
         }
         if (step.OverviewSubStep >= 2)
         {
@@ -1103,6 +1106,9 @@ public partial class MainWindow : Window
 
     private void PlantStatDemandCard_Click(object sender, MouseButtonEventArgs e) =>
         OpenPlantDashboards(PlantDashboardTab.DemandAndBess);
+
+    private void PlantStatCashCard_Click(object sender, MouseButtonEventArgs e) =>
+        OpenFinancialReportButton_Click(sender, e);
 
     private void PlantStatMarketCard_Click(object sender, MouseButtonEventArgs e) =>
         OpenPlantDashboards(PlantDashboardTab.MarketAndPrices);

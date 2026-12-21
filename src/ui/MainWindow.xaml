@@ -97,7 +97,7 @@
 
         <!-- TOP CONTROL & STATUS BAR -->
         <Border x:Name="WP_TOP_BAR" Grid.Row="1" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8"
-                debug:DebugTag.Info="[WP-TOP-BAR] Top Control &amp; Status Bar: Time controls, plant posture, weather/POI/cash KPIs, and watchdog health">
+                debug:DebugTag.Info="[WP-TOP-BAR] Top Control &amp; Status Bar: Time controls, weather telemetry, live POI output, and help shortcut">
             <DockPanel LastChildFill="False">
                 <StackPanel x:Name="WP_TOP_CONTROLS" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"
                             debug:DebugTag.Info="[WP-TOP-CONTROLS] Simulation Clock, Speed &amp; Plant Posture Controls">
@@ -153,11 +153,6 @@
                             debug:DebugTag.Info="[WP-TOP-KPI-POI] Point-of-Interconnection (POI) Export vs. Diurnal Consumer Grid Demand (MW)">
                         <TextBlock Text="{Binding PoiDisplay}" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" />
                     </Border>
-                    <Button x:Name="WP_TOP_KPI_CASH" Style="{StaticResource ScadaButtonStyle}" Padding="8,4" Margin="0,0,6,0" Click="OpenFinancialReportButton_Click"
-                            debug:DebugTag.PlayerTip="Click to open Financial Ledger, P&amp;L Statements &amp; Lost-MWh Attribution Report"
-                            debug:DebugTag.Info="[WP-TOP-KPI-CASH] Live Plant Cash Balance (USD): Click To Open Full Financial P&amp;L Ledger">
-                        <TextBlock Text="{Binding CashDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" />
-                    </Button>
                     <Button x:Name="WP_TOP_HELP_BTN" Content="?" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" FontSize="12" Width="28" Padding="0,3" Click="OpenHelpHandbookButton_Click"
                             debug:DebugTag.PlayerTip="Open Control-Room Quick Reference &amp; Operator Handbook (F1)"
                             debug:DebugTag.Info="[WP-TOP-HELP-BTN] Open Control-Room Quick Reference Handbook (F1)" />
@@ -1662,56 +1657,119 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <!-- ROW 1: GENERATION & GRID DEMAND HERO PAIR (CLICKABLE -> DASHBOARDS) -->
-                                    <UniformGrid Columns="2" Margin="0,0,0,5">
+                                    <!-- ROW 1: GENERATION, GRID DEMAND & CASH BALANCE 3-COLUMN HERO ROW (BL-068 / BL-086) -->
+                                    <Grid Margin="0,0,0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="1*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="1.28*" />
+                                        </Grid.ColumnDefinitions>
+
                                         <!-- 1. GENERATION HERO -->
                                         <Border x:Name="WP_PLANT_STAT_GEN"
+                                                Grid.Column="0"
                                                 Style="{StaticResource HeroClickableCardStyle}"
                                                 BorderBrush="{Binding PlantHeroGenBorderBrush}"
-                                                Padding="9,5"
-                                                Margin="0,0,4,0"
+                                                Padding="8,5"
                                                 MouseLeftButtonUp="PlantStatGenCard_Click"
                                                 debug:DebugTag.PlayerTip="Live plant wind generation (MW). Click to open Generation &amp; Fleet historical dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-GEN] Clickable Hero Generation KPI Card">
                                             <StackPanel>
                                                 <Grid>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="▼" Foreground="{Binding PlantHeroGenPipBrush}" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                                        <TextBlock Text="GENERATION" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="▼" Foreground="{Binding PlantHeroGenPipBrush}" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                        <TextBlock Text="GEN" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <TextBlock Text="↗" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" />
                                                 </Grid>
-                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
-                                                    <TextBlock Text="{Binding PlantHeroGenNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="21" FontWeight="Bold" Foreground="{Binding PlantHeroGenBrush}" LineHeight="22" />
-                                                    <TextBlock Text="MW" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="4,0,0,2" />
-                                                </StackPanel>
+                                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding PlantHeroGenNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="{Binding PlantHeroGenBrush}" LineHeight="21" />
+                                                        <TextBlock Text="MW" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="3,0,0,2" />
+                                                    </StackPanel>
+                                                </Viewbox>
                                             </StackPanel>
                                         </Border>
 
                                         <!-- 2. GRID DEMAND HERO -->
                                         <Border x:Name="WP_PLANT_STAT_DEMAND"
+                                                Grid.Column="2"
                                                 Style="{StaticResource HeroClickableCardStyle}"
                                                 BorderBrush="#233346"
-                                                Padding="9,5"
-                                                Margin="4,0,0,0"
+                                                Padding="8,5"
                                                 MouseLeftButtonUp="PlantStatDemandCard_Click"
                                                 debug:DebugTag.PlayerTip="Live utility grid demand (MW). Click to open Grid Demand &amp; BESS historical dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-DEMAND] Clickable Hero Grid Demand KPI Card">
                                             <StackPanel>
                                                 <Grid>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="▲" Foreground="#38BDF8" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                                        <TextBlock Text="GRID DEMAND" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="▲" Foreground="#38BDF8" FontSize="9" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                        <TextBlock Text="DEMAND" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                     <TextBlock Text="↗" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" />
                                                 </Grid>
-                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
-                                                    <TextBlock Text="{Binding PlantHeroDemandNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="21" FontWeight="Bold" Foreground="#F8FAFC" LineHeight="22" />
-                                                    <TextBlock Text="MW" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="4,0,0,2" />
-                                                </StackPanel>
+                                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding PlantHeroDemandNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC" LineHeight="21" />
+                                                        <TextBlock Text="MW" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Bottom" Margin="3,0,0,2" />
+                                                    </StackPanel>
+                                                </Viewbox>
                                             </StackPanel>
                                         </Border>
-                                    </UniformGrid>
+
+                                        <!-- 3. CASH BALANCE HERO (BL-086: CLICKABLE -> FINANCIAL LEDGER) -->
+                                        <Border x:Name="WP_PLANT_STAT_CASH"
+                                                Grid.Column="4"
+                                                BorderThickness="1"
+                                                CornerRadius="4"
+                                                Padding="8,5"
+                                                Cursor="Hand"
+                                                MouseLeftButtonUp="PlantStatCashCard_Click"
+                                                debug:DebugTag.PlayerTip="Live plant cash balance (USD) and net hourly cashflow rate. Click to open Financial Ledger, P&amp;L Statements &amp; Lost-MWh Attribution Report."
+                                                debug:DebugTag.Info="[WP-PLANT-STAT-CASH] Clickable Hero Cash Balance &amp; Net Hourly Rate KPI Card (Opens Financial Ledger) (BL-086)">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{Binding PlantHeroCashBgBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{Binding PlantHeroCashBorderBrush}" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#162230" />
+                                                            <Setter Property="BorderBrush" Value="#4B637E" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="CASH BALANCE" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="↗" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Opacity="0.65" />
+                                                </Grid>
+                                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,1,0,0">
+                                                    <TextBlock x:Name="WP_PLANT_STAT_CASH_VAL"
+                                                               Text="{Binding CashDisplay}"
+                                                               Typography.NumeralAlignment="Tabular"
+                                                               FontFamily="Consolas"
+                                                               FontSize="16.5"
+                                                               FontWeight="Bold"
+                                                               Foreground="{Binding PlantHeroCashValueBrush}"
+                                                               LineHeight="18"
+                                                               debug:DebugTag.Info="[WP-PLANT-STAT-CASH-VAL] Live Plant Cash Balance Value (USD)" />
+                                                </Viewbox>
+                                                <TextBlock x:Name="WP_PLANT_STAT_CASH_RATE"
+                                                           Text="{Binding PlantHeroCashRateText}"
+                                                           Typography.NumeralAlignment="Tabular"
+                                                           FontFamily="Consolas"
+                                                           FontSize="9.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding PlantHeroCashRateBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,1,0,0"
+                                                           debug:DebugTag.Info="[WP-PLANT-STAT-CASH-RATE] Live Net Hourly Cashflow Rate (USD/hr)" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
 
                                     <!-- ROW 2: LIVE POWER BALANCE PUSH/PULL BAR (CALM NEUTRAL BORDER — RED ZEBRA + (LOSS) CARRIES NEGATIVE OVER-PRODUCTION) -->
                                     <Border x:Name="WP_PLANT_STAT_BALANCE"
