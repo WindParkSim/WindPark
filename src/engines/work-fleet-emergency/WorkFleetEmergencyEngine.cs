@@ -43,7 +43,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
     [
         "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot",
         "Golf", "Hotel", "India", "Juliet", "Kilo", "Lima",
-        "Mike", "November", "Oscar", "Papa"
+        "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo",
+        "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-Ray",
+        "Yankee", "Zulu"
     ];
 
     private readonly DispatchCatalogPreset _catalog;
@@ -221,6 +223,12 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             if (cmd.CommandType == CommandType.ORDER_CREW_REST)
             {
                 HandleOrderCrewRest(cmd, input, roster, emitted);
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.RENAME_PLANT_CREW)
+            {
+                HandleRenamePlantCrew(cmd, input, roster, emitted);
                 continue;
             }
 
@@ -4038,7 +4046,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             {
                 ["sensorSource"] = "County Municipal Emergency Authority",
                 ["costUsd"] = fineUsd.ToString(CultureInfo.InvariantCulture),
-                ["offenseCount30d"] = offenseCount.ToString(CultureInfo.InvariantCulture)
+                ["offenseCount30d"] = offenseCount.ToString(CultureInfo.InvariantCulture),
+                ["workOrderId"] = wo.WorkOrderId,
+                ["crewId"] = wo.AssignedCrewId ?? string.Empty
             }));
     }
 
@@ -4388,8 +4398,11 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             return;
         }
 
-        int nextSlot = 1;
-        while (roster.Any(c => string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)))
+        // Allocate next unused PLT-XX slot (PLT-01 is reserved for starter plant-crew-alpha).
+        int nextSlot = 2;
+        while (roster.Any(c =>
+            string.Equals(c.CrewId, $"plant-crew-{nextSlot}", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(c.EffectiveUnitCode, $"PLT-{nextSlot:D2}", StringComparison.OrdinalIgnoreCase)))
         {
             nextSlot++;
         }
@@ -4398,6 +4411,7 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             ? PlantCrewDesignations[nextSlot - 1]
             : $"Unit {nextSlot}";
         string crewId = $"plant-crew-{nextSlot}";
+        string unitCode = $"PLT-{nextSlot:D2}";
         string displayName = $"Plant Field Crew {phonetic}";
 
         int insertIdx = roster.FindLastIndex(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
@@ -4415,7 +4429,9 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             AssignedWorkOrderId: null,
             CurrentTaskSummary: "Standby: Ready for dispatch",
             WeatherWindLimitMps: 15.0,
-            IsRemoteMutualAid: false);
+            IsRemoteMutualAid: false,
+            UnitCode: unitCode,
+            CustomName: null);
 
         if (insertIdx >= 0) roster.Insert(insertIdx + 1, newCrew);
         else roster.Insert(0, newCrew);
@@ -4570,11 +4586,82 @@ public sealed class WorkFleetEmergencyEngine : ISimulationEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "CREW-103",
-            Summary: $"{crew.DisplayName}: Mandatory 24-hour crew rest started. Unavailable until rest expires (5x recovery).",
+            Summary: $"{crew.EffectiveUnitCode} ({crew.EffectiveDisplayName}): Mandatory 24-hour crew rest started. Unavailable until rest expires (5x recovery).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                 ["crewId"] = crew.CrewId
+            }));
+    }
+
+    private static void HandleRenamePlantCrew(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        List<CrewUnitState> roster,
+        List<EventEnvelope> emitted)
+    {
+        string? crewId = !string.IsNullOrWhiteSpace(cmd.TargetEntityId)
+            ? cmd.TargetEntityId
+            : (cmd.Payload.TryGetValue("crewId", out string? payloadCrewId) ? payloadCrewId : null);
+
+        if (string.IsNullOrWhiteSpace(crewId))
+        {
+            return;
+        }
+
+        int idx = roster.FindIndex(c => string.Equals(c.CrewId, crewId, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0)
+        {
+            return;
+        }
+
+        var crew = roster[idx];
+        if (crew.ResourceType != DispatchResourceType.PLANT_WORKFORCE)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-rename-rej-{crew.CrewId}-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: crew.CrewId,
+                EventType: "PLANT_CREW_RENAME_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CREW-208",
+                Summary: $"{crew.EffectiveUnitCode}: Crew rename rejected. Custom names apply only to on-site plant field crews.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "Site Operations HR & Shift Desk",
+                    ["crewId"] = crew.CrewId
+                }));
+            return;
+        }
+
+        cmd.Payload.TryGetValue("customName", out string? rawName);
+        string? sanitized = CrewUnitState.SanitizeCustomName(rawName);
+        string unitCode = crew.EffectiveUnitCode;
+        var updated = crew with { UnitCode = unitCode, CustomName = sanitized };
+        roster[idx] = updated;
+
+        string summary = sanitized is null
+            ? $"{unitCode}: Custom crew name cleared. Reverted to default designation ({crew.DisplayName})."
+            : $"{unitCode}: Plant crew display name updated to \"{sanitized}\".";
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"crew-renamed-{crew.CrewId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: crew.CrewId,
+            EventType: "PLANT_CREW_RENAMED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "CREW-105",
+            Summary: summary,
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Site Operations HR & Shift Desk",
+                ["crewId"] = crew.CrewId,
+                ["unitCode"] = unitCode,
+                ["customName"] = sanitized ?? string.Empty
             }));
     }
 

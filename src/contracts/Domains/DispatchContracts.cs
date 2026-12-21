@@ -431,7 +431,8 @@ public sealed record CrewUnitDefinition(
     string HomeStation,
     int BaseEtaMin,
     bool IsRemoteMutualAid,
-    double WeatherWindLimitMps);
+    double WeatherWindLimitMps,
+    string? UnitCode = null);
 
 public sealed record DispatchCatalogPreset(
     string SchemaVersion,
@@ -457,7 +458,103 @@ public sealed record CrewUnitState(
     string? AssignedWorkOrderId = null,
     string? AssignedLocationId = null,
     string? CurrentTaskSummary = null,
-    int ActiveConcurrentRemoteCount = 0);
+    int ActiveConcurrentRemoteCount = 0,
+    string? UnitCode = null,
+    string? CustomName = null)
+{
+    public const int MaxCustomNameLength = 40;
+
+    public bool CanRename => ResourceType == DispatchResourceType.PLANT_WORKFORCE;
+
+    public string EffectiveUnitCode => !string.IsNullOrWhiteSpace(UnitCode)
+        ? UnitCode!.Trim().ToUpperInvariant()
+        : InferDefaultUnitCode(CrewId, ResourceType, EmergencyAgency, IsRemoteMutualAid);
+
+    public string EffectiveDisplayName =>
+        CanRename && !string.IsNullOrWhiteSpace(CustomName)
+            ? CustomName!.Trim()
+            : (IsRemoteMutualAid ? "Remote Emergency Services" : DisplayName);
+
+    public string HeaderPrefix => ResourceType switch
+    {
+        DispatchResourceType.PLANT_WORKFORCE => $"CREW {EffectiveUnitCode} // ",
+        DispatchResourceType.EXTERNAL_CONTRACTOR => $"CONTRACTOR {EffectiveUnitCode} // ",
+        _ => IsRemoteMutualAid
+            ? $"MUTUAL AID {EffectiveUnitCode} // "
+            : $"EMERGENCY {EffectiveUnitCode} // "
+    };
+
+    public static string? SanitizeCustomName(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var filtered = new string(raw.Trim().Where(static c => !char.IsControl(c)).ToArray()).Trim();
+        if (filtered.Length == 0) return null;
+        return filtered.Length > MaxCustomNameLength ? filtered[..MaxCustomNameLength].TrimEnd() : filtered;
+    }
+
+    public static string InferDefaultUnitCode(
+        string crewId,
+        DispatchResourceType resourceType,
+        EmergencyAgencyType emergencyAgency,
+        bool isRemoteMutualAid)
+    {
+        if (isRemoteMutualAid || string.Equals(crewId, "remote-ems-pool", StringComparison.OrdinalIgnoreCase))
+        {
+            return "MA-01";
+        }
+
+        if (string.Equals(crewId, "plant-crew-alpha", StringComparison.OrdinalIgnoreCase)) return "PLT-01";
+        if (string.Equals(crewId, "contractor-crane-1", StringComparison.OrdinalIgnoreCase)) return "EXT-01";
+        if (string.Equals(crewId, "contractor-hv-1", StringComparison.OrdinalIgnoreCase)) return "EXT-02";
+        if (string.Equals(crewId, "contractor-civil-1", StringComparison.OrdinalIgnoreCase)) return "EXT-03";
+        if (string.Equals(crewId, "pol-squad-1", StringComparison.OrdinalIgnoreCase)) return "PD-01";
+        if (string.Equals(crewId, "pol-squad-2", StringComparison.OrdinalIgnoreCase)) return "PD-02";
+        if (string.Equals(crewId, "pol-k9-1", StringComparison.OrdinalIgnoreCase)) return "PD-03";
+        if (string.Equals(crewId, "pol-inv-1", StringComparison.OrdinalIgnoreCase)) return "PD-04";
+        if (string.Equals(crewId, "fire-wildfire-1", StringComparison.OrdinalIgnoreCase)) return "FD-01";
+        if (string.Equals(crewId, "fire-pumper-1", StringComparison.OrdinalIgnoreCase)) return "FD-02";
+        if (string.Equals(crewId, "fire-ladder-1", StringComparison.OrdinalIgnoreCase)) return "FD-03";
+        if (string.Equals(crewId, "fire-aerial-1", StringComparison.OrdinalIgnoreCase)) return "FD-04";
+        if (string.Equals(crewId, "ems-amb-1", StringComparison.OrdinalIgnoreCase)) return "EMS-01";
+        if (string.Equals(crewId, "ems-amb-2", StringComparison.OrdinalIgnoreCase)) return "EMS-02";
+        if (string.Equals(crewId, "sar-harness-1", StringComparison.OrdinalIgnoreCase)) return "SAR-01";
+        if (string.Equals(crewId, "sar-heli-1", StringComparison.OrdinalIgnoreCase)) return "SAR-02";
+
+        if (resourceType == DispatchResourceType.PLANT_WORKFORCE)
+        {
+            int digits = ExtractTrailingDigits(crewId);
+            return digits > 0 ? $"PLT-{digits:D2}" : "PLT-01";
+        }
+
+        if (resourceType == DispatchResourceType.EXTERNAL_CONTRACTOR)
+        {
+            int digits = ExtractTrailingDigits(crewId);
+            return digits > 0 ? $"EXT-{digits:D2}" : "EXT-01";
+        }
+
+        string prefix = emergencyAgency switch
+        {
+            EmergencyAgencyType.POLICE => "PD",
+            EmergencyAgencyType.FIRE => "FD",
+            EmergencyAgencyType.EMS => "EMS",
+            EmergencyAgencyType.SAR => "SAR",
+            _ => "EMR"
+        };
+        int emgNum = ExtractTrailingDigits(crewId);
+        return $"{prefix}-{(emgNum > 0 ? emgNum : 1):D2}";
+    }
+
+    private static int ExtractTrailingDigits(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return 0;
+        int end = id.Length - 1;
+        while (end >= 0 && !char.IsDigit(id[end])) end--;
+        if (end < 0) return 0;
+        int start = end;
+        while (start > 0 && char.IsDigit(id[start - 1])) start--;
+        return int.TryParse(id[start..(end + 1)], out int value) ? value : 0;
+    }
+}
 
 public sealed record AuthorityFineNotice(
     string NoticeId,

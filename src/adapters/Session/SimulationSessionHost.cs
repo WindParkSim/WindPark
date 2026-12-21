@@ -54,6 +54,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly SensorAlertHistoryStore _sensorAlertHistory = new();
     private readonly UserSensorAlarmStore _userAlarms = new();
     private readonly FinancialLedgerStore _financialLedger = new();
+    private readonly CrewAnalyticsStore _crewAnalytics = new();
     private readonly HashSet<string> _watchedSensors = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<WatchlistEntry> _watchlistEntries = new();
     private readonly List<CustomInspectionTracker> _customInspectionTrackers = new();
@@ -157,6 +158,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 restoredBuffers.DailyFinancials,
                 orchestrator.CurrentState.PlantBessGrid,
                 restoredBuffers.LedgerOpeningCashBalanceUsd);
+            _crewAnalytics.Restore(
+                restoredBuffers.CrewJobHistory,
+                restoredBuffers.CrewDailyUtilization,
+                restoredBuffers.CrewSpendTotals,
+                restoredBuffers.AuthorityFinesTotalUsd);
             if (restoredBuffers.SilencedSensorAlerts is not null)
             {
                 foreach (string key in restoredBuffers.SilencedSensorAlerts)
@@ -678,6 +684,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public IReadOnlyList<DailyFinancialSummary> GetDailyFinancialLedger() =>
         _financialLedger.GetLedger();
 
+    public PlantCrewLoadSummary GetPlantCrewLoadSummary() =>
+        _crewAnalytics.GetPlantCrewLoadSummary(_currentSnapshot.WeatherSite.DayNumber);
+
+    public IReadOnlyDictionary<string, double> GetCrewSevenDayLoads() =>
+        _crewAnalytics.GetCrewSevenDayLoads(_currentSnapshot.WeatherSite.DayNumber);
+
+    public CrewPerformanceSummary GetCrewPerformanceSummary(string crewId) =>
+        _crewAnalytics.GetCrewPerformanceSummary(crewId, _currentSnapshot.WeatherSite.DayNumber);
+
     public double GetLedgerCashBalanceUsd() =>
         _financialLedger.CurrentCashBalanceUsd;
 
@@ -727,6 +742,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         string slotId = SaveSlotRepository.NormalizeSlotId(overrideSlotId ?? _activeSaveSlotId ?? "slot-1");
         var world = _orchestrator.CurrentState;
         var (nextSeq, userRules) = _userAlarms.ExportState();
+        var (crewHistory, crewDailyUtil, crewSpend, authFinesTotal) = _crewAnalytics.ExportState();
         SaveSessionBuffers buffers;
         int histCount;
 
@@ -749,7 +765,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 Historian15Min: _historian15Min.ToList(),
                 HistorianHourly: _historianHourly.ToList(),
                 CustomInspectionNextSequence: _customInspectionNextSequence,
-                CustomInspectionTrackers: _customInspectionTrackers.ToList());
+                CustomInspectionTrackers: _customInspectionTrackers.ToList(),
+                CrewJobHistory: crewHistory,
+                CrewDailyUtilization: crewDailyUtil,
+                CrewSpendTotals: crewSpend,
+                AuthorityFinesTotalUsd: authFinesTotal);
         }
 
         var syncedWorld = world with
@@ -1053,6 +1073,12 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 _orchestrator.SimulatedMinutesPerTick,
                 report.WorldState.PlantBessGrid,
                 report.EmittedEvents);
+            _crewAnalytics.RecordTick(
+                report.WorldState.WeatherSite.DayNumber,
+                report.WorldState.WeatherSite.MinuteOfDay,
+                _orchestrator.SimulatedMinutesPerTick,
+                report.WorldState.WorkEmergency,
+                report.EmittedEvents);
             double ledgerCashBalance = _financialLedger.CurrentCashBalanceUsd;
 
             IReadOnlyList<HistorianSample> historianCopy;
@@ -1257,6 +1283,12 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     report.WorldState.WeatherSite.DayNumber,
                     _orchestrator.SimulatedMinutesPerTick,
                     report.WorldState.PlantBessGrid,
+                    report.EmittedEvents);
+                _crewAnalytics.RecordTick(
+                    report.WorldState.WeatherSite.DayNumber,
+                    report.WorldState.WeatherSite.MinuteOfDay,
+                    _orchestrator.SimulatedMinutesPerTick,
+                    report.WorldState.WorkEmergency,
                     report.EmittedEvents);
                 double ledgerCashBalance = _financialLedger.CurrentCashBalanceUsd;
 
@@ -1712,6 +1744,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "CREW_COOLDOWN_COMPLETE" or
         "PLANT_CREW_HIRED" or
         "PLANT_CREW_DISMISSED" or
+        "PLANT_CREW_RENAMED" or
         "AUTHORITY_FALSE_DISPATCH_WARNING" or
         "AUTHORITY_FALSE_DISPATCH_FINE" or
         "ELECTRICAL_ASSET_ISOLATED" or

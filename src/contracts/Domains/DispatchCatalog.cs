@@ -56,7 +56,8 @@ public static class DispatchCatalog
             WeatherWindLimitMps: def.WeatherWindLimitMps,
             Status: CrewOperationalStatus.NOMINAL,
             FatiguePct: def.ResourceType == DispatchResourceType.PLANT_WORKFORCE ? 94.0 : 100.0,
-            CooldownTicksRemaining: 0)).ToList();
+            CooldownTicksRemaining: 0,
+            UnitCode: def.UnitCode ?? CrewUnitState.InferDefaultUnitCode(def.CrewId, def.ResourceType, def.EmergencyAgency, def.IsRemoteMutualAid))).ToList();
     }
 
     public static IReadOnlyList<SiteLocationDefinition> BuildAllLocations(

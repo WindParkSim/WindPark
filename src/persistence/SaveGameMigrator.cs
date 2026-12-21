@@ -92,6 +92,45 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-087: Backfill locked canonical UnitCode prefixes and sanitize Plant Crew custom names on legacy saves.
+        var work = nextState.WorkEmergency;
+        if (work.CrewRoster is { Count: > 0 })
+        {
+            bool rosterChanged = false;
+            var usedPlantCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var normalizedRoster = new List<CrewUnitState>(work.CrewRoster.Count);
+            foreach (var c in work.CrewRoster)
+            {
+                string resolvedCode = c.EffectiveUnitCode;
+                if (c.ResourceType == DispatchResourceType.PLANT_WORKFORCE)
+                {
+                    if (!usedPlantCodes.Add(resolvedCode))
+                    {
+                        int nextNum = 2;
+                        while (!usedPlantCodes.Add($"PLT-{nextNum:D2}")) nextNum++;
+                        resolvedCode = $"PLT-{nextNum:D2}";
+                    }
+                }
+
+                string? sanitizedCrewName = c.CanRename ? CrewUnitState.SanitizeCustomName(c.CustomName) : null;
+                if (!string.Equals(c.UnitCode, resolvedCode, StringComparison.Ordinal)
+                    || !string.Equals(c.CustomName, sanitizedCrewName, StringComparison.Ordinal))
+                {
+                    rosterChanged = true;
+                    normalizedRoster.Add(c with { UnitCode = resolvedCode, CustomName = sanitizedCrewName });
+                }
+                else
+                {
+                    normalizedRoster.Add(c);
+                }
+            }
+
+            if (rosterChanged)
+            {
+                nextState = nextState with { WorkEmergency = work with { CrewRoster = normalizedRoster } };
+            }
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
