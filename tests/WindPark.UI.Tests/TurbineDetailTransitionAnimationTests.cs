@@ -153,14 +153,20 @@ public sealed class TurbineDetailTransitionAnimationTests
                 var restartBtn = (Button)win.FindName("WP_TDET_ACT_RESTART");
                 var statusPulse = (Border)win.FindName("WP_TDET_STATUS_PULSE_OVERLAY");
                 var parkPulse = (Border)parkBtn.Template.FindName("ExecutingPulseOverlay", parkBtn);
+                var parkLockIn = (Border)parkBtn.Template.FindName("ExecutingLockInBar", parkBtn);
                 var restartPulse = (Border)restartBtn.Template.FindName("ExecutingPulseOverlay", restartBtn);
+                var restartLockIn = (Border)restartBtn.Template.FindName("ExecutingLockInBar", restartBtn);
 
                 Assert.False(vm.IsTransitionExecuting);
                 Assert.False(parkPulse.HasAnimatedProperties);
+                Assert.False(parkLockIn.HasAnimatedProperties);
                 Assert.False(restartPulse.HasAnimatedProperties);
                 Assert.False(statusPulse.HasAnimatedProperties);
+                Assert.Equal(0.0, parkPulse.Opacity, 3);
+                Assert.Equal(0.0, parkLockIn.Opacity, 3);
+                Assert.Equal(0.0, statusPulse.Opacity, 3);
 
-                // 1. Click Spin-Down / Park -> both button pulse and status bar pulse activate immediately.
+                // 1. Click Spin-Down / Park -> ZERO-LATENCY peak-first ignition at t=0 (before any animation frame ticks!).
                 vm.ParkCommand.Execute(null);
                 win.UpdateLayout();
 
@@ -168,8 +174,12 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Assert.Equal(ScadaButtonVisualState.Executing, ScadaControlState.GetVisualState(parkBtn));
                 Assert.Equal(1.0, parkBtn.Opacity, 2);
                 Assert.True(parkPulse.HasAnimatedProperties);
+                Assert.True(parkLockIn.HasAnimatedProperties);
+                Assert.True(parkPulse.Opacity >= 0.45, $"Expected instant peak-first button pulse opacity >= 0.45 at t=0, got {parkPulse.Opacity:F3}");
+                Assert.True(parkLockIn.Opacity >= 0.90, $"Expected instant lock-in bar opacity >= 0.90 at t=0, got {parkLockIn.Opacity:F3}");
                 Assert.True(vm.IsTransitionExecuting);
                 Assert.True(statusPulse.HasAnimatedProperties);
+                Assert.True(statusPulse.Opacity >= 0.34, $"Expected instant peak-first status bar pulse opacity >= 0.34 at t=0, got {statusPulse.Opacity:F3}");
 
                 // 2. Engine advances through SPINNING_DOWN_PITCH -> BREAKER -> BRAKE -> pulse remains active.
                 foreach (var phase in new[]
@@ -214,9 +224,10 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Assert.Equal(ScadaButtonVisualState.Selected, vm.ParkVisualState);
                 Assert.False(vm.IsTransitionExecuting);
                 Assert.Equal(0.0, parkPulse.Opacity, 3);
+                Assert.Equal(0.0, parkLockIn.Opacity, 3);
                 Assert.Equal(0.0, statusPulse.Opacity, 3);
 
-                // 4. Click Spin-Up / Run -> Restart button pulse and status bar pulse activate immediately.
+                // 4. Click Spin-Up / Run -> ZERO-LATENCY peak-first ignition at t=0 on Restart button and status bar.
                 vm.RestartCommand.Execute(null);
                 win.UpdateLayout();
 
@@ -224,8 +235,12 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Assert.Equal(ScadaButtonVisualState.Executing, ScadaControlState.GetVisualState(restartBtn));
                 Assert.Equal(1.0, restartBtn.Opacity, 2);
                 Assert.True(restartPulse.HasAnimatedProperties);
+                Assert.True(restartLockIn.HasAnimatedProperties);
+                Assert.True(restartPulse.Opacity >= 0.45, $"Expected instant peak-first restart pulse opacity >= 0.45 at t=0, got {restartPulse.Opacity:F3}");
+                Assert.True(restartLockIn.Opacity >= 0.90, $"Expected instant restart lock-in bar opacity >= 0.90 at t=0, got {restartLockIn.Opacity:F3}");
                 Assert.True(vm.IsTransitionExecuting);
                 Assert.True(statusPulse.HasAnimatedProperties);
+                Assert.True(statusPulse.Opacity >= 0.34, $"Expected instant peak-first status pulse opacity >= 0.34 at t=0, got {statusPulse.Opacity:F3}");
 
                 // 5. Engine advances through STARTING_BRAKE_RELEASE -> STARTING_GRID_SYNC -> pulse remains active.
                 foreach (var phase in new[]
@@ -262,6 +277,7 @@ public sealed class TurbineDetailTransitionAnimationTests
                 Assert.Equal(ScadaButtonVisualState.Selected, vm.RestartVisualState);
                 Assert.False(vm.IsTransitionExecuting);
                 Assert.Equal(0.0, restartPulse.Opacity, 3);
+                Assert.Equal(0.0, restartLockIn.Opacity, 3);
                 Assert.Equal(0.0, statusPulse.Opacity, 3);
             }
             finally

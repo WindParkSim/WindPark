@@ -2033,17 +2033,18 @@
                                                 <Border x:Name="WP_DETAIL_STATUS_PULSE_OVERLAY"
                                                         Background="{StaticResource ScadaNominalBrush}"
                                                         CornerRadius="3"
-                                                        IsHitTestVisible="False"
-                                                        Opacity="0">
+                                                        IsHitTestVisible="False">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
+                                                            <Setter Property="Opacity" Value="0" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsSelectedTransitionExecuting}" Value="True">
+                                                                    <Setter Property="Opacity" Value="0.36" />
                                                                     <DataTrigger.EnterActions>
                                                                         <BeginStoryboard x:Name="TransitionPulseStoryboard">
                                                                             <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                                                                 <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                                                                 From="0.06" To="0.34" Duration="0:0:0.75" />
+                                                                                                 From="0.36" To="0.06" Duration="0:0:0.65" />
                                                                             </Storyboard>
                                                                         </BeginStoryboard>
                                                                     </DataTrigger.EnterActions>

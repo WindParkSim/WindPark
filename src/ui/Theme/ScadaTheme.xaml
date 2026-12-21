@@ -287,7 +287,8 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="3"
-                            Padding="0">
+                            Padding="0"
+                            ClipToBounds="True">
                         <Grid>
                             <Border x:Name="TealStateOverlay"
                                     Background="{StaticResource ScadaSelectedFillBrush}"
@@ -299,6 +300,19 @@
                                     CornerRadius="2"
                                     IsHitTestVisible="False"
                                     Opacity="0" />
+                            <Border x:Name="ExecutingLockInBar"
+                                    Height="2.5"
+                                    VerticalAlignment="Bottom"
+                                    HorizontalAlignment="Stretch"
+                                    Background="#5EEAD4"
+                                    CornerRadius="0,0,2,2"
+                                    IsHitTestVisible="False"
+                                    RenderTransformOrigin="0.5,0.5"
+                                    Opacity="0">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleX="1.0" />
+                                </Border.RenderTransform>
+                            </Border>
                             <Border x:Name="EmergencyStateOverlay"
                                     Background="{StaticResource ScadaEmergencySelectedFillBrush}"
                                     CornerRadius="2"
@@ -361,10 +375,12 @@
                             </Trigger.ExitActions>
                         </Trigger>
 
-                        <!-- Tactile mouse-down confirmation: brief teal outline while pressed -->
+                        <!-- Tactile mouse-down confirmation: immediate teal outline + subtle fill on press -->
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="BtnBorder" Property="Background" Value="#16222E" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
+                            <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="ExecutingPulseOverlay" Property="Opacity" Value="0.24" />
                         </Trigger>
 
                         <!-- Proactively disabled / gated state -->
@@ -372,19 +388,23 @@
                             <Setter TargetName="BtnBorder" Property="Background" Value="#121922" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#222E3D" />
                             <Setter TargetName="TealStateOverlay" Property="Opacity" Value="0" />
+                            <Setter TargetName="ExecutingPulseOverlay" Property="Opacity" Value="0" />
+                            <Setter TargetName="ExecutingLockInBar" Property="Opacity" Value="0" />
                             <Setter TargetName="EmergencyStateOverlay" Property="Opacity" Value="0" />
                             <Setter Property="Foreground" Value="#64748B" />
                             <Setter Property="Opacity" Value="0.60" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
 
-                        <!-- Stage 2: Executing / in-transition (teal outline + slow-flashing subtle teal fill).
+                        <!-- Stage 2: Executing / in-transition (peak-first zero-latency teal pulse + bottom lock-in bar).
                              Placed AFTER IsEnabled="False" so repeat-click-guarded executing actions preserve
-                             their full bright teal outline and pulse animation while transitioning. -->
+                             their full bright teal outline, instant t=0 highlight, and pulse animation while locking in. -->
                         <Trigger Property="theme:ScadaControlState.VisualState" Value="Executing">
                             <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource ScadaNeutralButtonBgBrush}" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource ScadaNominalBrush}" />
                             <Setter TargetName="BtnBorder" Property="BorderThickness" Value="1.5" />
+                            <Setter TargetName="ExecutingPulseOverlay" Property="Opacity" Value="0.48" />
+                            <Setter TargetName="ExecutingLockInBar" Property="Opacity" Value="0.95" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                             <Setter Property="Opacity" Value="1.0" />
                             <Trigger.EnterActions>
@@ -392,9 +412,19 @@
                                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                                         <DoubleAnimation Storyboard.TargetName="ExecutingPulseOverlay"
                                                          Storyboard.TargetProperty="Opacity"
-                                                         From="0.06"
-                                                         To="0.42"
-                                                         Duration="0:0:0.75" />
+                                                         From="0.48"
+                                                         To="0.08"
+                                                         Duration="0:0:0.65" />
+                                        <DoubleAnimation Storyboard.TargetName="ExecutingLockInBar"
+                                                         Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                         From="1.0"
+                                                         To="0.22"
+                                                         Duration="0:0:0.65" />
+                                        <DoubleAnimation Storyboard.TargetName="ExecutingLockInBar"
+                                                         Storyboard.TargetProperty="Opacity"
+                                                         From="0.95"
+                                                         To="0.35"
+                                                         Duration="0:0:0.65" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>

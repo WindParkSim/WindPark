@@ -2158,17 +2158,18 @@ public sealed class TurbineDetailViewModel : ObservableBase
 
         if (res.IsValid)
         {
+            string pausedSuffix = _session.IsPaused ? " (Simulation paused; will execute on resume.)" : string.Empty;
             PendingUnitAction? pending = type switch
             {
-                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", "Command queued: Spin-down and park sent. Awaiting PLC blade feathering.", snap.Tick),
-                CommandType.COMMAND_TURBINE_RESTART => new(type, "SPIN-UP ORDERED", "Command queued: Spin-Up / Run sent. Awaiting brake release.", snap.Tick),
-                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", "Command queued: LOTO ON sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: true),
-                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", "Command queued: LOTO OFF sent. Awaiting interlock confirmation.", snap.Tick, TargetLoto: false),
-                CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", "Command queued: Remote PLC reboot sent. Awaiting controller cycle.", snap.Tick),
-                CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", "Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.", snap.Tick, IsEmergencyStop: true),
+                CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => new(type, "SPIN-DOWN ORDERED", $"Command queued: Spin-down and park sent. Awaiting PLC blade feathering.{pausedSuffix}", snap.Tick),
+                CommandType.COMMAND_TURBINE_RESTART => new(type, "SPIN-UP ORDERED", $"Command queued: Spin-Up / Run sent. Awaiting brake release.{pausedSuffix}", snap.Tick),
+                CommandType.ENGAGE_TURBINE_LOTO => new(type, "LOCKING LOTO", $"Command queued: LOTO ON sent. Awaiting interlock confirmation.{pausedSuffix}", snap.Tick, TargetLoto: true),
+                CommandType.REMOVE_TURBINE_LOTO => new(type, "REMOVING LOTO", $"Command queued: LOTO OFF sent. Awaiting interlock confirmation.{pausedSuffix}", snap.Tick, TargetLoto: false),
+                CommandType.REBOOT_TURBINE_CONTROLLER => new(type, "REBOOTING PLC", $"Command queued: Remote PLC reboot sent. Awaiting controller cycle.{pausedSuffix}", snap.Tick),
+                CommandType.EMERGENCY_STOP_TURBINE => new(type, "E-STOP ORDERED", $"Command queued: Unit Emergency Stop sent. Engaging emergency brake and lockout.{pausedSuffix}", snap.Tick, IsEmergencyStop: true),
                 CommandType.SET_TURBINE_DERATE_CAP when payload.TryGetValue("derateCapPct", out string? raw)
                     && double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out double pct)
-                    => new(type, $"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.", snap.Tick, TargetDeratePct: pct),
+                    => new(type, $"DERATE -> {pct:F0}%", $"Command queued: Derate cap {pct:F0}% sent. Awaiting PLC ramp.{pausedSuffix}", snap.Tick, TargetDeratePct: pct),
                 _ => null
             };
 
