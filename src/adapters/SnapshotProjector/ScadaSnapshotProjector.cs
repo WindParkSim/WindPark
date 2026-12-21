@@ -252,6 +252,19 @@ public static class ScadaSnapshotProjector
                 EstimatedTicksRemaining: plant.SequentialRampInRemainingTicks));
         }
 
+        if (plant.DieselSpoolUpTicksRemaining > 0)
+        {
+            list.Add(new ActiveActuatorRecord(
+                "ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR",
+                CommandType.SET_AUX_BLACK_START_SOURCE,
+                ActionButtonKind.STATEFUL,
+                "SUB-001",
+                "PLANT:AUX_SOURCE",
+                ActuatorProgressState.EXECUTING,
+                tick,
+                EstimatedTicksRemaining: plant.DieselSpoolUpTicksRemaining));
+        }
+
         if (plant.PlantEmergencyActive)
         {
             if (plant.PlantEmergencyPhase is PlantEmergencyPhase.STEP_1_GENERAL_ALARM_EVACUATION

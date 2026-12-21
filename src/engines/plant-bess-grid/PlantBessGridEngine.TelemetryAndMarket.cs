@@ -47,6 +47,7 @@ public sealed partial class PlantBessGridEngine
         double NextDieselHealthPct,
         double NextDieselTotalHours,
         int NextDieselTestTicks,
+        int NextDieselSpoolUpTicks,
         double NextUpsChargePct,
         double NextBessRatedPowerMw,
         double NextBessCapacityMwh,
@@ -102,6 +103,7 @@ public sealed partial class PlantBessGridEngine
         double nextDieselHealthPct = p.NextDieselHealthPct;
         double nextDieselTotalHours = p.NextDieselTotalHours;
         int nextDieselTestTicks = p.NextDieselTestTicks;
+        int nextDieselSpoolUpTicks = p.NextDieselSpoolUpTicks;
         double nextUpsChargePct = p.NextUpsChargePct;
         double nextBessRatedPowerMw = p.NextBessRatedPowerMw;
         double nextBessCapacityMwh = p.NextBessCapacityMwh;
@@ -521,7 +523,9 @@ public sealed partial class PlantBessGridEngine
                 : 128.4);
         double nextPtpNs = Math.Round(34.0 + ((input.Tick % 17) * 1.4), 1);
 
-        bool dieselActivelyRunning = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0;
+        bool dieselActivelyRunning = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+            || nextDieselTestTicks > 0
+            || nextDieselSpoolUpTicks > 0;
         int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
         double targetDieselTempC = dieselActivelyRunning
             ? Math.Round(82.0 + ((100.0 - nextDieselHealthPct) * 0.24) + Math.Max(0.0, (ambTempC - 20.0) * 0.15), 1)

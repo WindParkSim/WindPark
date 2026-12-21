@@ -85,6 +85,7 @@ public sealed class BessGridControlViewModel : ObservableBase
     private string _statusMessage = "Configure EMS Auto-Arbitrage thresholds, Curtailment/POI Cap, Black-Start Aux Bus, or dynamic MV Feeder switchgear.";
     private Brush _statusBrush = NominalBrush;
     private string? _pendingAuxLabel;
+    private long _pendingAuxIssuedTick = -1;
     private bool _pendingAutoBalance;
     private bool _pendingRampIn;
 
@@ -267,9 +268,24 @@ public sealed class BessGridControlViewModel : ObservableBase
         {
             _pendingAutoBalance = false;
         }
-        if (_pendingAuxLabel is not null && string.Equals(plant.AuxBusSource.ToString(), _pendingAuxLabel, StringComparison.OrdinalIgnoreCase))
+        bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
+        bool auxRejectedOnSnapshot = (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
+            .Any(static a => string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
+                && a.ProgressState == ActuatorProgressState.REJECTED);
+        bool auxExecutingOnSnapshot = dieselSpoolingUp
+            || (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
+                .Any(static a => string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
+                    && a.ProgressState == ActuatorProgressState.EXECUTING);
+
+        if (_pendingAuxLabel is not null)
         {
-            _pendingAuxLabel = null;
+            bool confirmedMatch = string.Equals(plant.AuxBusSource.ToString(), _pendingAuxLabel, StringComparison.OrdinalIgnoreCase);
+            bool settledWithoutMatch = !auxExecutingOnSnapshot && snapshot.Tick > _pendingAuxIssuedTick;
+            if (confirmedMatch || auxRejectedOnSnapshot || settledWithoutMatch)
+            {
+                _pendingAuxLabel = null;
+                _pendingAuxIssuedTick = -1;
+            }
         }
         if (_pendingRampIn && plant.SequentialRampInActive)
         {
@@ -298,17 +314,23 @@ public sealed class BessGridControlViewModel : ObservableBase
         SetPoiCapActionState = _session.ResolveOneShot("ACTION_BTN:GRID:POI_CAP:SET", "SUB-001", false);
         ClearPoiCapActionState = _session.ResolveOneShot("ACTION_BTN:GRID:POI_CAP:CLEAR", "SUB-001", false);
 
-        string activeAuxName = _pendingAuxLabel ?? plant.AuxBusSource.ToString();
-        bool auxExec = _pendingAuxLabel is not null && !string.Equals(plant.AuxBusSource.ToString(), _pendingAuxLabel, StringComparison.OrdinalIgnoreCase);
-        AuxGridActionState = string.Equals(activeAuxName, nameof(AuxBusSource.GRID_STATION_SERVICE), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
-            : ActionButtonLifecycleState.IDLE;
-        AuxDieselActionState = string.Equals(activeAuxName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
-            : ActionButtonLifecycleState.IDLE;
-        AuxBessActionState = string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase)
-            ? (auxExec ? pausedOrExec : ActionButtonLifecycleState.CONFIRMED_SELECTED)
-            : ActionButtonLifecycleState.IDLE;
+        string? activePendingAux = _pendingAuxLabel ?? (dieselSpoolingUp ? nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) : null);
+        bool auxExec = activePendingAux is not null && !string.Equals(plant.AuxBusSource.ToString(), activePendingAux, StringComparison.OrdinalIgnoreCase);
+        string activeAuxName = activePendingAux ?? plant.AuxBusSource.ToString();
+
+        var trackedGrid = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE", "SUB-001", plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE);
+        var trackedDiesel = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR", "SUB-001", plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+        var trackedBess = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:BESS_ISLANDED_PCS", "SUB-001", plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS);
+
+        AuxGridActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.GRID_STATION_SERVICE), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedGrid;
+        AuxDieselActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedDiesel;
+        AuxBessActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedBess;
 
         RampInActionState = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", _pendingRampIn || plant.SequentialRampInActive);
 
@@ -359,9 +381,11 @@ public sealed class BessGridControlViewModel : ObservableBase
 
         bool isStationBlackout = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         string gridStatus = plant.UtilityBlackoutActive ? "138kV UTILITY BLACKOUT" : "138kV UTILITY ONLINE";
-        string auxText = _pendingAuxLabel is not null
-            ? $"TRANSFERRING → {_pendingAuxLabel}"
-            : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString());
+        string auxText = dieselSpoolingUp
+            ? "TRANSFERRING → BACKUP_DIESEL_GENERATOR (SPOOLING UP)"
+            : (_pendingAuxLabel is not null
+                ? $"TRANSFERRING → {_pendingAuxLabel}"
+                : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString()));
         string dieselLockTag = plant.DieselFailedToStartLocked ? " [LOCKED]" : string.Empty;
         BlackStartSummary =
             $"{gridStatus}  •  Aux Bus: {auxText}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({tel.DieselTotalRuntimeHours:F1} hr)  •  " +
@@ -716,7 +740,10 @@ public sealed class BessGridControlViewModel : ObservableBase
         if (res.IsValid)
         {
             _pendingAuxLabel = sourceName;
-            StatusMessage = $"Auxiliary Black-Start Bus transfer to {sourceName} ordered (reconciles on next tick).";
+            _pendingAuxIssuedTick = _session.CurrentSnapshot.Tick;
+            StatusMessage = string.Equals(sourceName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase)
+                ? "Command queued: Backup diesel generator start and bus synchronization ordered."
+                : $"Command queued: Auxiliary bus transfer to {sourceName} ordered.";
             StatusBrush = WarningBrush;
             RefreshFromSnapshot(_session.CurrentSnapshot);
         }
