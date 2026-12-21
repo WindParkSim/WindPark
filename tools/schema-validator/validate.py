@@ -42,9 +42,13 @@ FORBIDDEN_SCADA_TOKENS = (
 class ValidationErrorList:
     def __init__(self) -> None:
         self.errors: list[str] = []
+        self.warnings: list[str] = []
 
     def add(self, msg: str) -> None:
         self.errors.append(msg)
+
+    def add_warning(self, msg: str) -> None:
+        self.warnings.append(msg)
 
     @property
     def ok(self) -> bool:
@@ -638,6 +642,119 @@ def validate_backlog_pruning(errs: ValidationErrorList, max_complete: int = 25) 
         )
 
 
+CS_WARN_LINES = 2000
+CS_HARD_MAX_LINES = 3300
+CS_BASELINE_WARN_CAPS: dict[str, int] = {
+    "src/engines/plant-bess-grid/PlantBessGridEngine.cs": 3160,
+    "src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs": 2550,
+    "src/engines/weather-site/WeatherSiteEngine.cs": 2150,
+    "src/adapters/Session/SimulationSessionHost.cs": 2080,
+}
+CODEBASE_MAP_WARN_BYTES = 10 * 1024
+LOCAL_RULES_WARN_BYTES = 18 * 1024
+LOCAL_SKILL_WARN_BYTES = 15 * 1024
+
+
+def _expand_map_path(raw: str) -> list[str]:
+    candidates = [raw]
+    if raw.endswith(".xaml(.cs)"):
+        base = raw[: -len("(.cs)")]
+        candidates = [base, f"{base}.cs"]
+    expanded: list[str] = []
+    for cand in candidates:
+        m = re.search(r"\{([^{}]+)\}", cand)
+        if m:
+            prefix, suffix = cand[: m.start()], cand[m.end() :]
+            for part in m.group(1).split(","):
+                expanded.append(f"{prefix}{part.strip()}{suffix}")
+        else:
+            expanded.append(cand)
+    return expanded
+
+
+def validate_codebase_map(errs: ValidationErrorList) -> int:
+    map_path = REPO_ROOT / "CODEBASE_MAP.md"
+    if not map_path.exists():
+        return 0
+    raw_bytes = map_path.read_bytes()
+    if len(raw_bytes) > CODEBASE_MAP_WARN_BYTES:
+        errs.add_warning(
+            f"CODEBASE_MAP.md is {len(raw_bytes) / 1024.0:.1f} KB (soft budget {CODEBASE_MAP_WARN_BYTES // 1024} KB). "
+            "Keep it a compact entry-point map rather than a full directory listing."
+        )
+    text = raw_bytes.decode("utf-8")
+    # Strip fenced code blocks so CLI command examples aren't treated as file paths.
+    prose = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    tokens = re.findall(r"`([^`\r\n]+)`", prose)
+    path_prefixes = ("src/", "schemas/", "docs/", "data/", "tools/", "tests/")
+    exact_files = {"BACKLOG.md", "CODEBASE_MAP.md"}
+
+    checked = 0
+    for token in tokens:
+        t = token.strip()
+        if " " in t:
+            continue
+        if not (t.startswith(path_prefixes) or t in exact_files):
+            continue
+        for candidate in _expand_map_path(t):
+            checked += 1
+            if "*" in candidate:
+                if not any(REPO_ROOT.glob(candidate)):
+                    errs.add(f"CODEBASE_MAP.md: glob '{candidate}' matched no files")
+            else:
+                target = REPO_ROOT / candidate.rstrip("/")
+                if not target.exists():
+                    errs.add(f"CODEBASE_MAP.md: referenced path '{candidate}' does not exist")
+    return checked
+
+
+def validate_efficiency_budgets(errs: ValidationErrorList) -> None:
+    src_dir = REPO_ROOT / "src"
+    if src_dir.exists():
+        for cs_file in sorted(src_dir.rglob("*.cs")):
+            parts_lower = {p.lower() for p in cs_file.parts}
+            if "bin" in parts_lower or "obj" in parts_lower:
+                continue
+            rel = cs_file.relative_to(REPO_ROOT).as_posix()
+            line_count = len(cs_file.read_text(encoding="utf-8", errors="replace").splitlines())
+            if line_count > CS_HARD_MAX_LINES:
+                errs.add(
+                    f"File-size ceiling exceeded: {rel} has {line_count} lines (hard max {CS_HARD_MAX_LINES}). "
+                    "Split into coarse partial class files (~800-1,500 lines each) without adding unnecessary abstractions."
+                )
+            else:
+                warn_cap = CS_BASELINE_WARN_CAPS.get(rel, CS_WARN_LINES)
+                if line_count > warn_cap:
+                    errs.add_warning(
+                        f"{rel} has {line_count} lines (soft cap {warn_cap}). "
+                        "Consider a coarse partial class split before it grows further."
+                    )
+
+    # Local-only context size budgets (skipped automatically in CI where local agent config is excluded).
+    agents_md = REPO_ROOT / "AGENTS.md"
+    rules_dir = REPO_ROOT / ".agents" / "rules"
+    if agents_md.exists() or rules_dir.exists():
+        total_rule_bytes = agents_md.stat().st_size if agents_md.exists() else 0
+        if rules_dir.exists():
+            for rf in rules_dir.glob("*.md"):
+                total_rule_bytes += rf.stat().st_size
+        if total_rule_bytes > LOCAL_RULES_WARN_BYTES:
+            errs.add_warning(
+                f"Always-on local rules total {total_rule_bytes / 1024.0:.1f} KB "
+                f"(soft budget {LOCAL_RULES_WARN_BYTES // 1024} KB). Move detailed reference prose to on-demand skills."
+            )
+
+    if SKILLS_DIR.exists():
+        for sf in sorted(SKILLS_DIR.glob("*/SKILL.md")):
+            size_bytes = sf.stat().st_size
+            if size_bytes > LOCAL_SKILL_WARN_BYTES:
+                rel = sf.relative_to(REPO_ROOT).as_posix()
+                errs.add_warning(
+                    f"{rel} is {size_bytes / 1024.0:.1f} KB (soft budget {LOCAL_SKILL_WARN_BYTES // 1024} KB). "
+                    "Move deep topic tables into on-demand references/."
+                )
+
+
 def main() -> int:
     errs = ValidationErrorList()
     schema_cache = validate_schemas(errs)
@@ -645,6 +762,12 @@ def main() -> int:
     skill_count = validate_skills(errs)
     preset_count = validate_presets(schema_cache, errs) if schema_cache else 0
     validate_backlog_pruning(errs)
+    map_links_checked = validate_codebase_map(errs)
+    validate_efficiency_budgets(errs)
+
+    if errs.warnings:
+        for w in errs.warnings:
+            print(f"  [WARN] {w}")
 
     if not errs.ok:
         print("WindPark validation FAILED:")
@@ -653,10 +776,11 @@ def main() -> int:
         return 1
 
     skills_summary = f", {skill_count} schema skills" if skill_count else ""
+    map_summary = f", {map_links_checked} CODEBASE_MAP paths OK" if map_links_checked else ""
     print(
         f"WindPark validation PASSED: "
         f"{len(schema_cache)} schemas{skills_summary}, "
-        f"{preset_count} data presets (1:1 docs/catalog parity), Chaos Visibility Firewall OK."
+        f"{preset_count} data presets (1:1 docs/catalog parity){map_summary}, Chaos Visibility Firewall OK."
     )
     return 0
 
