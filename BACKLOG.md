@@ -35,15 +35,16 @@ Add a new card anywhere under `## Planned` using the template below (at minimum 
 Before implementing any planned item, align with these active cross-cutting invariants across the remaining roadmap *(historical Waves 1–7 architecture notes and 76 shipped milestones are archived in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*:
 
 ### Active Architectural Invariants & Synergies
-1. **UI Consistency, Help Hub & Walkthrough Parity (`BL-085` + `BL-087` ↔ `BL-083`):** Redesigning the Plant & Grid Mimic (`BL-085`) and overhauling `CrewResourceStatusWindow` (`BL-087`) affect UI targets and screenshots referenced by `UiWalkthroughCatalog` and the `?` Help Hub (`BL-083`)—keep XAML `x:Name` parity, walkthrough targets, and offline Help guides synchronized.
+1. **UI Consistency, Help Hub & Walkthrough Parity (`BL-085`, `BL-092`, `BL-093`, `BL-096`, `BL-097`, `BL-098` ↔ `BL-083`):** Redesigning the Plant & Grid Mimic (`BL-085`), unifying status bars (`BL-092` → `BL-097`), alarm cards (`BL-093` → `BL-094`/`BL-098`), and the Dispatch preview sidebar (`BL-096`) all affect UI targets and offline Help references used by `UiWalkthroughCatalog` and the `?` Help Hub (`BL-083`)—keep XAML `x:Name` parity, walkthrough targets, and offline Help guides synchronized.
 2. **Markdown-First `Map / Event / Wrench` Catalog (`BL-088`, `BL-061`):** Every Event, Wrench, and Map change is authored first under `docs/catalog/{events,wrenches,maps}/`, regenerated via `tools/catalog-generator/generate_presets.py`, and validated with `tools/schema-validator/validate.py` (never hand-editing generated `data/` JSON out of band).
-3. **Save-Schema Forward Compatibility (`BL-087`, `BL-088`, `BL-061`):** Every planned feature adding persistent state (`SaveSessionBuffers` crew history/utilization in `BL-087`, catalog/map updates) MUST supply backward-compatible defaults in `SaveGameMigrator.cs` (`0.4.0+`) so existing careers load cleanly.
-4. **Hidden Chaos Visibility Firewall & Release Boundary (`BL-088`, `BL-089`):** Never leak `INTERNAL_ONLY` Chaos fields, event probabilities, or dev-only playtest/screenshot tooling into `ScadaSnapshot`, player UI, or release packages.
+3. **Save-Schema Forward Compatibility (`BL-088`, `BL-094`, `BL-099`, `BL-061`):** Every planned feature adding persistent state (per-sensor sampling settings in `BL-094`, custom dashboard definitions in `BL-099`, catalog/map updates) MUST supply backward-compatible defaults in `SaveGameMigrator.cs` (`0.4.0+`) so existing careers load cleanly.
+4. **Hidden Chaos Visibility Firewall, Offline Zero-Telemetry & Release Boundary (`BL-088`, `BL-089`, `BL-091`):** Never leak `INTERNAL_ONLY` Chaos fields, event probabilities, or dev-only playtest/screenshot tooling into `ScadaSnapshot`, player UI, or release packages; keep playtester diagnostic bundling (`BL-091`) 100% offline with zero network calls and scrubbed local user paths.
 
 ### Recommended Implementation Order
 - **Waves 1–7 — ✅ COMPLETE** *(76 archived milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md))*.
 - **Wave 8 (Finishing Up — 9/10 Complete):** `BL-083` (Reworked `?` Help Hub: Full Help Menu, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary).
 - **Wave 9 (SCADA Mimic Architecture, KPI Consolidation, Workforce Analytics & Chaos Catalog Audit — 2/4 Complete):** `BL-085` (Plant & Grid Mimic Redesign) → `BL-088` (Full Event & Wrench Catalog Parity Audit & Deconfliction Review). *(`BL-086` and `BL-087` Complete)*
+- **Wave 10 (UI Component Unification, Top-Bar/Console Polish & Playtester Diagnostics):** Quick win `BL-095` (Disable Accidental Double-Click Launch) → Foundational visual unifications `BL-092` (Unified Reusable Status Bar) → `BL-097` (Unified `WP_TOP_BAR` Redesign & Plant-Wide Status Bar) and `BL-093` (Sensor Alarm Mock-up & `Short`/`Long`/`Info` Card Taxonomy) → `BL-094` (`SensorDetailWindow` Tabs & Configurable 64-Point Sampling) + `BL-098` (`TurbineDetailWindow` Dedicated `Alarms` & `Work Orders` Tabs) + `BL-096` (`DispatchOrderWindow` Live Ticket Preview Sidebar) + `BL-091` (Offline Playtester Logging & Crash Report Bundler).
 - **On Hold (Do Not Implement Without Explicit User Authorization):** `BL-055` (New SCADA Operator Training Program), `BL-061` (All 50 US States + Puerto Rico Map Expansion), and `BL-089` (Autonomous Agentic Playtester & Full Event Simulation Test Suite).
 
 ---
@@ -104,6 +105,107 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Technical Notes:**
   - **Audit Scope & Engine Cross-Check (`docs/catalog/{events,wrenches}/`, `data/{events,wrenches}/`, `src/engines/chaos-engine/ChaosEngine.cs`, `src/engines/*`, `data/dispatch/dispatch-catalog.json`, `src/contracts/Domains/SensorHealthContracts.cs`):** Cross-reference every spec's `triggerConditions`, `targetEquipment`, `symptomClues`, `resolutionCriteria`, and `mapCompatibility` against actual runtime handlers in `ChaosEngine`, `TurbineSubsystemsEngine`, `PlantBessGridEngine`, `WeatherSiteEngine`, and `WorkFleetEmergencyEngine`.
   - **Markdown-First Regeneration & Validation (`tools/catalog-generator/generate_presets.py`, `tools/schema-validator/validate.py`):** Author all approved edits/removals in `docs/catalog/{events,wrenches}/**/*.md`, regenerate `data/{events,wrenches}/**/*.json` (pruning orphaned JSON files for any removed specs), preserve 1:1 `docs/catalog` ↔ `data/` parity and strict Hidden Chaos Visibility Firewall compliance, and add headless reachability/resolution regression tests under `tests/chaos/` ensuring every remaining Event and Wrench can fire and resolve deterministically.
+
+### 🔵 [MEDIUM] [BL-091] Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Make it clean and effortless for playtesters experiencing bugs, UI glitches, or crashes to capture and share reproducible troubleshooting artifacts **strictly offline (zero automatic uploads or network connections)** so WindPark's offline zero-telemetry promise remains unbroken:
+  - **Bounded Local Debug & Crash Logging:** Capture structured unhandled-exception crash logs (`AppDomain.UnhandledException`, `DispatcherUnhandledException`, `TaskScheduler.UnobservedTaskException`) and bounded rolling local session logs (app version/build, active map/seed, recent command/event diagnostics, and non-PII display/DPI/OS metadata) under WindPark's contained local app-data directory.
+  - **Dual Offline Report Bundler (In-App + Standalone Fallback Script):**
+    1. **In-App `Export Diagnostic Bundle...` Action:** Accessible from `MENU -> Settings` and the `?` Help menu, letting playtesters generate a single clean `.zip` archive on demand (with optional toggle to include the active/selected save slot) and open its folder in Explorer so they can send it manually.
+    2. **Standalone Fallback Bundler Script:** Ship a small, auditable offline PowerShell script alongside the release package so playtesters can still collect crash logs, settings, and saves even if WindPark fails to launch or crashes before the UI opens.
+  - **Automatic PII & Path Sanitization:** Scrub local Windows profile paths (`C:\Users\<username>` → `%USERPROFILE%`) and machine/user identifiers from bundled logs and system metadata before zipping so playtesters can share bundles safely without leaking personal info.
+- **Technical Notes:**
+  - **App Crash & Bounded Rolling Logger (`src/app/App.xaml.cs`, `src/persistence/`):** Register bounded file-backed diagnostic logging (e.g., max 5 rotating files × 1 MB) inside `%LocalAppData%\WindPark\logs\` with strict path-containment validation (`security-release-hygiene`) and zero outbound sockets/HTTP calls.
+  - **Offline Bundler & Release Packaging (`src/ui/Settings/`, `src/ui/ControlRoomHelpWindow.xaml`, `tools/publish-release.ps1`, `docs/release/`):** Implement `DiagnosticBundleExporter` (using `System.IO.Compression.ZipFile` with username-path redaction and optional save-slot inclusion) plus a lightweight standalone `Collect-WindParkDiagnostics.ps1` explicitly whitelisted in `tools/publish-release.ps1` and documented in `SECURITY.md` / release notes.
+  - **Tests (`tests/`):** Add unit tests verifying bounded log rotation, username/path redaction, safe archive creation with zero network dependencies, and Chaos visibility hygiene (never dumping `INTERNAL_ONLY` fields into normal player logs unless explicitly enabled via dev debug flags).
+
+### 🔵 [MEDIUM] [BL-092] Unified Reusable Status Bar Component & Cross-Console Visual Audit
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Audit, mock-up, and consolidate WindPark's inconsistent operational status bars, command-feedback banners, and footer status messages across all consoles into one clean, reusable SCADA status bar component:
+  - **Cross-Console Visual Audit & Mock-up:** Inventory every status bar and message cue across the app (including `WP_DETAIL_STATUS_BAR`, `WP_TDET_STATUS_BAR`, `DispatchOrderWindow` footer status, `BessGridControlWindow`, `CrewDetailWindow`, `FarmExpansionWindow`, `GlobalFeatheringWindow`, and the future `WP_TOP_BAR` plant-wide status bar in `BL-097`) and design a unified mock-up covering nominal, informational, executing/in-progress text, warning, critical/emergency, and offline/standby states.
+  - **Single Reusable WPF Control:** Collapse ad-hoc status `<Border>` / `<TextBlock>` markup into a single reusable WPF `UserControl` (or styled control template in `ScadaTheme.xaml`) with semantic severity/state bindings, consistent typography, badge/icon chrome, and fixed anti-jitter geometry so every console stays visually synchronized automatically.
+  - **Strict `ACTION_BTN` & Anti-Jitter Compliance:** Preserve fixed height (`Height="48"` for 2-line operational status bars and a compact 1-line variant for toolbars/footers) for `0 px` layout shift and enforce the frozen **button-only motion** rule (`docs/ui/action-btn-reference.html` — status bars update text/badge statically and never pulse).
+- **Technical Notes:**
+  - **Reusable Control (`src/ui/Controls/ScadaStatusBar.xaml(.cs)`, `src/ui/Theme/ScadaTheme.xaml`):** Expose typed `DependencyProperty` bindings (`Variant` [`CompactInline` / `TwoLineBanner`], `Severity` [`Nominal` / `Info` / `Warning` / `Critical` / `Loto` / `Offline`], `BadgeText`, `MessageText`, `AccentText`) following the UI Style Guide semantic color tokens (`#0E151E` / `#1E2A38` neutral resting chrome, exception-only borders).
+  - **Adoption & Synergy (`src/ui/MainWindow.xaml`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/DispatchOrderWindow.xaml`, `src/ui/BessGridControlWindow.xaml`, `src/ui/CrewDetailWindow.xaml`):** Migrate existing status bars onto `ScadaStatusBar` while preserving `[WP-...]` `DebugTag.Info` tags and `x:Name` parity, providing the direct building block for `BL-097` (`WP_TOP_BAR` plant-wide status bar) and `BL-090` (contextual hint bar exploration).
+
+### 🔵 [MEDIUM] [BL-093] Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Generate a comprehensive interactive mock-up of every sensor-triggered SCADA alarm across WindPark to verify visual, severity, and contextual copy consistency, and unify every alarm display surface around three canonical reusable card designs:
+  - **Full Sensor-Triggered Alarm Catalog Mock-up & Audit:** Surface every OEM sensor-triggered SCADA alarm across turbines, substation/switchyard, BESS, met/weather, security/PIDS-PACS, and OT controllers (`COMMS_LOSS` / watchdog / PLC faults) in one auditable visual mock-up to verify alarm codes, severity levels, phrasing (Technical voice, zero em-dashes, zero Chaos spoilers), and read/unread styling.
+  - **Three Canonical Reusable Alarm Card Components:**
+    1. **`Short` Card:** Compact scannable row used in the main `SCADA ALARMS` live rail (`WP_ALARMS_LIST`) with timestamp, color-coded alarm code, and crisp unread-bold + severity-outline → dimmed-read transitions.
+    2. **`Long` Card:** Expanded, high-context horizontal row used consistently across **every** Alerts History and unit alarm list (`MainWindow` Alarms History tab, `SensorDetailWindow` `Alerts History` tab in `BL-094`, and `TurbineDetailWindow` `Alarms` tab in `BL-098`).
+    3. **`Info` Card:** Detailed alarm inspection card rendered beneath the `SCADA ALARMS` rail (`MainWindow`) showing full context, affected asset/sensor/controller, recommended operator cues, and jump/acknowledge actions.
+  - **Complete Surface Audit:** Audit every additional alarm display surface (`AlertsManagementWindow`, `MainWindow` unit alarm pills, `TurbineDetailWindow` header pill) so severity colors, badges, and status wording are 100% consistent everywhere.
+- **Technical Notes:**
+  - **Audit Sources (`src/contracts/Domains/SensorHealthContracts.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs`, `src/engines/*`):** Enumerate all sensor-backed OEM alarm definitions and verify 1:1 physical sensor ↔ OEM alarm alignment per `.agents/rules/ot-scada-hierarchy.md`.
+  - **Shared Alarm Templates (`src/ui/Theme/ScadaAlarmTemplates.xaml` or `src/ui/Controls/ScadaAlarmCard.xaml(.cs)`, `src/ui/MainWindow.xaml`, `src/ui/SensorDetailWindow.xaml`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/AlertsManagementWindow.xaml`):** Centralize `Short`, `Long`, and `Info` `DataTemplate`s / controls preserving the SCADA Alarms severity carve-out (Critical Red, Warning Amber, Advisory Teal, Info Sky Blue, LOTO Grey) and add UI consistency tests under `tests/WindPark.UI.Tests/`.
+
+### 🔵 [MEDIUM] [BL-094] `SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Mock-up and refine `SensorDetailWindow` into a cleaner tabbed diagnostics console and upgrade compact sensor telemetry history so operators can capture shorter high-detail or longer multi-day trend windows while keeping memory tightly bounded:
+  - **Tabbed `SensorDetailWindow` Layout:** Reorganize the long scrolling sheet into a crisp header (live status badge, sensor name, linked PLC/RTU/IED controller, live reading, polling latency, and `Watch` toggle) above clean tabs for **`History`** (compact telemetry graph, sampling cadence selector, and service/diagnostics summary), **`Monitors`** (custom `USR-*` thresholds, OEM alert rules, and watchlist controls), and **`Alerts History`** (using `BL-093`'s unified `Long` alarm card).
+  - **Configurable Per-Sensor Sampling Intervals (`Max 64 Points` Cap):** Replace the hardcoded global `15`-tick sampling interval in `SensorHistoryStore` with quick-select interval buttons per sensor so operators can trade window length vs. granularity while strictly capping every sensor at **64 data points** (`MaxSamplesPerSensor = 64`):
+    - Align the selectable interval ladder cleanly to WindPark's deterministic **`1 tick = 1 simulated minute`** clock (e.g., `1m`, `5m`, `15m`, `30m`, `1h`, and/or longer multi-hour buckets for multi-day trends — finalize exact preset buttons during `/plan` so every option maps cleanly to real simulation ticks with zero synthetic sub-tick noise).
+    - Assign smart default cadences by sensor class so fast/safety-critical sensors (e.g., generator tachometer, fire/smoke detectors, breaker contacts) record finer short-horizon snapshots while slow environmental sensors (e.g., site air density, ambient temperature probe) capture longer horizons automatically.
+  - **Scale & Performance Guardrails (Thousands of Sensors at `100X`):** Benchmark per-tick CPU, memory, and save-file impact for fine sampling intervals (`1m`), and enforce clean safeguards (e.g., bounded per-sensor cadence defaults, ring-buffer array reuse without list shifting, and/or fast-cadence throttling/caps) so scaling to large multi-turbine plants never degrades `100X` fast-forward performance.
+- **Technical Notes:**
+  - **Ring-Buffer & Persistence (`src/adapters/Session/SensorHistoryStore.cs`, `src/adapters/Session/ISimulationSessionHost.cs`, `src/adapters/Session/SimulationSessionHost.cs`, `src/persistence/SaveGameModels.cs`, `src/persistence/SaveGameMigrator.cs`, `schemas/runtime/save-game.schema.json`):** Support per-sensor `SampleIntervalTicks` overrides (persisted backward-compatibly in `SaveSessionBuffers` with sensor-class defaults), replace `List.RemoveAt(0)` with O(1) circular buffers where beneficial, and preserve deterministic snapshot recording.
+  - **Tabbed UI & Mock-up (`src/ui/SensorDetailWindow.xaml(.cs)`, `src/ui/ViewModels/SensorDetailViewModel.cs`):** Mock-up the tabbed layout and interval button strip (`ScadaButtonStyle` Teal instant-toggle active state) prior to implementation, preserve `[WP-SENSDET-*]` tags, `DialogSizeMemory`, and `BL-083` Help/Walkthrough parity, and add performance/determinism tests under `tests/`.
+
+### 🔵 [MEDIUM] [BL-095] Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Prevent players from accidentally launching a career or advancing into a map via unintended double-clicks during save slot and map selection:
+  - **Explicit Commit Button Required on Mouse:** Remove immediate double-click launch/confirmation from both `GameMenuWindow` (save slot list) and `MapSelectorDialog` (map list) so clicking a card only selects/highlights it (activating the linked Purple commit button: **`Start New Map`** / **`Load Map`** / **`Return to Current`** in `GameMenuWindow`, and **`PROCEED`** in `MapSelectorDialog`), requiring an intentional click on the Purple button to proceed.
+  - **Preserve Keyboard `Enter` Confirmation:** Keep `Enter` key submission working cleanly once a save slot or map card is intentionally selected so keyboard-driven navigation remains smooth.
+- **Technical Notes:**
+  - **UI Handlers (`src/ui/GameMenuWindow.xaml(.cs)`, `src/ui/MapSelectorDialog.xaml(.cs)`):** Remove `SlotList_MouseDoubleClick` (and XAML `MouseDoubleClick` binding) from `GameMenuWindow` and `MapList_MouseDoubleClick` (and XAML `MouseDoubleClick` binding) from `MapSelectorDialog`, while retaining `SlotList_KeyDown` (`Key.Enter`) and `IsDefault="True"` on the Purple commit button.
+  - **Copy & Tests (`tests/WindPark.UI.Tests/`):** Remove any UI hint text suggesting double-click to launch on those two dialogs (keeping single-click select + explicit button guidance) and add regression tests asserting double-click does not dismiss/confirm either dialog while `Enter` and explicit button clicks still succeed.
+
+### 🔵 [MEDIUM] [BL-096] `DispatchOrderWindow` Live Ticket Details Preview Sidebar (Mock-up, Implementation & Offline Help Reference)
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Mock-up and add a real-time **Ticket Details Preview Sidebar** to `DispatchOrderWindow` so operators immediately see how every selection updates the work order before clicking `PROCEED`:
+  - **Live Ticket Preview Sidebar:** Add a dedicated right-hand preview pane to `DispatchOrderWindow` displaying the live-assembled CMMS work order summary—Target Scope & Asset/Controller/Sensor path (4-tier hierarchy), Responder Team & availability, Job Action, Priority & SLA/response timing, LOTO/weather/access prerequisites, and itemized cost/billing impact—updating instantaneously as any form control changes.
+  - **Dual-Purpose Interactive Mock-up & Help Reference:** Build a 100% offline interactive HTML mock-up first for design review, then archive it under `docs/help/dispatch-ticketing-guide.html` (with numbered UX Element Key matching `operations-overview-guide.html`, `turbine-summary-card-guide.html`, and `crew-status-report-guide.html`) as both a living design reference and an embeddable guide for the `?` Help Hub (`BL-083`) and Training Program (`BL-055`).
+- **Technical Notes:**
+  - **Dialog Layout & ViewModel (`src/ui/DispatchOrderWindow.xaml(.cs)`, `src/ui/ViewModels/DispatchOrderViewModel.cs`):** Refactor body into a clean 2-column layout (left configuration controls + right live ticket preview card) inside the standard 3-row pinned-footer `Grid` (`CANCEL` + Purple `PROCEED`, `DialogSizeMemory.Attach`, first-open fit-to-contents at `>= 1280×720`), adopting `BL-092`'s unified status bar if completed.
+  - **Offline Guide & Tests (`docs/help/dispatch-ticketing-guide.html`, `src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/`):** Keep preview copy in Technical/Instructional voice with zero em-dashes and zero Chaos leakage, update walkthrough targets if needed, and add ViewModel tests verifying live preview updates across all 4 tiers, teams, and priorities.
+
+### 🔵 [MEDIUM] [BL-097] Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Details:** Revisit and optimize the entire `WP_TOP_BAR` control strip in a single cohesive mock-up and implementation so this prime screen real estate delivers maximum plant-wide situational awareness with **zero vertical layout jitter** across every operating state:
+  - **Remove Redundant `WP_TOP_KPI_POI`:** Retire the `WP_TOP_KPI_POI` pill now that `WP_PLANT_STATS_CARD` (`BL-068` / `BL-086`) provides a superior live Generation vs. Demand, Moving-Pip Power Balance, and Cash Balance overview.
+  - **Audit & Maximize Top-Bar Data Density:** Re-evaluate every remaining item in `WP_TOP_BAR` (`MENU`, `SAVE`, brand, clock, Pause + separator + `1X`–`100X`, Wind, Weather Summary, Rain, `?` Help) at both `1260 px` minimum width and ultrawide displays so every pixel earns its place cleanly.
+  - **Permanent Plant-Wide Status Bar (Zero Startup & Emergency Jitter):** Add a dedicated, fixed-height **Plant-Wide Status Bar** inside `WP_TOP_BAR` (using `BL-092`'s reusable status bar component) that exclusively displays plant-wide status—relocating **both** the **Offline Standby / SCADA Link-Up** startup banner (`WP_STANDBY_STATUS_BANNER`) **and** the **Plant Emergency `GENERAL ALARM`** banner (`WP_EMERGENCY_BANNER`) into this permanent slot so the console never jumps vertically during startup hydration, nominal ops, or emergency shutdown.
+- **Technical Notes:**
+  - **Layout & ViewModel (`src/ui/MainWindow.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs`):** Remove `WP_TOP_KPI_POI` and the collapsible `Grid.Row="0"` banner stack (`WP_EMERGENCY_BANNER` / `WP_STANDBY_STATUS_BANNER`), replacing them with a permanent `WP_TOP_PLANT_STATUS_BAR` inside `WP_TOP_BAR` (`Grid` with clean priority resolution: Plant Emergency `GENERAL ALARM` Red → Offline Standby / Link-Up → Nominal Plant Status / Key Plant-Wide Condition) with zero height change across all states.
+  - **Parity & Tests (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/ControlRoomHelpWindow.xaml`, `src/ui/Helpers/ScadaBootHydrationSequencer.cs`, `tests/WindPark.UI.Tests/`):** Update boot-hydration references, walkthrough descriptions, and Help docs, verify `1260×720` fit with zero horizontal clipping or text collision, and add tests validating status-priority transitions and zero layout-height delta.
+
+### 🔵 [MEDIUM] [BL-098] Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`
+- **Status:** Planned
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Declutter Tab 1 (`Overview & Curve`) of `TurbineDetailWindow` by moving the `ACTIVE UNIT ALARMS` and `OPEN UNIT WORK ORDERS` sections out of the Overview tab and into **two dedicated tabs** on `WP_TDET_TABS`:
+  - **Dedicated `Alarms` Tab & `Work Orders` Tab (8 Tabs Total):** Relocate `WP_TDET_UNIT_ALARMS_CARD` into a dedicated **`Alarms`** tab and `WP_TDET_UNIT_WOS_CARD` into a dedicated **`Work Orders`** tab in `WP_TDET_TABS` (displaying crisp active counts in tab headers when non-zero, e.g., `Alarms (2)`, `Work Orders (1)`, while ensuring all 8 tab headers fit cleanly at `MinWidth="880"` without wrapping or clipping).
+  - **Header Pill Redirect & Card Parity:** Update the header `WP_TDET_ALARM_PILL` click action (`JumpToAlarmsOverviewCommand`) to switch directly to the new `Alarms` tab, align unit alarm rows with `BL-093`'s unified alarm cards (`Long` / `Short`), and preserve double-click work-order inspection into `WorkOrderDetailWindow`.
+- **Technical Notes:**
+  - **XAML & ViewModel (`src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineDetailViewModel.cs`):** Remove the 2-column alarm/WO grid from `WP_TDET_TAB_OVERVIEW`, add `WP_TDET_TAB_ALARMS` and `WP_TDET_TAB_WORK_ORDERS` to `WP_TDET_TABS`, update tab-index constants/jump commands, and tighten tab header padding/font sizing if needed for clean single-row fit at `MinWidth="880"`.
+  - **Walkthrough & Tests (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/`):** Update `[WP-TDET-TABS]` debug metadata and walkthrough copy to reflect the 8-tab layout and add UI tests verifying `WP_TDET_ALARM_PILL` navigation, live count badges, and empty-state rendering on both new tabs.
 
 ---
 
@@ -171,6 +273,17 @@ Before implementing any planned item, align with these active cross-cutting inva
 - **Technical Notes:**
   - **Current Implementation (`src/ui/Audio/UserSettingsModels.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Debug/DebugTag.cs`, `src/ui/Settings/PlantSettingsSection.xaml`, `src/ui/ViewModels/PlantSettingsViewModel.cs`):** Player hover tooltips default to disabled (`TooltipPreferences.Enabled = false`, opt-in toggle + `1.5s / 3.0s / 4.0s / 5.0s` delay under `Settings -> Plant & Simulation -> Hover Tooltips`), suppressed globally via `FrameworkElement.ToolTipOpeningEvent` and `ContentElement.ToolTipOpeningEvent` class handlers while keeping playtester Debug Tags (`[WP-...]`) independent when `DebugTag.IsEnabled` is active.
   - **Roadmap Alignment:** Coordinate future contextual help UX with `BL-083` (`ControlRoomHelpWindow` element-targeted walkthroughs and glossary) and disabled-control interlock guidance in the SCADA UI Style Guide (Section 4.4), ensuring zero cursor-obstruction flicker and Technical/Instructional voice compliance.
+
+### ⚪ [LOW] [BL-099] Custom Operator Dashboards & Multi-Sensor Telemetry Graphing
+- **Status:** Planned
+- **Priority:** ⚪ Low
+- **Approximate Effort:** High
+- **Details:** Explore adding user-created custom SCADA dashboards where operators can pick specific sensors across turbines, substation, BESS, or weather stations and plot them together on custom graphs:
+  - **User-Curated Multi-Sensor Charts:** Let operators create, name, and organize custom chart cards (e.g., comparing hub wind speed, blade pitch, and active power across two turbines, or tracking ambient temperature alongside blade-heater current) with clean legends, synchronized time axes, and unit-aware scaling.
+  - **Watchlist & Sensor Diagnostics Integration:** Allow pinning sensors directly from `Sensors`, `Watchlist`, or `SensorDetailWindow` (`BL-094`) into custom graphs inside `PlantDashboardsWindow` (`BL-068`) or a dedicated custom-dashboard view.
+  - **Bounded Memory & Save Compatibility:** Reuse bounded per-sensor history buffers (`BL-094`) so custom graphs add zero unbounded telemetry memory growth during multi-week fast-forward sessions.
+- **Technical Notes:**
+  - **Dependencies & Architecture (`src/ui/PlantDashboardsWindow.xaml(.cs)`, `src/ui/Rendering/PlantDashboardChartRenderer.cs`, `src/adapters/Session/SensorHistoryStore.cs`, `src/persistence/SaveGameModels.cs`):** Design after `BL-094` (configurable 64-point per-sensor sampling) stabilizes; persist lightweight custom dashboard layouts (`dashboardId`, `title`, `sensorIds[]`, `chartMode`) backward-compatibly in `SaveSessionBuffers` or user profile settings, enforcing strict read-only snapshot projection and Hidden Chaos Visibility Firewall invariants.
 
 <br>
 <br>
