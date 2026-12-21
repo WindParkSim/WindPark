@@ -2,6 +2,7 @@
         x:Name="WP_CREW_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Crew &amp; Emergency Resource Status Report"
@@ -797,13 +798,15 @@
                     <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0"
-                           Text="{Binding ActionStatusMessage}"
-                           FontFamily="Consolas"
-                           FontSize="11"
-                           Foreground="{StaticResource ScadaMutedBrush}"
-                           VerticalAlignment="Center"
-                           TextWrapping="Wrap" />
+                <controls:ScadaStatusBar x:Name="WP_CREW_STATUS_BAR"
+                                         Grid.Column="0"
+                                         Variant="CompactInline"
+                                         Height="30"
+                                         UseMonospaceMessage="True"
+                                         MessageText="{Binding ActionStatusMessage}"
+                                         MessageForegroundOverride="{StaticResource ScadaMutedBrush}"
+                                         VerticalAlignment="Center"
+                                         debug:DebugTag.Info="[WP-CREW-STATUS-BAR] Crew Resource Report Footer Status Bar" />
                 <Button x:Name="WP_CREW_CLOSE_BTN"
                         Grid.Column="2"
                         Content="CLOSE"

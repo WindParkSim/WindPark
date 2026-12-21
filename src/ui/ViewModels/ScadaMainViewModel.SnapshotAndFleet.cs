@@ -472,6 +472,7 @@ public sealed partial class ScadaMainViewModel
                 : "Initiate Plant Emergency Shutdown (GENERAL ALARM klaxon, evacuate Plant Crews, shelter contractors, BESS IDLE, Spin-Down / Park turbines, isolate electrical stations, normalize controls). Requires 7-area Plant-Wide Safety Inspection before SYS ARM.";
         }
         PlantEmergencyStopCommand.RaiseCanExecuteChanged();
+        UpdateOnlinePlantStatusBar(snapshot);
 
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => t.TurbineId == _selectedTurbineId)
             ?? snapshot.TurbineFleet.Turbines.FirstOrDefault();

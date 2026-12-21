@@ -151,7 +151,7 @@ public sealed class TurbineDetailTransitionAnimationTests
                 var vm = (TurbineDetailViewModel)win.DataContext;
                 var parkBtn = (Button)win.FindName("WP_TDET_ACT_PARK");
                 var restartBtn = (Button)win.FindName("WP_TDET_ACT_RESTART");
-                var statusBar = (Border)win.FindName("WP_TDET_STATUS_BAR");
+                var statusBar = (WindPark.UI.Controls.ScadaStatusBar)win.FindName("WP_TDET_STATUS_BAR");
                 var parkSubtleTeal = (Border)parkBtn.Template.FindName("SubtleTealOverlay", parkBtn);
                 var restartSubtleTeal = (Border)restartBtn.Template.FindName("SubtleTealOverlay", restartBtn);
 

@@ -39,8 +39,8 @@ public static class UiWalkthroughCatalog
             [
                 new(
                     "WP_TOP_BAR",
-                    "Control Room Bar, Clock & Weather",
-                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and plant output here, or press ? for Help."),
+                    "Control Room Bar, Weather & Plant Status",
+                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and the permanent plant-wide status bar here, or press ? for Help."),
                 new(
                     "WP_ALARMS_PANEL",
                     "SCADA Alarms Annunciator",
