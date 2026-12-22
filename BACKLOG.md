@@ -24,7 +24,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (19)
+## 📋 Planned (18)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -33,7 +33,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
-| [`BL-104`](docs/backlog/BL-104.md) | 🔵 Medium | Low | **Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS** | — |
 | [`BL-106`](docs/backlog/BL-106.md) | 🔵 Medium | Medium | **7-Area Post-Emergency Safety Inspection Per-Location PACS Alarms & Realistic Crew Workflow** | — |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
@@ -50,10 +49,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ✅ Complete (19 recent / max 25)
+## ✅ Complete (20 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-104`](docs/backlog/BL-104.md) | 🔵 Medium | Low | **Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS** |
 | [`BL-113`](docs/backlog/BL-113.md) | 🔵 Medium | Low | **Advance Simulation 1 Tick on First Start / --clean-start for Populated UI Walkthrough & SCADA-100** |
 | [`BL-105`](docs/backlog/BL-105.md) | 🟠 High | Low | **Fix Switchyard Breaker Action Button Rejected/Failed Animation During Plant Emergency** |
 | [`BL-100`](docs/backlog/BL-100.md) | 🔵 Medium | High | **Unified `Construction...` Project Hub & Expanded Real-World Retrofit / Upgrade Catalog (BESS, Substation, Workforce & Plant Equipment)** |

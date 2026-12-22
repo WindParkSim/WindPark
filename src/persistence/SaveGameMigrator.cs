@@ -163,6 +163,21 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-104: Normalize cumulative backup diesel lifespan percentage on legacy saves cleanly.
+        var dieselPlant = nextState.PlantBessGrid;
+        double normalizedLifespan = dieselPlant.DieselLifespanPct <= 0.0
+            && dieselPlant.DieselTotalRuntimeHours <= 0.0
+            && !dieselPlant.DieselFailedToStartLocked
+            ? 100.0
+            : Math.Clamp(dieselPlant.DieselLifespanPct, 0.0, 100.0);
+        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = dieselPlant with { DieselLifespanPct = normalizedLifespan }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

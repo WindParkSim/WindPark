@@ -252,6 +252,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double nextDieselTotalHours = prev.DieselTotalRuntimeHours;
         double nextDieselServiceHours = prev.DieselHoursSinceLastService;
         double nextDieselHealthPct = prev.DieselHealthPct;
+        double nextDieselLifespanPct = Math.Clamp(prev.DieselLifespanPct, 0.0, 100.0);
         int nextDieselLastTestDay = prev.DieselLastTestDay;
         int nextDieselLastTestMin = prev.DieselLastTestMinuteOfDay;
         bool nextDieselLocked = prev.DieselFailedToStartLocked;
@@ -491,6 +492,28 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 return false;
             }
 
+            if (nextDieselLifespanPct <= 0.0)
+            {
+                nextDieselLocked = true;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"aux-dsl-life-lock-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_OVERHAUL_REQUIRED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-404",
+                    Summary: "SUB-001: Backup diesel generator start failed. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-HRS",
+                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
+                    }));
+                return false;
+            }
+
             if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
             {
                 nextDieselLocked = true;
@@ -579,7 +602,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 double daysFuelRem = Math.Round((nextDieselFuelPct / DispatchPricingPolicy.DieselFuelBurnPctPerHour) / 24.0, 1);
                 double serviceRemHrs = Math.Max(0.0, Math.Round(DispatchPricingPolicy.DieselServiceIntervalHours - nextDieselServiceHours, 1));
                 string testTimeStr = $"Day {nextDieselLastTestDay} {nextDieselLastTestMin / 60:D2}:{nextDieselLastTestMin % 60:D2}";
-                string lockStr = nextDieselLocked ? "LOCKED OUT (service required)" : "READY";
+                string lockStr = nextDieselLocked
+                    ? (nextDieselLifespanPct <= 0.0 ? "LOCKED OUT (major overhaul required)" : "LOCKED OUT (service required)")
+                    : "READY";
                 emitted.Add(new EventEnvelope(
                     EventId: $"dsl-insp-t{input.Tick}",
                     Tick: input.Tick,
@@ -589,7 +614,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-105",
-                    Summary: $"SUB-001: Backup diesel inspection report — Health: {nextDieselHealthPct:F1}%, Service Interval: {nextDieselServiceHours:F1}/{DispatchPricingPolicy.DieselServiceIntervalHours:F0} hr ({serviceRemHrs:F1} hr remaining), Total Hours: {nextDieselTotalHours:F1} hr, Fuel: {nextDieselFuelPct:F1}% ({gallonsRem:N0} gal, ~{daysFuelRem:F1}d), Last Test: {testTimeStr}, Status: {lockStr}.",
+                    Summary: $"SUB-001: Backup diesel inspection report — Health: {nextDieselHealthPct:F1}%, Engine Lifespan: {nextDieselLifespanPct:F1}%, Service Interval: {nextDieselServiceHours:F1}/{DispatchPricingPolicy.DieselServiceIntervalHours:F0} hr ({serviceRemHrs:F1} hr remaining), Total Hours: {nextDieselTotalHours:F1} hr, Fuel: {nextDieselFuelPct:F1}% ({gallonsRem:N0} gal, ~{daysFuelRem:F1}d), Last Test: {testTimeStr}, Status: {lockStr}.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Field Crew Inspection Report (SUB-001 Backup Diesel)"
@@ -597,8 +622,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
             else if (string.Equals(dslTpl, "pw-diesel-gen-service", StringComparison.OrdinalIgnoreCase))
             {
+                bool majorOverhaulPerformed = nextDieselLifespanPct <= 10.0;
                 nextDieselServiceHours = 0.0;
                 nextDieselHealthPct = 100.0;
+                if (majorOverhaulPerformed)
+                {
+                    nextDieselLifespanPct = 100.0;
+                }
                 nextDieselLocked = false;
                 emitted.Add(new EventEnvelope(
                     EventId: $"dsl-svc-done-t{input.Tick}",
@@ -609,7 +639,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-106",
-                    Summary: "SUB-001: Backup diesel generator service complete. Oil/filters changed, 30-day service interval reset (0.0/720 hr), health 100.0%, start lockout cleared.",
+                    Summary: majorOverhaulPerformed
+                        ? "SUB-001: Backup diesel generator major overhaul complete. Engine lifespan restored to 100.0%, service interval reset (0.0/720 hr), health 100.0%, start lockout cleared."
+                        : $"SUB-001: Backup diesel generator service complete. Oil/filters changed, 30-day service interval reset (0.0/720 hr), health 100.0%, remaining engine lifespan {nextDieselLifespanPct:F1}%, start lockout cleared.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Field Crew Service Sign-Off (SUB-001 Backup Diesel)"
@@ -646,6 +678,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     nextDieselTotalHours = Math.Round(nextDieselTotalHours + DispatchPricingPolicy.DieselTestRuntimeHours, 4);
                     nextDieselServiceHours = Math.Round(nextDieselServiceHours + DispatchPricingPolicy.DieselTestRuntimeHours, 4);
                     nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+                    nextDieselLifespanPct = Math.Max(0.0, Math.Round(nextDieselLifespanPct - ((DispatchPricingPolicy.DieselTestRuntimeHours / DispatchPricingPolicy.DieselLifespanHours) * 100.0), 4));
                     nextDieselLastTestDay = dieselCurrentDay;
                     nextDieselLastTestMin = dieselCurrentMin;
                     nextDieselTestTicks = 15;
@@ -2351,6 +2384,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double activeBessCycledMw = 0.0;
         double bessChargeMw = 0.0;
         double farmUsedForBessMw = 0.0;
+        double dieselUsedForBessMw = 0.0;
         double bessGridImportMw = 0.0;
         double bessDischargeMw = 0.0;
         double bessCapturedCurtailMwh = 0.0;
@@ -2410,7 +2444,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         }
 
         // Net surplus power from the 1.5 MW station backup diesel generator (1.50 MW rated - 0.35 MW station aux load = 1.15 MW available to charge BESS).
-        double dieselBessChargeSupplyMw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR ? 1.15 : 0.0;
+        double dieselBessChargeSupplyMw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR ? DispatchPricingPolicy.DieselBessChargeMaxMw : 0.0;
 
         if (bessMode == BessPcsMode.AUTO_PLANT_BALANCE)
         {
@@ -2513,7 +2547,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     bessChargeMw = chargeMw;
                     farmUsedForBessMw = Math.Min(Math.Max(0.0, preBessFarmMw), chargeMw);
-                    double dieselUsedForBessMw = bessPathHealthy
+                    dieselUsedForBessMw = bessPathHealthy
                         ? Math.Min(dieselBessChargeSupplyMw, Math.Max(0.0, chargeMw - farmUsedForBessMw))
                         : 0.0;
                     bessGridImportMw = canImportFromGrid ? Math.Max(0.0, chargeMw - farmUsedForBessMw - dieselUsedForBessMw) : 0.0;
@@ -2678,16 +2712,55 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double lostCurtailMwh = lostAgcCurtailMwh + lostCongestionCurtailMwh + lostEconCurtailMwh;
         double effectivePoiCapForTurbines = Math.Max(0.0, maxExportMw + (bessHealthyForCycling && nextBessSocPct < 99.5 && (bessMode is BessPcsMode.CHARGE_CURTAILMENT or BessPcsMode.CHARGE_ARBITRAGE || (bessMode == BessPcsMode.AUTO_PLANT_BALANCE && nextBessSocPct < 95.0) || emsRules.AutoArbitrageEnabled) ? bessMaxPowerMw : 0.0));
 
-        // Advance Aux Bus fuel / runtime / service interval / UPS charge & BESS thermal / SoH / off-gas escalation loop (BL-005).
+        // Advance Aux Bus fuel / runtime / service interval / UPS charge & BESS thermal / SoH / off-gas escalation loop (BL-005 / BL-104).
+        double dieselBessChargeLoadRatio = 0.0;
         if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
         {
-            nextUpsChargePct = Math.Min(100.0, Math.Round(nextUpsChargePct + (25.0 * tickHours), 2));
-            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours * dieselBurnScale), 4));
-            nextDieselTotalHours = Math.Round(nextDieselTotalHours + tickHours, 4);
-            nextDieselServiceHours = Math.Round(nextDieselServiceHours + tickHours, 4);
-            nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+            dieselBessChargeLoadRatio = dieselUsedForBessMw > 0.0
+                ? Math.Clamp(dieselUsedForBessMw / DispatchPricingPolicy.DieselBessChargeMaxMw, 0.0, 1.0)
+                : 0.0;
+            double dieselStrainPenaltyScale = ComputeDieselBessStrainPenaltyScale(currentUpgrades);
+            double dieselFuelLoadMultiplier = 1.0 + (DispatchPricingPolicy.DieselBessChargeMaxExtraFuelMultiplier * dieselBessChargeLoadRatio * dieselStrainPenaltyScale);
+            double dieselServiceWearMultiplier = 1.0 + (DispatchPricingPolicy.DieselBessChargeMaxExtraServiceWearMultiplier * dieselBessChargeLoadRatio * dieselStrainPenaltyScale);
+            double dieselLifespanWearMultiplier = 1.0 + (DispatchPricingPolicy.DieselBessChargeMaxExtraLifespanWearMultiplier * dieselBessChargeLoadRatio * dieselStrainPenaltyScale);
 
-            if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
+            nextUpsChargePct = Math.Min(100.0, Math.Round(nextUpsChargePct + (25.0 * tickHours), 2));
+            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours * dieselBurnScale * dieselFuelLoadMultiplier), 4));
+            nextDieselTotalHours = Math.Round(nextDieselTotalHours + tickHours, 4);
+            nextDieselServiceHours = Math.Round(nextDieselServiceHours + (tickHours * dieselServiceWearMultiplier), 4);
+            nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+            double lifespanDropPct = (tickHours / DispatchPricingPolicy.DieselLifespanHours) * 100.0 * dieselLifespanWearMultiplier;
+            nextDieselLifespanPct = Math.Max(0.0, Math.Round(nextDieselLifespanPct - lifespanDropPct, 4));
+
+            if (nextDieselLifespanPct <= 0.0)
+            {
+                nextDieselLocked = true;
+                emitted.Add(new EventEnvelope(
+                    EventId: $"dsl-life-trip-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "DIESEL_GEN_OVERHAUL_REQUIRED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "AUX-404",
+                    Summary: "SUB-001: Backup diesel generator shut down. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                        ["sensorId"] = "SUB-001-DSL-HRS",
+                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
+                    }));
+                if (nextUtilityBlackout || substationOpen)
+                {
+                    TriggerStationBlackoutLockout("backup diesel cumulative engine lifespan exhausted");
+                }
+                else
+                {
+                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                }
+            }
+            else if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
             {
                 nextDieselLocked = true;
                 emitted.Add(new EventEnvelope(
@@ -3066,6 +3139,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             TickHours: tickHours,
             NextDieselFuelPct: nextDieselFuelPct,
             NextDieselHealthPct: nextDieselHealthPct,
+            NextDieselLifespanPct: nextDieselLifespanPct,
+            DieselBessChargeLoadRatio: dieselBessChargeLoadRatio,
             NextDieselTotalHours: nextDieselTotalHours,
             NextDieselTestTicks: nextDieselTestTicks,
             NextDieselSpoolUpTicks: nextDieselSpoolUpTicks,
@@ -3145,6 +3220,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             DieselTotalRuntimeHours = nextDieselTotalHours,
             DieselHoursSinceLastService = nextDieselServiceHours,
             DieselHealthPct = nextDieselHealthPct,
+            DieselLifespanPct = nextDieselLifespanPct,
             DieselLastTestDay = nextDieselLastTestDay,
             DieselLastTestMinuteOfDay = nextDieselLastTestMin,
             DieselFailedToStartLocked = nextDieselLocked,

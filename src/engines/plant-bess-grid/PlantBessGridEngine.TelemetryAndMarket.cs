@@ -45,6 +45,8 @@ public sealed partial class PlantBessGridEngine
         double TickHours,
         double NextDieselFuelPct,
         double NextDieselHealthPct,
+        double NextDieselLifespanPct,
+        double DieselBessChargeLoadRatio,
         double NextDieselTotalHours,
         int NextDieselTestTicks,
         int NextDieselSpoolUpTicks,
@@ -101,6 +103,8 @@ public sealed partial class PlantBessGridEngine
         double tickHours = p.TickHours;
         double nextDieselFuelPct = p.NextDieselFuelPct;
         double nextDieselHealthPct = p.NextDieselHealthPct;
+        double nextDieselLifespanPct = p.NextDieselLifespanPct;
+        double dieselBessChargeLoadRatio = p.DieselBessChargeLoadRatio;
         double nextDieselTotalHours = p.NextDieselTotalHours;
         int nextDieselTestTicks = p.NextDieselTestTicks;
         int nextDieselSpoolUpTicks = p.NextDieselSpoolUpTicks;
@@ -529,13 +533,13 @@ public sealed partial class PlantBessGridEngine
             || nextDieselSpoolUpTicks > 0;
         int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
         double targetDieselTempC = dieselActivelyRunning
-            ? Math.Round(82.0 + ((100.0 - nextDieselHealthPct) * 0.24) + Math.Max(0.0, (ambTempC - 20.0) * 0.15), 1)
+            ? Math.Round(82.0 + (dieselBessChargeLoadRatio * 10.5) + ((100.0 - nextDieselHealthPct) * 0.24) + ((100.0 - nextDieselLifespanPct) * 0.12) + Math.Max(0.0, (ambTempC - 20.0) * 0.15), 1)
             : Math.Round(Math.Max(18.0, ambTempC + 4.0), 1);
         double nextDieselTempC = Math.Round(
             prevSubTel.DieselTempC + ((targetDieselTempC - prevSubTel.DieselTempC) * (dieselActivelyRunning ? 0.35 : 0.20)),
             1);
         double nextDieselOilPressureBar = dieselActivelyRunning
-            ? Math.Round(Math.Clamp(4.5 - ((100.0 - nextDieselHealthPct) * 0.025), 1.4, 4.8), 2)
+            ? Math.Round(Math.Clamp(4.5 - (dieselBessChargeLoadRatio * 0.25) - ((100.0 - nextDieselHealthPct) * 0.025) - ((100.0 - nextDieselLifespanPct) * 0.008), 1.4, 4.8), 2)
             : 0.0;
 
         // Dual-purpose HV Switchyard & BESS Thermal Cameras + PACS + Lateral OT-IDS (BL-024)

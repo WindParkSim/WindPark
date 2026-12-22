@@ -665,6 +665,12 @@ public static class DispatchPricingPolicy
     // Backup Diesel Generator sizing, consumption, service & reliability constants
     public const double DieselTankCapacityGal = 10_000.0;
     public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
+    public const double DieselBessChargeMaxMw = 1.15;         // 1.50 MW genset - 0.35 MW station aux = 1.15 MW max BESS charge surplus
+    public const double DieselBessChargeMaxExtraFuelMultiplier = 2.0;          // 1x base + up to +2x extra = 3x total fuel burn at 1.15 MW BESS charge
+    public const double DieselBessChargeMaxExtraServiceWearMultiplier = 3.0;   // 1x base + up to +3x extra = 4x service wear at 1.15 MW BESS charge
+    public const double DieselLifespanHours = 5_000.0;                         // Cumulative engine block overhaul life under normal station aux load
+    public const double DieselBessChargeMaxExtraLifespanWearMultiplier = 5.0;  // 1x base + up to +5x extra = 6x permanent lifespan wear at 1.15 MW BESS charge
+    public const double PrimeRatedDieselStrainPenaltyReductionRatio = 0.40;    // INF_BLACKSTART_DIESEL_UPG cuts extra BESS-charging strain & wear penalty by 40%
     public const double DieselTestFuelBurnPct = 0.70;         // ~70 gal consumed per load test
     public const double DieselTestRuntimeHours = 1.0;
     public const double DieselServiceIntervalHours = 720.0;   // 30 days continuous operation without service

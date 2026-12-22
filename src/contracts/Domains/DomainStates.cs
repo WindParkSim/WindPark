@@ -1210,7 +1210,8 @@ public sealed record PlantBessGridState(
     PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
     bool PlantSafetyInspectionPassed = false,
     int PlantEmergencyArmingTicksRemaining = 0,
-    IReadOnlyList<string>? InstalledPlantUpgrades = null)
+    IReadOnlyList<string>? InstalledPlantUpgrades = null,
+    double DieselLifespanPct = 100.0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
