@@ -8,8 +8,8 @@ namespace WindPark.UI;
 
 public partial class DispatchOrderWindow : Window
 {
-    public const double DefaultWidth = 1080.0;
-    public const double DefaultHeight = 700.0;
+    public const double DefaultWidth = 1100.0;
+    public const double DefaultHeight = 880.0;
     public const double DefaultMinWidth = 880.0;
     public const double DefaultMinHeight = 580.0;
 

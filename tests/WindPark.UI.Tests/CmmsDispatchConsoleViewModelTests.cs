@@ -336,8 +336,8 @@ public sealed class CmmsDispatchConsoleViewModelTests
             DispatchOrderWindow.DefaultMinHeight,
             desktopWorkArea,
             ownerBounds: new Rect(100, 60, 1540, 880));
-        Assert.Equal(1080.0, desktopBounds.Width);
-        Assert.Equal(700.0, desktopBounds.Height);
+        Assert.Equal(1100.0, desktopBounds.Width);
+        Assert.Equal(880.0, desktopBounds.Height);
         Assert.True(desktopBounds.Left >= 20.0 && desktopBounds.Right <= desktopWorkArea.Right - 20.0);
         Assert.True(desktopBounds.Top >= 20.0 && desktopBounds.Bottom <= desktopWorkArea.Bottom - 20.0);
 
@@ -349,7 +349,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
             DispatchOrderWindow.DefaultMinHeight,
             laptopWorkArea,
             ownerBounds: new Rect(0, 0, 1280, 680));
-        Assert.Equal(1080.0, laptopBounds.Width);
+        Assert.Equal(1100.0, laptopBounds.Width);
         Assert.Equal(640.0, laptopBounds.Height);
         Assert.True(laptopBounds.Top >= 20.0 && laptopBounds.Bottom <= laptopWorkArea.Bottom - 20.0);
 

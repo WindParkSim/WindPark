@@ -420,9 +420,17 @@
                         BorderThickness="0,0,1,0"
                         CornerRadius="0,0,0,5"
                         Padding="15,10">
-                    <StackPanel>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
                         <!-- 1. TEMPLATE... TRIGGER ROW + INLINE CHOOSER (.template-chooser-bar) -->
                         <StackPanel x:Name="WP_DISP_ORDER_CARD"
+                                    Grid.Row="0"
                                     Visibility="{Binding TemplateTriggerVisibility}"
                                     Margin="0,0,0,11"
                                     debug:DebugTag.Info="[WP-DISP-ORDER-CARD] Inline Work Order Template Chooser">
@@ -518,7 +526,7 @@
                         </StackPanel>
 
                         <!-- 2. CORE METRICS STRIP (Clean 2-Column Fixed-Height 76px: Estimated Cost | Timing & Duration) -->
-                        <UniformGrid x:Name="WP_DISP_PREVIEW_CARD" Columns="2" Margin="0,0,0,11"
+                        <UniformGrid x:Name="WP_DISP_PREVIEW_CARD" Grid.Row="1" Columns="2" Margin="0,0,0,11"
                                      debug:DebugTag.Info="[WP-DISP-PREVIEW-CARD] Estimated Cost &amp; Timing Metrics Strip">
                             <Border Background="#131B24"
                                     BorderBrush="#223042"
@@ -578,7 +586,7 @@
                         </UniformGrid>
 
                         <!-- 3. DESCRIPTION (External sec-hdr with Target • Sector + Fixed-Height 92px desc-card) -->
-                        <StackPanel Margin="0,0,0,11">
+                        <StackPanel Grid.Row="2" Margin="0,0,0,11">
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -626,15 +634,21 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- 4. LINKED TICKETS (.links-card, Fixed-Height 146px scrollable grouped Parent/Child list) -->
-                        <Border Background="#131B24"
+                        <!-- 4. LINKED TICKETS (.links-card, fills remaining height cleanly with MinHeight=120) -->
+                        <Border Grid.Row="3"
+                                Background="#131B24"
                                 BorderBrush="#223042"
                                 BorderThickness="1"
                                 CornerRadius="5"
                                 Padding="11,9"
-                                Margin="0,0,0,10">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,6">
+                                Margin="0,0,0,10"
+                                MinHeight="152">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -650,7 +664,7 @@
                                             debug:DebugTag.Info="[WP-TICKET-LINK-BTN] Open Dedicated Parent/Child Ticket Linking Dialog" />
                                 </Grid>
 
-                                <ScrollViewer Height="106" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+                                <ScrollViewer Grid.Row="1" MinHeight="110" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
                                     <StackPanel>
                                         <TextBlock Text="No linked parent or child work orders."
                                                    Visibility="{Binding LinkedTicketsEmptyVisibility}"
@@ -728,11 +742,12 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </ScrollViewer>
-                            </StackPanel>
+                            </Grid>
                         </Border>
 
                         <!-- 5. CONTEXTUAL MAJOR LOGISTICS CARD (.logistics-card) -->
                         <Border x:Name="WP_TICKET_LOGISTICS_CARD"
+                                Grid.Row="4"
                                 Visibility="{Binding LogisticsSectionVisibility}"
                                 Background="#131B24"
                                 BorderBrush="#246894"
@@ -768,7 +783,7 @@
                                         Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
                 <!-- =============================================================
