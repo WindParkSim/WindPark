@@ -1,3 +1,4 @@
+using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -529,5 +530,38 @@ public sealed class PlantEmergencyShutdownTests
             if (offshoreWo.Status == WorkOrderStatus.COMPLETED) break;
         }
         Assert.Equal(WorkOrderStatus.COMPLETED, offshoreWo.Status);
+    }
+
+    [Fact]
+    public async Task PlantEmergencyShutdown_SessionHostRaisesEmerg400ImmediatelyOnSubmit_WithoutDuplicatingOnNextTick()
+    {
+        var orch = BuildFullPlantOrchestrator(seedTurbineFire: false);
+        await using var session = new SimulationSessionHost("West Texas", orch, MapPresetLoader.DefaultMapId);
+        session.SetSpeedMultiplier(10);
+
+        Assert.Empty(session.CurrentSnapshot.ActiveAlarms);
+
+        // Submitting PLANT_EMERGENCY_STOP must immediately raise EMERG-400 in ActiveAlarms (t = 0 ms, before any tick executes)
+        // and immediately return speed to 1X.
+        var res = session.SubmitCommand(new CommandEnvelope(
+            CommandId: "cmd-emerg-instant",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.PLANT_EMERGENCY_STOP,
+            Payload: new Dictionary<string, string>()));
+        Assert.True(res.IsValid);
+        Assert.Equal(1, session.SpeedMultiplier);
+
+        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        Assert.Equal(AlarmSeverity.CRITICAL, immediateAlarm.Severity);
+        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", immediateAlarm.Summary);
+        Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
+
+        // Stepping tick 1 processes the engine command without inserting a duplicate EMERG-400 alarm.
+        var tick1 = await session.StepOnceAsync();
+        Assert.True(tick1.PlantBessGrid.PlantEmergencyActive);
+        Assert.Single(tick1.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
     }
 }

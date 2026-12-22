@@ -171,7 +171,24 @@ public sealed partial class ScadaMainViewModel
             PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
             PlantEmergencyActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
-            _audioService?.TriggerImmediateGeneralEvacuationAlarm();
+
+            // SimulationSessionHost raises the canonical EMERG-400 SCADA alarm synchronously inside SubmitCommand,
+            // so ApplySnapshot updates WP-ALARMS-LIST and triggers the ANSI S3.41 klaxon simultaneously at t = 0 ms.
+            var latestSnap = _session.CurrentSnapshot;
+            bool hasLiveEmerg400 = latestSnap.ActiveAlarms.Any(static a =>
+                string.Equals(a.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase));
+            if (hasLiveEmerg400)
+            {
+                if (ActiveAlarms.All(static a => !string.Equals(a.AlarmCodeDisplay, "EMERG-400", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ApplySnapshot(latestSnap);
+                }
+            }
+            else
+            {
+                _audioService?.TriggerImmediateGeneralEvacuationAlarm();
+            }
+
             LastCommandStatus = "GENERAL ALARM: Plant Emergency Shutdown initiated. Crews evacuating; sequential plant isolation in progress.";
         }
         else

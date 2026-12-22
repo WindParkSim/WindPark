@@ -484,4 +484,53 @@ public sealed class ScadaAudioTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task PlantEmergencyProceed_RaisesScadaAlarmAndKlaxonSimultaneouslyAtFrame0_AndStopsOnAckWhilePaused()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            string dataDir = WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory();
+            var bundle = WindPark.Core.Presets.MapPresetLoader.LoadMap(dataDir, WindPark.Core.Presets.MapPresetLoader.DefaultMapId);
+            var world = WindPark.Core.Presets.MapPresetLoader.CreateInitialWorld(bundle);
+            var orch = new WindPark.Core.Orchestrator.SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+            await using var session = new WindPark.Adapters.Session.SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+            session.SetPaused(true);
+
+            var now = new DateTimeOffset(2026, 12, 22, 6, 0, 0, TimeSpan.Zero);
+            var store = new UserSettingsStore(Path.Combine(root, "settings.json"));
+            var resolver = new ScadaAudioAssetResolver(Path.Combine(root, "u"), Path.Combine(root, "p"), Path.Combine(root, "c"));
+            var backend = new RecordingAudioBackend();
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+
+            var vm = new WindPark.UI.ViewModels.ScadaMainViewModel(session, false, svc)
+            {
+                ConfirmFleetEmergencyStop = _ => true
+            };
+            session.SnapshotUpdated += snap => vm.ApplySnapshot(snap);
+
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.Empty(backend.Plays);
+
+            // Confirming Plant Emergency while paused must raise EMERG-400 AND trigger the klaxon simultaneously at t = 0 ms (single play).
+            vm.PlantEmergencyStopCommand.Execute(null);
+
+            var emergRow = Assert.Single(vm.ActiveAlarms, a => a.AlarmCodeDisplay == "EMERG-400");
+            Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", emergRow.Summary);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+
+            // Acknowledging the alarm while paused clears both the alarm row and the repeating klaxon cleanly.
+            vm.SelectedAlarm = emergRow;
+            vm.AcknowledgeSelectedAlarmCommand.Execute(null);
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }
