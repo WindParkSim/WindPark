@@ -90,8 +90,23 @@ public sealed partial class WorkFleetEmergencyEngine
         return (remotePool, remoteEta);
     }
 
-    private static double ResolvePlantCrewStaminaForNormalBoost(IReadOnlyList<CrewUnitState> roster, double fallbackAvgStamina)
+    private static double ResolvePlantCrewStaminaForNormalBoost(
+        IReadOnlyList<CrewUnitState> roster,
+        double fallbackAvgStamina,
+        string? requestedCrewId = null)
     {
+        if (!string.IsNullOrWhiteSpace(requestedCrewId))
+        {
+            var specific = roster.FirstOrDefault(c =>
+                c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                && !c.IsRemoteMutualAid
+                && string.Equals(c.CrewId, requestedCrewId, StringComparison.OrdinalIgnoreCase));
+            if (specific is not null)
+            {
+                return specific.FatiguePct;
+            }
+        }
+
         double bestNominal = -1.0;
         foreach (var c in roster)
         {
@@ -111,12 +126,15 @@ public sealed partial class WorkFleetEmergencyEngine
         WorkOrderRecord wo,
         WeatherSiteState weather)
     {
+        bool hasPinnedPlantCrew = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            && !string.IsNullOrWhiteSpace(wo.RequestedCrewId);
         int bestIdx = -1;
         double bestStamina = -1.0;
         for (int i = 0; i < roster.Count; i++)
         {
             var c = roster[i];
             if (c.ResourceType != wo.ResourceType || c.IsRemoteMutualAid) continue;
+            if (hasPinnedPlantCrew && !string.Equals(c.CrewId, wo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
             if (c.Status != CrewOperationalStatus.NOMINAL) continue;
             if (!ContractorMatchesSubsystem(c, wo)) continue;
             if (weather.GustWindSpeedMps > c.WeatherWindLimitMps) continue;
@@ -240,10 +258,13 @@ public sealed partial class WorkFleetEmergencyEngine
         List<EventEnvelope> emitted)
     {
         // Only preempt a WORKING (non-emergency) crew; NEVER preempt FATIGUED, UNAVAILABLE, or already-EMERGENCY crews!
+        bool hasPinnedPlantCrew = emergencyWo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            && !string.IsNullOrWhiteSpace(emergencyWo.RequestedCrewId);
         for (int i = 0; i < roster.Count; i++)
         {
             var c = roster[i];
             if (c.ResourceType != emergencyWo.ResourceType || c.IsRemoteMutualAid) continue;
+            if (hasPinnedPlantCrew && !string.Equals(c.CrewId, emergencyWo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
             if (c.Status != CrewOperationalStatus.WORKING) continue;
             if (!ContractorMatchesSubsystem(c, emergencyWo)) continue;
 

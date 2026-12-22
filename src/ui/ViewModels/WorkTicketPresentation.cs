@@ -1,0 +1,206 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.Contracts.Domains;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed record TicketProjectScopeChoice(
+    string ProjectKey,
+    string DisplayLabel,
+    DispatchTargetTier TargetTier,
+    bool IsLocationScope)
+{
+    public static IReadOnlyList<TicketProjectScopeChoice> StandardChoices { get; } =
+    [
+        new("PLANT", "PLANT", DispatchTargetTier.PLANT_WIDE, false),
+        new("LOC", "LOC", DispatchTargetTier.ASSET_LOCATION, true),
+        new("UNIT", "UNIT", DispatchTargetTier.ASSET_LOCATION, false),
+        new("CTRLS", "CTRLS", DispatchTargetTier.CONTROLLER_SUBSYSTEM, false),
+        new("SENSR", "SENSR", DispatchTargetTier.SENSOR, false)
+    ];
+}
+
+public sealed record TicketCrewAssigneeChoice(
+    string CrewId,
+    string DisplayLabel,
+    bool IsAutoAssigned)
+{
+    public static TicketCrewAssigneeChoice AutoAssigned { get; } = new("AUTO", "Auto Assigned", true);
+}
+
+public sealed record TicketFilterChipItem(
+    string Key,
+    string Label,
+    bool IsSelected);
+
+public sealed record TicketLinkedOrderRow(
+    string WorkOrderId,
+    string RelationshipBadge,
+    string DirectionText,
+    string TargetEntityId,
+    string TitleDisplay,
+    string StatusDisplay,
+    Brush StatusBrush,
+    Brush StatusBg,
+    bool CanRemove,
+    bool IsNavigable);
+
+public sealed record TicketLinkCandidateItem(
+    string WorkOrderId,
+    string TargetEntityId,
+    string TitleDisplay,
+    string StatusDisplay,
+    string DisplayLabel,
+    bool CanBeParent,
+    bool CanBeChild);
+
+/// <summary>
+/// Unified presentation contract bound directly by WorkTicketView in both Create Mode (DispatchOrderWindow)
+/// and Live Record Mode (WorkOrderDetailWindow), keeping all work-order surfaces locked in sync.
+/// </summary>
+public interface IWorkTicketContext
+{
+    bool IsCreateMode { get; }
+    string? CurrentTicketIdForLinking { get; }
+
+    // Outer border (exception-only: neutral unless Emergency or Aborted)
+    Brush TicketCardBorderBrush { get; }
+
+    // Breadcrumb & header
+    Visibility CreateBreadcrumbVisibility { get; }
+    Visibility LiveBreadcrumbVisibility { get; }
+    string LiveBreadcrumbText { get; }
+    Visibility SourceContextBadgeVisibility { get; }
+    string SourceContextBadgeText { get; }
+
+    // Multi-ticket pager (upper-right) & Live ID
+    Visibility MultiTicketPagerVisibility { get; }
+    string MultiTicketRoleBadge { get; }
+    string MultiTicketPageCounter { get; }
+    bool CanNavigatePrevPage { get; }
+    bool CanNavigateNextPage { get; }
+    RelayCommand PrevPageCommand { get; }
+    RelayCommand NextPageCommand { get; }
+    Visibility LiveWorkOrderIdVisibility { get; }
+    string LiveWorkOrderIdDisplay { get; }
+
+    // Title & optional lock/policy note
+    string TicketTitleDisplay { get; }
+    Visibility TicketSubtitleVisibility { get; }
+    string TicketSubtitleDisplay { get; }
+
+    // Create-mode breadcrumb pickers
+    IReadOnlyList<TicketProjectScopeChoice> ProjectScopeChoices { get; }
+    TicketProjectScopeChoice? SelectedProjectScope { get; set; }
+    ObservableCollection<SiteLocationDefinition> AvailableLocations { get; }
+    SiteLocationDefinition? SelectedLocation { get; set; }
+    Visibility BreadcrumbLocationVisibility { get; }
+    ObservableCollection<DispatchControllerChoice> AvailableControllers { get; }
+    DispatchControllerChoice? SelectedController { get; set; }
+    Visibility BreadcrumbControllerVisibility { get; }
+    ObservableCollection<DispatchSensorChoice> AvailableSensors { get; }
+    DispatchSensorChoice? SelectedSensor { get; set; }
+    Visibility BreadcrumbSensorVisibility { get; }
+
+    // Create-mode inline Template chooser
+    Visibility TemplateTriggerVisibility { get; }
+    bool IsTemplatePickerOpen { get; set; }
+    RelayCommand ToggleTemplatePickerCommand { get; }
+    RelayCommand CloseTemplatePickerCommand { get; }
+    ObservableCollection<TicketFilterChipItem> FilterChips { get; }
+    RelayCommand SelectFilterChipCommand { get; }
+    ObservableCollection<DispatchOrderTemplate> AvailableTemplates { get; }
+    DispatchOrderTemplate? SelectedTemplate { get; set; }
+
+    // Left core body: Estimated Cost (ALWAYS Sky Blue #38BDF8) & Timing & Duration
+    string MetricCostDisplay { get; }
+    Brush MetricCostBrush { get; }
+    string MetricCostSubline { get; }
+    string MetricTimingDisplay { get; }
+    string MetricTimingSubline { get; }
+
+    // Left core body: Description
+    string TicketDescriptionDisplay { get; }
+
+    // Left core body: Linked Tickets
+    ObservableCollection<TicketLinkedOrderRow> LinkedTickets { get; }
+    string LinkedTicketsCountLabel { get; }
+    Visibility LinkedTicketsEmptyVisibility { get; }
+    Visibility CanLinkTicketsVisibility { get; }
+    RelayCommand RemoveLinkedTicketCommand { get; }
+    IReadOnlyList<TicketLinkCandidateItem> BuildLinkCandidates();
+    bool TryAddTicketLink(bool isParentLink, string targetWorkOrderId, out string? errorMessage);
+    bool TryHandleLinkedTicketClick(string workOrderId);
+
+    // Left core body: Contextual Major Logistics
+    Visibility LogisticsSectionVisibility { get; }
+    string LogisticsSummaryText { get; }
+    Visibility CreateExpediteCheckVisibility { get; }
+    bool ExpeditedFreight { get; set; }
+    string ExpediteCheckboxLabel { get; }
+    Visibility LiveExpediteButtonVisibility { get; }
+    bool CanExpediteShipment { get; }
+    string ExpediteShipmentButtonLabel { get; }
+    RelayCommand ExpediteShipmentCommand { get; }
+
+    // Right sidebar: DETAILS (exact order: Project, Status, Team, Assignee, Priority, Safety, Due Date)
+    string DetailProjectKey { get; }
+    string DetailProjectTarget { get; }
+    string DetailStatusBadge { get; }
+    Brush DetailStatusBrush { get; }
+    Brush DetailStatusBg { get; }
+
+    // Team row
+    Visibility TeamPickerVisibility { get; }
+    Visibility TeamReadOnlyVisibility { get; }
+    string TeamReadOnlyBadge { get; }
+    Brush TeamReadOnlyBrush { get; }
+    Brush TeamReadOnlyBg { get; }
+    bool CanSelectPlantCrew { get; }
+    bool CanSelectContractor { get; }
+    bool CanSelectEmergency { get; }
+    ScadaButtonVisualState PlantResourceVisualState { get; }
+    ScadaButtonVisualState ContractorResourceVisualState { get; }
+    ScadaButtonVisualState EmergencyResourceVisualState { get; }
+    RelayCommand SelectResponderGroupCommand { get; }
+
+    // Assignee row
+    Visibility AssigneePickerVisibility { get; }
+    Visibility AssigneeReadOnlyVisibility { get; }
+    ObservableCollection<TicketCrewAssigneeChoice> AvailableCrewAssignees { get; }
+    TicketCrewAssigneeChoice? SelectedCrewAssignee { get; set; }
+    string AssigneeReadOnlyText { get; }
+
+    // Priority row
+    Visibility PriorityPickerVisibility { get; }
+    Visibility PriorityReadOnlyVisibility { get; }
+    string PriorityReadOnlyBadge { get; }
+    Brush PriorityReadOnlyBrush { get; }
+    Brush PriorityReadOnlyBg { get; }
+    bool CanSelectNonEmergencyPriority { get; }
+    ScadaButtonVisualState SchedulePriorityVisualState { get; }
+    ScadaButtonVisualState NormalPriorityVisualState { get; }
+    ScadaButtonVisualState EmergencyPriorityVisualState { get; }
+    RelayCommand SelectPriorityCommand { get; }
+
+    // Safety row
+    string SafetyBadge { get; }
+    Brush SafetyBrush { get; }
+    Brush SafetyBg { get; }
+    string SafetyDetailText { get; }
+
+    // Due Date row (ALWAYS visible; stepper only when Priority == Scheduled and editable)
+    string DueDateDisplay { get; }
+    Visibility DueDateStepperVisibility { get; }
+    bool CanDecrementLeadDays { get; }
+    bool CanIncrementLeadDays { get; }
+    RelayCommand AdjustLeadDaysCommand { get; }
+    string DueDateLeadSubline { get; }
+    Visibility MaintenanceWindowHintVisibility { get; }
+    string MaintenanceWindowHintText { get; }
+
+    // Compact always-editable Operator Notes below DETAILS
+    string OperatorNotes { get; set; }
+}

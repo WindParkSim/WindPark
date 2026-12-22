@@ -980,7 +980,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
                 TemplateId: "pw-nacelle-inspection",
                 LocationId: _turbineId,
                 Priority: DispatchPriority.SCHEDULE,
-                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
+                SourceContextBadge: $"From {_turbineId} Detail"));
             DispatchStatus = $"Opened Dispatch Console scoped to {_turbineId}.";
         }
     }

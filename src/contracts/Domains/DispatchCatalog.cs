@@ -110,6 +110,12 @@ public static class DispatchCatalog
                         CompassSector = "Coastal Port Terminal",
                         RelativeOrientationNote = "Crew Transfer Vessel (CTV) dock, helipad, and onshore SCADA control room (No LOTO)."
                     },
+                    "BAY-001" => loc with
+                    {
+                        DisplayName = "Onshore Marine Staging Bay & Spares Depot",
+                        CompassSector = "Coastal Port Terminal",
+                        RelativeOrientationNote = "Marine crew staging bay, tooling locker, and coastal spare-parts depot (No LOTO)."
+                    },
                     "GAT-001" => loc with
                     {
                         DisplayName = "Port Terminal Access Gate",
@@ -279,6 +285,7 @@ public static class DispatchCatalog
         Locations:
         [
             new("ADM-001", "Main Administrative & SCADA Building", SiteLocationCategory.ADMIN_BUILDING, "South-Central", "Operator control center north of South Gate (No LOTO).", false, LotoScope.NONE),
+            new("BAY-001", "O&M Maintenance Bay & Staging Yard", SiteLocationCategory.ADMIN_BUILDING, "South-West", "Plant field crew home bay, service trucks, and spares warehouse east of Main Entry (No LOTO).", false, LotoScope.NONE),
             new("BES-001", "BESS Battery Storage Yard", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central-East", "Adjacent to Central Switchyard (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
             new("CLV-001", "South Heavy-Haul Culvert", SiteLocationCategory.GROUNDS_INFRASTRUCTURE, "South-West", "Drainage crossing on south haul road (No LOTO).", false, LotoScope.NONE),
             new("FDR-001", "MV Collector Feeder A (34.5 kV)", SiteLocationCategory.ELECTRICAL_SYSTEM, "South Ridge", "Links South Ridge turbines to Switchyard (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
@@ -294,9 +301,9 @@ public static class DispatchCatalog
         ],
         DispatchTypes:
         [
-            new("pw-nacelle-inspection", "Nacelle & Component Diagnostic Inspection", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.LONGEVITY_INSPECTION, WorkOrderSubsystem.YAW_TOWER_NACELLE, [SiteLocationCategory.TURBINE], true, 1125, 4, 12, 15, 90, "Inspect nacelle seals and mechanical wear.", RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
-            new("pw-gearbox-oil-service", "Gearbox / Bearing Oil Reservoir Service", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.PREVENTIVE, WorkOrderSubsystem.DRIVETRAIN_GEARBOX, [SiteLocationCategory.TURBINE], true, 1625, 8, 24, 20, 180, "Service gearbox oil reservoir.", RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
-            new("es-police-squad", "Police Squad — Trespass / Security", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, WorkOrderType.EMERGENCY_RESCUE_RESPONSE, WorkOrderSubsystem.CIVIL_ROAD_PAD, [SiteLocationCategory.TURBINE, SiteLocationCategory.ELECTRICAL_SYSTEM, SiteLocationCategory.GROUNDS_INFRASTRUCTURE, SiteLocationCategory.PERIMETER_SECURITY, SiteLocationCategory.MONITORING_STATION, SiteLocationCategory.ADMIN_BUILDING], false, 0, 0, 0, 12, 4, "Local police response.", RequiresVehicleExit: false, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 0)
+            new("pw-nacelle-inspection", "Nacelle & Component Diagnostic Inspection", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.LONGEVITY_INSPECTION, WorkOrderSubsystem.YAW_TOWER_NACELLE, [SiteLocationCategory.TURBINE], true, 1125, 4, 12, 15, 90, "Perform a mechanical and visual inspection of nacelle seals, drivetrain mounts, and structural fasteners.", JobActionType: DispatchJobActionType.INSP, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
+            new("pw-gearbox-oil-service", "Gearbox / Bearing Oil Reservoir Service", DispatchResourceType.PLANT_WORKFORCE, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, WorkOrderType.PREVENTIVE, WorkOrderSubsystem.DRIVETRAIN_GEARBOX, [SiteLocationCategory.TURBINE], true, 1625, 8, 24, 20, 180, "Replace gearbox filtration media, sample bearing oil, and top up main sump lubricants.", JobActionType: DispatchJobActionType.SERV, RequiresVehicleExit: true, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 12),
+            new("es-police-squad", "Police Squad: Trespass / Security", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, WorkOrderType.EMERGENCY_RESCUE_RESPONSE, WorkOrderSubsystem.CIVIL_ROAD_PAD, [SiteLocationCategory.TURBINE, SiteLocationCategory.ELECTRICAL_SYSTEM, SiteLocationCategory.GROUNDS_INFRASTRUCTURE, SiteLocationCategory.PERIMETER_SECURITY, SiteLocationCategory.MONITORING_STATION, SiteLocationCategory.ADMIN_BUILDING], false, 0, 0, 0, 12, 4, "Dispatch county law enforcement patrol squad to a specific site location for active trespass or security threats.", JobActionType: DispatchJobActionType.EMRG, RequiresVehicleExit: false, StagingDelayMultiplier: 1.0, DemobilizationBaseMinutes: 0)
         ],
         InitialCrewRoster:
         [

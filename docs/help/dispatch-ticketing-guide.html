@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WindPark Operator Guide: Dispatch &amp; CMMS Work Order Ticketing</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0B1016;
+      color: #E6EDF3;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: #131B24; border: 1px solid #263445; border-radius: 8px; padding: 18px; }
+    .subcard { background: #0E151E; border: 1px solid #233346; border-radius: 6px; padding: 12px; position: relative; }
+    .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: #8B9EB0; }
+    .teal { color: #2DD4BF; }
+    .sky { color: #38BDF8; }
+    .amber { color: #F59E0B; }
+    .red { color: #F43F5E; }
+    .eyebrow { color: #2DD4BF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { font-size: 20px; font-weight: 700; margin-top: 4px; color: #F8FAFC; }
+    h2 { font-size: 14px; font-weight: 700; color: #F8FAFC; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      background: #1E2A38;
+      border: 1px solid #33465C;
+      color: #E6EDF3;
+      border-radius: 4px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover:not(:disabled) { background: #29394C; border-color: #4B637E; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.active { background: #164E56; border-color: #2DD4BF; color: #FFFFFF; }
+    button.active-red { background: #4A111D; border-color: #F43F5E; color: #FDA4AF; }
+
+    .preview-shell {
+      background: #0E151E;
+      border: 1.2px solid #263445;
+      border-radius: 6px;
+      padding: 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .preview-shell.emergency { border-color: #F43F5E; }
+
+    .ticket-body {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 12px;
+    }
+    @media (max-width: 880px) { .ticket-body { grid-template-columns: 1fr; } }
+
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric-box {
+      background: #131B24;
+      border: 1px solid #263445;
+      border-radius: 4px;
+      height: 76px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-label { font-size: 10px; font-weight: 700; color: #8B9EB0; text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric-val-cost { font-family: Consolas, monospace; font-size: 16px; font-weight: 700; color: #38BDF8; }
+    .metric-val-time { font-family: Consolas, monospace; font-size: 13px; font-weight: 700; color: #E6EDF3; }
+    .metric-sub { font-size: 10.5px; color: #8B9EB0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .panel-box {
+      background: #131B24;
+      border: 1px solid #263445;
+      border-radius: 4px;
+      padding: 9px 11px;
+    }
+    .desc-box { height: 92px; overflow-y: auto; }
+    .links-box { height: 140px; overflow-y: auto; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #33465C;
+      background: #1E293B;
+      white-space: nowrap;
+    }
+    .badge-teal { color: #2DD4BF; border-color: #2DD4BF; background: #0C2A2C; }
+    .badge-sky { color: #38BDF8; border-color: #38BDF8; background: #0F2942; }
+    .badge-amber { color: #F59E0B; border-color: #F59E0B; background: #362A0C; }
+    .badge-red { color: #F43F5E; border-color: #F43F5E; background: #4A111D; }
+    .badge-grey { color: #9CA3AF; border-color: #6B7280; background: #262E3A; }
+
+    .detail-row {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      align-items: center;
+      min-height: 28px;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+    .detail-label { font-size: 11px; color: #8B9EB0; }
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0E151E;
+      border: 1px solid #263445;
+      border-radius: 3px;
+      padding: 5px 8px;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .callout {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #7C3AED;
+      color: #FFFFFF;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+    .key-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .guide-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 900px) { .key-grid, .guide-grid-2 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 620px) { .key-grid, .guide-grid-2 { grid-template-columns: 1fr; } }
+
+    .notes-area {
+      width: 100%;
+      height: 62px;
+      background: #0E151E;
+      color: #F8FAFC;
+      border: 1px solid #33465C;
+      border-radius: 3px;
+      padding: 6px 8px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      resize: none;
+      margin-top: 5px;
+    }
+    .pager {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #131B24;
+      border: 1px solid #263445;
+      border-radius: 3px;
+      padding: 3px 6px;
+    }
+    .pager-count { font-family: Consolas, monospace; font-size: 11px; font-weight: 700; min-width: 44px; text-align: center; }
+    .pager-role { min-width: 64px; text-align: center; justify-content: center; }
+    ul { padding-left: 18px; margin-top: 6px; }
+    li { margin-bottom: 4px; color: #CBD5E1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <div class="card">
+      <div class="eyebrow">WindPark SCADA Operator Reference</div>
+      <h1>Dispatch &amp; CMMS Work Order Ticketing</h1>
+      <p class="muted" style="margin-top:6px;">
+        WindPark uses a single unified work-order ticket across both <strong>Dispatch &amp; CMMS Ticketing</strong> (create mode) and
+        <strong>Work Order Details</strong> (live record mode). Configure scope, templates, responder teams, crew pinning, priority,
+        linked tickets, and operator notes directly inside the ticket surface.
+      </p>
+    </div>
+
+    <!-- INTERACTIVE SINGLE-VARIANT LIVE TICKET DEMO -->
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>Interactive Ticket Preview</h2>
+          <p class="muted" style="font-size:12px;">Switch between scenarios to inspect how the unified ticket adapts without layout jump.</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" id="scenarioButtons">
+          <button class="active" onclick="setScenario('unit')">Unit Service</button>
+          <button onclick="setScenario('emergency')">911 at Location</button>
+          <button onclick="setScenario('sensor')">Sensor Jump</button>
+          <button onclick="setScenario('construction')">Construction (1 / 3)</button>
+        </div>
+      </div>
+
+      <div id="ticketShell" class="preview-shell">
+        <!-- ROW 0: BREADCRUMB & PAGER -->
+        <div class="row-between">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="callout">1</span>
+            <span id="crumbText" class="badge badge-sky">UNIT &rsaquo; TUR-004</span>
+            <span id="sourceTag" class="badge" style="display:none;"></span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div id="pagerBox" class="pager" style="display:none;">
+              <span class="callout">2</span>
+              <span id="pagerRole" class="badge badge-sky pager-role">MASTER</span>
+              <button id="prevBtn" onclick="stepPage(-1)">&larr;</button>
+              <span id="pagerCount" class="pager-count">1 / 3</span>
+              <button id="nextBtn" onclick="stepPage(1)">&rarr;</button>
+            </div>
+            <span id="liveIdBadge" class="badge badge-grey" style="display:none;"></span>
+          </div>
+        </div>
+
+        <!-- ROW 1: WRAPPED FULL TITLE -->
+        <div style="min-height:40px; display:flex; align-items:center;">
+          <div id="ticketTitle" style="font-size:15px; font-weight:700; color:#F8FAFC;">[MNT-GEAR] - Gearbox / Bearing Oil Reservoir Service</div>
+        </div>
+
+        <!-- ROW 2: 2-COLUMN BODY -->
+        <div class="ticket-body">
+          <!-- LEFT CORE BODY -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="row-between" style="justify-content:flex-start;">
+              <span class="callout">3</span>
+              <button id="tplBtn" onclick="alert('Opens inline Template chooser with consolidated action chips (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agencies (Police, Fire, EMS, SAR).')">Template...</button>
+              <span id="tplHint" class="muted" style="font-size:11px;">Choose action or agency filter chips directly above the metrics strip.</span>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label"><span class="callout">4</span>Estimated Cost</div>
+                <div id="costVal" class="metric-val-cost">$1,300</div>
+                <div id="costSub" class="metric-sub">Scheduled (-20% base discount)</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Timing &amp; Duration</div>
+                <div id="timeVal" class="metric-val-time">Work ~3.0 hr</div>
+                <div id="timeSub" class="metric-sub">Scheduled 2d lead &bull; Field entry + pack-up</div>
+              </div>
+            </div>
+
+            <div class="panel-box desc-box">
+              <div class="metric-label" style="margin-bottom:4px;">Description</div>
+              <div id="descText" style="font-size:12px; color:#E2E8F0;"></div>
+            </div>
+
+            <div class="panel-box links-box">
+              <div class="row-between" style="margin-bottom:6px;">
+                <div class="metric-label"><span class="callout">5</span>Linked Tickets <span id="linksCount" class="mono muted">(1)</span></div>
+                <button style="padding:2px 8px; font-size:10.5px;" onclick="alert('Opens Link Work Order dialog to pick Link Parent Ticket or Link Child Ticket from active work orders.')">Link Ticket...</button>
+              </div>
+              <div id="linksBody"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT SIDEBAR -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="panel-box">
+              <div class="metric-label" style="margin-bottom:8px;"><span class="callout">6</span>Details</div>
+              <div class="detail-row">
+                <div class="detail-label">Project</div>
+                <div id="detProject" class="mono" style="font-size:11px; font-weight:700;"></div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Status</div>
+                <div id="detStatus"></div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Team</div>
+                <div id="detTeam"></div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Assignee</div>
+                <div id="detAssignee" style="font-size:11.5px; font-weight:600;"></div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Priority</div>
+                <div id="detPriority"></div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Safety</div>
+                <div id="detSafety"></div>
+              </div>
+              <div class="detail-row" style="margin-bottom:0;">
+                <div class="detail-label"><span class="callout">7</span>Due Date</div>
+                <div id="detDue" class="mono" style="font-size:11px;"></div>
+              </div>
+            </div>
+
+            <div class="panel-box">
+              <div class="row-between">
+                <div class="metric-label"><span class="callout">8</span>Operator Notes</div>
+                <span class="muted" style="font-size:10px;">Editable anytime</span>
+              </div>
+              <textarea id="notesInput" class="notes-area" placeholder="Log shift observations, LOTO handoff notes, or follow-up details..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- NUMBERED UX ELEMENT KEY -->
+      <div class="key-grid">
+        <div class="subcard">
+          <div><span class="callout">1</span><strong>Scope Breadcrumb</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Select <span class="mono">PLANT</span>, <span class="mono">LOC</span>, <span class="mono">UNIT</span>, <span class="mono">CTRLS</span>, or <span class="mono">SENSR</span>. In <span class="mono">SENSR</span> mode, pick the Tier-3 controller first to narrow sensors cleanly.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">2</span><strong>Multi-Ticket Pager</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Fixed-width <span class="mono">&larr; 1 / N &rarr;</span> control appears on Plant-Wide sweeps and multi-phase Construction projects so buttons never shift.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">3</span><strong>Inline Template Chooser</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Click <strong>Template...</strong> to filter by consolidated actions (Inspect, Test &amp; Calibrate, Service, Overhaul, Security) or 911 agencies (Police, Fire, EMS, SAR).</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">4</span><strong>Consistent Cost Strip</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Estimated Cost always displays in neutral informational Sky Blue across all teams and priorities. Financial ledgers handle profit/loss coloring.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">5</span><strong>Linked Tickets</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Connect active parent or child work orders via <strong>Link Ticket...</strong>. Self-links, identical parent/child links, cycles, and closed tickets are prevented.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">6</span><strong>Details Sidebar</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Fixed row order: Project, Status, Team, Assignee, Priority, Safety (LOTO gate), and Due Date. Pin a specific Plant Crew or keep <strong>Auto Assigned</strong>.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">7</span><strong>Always-Visible Due Date</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Updates live with Priority. Adjust lead time (<span class="mono">2 to 7 Days</span>) directly when <strong>Scheduled</strong> is selected to capture sliding lead discounts.</p>
+        </div>
+        <div class="subcard">
+          <div><span class="callout">8</span><strong>Always-Editable Notes</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Record shift handoffs, root-cause findings, or clearance events on any ticket, even while In Progress, Emergency, or Completed.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPERATIONAL RULES & BEST PRACTICES -->
+    <div class="guide-grid-2">
+      <div class="card">
+        <h2>911 / USCG Specific-Location Rule</h2>
+        <p class="muted" style="margin-top:6px;">
+          Public emergency responders (<strong>Police</strong>, <strong>Fire</strong>, <strong>EMS</strong>, and <strong>SAR</strong>) require a specific dispatch location.
+        </p>
+        <ul>
+          <li>Select <strong>LOC</strong> for physical site locations such as <strong>BAY-001</strong> (O&amp;M Maintenance Bay), <strong>ADM-001</strong> (Control Building), <strong>GAT-001 / GAT-002</strong> (Gates), <strong>FNC-001 / FNC-002</strong> (Fences), or <strong>ROD-001 / CLV-001</strong> (Roads &amp; Culverts).</li>
+          <li>Select <strong>UNIT</strong> for operational equipment assets such as <strong>TUR-001..</strong>, <strong>SUB-001</strong>, <strong>BES-001</strong>, <strong>FDR-001..</strong>, or <strong>MET-001..</strong>.</li>
+          <li><strong>PLANT</strong> scope is intentionally blocked for 911 dispatches because first responders cannot deploy without an exact pad, building, or gate address.</li>
+          <li>All 911 / USCG tickets stay locked on <strong>Immediate</strong> priority and <strong>Auto Assigned</strong> unit dispatch ($0 public response fee; municipal false-dispatch rules apply).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Priorities, Crew Pinning &amp; Action Verbs</h2>
+        <ul>
+          <li><strong>Scheduled:</strong> Lowest cost (-20% base discount plus up to -10% extra lead discount at 7 days). Best for planned maintenance, compliance audits, and calibrations.</li>
+          <li><strong>Normal:</strong> Standard same-day mobilization (+15%) when timely turnaround matters without emergency expedite surcharges.</li>
+          <li><strong>Immediate:</strong> Fastest urgent mobilization (+85% expedite premium); reassigns working Plant Crews from routine work if no idle crew is free.</li>
+          <li><strong>Plant Crew Pinning:</strong> Leave Assignee on <strong>Auto Assigned</strong> for normal queue balancing, or pin a specific Plant Field Crew to hold a ticket for that team. Contractors and 911 remain <strong>Auto Assigned</strong>.</li>
+          <li><strong>Consolidated Actions:</strong> Every non-911 template maps to one of five clean actions: <strong>Inspect</strong> (includes compliance, surveys, and the Plant-Wide Emergency Recovery Tour), <strong>Test &amp; Calibrate</strong>, <strong>Service</strong>, <strong>Overhaul</strong>, and <strong>Security</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = {
+      unit: {
+        emergency: false,
+        pages: [{
+          crumb: 'UNIT › TUR-004',
+          sourceTag: '',
+          liveId: '',
+          role: '',
+          title: '[MNT-GEAR] - Gearbox / Bearing Oil Reservoir Service',
+          cost: '$1,300',
+          costSub: 'Scheduled (-20% base discount)',
+          time: 'Work ~3.0 hr',
+          timeSub: 'Scheduled 2d lead • Field entry + pack-up',
+          desc: 'Replace gearbox filtration media, sample bearing oil, and top up main sump lubricants. Verify gearbox oil pressure and bearing temperatures before returning to service.',
+          project: 'UNIT  TUR-004',
+          status: '<span class="badge badge-sky">DRAFT</span>',
+          team: '<span class="badge badge-teal">Plant Crew</span>',
+          assignee: 'Auto Assigned (or pick Plant Crew)',
+          priority: '<span class="badge badge-teal">Scheduled</span>',
+          safety: '<span class="badge badge-amber">TURBINE LOTO</span>',
+          due: 'Day 3 08:00 (2d lead)',
+          notes: 'Coordinate with morning low-wind window on Feeder A.',
+          links: [
+            { badge: 'PARENT', dir: 'is child of', id: 'INS-COMP-SITE-001', title: 'Fleet Annual Compliance Audit', status: 'SCHEDULED' }
+          ]
+        }]
+      },
+      emergency: {
+        emergency: true,
+        pages: [{
+          crumb: 'LOC › BAY-001',
+          sourceTag: 'Specific Location Required',
+          liveId: '',
+          role: '',
+          title: '[EMS-AMBL] - EMS Ambulance: Medical Emergency',
+          cost: '$0',
+          costSub: 'Public Emergency Service (municipal false-dispatch policy)',
+          time: 'ETA ~6 min',
+          timeSub: 'Local 911 response • Road x1.00',
+          desc: 'Dispatch county EMS ambulance and paramedics to a specific plant location or asset for injured personnel requiring trauma care or medical transport.',
+          project: 'LOC  BAY-001',
+          status: '<span class="badge badge-sky">DRAFT</span>',
+          team: '<span class="badge badge-red">911 / USCG</span>',
+          assignee: 'Auto Assigned',
+          priority: '<span class="badge badge-red">Immediate</span>',
+          safety: '<span class="badge badge-red">EMERGENCY ACCESS</span>',
+          due: 'Immediate (~6 min ETA)',
+          notes: 'Crew member injured at Maintenance Bay loading apron. South Gate open.',
+          links: []
+        }]
+      },
+      sensor: {
+        emergency: false,
+        pages: [{
+          crumb: 'SENSR › TUR-002 › PLC-002-NAC › SNS-TUR002-GBX-T',
+          sourceTag: 'From Sensor SNS-TUR002-GBX-T',
+          liveId: '',
+          role: '',
+          title: '[SEN-DIAG] - Field Sensor Test, Calibration & Replacement',
+          cost: '$560',
+          costSub: 'Scheduled (-20% base discount)',
+          time: 'Work ~1.5 hr',
+          timeSub: 'Scheduled 2d lead • Field entry + pack-up',
+          desc: 'Perform a test and calibration of the targeted physical SCADA sensor, verify Tier-3 controller signal wiring, and replace faulty probes if out of tolerance.',
+          project: 'SENSR  TUR-002',
+          status: '<span class="badge badge-sky">DRAFT</span>',
+          team: '<span class="badge badge-teal">Plant Crew</span>',
+          assignee: 'Plant Field Crew Alpha',
+          priority: '<span class="badge badge-teal">Scheduled</span>',
+          safety: '<span class="badge badge-amber">TURBINE LOTO</span>',
+          due: 'Day 3 08:00 (2d lead)',
+          notes: 'Perform a test and calibration or replacement of SCADA sensor SNS-TUR002-GBX-T.',
+          links: []
+        }]
+      },
+      construction: {
+        emergency: false,
+        pages: [
+          {
+            crumb: 'CAPEX › TUR-007',
+            sourceTag: '',
+            liveId: 'CONSTR-TUR-007',
+            role: 'MASTER',
+            title: '[CAPEX] - Build TUR-007 (3.0 MW DFIG, Pad #7) | Stage 1/4',
+            cost: '$4,250,000',
+            costSub: 'CapEx priority estimate',
+            time: 'Left ~17 hr',
+            timeSub: 'Status: WAITING LOTO',
+            desc: 'Master capital expansion project for Pad #7 turbine erection and grid commissioning. Track individual phases with the upper-right pager.',
+            project: 'CAPEX  TUR-007',
+            status: '<span class="badge badge-amber">WAITING LOTO</span>',
+            team: '<span class="badge badge-sky">Contractor</span>',
+            assignee: 'Auto Assigned',
+            priority: '<span class="badge badge-sky">CapEx</span>',
+            safety: '<span class="badge badge-amber">TURBINE LOTO</span>',
+            due: 'Day 14 (In Progress)',
+            notes: 'Adjacent unit TUR-006 parked for foundation crane clearance.',
+            links: [
+              { badge: 'PHASE 1', dir: 'is parent of', id: 'CONSTR-TUR-007-P1', title: 'Phase 1: Foundation & Pad Staging', status: 'WAITING LOTO' },
+              { badge: 'PHASE 2', dir: 'is parent of', id: 'CONSTR-TUR-007-P2', title: 'Phase 2: Heavy Crane Tower & Nacelle Lift', status: 'QUEUED' }
+            ]
+          },
+          {
+            crumb: 'CAPEX › TUR-007',
+            sourceTag: '',
+            liveId: 'CONSTR-TUR-007-P1',
+            role: 'PHASE 1',
+            title: '[CAPEX] - Phase 1: Foundation & Pad Staging',
+            cost: 'In Master',
+            costSub: 'Capital Expansion Phase',
+            time: 'Left ~4 hr',
+            timeSub: 'Status: WAITING LOTO',
+            desc: 'Prepare Pad #7 concrete base, anchor bolt tensioning, and crane mat laydown.',
+            project: 'CAPEX  TUR-007',
+            status: '<span class="badge badge-amber">WAITING LOTO</span>',
+            team: '<span class="badge badge-sky">Contractor</span>',
+            assignee: 'Auto Assigned',
+            priority: '<span class="badge badge-sky">CapEx</span>',
+            safety: '<span class="badge badge-amber">TURBINE LOTO</span>',
+            due: 'Day 14 (Waiting LOTO)',
+            notes: 'Awaiting adjacent turbine LOTO clearance.',
+            links: [
+              { badge: 'MASTER', dir: 'is child of', id: 'CONSTR-TUR-007', title: 'Build TUR-007 (Master Project)', status: 'WAITING LOTO' }
+            ]
+          },
+          {
+            crumb: 'CAPEX › TUR-007',
+            sourceTag: '',
+            liveId: 'CONSTR-TUR-007-P2',
+            role: 'PHASE 2',
+            title: '[CAPEX] - Phase 2: Heavy Crane Tower & Nacelle Lift',
+            cost: 'In Master',
+            costSub: 'Capital Expansion Phase',
+            time: 'Left ~6 hr',
+            timeSub: 'Status: QUEUED',
+            desc: 'Erect tubular steel tower sections, lift nacelle assembly, and hoist rotor hub during calm wind window.',
+            project: 'CAPEX  TUR-007',
+            status: '<span class="badge badge-grey">QUEUED</span>',
+            team: '<span class="badge badge-sky">Contractor</span>',
+            assignee: 'Auto Assigned',
+            priority: '<span class="badge badge-sky">CapEx</span>',
+            safety: '<span class="badge badge-amber">TURBINE LOTO</span>',
+            due: 'Queued after Phase 1',
+            notes: 'Monitor crane corridor wind speeds below 12.5 m/s.',
+            links: [
+              { badge: 'MASTER', dir: 'is child of', id: 'CONSTR-TUR-007', title: 'Build TUR-007 (Master Project)', status: 'WAITING LOTO' }
+            ]
+          }
+        ]
+      }
+    };
+
+    let activeKey = 'unit';
+    let pageIdx = 0;
+
+    function setScenario(key) {
+      activeKey = key;
+      pageIdx = 0;
+      const btns = document.querySelectorAll('#scenarioButtons button');
+      btns.forEach(b => b.classList.remove('active'));
+      const order = ['unit', 'emergency', 'sensor', 'construction'];
+      const idx = order.indexOf(key);
+      if (idx >= 0 && btns[idx]) btns[idx].classList.add('active');
+      render();
+    }
+
+    function stepPage(delta) {
+      const sc = SCENARIOS[activeKey];
+      const next = pageIdx + delta;
+      if (next >= 0 && next < sc.pages.length) {
+        pageIdx = next;
+        render();
+      }
+    }
+
+    function render() {
+      const sc = SCENARIOS[activeKey];
+      const p = sc.pages[pageIdx];
+      document.getElementById('ticketShell').className = sc.emergency ? 'preview-shell emergency' : 'preview-shell';
+      document.getElementById('crumbText').textContent = p.crumb;
+      const srcEl = document.getElementById('sourceTag');
+      srcEl.style.display = p.sourceTag ? 'inline-flex' : 'none';
+      srcEl.textContent = p.sourceTag;
+
+      const pager = document.getElementById('pagerBox');
+      if (sc.pages.length > 1) {
+        pager.style.display = 'inline-flex';
+        document.getElementById('pagerRole').textContent = p.role;
+        document.getElementById('pagerCount').textContent = `${pageIdx + 1} / ${sc.pages.length}`;
+        document.getElementById('prevBtn').disabled = pageIdx === 0;
+        document.getElementById('nextBtn').disabled = pageIdx === sc.pages.length - 1;
+      } else {
+        pager.style.display = 'none';
+      }
+
+      const liveEl = document.getElementById('liveIdBadge');
+      liveEl.style.display = p.liveId ? 'inline-flex' : 'none';
+      liveEl.textContent = p.liveId;
+
+      document.getElementById('ticketTitle').textContent = p.title;
+      document.getElementById('costVal').textContent = p.cost;
+      document.getElementById('costSub').textContent = p.costSub;
+      document.getElementById('timeVal').textContent = p.time;
+      document.getElementById('timeSub').textContent = p.timeSub;
+      document.getElementById('descText').textContent = p.desc;
+
+      document.getElementById('detProject').textContent = p.project;
+      document.getElementById('detStatus').innerHTML = p.status;
+      document.getElementById('detTeam').innerHTML = p.team;
+      document.getElementById('detAssignee').textContent = p.assignee;
+      document.getElementById('detPriority').innerHTML = p.priority;
+      document.getElementById('detSafety').innerHTML = p.safety;
+      document.getElementById('detDue').textContent = p.due;
+      document.getElementById('notesInput').value = p.notes;
+
+      const linksBody = document.getElementById('linksBody');
+      document.getElementById('linksCount').textContent = `(${p.links.length})`;
+      if (p.links.length === 0) {
+        linksBody.innerHTML = '<div class="muted" style="font-size:11.5px; margin-top:4px;">No linked parent or child tickets.</div>';
+      } else {
+        linksBody.innerHTML = p.links.map(l => `
+          <div class="link-row">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <span class="badge">${l.badge}</span>
+              <span class="muted">${l.dir}</span>
+              <span class="mono sky" style="font-weight:700;">${l.id}</span>
+              <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${l.title}</span>
+            </div>
+            <span class="badge badge-grey">${l.status}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

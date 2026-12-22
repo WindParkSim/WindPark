@@ -681,7 +681,8 @@ public static class InspectionTrackerCatalog
             TargetSensorId: null,
             TargetTier: tier,
             TargetControllerModuleId: controllerModuleId,
-            ResponderGroup: responder);
+            ResponderGroup: responder,
+            SourceContextBadge: "From Inspection & Test Tracker");
     }
 
     private static WorkOrderRecord? FindMatchingOpenWorkOrder(

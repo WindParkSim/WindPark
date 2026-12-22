@@ -8,6 +8,8 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
+using WindPark.UI.Controls;
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -22,7 +24,9 @@ public sealed record DispatchPrepopulateRequest(
     string? TargetSensorId = null,
     DispatchTargetTier? TargetTier = null,
     string? TargetControllerModuleId = null,
-    DispatchResponderGroup? ResponderGroup = null);
+    DispatchResponderGroup? ResponderGroup = null,
+    string? SourceContextBadge = null,
+    string? PrelinkedParentWorkOrderId = null);
 
 public sealed record DispatchControllerChoice(
     string ControllerModuleId,
@@ -40,13 +44,12 @@ public sealed record DispatchSensorChoice(
     string DisplayLabel);
 
 /// <summary>
-/// BL-051 4-Tier Hierarchy-First CMMS Ticketing &amp; Dispatch Console ViewModel.
-/// Step 1: Select Target Scope Tier (Plant-Wide -> Asset/Unit -> OT Controller -> Sensor) &amp; Target.
-/// Step 2: Select Qualified Responder Team (CMMS role grouping over existing 3 crew pools).
-/// Step 3: Select Standardized Job Action Verb &amp; Matching Work Order Ticket.
-/// Step 4: Select Priority / Timing &amp; Review Live Ticket Preview.
+/// BL-096 Unified Jira-Style CMMS Ticketing &amp; Dispatch Console ViewModel.
+/// Drives WorkTicketView directly in Create Mode ("the ticket is the picker") across
+/// PLANT -> LOC -> UNIT -> CTRLS -> SENSR scopes, consolidated action verbs &amp; 911 agencies,
+/// specific Plant Crew pinning, Parent/Child ticket linking, and multi-ticket sweep previews.
 /// </summary>
-public sealed class DispatchOrderViewModel : ObservableBase
+public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicketContext
 {
     private static readonly Brush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
     private static readonly Brush TealBgBrush = Freeze(Color.FromRgb(12, 42, 44));
@@ -57,57 +60,79 @@ public sealed class DispatchOrderViewModel : ObservableBase
     private static readonly Brush RedBrush = Freeze(Color.FromRgb(244, 63, 94));
     private static readonly Brush RedBgBrush = Freeze(Color.FromRgb(74, 17, 29));
     private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(54, 62, 74));
+    private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(30, 41, 59));
     private static readonly Brush DefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
+    private static readonly Brush NeutralCardBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
 
     private static readonly SiteLocationDefinition SiteWideLocation = new(
         LocationId: "SITE-WIDE",
         DisplayName: "Entire WindPark Facility (Master + Linked Child Tickets)",
         Category: SiteLocationCategory.GROUNDS_INFRASTRUCTURE,
         CompassSector: "All Site Sectors",
-        RelativeOrientationNote: "Expands automatically into a live Master Ticket plus individual child work orders for each unit or zone.",
+        RelativeOrientationNote: "Expands into a live Master Ticket plus individual child work orders for each target unit or zone.",
         RequiresLoto: false,
         LotoScope: LotoScope.NONE);
 
-    private const string AllJobActionsLabel = "All Job Actions";
+    public const string AllActionsFilterLabel = "All Actions";
+    public const string AllAgenciesFilterLabel = "All Agencies";
 
     private readonly ISimulationSessionHost _session;
     private readonly DispatchCatalogPreset _catalog;
     private readonly IReadOnlyList<SiteLocationDefinition> _allLocations;
     private readonly IReadOnlyList<DispatchOrderTemplate> _siteTemplates;
     private readonly IReadOnlyList<ScadaSensorStatusItem> _allSensors;
+    private readonly string _sourceContextBadge;
 
+    private TicketProjectScopeChoice _selectedProjectScope = TicketProjectScopeChoice.StandardChoices[2]; // UNIT default
     private DispatchTargetTier _selectedTargetTier = DispatchTargetTier.ASSET_LOCATION;
+    private bool _isLocationScope;
     private SiteLocationDefinition? _selectedLocation;
     private DispatchControllerChoice? _selectedController;
     private DispatchSensorChoice? _selectedSensor;
     private DispatchResponderGroup _selectedResponderGroup = DispatchResponderGroup.PLANT_WORKFORCE;
-    private string _selectedJobActionFilter = AllJobActionsLabel;
+    private string _selectedJobActionFilter = AllActionsFilterLabel;
     private DispatchOrderTemplate? _selectedTemplate;
     private DispatchPriority _selectedPriority = DispatchPriority.SCHEDULE;
     private int _scheduledLeadDays = DispatchPricingPolicy.MinScheduledLeadDays;
+    private TicketCrewAssigneeChoice? _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
     private string _operatorNotes = string.Empty;
     private bool _expeditedFreight;
+    private bool _isTemplatePickerOpen;
     private bool _suppressCascade;
+
+    private string? _draftParentWorkOrderId;
+    private readonly List<string> _draftChildWorkOrderIds = new();
+
+    // Multi-ticket preview pages (Tier-1 PLANT sweep preview)
+    private readonly List<PreviewPageEntry> _previewPages = new();
+    private int _currentPageIndex;
 
     private string _previewLogisticsLine = string.Empty;
     private string _expediteCheckboxLabel = "Expedited Freight (-50% Parts ETA)";
     private Visibility _previewLogisticsVisibility = Visibility.Collapsed;
-    private string _previewProviderBadge = "ON-SITE PLANT CREW";
+    private string _previewProviderBadge = "Plant Crew";
     private Brush _previewProviderBrush = TealBrush;
     private Brush _previewProviderBg = TealBgBrush;
     private string _previewTitle = string.Empty;
     private string _previewLocationLine = string.Empty;
     private string _previewOrientationLine = string.Empty;
-    private string _previewLotoBadge = "REQUIRES TURBINE LOTO";
+    private string _previewLotoBadge = "TURBINE LOTO";
     private Brush _previewLotoBrush = AmberBrush;
     private Brush _previewLotoBg = AmberBgBrush;
-    private string _previewCrewAssignmentLine = string.Empty;
+    private string _safetyDetailText = string.Empty;
+    private string _previewCrewAssignmentLine = "Auto Assigned";
     private Brush _previewCrewNoticeBrush = TealBrush;
     private string _previewEtaLine = string.Empty;
-    private string _previewCostLine = string.Empty;
-    private Brush _previewCostBrush = TealBrush;
+    private string _metricTimingDisplay = string.Empty;
+    private string _metricTimingSubline = string.Empty;
+    private string _previewCostLine = "$0";
+    private string _metricCostDisplay = "$0";
+    private string _metricCostSubline = string.Empty;
+    private string _dueDateDisplay = string.Empty;
     private string _previewDescription = string.Empty;
+    private string _footerStatusBadge = "READY";
+    private string _footerStatusMessage = "Configure ticket scope, team, and priority directly in the ticket, then click PROCEED.";
+    private ScadaStatusSeverity _footerStatusSeverity = ScadaStatusSeverity.Nominal;
 
     public DispatchOrderViewModel(ISimulationSessionHost session, DispatchPrepopulateRequest? prepopulate = null)
     {
@@ -118,6 +143,9 @@ public sealed class DispatchOrderViewModel : ObservableBase
         _allLocations = DispatchCatalog.BuildAllLocations(session.CurrentSnapshot.TurbineFleet.Turbines, _catalog, siteAccessMode, bessRacks);
         _siteTemplates = DispatchCatalog.GetTemplatesForSiteMode(siteAccessMode, _catalog);
         _allSensors = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot);
+        _sourceContextBadge = prepopulate?.SourceContextBadge?.Trim() ?? string.Empty;
+
+        BuildCrewAssigneeChoices();
 
         SelectTargetTierCommand = new RelayCommand(p =>
         {
@@ -139,7 +167,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
         });
 
-        // Legacy compatibility command mapping onto the 3 primary Crew Status Report groups
         SelectResourceCommand = new RelayCommand(p =>
         {
             if (p is string raw && Enum.TryParse<DispatchResourceType>(raw, true, out var parsed))
@@ -172,7 +199,46 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
         });
 
-        // Determine initial prepopulation across the 4-tier hierarchy
+        ToggleTemplatePickerCommand = new RelayCommand(_ => IsTemplatePickerOpen = !IsTemplatePickerOpen);
+        CloseTemplatePickerCommand = new RelayCommand(_ => IsTemplatePickerOpen = false);
+
+        SelectFilterChipCommand = new RelayCommand(p =>
+        {
+            if (p is string key && !string.IsNullOrWhiteSpace(key))
+            {
+                SelectedJobActionFilter = key;
+            }
+        });
+
+        PrevPageCommand = new RelayCommand(_ =>
+        {
+            if (_currentPageIndex > 0)
+            {
+                _currentPageIndex--;
+                ApplyActivePreviewPage();
+            }
+        });
+
+        NextPageCommand = new RelayCommand(_ =>
+        {
+            if (_currentPageIndex + 1 < _previewPages.Count)
+            {
+                _currentPageIndex++;
+                ApplyActivePreviewPage();
+            }
+        });
+
+        RemoveLinkedTicketCommand = new RelayCommand(p =>
+        {
+            if (p is string woId && !string.IsNullOrWhiteSpace(woId))
+            {
+                RemoveDraftLink(woId);
+            }
+        });
+
+        ExpediteShipmentCommand = new RelayCommand(_ => { });
+
+        // Determine initial prepopulation across PLANT / LOC / UNIT / CTRLS / SENSR
         string? prefLocationId = prepopulate?.LocationId;
         string? prefControllerId = prepopulate?.TargetControllerModuleId;
         string? prefSensorId = prepopulate?.TargetSensorId;
@@ -191,16 +257,18 @@ public sealed class DispatchOrderViewModel : ObservableBase
         {
             _selectedTargetTier = DispatchTargetTier.SENSOR;
             var sens = _allSensors.FirstOrDefault(s => string.Equals(s.SensorId, prefSensorId, StringComparison.OrdinalIgnoreCase));
-            if (sens is not null && string.IsNullOrWhiteSpace(prefLocationId))
+            if (sens is not null)
             {
-                prefLocationId = sens.HostEntityId;
+                if (string.IsNullOrWhiteSpace(prefLocationId)) prefLocationId = sens.HostEntityId;
+                if (string.IsNullOrWhiteSpace(prefControllerId)) prefControllerId = sens.ControllerModuleId;
             }
         }
         else if (!string.IsNullOrWhiteSpace(prefControllerId))
         {
             _selectedTargetTier = DispatchTargetTier.CONTROLLER_SUBSYSTEM;
         }
-        else if (foundTemplate is { PlantWideChildTemplateId: not null })
+        else if (foundTemplate is { PlantWideChildTemplateId: not null }
+                 || string.Equals(prefLocationId, "SITE-WIDE", StringComparison.OrdinalIgnoreCase))
         {
             _selectedTargetTier = DispatchTargetTier.PLANT_WIDE;
         }
@@ -209,21 +277,30 @@ public sealed class DispatchOrderViewModel : ObservableBase
             _selectedTargetTier = DispatchTargetTier.ASSET_LOCATION;
         }
 
+        // Determine LOC vs UNIT scope for Tier 2
+        if (_selectedTargetTier == DispatchTargetTier.ASSET_LOCATION && !string.IsNullOrWhiteSpace(prefLocationId))
+        {
+            var matchedLoc = _allLocations.FirstOrDefault(l => string.Equals(l.LocationId, prefLocationId, StringComparison.OrdinalIgnoreCase));
+            _isLocationScope = matchedLoc?.IsPhysicalLocation == true;
+        }
+        else
+        {
+            _isLocationScope = false;
+        }
+        _selectedProjectScope = ResolveScopeChoice(_selectedTargetTier, _isLocationScope);
+
         if (prefResponder.HasValue)
         {
             var fallbackRes = foundTemplate?.ResourceType ?? prepopulate?.ResourceType ?? MapResponderToResourceType(prefResponder.Value);
             prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(prefResponder.Value, fallbackRes);
         }
-        else
+        else if (foundTemplate is not null)
         {
-            if (foundTemplate is not null)
-            {
-                prefResponder = foundTemplate.EffectiveResponderGroup;
-            }
-            else if (prepopulate?.ResourceType is DispatchResourceType resType)
-            {
-                prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(null, resType);
-            }
+            prefResponder = foundTemplate.EffectiveResponderGroup;
+        }
+        else if (prepopulate?.ResourceType is DispatchResourceType resType)
+        {
+            prefResponder = DispatchOrderTemplate.NormalizeResponderGroup(null, resType);
         }
 
         if (prepopulate is not null)
@@ -236,26 +313,85 @@ public sealed class DispatchOrderViewModel : ObservableBase
             _selectedPriority = prefResponder == DispatchResponderGroup.EMERGENCY_SERVICES
                 ? DispatchPriority.EMERGENCY
                 : (prepopulate.Priority ?? DispatchPriority.SCHEDULE);
+
+            if (!string.IsNullOrWhiteSpace(prepopulate.PrelinkedParentWorkOrderId))
+            {
+                TryAddTicketLink(isParentLink: true, prepopulate.PrelinkedParentWorkOrderId, out _);
+            }
         }
 
         RebuildFromTier(prefLocationId, prefControllerId, prefSensorId, prefResponder, prefTemplateId);
         RefreshPreview();
     }
 
+    // Collections
+    public IReadOnlyList<TicketProjectScopeChoice> ProjectScopeChoices => TicketProjectScopeChoice.StandardChoices;
     public ObservableCollection<SiteLocationDefinition> AvailableLocations { get; } = new();
     public ObservableCollection<DispatchControllerChoice> AvailableControllers { get; } = new();
     public ObservableCollection<DispatchSensorChoice> AvailableSensors { get; } = new();
     public ObservableCollection<string> AvailableJobActionFilters { get; } = new();
+    public ObservableCollection<TicketFilterChipItem> FilterChips { get; } = new();
     public ObservableCollection<DispatchOrderTemplate> AvailableTemplates { get; } = new();
+    public ObservableCollection<TicketCrewAssigneeChoice> AvailableCrewAssignees { get; } = new();
+    public ObservableCollection<TicketLinkedOrderRow> LinkedTickets { get; } = new();
 
-    // Legacy alias kept for compatibility with callers expecting AvailableWorkOrderTypes
     public ObservableCollection<string> AvailableWorkOrderTypes => AvailableJobActionFilters;
 
+    // Commands
     public RelayCommand SelectTargetTierCommand { get; }
     public RelayCommand SelectResponderGroupCommand { get; }
     public RelayCommand SelectResourceCommand { get; }
     public RelayCommand SelectPriorityCommand { get; }
     public RelayCommand AdjustLeadDaysCommand { get; }
+    public RelayCommand ToggleTemplatePickerCommand { get; }
+    public RelayCommand CloseTemplatePickerCommand { get; }
+    public RelayCommand SelectFilterChipCommand { get; }
+    public RelayCommand PrevPageCommand { get; }
+    public RelayCommand NextPageCommand { get; }
+    public RelayCommand RemoveLinkedTicketCommand { get; }
+    public RelayCommand ExpediteShipmentCommand { get; }
+
+    // IWorkTicketContext mode metadata
+    public bool IsCreateMode => true;
+    public string? CurrentTicketIdForLinking => null;
+
+    public Visibility CreateBreadcrumbVisibility => Visibility.Visible;
+    public Visibility LiveBreadcrumbVisibility => Visibility.Collapsed;
+    public string LiveBreadcrumbText => string.Empty;
+    public Visibility SourceContextBadgeVisibility => string.IsNullOrWhiteSpace(_sourceContextBadge) ? Visibility.Collapsed : Visibility.Visible;
+    public string SourceContextBadgeText => _sourceContextBadge;
+
+    public Visibility MultiTicketPagerVisibility => _previewPages.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+    public string MultiTicketRoleBadge => _previewPages.Count > 1 && _currentPageIndex < _previewPages.Count
+        ? _previewPages[_currentPageIndex].RoleBadge
+        : string.Empty;
+    public string MultiTicketPageCounter => _previewPages.Count > 1
+        ? $"{_currentPageIndex + 1} / {_previewPages.Count}"
+        : string.Empty;
+    public bool CanNavigatePrevPage => _currentPageIndex > 0;
+    public bool CanNavigateNextPage => _currentPageIndex + 1 < _previewPages.Count;
+    public Visibility LiveWorkOrderIdVisibility => Visibility.Collapsed;
+    public string LiveWorkOrderIdDisplay => string.Empty;
+
+    public TicketProjectScopeChoice? SelectedProjectScope
+    {
+        get => _selectedProjectScope;
+        set
+        {
+            if (value is null || value == _selectedProjectScope) return;
+            _selectedProjectScope = value;
+            OnPropertyChanged(nameof(SelectedProjectScope));
+            if (!_suppressCascade)
+            {
+                _selectedTargetTier = value.TargetTier;
+                _isLocationScope = value.IsLocationScope;
+                OnPropertyChanged(nameof(SelectedTargetTier));
+                RebuildFromTier(null, null, null, _selectedResponderGroup, null);
+                NotifySelectionVisuals();
+                RefreshPreview();
+            }
+        }
+    }
 
     public DispatchTargetTier SelectedTargetTier
     {
@@ -264,6 +400,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
         {
             if (SetProperty(ref _selectedTargetTier, value) && !_suppressCascade)
             {
+                if (value != DispatchTargetTier.ASSET_LOCATION)
+                {
+                    _isLocationScope = false;
+                }
+                _selectedProjectScope = ResolveScopeChoice(_selectedTargetTier, _isLocationScope);
+                OnPropertyChanged(nameof(SelectedProjectScope));
                 RebuildFromTier(_selectedLocation?.LocationId, null, null, _selectedResponderGroup, null);
                 NotifySelectionVisuals();
                 RefreshPreview();
@@ -293,6 +435,10 @@ public sealed class DispatchOrderViewModel : ObservableBase
         {
             if (SetProperty(ref _selectedController, value) && !_suppressCascade)
             {
+                if (_selectedTargetTier == DispatchTargetTier.SENSOR)
+                {
+                    RebuildSensorsForCurrentController(null);
+                }
                 RebuildRespondersAndJobs(_selectedResponderGroup, _selectedTemplate?.TemplateId);
                 NotifySelectionVisuals();
                 RefreshPreview();
@@ -326,6 +472,11 @@ public sealed class DispatchOrderViewModel : ObservableBase
                     _selectedPriority = DispatchPriority.EMERGENCY;
                     OnPropertyChanged(nameof(SelectedPriority));
                 }
+                if (value != DispatchResponderGroup.PLANT_WORKFORCE)
+                {
+                    _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
+                    OnPropertyChanged(nameof(SelectedCrewAssignee));
+                }
                 RebuildJobActionsAndTemplates(null);
                 NotifySelectionVisuals();
                 RefreshPreview();
@@ -348,14 +499,22 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
     }
 
+    public bool IsTemplatePickerOpen
+    {
+        get => _isTemplatePickerOpen;
+        set => SetProperty(ref _isTemplatePickerOpen, value);
+    }
+
     public string SelectedJobActionFilter
     {
         get => _selectedJobActionFilter;
         set
         {
-            string normalized = string.IsNullOrWhiteSpace(value) ? AllJobActionsLabel : value;
+            string defaultAll = CurrentAllFilterLabel;
+            string normalized = string.IsNullOrWhiteSpace(value) ? defaultAll : value;
             if (SetProperty(ref _selectedJobActionFilter, normalized))
             {
+                SyncFilterChipSelection();
                 if (!_suppressCascade)
                 {
                     RebuildTemplatesForAction(_selectedTemplate?.TemplateId);
@@ -364,8 +523,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
             else if (value is null || !string.Equals(value, normalized, StringComparison.Ordinal))
             {
-                // If WPF's TwoWay ComboBox binding pushed null/empty while ItemsSource refreshed,
-                // re-assert the canonical filter value so the dropdown never stays visually blank.
                 OnPropertyChanged(nameof(SelectedJobActionFilter));
             }
         }
@@ -408,6 +565,19 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
     }
 
+    public TicketCrewAssigneeChoice? SelectedCrewAssignee
+    {
+        get => _selectedCrewAssignee;
+        set
+        {
+            var effective = value ?? TicketCrewAssigneeChoice.AutoAssigned;
+            if (SetProperty(ref _selectedCrewAssignee, effective))
+            {
+                RefreshPreview();
+            }
+        }
+    }
+
     public int ScheduledLeadDays
     {
         get => _scheduledLeadDays;
@@ -418,6 +588,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
             {
                 OnPropertyChanged(nameof(ScheduledLeadDaysDisplay));
                 OnPropertyChanged(nameof(ScheduledLeadDiscountDisplay));
+                OnPropertyChanged(nameof(DueDateLeadSubline));
                 OnPropertyChanged(nameof(CanDecrementLeadDays));
                 OnPropertyChanged(nameof(CanIncrementLeadDays));
                 RefreshPreview();
@@ -429,7 +600,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
     public bool CanIncrementLeadDays => ScheduledLeadDays < DispatchPricingPolicy.MaxScheduledLeadDays;
 
     public string ScheduledLeadDaysDisplay =>
-        $"{ScheduledLeadDays} Days (Range {DispatchPricingPolicy.MinScheduledLeadDays}–{DispatchPricingPolicy.MaxScheduledLeadDays}d)";
+        $"{ScheduledLeadDays} Days (Range {DispatchPricingPolicy.MinScheduledLeadDays} to {DispatchPricingPolicy.MaxScheduledLeadDays}d)";
 
     public string ScheduledLeadDiscountDisplay
     {
@@ -443,17 +614,26 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
     }
 
+    public string DueDateLeadSubline => ScheduledLeadDiscountDisplay;
+
     public string OperatorNotes
     {
         get => _operatorNotes;
         set => SetProperty(ref _operatorNotes, value);
     }
 
-    // Tier visibility & highlight borders
+    // Breadcrumb & picker visibilities
     public Visibility PlantWideBannerVisibility => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? Visibility.Visible : Visibility.Collapsed;
     public Visibility LocationPickerVisibility => SelectedTargetTier != DispatchTargetTier.PLANT_WIDE ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility ControllerPickerVisibility => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility BreadcrumbLocationVisibility => LocationPickerVisibility;
+    public Visibility ControllerPickerVisibility => SelectedTargetTier is DispatchTargetTier.CONTROLLER_SUBSYSTEM or DispatchTargetTier.SENSOR
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+    public Visibility BreadcrumbControllerVisibility => ControllerPickerVisibility;
     public Visibility SensorPickerVisibility => SelectedTargetTier == DispatchTargetTier.SENSOR ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility BreadcrumbSensorVisibility => SensorPickerVisibility;
+
+    public Visibility TemplateTriggerVisibility => Visibility.Visible;
 
     public Brush TierPlantBorder => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? TealBrush : DefaultBorderBrush;
     public Brush TierAssetBorder => SelectedTargetTier == DispatchTargetTier.ASSET_LOCATION ? TealBrush : DefaultBorderBrush;
@@ -465,7 +645,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
     public ScadaButtonVisualState TierControllerVisualState => SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState TierSensorVisualState => SelectedTargetTier == DispatchTargetTier.SENSOR ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
 
-    // Responder enablement & highlight borders (filtered live by Target Scope across the 3 primary Crew Status Report groups)
+    // Responder enablement & states
     public bool CanSelectPlantCrew => IsResponderGroupEligible(DispatchResponderGroup.PLANT_WORKFORCE);
     public bool CanSelectContractor => IsResponderGroupEligible(DispatchResponderGroup.EXTERNAL_CONTRACTOR);
     public bool CanSelectEmergency => IsResponderGroupEligible(DispatchResponderGroup.EMERGENCY_SERVICES);
@@ -480,29 +660,94 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
     public bool CanSelectNonEmergencyPriority => SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES;
     public Visibility MaintenanceWindowHintVisibility =>
-        SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES ? Visibility.Visible : Visibility.Collapsed;
+        SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES && SelectedPriority == DispatchPriority.SCHEDULE
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     public string MaintenanceWindowHintText =>
         ScadaMainViewModel.BuildMaintenanceWindowHint(_session.CurrentSnapshot.PlantBessGrid.SafeForecast24h);
     public Visibility SchedulePanelVisibility =>
         SelectedResourceType != DispatchResourceType.EMERGENCY_SERVICES && SelectedPriority == DispatchPriority.SCHEDULE
             ? Visibility.Visible
             : Visibility.Collapsed;
+    public Visibility DueDateStepperVisibility => SchedulePanelVisibility;
 
     public Brush SchedulePriorityBorder => SelectedPriority == DispatchPriority.SCHEDULE ? TealBrush : DefaultBorderBrush;
     public Brush NormalPriorityBorder => SelectedPriority == DispatchPriority.NORMAL ? TealBrush : DefaultBorderBrush;
-    public Brush EmergencyPriorityBorder => SelectedPriority == DispatchPriority.EMERGENCY ? TealBrush : DefaultBorderBrush;
+    public Brush EmergencyPriorityBorder => SelectedPriority == DispatchPriority.EMERGENCY ? RedBrush : DefaultBorderBrush;
 
     public ScadaButtonVisualState SchedulePriorityVisualState => SelectedPriority == DispatchPriority.SCHEDULE ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
     public ScadaButtonVisualState NormalPriorityVisualState => SelectedPriority == DispatchPriority.NORMAL ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
-    public ScadaButtonVisualState EmergencyPriorityVisualState => SelectedPriority == DispatchPriority.EMERGENCY ? ScadaButtonVisualState.Selected : ScadaButtonVisualState.Normal;
+    public ScadaButtonVisualState EmergencyPriorityVisualState => SelectedPriority == DispatchPriority.EMERGENCY
+        ? ScadaButtonVisualState.Selected
+        : ScadaButtonVisualState.Normal;
 
-    // Exception-only outer card border for Preview: neutral slate unless active Emergency dispatch
-    private static readonly Brush NeutralCardBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
+    // Exception-only outer card border
     public Brush PreviewCardBorderBrush => SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES
         ? RedBrush
         : NeutralCardBorderBrush;
+    public Brush TicketCardBorderBrush => PreviewCardBorderBrush;
 
-    // Preview bindings
+    // Right sidebar DETAILS bindings
+    public string DetailProjectKey => ActivePage?.ProjectKey ?? _selectedProjectScope.ProjectKey;
+    public string DetailProjectTarget => ActivePage?.ProjectTarget ?? (SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? "SITE-WIDE" : (SelectedLocation?.LocationId ?? "--"));
+    public string DetailStatusBadge => "DRAFT";
+    public Brush DetailStatusBrush => BlueBrush;
+    public Brush DetailStatusBg => BlueBgBrush;
+
+    public Visibility TeamPickerVisibility => Visibility.Visible;
+    public Visibility TeamReadOnlyVisibility => Visibility.Collapsed;
+    public string TeamReadOnlyBadge => DispatchPriorityFormatter.FormatTeamLabel(SelectedResponderGroup);
+    public Brush TeamReadOnlyBrush => PreviewProviderBrush;
+    public Brush TeamReadOnlyBg => PreviewProviderBg;
+
+    public Visibility AssigneePickerVisibility => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility AssigneeReadOnlyVisibility => SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE ? Visibility.Collapsed : Visibility.Visible;
+    public string AssigneeReadOnlyText => "Auto Assigned";
+
+    public Visibility PriorityPickerVisibility => Visibility.Visible;
+    public Visibility PriorityReadOnlyVisibility => Visibility.Collapsed;
+    public string PriorityReadOnlyBadge => DispatchPriorityFormatter.FormatLabel(SelectedPriority);
+    public Brush PriorityReadOnlyBrush => DispatchPriorityFormatter.GetForegroundBrush(SelectedPriority);
+    public Brush PriorityReadOnlyBg => DispatchPriorityFormatter.GetBackgroundBrush(SelectedPriority);
+
+    public string SafetyBadge => ActivePage?.SafetyBadge ?? PreviewLotoBadge;
+    public Brush SafetyBrush => ActivePage?.SafetyBrush ?? PreviewLotoBrush;
+    public Brush SafetyBg => ActivePage?.SafetyBg ?? PreviewLotoBg;
+    public string SafetyDetailText => ActivePage?.SafetyDetail ?? _safetyDetailText;
+
+    public string DueDateDisplay { get => _dueDateDisplay; private set => SetProperty(ref _dueDateDisplay, value); }
+
+    // Title, Description & Metrics (unified with WorkTicketView)
+    public string TicketTitleDisplay => ActivePage?.TitleDisplay ?? PreviewTitle;
+    public Visibility TicketSubtitleVisibility => Visibility.Collapsed;
+    public string TicketSubtitleDisplay => string.Empty;
+    public string TicketDescriptionDisplay => ActivePage?.DescriptionDisplay ?? PreviewDescription;
+
+    public string MetricCostDisplay => ActivePage?.CostDisplay ?? _metricCostDisplay;
+    public Brush MetricCostBrush => DispatchPriorityFormatter.EstimatedCostBrush; // ALWAYS Sky Blue #38BDF8!
+    public string MetricCostSubline => ActivePage?.CostSubline ?? _metricCostSubline;
+    public string MetricTimingDisplay => ActivePage?.TimingDisplay ?? _metricTimingDisplay;
+    public string MetricTimingSubline => ActivePage?.TimingSubline ?? _metricTimingSubline;
+
+    // Linked tickets
+    public string LinkedTicketsCountLabel => $"({LinkedTickets.Count})";
+    public Visibility LinkedTicketsEmptyVisibility => LinkedTickets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CanLinkTicketsVisibility => Visibility.Visible;
+
+    // Logistics bindings
+    public Visibility LogisticsSectionVisibility => PreviewLogisticsVisibility;
+    public string LogisticsSummaryText => PreviewLogisticsLine;
+    public Visibility CreateExpediteCheckVisibility => PreviewLogisticsVisibility;
+    public Visibility LiveExpediteButtonVisibility => Visibility.Collapsed;
+    public bool CanExpediteShipment => false;
+    public string ExpediteShipmentButtonLabel => string.Empty;
+
+    // Footer status bar (BL-092)
+    public string FooterStatusBadge { get => _footerStatusBadge; private set => SetProperty(ref _footerStatusBadge, value); }
+    public string FooterStatusMessage { get => _footerStatusMessage; private set => SetProperty(ref _footerStatusMessage, value); }
+    public ScadaStatusSeverity FooterStatusSeverity { get => _footerStatusSeverity; private set => SetProperty(ref _footerStatusSeverity, value); }
+
+    // Legacy compatibility preview properties
     public string PreviewProviderBadge { get => _previewProviderBadge; private set => SetProperty(ref _previewProviderBadge, value); }
     public Brush PreviewProviderBrush { get => _previewProviderBrush; private set => SetProperty(ref _previewProviderBrush, value); }
     public Brush PreviewProviderBg { get => _previewProviderBg; private set => SetProperty(ref _previewProviderBg, value); }
@@ -516,7 +761,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
     public Brush PreviewCrewNoticeBrush { get => _previewCrewNoticeBrush; private set => SetProperty(ref _previewCrewNoticeBrush, value); }
     public string PreviewEtaLine { get => _previewEtaLine; private set => SetProperty(ref _previewEtaLine, value); }
     public string PreviewCostLine { get => _previewCostLine; private set => SetProperty(ref _previewCostLine, value); }
-    public Brush PreviewCostBrush { get => _previewCostBrush; private set => SetProperty(ref _previewCostBrush, value); }
+    public Brush PreviewCostBrush => DispatchPriorityFormatter.EstimatedCostBrush;
     public string PreviewDescription { get => _previewDescription; private set => SetProperty(ref _previewDescription, value); }
 
     public bool ExpeditedFreight
@@ -541,6 +786,125 @@ public sealed class DispatchOrderViewModel : ObservableBase
             || (SelectedLocation is not null
                 && (SelectedTargetTier != DispatchTargetTier.CONTROLLER_SUBSYSTEM || SelectedController is not null)
                 && (SelectedTargetTier != DispatchTargetTier.SENSOR || SelectedSensor is not null)));
+
+    public string? DraftParentWorkOrderId => _draftParentWorkOrderId;
+    public IReadOnlyList<string> DraftChildWorkOrderIds => _draftChildWorkOrderIds;
+
+    public IReadOnlyList<TicketLinkCandidateItem> BuildLinkCandidates()
+    {
+        var snap = _session.CurrentSnapshot;
+        var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        var list = new List<TicketLinkCandidateItem>();
+        foreach (var o in orders)
+        {
+            if (o.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+            {
+                continue;
+            }
+
+            bool isCurrentlyParent = string.Equals(_draftParentWorkOrderId, o.WorkOrderId, StringComparison.OrdinalIgnoreCase);
+            bool isCurrentlyChild = _draftChildWorkOrderIds.Contains(o.WorkOrderId, StringComparer.OrdinalIgnoreCase);
+            bool canBeParent = !isCurrentlyParent && !isCurrentlyChild;
+            bool canBeChild = !isCurrentlyParent && !isCurrentlyChild;
+
+            var status = WorkOrderStatusFormatter.Format(
+                o,
+                snap.PlantBessGrid.PlantEmergencyActive,
+                snap.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
+            string title = o.DisplayTitle ?? o.WorkType.ToString();
+            list.Add(new TicketLinkCandidateItem(
+                WorkOrderId: o.WorkOrderId,
+                TargetEntityId: o.TargetEntityId,
+                TitleDisplay: title,
+                StatusDisplay: status.GridLabel,
+                DisplayLabel: $"[{o.WorkOrderId}] {o.TargetEntityId} - {title} ({status.GridLabel})",
+                CanBeParent: canBeParent,
+                CanBeChild: canBeChild));
+        }
+
+        return list;
+    }
+
+    public bool TryAddTicketLink(bool isParentLink, string targetWorkOrderId, out string? errorMessage)
+    {
+        errorMessage = null;
+        if (string.IsNullOrWhiteSpace(targetWorkOrderId))
+        {
+            errorMessage = "Select a valid active work order.";
+            return false;
+        }
+
+        string id = targetWorkOrderId.Trim();
+        var orders = _session.CurrentSnapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        var target = orders.FirstOrDefault(o => string.Equals(o.WorkOrderId, id, StringComparison.OrdinalIgnoreCase));
+        if (target is null)
+        {
+            errorMessage = $"Work order '{id}' was not found.";
+            return false;
+        }
+
+        if (target.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+        {
+            errorMessage = $"Closed or failed work order '{target.WorkOrderId}' cannot be linked.";
+            return false;
+        }
+
+        if (isParentLink)
+        {
+            if (_draftChildWorkOrderIds.Contains(target.WorkOrderId, StringComparer.OrdinalIgnoreCase))
+            {
+                errorMessage = $"Ticket '{target.WorkOrderId}' is already linked as a child.";
+                return false;
+            }
+            _draftParentWorkOrderId = target.WorkOrderId;
+        }
+        else
+        {
+            if (string.Equals(_draftParentWorkOrderId, target.WorkOrderId, StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = $"Ticket '{target.WorkOrderId}' is already linked as the parent.";
+                return false;
+            }
+            if (!_draftChildWorkOrderIds.Contains(target.WorkOrderId, StringComparer.OrdinalIgnoreCase))
+            {
+                _draftChildWorkOrderIds.Add(target.WorkOrderId);
+            }
+        }
+
+        RebuildLinkedTicketRows();
+        FooterStatusBadge = "LINKED";
+        FooterStatusSeverity = ScadaStatusSeverity.Info;
+        FooterStatusMessage = isParentLink
+            ? $"Linked parent ticket {target.WorkOrderId} (this ticket is child of {target.WorkOrderId})."
+            : $"Linked child ticket {target.WorkOrderId} (this ticket is parent of {target.WorkOrderId}).";
+        return true;
+    }
+
+    public bool TryHandleLinkedTicketClick(string workOrderId)
+    {
+        int pageIdx = _previewPages.FindIndex(p => string.Equals(p.PreviewId, workOrderId, StringComparison.OrdinalIgnoreCase));
+        if (pageIdx >= 0)
+        {
+            _currentPageIndex = pageIdx;
+            ApplyActivePreviewPage();
+            return true;
+        }
+        return false;
+    }
+
+    private void RemoveDraftLink(string workOrderId)
+    {
+        if (string.Equals(_draftParentWorkOrderId, workOrderId, StringComparison.OrdinalIgnoreCase))
+        {
+            _draftParentWorkOrderId = null;
+        }
+        else
+        {
+            _draftChildWorkOrderIds.RemoveAll(id => string.Equals(id, workOrderId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        RebuildLinkedTicketRows();
+    }
 
     public CommandEnvelope? BuildDispatchCommand()
     {
@@ -569,6 +933,22 @@ public sealed class DispatchOrderViewModel : ObservableBase
         if (!string.IsNullOrWhiteSpace(OperatorNotes))
         {
             payload["operatorNotes"] = OperatorNotes.Trim();
+        }
+
+        if (SelectedResponderGroup == DispatchResponderGroup.PLANT_WORKFORCE
+            && SelectedCrewAssignee is { IsAutoAssigned: false } pinnedCrew)
+        {
+            payload["requestedCrewId"] = pinnedCrew.CrewId;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_draftParentWorkOrderId))
+        {
+            payload["parentWorkOrderId"] = _draftParentWorkOrderId;
+        }
+
+        if (_draftChildWorkOrderIds.Count > 0)
+        {
+            payload["linkedChildWorkOrderIds"] = string.Join(",", _draftChildWorkOrderIds);
         }
 
         if (SelectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM && SelectedController is not null)
@@ -604,6 +984,48 @@ public sealed class DispatchOrderViewModel : ObservableBase
             CommandType: cmdType,
             Payload: payload);
     }
+
+    private string CurrentAllFilterLabel =>
+        _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES
+            ? AllAgenciesFilterLabel
+            : AllActionsFilterLabel;
+
+    private PreviewPageEntry? ActivePage =>
+        _previewPages.Count > 0 && _currentPageIndex >= 0 && _currentPageIndex < _previewPages.Count
+            ? _previewPages[_currentPageIndex]
+            : null;
+
+    private void BuildCrewAssigneeChoices()
+    {
+        AvailableCrewAssignees.Clear();
+        AvailableCrewAssignees.Add(TicketCrewAssigneeChoice.AutoAssigned);
+
+        var roster = _session.CurrentSnapshot.WorkEmergency.CrewRoster
+            ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
+
+        foreach (var c in roster
+            .Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid)
+            .OrderBy(static c => c.DisplayName, StringComparer.OrdinalIgnoreCase))
+        {
+            AvailableCrewAssignees.Add(new TicketCrewAssigneeChoice(
+                CrewId: c.CrewId,
+                DisplayLabel: $"{c.DisplayName} ({c.Status} • {c.FatiguePct:F0}%)",
+                IsAutoAssigned: false));
+        }
+
+        _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
+    }
+
+    private static TicketProjectScopeChoice ResolveScopeChoice(DispatchTargetTier tier, bool isLocationScope) => tier switch
+    {
+        DispatchTargetTier.PLANT_WIDE => TicketProjectScopeChoice.StandardChoices[0],
+        DispatchTargetTier.ASSET_LOCATION => isLocationScope
+            ? TicketProjectScopeChoice.StandardChoices[1]
+            : TicketProjectScopeChoice.StandardChoices[2],
+        DispatchTargetTier.CONTROLLER_SUBSYSTEM => TicketProjectScopeChoice.StandardChoices[3],
+        DispatchTargetTier.SENSOR => TicketProjectScopeChoice.StandardChoices[4],
+        _ => TicketProjectScopeChoice.StandardChoices[2]
+    };
 
     private void RebuildFromTier(
         string? preferredLocationId,
@@ -645,10 +1067,20 @@ public sealed class DispatchOrderViewModel : ObservableBase
             }
             else
             {
-                foreach (var loc in _allLocations.OrderBy(static l => l.LocationId, StringComparer.OrdinalIgnoreCase))
+                var scoped = _allLocations
+                    .Where(l => l.IsPhysicalLocation == _isLocationScope)
+                    .OrderBy(static l => l.LocationId, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (scoped.Count == 0)
+                {
+                    scoped = _allLocations.OrderBy(static l => l.LocationId, StringComparer.OrdinalIgnoreCase).ToList();
+                }
+
+                foreach (var loc in scoped)
                 {
                     AvailableLocations.Add(loc);
                 }
+
                 _selectedLocation = (!string.IsNullOrWhiteSpace(preferredLocationId)
                     ? AvailableLocations.FirstOrDefault(l => string.Equals(l.LocationId, preferredLocationId, StringComparison.OrdinalIgnoreCase))
                     : null) ?? AvailableLocations.FirstOrDefault();
@@ -678,31 +1110,108 @@ public sealed class DispatchOrderViewModel : ObservableBase
 
             if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM)
             {
-                var healthMap = _session.CurrentSnapshot.SystemHealth
-                    .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
-
-                foreach (var mod in GetControllersForHost(_selectedLocation.LocationId))
-                {
-                    var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
-                        ? rec.HealthState
-                        : SupervisionHealthState.ONLINE;
-                    AvailableControllers.Add(new DispatchControllerChoice(
-                        ControllerModuleId: mod.ControllerModuleId,
-                        ComponentKey: mod.ComponentKey,
-                        DisplayName: mod.DisplayName,
-                        HealthState: state,
-                        DisplayLabel: $"[{mod.ControllerModuleId} • {state}] {mod.DisplayName}"));
-                }
-
-                _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
-                    ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
-                    : null) ?? AvailableControllers.FirstOrDefault();
+                PopulateControllersForLocation(_selectedLocation.LocationId, filterToSensorOwners: false, preferredControllerId);
             }
             else if (_selectedLocation is not null && _selectedTargetTier == DispatchTargetTier.SENSOR)
             {
-                foreach (var sens in _allSensors
-                    .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
-                    .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
+                // If a specific sensor was requested, infer its controller so the Tier-3 breadcrumb matches!
+                if (string.IsNullOrWhiteSpace(preferredControllerId) && !string.IsNullOrWhiteSpace(preferredSensorId))
+                {
+                    preferredControllerId = _allSensors
+                        .FirstOrDefault(s => string.Equals(s.SensorId, preferredSensorId, StringComparison.OrdinalIgnoreCase))
+                        ?.ControllerModuleId;
+                }
+
+                PopulateControllersForLocation(_selectedLocation.LocationId, filterToSensorOwners: true, preferredControllerId);
+                RebuildSensorsForCurrentController(preferredSensorId);
+            }
+
+            OnPropertyChanged(nameof(SelectedController));
+            OnPropertyChanged(nameof(SelectedSensor));
+        }
+        finally
+        {
+            _suppressCascade = prevSuppress;
+        }
+    }
+
+    private void PopulateControllersForLocation(string locationId, bool filterToSensorOwners, string? preferredControllerId)
+    {
+        var healthMap = _session.CurrentSnapshot.SystemHealth
+            .ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
+
+        HashSet<string>? sensorControllerIds = filterToSensorOwners
+            ? _allSensors
+                .Where(s => string.Equals(s.HostEntityId, locationId, StringComparison.OrdinalIgnoreCase))
+                .Select(static s => s.ControllerModuleId)
+                .Where(static id => !string.IsNullOrWhiteSpace(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : null;
+
+        var hostControllers = GetControllersForHost(locationId).ToList();
+        foreach (var mod in hostControllers)
+        {
+            if (sensorControllerIds is not null && !sensorControllerIds.Contains(mod.ControllerModuleId))
+            {
+                continue;
+            }
+            var state = healthMap.TryGetValue(mod.SupervisionModuleId, out var rec)
+                ? rec.HealthState
+                : SupervisionHealthState.ONLINE;
+            AvailableControllers.Add(new DispatchControllerChoice(
+                ControllerModuleId: mod.ControllerModuleId,
+                ComponentKey: mod.ComponentKey,
+                DisplayName: mod.DisplayName,
+                HealthState: state,
+                DisplayLabel: $"[{mod.ControllerModuleId}] {mod.DisplayName}"));
+        }
+
+        // Fallback if a host has sensors referencing a controller ID not returned above
+        if (sensorControllerIds is not null && AvailableControllers.Count == 0)
+        {
+            foreach (var cid in sensorControllerIds.OrderBy(static x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                var firstSens = _allSensors.First(s => string.Equals(s.ControllerModuleId, cid, StringComparison.OrdinalIgnoreCase));
+                AvailableControllers.Add(new DispatchControllerChoice(
+                    ControllerModuleId: cid,
+                    ComponentKey: firstSens.ComponentKey,
+                    DisplayName: cid,
+                    HealthState: SupervisionHealthState.ONLINE,
+                    DisplayLabel: $"[{cid}] {firstSens.ComponentKey}"));
+            }
+        }
+
+        _selectedController = (!string.IsNullOrWhiteSpace(preferredControllerId)
+            ? AvailableControllers.FirstOrDefault(c => string.Equals(c.ControllerModuleId, preferredControllerId, StringComparison.OrdinalIgnoreCase))
+            : null) ?? AvailableControllers.FirstOrDefault();
+    }
+
+    private void RebuildSensorsForCurrentController(string? preferredSensorId)
+    {
+        bool prevSuppress = _suppressCascade;
+        _suppressCascade = true;
+        try
+        {
+            AvailableSensors.Clear();
+            _selectedSensor = null;
+
+            if (_selectedLocation is not null)
+            {
+                var hostSensors = _allSensors
+                    .Where(s => string.Equals(s.HostEntityId, _selectedLocation.LocationId, StringComparison.OrdinalIgnoreCase));
+
+                if (_selectedController is not null)
+                {
+                    var byCtrl = hostSensors
+                        .Where(s => string.Equals(s.ControllerModuleId, _selectedController.ControllerModuleId, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                    if (byCtrl.Count > 0)
+                    {
+                        hostSensors = byCtrl;
+                    }
+                }
+
+                foreach (var sens in hostSensors.OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase))
                 {
                     AvailableSensors.Add(new DispatchSensorChoice(
                         SensorId: sens.SensorId,
@@ -710,7 +1219,7 @@ public sealed class DispatchOrderViewModel : ObservableBase
                         ComponentKey: sens.ComponentKey,
                         SensorName: sens.SensorName,
                         StatusLabel: sens.StatusLabel,
-                        DisplayLabel: $"[{sens.SensorId} • {sens.StatusLabel}] {sens.SensorName}"));
+                        DisplayLabel: $"[{sens.SensorId}] {sens.SensorName}"));
                 }
 
                 _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)
@@ -718,7 +1227,6 @@ public sealed class DispatchOrderViewModel : ObservableBase
                     : null) ?? AvailableSensors.FirstOrDefault();
             }
 
-            OnPropertyChanged(nameof(SelectedController));
             OnPropertyChanged(nameof(SelectedSensor));
         }
         finally
@@ -756,6 +1264,11 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 _selectedPriority = DispatchPriority.EMERGENCY;
                 OnPropertyChanged(nameof(SelectedPriority));
             }
+            if (_selectedResponderGroup != DispatchResponderGroup.PLANT_WORKFORCE)
+            {
+                _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
+                OnPropertyChanged(nameof(SelectedCrewAssignee));
+            }
 
             OnPropertyChanged(nameof(SelectedResponderGroup));
             OnPropertyChanged(nameof(SelectedResourceType));
@@ -777,29 +1290,31 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
                 .ToList();
 
+            bool is911 = _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES;
+            string allLabel = is911 ? AllAgenciesFilterLabel : AllActionsFilterLabel;
+
             var prefMatch = narrowFilterToPreferredTemplate && !string.IsNullOrWhiteSpace(preferredTemplateId)
                 ? forResponder.FirstOrDefault(t => string.Equals(t.TemplateId, preferredTemplateId, StringComparison.OrdinalIgnoreCase))
                 : null;
             string nextFilter = prefMatch is not null
-                ? FormatJobActionFilterLabel(prefMatch.EffectiveJobActionType)
-                : AllJobActionsLabel;
+                ? (is911
+                    ? DispatchOrderTemplate.FormatAgencyLabel(prefMatch.EmergencyAgency)
+                    : DispatchOrderTemplate.FormatActionLabel(prefMatch.EffectiveJobActionType))
+                : allLabel;
 
-            // Keep "All Job Actions" permanently pinned at index 0 so switching responder teams
-            // never clears index 0 (which would cause WPF ComboBox.SelectedItem to drop to blank).
+            // Keep index 0 pinned without issuing CollectionChanged Reset or dropping WPF SelectedIndex to -1
             if (AvailableJobActionFilters.Count == 0)
             {
-                AvailableJobActionFilters.Add(AllJobActionsLabel);
+                AvailableJobActionFilters.Add(allLabel);
             }
-            else if (!string.Equals(AvailableJobActionFilters[0], AllJobActionsLabel, StringComparison.Ordinal))
+            else if (!string.Equals(AvailableJobActionFilters[0], allLabel, StringComparison.Ordinal))
             {
-                AvailableJobActionFilters.Insert(0, AllJobActionsLabel);
+                AvailableJobActionFilters.Insert(0, allLabel);
             }
 
-            // Move selection onto pinned index 0 BEFORE removing previous responder actions at index >= 1
-            // so WPF never removes the currently selected item from under the ComboBox.
-            if (!string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.Ordinal))
+            if (!string.Equals(_selectedJobActionFilter, allLabel, StringComparison.Ordinal))
             {
-                _selectedJobActionFilter = AllJobActionsLabel;
+                _selectedJobActionFilter = allLabel;
                 OnPropertyChanged(nameof(SelectedJobActionFilter));
             }
 
@@ -808,17 +1323,46 @@ public sealed class DispatchOrderViewModel : ObservableBase
                 AvailableJobActionFilters.RemoveAt(i);
             }
 
-            foreach (var act in forResponder
-                .Select(static t => t.EffectiveJobActionType)
-                .Distinct()
-                .OrderBy(static a => a.ToString(), StringComparer.Ordinal))
+            if (is911)
             {
-                AvailableJobActionFilters.Add(FormatJobActionFilterLabel(act));
+                EmergencyAgencyType[] agencyOrder =
+                [
+                    EmergencyAgencyType.POLICE,
+                    EmergencyAgencyType.FIRE,
+                    EmergencyAgencyType.EMS,
+                    EmergencyAgencyType.SAR
+                ];
+                foreach (var agency in agencyOrder)
+                {
+                    if (forResponder.Any(t => t.EmergencyAgency == agency))
+                    {
+                        AvailableJobActionFilters.Add(DispatchOrderTemplate.FormatAgencyLabel(agency));
+                    }
+                }
+            }
+            else
+            {
+                DispatchJobActionType[] actionOrder =
+                [
+                    DispatchJobActionType.INSP,
+                    DispatchJobActionType.TEST,
+                    DispatchJobActionType.SERV,
+                    DispatchJobActionType.OVHL,
+                    DispatchJobActionType.PTRL
+                ];
+                foreach (var act in actionOrder)
+                {
+                    if (forResponder.Any(t => t.EffectiveJobActionType == act))
+                    {
+                        AvailableJobActionFilters.Add(DispatchOrderTemplate.FormatActionLabel(act));
+                    }
+                }
             }
 
-            _selectedJobActionFilter = nextFilter;
+            _selectedJobActionFilter = AvailableJobActionFilters.Contains(nextFilter) ? nextFilter : allLabel;
             OnPropertyChanged(nameof(SelectedJobActionFilter));
             OnPropertyChanged(nameof(SelectedWorkOrderType));
+            SyncFilterChipSelection();
 
             RebuildTemplatesForAction(preferredTemplateId);
         }
@@ -828,22 +1372,37 @@ public sealed class DispatchOrderViewModel : ObservableBase
         }
     }
 
+    private void SyncFilterChipSelection()
+    {
+        FilterChips.Clear();
+        foreach (var label in AvailableJobActionFilters)
+        {
+            FilterChips.Add(new TicketFilterChipItem(
+                Key: label,
+                Label: label,
+                IsSelected: string.Equals(label, _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase)));
+        }
+    }
+
     private void RebuildTemplatesForAction(string? preferredTemplateId)
     {
         bool prevSuppress = _suppressCascade;
         _suppressCascade = true;
         try
         {
+            bool is911 = _selectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES;
+            string allLabel = is911 ? AllAgenciesFilterLabel : AllActionsFilterLabel;
+
             var forResponder = GetTemplatesEligibleForCurrentTarget()
                 .Where(t => t.EffectiveResponderGroup == _selectedResponderGroup)
-                .Where(t => string.Equals(_selectedJobActionFilter, AllJobActionsLabel, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(FormatJobActionFilterLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase))
+                .Where(t => string.Equals(_selectedJobActionFilter, allLabel, StringComparison.OrdinalIgnoreCase)
+                    || (is911
+                        ? string.Equals(DispatchOrderTemplate.FormatAgencyLabel(t.EmergencyAgency), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase)
+                        : string.Equals(DispatchOrderTemplate.FormatActionLabel(t.EffectiveJobActionType), _selectedJobActionFilter, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(static t => t.EffectiveJobActionType.ToString(), StringComparer.Ordinal)
                 .ThenBy(static t => t.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            // Clear SelectedTemplate before resetting AvailableTemplates so WPF ComboBox cleanly re-selects
-            // even when the same DispatchOrderTemplate reference remains selected after a filter change.
             if (_selectedTemplate is not null)
             {
                 _selectedTemplate = null;
@@ -936,16 +1495,12 @@ public sealed class DispatchOrderViewModel : ObservableBase
             return ControllerModuleCatalog.CreateTurbineModules(turbine.TurbineId, turbine.Archetype);
         }
 
-        // Multi-Unit Equipment Grouping Rule: BESS rack cell I/O modules (BES-101..104) roll up under BES-001!
         bool isBessYard = string.Equals(hostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase);
         return ControllerModuleCatalog.PlantModules
             .Concat(ControllerModuleCatalog.WeatherModules)
             .Where(m => string.Equals(m.HostEntityId, hostEntityId, StringComparison.OrdinalIgnoreCase)
                 || (isBessYard && m.HostEntityId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)));
     }
-
-    private static string FormatJobActionFilterLabel(DispatchJobActionType action) =>
-        $"[{action}] {DispatchOrderTemplate.FormatActionLabel(action)}";
 
     private static DispatchResourceType MapResponderToResourceType(DispatchResponderGroup group) => group switch
     {
@@ -958,8 +1513,11 @@ public sealed class DispatchOrderViewModel : ObservableBase
     {
         OnPropertyChanged(nameof(PlantWideBannerVisibility));
         OnPropertyChanged(nameof(LocationPickerVisibility));
+        OnPropertyChanged(nameof(BreadcrumbLocationVisibility));
         OnPropertyChanged(nameof(ControllerPickerVisibility));
+        OnPropertyChanged(nameof(BreadcrumbControllerVisibility));
         OnPropertyChanged(nameof(SensorPickerVisibility));
+        OnPropertyChanged(nameof(BreadcrumbSensorVisibility));
         OnPropertyChanged(nameof(TierPlantBorder));
         OnPropertyChanged(nameof(TierAssetBorder));
         OnPropertyChanged(nameof(TierControllerBorder));
@@ -977,10 +1535,13 @@ public sealed class DispatchOrderViewModel : ObservableBase
         OnPropertyChanged(nameof(PlantResourceVisualState));
         OnPropertyChanged(nameof(ContractorResourceVisualState));
         OnPropertyChanged(nameof(EmergencyResourceVisualState));
+        OnPropertyChanged(nameof(AssigneePickerVisibility));
+        OnPropertyChanged(nameof(AssigneeReadOnlyVisibility));
         OnPropertyChanged(nameof(CanSelectNonEmergencyPriority));
         OnPropertyChanged(nameof(MaintenanceWindowHintVisibility));
         OnPropertyChanged(nameof(MaintenanceWindowHintText));
         OnPropertyChanged(nameof(SchedulePanelVisibility));
+        OnPropertyChanged(nameof(DueDateStepperVisibility));
         OnPropertyChanged(nameof(SchedulePriorityBorder));
         OnPropertyChanged(nameof(NormalPriorityBorder));
         OnPropertyChanged(nameof(EmergencyPriorityBorder));
@@ -988,315 +1549,8 @@ public sealed class DispatchOrderViewModel : ObservableBase
         OnPropertyChanged(nameof(NormalPriorityVisualState));
         OnPropertyChanged(nameof(EmergencyPriorityVisualState));
         OnPropertyChanged(nameof(PreviewCardBorderBrush));
+        OnPropertyChanged(nameof(TicketCardBorderBrush));
         OnPropertyChanged(nameof(CanDispatch));
-    }
-
-    private void RefreshPreview()
-    {
-        var snap = _session.CurrentSnapshot;
-        var roster = snap.WorkEmergency.CrewRoster ?? DispatchCatalog.CreateInitialCrewRoster(_catalog);
-        var weather = snap.WeatherSite;
-
-        (PreviewProviderBadge, PreviewProviderBrush, PreviewProviderBg) = SelectedResponderGroup switch
-        {
-            DispatchResponderGroup.EXTERNAL_CONTRACTOR => ("SPECIALIST CONTRACTOR", BlueBrush, BlueBgBrush),
-            DispatchResponderGroup.EMERGENCY_SERVICES => ("EMERGENCY SERVICES (911)", RedBrush, RedBgBrush),
-            _ => ("ON-SITE PLANT CREW", TealBrush, TealBgBrush)
-        };
-
-        if (!CanDispatch || SelectedTemplate is null)
-        {
-            PreviewTitle = "Select a target scope, responder team, and job action";
-            PreviewDescription = "Select Tier 1 to 4 above to filter eligible responder teams and job actions.";
-            PreviewLocationLine = "--";
-            PreviewOrientationLine = string.Empty;
-            return;
-        }
-
-        string locId = SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? "SITE-WIDE" : SelectedLocation!.LocationId;
-        PreviewTitle = $"[{SelectedTemplate.EffectiveJobActionType}-{SelectedTemplate.EffectiveWorkOrderRoleCode}-{locId}] {SelectedTemplate.DisplayName}  [{SelectedPriority}]";
-        PreviewDescription = SelectedTemplate.Description;
-
-        bool expandsPlantWideChildren = SelectedTargetTier == DispatchTargetTier.PLANT_WIDE
-            && !string.IsNullOrWhiteSpace(SelectedTemplate.PlantWideChildTemplateId);
-
-        PreviewLocationLine = SelectedTargetTier switch
-        {
-            DispatchTargetTier.PLANT_WIDE when expandsPlantWideChildren => "Tier 1 (Plant-Wide)  →  [SITE-WIDE] Expands into Master + linked child tickets",
-            DispatchTargetTier.PLANT_WIDE => "Tier 1 (Plant-Wide)  →  [SITE-WIDE] Single plant-wide briefing / control-room order",
-            DispatchTargetTier.CONTROLLER_SUBSYSTEM when SelectedController is not null => $"Tier 3 (Controller)  →  {SelectedLocation!.LocationId} → {SelectedController.DisplayLabel}",
-            DispatchTargetTier.SENSOR when SelectedSensor is not null => $"Tier 4 (Sensor)  →  {SelectedLocation!.LocationId} → {SelectedSensor.DisplayLabel}",
-            _ => $"Tier 2 (Asset/Location)  →  {SelectedLocation!.CodedDisplayName} ({SelectedLocation.CompassSector})"
-        };
-        PreviewOrientationLine = SelectedTargetTier == DispatchTargetTier.PLANT_WIDE
-            ? SiteWideLocation.RelativeOrientationNote
-            : SelectedLocation!.RelativeOrientationNote;
-
-        // LOTO badge
-        if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
-        {
-            PreviewLotoBadge = "EMERGENCY ACCESS";
-            PreviewLotoBrush = RedBrush;
-            PreviewLotoBg = RedBgBrush;
-        }
-        else if (SelectedTargetTier == DispatchTargetTier.PLANT_WIDE && SelectedTemplate.RequiresLoto)
-        {
-            PreviewLotoBadge = "PER-UNIT TURBINE LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
-        }
-        else if (SelectedLocation?.LotoScope == LotoScope.TURBINE && SelectedTemplate.RequiresLoto)
-        {
-            PreviewLotoBadge = "REQUIRES TURBINE LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
-        }
-        else if (SelectedLocation?.LotoScope == LotoScope.ELECTRICAL_ASSET && SelectedTemplate.RequiresLoto)
-        {
-            PreviewLotoBadge = "REQUIRES ELECTRICAL LOTO";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
-        }
-        else if (SelectedTemplate.NonRecallable)
-        {
-            PreviewLotoBadge = "NO LOTO • NON-RECALLABLE (3h)";
-            PreviewLotoBrush = AmberBrush;
-            PreviewLotoBg = AmberBgBrush;
-        }
-        else
-        {
-            PreviewLotoBadge = "NO LOTO REQUIRED";
-            PreviewLotoBrush = GreyBrush;
-            PreviewLotoBg = GreyBgBrush;
-        }
-
-        // Cost preview
-        int multiplier = expandsPlantWideChildren
-            ? Math.Max(1, SelectedTemplate.PlantWideChildScope == PlantWideChildScope.ALL_TURBINES
-                ? snap.TurbineFleet.Turbines.Count
-                : (weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? 3 : 4))
-            : 1;
-        double estCost;
-        if (string.Equals(SelectedTemplate.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
-        {
-            var racks = snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
-            var targetRack = SelectedLocation is not null
-                ? racks.FirstOrDefault(r => string.Equals(r.RackId, SelectedLocation.LocationId, StringComparison.OrdinalIgnoreCase))
-                : null;
-            targetRack ??= racks.OrderBy(static r => r.CellHealthPct).FirstOrDefault();
-            double initialRackCapex = targetRack is not null && targetRack.InitialCapexUsd > 0.0
-                ? targetRack.InitialCapexUsd
-                : 1_300_000.0;
-            estCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex);
-        }
-        else if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
-        {
-            var (_, bulkTotalUsd) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
-                snap.PlantBessGrid.DieselFuelReservePct,
-                snap.PlantBessGrid.DieselTankCapacityGal,
-                SelectedPriority,
-                ScheduledLeadDays);
-            estCost = bulkTotalUsd;
-        }
-        else
-        {
-            estCost = DispatchPricingPolicy.ComputeEstimatedCostUsd(SelectedTemplate, SelectedPriority, ScheduledLeadDays) * multiplier;
-        }
-        string scaleSuffix = expandsPlantWideChildren ? $" (across {multiplier} child tickets)" : string.Empty;
-        if (string.Equals(SelectedTemplate.TemplateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))
-        {
-            var (gallonsNeeded, _) = DispatchPricingPolicy.ComputeDieselRefuelPricing(
-                snap.PlantBessGrid.DieselFuelReservePct,
-                snap.PlantBessGrid.DieselTankCapacityGal,
-                SelectedPriority,
-                ScheduledLeadDays);
-            scaleSuffix = $" ({gallonsNeeded:N0} gal @ ${DispatchPricingPolicy.DieselBulkPricePerGallonUsd:F2}/gal bulk + delivery)";
-        }
-
-        if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
-        {
-            PreviewCostLine = "$0 (Public Emergency Service; repeated needless dispatches incur municipal fines)";
-            PreviewCostBrush = TealBrush;
-        }
-        else if (estCost <= 0.0 && SelectedResourceType == DispatchResourceType.PLANT_WORKFORCE)
-        {
-            PreviewCostLine = SelectedTemplate.NonRecallable
-                ? "$0 (On-Site Plant Workforce Payroll • 3h Sentry • Slight fatigue + 90m recovery)"
-                : $"$0 (Included in On-Site Plant Workforce Payroll{scaleSuffix})";
-            PreviewCostBrush = TealBrush;
-        }
-        else
-        {
-            double extraPct = DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(ScheduledLeadDays) * 100.0;
-            string tierDesc = SelectedPriority switch
-            {
-                DispatchPriority.SCHEDULE => extraPct > 0.0
-                    ? $"Lowest Cost (-20% Scheduled + Extra -{extraPct:F1}% Lead Discount)"
-                    : "Lowest Cost (-20% Scheduled Discount)",
-                DispatchPriority.EMERGENCY => "Highest Cost (+85% Emergency Premium)",
-                _ => "Standard Response (+15%)"
-            };
-            PreviewCostLine = $"${estCost:N0}{scaleSuffix}  •  {tierDesc}";
-            PreviewCostBrush = SelectedPriority == DispatchPriority.EMERGENCY ? RedBrush : (SelectedPriority == DispatchPriority.SCHEDULE ? TealBrush : AmberBrush);
-        }
-
-        // BL-011 Major-Component Parts & Heavy Crane / Jack-Up Vessel preview
-        var logiSpec = MajorComponentLogisticsCatalog.ResolveForOrder(
-            SelectedTemplate.TemplateId,
-            SelectedTemplate.MappedWorkType,
-            SelectedTemplate.MappedSubsystem,
-            weather.SiteAccessMode);
-        if (logiSpec is not null)
-        {
-            int etaMin = _expeditedFreight ? logiSpec.ExpeditedDeliveryMinutes : logiSpec.NormalDeliveryMinutes;
-            string craneInfo = logiSpec.RequiresHeavyCrane
-                ? $" • {logiSpec.CraneAssetLabel} ({logiSpec.CraneMobilizationMinutes / 60.0:F0}h mob, ${logiSpec.DailyStandbyRateUsd:N0}/day wind standby)"
-                : string.Empty;
-            PreviewLogisticsLine = $"Major Logistics: {logiSpec.ComponentName} | ETA {etaMin / 60.0:F0}h{craneInfo}";
-            ExpediteCheckboxLabel = $"Expedited Freight (+${logiSpec.ExpediteFeeUsd:N0}: cuts parts ETA from {logiSpec.NormalDeliveryMinutes / 60.0:F0}h to {logiSpec.ExpeditedDeliveryMinutes / 60.0:F0}h)";
-            PreviewLogisticsVisibility = Visibility.Visible;
-        }
-        else
-        {
-            PreviewLogisticsLine = string.Empty;
-            PreviewLogisticsVisibility = Visibility.Collapsed;
-        }
-
-        // Arrival & Crew availability preview (mapped onto underlying 3 crew pools)
-        int currentDay = Math.Max(1, weather.DayNumber);
-        int currentMin = Math.Clamp(weather.MinuteOfDay, 0, 1439);
-
-        if (SelectedResourceType == DispatchResourceType.EMERGENCY_SERVICES)
-        {
-            var localMatch = roster
-                .Where(c => c.ResourceType == DispatchResourceType.EMERGENCY_SERVICES
-                    && !c.IsRemoteMutualAid
-                    && c.Status == CrewOperationalStatus.NOMINAL
-                    && weather.FreeStreamWindSpeedMps <= c.WeatherWindLimitMps
-                    && (SelectedTemplate.EmergencyRole != EmergencyUnitRole.NONE
-                        ? c.EmergencyRole == SelectedTemplate.EmergencyRole
-                        : c.EmergencyAgency == SelectedTemplate.EmergencyAgency))
-                .OrderBy(c => c.BaseEtaMin)
-                .FirstOrDefault();
-
-            if (localMatch is not null)
-            {
-                int eta = localMatch.EmergencyRole == EmergencyUnitRole.SAR_AERIAL_HELICOPTER
-                    ? localMatch.BaseEtaMin
-                    : Math.Max(5, (int)Math.Round(localMatch.BaseEtaMin * Math.Max(1.0, weather.RoadTransitMultiplier)));
-                PreviewCrewAssignmentLine = $"Assigned Local Unit: {localMatch.DisplayName} ({localMatch.HomeStation})";
-                PreviewCrewNoticeBrush = TealBrush;
-                PreviewEtaLine = $"Immediate EMERGENCY Response • ETA ~{eta} min (Road x{weather.RoadTransitMultiplier:F2})";
-            }
-            else
-            {
-                int remoteEta = DispatchPricingPolicy.ComputeRemoteMutualAidEtaMin(snap.WorkEmergency.RemoteEmergencyActiveCount, weather.RoadTransitMultiplier);
-                PreviewCrewAssignmentLine = $"All Local Matching Units Busy/Grounded → Overflowing to Regional Mutual Aid Pool (Active Remote: {snap.WorkEmergency.RemoteEmergencyActiveCount})";
-                PreviewCrewNoticeBrush = AmberBrush;
-                PreviewEtaLine = $"Regional Mutual Aid Pool • Next ETA ~{remoteEta} min";
-            }
-            return;
-        }
-
-        var underlyingPool = SelectedTemplate.ResourceType;
-        var matchingCrews = roster.Where(c => c.ResourceType == underlyingPool && !c.IsRemoteMutualAid).ToList();
-        var nominalCrew = underlyingPool == DispatchResourceType.PLANT_WORKFORCE
-            ? matchingCrews.Where(c => c.Status == CrewOperationalStatus.NOMINAL).OrderByDescending(c => c.FatiguePct).FirstOrDefault()
-            : matchingCrews.FirstOrDefault(c => c.Status == CrewOperationalStatus.NOMINAL);
-        var workingCrew = matchingCrews.FirstOrDefault(c => c.Status == CrewOperationalStatus.WORKING);
-        bool allFatiguedOrUnavailable = matchingCrews.Count > 0 && matchingCrews.All(c =>
-            c.Status is CrewOperationalStatus.FATIGUED or CrewOperationalStatus.UNAVAILABLE or CrewOperationalStatus.CREW_REST);
-
-        static string FormatDur(int mins) => mins >= 120 ? $"{mins / 60.0:F1} hr" : $"{mins} min";
-        bool isDeskCall = string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase);
-        bool keepFixedDur = SelectedTemplate.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-            || string.Equals(SelectedTemplate.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
-        int estWorkMin = keepFixedDur
-            ? SelectedTemplate.WorkDurationTicks
-            : DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(SelectedTemplate.WorkDurationTicks, SelectedPriority);
-        string modeTag = isDeskCall
-            ? "Desk Call"
-            : (SelectedTemplate.RequiresVehicleExit ? "Field Entry + Pack-Up" : "Vehicle-Only (No PACS)");
-
-        if (SelectedPriority == DispatchPriority.SCHEDULE)
-        {
-            int targetDay = currentDay + ScheduledLeadDays;
-            PreviewEtaLine = $"Scheduled Arrival: Day {targetDay} {currentMin / 60:D2}:{currentMin % 60:D2} ({ScheduledLeadDays}d lead; 2-hr INFO heads-up) • Work ~{FormatDur(estWorkMin)} ({modeTag})";
-            PreviewCrewAssignmentLine = nominalCrew is not null
-                ? $"Eligible Resource ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%)"
-                : "Queued for SCHEDULED assignment once a compatible crew is NOMINAL on arrival day.";
-            PreviewCrewNoticeBrush = TealBrush;
-        }
-        else if (SelectedPriority == DispatchPriority.NORMAL)
-        {
-            if (isDeskCall)
-            {
-                PreviewEtaLine = "Control-Room NWS WFO Briefing Call: ~5 min (all-weather)";
-            }
-            else
-            {
-                bool isRapidSecurity = SelectedTemplate.NormalPlanningHoursMin == 0 && SelectedTemplate.NormalPlanningHoursMax <= 2;
-                double refStamina = underlyingPool == DispatchResourceType.PLANT_WORKFORCE
-                    ? (nominalCrew?.FatiguePct ?? snap.WorkEmergency.CrewFatiguePct)
-                    : 80.0;
-                double boost = underlyingPool == DispatchResourceType.PLANT_WORKFORCE
-                    ? DispatchPricingPolicy.ComputePlantCrewNormalSpeedBoost(refStamina)
-                    : 0.0;
-                var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
-                    underlyingPool,
-                    DispatchPriority.NORMAL,
-                    refStamina,
-                    weather.RoadTransitMultiplier,
-                    isRapidSecurity,
-                    SelectedTemplate.EffectiveStagingDelayMultiplier);
-                string stageStr = bounds.MaxStagingMin >= 120 ? $"<={bounds.MaxStagingMin / 60.0:F1} hr" : $"<={bounds.MaxStagingMin} min";
-                string onSiteStr = bounds.MaxTotalOnSiteMin >= 120 ? $"<={bounds.MaxTotalOnSiteMin / 60.0:F1} hr" : $"<={bounds.MaxTotalOnSiteMin} min";
-                PreviewEtaLine = boost > 0.0
-                    ? $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} • Work ~{FormatDur(estWorkMin)} ({modeTag}, +{boost:F1}x stamina boost)"
-                    : $"Normal Mobilization: Stage {stageStr} • On-Site {onSiteStr} • Work ~{FormatDur(estWorkMin)} ({modeTag})";
-            }
-            if (nominalCrew is not null)
-            {
-                PreviewCrewAssignmentLine = $"Ready Resource ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%)";
-                PreviewCrewNoticeBrush = TealBrush;
-            }
-            else if (allFatiguedOrUnavailable)
-            {
-                PreviewCrewAssignmentLine = "LOCKOUT: All matching crews on CREW REST, FATIGUED, or UNAVAILABLE. Ticket queued until a crew returns to NOMINAL.";
-                PreviewCrewNoticeBrush = AmberBrush;
-            }
-            else
-            {
-                PreviewCrewAssignmentLine = "BUSY: Matching crew currently WORKING. Ticket queued until active task completes.";
-                PreviewCrewNoticeBrush = AmberBrush;
-            }
-        }
-        else
-        {
-            var bounds = DispatchPricingPolicy.ComputeMobilizationBounds(
-                underlyingPool,
-                DispatchPriority.EMERGENCY,
-                plantStaminaPct: 80.0,
-                weather.RoadTransitMultiplier,
-                isRapidSecurity: false,
-                SelectedTemplate.EffectiveStagingDelayMultiplier);
-            PreviewEtaLine = $"Emergency Mobilization: Stage <={FormatDur(bounds.MaxStagingMin)} • On-Site <={FormatDur(bounds.MaxTotalOnSiteMin)} • Work ~{FormatDur(estWorkMin)} ({modeTag})";
-            if (nominalCrew is not null)
-            {
-                PreviewCrewAssignmentLine = $"Immediate Assignment ({underlyingPool}): {nominalCrew.DisplayName} (NOMINAL, Stamina {nominalCrew.FatiguePct:F0}%, high stamina drain)";
-                PreviewCrewNoticeBrush = TealBrush;
-            }
-            else if (workingCrew is not null)
-            {
-                PreviewCrewAssignmentLine = $"EMERGENCY REASSIGNMENT: Reassigns {workingCrew.DisplayName} from active work ({workingCrew.AssignedLocationId}). Active job aborts with penalty.";
-                PreviewCrewNoticeBrush = RedBrush;
-            }
-            else
-            {
-                PreviewCrewAssignmentLine = "LOCKED OUT / RESTING: All matching crews on CREW REST, FATIGUED, or UNAVAILABLE. Ticket queued until a crew clears.";
-                PreviewCrewNoticeBrush = RedBrush;
-            }
-        }
     }
 
     private static SolidColorBrush Freeze(Color color)

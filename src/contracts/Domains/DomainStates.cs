@@ -476,7 +476,9 @@ public sealed record WorkOrderRecord(
     int SafetyInspectionZoneIndex = 0,
     bool SafetyInspectionInTransit = false,
     string? SafetyInspectionZoneLabel = null,
-    int SafetyInspectionZoneTicksRemaining = 0);
+    int SafetyInspectionZoneTicksRemaining = 0,
+    string? RequestedCrewId = null,
+    IReadOnlyList<string>? LinkedChildWorkOrderIds = null);
 
 public enum CraneBookingStatus
 {

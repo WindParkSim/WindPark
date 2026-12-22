@@ -308,7 +308,9 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("operatorNotes", out string? operatorNotes);
         cmd.Payload.TryGetValue("targetSensorId", out string? targetSensorId);
         cmd.Payload.TryGetValue("targetControllerModuleId", out string? targetControllerId);
-        cmd.Payload.TryGetValue("parentWorkOrderId", out string? parentWorkOrderId);
+        cmd.Payload.TryGetValue("parentWorkOrderId", out string? requestedParentWorkOrderId);
+        cmd.Payload.TryGetValue("linkedChildWorkOrderIds", out string? rawLinkedChildIds);
+        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster);
         DispatchTargetTier targetTier = cmd.Payload.TryGetValue("targetTier", out var rawTier)
             && Enum.TryParse<DispatchTargetTier>(rawTier, true, out var parsedTier)
             ? parsedTier
@@ -323,7 +325,7 @@ public sealed partial class WorkFleetEmergencyEngine
             : template?.EffectiveResponderGroup;
         DispatchJobActionType? jobActionType = cmd.Payload.TryGetValue("jobActionType", out var rawAct)
             && Enum.TryParse<DispatchJobActionType>(rawAct, true, out var parsedAct)
-            ? (parsedAct is DispatchJobActionType.INSP or DispatchJobActionType.ANLZ ? DispatchJobActionType.SURV : parsedAct)
+            ? DispatchOrderTemplate.NormalizeJobAction(parsedAct)
             : template?.EffectiveJobActionType;
         string displayTitle = template?.DisplayName ?? $"{workType} ({subsystem})";
         if (!string.IsNullOrWhiteSpace(targetSensorId) && !displayTitle.Contains(targetSensorId, StringComparison.OrdinalIgnoreCase))
@@ -373,7 +375,7 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 bool isRapidSecurity = template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2;
                 double plantStamina = resourceType == DispatchResourceType.PLANT_WORKFORCE
-                    ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct)
+                    ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct, requestedCrewId)
                     : 80.0;
                 (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
                     resourceType,
@@ -408,7 +410,7 @@ public sealed partial class WorkFleetEmergencyEngine
 
             // Emergency maintenance tries a NOMINAL crew first, otherwise preempts a WORKING (non-emergency) crew with abort penalty!
             // Strictly NEVER overrides FATIGUED or UNAVAILABLE crews!
-            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks);
+            var tempWo = new WorkOrderRecord(woId, targetId, subsystem, workType, mode, activeMobStatus, requiresLoto, durationTicks, finalCost, resourceType, priority, emergencyAgency, emergencyRole, templateId, displayTitle, null, null, null, travelTicks, false, false, operatorNotes, lotoScope, RemainingStagingTicks: stagingTicks, RequestedCrewId: requestedCrewId);
             var assigned = TryAssignAvailableCrew(roster, tempWo, weather);
             if (assigned is null)
             {
@@ -564,10 +566,11 @@ public sealed partial class WorkFleetEmergencyEngine
             TargetControllerModuleId: string.IsNullOrWhiteSpace(targetControllerId) ? null : targetControllerId,
             ResponderGroup: responderGroup,
             JobActionType: jobActionType,
-            ParentWorkOrderId: string.IsNullOrWhiteSpace(parentWorkOrderId) ? null : parentWorkOrderId,
+            ParentWorkOrderId: null,
             RemainingStagingTicks: stagingTicks,
             RequiresVehicleExit: requiresVehicleExit,
-            StagingDelayMultiplier: stagingDelayMultiplier);
+            StagingDelayMultiplier: stagingDelayMultiplier,
+            RequestedCrewId: requestedCrewId);
 
         bool isSafetyInspectionCreated = IsPlantEmergencySafetyInspection(created);
         bool allowSafetyInspectionNow = isSafetyInspectionCreated
@@ -595,6 +598,38 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         orders.Add(created);
+
+        // Apply and reciprocally sync parent/child links (validates non-terminal targets, no self-link, no identical parent/child, no cycles).
+        bool hasInitialParent = !string.IsNullOrWhiteSpace(requestedParentWorkOrderId);
+        var initialChildren = ParseWorkOrderIdList(rawLinkedChildIds);
+        if (hasInitialParent || initialChildren.Count > 0)
+        {
+            if (!ApplyWorkOrderLinks(
+                    orders,
+                    woId,
+                    hasInitialParent ? requestedParentWorkOrderId!.Trim() : null,
+                    initialChildren.Count > 0 ? initialChildren : null,
+                    replaceParent: hasInitialParent,
+                    replaceChildren: initialChildren.Count > 0,
+                    out string? linkRejectReason)
+                && !string.IsNullOrWhiteSpace(linkRejectReason))
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wo-link-rej-{woId}-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: targetId,
+                    EventType: "WORK_ORDER_LINK_REJECTED",
+                    Severity: AlarmSeverity.ADVISORY,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WO-204",
+                    Summary: $"{targetId}: Work order {woId} created, but requested ticket link was rejected: {linkRejectReason}",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["workOrderId"] = woId
+                    }));
+            }
+        }
 
         int totalEtaMin = stagingTicks + travelTicks;
         string statusHint = initialStatus switch
@@ -706,6 +741,7 @@ public sealed partial class WorkFleetEmergencyEngine
         string? nextNotes = cmd.Payload.TryGetValue("operatorNotes", out var updatedNotes)
             ? (string.IsNullOrWhiteSpace(updatedNotes) ? null : updatedNotes.Trim())
             : wo.OperatorNotes;
+        string? nextRequestedCrewId = ResolveValidatedRequestedCrewId(wo.ResourceType, cmd.Payload, roster, wo.RequestedCrewId);
 
         var template = DispatchCatalog.FindTemplate(wo.TemplateId, _catalog);
         double baseCost = template?.BaseCostUsd ?? (wo.BaseCostUsd > 0.0 ? wo.BaseCostUsd : wo.EstimatedCostUsd);
@@ -747,7 +783,7 @@ public sealed partial class WorkFleetEmergencyEngine
         {
             bool isRapidSecurity = template is not null && template.NormalPlanningHoursMin == 0 && template.NormalPlanningHoursMax <= 2;
             double plantStamina = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
-                ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct)
+                ? ResolvePlantCrewStaminaForNormalBoost(roster, input.ReadOnlyWorld.WorkEmergency.CrewFatiguePct, nextRequestedCrewId)
                 : 80.0;
             (stagingTicks, travelTicks) = RollStagingAndTravelTicks(
                 wo.ResourceType,
@@ -781,6 +817,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EstimatedCostUsd = newCost,
                 AssignedCrewId = null,
                 AssignedCrewName = null,
+                RequestedCrewId = nextRequestedCrewId,
                 RemainingStagingTicks = stagingTicks,
                 RemainingTravelTicks = travelTicks
             };
@@ -835,6 +872,7 @@ public sealed partial class WorkFleetEmergencyEngine
             AssignedCrewId = assignedCrewId,
             AssignedCrewName = assignedCrewName,
             AssignedUnitCallsign = string.IsNullOrWhiteSpace(assignedCrewId) ? null : wo.AssignedUnitCallsign,
+            RequestedCrewId = nextRequestedCrewId,
             OperatorNotes = nextNotes
         };
 

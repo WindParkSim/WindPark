@@ -27,6 +27,15 @@ public static class CommandRouter
             return new CommandValidationResult(false, $"Invalid ActionBtnTag format '{command.ActionBtnTag}'.");
         }
 
+        if (command.CommandType == CommandType.UPDATE_WORK_ORDER_METADATA)
+        {
+            bool hasPayloadId = command.Payload.TryGetValue("workOrderId", out var pid) && !string.IsNullOrWhiteSpace(pid);
+            if (!hasPayloadId && string.IsNullOrWhiteSpace(command.TargetEntityId))
+            {
+                return new CommandValidationResult(false, "workOrderId or TargetEntityId is required for UPDATE_WORK_ORDER_METADATA.");
+            }
+        }
+
         return new CommandValidationResult(true);
     }
 }

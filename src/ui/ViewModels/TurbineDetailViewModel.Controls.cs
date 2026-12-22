@@ -160,7 +160,8 @@ public sealed partial class TurbineDetailViewModel
                 TemplateId: emergencySafety ? "pw-emergency-safety-inspection" : "pw-routine-compliance",
                 LocationId: _turbineId,
                 Priority: emergencySafety ? DispatchPriority.EMERGENCY : DispatchPriority.SCHEDULE,
-                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
+                SourceContextBadge: $"From {_turbineId} Detail"));
             DispatchStatus = $"Opened Dispatch Console for {(emergencySafety ? "Emergency Safety" : "Routine Compliance")} inspection on {_turbineId}.";
             return;
         }
@@ -199,7 +200,8 @@ public sealed partial class TurbineDetailViewModel
                 LocationId: _turbineId,
                 Priority: DispatchPriority.SCHEDULE,
                 ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
-                OperatorNotes: $"Target focus: {subsystem}"));
+                OperatorNotes: $"Target focus: {subsystem}",
+                SourceContextBadge: $"From {_turbineId} Detail"));
             DispatchStatus = $"Opened Dispatch Console (Scheduled) to inspect {subsystem} on {_turbineId}.";
             return;
         }
@@ -219,7 +221,7 @@ public sealed partial class TurbineDetailViewModel
             }));
 
         DispatchStatus = res.IsValid
-            ? $"Dispatched inspection crew to {_turbineId} ({subsystem}). Report & longevity boost will arrive on completion."
+            ? $"Dispatched inspection crew to {_turbineId} ({subsystem}). Inspection report will arrive on completion."
             : (res.RejectionReason ?? "Inspection dispatch rejected.");
     }
 
@@ -253,7 +255,8 @@ public sealed partial class TurbineDetailViewModel
                 TemplateId: templateId,
                 LocationId: _turbineId,
                 Priority: priority,
-                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays));
+                ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
+                SourceContextBadge: $"From {_turbineId} Detail"));
             DispatchStatus = $"Opened Dispatch Console for {subsystem} on {_turbineId} ({priority}).";
             return;
         }

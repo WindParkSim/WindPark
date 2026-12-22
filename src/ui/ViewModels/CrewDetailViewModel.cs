@@ -4,6 +4,7 @@ using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
+using WindPark.UI.Helpers;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Theme;
 
@@ -519,7 +520,7 @@ public sealed class CrewDetailViewModel : ObservableBase
                 WorkOrderId: h.WorkOrderId,
                 TargetEntityId: h.TargetEntityId,
                 Description: h.Description,
-                PriorityDisplay: h.Priority.ToString(),
+                PriorityDisplay: DispatchPriorityFormatter.FormatLabel(h.Priority),
                 PriorityBrush: prioBrush,
                 DurationDisplay: durText,
                 CostDisplay: $"${h.BilledCostUsd:N0}",

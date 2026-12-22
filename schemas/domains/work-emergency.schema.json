@@ -209,7 +209,20 @@
           "jobActionType": {
             "type": "string",
             "enum": ["SURV", "INSP", "ANLZ", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
-            "description": "Standardized real-world CMMS job action verb (SURV = Survey / Diagnosis, COMP = Compliance Inspection)."
+            "description": "Canonical CMMS job action verb (normalized to INSP = Inspect, TEST = Test & Calibrate, SERV = Service, OVHL = Overhaul, PTRL = Security, EMRG = Emergency; legacy SURV/ANLZ/COMP/CALB/REPR retained for save compatibility)."
+          },
+          "requestedCrewId": {
+            "oneOf": [
+              { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              { "type": "null" }
+            ],
+            "description": "Optional operator-pinned PLANT_WORKFORCE crew ID (null = Auto Assigned; ignored/null for EXTERNAL_CONTRACTOR and EMERGENCY_SERVICES)."
+          },
+          "linkedChildWorkOrderIds": {
+            "type": "array",
+            "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "uniqueItems": true,
+            "description": "Optional operator-linked or system-linked child Work Order IDs (must exclude self and parentWorkOrderId)."
           },
           "isMasterWorkOrder": {
             "type": "boolean",

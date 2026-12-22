@@ -102,21 +102,21 @@ public static class UiWalkthroughCatalog
         new(
             SurfaceId: DispatchConsoleSurfaceId,
             DisplayName: "Dispatch & CMMS Ticketing",
-            TargetXamlFile: "DispatchOrderWindow.xaml",
+            TargetXamlFile: "Controls/WorkTicketView.xaml",
             Steps:
             [
                 new(
                     "WP_DISP_TIER_CARD",
-                    "Target Scope & Responder Team",
-                    "Select the target scope (Plant-Wide, Asset, OT Controller, or Physical Sensor), then pick the right team below: Plant Crews for routine work, Contractors for heavy jobs, or 911 for active emergencies."),
+                    "Project Scope Breadcrumb",
+                    "Pick PLANT, LOC (buildings, bays, gates), UNIT (turbines, substation, BESS), CTRLS, or SENSR directly in the header. Note that 911 / USCG requires a specific LOC or UNIT location."),
                 new(
                     "WP_DISP_ORDER_CARD",
-                    "Job Action & Work Template",
-                    "Filter by job action (Inspect, Test, Calibrate, Service, Repair, Overhaul) and choose the matching work order. Check whether LOTO isolation or crane support is required before dispatching."),
+                    "Template & Action Filter",
+                    "Click Template... to filter work orders by action (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agency (Police, Fire, EMS, SAR), then review cost, timing, and linked tickets."),
                 new(
                     "WP_DISP_PRI_CARD",
-                    "Priority & Dispatch Timing",
-                    "Choose Scheduled windows to save cost on non-urgent work, Normal for prompt rollout, or Emergency for immediate mobilization when downtime is expensive.")
+                    "Details, Priority & Notes",
+                    "Choose Team, pin a Plant Crew or leave Auto Assigned, set Scheduled, Normal, or Immediate priority, verify the Safety LOTO gate and Due Date, and log Operator Notes anytime.")
             ]),
 
         new(

@@ -238,6 +238,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.UPDATE_WORK_ORDER_METADATA)
+            {
+                HandleUpdateWorkOrderMetadata(cmd, input, orders, emitted);
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.CANCEL_WORK_ORDER)
             {
                 HandleCancelWorkOrder(cmd, input, world, turbines, electricalAssets, orders, roster, cranes, falseDispatchDays, emitted, currentDay, ref pendingFine, ref activeConstruction, ref activeSubstationUpgrade, ref activeBessConstruction);
