@@ -564,4 +564,60 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(tick1.PlantBessGrid.PlantEmergencyActive);
         Assert.Single(tick1.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
     }
+
+    [Fact]
+    public async Task PlantEmergencyStep8_AllowsBessReconnect_BlackStartAndDieselCharge_WhileBlockingSubstationFeedersAutoAndDischarge()
+    {
+        await using var orch = BuildFullPlantOrchestrator(seedTurbineFire: false, simulatedMinutesPerTick: 10);
+
+        // Trigger Plant Emergency Shutdown and advance to Step 8 (all breakers open, aux transferred to backup diesel).
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plant-emerg-bess-bs", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+        for (int i = 0; i < 20; i++)
+        {
+            await orch.StepTickAsync();
+            if (orch.CurrentState.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                && orch.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+            {
+                break;
+            }
+        }
+
+        Assert.Equal(PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
+        Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
+
+        // 1. Reconnecting BES-001 is allowed in Step 8, while SUB-001 and FDR-001 remain strictly blocked (EMERG-203).
+        orch.EnqueueCommand(new CommandEnvelope("close-bes", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        var rClose = await orch.StepTickAsync();
+
+        Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "SUB-001").BreakerClosed);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "BES-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "FDR-001");
+
+        // 2. With BES-001 closed on backup diesel, Charge is allowed (charging from diesel surplus) while Auto & Discharge stay blocked.
+        double socBefore = orch.CurrentState.PlantBessGrid.BessSocPct;
+        orch.EnqueueCommand(new CommandEnvelope("bess-chg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) }));
+        await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.True(orch.CurrentState.PlantBessGrid.BessSocPct > socBefore, "Expected BESS to charge from backup diesel surplus during Plant Emergency.");
+
+        orch.EnqueueCommand(new CommandEnvelope("bess-dis", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.DISCHARGE_FIRM) }));
+        orch.EnqueueCommand(new CommandEnvelope("bess-auto", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
+        var rBlockedModes = await orch.StepTickAsync();
+        Assert.Equal(2, rBlockedModes.EmittedEvents.Count(e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "BES-001"));
+        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+
+        // 3. Switching to BESS Islanded Black-Start (Blk-Start) works cleanly and transfers Aux Bus off diesel!
+        orch.EnqueueCommand(new CommandEnvelope("bess-blk", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.ISLANDED_BLACK_START) }));
+        await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.ISLANDED_BLACK_START, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(AuxBusSource.BESS_ISLANDED_PCS, orch.CurrentState.PlantBessGrid.AuxBusSource);
+    }
 }

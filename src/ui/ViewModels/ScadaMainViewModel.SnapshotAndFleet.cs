@@ -868,8 +868,15 @@ public sealed partial class ScadaMainViewModel
             bool? pendingBreakerTarget = null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pb.TargetClosed && (snapshot.PlantBessGrid.PlantEmergencyActive || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                bool isBessEmergencyReconnect = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    && snapshot.PlantBessGrid.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                        or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                        or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
+                bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    && !(pb.TargetClosed && string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase) && snapshot.PlantBessGrid.BessSocPct > 10.0 && !snapshot.PlantBessGrid.BessThermalLockoutActive);
+                bool blocked = blockedByBlackout
+                    || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
                 bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
                     && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
                 if (a.BreakerClosed == pb.TargetClosed || breakerRejectedOnSnapshot || (snapshot.Tick > pb.IssuedTick && blocked) || settledOnLaterTick)
@@ -974,10 +981,24 @@ public sealed partial class ScadaMainViewModel
         (BessBreakerLabel, BessBreakerBrush) = FormatQuickBreaker("BESS Brk", bess);
 
         var plant = snapshot.PlantBessGrid;
-        bool bessAvailable = plant.AuxBusSource != AuxBusSource.DE_ENERGIZED
-            && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout));
-        CanCommandBess = bessAvailable;
-        CanCommandBessNormalModes = bessAvailable && plant.AuxBusSource != AuxBusSource.BESS_ISLANDED_PCS;
+        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        bool bessHealthyAndClosed = hasBess
+            && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout && !bess.FireActive));
+        bool bessAvailable = bessHealthyAndClosed && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
+        bool plantEmergencyAllowsBess = !plant.PlantEmergencyActive
+            || plant.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+        bool canBlackStartFromBess = bessHealthyAndClosed
+            && plantEmergencyAllowsBess
+            && !plant.BessThermalLockoutActive
+            && plant.BessSocPct > 10.0;
+
+        CanCommandBess = (bessAvailable && plantEmergencyAllowsBess) || canBlackStartFromBess;
+        CanCommandBessEmergencyCapableModes = bessAvailable
+            && plantEmergencyAllowsBess
+            && plant.AuxBusSource != AuxBusSource.BESS_ISLANDED_PCS;
+        CanCommandBessNormalModes = CanCommandBessEmergencyCapableModes && !plant.PlantEmergencyActive;
 
         // Reconcile pending BESS PCS mode strictly once the engine confirms, locks out, or rejects.
         if (_pendingBessMode.HasValue)
@@ -1019,7 +1040,6 @@ public sealed partial class ScadaMainViewModel
                 BessPcsMode.FAULT_ISOLATED => "ISOLATED / LOTO",
                 _ => "IDLE STANDBY"
             };
-        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0
                 ? "NO SUBSTATION / NO BESS INSTALLED • Open Construction..."

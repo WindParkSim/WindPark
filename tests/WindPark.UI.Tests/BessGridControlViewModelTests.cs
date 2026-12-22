@@ -315,6 +315,66 @@ public sealed class BessGridControlViewModelTests
         Assert.True(sub.CanToggleBreaker);
     }
 
+    [Fact]
+    public void PlantEmergencyStep8_BessReconnect_UnlocksBlackStartAndCharge_WhileKeepingAutoAndDischargeDisabled()
+    {
+        var session = new StubBessSessionHost();
+        session.SetPlantEmergency(active: true, phase: PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION);
+
+        // In Station Blackout (DE_ENERGIZED) with BES-001 open and healthy SoC > 10%, BES-001 Close stays clickable while SUB-001 stays locked out.
+        var openAssets = (session.CurrentSnapshot.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+            .Select(a => a with { BreakerClosed = false, LotoLocked = false })
+            .ToList();
+        var blackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 11,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 11,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                BessSocPct = 60.0,
+                BessCapacityMwh = 10.0,
+                BessRatedPowerMw = 2.0,
+                ElectricalAssets = openAssets
+            }
+        };
+        var bessVm = new BessGridControlViewModel(session);
+        bessVm.RefreshFromSnapshot(blackoutSnap);
+        Assert.True(bessVm.Feeders.Single(f => f.AssetId == "BES-001").CanToggleBreaker);
+        Assert.False(bessVm.Feeders.Single(f => f.AssetId == "SUB-001").CanToggleBreaker);
+        Assert.False(bessVm.CanEnableAutoPlantBalance);
+
+        // Once BES-001 is closed with Backup Diesel running during Plant Emergency Step 8:
+        // Blk-Start, Idle, and Charge are enabled; Auto and Discharge stay disabled until SYS ARM!
+        var besClosedAssets = openAssets
+            .Select(a => a.AssetId == "BES-001" ? a with { BreakerClosed = true } : a)
+            .ToList();
+        var emergencyBessClosedSnap = blackoutSnap with
+        {
+            Tick = 12,
+            PlantBessGrid = blackoutSnap.PlantBessGrid with
+            {
+                Tick = 12,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                ElectricalAssets = besClosedAssets
+            }
+        };
+
+        var mainVm = new ScadaMainViewModel(session);
+        mainVm.ApplySnapshot(emergencyBessClosedSnap);
+        bessVm.RefreshFromSnapshot(emergencyBessClosedSnap);
+
+        Assert.True(mainVm.CanCommandBess);
+        Assert.True(mainVm.CanCommandBessEmergencyCapableModes);
+        Assert.False(mainVm.CanCommandBessNormalModes);
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.ISLANDED_BLACK_START)));
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.IDLE)));
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.CHARGE_ARBITRAGE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.AUTO_PLANT_BALANCE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.DISCHARGE_FIRM)));
+        Assert.False(bessVm.CanEnableAutoPlantBalance);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();

@@ -273,7 +273,9 @@ public sealed class BessGridControlViewModel : ObservableBase
             _pendingAutoBalance = false;
         }
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
-        CanEnableAutoPlantBalance = hasBess && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
+        CanEnableAutoPlantBalance = hasBess
+            && !plant.PlantEmergencyActive
+            && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
         bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
         bool auxRejectedOnSnapshot = (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
             .Any(static a => string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
@@ -461,11 +463,24 @@ public sealed class BessGridControlViewModel : ObservableBase
                 && r.ProgressState == ActuatorProgressState.REJECTED);
 
             // Reconcile pending breaker & LOTO visual states strictly on engine confirmation, explicit REJECTED receipt, or interlock/emergency/blackout block.
+            bool isBessEmergencyReconnect = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                && snapshot.PlantBessGrid.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                    or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                    or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+            bool canLocalBessBlackStartClose = isStationBlackout
+                && !a.BreakerClosed
+                && string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                && hasBess
+                && plant.BessSocPct > 10.0
+                && !plant.BessThermalLockoutActive;
             bool breakerRejected = breakerRejectReceipt is not null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pb.TargetClosed && (snapshot.PlantBessGrid.PlantEmergencyActive || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
+                bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    && !(pb.TargetClosed && canLocalBessBlackStartClose);
+                bool blocked = blockedByBlackout
+                    || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
                 bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
                     && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
                 if (a.BreakerClosed == pb.TargetClosed)
@@ -479,7 +494,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                     {
                         breakerRejected = true;
                         StatusMessage = breakerRejectReceipt?.StatusMessage
-                            ?? (snapshot.PlantBessGrid.PlantEmergencyActive
+                            ?? (blockedByEmergency
                                 ? $"{a.AssetId}: Breaker close failed. Plant Emergency isolation is active."
                                 : $"{a.AssetId}: Breaker command rejected.");
                         StatusBrush = CriticalBrush;
@@ -531,7 +546,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             string actionLabel = pendingBreakerTarget.HasValue
                 ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
                 : (a.BreakerClosed ? "Isolate / Open" : "Restore / Close");
-            bool canToggleBreaker = !isStationBlackout
+            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose)
                 && !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive));
