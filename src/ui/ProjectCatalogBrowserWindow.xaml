@@ -43,7 +43,7 @@
                         <TextBlock Text="Select any installed, active, or available project to inspect cross-functional specs and synergies." FontSize="11" Foreground="#8B9EB0" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <CheckBox Content="Ready Only" IsChecked="{Binding ReadyOnly}" Foreground="#CBD5E1" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <CheckBox Content="Ready Only" IsChecked="{Binding ReadyOnly}" Style="{StaticResource ScadaCheckBoxStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="180" Height="24" Padding="6,2"
                                  Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
                         <Button Content="×" Command="{Binding ClearSearchCommand}" Style="{StaticResource ScadaButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="Clear search" />
@@ -85,6 +85,9 @@
                       GridLinesVisibility="Horizontal"
                       HorizontalGridLinesBrush="#223042"
                       Background="#0E151E"
+                      RowBackground="#131B24"
+                      AlternatingRowBackground="#17202B"
+                      AlternationCount="2"
                       BorderThickness="0"
                       RowHeight="29"
                       RowStyle="{StaticResource ScadaDataGridRowStyle}"
@@ -136,7 +139,7 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Duration" Binding="{Binding DurationLabel}" Width="94">
+                    <DataGridTextColumn Header="Duration" Binding="{Binding DurationLabel}" Width="116">
                         <DataGridTextColumn.ElementStyle>
                             <Style TargetType="TextBlock">
                                 <Setter Property="FontFamily" Value="Consolas" />

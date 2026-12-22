@@ -67,6 +67,90 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Clean dark ControlTemplate for Turbines Matrix pins (never reverts to Windows Aero white/gray when disabled) -->
+        <Style x:Key="MatrixPinButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PinBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="Cursor" Value="Hand" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsEnabled" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="PinBd" Property="Background" Value="#0F2942" />
+                                <Setter TargetName="PinBd" Property="BorderBrush" Value="#38BDF8" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Clean dark ControlTemplate for clickable Matrix Retrofit Column Headers -->
+        <Style x:Key="MatrixHeaderButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="HdrBd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HdrBd" Property="Background" Value="#0F2942" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Clean transparent wrapper Button style for interactive dark chips/cards -->
+        <Style x:Key="FlatCardButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="14">
@@ -361,7 +445,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Click="BessRackChip_Click" Tag="{Binding IsClickable}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,6,0" Opacity="{Binding Opacity}">
+                                        <Button Click="BessRackChip_Click" Tag="{Binding IsClickable}" Style="{StaticResource FlatCardButtonStyle}" Margin="0,0,6,0" Opacity="{Binding Opacity}">
                                             <Border MinWidth="118" Background="{Binding Bg}" BorderBrush="{Binding Border}" BorderThickness="1" CornerRadius="4" Padding="8,5">
                                                 <StackPanel>
                                                     <DockPanel>
@@ -390,6 +474,9 @@
                                   HorizontalGridLinesBrush="#223042"
                                   VerticalGridLinesBrush="#1C2735"
                                   Background="#0E151E"
+                                  RowBackground="#131B24"
+                                  AlternatingRowBackground="#17202B"
+                                  AlternationCount="2"
                                   BorderThickness="0"
                                   RowHeight="30"
                                   RowStyle="{StaticResource ScadaDataGridRowStyle}"
@@ -510,6 +597,9 @@
                                   GridLinesVisibility="Horizontal"
                                   HorizontalGridLinesBrush="#223042"
                                   Background="#0E151E"
+                                  RowBackground="#131B24"
+                                  AlternatingRowBackground="#17202B"
+                                  AlternationCount="2"
                                   BorderThickness="0"
                                   RowHeight="42"
                                   RowStyle="{StaticResource ScadaDataGridRowStyle}"

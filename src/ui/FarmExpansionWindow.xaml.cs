@@ -56,6 +56,9 @@ public partial class FarmExpansionWindow : Window
             WP_EXP_TURBINES_MATRIX_GRID.Columns.RemoveAt(WP_EXP_TURBINES_MATRIX_GRID.Columns.Count - 1);
         }
 
+        var pinStyle = TryFindResource("MatrixPinButtonStyle") as Style;
+        var headerStyle = TryFindResource("MatrixHeaderButtonStyle") as Style;
+
         for (int colIdx = 0; colIdx < _vm.RetrofitColumns.Count; colIdx++)
         {
             var colInfo = _vm.RetrofitColumns[colIdx];
@@ -66,19 +69,16 @@ public partial class FarmExpansionWindow : Window
                 Content = colInfo.ShortCode,
                 ToolTip = colInfo.ToolTipText,
                 Tag = colInfo.RetrofitId,
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Foreground = new SolidColorBrush(Color.FromRgb(230, 237, 243)),
-                FontFamily = new FontFamily("Consolas"),
-                FontSize = 10.5,
-                FontWeight = FontWeights.Bold,
-                Padding = new Thickness(4, 2, 4, 2),
-                Cursor = System.Windows.Input.Cursors.Hand
+                Style = headerStyle
             };
             headerBtn.Click += RetrofitColumnHeader_Click;
 
             var cellTemplate = new DataTemplate();
             var btnFactory = new FrameworkElementFactory(typeof(Button));
+            if (pinStyle is not null)
+            {
+                btnFactory.SetValue(FrameworkElement.StyleProperty, pinStyle);
+            }
             btnFactory.SetBinding(Button.ContentProperty, new Binding($"Pins[{capturedIdx}].Glyph"));
             btnFactory.SetBinding(Button.ToolTipProperty, new Binding($"Pins[{capturedIdx}].ToolTipText"));
             btnFactory.SetBinding(Button.ForegroundProperty, new Binding($"Pins[{capturedIdx}].Fg"));
@@ -86,15 +86,6 @@ public partial class FarmExpansionWindow : Window
             btnFactory.SetBinding(Button.BorderBrushProperty, new Binding($"Pins[{capturedIdx}].Border"));
             btnFactory.SetBinding(Button.IsEnabledProperty, new Binding($"Pins[{capturedIdx}].IsClickable"));
             btnFactory.SetBinding(Button.TagProperty, new Binding($"Pins[{capturedIdx}]"));
-            btnFactory.SetValue(Button.WidthProperty, 30.0);
-            btnFactory.SetValue(Button.HeightProperty, 22.0);
-            btnFactory.SetValue(Button.PaddingProperty, new Thickness(0));
-            btnFactory.SetValue(Button.BorderThicknessProperty, new Thickness(1));
-            btnFactory.SetValue(Button.FontFamilyProperty, new FontFamily("Consolas"));
-            btnFactory.SetValue(Button.FontSizeProperty, 11.0);
-            btnFactory.SetValue(Button.FontWeightProperty, FontWeights.Bold);
-            btnFactory.SetValue(Button.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            btnFactory.SetValue(Button.VerticalAlignmentProperty, VerticalAlignment.Center);
             btnFactory.AddHandler(Button.ClickEvent, new RoutedEventHandler(TurbinePin_Click));
             cellTemplate.VisualTree = btnFactory;
 
