@@ -663,11 +663,27 @@ public partial class App : Application
         session.DebugUiEnabledChanged += enabled => _debugUiModeEnabled = enabled;
 
         bool runHydration = true;
+        bool walkthroughsEnabled = false;
+        bool hasShownInitialScadaAlarm = true;
         if (_audioService is not null)
         {
             var prefs = _audioService.SettingsStore.Load();
             session.ConfigureAutosave(prefs.Autosave.Enabled, prefs.Autosave.IntervalHours, prefs.Autosave.SaveOnExit);
             runHydration = prefs.Startup.EnableStartupOnlineSequence;
+            walkthroughsEnabled = prefs.Walkthrough.Enabled;
+            hasShownInitialScadaAlarm = prefs.Startup.HasShownInitialScadaAlarm;
+        }
+
+        bool shouldEmitWelcomeAlarm = !UiWalkthroughCoordinator.IsSuppressed
+            && _audioService is not null
+            && (_pendingCleanStartWelcomeAlarm || !hasShownInitialScadaAlarm);
+        if (UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: loadedDoc is null,
+                currentTick: session.CurrentSnapshot.Tick,
+                shouldEmitWelcomeAlarm: shouldEmitWelcomeAlarm,
+                walkthroughsEnabled: walkthroughsEnabled))
+        {
+            await session.StepOnceAsync();
         }
 
         if (loadedDoc is null)
@@ -675,9 +691,6 @@ public partial class App : Application
             session.SaveNow(selection.SlotId);
         }
 
-        bool shouldEmitWelcomeAlarm = !UiWalkthroughCoordinator.IsSuppressed
-            && _audioService is not null
-            && (_pendingCleanStartWelcomeAlarm || !_audioService.SettingsStore.Load().Startup.HasShownInitialScadaAlarm);
         if (shouldEmitWelcomeAlarm)
         {
             var welcomeAlarm = UiWalkthroughCatalog.CreateStartupWelcomeAlarm(session.CurrentSnapshot.Tick);

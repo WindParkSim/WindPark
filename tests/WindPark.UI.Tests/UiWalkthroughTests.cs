@@ -283,6 +283,99 @@ public sealed class UiWalkthroughTests
     }
 
     [Fact]
+    public void FirstStartWarmUpTick_GatingRules_AllowFreshWalkthroughStartAndSkipResumedOrSuppressed()
+    {
+        bool prevSuppressed = UiWalkthroughCoordinator.IsSuppressed;
+        try
+        {
+            UiWalkthroughCoordinator.IsSuppressed = false;
+
+            // Fresh career at Tick 0 with walkthroughs enabled & first-start/clean-start -> advance 1 warm-up tick
+            Assert.True(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: true, currentTick: 0, shouldEmitWelcomeAlarm: true, walkthroughsEnabled: true));
+
+            // Resumed save (loadedDoc != null) -> never advance extra tick
+            Assert.False(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: false, currentTick: 0, shouldEmitWelcomeAlarm: true, walkthroughsEnabled: true));
+
+            // Already past Tick 0 -> never advance extra tick
+            Assert.False(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: true, currentTick: 1, shouldEmitWelcomeAlarm: true, walkthroughsEnabled: true));
+
+            // Walkthroughs disabled or welcome alarm already shown -> skip warm-up
+            Assert.False(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: true, currentTick: 0, shouldEmitWelcomeAlarm: true, walkthroughsEnabled: false));
+            Assert.False(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: true, currentTick: 0, shouldEmitWelcomeAlarm: false, walkthroughsEnabled: true));
+
+            // Automated CLI / demo / screenshot mode -> never advance extra tick
+            UiWalkthroughCoordinator.IsSuppressed = true;
+            Assert.False(UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick(
+                isFreshCareer: true, currentTick: 0, shouldEmitWelcomeAlarm: true, walkthroughsEnabled: true));
+        }
+        finally
+        {
+            UiWalkthroughCoordinator.IsSuppressed = prevSuppressed;
+        }
+    }
+
+    [Fact]
+    public async Task StartupWelcomeAlarm_StaysRaisedAndExplicitlySelectable_EvenWhenHigherSeverityTick1AlarmExists()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+
+        var restoredTick1Critical = new EventEnvelope(
+            EventId: "evt-tick1-crit-001",
+            Tick: 1,
+            SourceEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: "SITE-WIDE",
+            EventType: "HIGH_WIND_ADVISORY",
+            Severity: AlarmSeverity.CRITICAL,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "WX-401",
+            Summary: "SITE-WIDE: Simulated high-severity tick-1 alarm.");
+
+        var buffers = new WindPark.Persistence.SaveSessionBuffers(
+            Historian: Array.Empty<HistorianSample>(),
+            ActiveAlarms: [restoredTick1Critical],
+            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
+            OperationalLog: Array.Empty<OperationalLogEntry>(),
+            UserAlarmNextSequence: 1,
+            UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
+            WatchlistEntries: Array.Empty<WatchlistEntry>(),
+            SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(),
+            SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>());
+
+        await using var session = new SimulationSessionHost(
+            bundle.Map.DisplayName,
+            orch,
+            bundle.Map.MapId,
+            restoredBuffers: buffers,
+            readOnlyDemoMode: false);
+
+        // Inject SCADA-100 after tick 1 -> must preserve existing tick-1 alarm while placing SCADA-100 first
+        var welcome = UiWalkthroughCatalog.CreateStartupWelcomeAlarm(tick: 1);
+        Assert.NotNull(session.TryInjectStartupWelcomeAlarm(welcome));
+        Assert.Equal(2, session.CurrentSnapshot.ActiveAlarms.Count);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, session.CurrentSnapshot.ActiveAlarms[0].AlarmCode);
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == "evt-tick1-crit-001");
+
+        var vm = new ScadaMainViewModel(session, false);
+        Assert.Equal(2, vm.ActiveAlarms.Count);
+        var matchedWelcome = vm.ActiveAlarms.FirstOrDefault(a =>
+            string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(matchedWelcome);
+
+        vm.SelectedAlarm = matchedWelcome;
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmEventId, vm.SelectedAlarm?.EventId);
+        Assert.Equal(Visibility.Visible, vm.AlarmDetailVisibility);
+    }
+
+    [Fact]
     public void StartupPreferences_TracksHasShownInitialScadaAlarm_AndResetsWhenSettingsMissing()
     {
         string tempSettingsPath = Path.Combine(Path.GetTempPath(), $"wp-wt-alarm-{Guid.NewGuid():N}", "user-settings.json");

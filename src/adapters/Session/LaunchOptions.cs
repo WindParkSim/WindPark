@@ -93,12 +93,16 @@ public sealed record LaunchOptions(
                     debugOverride = false;
                 }
                 else if (string.Equals(arg, "--clean-start", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(arg, "-clean-start", StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(arg, "-clean-start", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "--start-clean", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-start-clean", StringComparison.OrdinalIgnoreCase))
                 {
                     cleanStart = true;
                 }
                 else if (string.Equals(arg, "--no-clean-start", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(arg, "-no-clean-start", StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(arg, "-no-clean-start", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "--no-start-clean", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-no-start-clean", StringComparison.OrdinalIgnoreCase))
                 {
                     cleanStart = false;
                 }

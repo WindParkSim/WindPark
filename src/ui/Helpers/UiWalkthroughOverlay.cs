@@ -148,6 +148,24 @@ public static class UiWalkthroughCoordinator
     }
 
     /// <summary>
+    /// Returns true only when starting a fresh career at Tick 0 on first start or --clean-start / --start-clean
+    /// with interactive walkthroughs enabled, so the simulation advances 1 real tick before injecting SCADA-100
+    /// and launching the walkthrough (BL-113).
+    /// </summary>
+    public static bool ShouldRunFirstStartWarmUpTick(
+        bool isFreshCareer,
+        long currentTick,
+        bool shouldEmitWelcomeAlarm,
+        bool walkthroughsEnabled)
+    {
+        return !IsSuppressed
+            && isFreshCareer
+            && currentTick == 0
+            && shouldEmitWelcomeAlarm
+            && walkthroughsEnabled;
+    }
+
+    /// <summary>
     /// Attaches a one-shot ContentRendered hook so a newly opened operational window
     /// launches its first-time walkthrough once layout and visual trees are ready.
     /// </summary>
