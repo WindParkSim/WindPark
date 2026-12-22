@@ -101,11 +101,17 @@ public sealed class SensorMatrixCascadingFiltersTests
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
         var world = MapPresetLoader.CreateInitialWorld(bundle);
 
-        // Simulate a legacy save where diesel sensors still point to SUB-001 / station-aux / SUB-001-RTU-AUX
+        // Simulate a legacy save where diesel sensors still carry SUB-001-* IDs and point to SUB-001 / station-aux / SUB-001-RTU-AUX
         var legacyPlantSensors = SensorCatalog.CreateDefaultPlantSensors(1)
-            .Select(s => s.SensorId is "SUB-001-AUX-DSL" or "SUB-001-DSL-TEMP" or "SUB-001-DSL-OILP" or "SUB-001-DSL-RUN" or "SUB-001-DSL-HRS"
-                ? s with { HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 }
-                : s)
+            .Select(s => s.SensorId switch
+            {
+                "GEN-001-AUX-DSL" => s with { SensorId = "SUB-001-AUX-DSL", HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 },
+                "GEN-001-DSL-TEMP" => s with { SensorId = "SUB-001-DSL-TEMP", HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 },
+                "GEN-001-DSL-OILP" => s with { SensorId = "SUB-001-DSL-OILP", HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 },
+                "GEN-001-DSL-RUN" => s with { SensorId = "SUB-001-DSL-RUN", HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 },
+                "GEN-001-DSL-HRS" => s with { SensorId = "SUB-001-DSL-HRS", HostEntityId = "SUB-001", ComponentKey = "station-aux", ControllerModuleId = "SUB-001-RTU-AUX", HealthPct = 77.5, LastServicedDay = 12 },
+                _ => s
+            })
             .ToList();
 
         var legacyWorld = world with
@@ -127,7 +133,7 @@ public sealed class SensorMatrixCascadingFiltersTests
 
         var migrated = SaveGameMigrator.MigrateToCurrent(doc);
         var migratedDiesel = migrated.State.PlantBessGrid.SensorHealth!
-            .Where(s => s.SensorId is "SUB-001-AUX-DSL" or "SUB-001-DSL-TEMP" or "SUB-001-DSL-OILP" or "SUB-001-DSL-RUN" or "SUB-001-DSL-HRS")
+            .Where(s => s.SensorId is "GEN-001-AUX-DSL" or "GEN-001-DSL-TEMP" or "GEN-001-DSL-OILP" or "GEN-001-DSL-RUN" or "GEN-001-DSL-HRS")
             .ToList();
 
         Assert.Equal(5, migratedDiesel.Count);

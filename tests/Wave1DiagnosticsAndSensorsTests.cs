@@ -300,7 +300,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
             "FDR-002-PWR",
             "FDR-002-CURR",
             "SUB-001-DC-125V",
-            "SUB-001-AUX-DSL",
+            "GEN-001-AUX-DSL",
             "SUB-001-PTP-CLK"
         ];
 

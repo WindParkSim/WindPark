@@ -966,7 +966,7 @@ public static partial class SensorCatalog
             ControllerModuleId: "SUB-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-AUX-DSL",
+            SensorId: "GEN-001-AUX-DSL",
             HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Black-Start Diesel Fuel Level",
@@ -985,7 +985,7 @@ public static partial class SensorCatalog
             ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-TEMP",
+            SensorId: "GEN-001-DSL-TEMP",
             HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Coolant Temperature",
@@ -1004,7 +1004,7 @@ public static partial class SensorCatalog
             ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-OILP",
+            SensorId: "GEN-001-DSL-OILP",
             HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Oil Pressure",
@@ -1023,7 +1023,7 @@ public static partial class SensorCatalog
             ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-RUN",
+            SensorId: "GEN-001-DSL-RUN",
             HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Run State",
@@ -1042,7 +1042,7 @@ public static partial class SensorCatalog
             ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-HRS",
+            SensorId: "GEN-001-DSL-HRS",
             HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Runtime Hours",
@@ -1459,6 +1459,15 @@ public static partial class SensorCatalog
         return EnsureSensorsMerged(existing, defaults);
     }
 
+    private static readonly Dictionary<string, string> LegacySensorIdAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SUB-001-AUX-DSL"] = "GEN-001-AUX-DSL",
+        ["SUB-001-DSL-TEMP"] = "GEN-001-DSL-TEMP",
+        ["SUB-001-DSL-OILP"] = "GEN-001-DSL-OILP",
+        ["SUB-001-DSL-RUN"] = "GEN-001-DSL-RUN",
+        ["SUB-001-DSL-HRS"] = "GEN-001-DSL-HRS"
+    };
+
     private static List<SensorHealthRecord> EnsureSensorsMerged(
         IReadOnlyList<SensorHealthRecord>? existing,
         IReadOnlyList<SensorHealthRecord> defaults)
@@ -1474,13 +1483,18 @@ public static partial class SensorCatalog
 
         foreach (var rec in existing)
         {
-            seen.Add(rec.SensorId);
-            if (defaultsById.TryGetValue(rec.SensorId, out var def))
+            string canonicalId = LegacySensorIdAliases.TryGetValue(rec.SensorId, out string? mapped) ? mapped : rec.SensorId;
+            if (!seen.Add(canonicalId))
             {
-                // Always reconcile canonical 4-tier linkage (HostEntityId, ComponentKey, ControllerModuleId)
-                // so legacy saves seamlessly migrate re-homed sensors (e.g., GEN-001 diesel sensors in BL-115).
+                continue;
+            }
+            if (defaultsById.TryGetValue(canonicalId, out var def))
+            {
+                // Always reconcile canonical 4-tier linkage (SensorId, HostEntityId, ComponentKey, ControllerModuleId)
+                // so legacy saves seamlessly migrate re-homed sensors (e.g., GEN-001 diesel sensors in BL-115/BL-116).
                 result.Add(rec with
                 {
+                    SensorId = def.SensorId,
                     HostEntityId = def.HostEntityId,
                     ComponentKey = def.ComponentKey,
                     ControllerModuleId = def.ControllerModuleId

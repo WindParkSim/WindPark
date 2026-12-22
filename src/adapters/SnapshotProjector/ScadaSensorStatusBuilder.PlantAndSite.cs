@@ -512,7 +512,7 @@ public static partial class ScadaSensorStatusBuilder
             ? ScadaSensorHealthLevel.CRITICAL
             : (subTel.DieselFuelReservePct <= 30.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
-            "SUB-001-AUX-DSL", "Grid / BESS",
+            "GEN-001-AUX-DSL", "Grid / BESS",
             "Black-Start Diesel Fuel Level",
             dieselLevel, subTel.DieselRunState == 1 ? "RUNNING" : dieselLevel.ToString(),
             baseMs: 920, jitterMs: 110, tick,
@@ -526,7 +526,7 @@ public static partial class ScadaSensorStatusBuilder
             ? ScadaSensorHealthLevel.CRITICAL
             : (subTel.DieselTempC >= 96.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
         list.Add(MakeSensor(
-            "SUB-001-DSL-TEMP", "Grid / BESS",
+            "GEN-001-DSL-TEMP", "Grid / BESS",
             "Backup Diesel Coolant Temperature",
             dieselTempLevel, dieselTempLevel.ToString(),
             baseMs: 840, jitterMs: 95, tick,
@@ -542,7 +542,7 @@ public static partial class ScadaSensorStatusBuilder
                 : (subTel.DieselOilPressureBar <= 2.6 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE))
             : ScadaSensorHealthLevel.ONLINE;
         list.Add(MakeSensor(
-            "SUB-001-DSL-OILP", "Grid / BESS",
+            "GEN-001-DSL-OILP", "Grid / BESS",
             "Backup Diesel Oil Pressure",
             dieselOilLevel, subTel.DieselRunState == 1 ? dieselOilLevel.ToString() : "IDLE",
             baseMs: 820, jitterMs: 90, tick,
@@ -559,7 +559,7 @@ public static partial class ScadaSensorStatusBuilder
             ? "RUN (1)"
             : (plant.DieselFailedToStartLocked ? "LOCKED (0)" : "OFF (0)");
         list.Add(MakeSensor(
-            "SUB-001-DSL-RUN", "Grid / BESS",
+            "GEN-001-DSL-RUN", "Grid / BESS",
             "Backup Diesel Run State",
             dieselRunLevel, dieselRunLabel,
             baseMs: 780, jitterMs: 80, tick,
@@ -570,7 +570,7 @@ public static partial class ScadaSensorStatusBuilder
             plantHealthMap));
 
         list.Add(MakeSensor(
-            "SUB-001-DSL-HRS", "Grid / BESS",
+            "GEN-001-DSL-HRS", "Grid / BESS",
             "Backup Diesel Runtime Hours",
             ScadaSensorHealthLevel.ONLINE, "LOGGED",
             baseMs: 960, jitterMs: 100, tick,

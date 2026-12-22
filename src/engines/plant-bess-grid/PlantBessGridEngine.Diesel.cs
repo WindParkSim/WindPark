@@ -41,7 +41,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-DSL-RUN",
+                    ["sensorId"] = "GEN-001-DSL-RUN",
                     ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
                 }));
             return false;
@@ -62,7 +62,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-AUX-DSL",
+                    ["sensorId"] = "GEN-001-AUX-DSL",
                     ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
                 }));
             return false;
@@ -83,7 +83,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-DSL-RUN",
+                    ["sensorId"] = "GEN-001-DSL-RUN",
                     ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
                 }));
             return false;
@@ -105,7 +105,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-DSL-HRS",
+                    ["sensorId"] = "GEN-001-DSL-HRS",
                     ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
                 }));
             return false;
@@ -127,7 +127,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-DSL-HRS",
+                    ["sensorId"] = "GEN-001-DSL-HRS",
                     ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
                 }));
             return false;
@@ -175,7 +175,7 @@ public sealed partial class PlantBessGridEngine
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                    ["sensorId"] = "SUB-001-DSL-RUN",
+                    ["sensorId"] = "GEN-001-DSL-RUN",
                     ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
                 }));
             return false;
@@ -351,7 +351,7 @@ public sealed partial class PlantBessGridEngine
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorId"] = "SUB-001-DSL-RUN",
+                            ["sensorId"] = "GEN-001-DSL-RUN",
                             ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
                         }));
                 }
@@ -373,7 +373,7 @@ public sealed partial class PlantBessGridEngine
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-AUX-DSL",
+                        ["sensorId"] = "GEN-001-AUX-DSL",
                         ["sensorSource"] = "Black-Start Diesel Fuel Level (GEN-001-RTU-AUX)"
                     }));
 

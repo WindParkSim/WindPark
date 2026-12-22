@@ -333,9 +333,9 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
 
-        // Seed Plant Emergency in Step 8 (awaiting 7-area safety inspection) with switchyard breakers isolated
+        // Seed Plant Emergency in Step 8 (awaiting 7-area safety inspection) with switchyard breakers isolated (GEN-001 tie stays closed for emergency aux power)
         var isolatedAssets = (world.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
-            .Select(a => a with { BreakerClosed = false, LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false })
+            .Select(a => a with { BreakerClosed = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase), LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false })
             .ToList();
         world = world with
         {
