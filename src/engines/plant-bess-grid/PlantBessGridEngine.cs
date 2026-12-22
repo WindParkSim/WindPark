@@ -127,7 +127,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        // Ensure every active turbine feeder (FDR-001..FDR-008) is represented dynamically in ElectricalAssets (BL-005/BL-041).
+        // Ensure every active turbine feeder (FDR-001..FDR-008) is represented dynamically in ElectricalAssets (BL-005/BL-041),
+        // and backfill GEN-001 Backup Diesel Generator tie breaker on commissioned Tier 1+ substations (BL-117).
+        if (prev.SubstationTier >= 1
+            && assets.Any(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase))
+            && !assets.Any(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
+        {
+            assets.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"));
+        }
         foreach (string fid in input.ReadOnlyWorld.TurbineFleet.Turbines
             .Select(static t => t.FeederId)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -340,6 +347,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     {
                         assets.Add(new ElectricalAssetState("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"));
                     }
+                    if (!assets.Any(a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        assets.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"));
+                    }
                 }
             }
         }
@@ -453,146 +464,20 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             || string.Equals(dTid, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))))));
         bool xfmrDgaCreepTriggered = false;
 
-        bool TryStartDieselGenerator(string contextLabel)
-        {
-            if (nextDieselFuelPct <= 0.5)
-            {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-empty-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "AUX_BUS_SWITCH_BLOCKED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-401",
-                    Summary: "SUB-001: Backup diesel generator start failed. Fuel tank empty.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-AUX-DSL",
-                        ["sensorSource"] = "Black-Start Diesel Fuel Level (SUB-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            if (nextDieselLocked)
-            {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-lock-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_START_FAILED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-402",
-                    Summary: "SUB-001: Backup diesel generator start failed. Mechanical/start lockout active.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-DSL-RUN",
-                        ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            if (nextDieselLifespanPct <= 0.0)
-            {
-                nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-life-lock-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_OVERHAUL_REQUIRED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-404",
-                    Summary: "SUB-001: Backup diesel generator start failed. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-DSL-HRS",
-                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
-            {
-                nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-svc-lock-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_SERVICE_LOCKOUT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-404",
-                    Summary: "SUB-001: Backup diesel generator start failed. 720-hour (30-day) continuous service limit exceeded.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-DSL-HRS",
-                        ["sensorSource"] = "Backup Diesel Total Runtime Hours (SUB-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            if (nextDieselStarterBattV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV)
-            {
-                nextDieselStarterBattV = Math.Max(15.0, Math.Round(nextDieselStarterBattV - 0.8, 2));
-                nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-lowbatt-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "GEN-001",
-                    EventType: "DIESEL_GEN_START_FAILED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-402",
-                    Summary: $"GEN-001: Backup diesel generator failed to crank during {contextLabel} (starting battery {nextDieselStarterBattV:F1} V DC < {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V minimum). Start lockout latched.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                        ["sensorId"] = "GEN-001-BATT-V",
-                        ["sensorSource"] = "Backup Diesel Starting Battery Voltage (GEN-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            int daysSinceTest = Math.Max(0, dieselCurrentDay - nextDieselLastTestDay);
-            if (daysSinceTest >= DispatchPricingPolicy.DieselTestIntervalDays
-                && dieselRng.NextUnitDouble() < DispatchPricingPolicy.DieselUntestedFailToStartProbability)
-            {
-                nextDieselStarterBattV = Math.Max(16.0, Math.Round(nextDieselStarterBattV - DispatchPricingPolicy.DieselStarterBatteryCrankDropV, 2));
-                nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-dsl-untested-fail-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_START_FAILED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-402",
-                    Summary: $"SUB-001: Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test; > 90-day test window). Start fault latched.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-DSL-RUN",
-                        ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
-                    }));
-                return false;
-            }
-
-            // Cranking starter motor draws a real voltage drop that the engine alternator replenishes while running.
-            nextDieselStarterBattV = Math.Max(16.0, Math.Round(nextDieselStarterBattV - DispatchPricingPolicy.DieselStarterBatteryCrankDropV, 2));
-            return true;
-        }
+        bool TryStartDieselGenerator(string contextLabel) =>
+            TryStartDieselGeneratorCore(
+                contextLabel,
+                input.Tick,
+                assets,
+                emitted,
+                nextDieselFuelPct,
+                nextDieselLifespanPct,
+                nextDieselServiceHours,
+                dieselCurrentDay,
+                nextDieselLastTestDay,
+                dieselRng.NextUnitDouble,
+                ref nextDieselLocked,
+                ref nextDieselStarterBattV);
 
         void TriggerStationBlackoutLockout(string causeSummary)
         {
@@ -621,9 +506,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        // Process Backup Diesel Generator work order completions (Inspect, Service, Test, Bulk Fuel Delivery)
+        // Process Backup Diesel Generator work order completions (Inspect, Service, Test, Major Overhaul, Bulk Fuel Delivery)
         ProcessDieselWorkOrderCompletions(
             input,
+            assets,
             emitted,
             dieselTankCapGal,
             dieselCurrentDay,
@@ -822,6 +708,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && string.Equals(cmd.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
                 && nextBessSocPct > 10.0
                 && !nextThermalLockout;
+            bool isGenLocalBlackStartBreakerClose = cmd.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET
+                && string.Equals(cmd.TargetEntityId, "GEN-001", StringComparison.OrdinalIgnoreCase);
             bool isBessLocalBlackStartMode = cmd.CommandType == CommandType.SET_BESS_PCS_MODE
                 && cmd.Payload.TryGetValue("mode", out string? blkMode)
                 && string.Equals(blkMode, nameof(BessPcsMode.ISLANDED_BLACK_START), StringComparison.OrdinalIgnoreCase);
@@ -832,6 +720,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && cmd.CommandType != CommandType.PLANT_EMERGENCY_STOP
                 && cmd.CommandType != CommandType.RESET_PLANT_EMERGENCY
                 && !isBessLocalBlackStartBreakerClose
+                && !isGenLocalBlackStartBreakerClose
                 && !isBessLocalBlackStartMode)
             {
                 emitted.Add(new EventEnvelope(
@@ -1372,6 +1261,31 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         if (asset.BreakerClosed)
                         {
                             assets[idx] = asset with { BreakerClosed = false };
+                            if (string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                                && (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselSpoolUpTicks > 0 || nextDieselTestTicks > 0))
+                            {
+                                nextDieselSpoolUpTicks = 0;
+                                nextDieselTestTicks = 0;
+                                nextDieselAtsAutoStarted = false;
+                                nextDieselAtsRetransferTicks = 0;
+                                if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                                {
+                                    var subCur = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                                    bool subClosedHealthy = subCur is not null && subCur.BreakerClosed && !subCur.LotoLocked && !subCur.Faulted && !subCur.FireActive && !subCur.EmergencyLockout;
+                                    if (!nextUtilityBlackout && subClosedHealthy)
+                                    {
+                                        auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                                    }
+                                    else if (nextUpsChargePct > 1.0)
+                                    {
+                                        auxBusSource = AuxBusSource.UPS_BATTERY;
+                                    }
+                                    else
+                                    {
+                                        TriggerStationBlackoutLockout("GEN-001 tie breaker opened while energizing station aux bus");
+                                    }
+                                }
+                            }
                             emitted.Add(new EventEnvelope(
                                 EventId: $"elec-iso-{asset.AssetId}-t{input.Tick}",
                                 Tick: input.Tick,
@@ -1424,6 +1338,28 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 $"{asset.AssetId}: Electrical LOTO rejected. Breaker closed."));
                             break;
                         }
+                        if (string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                            && (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselSpoolUpTicks > 0 || nextDieselTestTicks > 0))
+                        {
+                            emitted.Add(new EventEnvelope(
+                                EventId: $"elec-loto-gen-run-{asset.AssetId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.PLANT_BESS_GRID,
+                                TargetEntityId: asset.AssetId,
+                                EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+                                Severity: AlarmSeverity.WARNING,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "LOTO-202",
+                                Summary: "GEN-001: Electrical LOTO rejected. Backup diesel generator is currently running/energized.",
+                                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Backup Diesel Safety Interlock (GEN-001-RTU-AUX)" }));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                "GEN-001: Electrical LOTO rejected while diesel generator is running."));
+                            break;
+                        }
 
                         assets[idx] = asset with { LotoLocked = true, BreakerClosed = false };
                         emitted.Add(new EventEnvelope(
@@ -1470,11 +1406,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         break;
 
                     case CommandType.RESTORE_ELECTRICAL_ASSET:
-                        bool isBessEmergencyReconnect = string.Equals(asset.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                        bool isBlackStartEmergencyReconnect = (string.Equals(asset.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
                             && plantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
                                 or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
                                 or PlantEmergencyPhase.STEP_9_SYS_ARMING;
-                        if (plantEmergencyActive && !isBessEmergencyReconnect)
+                        if (plantEmergencyActive && !isBlackStartEmergencyReconnect)
                         {
                             emitted.Add(new EventEnvelope(
                                 EventId: $"emerg-brk-blk-{asset.AssetId}-t{input.Tick}",

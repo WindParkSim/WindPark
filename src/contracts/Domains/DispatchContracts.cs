@@ -953,6 +953,7 @@ public static class DispatchPricingPolicy
         new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks"),
         new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
         new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"),
+        new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"),
         new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker")
     ];
 }

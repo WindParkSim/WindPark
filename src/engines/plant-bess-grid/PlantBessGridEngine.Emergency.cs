@@ -99,7 +99,8 @@ public sealed partial class PlantBessGridEngine
                     int openedBreakers = 0;
                     for (int ai = 0; ai < assets.Count; ai++)
                     {
-                        if (assets[ai].BreakerClosed)
+                        if (assets[ai].BreakerClosed
+                            && !string.Equals(assets[ai].AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
                         {
                             assets[ai] = assets[ai] with { BreakerClosed = false };
                             openedBreakers++;
@@ -125,7 +126,7 @@ public sealed partial class PlantBessGridEngine
                 break;
 
             case PlantEmergencyPhase.STEP_6_ISOLATE_SWITCHYARD:
-                if (assets.All(static a => !a.BreakerClosed))
+                if (assets.Where(static a => !string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)).All(static a => !a.BreakerClosed))
                 {
                     plantEmergencyPhase = PlantEmergencyPhase.STEP_7_NORMALIZE_CONTROLS;
                     emitted.Add(new EventEnvelope(

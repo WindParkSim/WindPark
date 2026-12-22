@@ -40,6 +40,15 @@
       "lotoScope": "ELECTRICAL_ASSET"
     },
     {
+      "locationId": "GEN-001",
+      "displayName": "Backup Diesel Generator Pad (1.5 MW Black-Start)",
+      "category": "ELECTRICAL_SYSTEM",
+      "compassSector": "Central Ridge",
+      "relativeOrientationNote": "Adjacent to the Central Switchyard auxiliary control house with 10,000-gal ULSD bulk tank (Requires GEN-001 Breaker Open + Electrical LOTO for overhaul/upgrades).",
+      "requiresLoto": true,
+      "lotoScope": "ELECTRICAL_ASSET"
+    },
+    {
       "locationId": "ADM-001",
       "displayName": "Main Administrative & SCADA Control Building",
       "category": "ADMIN_BUILDING",
@@ -1478,6 +1487,7 @@
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "INSP",
       "allowedControllerKeys": [
+        "diesel-gen",
         "station-aux"
       ],
       "requiresVehicleExit": true,
@@ -1512,6 +1522,7 @@
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "SERV",
       "allowedControllerKeys": [
+        "diesel-gen",
         "station-aux"
       ],
       "requiresVehicleExit": true,
@@ -1546,11 +1557,47 @@
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "TEST",
       "allowedControllerKeys": [
+        "diesel-gen",
         "station-aux"
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 10
+    },
+    {
+      "templateId": "pw-diesel-gen-overhaul",
+      "displayName": "Backup Diesel Generator Major Overhaul & Rebuild",
+      "resourceType": "PLANT_WORKFORCE",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": true,
+      "baseCostUsd": 18500,
+      "normalPlanningHoursMin": 6,
+      "normalPlanningHoursMax": 16,
+      "emergencyStagingMin": 30,
+      "workDurationTicks": 360,
+      "description": "Perform a complete top-end and block overhaul on the GEN-001 backup diesel generator, restoring cumulative engine lifespan to 100%, resetting the 720-hour service interval, servicing the starting battery, and clearing mechanical lockouts (Requires GEN-001 Breaker Open + Electrical LOTO).",
+      "workOrderTypeCode": "ELC",
+      "workOrderRoleCode": "DSLO",
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "PLANT_WORKFORCE",
+      "jobActionType": "OVHL",
+      "allowedControllerKeys": [
+        "diesel-gen",
+        "station-aux"
+      ],
+      "requiresVehicleExit": true,
+      "stagingDelayMultiplier": 1.2,
+      "demobilizationBaseMinutes": 15
     },
     {
       "templateId": "ec-diesel-fuel-delivery",

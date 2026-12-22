@@ -207,6 +207,20 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-117: Backfill GEN-001 Backup Diesel Generator tie breaker into ElectricalAssets for legacy saves with a commissioned substation.
+        var elecPlant = nextState.PlantBessGrid;
+        if (elecPlant.SubstationTier >= 1
+            && elecPlant.ElectricalAssets is { Count: > 0 }
+            && !elecPlant.ElectricalAssets.Any(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
+        {
+            var withGen = elecPlant.ElectricalAssets.ToList();
+            withGen.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"));
+            nextState = nextState with
+            {
+                PlantBessGrid = elecPlant with { ElectricalAssets = withGen }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

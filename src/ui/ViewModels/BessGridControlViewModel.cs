@@ -439,12 +439,12 @@ public sealed class BessGridControlViewModel : ObservableBase
         OnPropertyChanged(nameof(AuxBessVisualState));
         OnPropertyChanged(nameof(RampInVisualState));
 
-        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, FDR-001..FDR-008)
+        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, GEN-001, FDR-001..FDR-008)
         var rawAssets = plant.ElectricalAssets is { Count: > 0 }
             ? plant.ElectricalAssets
             : DispatchPricingPolicy.CreateDefaultElectricalAssets();
         var assets = rawAssets
-            .OrderBy(static a => a.AssetId == "SUB-001" ? 0 : (a.AssetId == "BES-001" ? 1 : 2))
+            .OrderBy(static a => a.AssetId == "SUB-001" ? 0 : (a.AssetId == "BES-001" ? 1 : (a.AssetId == "GEN-001" ? 2 : 3)))
             .ThenBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -463,7 +463,8 @@ public sealed class BessGridControlViewModel : ObservableBase
                 && r.ProgressState == ActuatorProgressState.REJECTED);
 
             // Reconcile pending breaker & LOTO visual states strictly on engine confirmation, explicit REJECTED receipt, or interlock/emergency/blackout block.
-            bool isBessEmergencyReconnect = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+            bool isBlackStartEmergencyReconnect = (string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
                 && snapshot.PlantBessGrid.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
                     or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
                     or PlantEmergencyPhase.STEP_9_SYS_ARMING;
@@ -473,12 +474,19 @@ public sealed class BessGridControlViewModel : ObservableBase
                 && hasBess
                 && plant.BessSocPct > 10.0
                 && !plant.BessThermalLockoutActive;
+            bool canLocalGenBlackStartClose = isStationBlackout
+                && !a.BreakerClosed
+                && string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+            bool isGenRunning = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                && (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                    || plant.DieselSpoolUpTicksRemaining > 0
+                    || plant.DieselTestRunTicksRemaining > 0);
             bool breakerRejected = breakerRejectReceipt is not null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
+                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBlackStartEmergencyReconnect;
                 bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    && !(pb.TargetClosed && canLocalBessBlackStartClose);
+                    && !(pb.TargetClosed && (canLocalBessBlackStartClose || canLocalGenBlackStartClose));
                 bool blocked = blockedByBlackout
                     || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
                 bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
@@ -546,7 +554,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             string actionLabel = pendingBreakerTarget.HasValue
                 ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
                 : (a.BreakerClosed ? "Isolate / Open" : "Restore / Close");
-            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose)
+            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose || canLocalGenBlackStartClose)
                 && !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive));
@@ -556,7 +564,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                 : (isLoto ? "Remove LOTO" : "Engage LOTO");
             bool canToggleLoto = !pendingLotoTarget.HasValue
                 && !pendingBreakerTarget.HasValue
-                && (isLoto || isIsolated);
+                && (isLoto || (isIsolated && !isGenRunning));
 
             // Exception-only outer row border: neutral dark slate when nominal (ENERGIZED); colored only for LOTO / Isolated Warning / Fault / Fire
             Brush rowBorderBrush = (a.FireActive || a.Faulted || a.EmergencyLockout)

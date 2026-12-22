@@ -139,7 +139,9 @@ public sealed record MimicAuxBusModel(
     string AtsSubLabel,
     string DieselValueLabel,
     string DieselSubLabel,
-    string UpsSubLabel);
+    string UpsSubLabel,
+    bool DieselBreakerClosed = true,
+    bool DieselLotoLocked = false);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -918,11 +920,16 @@ public static class PlantGridMimicModelBuilder
         var src = plant.AuxBusSource;
         bool deadBus = src == AuxBusSource.DE_ENERGIZED;
         bool gridAuxActive = subBuilt && !subLoto && !utilityBlackout && !plantEmergency && src == AuxBusSource.GRID_STATION_SERVICE;
+        var genAsset = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+        bool dieselBreakerClosed = genAsset?.BreakerClosed ?? true;
+        bool dieselLotoLocked = genAsset?.LotoLocked ?? false;
         bool dieselStartFailed = plant.DieselFailedToStartLocked;
         bool dieselTestOrSpool = plant.DieselTestRunTicksRemaining > 0 || plant.DieselSpoolUpTicksRemaining > 0;
-        bool dieselRunning = src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool;
+        bool dieselRunning = (src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool)
+            && dieselBreakerClosed && !dieselLotoLocked;
 
-        bool dslToAts = src == AuxBusSource.BACKUP_DIESEL_GENERATOR && !dieselStartFailed;
+        bool dslToAts = src == AuxBusSource.BACKUP_DIESEL_GENERATOR && !dieselStartFailed && dieselBreakerClosed && !dieselLotoLocked;
         bool upsToAts = src == AuxBusSource.UPS_BATTERY && plant.UpsChargePct > 0.1;
         bool atsToUps = !deadBus && !upsToAts;
 
@@ -946,16 +953,24 @@ public static class PlantGridMimicModelBuilder
         double liveDieselMw = subTel.DieselActivePowerKw > 0.01
             ? subTel.DieselActivePowerKw / 1000.0
             : (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0) + Math.Max(0.0, dieselToBessMw);
-        string dieselVal = dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%";
-        string dieselSub = dieselStartFailed
-            ? "LOCKED"
-            : plant.DieselSpoolUpTicksRemaining > 0
-                ? "SPOOLING"
-                : plant.DieselTestRunTicksRemaining > 0
-                    ? "TEST RUN"
-                    : src == AuxBusSource.BACKUP_DIESEL_GENERATOR
-                        ? $"{liveDieselMw:F2} MW"
-                        : "STANDBY";
+        string dieselVal = dieselLotoLocked
+            ? "LOTO"
+            : (!dieselBreakerClosed
+                ? "OPEN"
+                : (dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%"));
+        string dieselSub = dieselLotoLocked
+            ? "LOCKED OUT"
+            : (!dieselBreakerClosed
+                ? "ISOLATED"
+                : (dieselStartFailed
+                    ? "LOCKED"
+                    : plant.DieselSpoolUpTicksRemaining > 0
+                        ? "SPOOLING"
+                        : plant.DieselTestRunTicksRemaining > 0
+                            ? "TEST RUN"
+                            : src == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                                ? $"{liveDieselMw:F2} MW"
+                                : "STANDBY"));
 
         string upsSub = deadBus ? "DEPLETED" : (upsToAts ? "BRIDGING" : "FLOAT");
 
@@ -975,7 +990,9 @@ public static class PlantGridMimicModelBuilder
             AtsSubLabel: atsSub,
             DieselValueLabel: dieselVal,
             DieselSubLabel: dieselSub,
-            UpsSubLabel: upsSub);
+            UpsSubLabel: upsSub,
+            DieselBreakerClosed: dieselBreakerClosed,
+            DieselLotoLocked: dieselLotoLocked);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(

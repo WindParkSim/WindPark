@@ -177,7 +177,9 @@ public sealed partial class WorkFleetEmergencyEngine
             ? rawNotes.Trim()
             : null;
         string targetEntityId = ResolveUpgradeTargetEntityId(spec);
-        bool requiresLoto = spec.LotoGateKind is UpgradeLotoGateKind.SUB_LOTO or UpgradeLotoGateKind.BESS_LOTO;
+        bool requiresLoto = spec.LotoGateKind is UpgradeLotoGateKind.SUB_LOTO
+            or UpgradeLotoGateKind.BESS_LOTO
+            or UpgradeLotoGateKind.GEN_LOTO;
 
         orders.Add(new WorkOrderRecord(
             WorkOrderId: projectId,
@@ -431,6 +433,12 @@ public sealed partial class WorkFleetEmergencyEngine
             bool ready = bes is not null && !bes.BreakerClosed && bes.LotoLocked;
             return ready ? null : "Awaiting BES-001 Isolation + Electrical LOTO.";
         }
+        if (gateKind == UpgradeLotoGateKind.GEN_LOTO)
+        {
+            var gen = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+            bool ready = gen is not null && !gen.BreakerClosed && gen.LotoLocked;
+            return ready ? null : "Awaiting GEN-001 Breaker Open + Electrical LOTO.";
+        }
         return null;
     }
 
@@ -530,17 +538,24 @@ public sealed partial class WorkFleetEmergencyEngine
         }
     }
 
-    private static string ResolveUpgradeTargetEntityId(UpgradeCatalogItem spec) => spec.SysTab switch
+    private static string ResolveUpgradeTargetEntityId(UpgradeCatalogItem spec)
     {
-        UpgradeSysTab.SUBSTATION => "SUB-001",
-        UpgradeSysTab.BESS => "BES-001",
-        UpgradeSysTab.WORKFORCE => "BAY-001",
-        UpgradeSysTab.HQ => "ADM-001",
-        UpgradeSysTab.PLANT => spec.Scope.StartsWith("MET-", StringComparison.OrdinalIgnoreCase)
-            ? "MET-002"
-            : (spec.Scope.StartsWith("FNC-", StringComparison.OrdinalIgnoreCase) ? "FNC-001" : "SITE"),
-        _ => "SITE"
-    };
+        if (spec.Scope.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
+        {
+            return "GEN-001";
+        }
+        return spec.SysTab switch
+        {
+            UpgradeSysTab.SUBSTATION => "SUB-001",
+            UpgradeSysTab.BESS => "BES-001",
+            UpgradeSysTab.WORKFORCE => "BAY-001",
+            UpgradeSysTab.HQ => "ADM-001",
+            UpgradeSysTab.PLANT => spec.Scope.StartsWith("MET-", StringComparison.OrdinalIgnoreCase)
+                ? "MET-002"
+                : (spec.Scope.StartsWith("FNC-", StringComparison.OrdinalIgnoreCase) ? "FNC-001" : "SITE"),
+            _ => "SITE"
+        };
+    }
 
     private static WorkOrderSubsystem ResolveUpgradeWorkSubsystem(UpgradeCatalogItem spec) => spec.SysTab switch
     {
