@@ -853,13 +853,26 @@ public sealed partial class ScadaMainViewModel
             bool isLoto = a.LotoLocked;
             bool isIsolated = !a.BreakerClosed;
 
-            // Reconcile pending breaker or Electrical LOTO transitions strictly on engine confirmation, interlock block, or tracker rejection.
+            // Reconcile pending breaker or Electrical LOTO transitions strictly on engine confirmation, interlock/emergency block, or tracker rejection.
+            string assetScope = a.AssetId.ToUpperInvariant();
+            string breakerMutex = $"{assetScope}:BREAKER";
+            string lotoMutex = $"{assetScope}:ELEC_LOTO";
+            var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
+            bool breakerRejectedOnSnapshot = activeActuators.Any(r =>
+                string.Equals(r.MutexGroupKey, breakerMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+            bool lotoRejectedOnSnapshot = activeActuators.Any(r =>
+                string.Equals(r.MutexGroupKey, lotoMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+
             bool? pendingBreakerTarget = null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
                 bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
-                if (a.BreakerClosed == pb.TargetClosed || blocked)
+                    || (pb.TargetClosed && (snapshot.PlantBessGrid.PlantEmergencyActive || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
+                if (a.BreakerClosed == pb.TargetClosed || breakerRejectedOnSnapshot || (snapshot.Tick > pb.IssuedTick && blocked) || settledOnLaterTick)
                 {
                     _pendingBreakerTargets.Remove(a.AssetId);
                 }
@@ -872,8 +885,11 @@ public sealed partial class ScadaMainViewModel
             bool? pendingLotoTarget = null;
             if (_pendingElectricalLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
-                if (a.LotoLocked == pl.TargetLocked || blocked)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    || (pl.TargetLocked && a.BreakerClosed);
+                bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
+                if (a.LotoLocked == pl.TargetLocked || lotoRejectedOnSnapshot || (snapshot.Tick > pl.IssuedTick && blocked) || settledOnLaterTick)
                 {
                     _pendingElectricalLotoTargets.Remove(a.AssetId);
                 }

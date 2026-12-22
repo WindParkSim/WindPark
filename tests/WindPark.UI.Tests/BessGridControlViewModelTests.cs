@@ -251,6 +251,70 @@ public sealed class BessGridControlViewModelTests
         Assert.True(bessVm.CanEnableAutoPlantBalance);
     }
 
+    [Fact]
+    public void PlantEmergencySwitchyardBreakerClose_StaysClickable_AndEntersRejectedStateOnEngineRejection()
+    {
+        var session = new StubBessSessionHost();
+        // Put plant in Plant Emergency (Step 8 awaiting safety inspection) with SUB-001 isolated
+        session.UpdateSub001(breakerClosed: false, lotoLocked: false, nextTick: 10);
+        session.SetPlantEmergency(active: true, phase: PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION);
+
+        var vm = new BessGridControlViewModel(session);
+        var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.True(sub.CanToggleBreaker);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
+
+        // Clicking Restore / Close immediately enters EXECUTING pulse at t = 0 ms
+        vm.ToggleFeederBreakerCommand.Execute("SUB-001");
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("CLOSING...", sub.StatusBadge);
+        Assert.Equal("Closing...", sub.ActionLabel);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, sub.BreakerActionState);
+        Assert.Single(session.Commands, c => c.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET && c.TargetEntityId == "SUB-001");
+
+        // Next tick returns REJECTED actuator receipt while breaker remains open -> button exits pulsing via REJECTED state and becomes clickable again
+        var rejectedSnap = session.CurrentSnapshot with
+        {
+            Tick = 11,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with { Tick = 11 },
+            ActiveActuators =
+            [
+                new ActiveActuatorRecord(
+                    ActionBtnTag: "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE",
+                    CommandType: CommandType.RESTORE_ELECTRICAL_ASSET,
+                    Kind: ActionButtonKind.STATEFUL,
+                    TargetEntityId: "SUB-001",
+                    MutexGroupKey: "SUB-001:BREAKER",
+                    ProgressState: ActuatorProgressState.REJECTED,
+                    StartedTick: 11,
+                    CompletedTick: 11,
+                    StatusMessage: "SUB-001: Breaker close failed. Plant Emergency isolation is active.")
+            ]
+        };
+        vm.RefreshFromSnapshot(rejectedSnap);
+
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, sub.BreakerActionState);
+        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.True(sub.CanToggleBreaker);
+        Assert.Contains("Plant Emergency", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+
+        // Subsequent tick without rejection receipt settles cleanly to IDLE
+        var idleSnap = rejectedSnap with
+        {
+            Tick = 12,
+            PlantBessGrid = rejectedSnap.PlantBessGrid with { Tick = 12 },
+            ActiveActuators = Array.Empty<ActiveActuatorRecord>()
+        };
+        vm.RefreshFromSnapshot(idleSnap);
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
+        Assert.True(sub.CanToggleBreaker);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
@@ -260,6 +324,18 @@ public sealed class BessGridControlViewModelTests
         public string? ActiveSaveSlotId => "slot-1";
         public bool DebugUiEnabled => false;
         public ScadaSnapshot CurrentSnapshot { get; private set; } = CreateSnapshot();
+
+        public void SetPlantEmergency(bool active, PlantEmergencyPhase phase)
+        {
+            CurrentSnapshot = CurrentSnapshot with
+            {
+                PlantBessGrid = CurrentSnapshot.PlantBessGrid with
+                {
+                    PlantEmergencyActive = active,
+                    PlantEmergencyPhase = phase
+                }
+            };
+        }
 
         public void UpdateSub001(bool breakerClosed, bool lotoLocked, long nextTick)
         {

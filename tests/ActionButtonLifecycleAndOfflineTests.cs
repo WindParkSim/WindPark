@@ -325,4 +325,128 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.True(sawCompletedReceipt);
         Assert.Contains(allEvents, e => e.AlarmCode == "MAINT-105" && e.TargetEntityId == "TUR-001");
     }
+
+    [Fact]
+    public async Task SwitchyardBreakerAndLotoRejections_EmitRejectedActuatorReceipts_WhileEmergencyCapableControlsStayAvailable()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+
+        // Seed Plant Emergency in Step 8 (awaiting 7-area safety inspection) with switchyard breakers isolated
+        var isolatedAssets = (world.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+            .Select(a => a with { BreakerClosed = false, LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false })
+            .ToList();
+        world = world with
+        {
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                PlantEmergencyActive = true,
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                PlantSafetyInspectionPassed = false,
+                ElectricalAssets = isolatedAssets
+            }
+        };
+
+        await using var orch = new SimulationOrchestrator(
+            masterSeed: 77405UL,
+            simulatedMinutesPerTick: 10,
+            initialState: world,
+            engines:
+            [
+                new WeatherSiteEngine(),
+                new TurbineSubsystemsEngine(),
+                new PlantBessGridEngine(),
+                new WorkFleetEmergencyEngine(),
+                new ChaosEngine()
+            ]);
+
+        using var tracker = new ScadaActionButtonTracker();
+
+        // 1. Attempt to close SUB-001 breaker during Plant Emergency -> EMERG-203 + REJECTED receipt
+        var closeSubCmd = new CommandEnvelope(
+            "close-sub-emerg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>());
+        tracker.RecordSubmission(closeSubCmd, isPaused: false);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING,
+            tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
+
+        orch.EnqueueCommand(closeSubCmd);
+        var rEmerg = await orch.StepTickAsync();
+        Assert.Contains(rEmerg.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
+        var snapEmerg = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rEmerg.EmittedEvents);
+        Assert.Contains(snapEmerg.ActiveActuators!, a =>
+            a.ActionBtnTag == "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE"
+            && a.TargetEntityId == "SUB-001"
+            && a.MutexGroupKey == "SUB-001:BREAKER"
+            && a.ProgressState == ActuatorProgressState.REJECTED);
+
+        tracker.ReconcileSnapshot(snapEmerg);
+        Assert.Equal(ActionButtonLifecycleState.IDLE,
+            tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
+
+        // 2. Engaging Electrical LOTO on an isolated asset and starting Backup Diesel Aux remain permitted during Plant Emergency
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-fdr1-emerg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
+            CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "aux-diesel-emerg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+            CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
+        var rAllowed = await orch.StepTickAsync();
+        Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").LotoLocked);
+        Assert.True(orch.CurrentState.PlantBessGrid.DieselSpoolUpTicksRemaining > 0
+            || orch.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+        Assert.Contains(rAllowed.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == "FDR-001");
+
+        // 3. Clear Plant Emergency and verify LOTO-locked close rejection (LOTO-203 + REJECTED) and LOTO-while-closed rejection (LOTO-202 + REJECTED)
+        var nonEmergAssets = orch.CurrentState.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "FDR-002"
+                ? a with { BreakerClosed = true, LotoLocked = false }
+                : a.AssetId == "BES-001"
+                    ? a with { BreakerClosed = false, LotoLocked = false, Faulted = true }
+                    : a)
+            .ToList();
+        var nonEmergWorld = orch.CurrentState with
+        {
+            PlantBessGrid = orch.CurrentState.PlantBessGrid with
+            {
+                PlantEmergencyActive = false,
+                PlantEmergencyPhase = PlantEmergencyPhase.NONE,
+                PlantSafetyInspectionPassed = true,
+                ElectricalAssets = nonEmergAssets
+            }
+        };
+        await using var orch2 = new SimulationOrchestrator(
+            masterSeed: 77406UL,
+            simulatedMinutesPerTick: 10,
+            initialState: nonEmergWorld,
+            engines:
+            [
+                new WeatherSiteEngine(),
+                new TurbineSubsystemsEngine(),
+                new PlantBessGridEngine(),
+                new WorkFleetEmergencyEngine(),
+                new ChaosEngine()
+            ]);
+
+        orch2.EnqueueCommand(new CommandEnvelope(
+            "close-loto-fdr1", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
+            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch2.EnqueueCommand(new CommandEnvelope(
+            "close-fault-bes1", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch2.EnqueueCommand(new CommandEnvelope(
+            "loto-closed-fdr2", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-002",
+            CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+
+        var rRej = await orch2.StepTickAsync();
+        Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "LOTO-203" && e.TargetEntityId == "FDR-001");
+        Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "ELEC-204" && e.TargetEntityId == "BES-001");
+        Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "LOTO-202" && e.TargetEntityId == "FDR-002");
+
+        var snapRej = ScadaSnapshotProjector.Project(orch2.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rRej.EmittedEvents);
+        Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "FDR-001:BREAKER" && a.ProgressState == ActuatorProgressState.REJECTED);
+        Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "BES-001:BREAKER" && a.ProgressState == ActuatorProgressState.REJECTED);
+        Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "FDR-002:ELEC_LOTO" && a.ProgressState == ActuatorProgressState.REJECTED);
+    }
 }

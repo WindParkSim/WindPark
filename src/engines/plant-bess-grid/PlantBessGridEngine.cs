@@ -1395,7 +1395,16 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && !string.IsNullOrWhiteSpace(cmd.TargetEntityId))
             {
                 int idx = assets.FindIndex(a => string.Equals(a.AssetId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                if (idx < 0) continue;
+                if (idx < 0)
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        input.Tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{cmd.TargetEntityId}: Unknown switchyard asset."));
+                    continue;
+                }
                 var asset = assets[idx];
 
                 switch (cmd.CommandType)
@@ -1416,10 +1425,25 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 Summary: $"{asset.AssetId}: {asset.DisplayName} breaker opened and isolated.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Substation Switchgear PLC ({asset.AssetId})" }));
                         }
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.COMPLETED,
+                            $"{asset.AssetId}: Breaker opened and isolated."));
                         break;
 
                     case CommandType.ENGAGE_ELECTRICAL_LOTO:
-                        if (asset.LotoLocked) break;
+                        if (asset.LotoLocked)
+                        {
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.COMPLETED,
+                                $"{asset.AssetId}: Electrical LOTO already active."));
+                            break;
+                        }
                         if (asset.BreakerClosed)
                         {
                             emitted.Add(new EventEnvelope(
@@ -1433,6 +1457,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 AlarmCode: "LOTO-202",
                                 Summary: $"{asset.AssetId}: Electrical LOTO rejected. {asset.DisplayName} breaker closed.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{asset.AssetId}: Electrical LOTO rejected. Breaker closed."));
                             break;
                         }
 
@@ -1448,6 +1478,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             AlarmCode: "LOTO-101",
                             Summary: $"{asset.AssetId}: Electrical LOTO engaged on {asset.DisplayName}.",
                             Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.COMPLETED,
+                            $"{asset.AssetId}: Electrical LOTO engaged."));
                         break;
 
                     case CommandType.REMOVE_ELECTRICAL_LOTO:
@@ -1466,6 +1502,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 Summary: $"{asset.AssetId}: Electrical LOTO removed from {asset.DisplayName}. Asset remains isolated.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
                         }
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.COMPLETED,
+                            $"{asset.AssetId}: Electrical LOTO removed."));
                         break;
 
                     case CommandType.RESTORE_ELECTRICAL_ASSET:
@@ -1482,6 +1524,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 AlarmCode: "EMERG-203",
                                 Summary: $"{asset.AssetId}: Breaker close command failed. Plant Emergency isolation is active.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{asset.AssetId}: Breaker close failed. Plant Emergency isolation is active."));
                             break;
                         }
                         if (asset.LotoLocked)
@@ -1497,6 +1545,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 AlarmCode: "LOTO-203",
                                 Summary: $"{asset.AssetId}: Breaker close rejected. Electrical LOTO active on {asset.DisplayName}.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{asset.AssetId}: Breaker close rejected. Electrical LOTO active."));
                             break;
                         }
                         if (asset.EmergencyLockout || asset.FireActive || asset.Faulted)
@@ -1512,6 +1566,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 AlarmCode: "ELEC-204",
                                 Summary: $"{asset.AssetId}: Breaker close rejected. Fault/fire lockout active on {asset.DisplayName}.",
                                 Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Protection Relay ({asset.AssetId})" }));
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.PLANT_BESS_GRID,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{asset.AssetId}: Breaker close rejected. Fault/fire lockout active."));
                             break;
                         }
 
@@ -1527,6 +1587,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             AlarmCode: "ELEC-102",
                             Summary: $"{asset.AssetId}: {asset.DisplayName} breaker closed and re-energized.",
                             Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Substation Switchgear PLC ({asset.AssetId})" }));
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.PLANT_BESS_GRID,
+                            cmd,
+                            ActuatorProgressState.COMPLETED,
+                            $"{asset.AssetId}: Breaker closed and re-energized."));
                         break;
                 }
             }
