@@ -53,8 +53,11 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     private string? _initializedForOrderId;
 
     private string _footerStatusBadge = "LIVE";
-    private string _footerStatusMessage = "Review work order status, log operator notes, or link related tickets.";
+    private string _footerStatusMessage = string.Empty;
     private ScadaStatusSeverity _footerStatusSeverity = ScadaStatusSeverity.Info;
+    private string? _transientFooterBadge;
+    private string? _transientFooterMessage;
+    private ScadaStatusSeverity? _transientFooterSeverity;
 
     public WorkOrderDetailViewModel(ISimulationSessionHost session, string workOrderId)
     {
@@ -306,8 +309,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public string DescriptionLocationMeta { get; private set; } = string.Empty;
     public string DescriptionSiteAccessText => string.IsNullOrWhiteSpace(OrientationDisplay) ? string.Empty : $"Site access: {OrientationDisplay}";
     public Visibility DescriptionSiteAccessVisibility => string.IsNullOrWhiteSpace(OrientationDisplay) ? Visibility.Collapsed : Visibility.Visible;
-    public string DescriptionLiveStatusText => string.IsNullOrWhiteSpace(LockReasonDisplay) ? string.Empty : $"Live Status: {LockReasonDisplay}";
-    public Visibility DescriptionLiveStatusVisibility => string.IsNullOrWhiteSpace(LockReasonDisplay) ? Visibility.Collapsed : Visibility.Visible;
+    public string DescriptionLiveStatusText => string.Empty;
+    public Visibility DescriptionLiveStatusVisibility => Visibility.Collapsed;
 
     public Visibility ParentLinksGroupVisibility => ParentLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ChildLinksGroupVisibility => ChildLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -623,17 +626,16 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         if (!res.IsValid)
         {
             errorMessage = res.RejectionReason ?? "Link request rejected.";
-            FooterStatusBadge = "REJECTED";
-            FooterStatusSeverity = ScadaStatusSeverity.Warning;
-            FooterStatusMessage = errorMessage;
+            SetTransientFooterStatus("REJECTED", errorMessage, ScadaStatusSeverity.Warning);
             return false;
         }
 
-        FooterStatusBadge = "LINKED";
-        FooterStatusSeverity = ScadaStatusSeverity.Nominal;
-        FooterStatusMessage = isParentLink
-            ? $"Linked parent ticket {targetWorkOrderId.Trim()}."
-            : $"Linked child ticket {targetWorkOrderId.Trim()}.";
+        SetTransientFooterStatus(
+            "LINKED",
+            isParentLink
+                ? $"Linked parent ticket {targetWorkOrderId.Trim()}."
+                : $"Linked child ticket {targetWorkOrderId.Trim()}.",
+            ScadaStatusSeverity.Nominal);
         return true;
     }
 
@@ -675,9 +677,17 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             CommandType: CommandType.UPDATE_WORK_ORDER_METADATA,
             Payload: payload));
 
-        FooterStatusBadge = "UNLINKED";
-        FooterStatusSeverity = ScadaStatusSeverity.Info;
-        FooterStatusMessage = $"Removed link to {linkedId}.";
+        SetTransientFooterStatus("UNLINKED", $"Removed link to {linkedId}.", ScadaStatusSeverity.Info);
+    }
+
+    private void SetTransientFooterStatus(string badge, string message, ScadaStatusSeverity severity)
+    {
+        _transientFooterBadge = badge;
+        _transientFooterMessage = message;
+        _transientFooterSeverity = severity;
+        FooterStatusBadge = badge;
+        FooterStatusMessage = message;
+        FooterStatusSeverity = severity;
     }
 
     private void SwitchActivePage(int nextIndex)
@@ -687,6 +697,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         _activeWorkOrderId = _groupPages[nextIndex].WorkOrderId;
         _editInputsInitialized = false;
         _initializedForOrderId = null;
+        _transientFooterBadge = null;
+        _transientFooterMessage = null;
+        _transientFooterSeverity = null;
         RefreshFromSnapshot(_session.CurrentSnapshot);
     }
 
@@ -755,6 +768,22 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
                 snapshot.PlantBessGrid.PlantEmergencyActive,
                 snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining);
             (StatusBadge, StatusBrush, StatusBg) = (statusPres.GridLabel, statusPres.ForegroundBrush, statusPres.BackgroundBrush);
+
+            // Drive bottom ScadaStatusBar directly from the live work order status (unless a transient action toast is active)
+            if (string.IsNullOrWhiteSpace(_transientFooterBadge))
+            {
+                FooterStatusBadge = FormatCompactStatusBarBadge(_order, statusPres.GridLabel);
+                FooterStatusMessage = !string.IsNullOrWhiteSpace(_order.GateBlockedReason)
+                    ? _order.GateBlockedReason
+                    : (!string.IsNullOrWhiteSpace(statusPres.DetailTooltip) ? statusPres.DetailTooltip : LockReasonDisplay);
+                FooterStatusSeverity = ResolveStatusBarSeverity(_order);
+            }
+            else
+            {
+                FooterStatusBadge = _transientFooterBadge;
+                FooterStatusMessage = _transientFooterMessage ?? string.Empty;
+                FooterStatusSeverity = _transientFooterSeverity ?? ScadaStatusSeverity.Info;
+            }
 
             if (_order.ResourceType == DispatchResourceType.EMERGENCY_SERVICES)
             {
@@ -1304,6 +1333,34 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(ExpediteShipmentButtonLabel));
         OnPropertyChanged(nameof(HasPendingChanges));
         NotifyEditPreview();
+    }
+
+    private static string FormatCompactStatusBarBadge(WorkOrderRecord order, string gridLabel) => order.Status switch
+    {
+        WorkOrderStatus.WAITING_OFFLINE_WINDOW => "WAITING LOTO",
+        WorkOrderStatus.WAITING_WEATHER_GATE => "WEATHER HOLD",
+        WorkOrderStatus.WAITING_PARTS_OR_CRANE => "WAITING PARTS",
+        WorkOrderStatus.EMERGENCY_HOLD => "EMERG HOLD",
+        WorkOrderStatus.EN_ROUTE_STAGING => "EN ROUTE",
+        WorkOrderStatus.LOTO_ISOLATION => "LOTO CHECK",
+        WorkOrderStatus.ABORTED_FAILED => "ABORTED",
+        _ => gridLabel.ToUpperInvariant()
+    };
+
+    private static ScadaStatusSeverity ResolveStatusBarSeverity(WorkOrderRecord order)
+    {
+        if (order.Status is WorkOrderStatus.ABORTED_FAILED or WorkOrderStatus.EMERGENCY_HOLD
+            || (order.ResourceType == DispatchResourceType.EMERGENCY_SERVICES && order.Status != WorkOrderStatus.COMPLETED && order.Status != WorkOrderStatus.CANCELLED))
+        {
+            return ScadaStatusSeverity.Critical;
+        }
+        return order.Status switch
+        {
+            WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.WAITING_PARTS_OR_CRANE => ScadaStatusSeverity.Warning,
+            WorkOrderStatus.IN_PROGRESS or WorkOrderStatus.COMPLETED => ScadaStatusSeverity.Nominal,
+            WorkOrderStatus.CANCELLED => ScadaStatusSeverity.Offline,
+            _ => ScadaStatusSeverity.Info
+        };
     }
 
     private static SolidColorBrush Freeze(Color c)

@@ -196,10 +196,15 @@ public sealed class WorkTicketSyncAndPriorityTests
         Assert.Equal("CHILD 1", vm.MultiTicketRoleBadge);
         Assert.StartsWith("2 / ", vm.MultiTicketPageCounter);
 
-        // Live WorkOrderDetailViewModel also implements IWorkTicketContext with Sky Blue cost & editable notes on COMPLETED order
+        // Live WorkOrderDetailViewModel also implements IWorkTicketContext with Sky Blue cost,
+        // clean description (no Live Status clutter), live status on bottom status bar, & editable notes on COMPLETED order
         var detailVm = new WorkOrderDetailViewModel(session, "WO-DONE-001");
         Assert.IsAssignableFrom<IWorkTicketContext>(detailVm);
         Assert.Same(skyBlue, detailVm.MetricCostBrush);
+        Assert.Equal(Visibility.Collapsed, detailVm.DescriptionLiveStatusVisibility);
+        Assert.Equal(string.Empty, detailVm.DescriptionLiveStatusText);
+        Assert.Equal("COMPLETED", detailVm.FooterStatusBadge);
+        Assert.False(string.IsNullOrWhiteSpace(detailVm.FooterStatusMessage));
         detailVm.OperatorNotes = "Closed ticket shift note.";
         Assert.True(detailVm.HasPendingChanges);
         var metaCmd = detailVm.BuildUpdateMetadataCommand();
