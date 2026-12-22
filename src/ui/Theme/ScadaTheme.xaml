@@ -129,6 +129,9 @@
          scrollbar thumb that makes scroll position 0 look partially scrolled down. -->
     <Style TargetType="DataGrid">
         <Setter Property="MinRowHeight" Value="26" />
+        <Setter Property="Background" Value="#0E141C" />
+        <Setter Property="RowBackground" Value="#131B24" />
+        <Setter Property="AlternatingRowBackground" Value="#17202B" />
         <Setter Property="RowStyle" Value="{StaticResource ScadaDataGridRowStyle}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -868,5 +871,60 @@
                 </Setter>
             </Trigger>
         </Style.Triggers>
+    </Style>
+    <!-- Dark SCADA CheckBox style (replaces Windows Aero bright white checkbox square) -->
+    <Style x:Key="ScadaCheckBoxStyle" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="#CBD5E1" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
+                        <Border x:Name="Box"
+                                Width="14" Height="14"
+                                Background="#0E151E"
+                                BorderBrush="#3A4F68"
+                                BorderThickness="1"
+                                CornerRadius="3"
+                                VerticalAlignment="Center"
+                                SnapsToDevicePixels="True">
+                            <Path x:Name="CheckMark"
+                                  Data="M 2.5,6.5 L 5.5,9.5 L 11,3.2"
+                                  Stroke="#2DD4BF"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter x:Name="ContentSite"
+                                          Margin="6,0,0,0"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="ContentSite" Property="Margin" Value="0" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="#0C2A2C" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#2DD4BF" />
+                            <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#38BDF8" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Box" Property="Background" Value="#131B24" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#263445" />
+                            <Setter Property="Opacity" Value="0.6" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

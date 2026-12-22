@@ -14,6 +14,13 @@ public partial class WorkOrderDetailWindow : Window
     public WorkOrderDetailWindow(ISimulationSessionHost session, string workOrderId)
     {
         InitializeComponent();
+        if (!DialogSizeMemory.IsSuspended && DialogSizeMemory.TryGetSavedSize("WorkOrderDetailWindow") is null)
+        {
+            var bounds = DispatchOrderWindow.ComputeInitialBounds(
+                Width, Height, MinWidth, MinHeight, SystemParameters.WorkArea, ownerBounds: null);
+            Width = bounds.Width;
+            Height = bounds.Height;
+        }
         DialogSizeMemory.Attach(this, "WorkOrderDetailWindow");
 
         _session = session;
@@ -31,20 +38,61 @@ public partial class WorkOrderDetailWindow : Window
         Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
     }
 
-    private void ApplyPriorityButton_Click(object sender, RoutedEventArgs e)
+    private void SaveChangesButton_Click(object sender, RoutedEventArgs e)
     {
-        var cmd = _viewModel.BuildUpdatePriorityCommand();
-        if (cmd is null) return;
+        bool anySubmitted = false;
+        bool allValid = true;
+        string? lastRejection = null;
 
-        var res = _session.SubmitCommand(cmd);
-        LastActionStatus = res.IsValid
-            ? $"Updated work order {_viewModel.WorkOrderId} priority to {_viewModel.SelectedPriority}."
-            : $"Priority update rejected: {res.RejectionReason}";
+        if (_viewModel.HasPriorityOrAssigneeChange)
+        {
+            var priCmd = _viewModel.BuildUpdatePriorityCommand();
+            if (priCmd is not null)
+            {
+                var res = _session.SubmitCommand(priCmd);
+                anySubmitted = true;
+                if (!res.IsValid)
+                {
+                    allValid = false;
+                    lastRejection = res.RejectionReason;
+                }
+            }
+        }
+        else if (_viewModel.HasNotesChange)
+        {
+            var metaCmd = _viewModel.BuildUpdateMetadataCommand();
+            if (metaCmd is not null)
+            {
+                var res = _session.SubmitCommand(metaCmd);
+                anySubmitted = true;
+                if (!res.IsValid)
+                {
+                    allValid = false;
+                    lastRejection = res.RejectionReason;
+                }
+            }
+        }
 
-        if (res.IsValid)
+        if (!anySubmitted) return;
+
+        LastActionStatus = allValid
+            ? $"Saved updates to work order {_viewModel.WorkOrderId}."
+            : $"Update rejected: {lastRejection}";
+
+        if (allValid)
         {
             Close();
         }
+    }
+
+    private void TicketView_LinkedTicketOpenRequested(object? sender, string linkedWorkOrderId)
+    {
+        if (string.IsNullOrWhiteSpace(linkedWorkOrderId)) return;
+        var linkedWin = new WorkOrderDetailWindow(_session, linkedWorkOrderId)
+        {
+            Owner = this
+        };
+        linkedWin.ShowDialog();
     }
 
     private void CancelOrderButton_Click(object sender, RoutedEventArgs e)

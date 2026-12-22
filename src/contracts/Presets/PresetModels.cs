@@ -117,6 +117,34 @@ public sealed record TurbineModelCapabilities(
 
     public string BuildCompactSummary() => string.Join(" • ", BuildCapabilityBadges());
 
+    /// <summary>
+    /// Returns effective turbine capabilities augmented by any commissioned OEM retrofits
+    /// (BLADE_ANTI_ICE_RETROFIT, HWRT_CONTROL_PACK, STATCOM_REACTIVE_KIT, YAW_BACKUP_BATTERY, OIL_DEBRIS_CMS).
+    /// </summary>
+    public TurbineModelCapabilities WithInstalledRetrofits(IReadOnlyList<string>? installedRetrofits)
+    {
+        if (installedRetrofits is null || installedRetrofits.Count == 0) return this;
+        bool hasAntiIce = HasBladeHeaterSystem || installedRetrofits.Contains("BLADE_ANTI_ICE_RETROFIT", StringComparer.OrdinalIgnoreCase);
+        bool hasHwrt = HighWindRideThroughSupported || installedRetrofits.Contains("HWRT_CONTROL_PACK", StringComparer.OrdinalIgnoreCase);
+        bool hasStatcom = ReactivePowerCapability == ReactivePowerCapability.STOPPED_ROTOR_STATCOM
+            || installedRetrofits.Contains("STATCOM_REACTIVE_KIT", StringComparer.OrdinalIgnoreCase);
+        bool hasYawBatt = HasYawBackupBattery || installedRetrofits.Contains("YAW_BACKUP_BATTERY", StringComparer.OrdinalIgnoreCase);
+        bool hasOilCms = HasOilDebrisMonitor || installedRetrofits.Contains("OIL_DEBRIS_CMS", StringComparer.OrdinalIgnoreCase);
+
+        return this with
+        {
+            HasBladeHeaterSystem = hasAntiIce,
+            BladeHeaterDrawKw = hasAntiIce ? Math.Max(120.0, BladeHeaterDrawKw) : BladeHeaterDrawKw,
+            HighWindRideThroughSupported = hasHwrt,
+            HwrtRampStartMps = hasHwrt ? (HwrtRampStartMps ?? 24.0) : HwrtRampStartMps,
+            HwrtFinalCutOutMps = hasHwrt ? (HwrtFinalCutOutMps ?? 29.0) : HwrtFinalCutOutMps,
+            ReactivePowerCapability = hasStatcom ? ReactivePowerCapability.STOPPED_ROTOR_STATCOM : ReactivePowerCapability,
+            MaxReactiveMvar = hasStatcom ? Math.Max(1.0, MaxReactiveMvar) : MaxReactiveMvar,
+            HasYawBackupBattery = hasYawBatt,
+            HasOilDebrisMonitor = hasOilCms
+        };
+    }
+
     public string BuildUpgradeDeltaSummary(TurbineModelCapabilities? current, int currentSensorCount, int targetSensorCount)
     {
         if (current is null) return string.Empty;
@@ -197,19 +225,31 @@ public static class TurbineRetrofitCatalog
     public static IReadOnlyList<TurbineRetrofitSpec> All { get; } =
     [
         new("SERRATED_BLADES", "Low-Noise Serrated Trailing Edges (DinoTails)", "Serrated Blades", 28_000.0, 120,
-            "-5.2 dBA rotor acoustic noise with <0.5% AEP loss — keeps onshore units quiet at night without deep derating."),
+            "Reduces measured rotor acoustic emission by -5.2 dBA with <0.5% AEP delta, keeping onshore units below night acoustic limits without power derating."),
         new("PROBLADE_LEP", "Polymeric Leading-Edge Armor (ProBlade Ultra LEP)", "ProBlade LEP", 22_000.0, 120,
-            "-55% leading-edge rain/sand erosion wear rate with superior composite blade longevity."),
+            "Cuts blade leading-edge rain, hail, and airborne particulate erosion wear rate by -55%, preserving measured rotor power-curve output."),
         new("ULTRASONIC_BAT", "Nacelle Ultrasonic Bat Deterrent Array", "Ultrasonic Bat", 18_000.0, 90,
-            "Allows continued generation during warm-evening bat curtailment windows while preserving USFWS compliance."),
+            "Emits an ultrasonic deterrent field across the rotor sweep, allowing uninterrupted MW generation during warm-evening low-wind bat activity windows."),
         new("HIGH_TEMP_COOLING", "High-Temp Nacelle Cooling Loop Upgrade", "High-Temp Cooling", 34_000.0, 150,
-            "Raises ambient high-temp derate threshold by +5 °C and lowers stator/converter operating temperature by -4 °C."),
+            "Raises ambient high-temperature derate threshold by +5 C and reduces steady-state generator stator and converter telemetry temperatures by -4 C."),
         new("RADAR_AVIATION_STROBE", "Radar-Activated Aviation Strobe (InteliLight)", "Radar Strobe", 16_000.0, 75,
-            "Night-sky friendly onshore strobe improving community sentiment and cutting beacon burnout wear by 60%."),
+            "Replaces continuous night FAA strobes with aircraft-triggered radar lighting; keeps nacelle beacons dark when airspace is clear and cuts lamp wear by -60%."),
         new("YAW_BACKUP_BATTERY", "Extended Yaw Storm Backup Battery Pack", "Yaw Storm Batt", 32_000.0, 120,
-            "Equips blackout storm-yaw protection (registers -YAW-BATT sensor) or doubles endurance on battery-equipped models."),
+            "Equips DC storm-yaw battery backup (registering -YAW-BATT telemetry) or doubles battery endurance on models with factory yaw backup."),
         new("OIL_DEBRIS_CMS", "Online Ferrous Oil Debris Particle Counter", "Oil Debris CMS", 14_000.0, 90,
-            "Installs inductive ferrous wear particle monitoring (-OIL-DEBRIS / GEAR-205) for early bearing micro-pitting detection.")
+            "Installs inline inductive ferrous wear particle counting (-OIL-DEBRIS / GEAR-205) on geared drivetrains to surface gearbox bearing wear early in SCADA."),
+        new("AERO_VORTEX_GEN", "Aerodynamic Vortex Generators & Gurney Flaps", "Vortex Gen", 15_000.0, 90,
+            "Bonded blade root and mid-span flow-control strips raising measured power-curve output by +2.5% in 5 to 11 m/s winds and lowering blade-root stall vibration."),
+        new("NACELLE_WEATHER_SEALS", "Enhanced Nacelle Weather Seals & Desiccant Kit", "Weather Seals", 12_500.0, 90,
+            "Upgrades hub, hatch, and cable-gland seals to heavy-duty EPDM with desiccant breathers, reducing moisture and salt-spray seal wear rate by -60%."),
+        new("LIGHTNING_BRUSH_KIT", "Upgraded Lightning Receptors & Carbon Ground Brushes", "Lightning Kit", 14_500.0, 90,
+            "Installs tungsten blade-tip lightning receptors and dual main-shaft carbon grounding brushes, cutting lightning blade/bearing health damage by -50%."),
+        new("BLADE_ANTI_ICE_RETROFIT", "Blade Anti-Ice Electro-Thermal Retrofit Kit", "Anti-Ice Kit", 42_000.0, 180,
+            "Equips electro-thermal leading-edge de-icing strips (120 kW draw) on starter or legacy models shipped without factory blade heaters."),
+        new("HWRT_CONTROL_PACK", "High-Wind Ride-Through Pitch & Firmware Pack", "HWRT Pack", 26_000.0, 120,
+            "Upgrades pitch controller firmware and load dampers to smoothly ramp active power through 24 to 29 m/s winds instead of tripping at 25 m/s cut-out."),
+        new("STATCOM_REACTIVE_KIT", "WindFREE Stopped-Rotor STATCOM Reactive Kit", "STATCOM Kit", 38_000.0, 150,
+            "Adds converter DC-link pre-charge and contactor hardware enabling stopped-rotor reactive MVAr output when wind is below cut-in.")
     ];
 
     public static TurbineRetrofitSpec? Find(string? retrofitId) =>

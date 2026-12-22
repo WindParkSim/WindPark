@@ -35,19 +35,19 @@
           "labelPosition": "BOTTOM_LEFT"
         },
         {
-          "targetElement": "WP_TOP_KPI_POI",
+          "targetElement": "WP_TOP_PLANT_STATUS_BAR",
           "style": "BOX",
           "colorToken": "NOMINAL_GREEN",
           "badgeText": "3",
-          "label": "Live POI Output",
+          "label": "Plant Status Bar",
           "labelPosition": "BOTTOM_RIGHT"
         }
       ],
-      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, live site wind telemetry, and POI megawatt export versus grid demand.",
+      "description": "Cropped Top Control & Status Bar with auto-tracked numbered callouts highlighting simulation speed controls, live site wind telemetry, and the permanent plant-wide status bar.",
       "featuredControls": [
         "WP_TOP_SPEED_10X (Speed Controls)",
         "WP_TOP_KPI_WIND (Live Wind Telemetry)",
-        "WP_TOP_KPI_POI (POI Export vs. Grid Demand)"
+        "WP_TOP_PLANT_STATUS_BAR (Permanent Plant-Wide Status Bar)"
       ],
       "tags": [
         "tutorial",
@@ -132,7 +132,7 @@
           "labelPosition": "TOP_RIGHT"
         },
         {
-          "targetElement": "WP_DISP_ORDER_COMBO",
+          "targetElement": "WP_DISP_TEMPLATE_COMBO",
           "style": "BOX",
           "colorToken": "AMBER",
           "badgeText": "2",
@@ -151,7 +151,7 @@
       "description": "Annotated CMMS Dispatch Console demonstrating the 3-step operator workflow (select target asset, choose standardized job action, verify LOTO/ETA/cost preview) with live WP_* callouts.",
       "featuredControls": [
         "WP_DISP_LOCATION_COMBO",
-        "WP_DISP_ORDER_COMBO",
+        "WP_DISP_TEMPLATE_COMBO",
         "WP_DISP_PREVIEW_CARD"
       ],
       "tags": [

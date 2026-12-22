@@ -552,18 +552,14 @@ public sealed partial class TurbineSubsystemsEngine
                 if (!list.Contains(normId, StringComparer.OrdinalIgnoreCase))
                 {
                     list.Add(normId);
-                    var nextCaps = capabilities ?? TurbineModelCapabilities.DefaultFor(current.Archetype);
-                    var effectiveCaps = nextCaps with
-                    {
-                        HasYawBackupBattery = nextCaps.HasYawBackupBattery || list.Contains("YAW_BACKUP_BATTERY", StringComparer.OrdinalIgnoreCase),
-                        HasOilDebrisMonitor = nextCaps.HasOilDebrisMonitor || list.Contains("OIL_DEBRIS_CMS", StringComparer.OrdinalIgnoreCase)
-                    };
+                    var nextCaps = (capabilities ?? TurbineModelCapabilities.DefaultFor(current.Archetype))
+                        .WithInstalledRetrofits(list);
                     var reconciledSensors = SensorCatalog.EnsureAllTurbineSensors(
                         current.Sensors,
                         current.TurbineId,
                         current.Archetype,
                         currentDay,
-                        effectiveCaps);
+                        nextCaps);
                     current = current with
                     {
                         InstalledRetrofits = list,

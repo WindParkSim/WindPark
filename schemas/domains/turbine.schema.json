@@ -205,7 +205,13 @@
               "HIGH_TEMP_COOLING",
               "RADAR_AVIATION_STROBE",
               "YAW_BACKUP_BATTERY",
-              "OIL_DEBRIS_CMS"
+              "OIL_DEBRIS_CMS",
+              "AERO_VORTEX_GEN",
+              "NACELLE_WEATHER_SEALS",
+              "LIGHTNING_BRUSH_KIT",
+              "BLADE_ANTI_ICE_RETROFIT",
+              "HWRT_CONTROL_PACK",
+              "STATCOM_REACTIVE_KIT"
             ]
           },
           "uniqueItems": true

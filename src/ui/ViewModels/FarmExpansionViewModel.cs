@@ -135,7 +135,7 @@ public sealed class BessExpansionOptionViewModel : ObservableBase
         usd >= 1_000_000.0 ? $"${usd / 1_000_000.0:F2}M" : $"${usd / 1_000.0:F0}k";
 }
 
-public sealed class FarmExpansionViewModel : ObservableBase
+public sealed partial class FarmExpansionViewModel : ObservableBase
 {
     private const double PlantCrewHireCapexUsd = 35_000.0;
 
@@ -239,6 +239,7 @@ public sealed class FarmExpansionViewModel : ObservableBase
         OrderSubstationUpgradeCommand = new RelayCommand(_ => OrderSubstationUpgrade());
         OrderNextBessRackCommand = new RelayCommand(_ => OrderNextBessRack());
         HirePlantCrewCommand = new RelayCommand(_ => HirePlantCrew());
+        InitializeUnifiedConsole();
         RefreshFromSnapshot(session.CurrentSnapshot);
     }
 
@@ -636,6 +637,8 @@ public sealed class FarmExpansionViewModel : ObservableBase
                 ? "Hire an additional on-site plant field maintenance crew."
                 : $"Insufficient funds (Requires ${PlantCrewHireCapexUsd:N0}).";
         }
+
+        RefreshUnifiedConsoleFromSnapshot(snap);
     }
 
     public void OrderNewTurbine(ExpansionTurbineModelOptionViewModel option)

@@ -94,6 +94,8 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         var activeConstruction = prev.ActiveConstructionProject;
         var activeSubstationUpgrade = prev.ActiveSubstationUpgrade;
         var activeBessConstruction = prev.ActiveBessConstructionProject;
+        var activePlantUpgrades = prev.SafeActivePlantUpgrades.ToList();
+        var upgradeMods = ComputeWorkforceUpgradeModifiers(world.PlantBessGrid, weather);
         int mapMaxPads = _activeMap?.MaxPads ?? (int)ExpansionPricingPolicy.BaselineMaxPads;
         int effectiveMaxPlantCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(
             world.PlantBessGrid.SubstationTier,
@@ -117,7 +119,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         // Advance per-crew cool-downs, passive rest recovery, and weather-hold availability.
-        AdvanceCrewRosterStates(roster, weather, injuredCrewCount, stepMinutes, input.Tick, emitted);
+        AdvanceCrewRosterStates(roster, weather, injuredCrewCount, stepMinutes, input.Tick, emitted, upgradeMods.RestRecoveryScale);
 
         bool clearWeather = IsClearWeatherForRoutineInspection(weather);
         bool otherWarningOrCriticalActive = HasOtherWarningOrCriticalSystemAlert(world, input.IncomingEvents);
@@ -238,6 +240,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.UPDATE_WORK_ORDER_METADATA)
+            {
+                HandleUpdateWorkOrderMetadata(cmd, input, orders, emitted);
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.CANCEL_WORK_ORDER)
             {
                 HandleCancelWorkOrder(cmd, input, world, turbines, electricalAssets, orders, roster, cranes, falseDispatchDays, emitted, currentDay, ref pendingFine, ref activeConstruction, ref activeSubstationUpgrade, ref activeBessConstruction);
@@ -268,72 +276,21 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 continue;
             }
 
+            if (cmd.CommandType == CommandType.ORDER_PLANT_UPGRADE)
+            {
+                HandleOrderPlantUpgrade(cmd, input, world, weather, electricalAssets, orders, activePlantUpgrades, emitted, ref orderIndex);
+                continue;
+            }
+
             if (cmd.CommandType == CommandType.EXPEDITE_WORK_ORDER)
             {
                 HandleExpediteWorkOrder(cmd, input, orders, shipments, emitted);
                 continue;
             }
 
-            if (cmd.CommandType == CommandType.ORDER_TURBINE_RETROFIT
-                && !string.IsNullOrWhiteSpace(cmd.TargetEntityId)
-                && cmd.Payload.TryGetValue("retrofitId", out string? rawRetrofitId))
+            if (cmd.CommandType == CommandType.ORDER_TURBINE_RETROFIT)
             {
-                var spec = TurbineRetrofitCatalog.Find(rawRetrofitId);
-                var targetUnit = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
-                if (spec is not null
-                    && targetUnit is not null
-                    && !targetUnit.HasRetrofit(spec.RetrofitId)
-                    && !orders.Any(w =>
-                        string.Equals(w.TargetEntityId, targetUnit.TurbineId, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(w.MajorComponentName, spec.RetrofitId, StringComparison.OrdinalIgnoreCase)
-                        && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED))
-                {
-                    orderIndex++;
-                    string woId = $"MNT-RTRF-{targetUnit.TurbineId}-{orderIndex:D3}";
-                    int leadTicks = Math.Max(30, 180);
-                    orders.Add(new WorkOrderRecord(
-                        WorkOrderId: woId,
-                        TargetEntityId: targetUnit.TurbineId,
-                        TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
-                        WorkType: WorkOrderType.PREVENTIVE,
-                        SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-                        Status: WorkOrderStatus.SCHEDULED,
-                        RequiresLoto: true,
-                        RemainingWorkTicks: spec.WorkDurationTicks,
-                        EstimatedCostUsd: spec.CapexUsd,
-                        ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-                        Priority: DispatchPriority.NORMAL,
-                        EmergencyAgency: EmergencyAgencyType.NONE,
-                        EmergencyRole: EmergencyUnitRole.NONE,
-                        TemplateId: "ec-turbine-oem-retrofit",
-                        DisplayTitle: $"OEM Retrofit: {spec.DisplayName}",
-                        ScheduledArrivalTick: input.Tick + leadTicks,
-                        LotoScope: LotoScope.TURBINE,
-                        BaseCostUsd: spec.CapexUsd,
-                        MajorComponentName: spec.RetrofitId,
-                        TargetTier: DispatchTargetTier.ASSET_LOCATION,
-                        ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-                        JobActionType: DispatchJobActionType.SERV,
-                        CreatedAtTick: input.Tick,
-                        ArrivalSequence: orderIndex));
-
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wo-rtrf-queued-{woId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: targetUnit.TurbineId,
-                        EventType: "WORK_ORDER_CREATED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WO-100",
-                        Summary: $"{targetUnit.TurbineId}: Ordered OEM Hardware Retrofit [{spec.DisplayName}] (${spec.CapexUsd:N0}, LOTO required, WO {woId}).",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["workOrderId"] = woId,
-                            ["retrofitId"] = spec.RetrofitId
-                        }));
-                }
+                HandleOrderTurbineRetrofit(cmd, input, world, weather, turbines, orders, emitted, ref orderIndex);
                 continue;
             }
 
@@ -647,7 +604,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         // 1B. Advance in-transit major-component shipments & Heavy Crane / Jack-Up Vessel mobilization + weather-standby fees (BL-011).
-        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted);
+        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted, upgradeMods.CraneStandbyScale);
 
         // 1C. Advance BL-041 4-Stage Phased Construction, 3-Day BESS Rack Construction, & Substation Tier Upgrade projects,
         //     and synchronize BL-050 Capital Expansion Master & Per-Phase Work Orders in the Work Orders list.
@@ -657,6 +614,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, input.Tick, emitted, ref effectiveMaxPlantCrews);
             AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
         }
+        AdvanceActivePlantUpgrades(activePlantUpgrades, orders, electricalAssets, stepMinutes, input.Tick, plantEmergencyActive, emitted);
         SyncCapitalExpansionWorkOrders(orders, activeConstruction, activeSubstationUpgrade, activeBessConstruction, world.PlantBessGrid, electricalAssets, plantEmergencyActive);
 
         // 2. Auto-start pending 30-day Routine Compliance inspections once the operator has parked (and engaged LOTO)
@@ -1697,7 +1655,8 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             ActiveConstructionProject = activeConstruction,
             ActiveSubstationUpgrade = activeSubstationUpgrade,
             ActiveBessConstructionProject = activeBessConstruction,
-            OshaProceduralViolationDays = oshaViolationDays
+            OshaProceduralViolationDays = oshaViolationDays,
+            ActivePlantUpgrades = activePlantUpgrades
         };
 
         return Task.FromResult(new EngineTickOutput(

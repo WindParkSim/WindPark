@@ -34,6 +34,7 @@ public partial class App : Application
     private ISimulationSessionHost? _sessionHost;
     private MainWindow? _activeMainWindow;
     private bool _isSwitchingSlots;
+    private bool _pendingCleanStartWelcomeAlarm;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -71,6 +72,10 @@ public partial class App : Application
             if (_launchOptions.CleanStart && !_launchOptions.DemoMode)
             {
                 LocalUserDataCleaner.Purge();
+                if (!isAutomatedCliMode)
+                {
+                    _pendingCleanStartWelcomeAlarm = true;
+                }
             }
 
             _saveRepository = new SaveSlotRepository();
@@ -668,6 +673,26 @@ public partial class App : Application
         if (loadedDoc is null)
         {
             session.SaveNow(selection.SlotId);
+        }
+
+        bool shouldEmitWelcomeAlarm = !UiWalkthroughCoordinator.IsSuppressed
+            && _audioService is not null
+            && (_pendingCleanStartWelcomeAlarm || !_audioService.SettingsStore.Load().Startup.HasShownInitialScadaAlarm);
+        if (shouldEmitWelcomeAlarm)
+        {
+            var welcomeAlarm = UiWalkthroughCatalog.CreateStartupWelcomeAlarm(session.CurrentSnapshot.Tick);
+            session.TryInjectStartupWelcomeAlarm(welcomeAlarm);
+            _pendingCleanStartWelcomeAlarm = false;
+            try
+            {
+                var updatedPrefs = _audioService!.SettingsStore.Load();
+                updatedPrefs.Startup.HasShownInitialScadaAlarm = true;
+                _audioService.SettingsStore.Save(updatedPrefs);
+            }
+            catch
+            {
+                // Never block career startup if local settings persistence fails.
+            }
         }
 
         var oldSession = _sessionHost;

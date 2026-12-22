@@ -484,7 +484,7 @@ public sealed partial class ScadaMainViewModel
             TargetEntityId: wo.TargetEntityId,
             ResourceDisplay: resourceAbbrev,
             ResourceBrush: resBrush,
-            PriorityDisplay: wo.IsCapitalExpansion ? "CAPEX" : wo.Priority.ToString(),
+            PriorityDisplay: DispatchPriorityFormatter.FormatGridLabel(wo),
             PriorityBrush: priBrush,
             CrewDisplay: assignedUnitDisplay,
             CrewBrush: assignedUnitBrush,

@@ -112,7 +112,8 @@ public sealed partial class PlantBessGridEngine
         // Advance persistent health & reboots for plant POI / BESS / Substation sensors (including dynamic per-rack sensors).
         int currentDay = Math.Max(1, input.ReadOnlyWorld.WeatherSite.DayNumber);
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
-        var plantSensors = SensorCatalog.EnsureAllPlantSensors(prev.SensorHealth, currentDay, workingRacks);
+        bool hasPoiDlr = prev.HasPlantUpgrade("INF_TX_LINE_UPRATE");
+        var plantSensors = SensorCatalog.EnsureAllPlantSensors(prev.SensorHealth, currentDay, workingRacks, includePoiDlr: hasPoiDlr);
         if (injectPlantSensorGlitch && plantSensors.Count > 0)
         {
             int gIdx = plantSensors.FindIndex(static s => !s.SoftGlitchActive && !s.HardwareFaultActive);

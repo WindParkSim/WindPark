@@ -25,6 +25,11 @@ public static class CaptureDialogFactory
         "FINANCIAL_REPORT",
         "FARM_EXPANSION",
         "TURBINE_UPGRADE",
+        "NEW_PROJECT_WALKTHROUGH",
+        "PROJECT_CATALOG",
+        "PLANT_DASHBOARDS",
+        "PLANT_MIMIC_POPOUT",
+        "CREW_DETAIL",
         "GLOBAL_FEATHERING",
         "ALERTS_MANAGEMENT",
         "SENSOR_DETAIL",
@@ -66,7 +71,12 @@ public static class CaptureDialogFactory
             "DISPATCH_ORDER" => new DispatchOrderWindow(session, BuildDispatchPrepopulate(setup?.DialogTargetId, defaultTurbineId)),
             "FINANCIAL_REPORT" => new FinancialReportWindow(session),
             "FARM_EXPANSION" => new FarmExpansionWindow(session),
-            "TURBINE_UPGRADE" => new TurbineUpgradeWindow(session, defaultTurbineId),
+            "TURBINE_UPGRADE" => new NewProjectWalkthroughWindow(session, initialUpgradeId: "TURB-REPOWER", preselectedUnitId: defaultTurbineId),
+            "NEW_PROJECT_WALKTHROUGH" => new NewProjectWalkthroughWindow(session, initialUpgradeId: setup?.DialogTargetId),
+            "PROJECT_CATALOG" => new ProjectCatalogBrowserWindow(session),
+            "PLANT_DASHBOARDS" => new PlantDashboardsWindow(session),
+            "PLANT_MIMIC_POPOUT" => new PlantMimicWindow(session),
+            "CREW_DETAIL" => new CrewDetailWindow(session, ResolveCrewId(snap, setup?.DialogTargetId)),
             "GLOBAL_FEATHERING" => new GlobalFeatheringWindow(session, featheringStore),
             "ALERTS_MANAGEMENT" => new AlertsManagementWindow(session, debugUiEnabled: setup?.EnableDebugTags == true),
             "SENSOR_DETAIL" => new SensorDetailWindow(session, ResolveSensorId(snap, setup?.DialogTargetId), debugUiEnabled: setup?.EnableDebugTags == true),
@@ -185,6 +195,21 @@ public static class CaptureDialogFactory
         }
 
         return orders.FirstOrDefault()?.WorkOrderId ?? "WO-DEMO-001";
+    }
+
+    private static string ResolveCrewId(Contracts.Runtime.ScadaSnapshot snap, string? requestedCrewId)
+    {
+        var crews = snap.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>();
+        if (!string.IsNullOrWhiteSpace(requestedCrewId))
+        {
+            var exact = crews.FirstOrDefault(c => string.Equals(c.CrewId, requestedCrewId.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (exact is not null)
+            {
+                return exact.CrewId;
+            }
+        }
+
+        return crews.FirstOrDefault()?.CrewId ?? "PLT-01";
     }
 
     private static TabControl? FindFirstTabControl(DependencyObject root)

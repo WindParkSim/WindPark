@@ -1,18 +1,158 @@
 <Window x:Class="WindPark.UI.FarmExpansionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - Plant Construction &amp; Expansion"
-        Width="980"
-        Height="740"
-        MinWidth="800"
-        MinHeight="560"
-        ResizeMode="CanResize"
+        Title="WindPark SCADA - Plant Construction, Infrastructure &amp; Upgrades"
+        Width="1240"
+        Height="780"
+        MinWidth="1120"
+        MinHeight="720"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}">
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-EXP-WINDOW] Unified Plant Construction, Infrastructure &amp; Upgrades Console">
+
+    <Window.Resources>
+        <Style x:Key="SystemTabButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+            <Setter Property="Background" Value="#111923" />
+            <Setter Property="BorderBrush" Value="#263445" />
+            <Setter Property="BorderThickness" Value="1,1,1,0" />
+            <Setter Property="Foreground" Value="#8B9EB0" />
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+
+        <Style x:Key="SubGroupChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#164E56" />
+                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                    <Setter Property="Foreground" Value="#FFFFFF" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="WoTagButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1B2838" />
+            <Setter Property="BorderBrush" Value="#3B526B" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#38BDF8" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#273A50" />
+                                <Setter Property="BorderBrush" Value="#60A5FA" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Clean dark ControlTemplate for Turbines Matrix pins (never reverts to Windows Aero white/gray when disabled) -->
+        <Style x:Key="MatrixPinButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="PinBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter Property="Cursor" Value="Hand" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsEnabled" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="PinBd" Property="Background" Value="#0F2942" />
+                                <Setter TargetName="PinBd" Property="BorderBrush" Value="#38BDF8" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Clean dark ControlTemplate for clickable Matrix Retrofit Column Headers -->
+        <Style x:Key="MatrixHeaderButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="HdrBd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HdrBd" Property="Background" Value="#0F2942" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Clean transparent wrapper Button style for interactive dark chips/cards -->
+        <Style x:Key="FlatCardButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,315 +161,533 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- HEADER -->
-        <Border x:Name="WP_EXP_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
-                debug:DebugTag.Info="[WP-EXP-HEADER] Plant Construction &amp; Expansion Header">
-            <StackPanel>
-                <TextBlock Text="PLANT CONSTRUCTION &amp; CAPACITY EXPANSION" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                <TextBlock x:Name="WP_EXP_MAP_SUBTITLE" Text="{Binding MapHeaderDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0"
-                           debug:DebugTag.Info="[WP-EXP-MAP-SUBTITLE] Active Map Geometry, Site Access Mode &amp; Scenario Max Pads" />
-            </StackPanel>
+        <!-- ROW 0: HEADER CARD (TERSE HERO METRICS + LAUNCHERS) -->
+        <Border x:Name="WP_EXP_HEADER_CARD" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding KpiSubstationBorder}" Padding="12,10" Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-EXP-HEADER-CARD] Plant Construction Header &amp; Hero Build-Out Metrics">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button x:Name="WP_EXP_BROWSE_CATALOG_BTN" Content="Browse Project Catalog..." Style="{StaticResource ScadaButtonStyle}" Padding="12,6" Margin="0,0,8,0"
+                            Click="BrowseCatalogButton_Click"
+                            debug:DebugTag.Info="[WP-EXP-CATALOG-BTN] Open Full 52-Item Project &amp; Upgrade Catalog Browser" />
+                    <Button x:Name="WP_EXP_NEW_PROJECT_BTN" Content="New Project..." Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" Padding="14,6"
+                            Click="NewProjectButton_Click"
+                            debug:DebugTag.Info="[WP-EXP-NEWPROJ-BTN] Open Fixed-Size 3-Step New Project Walkthrough" />
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="PLANT CONSTRUCTION, INFRASTRUCTURE &amp; CAPABILITY MATRIX" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <TextBlock Text="Nameplate: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroNameplateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="  •  Fleet Retrofit Coverage: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroRetrofitCoverageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="  •  On-Site Crews: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroCrewsDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" Typography.NumeralAlignment="Tabular" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- TOP KPI STRIP -->
-        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,10">
-            <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,0,6,0">
+        <!-- ROW 1: 4-TILE KPI SUMMARY RIBBON -->
+        <UniformGrid x:Name="WP_EXP_KPI_STRIP" Grid.Row="1" Columns="4" Margin="0,0,0,10"
+                     debug:DebugTag.Info="[WP-EXP-KPI-STRIP] Substation Tier, Pads/BESS, Active Builds/HQ &amp; Capital KPI Ribbon">
+            <Border Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding KpiSubstationBorder}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="SUBSTATION TIER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_EXP_TIER_KPI" Text="{Binding SubstationTierDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#38BDF8" Margin="0,3,0,0" TextWrapping="Wrap"
-                               debug:DebugTag.Info="[WP-EXP-TIER-KPI] Active Substation Tier &amp; Unlocked Capacity Ceilings" />
+                    <TextBlock Text="{Binding KpiSubstationTitle}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding KpiSubstationBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <StackPanel Orientation="Horizontal">
+                        <Border Background="{Binding Tier1BadgeBg}" BorderBrush="{Binding Tier1BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                            <TextBlock Text="T1" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier1BadgeFg}" />
+                        </Border>
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier2BadgeBg}" BorderBrush="{Binding Tier2BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                            <TextBlock Text="T2" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier2BadgeFg}" />
+                        </Border>
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier3BadgeBg}" BorderBrush="{Binding Tier3BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                            <TextBlock Text="T3" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier3BadgeFg}" />
+                        </Border>
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier4BadgeBg}" BorderBrush="{Binding Tier4BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                            <TextBlock Text="T4" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier4BadgeFg}" />
+                        </Border>
+                    </StackPanel>
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="3,0,3,0">
+
+            <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="ENGINEERED PAD BUILD-OUT" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_EXP_FLEET_KPI" Text="{Binding FleetCountDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#2DD4BF" Margin="0,3,0,0"
-                               debug:DebugTag.Info="[WP-EXP-FLEET-KPI] Commissioned Turbines vs Total Map Engineered Pads" />
+                    <TextBlock Text="PADS &amp; BESS BUILD-OUT" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="{Binding KpiPadsBessValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="{Binding KpiTierCapsSubline}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="6,0,0,0">
+
+            <Border Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding KpiActiveBuildsBorder}" Padding="11,8" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="ACTIVE BUILDS &amp; HQ STAFF" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="{Binding KpiActiveBuildsValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding KpiActiveBuildsBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="{Binding KpiHqUpgradesSubline}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="11,8">
                 <StackPanel>
                     <TextBlock Text="AVAILABLE CAPITAL (CASH)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock x:Name="WP_EXP_CASH_KPI" Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0"
-                               debug:DebugTag.Info="[WP-EXP-CASH-KPI] Available Cash Balance For Substation, BESS, Turbine &amp; Workforce Expansion" />
+                    <TextBlock Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#38BDF8" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="Planned Window CapEx Funding" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
-        <!-- BODY: FOUR CLEAN, DEDICATED SYSTEM EXPANSION CARDS -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="0,0,6,0">
+        <!-- ROW 2: FLEX-FILL 7-TAB SYSTEM CONSOLE (CONSISTENT NON-SHIFTING HEIGHT) -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-                <!-- CARD 1 (TOP): SUBSTATION EXPANSION -->
-                <Border x:Name="WP_EXP_SUBSTATION_CARD"
-                        Background="{StaticResource ScadaPanelBrush}"
-                        BorderBrush="{Binding SubstationCardBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="12"
-                        Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-EXP-SUBSTATION-CARD] Substation Capacity &amp; Sequential 4-Tier Expansion (Gates Crews, Turbines &amp; BESS)">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="1. SUBSTATION EXPANSION (REQUIRED TO UNLOCK CREWS, BESS &amp; TURBINES)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                                <TextBlock Text="Tiers must be constructed sequentially (Tier 1 → Tier 2 → Tier 3 → Tier 4). Capacity ceilings and costs scale to each map."
-                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <!-- SEQUENTIAL 4-TIER TRACK -->
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                                <Border Background="{Binding Tier1BadgeBg}" BorderBrush="{Binding Tier1BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="7,3">
-                                    <TextBlock Text="TIER 1" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Tier1BadgeFg}" />
-                                </Border>
-                                <TextBlock Text="→" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="4,0" />
-                                <Border Background="{Binding Tier2BadgeBg}" BorderBrush="{Binding Tier2BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="7,3">
-                                    <TextBlock Text="TIER 2" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Tier2BadgeFg}" />
-                                </Border>
-                                <TextBlock Text="→" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="4,0" />
-                                <Border Background="{Binding Tier3BadgeBg}" BorderBrush="{Binding Tier3BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="7,3">
-                                    <TextBlock Text="TIER 3" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Tier3BadgeFg}" />
-                                </Border>
-                                <TextBlock Text="→" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="4,0" />
-                                <Border Background="{Binding Tier4BadgeBg}" BorderBrush="{Binding Tier4BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="7,3">
-                                    <TextBlock Text="TIER 4" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Tier4BadgeFg}" />
-                                </Border>
-                            </StackPanel>
-                        </Grid>
+            <!-- 7 Fixed-MinWidth Tab Strip (Zero Single-to-Double-Digit Jitter) -->
+            <StackPanel x:Name="WP_EXP_TAB_BAR" Grid.Row="0" Orientation="Horizontal"
+                        debug:DebugTag.Info="[WP-EXP-TAB-BAR] 7-Tab Unified System Capability Selector">
+                <Button Content="{Binding TurbinesTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="TURBINES" MinWidth="142">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsTurbinesTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
 
-                        <!-- CURRENT TIER vs NEXT TIER COMPARISON -->
-                        <UniformGrid Columns="2" Margin="0,0,0,8">
-                            <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,0,5,0">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding CurrentTierTitle}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="#2DD4BF" />
-                                    <TextBlock Text="{Binding CurrentTierDetails}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <Button Content="{Binding SubstationTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="SUBSTATION" MinWidth="162">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSubstationTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding BessTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="BESS" MinWidth="108">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBessTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="Workforce &amp; Bay" Command="{Binding SelectTabCommand}" CommandParameter="WORKFORCE" MinWidth="126">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsWorkforceTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="Plant &amp; Access" Command="{Binding SelectTabCommand}" CommandParameter="PLANT" MinWidth="116">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPlantTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding HqTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="HQ" MinWidth="122">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHqTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="{Binding ActiveProjectsTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="ACTIVE" MinWidth="146">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasActiveProjectHolds}" Value="True">
+                                    <Setter Property="BorderBrush" Value="#F59E0B" />
+                                    <Setter Property="Foreground" Value="#FCD34D" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsActiveTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <!-- Unified Tab Content Container -->
+            <Border x:Name="WP_EXP_TAB_CONTENT" Grid.Row="1" Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="0,4,4,4"
+                    debug:DebugTag.Info="[WP-EXP-TAB-CONTENT] Active System Tab Capability Surface">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Tab Banner Bar -->
+                    <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="11,8">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Border Visibility="{Binding PlantAccessBadgeVisibility}" Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding PlantAccessBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                                    </Border>
+                                    <Button x:Name="WP_EXP_PRIMARY_TAB_BTN"
+                                            Content="{Binding PrimaryTabActionLabel}"
+                                            Visibility="{Binding PrimaryTabActionVisibility}"
+                                            IsEnabled="{Binding PrimaryTabActionEnabled}"
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            theme:ActionButton.Tag="ACTION_BTN:EXPANSION:ORDER_TURBINE"
+                                            theme:ActionButton.Kind="ONE_SHOT"
+                                            FontSize="11" Padding="10,4" Margin="0,0,6,0"
+                                            Click="PrimaryTabActionButton_Click" />
+                                    <Button x:Name="WP_EXP_SECONDARY_TAB_BTN"
+                                            Content="{Binding SecondaryTabActionLabel}"
+                                            Visibility="{Binding SecondaryTabActionVisibility}"
+                                            IsEnabled="{Binding SecondaryTabActionEnabled}"
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            theme:ActionButton.Tag="ACTION_BTN:EXPANSION:REPOWER_TURBINE"
+                                            theme:ActionButton.Kind="ONE_SHOT"
+                                            FontSize="11" Padding="10,4"
+                                            Click="SecondaryTabActionButton_Click" />
                                 </StackPanel>
-                            </Border>
-                            <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="5,0,0,0">
+
                                 <StackPanel>
-                                    <TextBlock Text="{Binding NextTierTitle}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="#38BDF8" />
-                                    <TextBlock Text="{Binding NextTierDetails}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding TabBannerTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                    <TextBlock Text="{Binding TabBannerHint}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,1,0,0" />
                                 </StackPanel>
-                            </Border>
-                        </UniformGrid>
+                            </DockPanel>
 
-                        <!-- ACTIVE SUBSTATION UPGRADE PROGRESS -->
-                        <Border x:Name="WP_EXP_SUB_UPG_CARD" Visibility="{Binding ActiveSubstationUpgradeVisibility}" Background="#0E151E" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="3" Padding="9,6" Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-EXP-SUB-UPG-CARD] Active Substation Construction / Upgrade Progress &amp; SUB-001 LOTO Gate">
-                            <TextBlock Text="{Binding ActiveSubstationUpgradeDisplay}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#FACC15" TextWrapping="Wrap" />
-                        </Border>
+                            <!-- Turbines Legend Row -->
+                            <DockPanel Visibility="{Binding TurbinesMatrixVisibility}" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding TurbinesDimensionsSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" DockPanel.Dock="Right" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="● " FontFamily="Consolas" FontSize="10.5" Foreground="#2DD4BF" />
+                                    <TextBlock Text="Installed   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
+                                    <TextBlock Text="◆ " FontFamily="Consolas" FontSize="10.5" Foreground="#38BDF8" />
+                                    <TextBlock Text="OEM Stock   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
+                                    <TextBlock Text="◐ " FontFamily="Consolas" FontSize="10.5" Foreground="#F59E0B" />
+                                    <TextBlock Text="In Progress   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
+                                    <TextBlock Text="· " FontFamily="Consolas" FontSize="10.5" Foreground="#8B9EB0" />
+                                    <TextBlock Text="Click Pin to Order   T2 Locked • -- N/A" FontFamily="Consolas" FontSize="10.5" Foreground="#8B9EB0" />
+                                </StackPanel>
+                            </DockPanel>
 
-                        <Button x:Name="WP_EXP_SUB_UPG_BTN"
-                                Content="{Binding SubstationUpgradeButtonLabel}"
-                                Command="{Binding OrderSubstationUpgradeCommand}"
-                                IsEnabled="{Binding CanOrderSubstationUpgrade}"
-                                ToolTip="{Binding SubstationUpgradeToolTip}"
-                                ToolTipService.ShowOnDisabled="True"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                theme:ActionButton.Tag="ACTION_BTN:EXPANSION:UPGRADE_SUBSTATION"
-                                theme:ActionButton.Kind="ONE_SHOT"
-                                HorizontalAlignment="Left"
-                                Padding="14,7"
-                                FontWeight="SemiBold"
-                                debug:DebugTag.Info="[WP-EXP-SUB-UPG-BTN] Build or Upgrade Next Sequential Substation Tier" />
-                    </StackPanel>
-                </Border>
+                            <!-- Sub-Group Filter Chips Row (for System Card Tabs) -->
+                            <DockPanel Visibility="{Binding SubGroupStripVisibility}" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding TabInstalledCountSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                <ItemsControl ItemsSource="{Binding SubGroupChips}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding Label}"
+                                                    Command="{Binding DataContext.SelectSubGroupCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding Key}"
+                                                    Style="{StaticResource SubGroupChipStyle}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
 
-                <!-- CARD 2: BESS RACK CONSTRUCTION (SEQUENTIAL MAP-SPECIFIC BAYS, 3-DAY BUILD) -->
-                <Border x:Name="WP_BESS_EXPANSION_CARD"
-                        Background="{StaticResource ScadaPanelBrush}"
-                        BorderBrush="{Binding BessCardBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="12"
-                        Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-EXPANSION-CARD] Pre-Engineered Sequential BESS Rack Construction (3-Day External BESS Specialist Install, &lt;=45% SoC &amp; BES-001 LOTO Gated)">
-                    <StackPanel>
-                        <TextBlock Text="2. BESS RACK CONSTRUCTION (PRE-ENGINEERED SEQUENTIAL BAYS, 3-DAY BUILD)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
-                        <TextBlock Text="{Binding BessSizingSummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding BessTierCapSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,6" TextWrapping="Wrap" />
-                        <TextBlock x:Name="WP_BESS_NEXT_RACK_TEXT" Text="{Binding NextBessRackSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding NextBessRackBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
-                                   debug:DebugTag.Info="[WP-BESS-NEXT-RACK-TEXT] Next Pre-Engineered Sequential BESS Rack Bay Specification" />
+                    <!-- BESS Sequential Rack Bay Ribbon (Tab 3 only) -->
+                    <Border Grid.Row="1" Visibility="{Binding BessRibbonVisibility}" Background="#0F1722" BorderBrush="#223042" BorderThickness="0,0,0,1" Padding="12,8">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding BessRackChips}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Click="BessRackChip_Click" Tag="{Binding IsClickable}" Style="{StaticResource FlatCardButtonStyle}" Margin="0,0,6,0" Opacity="{Binding Opacity}">
+                                            <Border MinWidth="118" Background="{Binding Bg}" BorderBrush="{Binding Border}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding LabelFg}" />
+                                                        <TextBlock Text="{Binding StateLabel}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding LabelFg}" HorizontalAlignment="Right" Margin="8,0,0,0" />
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding SubText}" FontFamily="Consolas" FontSize="9.5" Foreground="{Binding SubFg}" Margin="0,1,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
 
-                        <!-- ACTIVE BESS RACK CONSTRUCTION PROGRESS BANNER -->
-                        <Border x:Name="WP_BESS_ACTIVE_CARD" Visibility="{Binding ActiveBessConstructionVisibility}" Background="#0E151E" BorderBrush="{Binding ActiveBessConstructionGateBrush}" BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-BESS-ACTIVE-CARD] Active 3-Day BESS Rack Construction Progress &amp; &lt;=45% SoC / LOTO Gate Hold">
-                            <StackPanel>
-                                <TextBlock Text="{Binding ActiveBessConstructionHeader}" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" />
-                                <TextBlock Text="{Binding ActiveBessConstructionProgressDisplay}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" Margin="0,3,0,4" />
-                                <TextBlock Text="{Binding ActiveBessConstructionGateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ActiveBessConstructionGateBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
+                    <!-- TAB BODY 1: TURBINES CAPABILITY MATRIX (FROZEN LEFT 3 COLS + ELLIPSIS TRUNCATION) -->
+                    <Grid Grid.Row="2" Visibility="{Binding TurbinesMatrixVisibility}">
+                        <DataGrid x:Name="WP_EXP_TURBINES_MATRIX_GRID"
+                                  ItemsSource="{Binding TurbineMatrixRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  FrozenColumnCount="3"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="All"
+                                  HorizontalGridLinesBrush="#223042"
+                                  VerticalGridLinesBrush="#1C2735"
+                                  Background="#0E151E"
+                                  RowBackground="#131B24"
+                                  AlternatingRowBackground="#17202B"
+                                  AlternationCount="2"
+                                  BorderThickness="0"
+                                  RowHeight="30"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding TurbineId}" Width="74">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="Consolas" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Foreground" Value="#2DD4BF" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                            <Setter Property="Padding" Value="8,0" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="OEM Model" Width="196">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding ModelName}" ToolTip="{Binding ModelToolTip}"
+                                                       Foreground="#E6EDF3" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" Padding="8,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Header="Cov." Width="58">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CoverageCoveredText}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" Foreground="#2DD4BF" />
+                                                <TextBlock Text="{Binding CoverageTotalText}" FontFamily="Consolas" FontSize="11" Foreground="#8B9EB0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
 
-                        <Button x:Name="WP_BESS_ORDER_RACK_BTN"
-                                Content="{Binding OrderBessRackButtonLabel}"
-                                Command="{Binding OrderNextBessRackCommand}"
-                                IsEnabled="{Binding CanOrderNextBessRack}"
-                                ToolTip="{Binding OrderBessRackToolTip}"
-                                ToolTipService.ShowOnDisabled="True"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                theme:ActionButton.Tag="ACTION_BTN:EXPANSION:ORDER_BESS"
-                                theme:ActionButton.Kind="ONE_SHOT"
-                                HorizontalAlignment="Left"
-                                Padding="14,7"
-                                FontWeight="SemiBold"
-                                debug:DebugTag.Info="[WP-BESS-ORDER-RACK-BTN] Fund Next Sequential BESS Rack Construction (External BESS Specialist Crew)" />
-                    </StackPanel>
-                </Border>
+                        <TextBlock Text="No turbines commissioned yet. Build Tier 1 Substation, then order your first turbine pad."
+                                   Visibility="{Binding EmptyTurbinesNoticeVisibility}"
+                                   Foreground="{StaticResource ScadaMutedBrush}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
 
-                <!-- CARD 3: TURBINE PAD CONSTRUCTION -->
-                <Border x:Name="WP_EXP_MODELS_CARD"
-                        Background="{StaticResource ScadaPanelBrush}"
-                        BorderBrush="{Binding TurbineCardBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="4"
-                        Padding="12"
-                        Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-EXP-MODELS-CARD] Wind Turbine Pad Construction &amp; Map-Eligible OEM Models">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="3. TURBINE PAD CONSTRUCTION &amp; REPOWERING (1 ACTIVE PROJECT AT A TIME)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                                <TextBlock x:Name="WP_EXP_NEXT_PAD_TEXT" Text="{Binding NextPadSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="{Binding NextPadBrush}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-EXP-NEXT-PAD-TEXT] Next Pre-Engineered Pad &amp; Substation Tier Readiness" />
-                            </StackPanel>
-                            <Button x:Name="WP_EXP_REPOWER_BTN"
-                                    Grid.Column="2"
-                                    Content="Repower / Upgrade Turbine..."
-                                    Click="OpenTurbineUpgradeButton_Click"
-                                    IsEnabled="{Binding CanOpenRepowerDialog}"
-                                    ToolTip="{Binding RepowerButtonToolTip}"
-                                    ToolTipService.ShowOnDisabled="True"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    Padding="12,6"
-                                    FontWeight="SemiBold"
-                                    VerticalAlignment="Center"
-                                    debug:DebugTag.Info="[WP-EXP-REPOWER-BTN] Open Dedicated Phased Turbine Repowering / Upgrade Dialog (BL-060)" />
-                        </Grid>
-
-                        <!-- ACTIVE PHASED CONSTRUCTION PROGRESS BANNER -->
-                        <Border x:Name="WP_EXP_ACTIVE_CARD" Visibility="{Binding ActiveProjectVisibility}" Background="#0E151E" BorderBrush="{Binding ActiveProjectGateBrush}" BorderThickness="1" CornerRadius="3" Padding="10,8" Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-EXP-ACTIVE-CARD] Active 4-Stage Phased Construction Progress &amp; Safety Gate Checklist">
-                            <StackPanel>
-                                <TextBlock Text="{Binding ActiveProjectHeader}" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" />
-                                <TextBlock Text="{Binding ActiveProjectStageDisplay}" FontFamily="Consolas" FontSize="11.5" Foreground="#F8FAFC" Margin="0,3,0,4" />
-                                <TextBlock Text="{Binding ActiveProjectGateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ActiveProjectGateBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
-
-                        <ItemsControl x:Name="WP_EXP_MODELS_LIST" ItemsSource="{Binding ModelOptions}">
+                    <!-- TAB BODY 2-6: UNIFIED 3-COLUMN HQ-STYLE CARD GRID -->
+                    <ScrollViewer Grid.Row="2" Visibility="{Binding SystemCardGridVisibility}" VerticalScrollBarVisibility="Auto" Padding="12,10">
+                        <ItemsControl ItemsSource="{Binding CurrentSystemCards}" VerticalAlignment="Top">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="12" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="14" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center" />
-                                                    <Border Background="#162230" BorderBrush="{Binding SizeClassBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding SizeClassBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SizeClassBrush}" />
+                                    <Border Background="{Binding CardBg}" BorderBrush="{Binding CardBorder}" BorderThickness="1" CornerRadius="5" Padding="12,10" Margin="0,0,9,9">
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Bottom" BorderBrush="#223042" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,6,0,0">
+                                                <DockPanel>
+                                                    <Button Content="{Binding ButtonLabel}" IsEnabled="{Binding CanOrder}" ToolTip="{Binding ButtonToolTip}"
+                                                            Tag="{Binding UpgradeId}" Click="OrderCardUpgradeButton_Click"
+                                                            Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="11,5" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CapexLabel}" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding CapexDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#38BDF8" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Text="{Binding DurationDisplay}" FontFamily="Consolas" FontSize="10" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,5">
+                                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                                                        <Border Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,5,0">
+                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                                                        </Border>
+                                                        <Border Background="#0E151E" BorderBrush="#33465C" BorderThickness="1" CornerRadius="3" Padding="6,1">
+                                                            <TextBlock Text="{Binding Scope}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <Border Background="{Binding StatusBg}" BorderBrush="{Binding StatusBorder}" BorderThickness="1" CornerRadius="3" Padding="6,1" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding StatusFg}" />
                                                     </Border>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding SpecsSummary}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
-                                                <ItemsControl ItemsSource="{Binding CapabilityBadges}" Margin="0,4,0,0">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapPanel />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
+                                                </DockPanel>
+
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Effect}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,5" />
+
+                                                <ItemsControl ItemsSource="{Binding Perks}" Margin="2,0,0,4">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Background="#131B24" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="5,1" Margin="0,0,4,3">
-                                                                <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="9.5" Foreground="#C8D6E5" />
-                                                            </Border>
+                                                            <TextBlock Text="{Binding StringFormat=• {0}}" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,2" />
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
+
+                                                <TextBlock Text="{Binding OtSensorNote, StringFormat=OT: {0}}" Visibility="{Binding OtSensorVisibility}"
+                                                           FontFamily="Consolas" FontSize="10" Foreground="#2DD4BF" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <TextBlock Text="INSTALLED CAPEX" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />
-                                                <TextBlock Text="{Binding CapexDisplay}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="#2DD4BF" HorizontalAlignment="Right" />
-                                            </StackPanel>
-                                            <Button Grid.Column="4"
-                                                    Content="{Binding OrderButtonLabel}"
-                                                    Command="{Binding OrderCommand}"
-                                                    IsEnabled="{Binding CanOrder}"
-                                                    ToolTip="{Binding DisabledReason}"
-                                                    ToolTipService.ShowOnDisabled="True"
-                                                    Style="{StaticResource ScadaButtonStyle}"
-                                                    theme:ActionButton.Tag="ACTION_BTN:EXPANSION:ORDER_TURBINE"
-                                                    theme:ActionButton.Kind="ONE_SHOT"
-                                                    Padding="14,6"
-                                                    FontWeight="SemiBold"
-                                                    debug:DebugTag.Info="[WP-EXP-ORDER-TURBINE-BTN] Order Selected OEM Turbine on Next Engineered Pad" />
-                                        </Grid>
+                                        </DockPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
-                </Border>
+                    </ScrollViewer>
 
-                <!-- CARD 4: PLANT WORKFORCE EXPANSION -->
-                <Border x:Name="WP_EXP_CREW_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,4"
-                        debug:DebugTag.Info="[WP-EXP-CREW-CARD] On-Site Plant Field Crew Capacity &amp; Hiring (Gated By Substation Tier)">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="14" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="4. PLANT WORKFORCE EXPANSION (ON-SITE FIELD CREWS)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,4" />
-                            <TextBlock Text="{Binding CrewCapacitySummary}" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding CrewSubstationNote}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button x:Name="WP_EXP_HIRE_CREW_BTN"
-                                Grid.Column="2"
-                                Content="{Binding HireCrewButtonLabel}"
-                                Command="{Binding HirePlantCrewCommand}"
-                                IsEnabled="{Binding CanHirePlantCrew}"
-                                ToolTip="{Binding HireCrewToolTip}"
-                                ToolTipService.ShowOnDisabled="True"
-                                Style="{StaticResource ScadaButtonStyle}"
-                                theme:ActionButton.Tag="ACTION_BTN:CREW:HIRE"
-                                theme:ActionButton.Kind="ONE_SHOT"
-                                Padding="12,7"
-                                FontWeight="SemiBold"
-                                VerticalAlignment="Center"
-                                debug:DebugTag.Info="[WP-EXP-HIRE-CREW-BTN] Hire Additional On-Site Plant Field Crew Within Substation Tier Cap" />
+                    <!-- TAB BODY 7: ACTIVE PROJECTS TRACKER -->
+                    <Grid Grid.Row="2" Visibility="{Binding ActiveProjectsVisibility}">
+                        <DataGrid x:Name="WP_EXP_ACTIVE_PROJECTS_GRID"
+                                  ItemsSource="{Binding ActiveProjectRows}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#223042"
+                                  Background="#0E151E"
+                                  RowBackground="#131B24"
+                                  AlternatingRowBackground="#17202B"
+                                  AlternationCount="2"
+                                  BorderThickness="0"
+                                  RowHeight="42"
+                                  RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                                  ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                                  CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="WO-ID" Width="154">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding WorkOrderId}" Tag="{Binding WorkOrderId}" Style="{StaticResource WoTagButtonStyle}"
+                                                    Click="ActiveProjectWoTag_Click" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Project Title" Binding="{Binding Title}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter Property="Foreground" Value="#F8FAFC" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                            <Setter Property="Padding" Value="4,0" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="96">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="Consolas" />
+                                            <Setter Property="Foreground" Value="#CBD5E1" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                            <Setter Property="Padding" Value="4,0" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="Phase &amp; Progress" Width="210">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center" Margin="6,0">
+                                                <TextBlock Text="{Binding PhaseDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" />
+                                                <ProgressBar Value="{Binding ProgressPct}" Minimum="0" Maximum="100" Height="6" Margin="0,4,0,0"
+                                                             Background="#1B2736" Foreground="{Binding ProgressBrush}" BorderThickness="0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="CapEx" Binding="{Binding CapexDisplay}" Width="96">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="FontFamily" Value="Consolas" />
+                                            <Setter Property="FontWeight" Value="Bold" />
+                                            <Setter Property="Foreground" Value="#38BDF8" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                            <Setter Property="Padding" Value="4,0" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="Safety Gate / ETA" Width="220">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center" Margin="4,0">
+                                                <Border Background="{Binding GateBg}" BorderBrush="{Binding GateFg}" BorderThickness="1" CornerRadius="3" Padding="5,1" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding GateBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding GateFg}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding GateSubline}" FontFamily="Consolas" FontSize="10" Foreground="{Binding GateFg}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <TextBlock Text="No active construction or upgrade projects."
+                                   Visibility="{Binding EmptyActiveProjectsVisibility}"
+                                   Foreground="{StaticResource ScadaMutedBrush}" FontSize="12"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
 
-        <!-- FOOTER -->
-        <Border Grid.Row="3" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7" Margin="0,10,0,0">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <controls:ScadaStatusBar x:Name="WP_EXP_STATUS" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" VerticalAlignment="Center"
-                                         debug:DebugTag.Info="[WP-EXP-STATUS] Plant Construction Command Status Feedback" />
-                <Button x:Name="WP_EXP_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Click="CloseButton_Click" IsCancel="True" Padding="14,6" VerticalAlignment="Center"
-                        debug:DebugTag.Info="[WP-EXP-CLOSE-BTN] Close Plant Construction &amp; Expansion Console" />
-            </Grid>
+        <!-- ROW 3: CLEAN PINNED FOOTER (CLOSE ONLY; ZERO STATUS BAR TEXT) -->
+        <Border Grid.Row="3" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
+            <Button x:Name="WP_EXP_CLOSE_BTN" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" MinWidth="104" Padding="14,6"
+                    HorizontalAlignment="Right" IsCancel="True" Click="CloseButton_Click"
+                    debug:DebugTag.Info="[WP-EXP-CLOSE-BTN] Close Plant Construction Console" />
         </Border>
     </Grid>
 </Window>

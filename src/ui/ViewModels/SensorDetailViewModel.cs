@@ -655,8 +655,10 @@ public sealed class SensorDetailViewModel : ObservableBase
             LocationId: _sensor.HostEntityId,
             Priority: urgent ? DispatchPriority.EMERGENCY : DispatchPriority.SCHEDULE,
             ScheduledLeadDays: DispatchPricingPolicy.MinScheduledLeadDays,
-            OperatorNotes: $"Inspect, calibrate, or replace SCADA sensor '{_sensor.SensorName}' ({_sensor.SensorId}).",
-            TargetSensorId: _sensor.SensorId);
+            OperatorNotes: $"Perform a test and calibration or replacement of SCADA sensor '{_sensor.SensorName}' ({_sensor.SensorId}).",
+            TargetSensorId: _sensor.SensorId,
+            TargetControllerModuleId: _sensor.ControllerModuleId,
+            SourceContextBadge: $"From Sensor {_sensor.SensorId}");
     }
 
     private void NotifyAll()

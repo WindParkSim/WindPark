@@ -15,7 +15,8 @@ public sealed partial class TurbineSubsystemsEngine
     {
         var tel = current.SafeTelemetry;
         int nextStrikes = tel.LightningStrikeCount + 1;
-        double integrityLoss = Math.Round(14.0 + (rng.NextUnitDouble() * 8.0), 1);
+        double lightningMitigation = current.HasRetrofit("LIGHTNING_BRUSH_KIT") ? 0.50 : 1.0;
+        double integrityLoss = Math.Round((14.0 + (rng.NextUnitDouble() * 8.0)) * lightningMitigation, 1);
         double nextIntegrity = Math.Round(Math.Clamp(current.LpsReceptorIntegrityPct - integrityLoss, 0.0, 100.0), 1);
 
         if (nextIntegrity >= 55.0)

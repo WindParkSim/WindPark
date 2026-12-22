@@ -50,7 +50,24 @@ public sealed class SettingsViewModel : ObservableBase
             ? Sections.FirstOrDefault(s => string.Equals(s.SectionId, initialSectionId, StringComparison.OrdinalIgnoreCase)) ?? Sections.FirstOrDefault()
             : Sections.FirstOrDefault();
 
-        _statusMessage = $"Settings automatically save to {audioService.SettingsStore.SettingsFilePath}";
+        _statusMessage = $"Settings automatically save to {FormatDisplayPath(audioService.SettingsStore.SettingsFilePath)}";
+    }
+
+    private static string FormatDisplayPath(string fullPath)
+    {
+        if (string.IsNullOrWhiteSpace(fullPath))
+        {
+            return @"%LOCALAPPDATA%\WindPark\user-settings.json";
+        }
+
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData) &&
+            fullPath.StartsWith(localAppData, StringComparison.OrdinalIgnoreCase))
+        {
+            return "%LOCALAPPDATA%" + fullPath[localAppData.Length..];
+        }
+
+        return fullPath;
     }
 
     public AudioSettingsViewModel AudioSection { get; }

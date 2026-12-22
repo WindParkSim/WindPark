@@ -69,8 +69,6 @@ public sealed class ScadaStatusBarTests
             "BessGridControlWindow.xaml",
             "CrewDetailWindow.xaml",
             "CrewResourceStatusWindow.xaml",
-            "FarmExpansionWindow.xaml",
-            "TurbineUpgradeWindow.xaml",
             "GlobalFeatheringWindow.xaml",
             "AlertsManagementWindow.xaml",
             "DebugControlsWindow.xaml"

@@ -172,7 +172,8 @@ public static class UiWalkthroughCoordinator
         Window window,
         string surfaceId,
         ISimulationSessionHost? session,
-        UserSettingsStore? settingsStore)
+        UserSettingsStore? settingsStore,
+        Action<UiWalkthroughStep>? onBeforeStepDisplay = null)
     {
         if (!ShouldStart(surfaceId, settingsStore))
         {
@@ -194,9 +195,9 @@ public static class UiWalkthroughCoordinator
         }
 
         var wtSession = new UiWalkthroughSession(def, session, settingsStore);
-        var adorner = new UiWalkthroughAdorner(window, rootElement, wtSession);
+        var adorner = new UiWalkthroughAdorner(window, rootElement, wtSession, onBeforeStepDisplay);
         layer.Add(adorner);
-        adorner.RefreshCurrentStep();
+        adorner.RefreshCurrentStep(runStepAction: true);
 
         void Cleanup(bool _)
         {
@@ -207,7 +208,7 @@ public static class UiWalkthroughCoordinator
             layer.Remove(adorner);
         }
 
-        void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => adorner.RefreshCurrentStep();
+        void OnWindowSizeChanged(object sender, SizeChangedEventArgs e) => adorner.RefreshCurrentStep(runStepAction: false);
         void OnWindowClosed(object? sender, EventArgs e) => wtSession.Skip();
         void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
         {
@@ -233,20 +234,112 @@ public static class UiWalkthroughCoordinator
 }
 
 /// <summary>
+/// Pure layout math governing responsive callout card sizing and non-overlapping viewport placement
+/// across window resolutions and DPI scales (headless-testable).
+/// </summary>
+public static class UiWalkthroughLayoutCalculator
+{
+    public const double ViewportMargin = 14.0;
+    public const double CardGap = 14.0;
+
+    public static double ComputeCardWidth(double viewportWidth, int bodyLength, bool hasMultipleParagraphs)
+    {
+        double safeMax = Math.Max(280.0, viewportWidth - (ViewportMargin * 2.0));
+        bool useWideCard = hasMultipleParagraphs || bodyLength >= 240;
+        double target = useWideCard
+            ? Math.Clamp(viewportWidth * 0.34, 410.0, 500.0)
+            : Math.Clamp(viewportWidth * 0.29, 360.0, 440.0);
+        return Math.Round(Math.Min(target, safeMax));
+    }
+
+    public static double ComputeMaxBodyHeight(double viewportHeight)
+    {
+        return Math.Round(Math.Max(140.0, viewportHeight - 190.0));
+    }
+
+    public static Point ComputeCalloutPosition(
+        double viewportWidth,
+        double viewportHeight,
+        Rect spotlightRect,
+        double cardWidth,
+        double cardHeight)
+    {
+        double viewW = Math.Max(400.0, viewportWidth);
+        double viewH = Math.Max(300.0, viewportHeight);
+
+        double left;
+        double top;
+
+        if (spotlightRect.IsEmpty)
+        {
+            left = (viewW - cardWidth) * 0.5;
+            top = (viewH - cardHeight) * 0.5;
+        }
+        else
+        {
+            double spaceRight = viewW - spotlightRect.Right - ViewportMargin;
+            double spaceLeft = spotlightRect.Left - ViewportMargin;
+            double spaceBelow = viewH - spotlightRect.Bottom - ViewportMargin;
+            double spaceAbove = spotlightRect.Top - ViewportMargin;
+
+            double alignedSideTop = spotlightRect.Height > cardHeight * 1.35
+                ? spotlightRect.Top + ((spotlightRect.Height - cardHeight) * 0.30)
+                : spotlightRect.Top;
+
+            double centeredHorizontalLeft = spotlightRect.Left + ((spotlightRect.Width - cardWidth) * 0.5);
+
+            if (spaceRight >= cardWidth + CardGap)
+            {
+                left = spotlightRect.Right + CardGap;
+                top = alignedSideTop;
+            }
+            else if (spaceLeft >= cardWidth + CardGap)
+            {
+                left = spotlightRect.Left - CardGap - cardWidth;
+                top = alignedSideTop;
+            }
+            else if (spaceBelow >= cardHeight + CardGap)
+            {
+                left = centeredHorizontalLeft;
+                top = spotlightRect.Bottom + CardGap;
+            }
+            else if (spaceAbove >= cardHeight + CardGap)
+            {
+                left = centeredHorizontalLeft;
+                top = spotlightRect.Top - CardGap - cardHeight;
+            }
+            else
+            {
+                // Target spans most of the viewport: dock cleanly to bottom-right inside safe margin.
+                left = viewW - cardWidth - ViewportMargin;
+                top = viewH - cardHeight - ViewportMargin;
+            }
+        }
+
+        left = Math.Round(Math.Clamp(left, ViewportMargin, Math.Max(ViewportMargin, viewW - cardWidth - ViewportMargin)));
+        top = Math.Round(Math.Clamp(top, ViewportMargin, Math.Max(ViewportMargin, viewH - cardHeight - ViewportMargin)));
+        return new Point(left, top);
+    }
+}
+
+/// <summary>
 /// WPF Adorner rendering a dimmed spotlight veil with a crisp cutout, thick #2DD4BF outline
-/// around the target UI element (auto-scrolling any ancestor ScrollViewer first), and an
-/// adjacent framed callout card with NEXT / SKIP controls (BL-077).
+/// around the target UI element (plus optional Sky Blue nested accent around a secondary control,
+/// auto-scrolling any ancestor ScrollViewer first), and an adjacent responsive framed callout card
+/// with NEXT / SKIP / Disable All Tours controls (BL-077 / BL-082).
 /// </summary>
 internal sealed class UiWalkthroughAdorner : Adorner
 {
-    private const double CardWidth = 396.0;
-    private const double ViewportMargin = 14.0;
+    private const double DefaultCardWidth = 420.0;
     private const double SpotlightPadding = 4.0;
-    private const double CardGap = 14.0;
+    private const double SecondarySpotlightPadding = 3.0;
 
     private static readonly Brush VeilBrush = Freeze(Color.FromArgb(148, 8, 12, 18));
     private static readonly Brush OutlineBrush = Freeze(Color.FromRgb(45, 212, 191));
     private static readonly Brush OuterHaloBrush = Freeze(Color.FromArgb(95, 45, 212, 191));
+    private static readonly Brush SecondaryFillBrush = Freeze(Color.FromArgb(24, 56, 189, 248));
+    private static readonly Brush SecondaryOutlineBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly Brush SecondaryHaloBrush = Freeze(Color.FromArgb(110, 56, 189, 248));
     private static readonly Brush CardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
     private static readonly Brush CardBorderBrush = Freeze(Color.FromRgb(45, 212, 191));
     private static readonly Brush DividerBrush = Freeze(Color.FromRgb(36, 52, 71));
@@ -257,24 +350,34 @@ internal sealed class UiWalkthroughAdorner : Adorner
     private readonly Window _window;
     private readonly UIElement _rootElement;
     private readonly UiWalkthroughSession _session;
+    private readonly Action<UiWalkthroughStep>? _onBeforeStepDisplay;
     private readonly VisualCollection _visuals;
     private readonly Canvas _overlayCanvas;
     private readonly Grid _calloutHost;
     private readonly TextBlock _eyebrowText;
     private readonly TextBlock _titleText;
-    private readonly TextBlock _bodyText;
+    private readonly ScrollViewer _bodyScrollViewer;
+    private readonly StackPanel _bodyParagraphStack;
     private readonly Button _disableAllButton;
     private readonly Button _skipButton;
     private readonly Button _nextButton;
 
     private Rect _spotlightRect = Rect.Empty;
+    private Rect _secondarySpotlightRect = Rect.Empty;
+    private int _currentBodyLength;
+    private bool _currentBodyHasMultipleParagraphs;
 
-    public UiWalkthroughAdorner(Window window, UIElement rootElement, UiWalkthroughSession session)
+    public UiWalkthroughAdorner(
+        Window window,
+        UIElement rootElement,
+        UiWalkthroughSession session,
+        Action<UiWalkthroughStep>? onBeforeStepDisplay = null)
         : base(rootElement)
     {
         _window = window;
         _rootElement = rootElement;
         _session = session;
+        _onBeforeStepDisplay = onBeforeStepDisplay;
         _visuals = new VisualCollection(this);
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
@@ -314,13 +417,14 @@ internal sealed class UiWalkthroughAdorner : Adorner
             Margin = new Thickness(0, 10, 0, 10)
         };
 
-        _bodyText = new TextBlock
+        _bodyParagraphStack = new StackPanel();
+        _bodyScrollViewer = new ScrollViewer
         {
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 12.5,
-            LineHeight = 19,
-            Foreground = TextBrush,
-            TextWrapping = TextWrapping.Wrap
+            Content = _bodyParagraphStack,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            CanContentScroll = false,
+            Padding = new Thickness(0, 0, 4, 0)
         };
 
         var scadaBtnStyle = _window.TryFindResource("ScadaButtonStyle") as Style;
@@ -356,12 +460,22 @@ internal sealed class UiWalkthroughAdorner : Adorner
         footerGrid.Children.Add(_disableAllButton);
         footerGrid.Children.Add(rightActions);
 
-        var stack = new StackPanel();
-        stack.Children.Add(_eyebrowText);
-        stack.Children.Add(_titleText);
-        stack.Children.Add(divider);
-        stack.Children.Add(_bodyText);
-        stack.Children.Add(footerGrid);
+        var contentGrid = new Grid();
+        contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        contentGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Grid.SetRow(_eyebrowText, 0);
+        Grid.SetRow(_titleText, 1);
+        Grid.SetRow(divider, 2);
+        Grid.SetRow(_bodyScrollViewer, 3);
+        Grid.SetRow(footerGrid, 4);
+        contentGrid.Children.Add(_eyebrowText);
+        contentGrid.Children.Add(_titleText);
+        contentGrid.Children.Add(divider);
+        contentGrid.Children.Add(_bodyScrollViewer);
+        contentGrid.Children.Add(footerGrid);
 
         // Keep DropShadowEffect on a dedicated sibling border behind the card so WPF never
         // rasterizes the foreground text into an off-screen bitmap (preserves crisp ClearType).
@@ -388,14 +502,14 @@ internal sealed class UiWalkthroughAdorner : Adorner
             Padding = new Thickness(18, 15, 18, 15),
             UseLayoutRounding = true,
             SnapsToDevicePixels = true,
-            Child = stack
+            Child = contentGrid
         };
         TextOptions.SetTextFormattingMode(foregroundCard, TextFormattingMode.Display);
         TextOptions.SetTextRenderingMode(foregroundCard, TextRenderingMode.ClearType);
 
         _calloutHost = new Grid
         {
-            Width = CardWidth,
+            Width = DefaultCardWidth,
             UseLayoutRounding = true,
             SnapsToDevicePixels = true
         };
@@ -405,36 +519,92 @@ internal sealed class UiWalkthroughAdorner : Adorner
         _overlayCanvas.Children.Add(_calloutHost);
         _visuals.Add(_overlayCanvas);
 
-        _session.StepChanged += RefreshCurrentStep;
+        _session.StepChanged += OnSessionStepChanged;
     }
 
     protected override int VisualChildrenCount => _visuals.Count;
     protected override Visual GetVisualChild(int index) => _visuals[index];
 
-    public void RefreshCurrentStep()
+    private void OnSessionStepChanged() => RefreshCurrentStep(runStepAction: true);
+
+    public void RefreshCurrentStep(bool runStepAction = true)
     {
         if (!_session.IsActive) return;
 
         var step = _session.CurrentStep;
+        if (runStepAction)
+        {
+            _onBeforeStepDisplay?.Invoke(step);
+        }
+
         _eyebrowText.Text = $"{_session.Definition.DisplayName.ToUpperInvariant()}  •  STEP {_session.CurrentIndex + 1} OF {_session.TotalSteps}";
         _titleText.Text = step.Title;
-        _bodyText.Text = step.Body;
+        PopulateBodyParagraphs(step.Body);
         _nextButton.Content = _session.IsLastStep ? "FINISH" : "NEXT";
 
         var target = FindTargetElement(step.TargetElementName);
-        if (target is not null)
+        var secondaryTarget = !string.IsNullOrWhiteSpace(step.SecondaryTargetElementName)
+            ? FindTargetElement(step.SecondaryTargetElementName)
+            : null;
+
+        if (secondaryTarget is not null)
+        {
+            EnsureScrolledIntoView(secondaryTarget);
+        }
+        else if (target is not null)
         {
             EnsureScrolledIntoView(target);
-            _window.UpdateLayout();
-            _spotlightRect = ComputeTargetRect(target);
         }
-        else
+
+        if (target is not null || secondaryTarget is not null)
         {
-            _spotlightRect = Rect.Empty;
+            _window.UpdateLayout();
+        }
+
+        _spotlightRect = target is not null ? ComputeTargetRect(target, SpotlightPadding) : Rect.Empty;
+        _secondarySpotlightRect = secondaryTarget is not null ? ComputeTargetRect(secondaryTarget, SecondarySpotlightPadding) : Rect.Empty;
+        if (!_spotlightRect.IsEmpty && !_secondarySpotlightRect.IsEmpty)
+        {
+            var clipped = Rect.Intersect(_spotlightRect, _secondarySpotlightRect);
+            _secondarySpotlightRect = clipped.Width >= 8.0 && clipped.Height >= 8.0
+                ? new Rect(Math.Round(clipped.X), Math.Round(clipped.Y), Math.Round(clipped.Width), Math.Round(clipped.Height))
+                : Rect.Empty;
         }
 
         PositionCalloutCard();
         InvalidateVisual();
+    }
+
+    private void PopulateBodyParagraphs(string body)
+    {
+        _bodyParagraphStack.Children.Clear();
+        string normalized = (body ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string[] paragraphs = normalized
+            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (paragraphs.Length == 0)
+        {
+            paragraphs = [normalized.Trim()];
+        }
+
+        _currentBodyLength = normalized.Length;
+        _currentBodyHasMultipleParagraphs = paragraphs.Length > 1;
+
+        for (int i = 0; i < paragraphs.Length; i++)
+        {
+            _bodyParagraphStack.Children.Add(new TextBlock
+            {
+                Text = paragraphs[i],
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 13,
+                LineHeight = 20,
+                Foreground = TextBrush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = i < paragraphs.Length - 1 ? new Thickness(0, 0, 0, 10) : new Thickness(0)
+            });
+        }
+
+        _bodyScrollViewer.ScrollToVerticalOffset(0);
     }
 
     private FrameworkElement? FindTargetElement(string name)
@@ -496,7 +666,7 @@ internal sealed class UiWalkthroughAdorner : Adorner
         }
     }
 
-    private Rect ComputeTargetRect(FrameworkElement target)
+    private Rect ComputeTargetRect(FrameworkElement target, double padding = SpotlightPadding)
     {
         if (target.ActualWidth < 2 || target.ActualHeight < 2 || !target.IsVisible)
         {
@@ -507,10 +677,10 @@ internal sealed class UiWalkthroughAdorner : Adorner
         {
             var transform = target.TransformToVisual(_rootElement);
             var topLeft = transform.Transform(new Point(0, 0));
-            double x = Math.Round(Math.Max(2.0, topLeft.X - SpotlightPadding));
-            double y = Math.Round(Math.Max(2.0, topLeft.Y - SpotlightPadding));
-            double w = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Width - 4.0), target.ActualWidth + (SpotlightPadding * 2.0)));
-            double h = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Height - 4.0), target.ActualHeight + (SpotlightPadding * 2.0)));
+            double x = Math.Round(Math.Max(2.0, topLeft.X - padding));
+            double y = Math.Round(Math.Max(2.0, topLeft.Y - padding));
+            double w = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Width - 4.0), target.ActualWidth + (padding * 2.0)));
+            double h = Math.Round(Math.Min(Math.Max(10.0, _rootElement.RenderSize.Height - 4.0), target.ActualHeight + (padding * 2.0)));
             return new Rect(x, y, w, h);
         }
         catch
@@ -524,58 +694,29 @@ internal sealed class UiWalkthroughAdorner : Adorner
         double viewW = Math.Max(400, _rootElement.RenderSize.Width);
         double viewH = Math.Max(300, _rootElement.RenderSize.Height);
 
-        _calloutHost.Measure(new Size(CardWidth, viewH - (ViewportMargin * 2)));
-        double cardW = Math.Ceiling(_calloutHost.DesiredSize.Width > 10 ? _calloutHost.DesiredSize.Width : CardWidth);
-        double cardH = Math.Ceiling(_calloutHost.DesiredSize.Height > 10 ? _calloutHost.DesiredSize.Height : 210);
+        double effectiveCardWidth = UiWalkthroughLayoutCalculator.ComputeCardWidth(
+            viewW,
+            _currentBodyLength,
+            _currentBodyHasMultipleParagraphs);
+        double maxBodyHeight = UiWalkthroughLayoutCalculator.ComputeMaxBodyHeight(viewH);
 
-        double left;
-        double top;
+        _calloutHost.Width = effectiveCardWidth;
+        _bodyScrollViewer.MaxHeight = maxBodyHeight;
 
-        if (_spotlightRect.IsEmpty)
-        {
-            left = (viewW - cardW) * 0.5;
-            top = (viewH - cardH) * 0.5;
-        }
-        else
-        {
-            double spaceRight = viewW - _spotlightRect.Right - ViewportMargin;
-            double spaceLeft = _spotlightRect.Left - ViewportMargin;
-            double spaceBelow = viewH - _spotlightRect.Bottom - ViewportMargin;
-            double spaceAbove = _spotlightRect.Top - ViewportMargin;
+        double maxCardHeight = Math.Max(200.0, viewH - (UiWalkthroughLayoutCalculator.ViewportMargin * 2.0));
+        _calloutHost.Measure(new Size(effectiveCardWidth, maxCardHeight));
+        double cardW = Math.Ceiling(_calloutHost.DesiredSize.Width > 10 ? _calloutHost.DesiredSize.Width : effectiveCardWidth);
+        double cardH = Math.Ceiling(_calloutHost.DesiredSize.Height > 10 ? Math.Min(maxCardHeight, _calloutHost.DesiredSize.Height) : 210);
 
-            if (spaceRight >= cardW + CardGap)
-            {
-                left = _spotlightRect.Right + CardGap;
-                top = _spotlightRect.Top;
-            }
-            else if (spaceLeft >= cardW + CardGap)
-            {
-                left = _spotlightRect.Left - CardGap - cardW;
-                top = _spotlightRect.Top;
-            }
-            else if (spaceBelow >= cardH + CardGap)
-            {
-                left = _spotlightRect.Left;
-                top = _spotlightRect.Bottom + CardGap;
-            }
-            else if (spaceAbove >= cardH + CardGap)
-            {
-                left = _spotlightRect.Left;
-                top = _spotlightRect.Top - CardGap - cardH;
-            }
-            else
-            {
-                // Target spans most of the viewport: dock cleanly to bottom-right inside safe margin.
-                left = viewW - cardW - ViewportMargin;
-                top = viewH - cardH - ViewportMargin;
-            }
-        }
+        var pos = UiWalkthroughLayoutCalculator.ComputeCalloutPosition(
+            viewW,
+            viewH,
+            _spotlightRect,
+            cardW,
+            cardH);
 
-        left = Math.Round(Math.Clamp(left, ViewportMargin, Math.Max(ViewportMargin, viewW - cardW - ViewportMargin)));
-        top = Math.Round(Math.Clamp(top, ViewportMargin, Math.Max(ViewportMargin, viewH - cardH - ViewportMargin)));
-
-        Canvas.SetLeft(_calloutHost, left);
-        Canvas.SetTop(_calloutHost, top);
+        Canvas.SetLeft(_calloutHost, pos.X);
+        Canvas.SetTop(_calloutHost, pos.Y);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
@@ -599,7 +740,7 @@ internal sealed class UiWalkthroughAdorner : Adorner
         var veilWithCutout = new CombinedGeometry(GeometryCombineMode.Exclude, fullGeo, holeGeo);
         drawingContext.DrawGeometry(VeilBrush, null, veilWithCutout);
 
-        // Soft outer halo + crisp pixel-snapped spotlight border around highlighted UI element
+        // Soft outer halo + crisp pixel-snapped spotlight border around primary highlighted UI element
         var haloRect = new Rect(
             Math.Max(0.0, _spotlightRect.Left - 2.0),
             Math.Max(0.0, _spotlightRect.Top - 2.0),
@@ -607,6 +748,19 @@ internal sealed class UiWalkthroughAdorner : Adorner
             _spotlightRect.Height + 4.0);
         drawingContext.DrawRoundedRectangle(null, new Pen(OuterHaloBrush, 4.0), haloRect, 7, 7);
         drawingContext.DrawRoundedRectangle(null, new Pen(OutlineBrush, 3.0), _spotlightRect, 5, 5);
+
+        // Optional crisp Sky Blue nested accent highlight around a featured control inside the primary spotlight
+        if (!_secondarySpotlightRect.IsEmpty)
+        {
+            var secHaloRect = new Rect(
+                Math.Max(0.0, _secondarySpotlightRect.Left - 1.5),
+                Math.Max(0.0, _secondarySpotlightRect.Top - 1.5),
+                _secondarySpotlightRect.Width + 3.0,
+                _secondarySpotlightRect.Height + 3.0);
+            drawingContext.DrawRoundedRectangle(SecondaryFillBrush, null, _secondarySpotlightRect, 4, 4);
+            drawingContext.DrawRoundedRectangle(null, new Pen(SecondaryHaloBrush, 4.0), secHaloRect, 6, 6);
+            drawingContext.DrawRoundedRectangle(null, new Pen(SecondaryOutlineBrush, 2.5), _secondarySpotlightRect, 4, 4);
+        }
     }
 
     private bool ConfirmDisableAllTours()

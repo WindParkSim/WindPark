@@ -195,8 +195,8 @@
           },
           "jobActionType": {
             "type": "string",
-            "enum": ["SURV", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
-            "description": "Standardized real-world CMMS job action verb displayed in Step 3 (SURV = Survey / Diagnosis, COMP = Compliance Inspection)."
+            "enum": ["INSP", "SURV", "COMP", "TEST", "CALB", "SERV", "REPR", "OVHL", "PTRL", "EMRG"],
+            "description": "Canonical CMMS job action verb (INSP = Inspect, TEST = Test & Calibrate, SERV = Service, OVHL = Overhaul, PTRL = Security, EMRG = Emergency; legacy SURV/COMP/CALB/REPR retained for backward compatibility)."
           },
           "allowedControllerKeys": {
             "type": "array",

@@ -765,26 +765,24 @@ public sealed class ComprehensiveDialogViewModelTests
         expVm.RefreshFromSnapshot(richTier4Snap);
         Assert.True(megaOpt.CanOrder);
 
-        // Open TurbineUpgradeViewModel pre-selected to TUR-001 and repower into mega-onshore-9mw!
-        var upgVm = new TurbineUpgradeViewModel(session, initialTurbineId: "TUR-001");
-        Assert.NotNull(upgVm.SelectedUnit);
-        Assert.Equal("TUR-001", upgVm.SelectedUnit!.TurbineId);
-        Assert.True(upgVm.SelectedUnit.SalvageCreditUsd > 0.0);
+        // Open NewProjectWalkthroughViewModel pre-selected to TURB-REPOWER on TUR-001 and repower into mega-onshore-9mw!
+        var walkthroughVm = new NewProjectWalkthroughViewModel(session, initialUpgradeId: "TURB-REPOWER", preselectedUnitId: "TUR-001");
+        Assert.Equal(2, walkthroughVm.Step);
+        var selectedRepower = walkthroughVm.RepowerUnits.Single(u => u.TurbineId == "TUR-001");
+        Assert.True(selectedRepower.IsSelected);
+        Assert.Contains("Salvage Credit: $", selectedRepower.Subline);
 
-        var megaTarget = upgVm.UpgradeTargetOptions.Single(m => m.ModelId == "mega-onshore-9mw");
-        Assert.True(megaTarget.CanRepower);
+        var megaTarget = walkthroughVm.ModelChoices.Single(m => m.Model.ModelId == "mega-onshore-9mw");
+        Assert.False(megaTarget.IsLocked);
         Assert.True(megaTarget.NetCapexUsd < megaTarget.GrossCapexUsd);
-        Assert.Contains("DIRECT_DRIVE_SYNCHRONOUS", megaTarget.ArchetypeNote);
+        walkthroughVm.SelectModelCommand.Execute(megaTarget);
 
-        bool confirmCalled = false;
-        upgVm.ConfirmRepowerRequested = req =>
-        {
-            confirmCalled = true;
-            return req.TurbineId == "TUR-001" && req.NetCapexUsd == megaTarget.NetCapexUsd;
-        };
+        // Advance to Step 3 (Work Ticket) and submit the repower command cleanly.
+        Assert.True(walkthroughVm.CanAdvance);
+        walkthroughVm.NextCommand.Execute(null);
+        Assert.Equal(3, walkthroughVm.Step);
 
-        megaTarget.RepowerCommand.Execute(null);
-        Assert.True(confirmCalled);
+        Assert.True(walkthroughVm.TrySubmitProject());
         Assert.Contains(session.SubmittedCommands, c =>
             c.CommandType == CommandType.ORDER_TURBINE_REPOWER
             && c.TargetEntityId == "TUR-001"

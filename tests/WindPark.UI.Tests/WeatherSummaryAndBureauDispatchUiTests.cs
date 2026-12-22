@@ -43,12 +43,12 @@ public sealed class WeatherSummaryAndBureauDispatchUiTests
 
         vm.SelectTargetTierCommand.Execute("PLANT_WIDE");
         vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
-        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        vm.SelectedJobActionFilter = "Inspect";
 
         var wxTemplate = Assert.Single(vm.AvailableTemplates, t => t.TemplateId == "pw-nws-weather-forecast-briefing");
         vm.SelectedTemplate = wxTemplate;
 
-        Assert.Contains("Single plant-wide briefing", vm.PreviewLocationLine, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Facility-wide work order", vm.PreviewLocationLine, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("child tickets", vm.PreviewCostLine, StringComparison.OrdinalIgnoreCase);
 
         var cmd = vm.BuildDispatchCommand();
@@ -57,6 +57,6 @@ public sealed class WeatherSummaryAndBureauDispatchUiTests
         Assert.Equal("pw-nws-weather-forecast-briefing", cmd.Payload["templateId"]);
         Assert.Equal("PLANT_WIDE", cmd.Payload["targetTier"]);
         Assert.Equal("PLANT_WORKFORCE", cmd.Payload["responderGroup"]);
-        Assert.Equal("SURV", cmd.Payload["jobActionType"]);
+        Assert.Equal("INSP", cmd.Payload["jobActionType"]);
     }
 }

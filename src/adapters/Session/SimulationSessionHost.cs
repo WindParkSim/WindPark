@@ -216,6 +216,43 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
     }
 
+    public EventEnvelope? TryInjectStartupWelcomeAlarm(EventEnvelope alarm)
+    {
+        if (_readOnlyDemoMode || alarm is null || string.IsNullOrWhiteSpace(alarm.EventId))
+        {
+            return null;
+        }
+
+        lock (_bufferLock)
+        {
+            bool alreadyPresent = _activeAlarms.Any(a => string.Equals(a.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase))
+                || _acknowledgedAlarms.Any(a => string.Equals(a.Alarm.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase));
+            if (alreadyPresent)
+            {
+                return null;
+            }
+
+            _activeAlarms.Insert(0, alarm);
+            if (_activeAlarms.Count > MaxRetainedAlarms)
+            {
+                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+            }
+
+            _currentSnapshot = _currentSnapshot with
+            {
+                ActiveAlarms = _activeAlarms.ToList(),
+                PlantKpis = _currentSnapshot.PlantKpis with
+                {
+                    ActiveAlarmCount = _activeAlarms.Count,
+                    CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
+                }
+            };
+        }
+
+        SnapshotUpdated?.Invoke(_currentSnapshot);
+        return alarm;
+    }
+
     public IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId) =>
         _sensorHistory.GetHistory(sensorId);
 

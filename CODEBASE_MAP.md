@@ -11,8 +11,8 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 ## 2. Five Decoupled Simulation Engines (Zero Cross-Engine Imports)
 - **Engine 1 — Weather & Site / Security:** `src/engines/weather-site/WeatherSiteEngine.cs`, `src/engines/weather-site/SiteSecurityCoordinator.cs`, `src/contracts/Domains/NwsWeatherBulletinFormatter.cs`
 - **Engine 2 — Turbines & 7 Subsystems:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs` (Core/Modules), `.Commands.cs`, `.Operations.cs`, `.ThermalAndDiagnostics.cs`; `src/contracts/Domains/WakeConeGeometry.cs`
-- **Engine 3 — Plant, BESS, Switchyard & POI Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs` (Core/Commands/Physics), `.TelemetryAndMarket.cs`; `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`
-- **Engine 4 — Work Orders, LOTO, Crews & Emergency:** `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs` (Core), `.WorkOrders.cs`, `.FleetAndCrews.cs`, `.EmergencyAndGates.cs`, `.ConstructionAndLogistics.cs`; `src/contracts/Domains/DispatchCatalog.cs`, `src/contracts/Domains/DispatchContracts.cs`
+- **Engine 3 — Plant, BESS, Switchyard & POI Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs` (Core/Commands/Physics), `.TelemetryAndMarket.cs`, `.Upgrades.cs`; `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`
+- **Engine 4 — Work Orders, LOTO, Crews & Emergency:** `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs` (Core), `.WorkOrders.cs`, `.WorkOrderLinks.cs`, `.FleetAndCrews.cs`, `.EmergencyAndGates.cs`, `.ConstructionAndLogistics.cs`, `.PlantUpgrades.cs`; `src/contracts/Domains/DispatchCatalog.cs`, `src/contracts/Domains/DispatchContracts.cs`, `src/contracts/Presets/UpgradeCatalog.cs`
 - **Engine 5 — Hidden Chaos Engine (`INTERNAL_ONLY`):** `src/engines/chaos-engine/ChaosEngine.cs`
 
 ## 3. Contracts, 4-Tier OT/SCADA Sensors & Chaos Firewall
@@ -35,15 +35,16 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 - **Key Operational Consoles:**
   - Turbines & Fleet: `src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineDetailViewModel.cs` (Core), `.SnapshotAndDiagnostics.cs`, `.Controls.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`
   - BESS & Switchyard: `src/ui/BessGridControlWindow.xaml(.cs)`, `src/ui/ViewModels/BessGridControlViewModel.cs`, `src/ui/PlantMimicWindow.xaml(.cs)`, `src/ui/Rendering/PlantGridDiagramRenderer.cs`, `src/ui/Rendering/PlantGridMimicModel.cs`
-  - Dispatch, Crews & Inspections: `src/ui/DispatchOrderWindow.xaml(.cs)`, `src/ui/ViewModels/DispatchOrderViewModel.cs`, `src/ui/CrewResourceStatusWindow.xaml(.cs)`, `src/ui/CrewDetailWindow.xaml(.cs)`, `src/ui/Helpers/InspectionTrackerCatalog.cs`
-  - Sensors, Alerts & Dashboards: `src/ui/SensorDetailWindow.xaml(.cs)`, `src/ui/AlertsManagementWindow.xaml(.cs)`, `src/ui/PlantDashboardsWindow.xaml(.cs)`, `src/ui/FinancialReportWindow.xaml(.cs)`, `src/ui/FarmExpansionWindow.xaml(.cs)`
+  - Dispatch, Crews & Inspections: `src/ui/DispatchOrderWindow.xaml(.cs)`, `src/ui/ViewModels/DispatchOrderViewModel.cs`, `.Preview.cs`, `src/ui/WorkOrderDetailWindow.xaml(.cs)`, `src/ui/ViewModels/WorkOrderDetailViewModel.cs`, `src/ui/Controls/WorkTicketView.xaml(.cs)`, `src/ui/ViewModels/WorkTicketPresentation.cs`, `src/ui/LinkWorkOrderDialog.xaml(.cs)`, `src/ui/Helpers/DispatchPriorityFormatter.cs`, `src/ui/CrewResourceStatusWindow.xaml(.cs)`, `src/ui/CrewDetailWindow.xaml(.cs)`, `src/ui/Helpers/InspectionTrackerCatalog.cs`, `docs/help/dispatch-ticketing-guide.html`
+  - Sensors, Alerts & Dashboards: `src/ui/SensorDetailWindow.xaml(.cs)`, `src/ui/AlertsManagementWindow.xaml(.cs)`, `src/ui/PlantDashboardsWindow.xaml(.cs)`, `src/ui/FinancialReportWindow.xaml(.cs)`
+  - Construction, Projects & Upgrades: `src/ui/FarmExpansionWindow.xaml(.cs)`, `src/ui/ViewModels/FarmExpansionViewModel.cs` + `.MatrixAndCatalog.cs`, `src/ui/NewProjectWalkthroughWindow.xaml(.cs)`, `src/ui/ViewModels/NewProjectWalkthroughViewModel.cs`, `src/ui/ViewModels/NewProjectTicketContext.cs`, `src/ui/ProjectCatalogBrowserWindow.xaml(.cs)`, `docs/help/construction-projects-guide.html`, `data/upgrades/upgrade-catalog.json`
 - **Walkthroughs, Audio, Diagnostics, Settings & Dialog Chrome:** `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/DiagnosticExportHelper.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/Debug/DebugTag.cs`
 
 ## 7. Schemas, Data Catalog, Backlog & Release Tooling
 - **JSON Schemas (Source of Truth):** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`
 - **Markdown-First Catalog → JSON Presets:** `docs/catalog/{maps,events,wrenches}/` → `uv run tools/catalog-generator/generate_presets.py` → `data/`
 - **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
-- **Validators, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
+- **Validators, Visual Capture, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
 
 ## 8. Lean Build & Test Iteration Commands
 - **Fast targeted loop during active edits:**

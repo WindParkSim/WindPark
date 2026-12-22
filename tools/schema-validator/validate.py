@@ -327,6 +327,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     event_schema_path = (SCHEMAS_DIR / "presets" / "event.schema.json").resolve()
     wrench_schema_path = (SCHEMAS_DIR / "presets" / "wrench.schema.json").resolve()
     dispatch_schema_path = (SCHEMAS_DIR / "presets" / "dispatch-catalog.schema.json").resolve()
+    upgrade_schema_path = (SCHEMAS_DIR / "presets" / "upgrade-catalog.schema.json").resolve()
 
     # 1. Turbines
     turbine_docs: dict[str, dict[str, Any]] = {}
@@ -494,6 +495,29 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
             count += 1
             rel = str(df.relative_to(REPO_ROOT))
             validate_instance(doc, schema_cache[dispatch_schema_path], dispatch_schema_path, schema_cache, rel, errs)
+
+    # 7b. Construction & Upgrade catalog (BL-100)
+    if (DATA_DIR / "upgrades").exists() and upgrade_schema_path in schema_cache:
+        for uf in sorted((DATA_DIR / "upgrades").glob("*.json")):
+            raw_text = uf.read_text(encoding="utf-8")
+            doc = load_json(uf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(uf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[upgrade_schema_path], upgrade_schema_path, schema_cache, rel, errs)
+            for token in FORBIDDEN_SCADA_TOKENS:
+                if token in raw_text:
+                    errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in {rel}")
+            if isinstance(doc, dict):
+                seen_upg: set[str] = set()
+                for item in doc.get("items", []):
+                    if isinstance(item, dict):
+                        uid = item.get("id")
+                        if isinstance(uid, str):
+                            if uid in seen_upg:
+                                errs.add(f"{rel}: duplicate upgrade catalog id '{uid}'")
+                            seen_upg.add(uid)
 
     # 8. Strict release boundary: demo scenarios/manifests must NEVER live under data/
     if DATA_DIR.exists():

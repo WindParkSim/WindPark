@@ -1,9 +1,13 @@
+using WindPark.Contracts.Common;
+
 namespace WindPark.UI.Helpers;
 
 public sealed record UiWalkthroughStep(
     string TargetElementName,
     string Title,
-    string Body);
+    string Body,
+    string? SecondaryTargetElementName = null,
+    string? StepActionId = null);
 
 public sealed record UiWalkthroughDefinition(
     string SurfaceId,
@@ -12,10 +16,9 @@ public sealed record UiWalkthroughDefinition(
     IReadOnlyList<UiWalkthroughStep> Steps);
 
 /// <summary>
-/// Canonical catalog of streamlined default "short" interactive spotlight UI walkthroughs
-/// for the main SCADA console (5 steps) and all 8 operational sub-panels (2-3 steps each)
-/// (BL-077 / BL-082). Written strictly in WindPark's Instructional voice (zero em-dashes,
-/// IEEE plant naming, zero Chaos internal leakage).
+/// Canonical catalog of interactive spotlight UI walkthroughs for the main SCADA console (7 steps)
+/// and all 8 operational sub-panels (2-3 steps each) (BL-077 / BL-082). Written strictly in
+/// WindPark's Instructional voice (zero em-dashes, IEEE plant naming, zero Chaos internal leakage).
 /// </summary>
 public static class UiWalkthroughCatalog
 {
@@ -29,6 +32,34 @@ public static class UiWalkthroughCatalog
     public const string AlertsManagementSurfaceId = "alerts-management";
     public const string CrewStatusSurfaceId = "crew-status";
 
+    public const string ActionSelectWelcomeAlarm = "SELECT_WELCOME_ALARM";
+    public const string ActionShowSiteOverviewTab = "SHOW_SITE_OVERVIEW_TAB";
+    public const string ActionShowPlantMimicTab = "SHOW_PLANT_MIMIC_TAB";
+    public const string ActionShowDispatchTab = "SHOW_DISPATCH_TAB";
+
+    public const string WelcomeAlarmEventId = "scada-welcome-online";
+    public const string WelcomeAlarmCode = "SCADA-100";
+    public const string WelcomeAlarmSummary = "Welcome to WindPark SCADA. All systems online.";
+
+    /// <summary>
+    /// Creates the special-case first-start / --clean-start informational SCADA alarm
+    /// used as a live example during Step 1 of the Main Console walkthrough.
+    /// </summary>
+    public static EventEnvelope CreateStartupWelcomeAlarm(long tick = 0) => new(
+        EventId: WelcomeAlarmEventId,
+        Tick: Math.Max(0, tick),
+        SourceEngine: EngineId.PLANT_BESS_GRID,
+        TargetEntityId: null,
+        EventType: "SCADA_SYSTEM_ONLINE",
+        Severity: AlarmSeverity.INFO,
+        Visibility: EventVisibility.PLAYER_SCADA,
+        AlarmCode: WelcomeAlarmCode,
+        Summary: WelcomeAlarmSummary,
+        Metadata: new Dictionary<string, string>
+        {
+            ["sensorSource"] = "SCADA Control Room Console"
+        });
+
     public static IReadOnlyList<UiWalkthroughDefinition> AllSurfaces { get; } =
     [
         new(
@@ -38,25 +69,49 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_TOP_BAR",
-                    "Control Room Bar, Weather & Plant Status",
-                    "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and the permanent plant-wide status bar here, or press ? for Help."),
+                    TargetElementName: "WP_ALARMS_PANEL",
+                    Title: "Welcome to WindPark SCADA",
+                    Body:
+                        "Welcome to WindPark SCADA. This walkthrough introduces the key components of the console. You can skip or reset walkthroughs anytime in the Settings menu.\n\n" +
+                        "As a wind power plant operator, it is your responsibility to keep the power flowing and the blades spinning. Do not expect anyone to hold your hand. You have full agency to take action.\n\n" +
+                        "It starts here, in the SCADA ALARMS list. Click any alert to inspect its details, like the sample INFO message selected below. Use the controls beneath the list to acknowledge or silence alerts, and review cleared alerts anytime in the \"Alarms History\" tab.",
+                    SecondaryTargetElementName: "WP_ALARMS_LIST",
+                    StepActionId: ActionSelectWelcomeAlarm),
                 new(
-                    "WP_ALARMS_PANEL",
-                    "SCADA Alarms Annunciator",
-                    "Live sensor faults, weather hazards, and dispatch updates appear here as they happen. Click any bold unread alarm to inspect details or acknowledge it."),
+                    TargetElementName: "WP_TOP_BAR",
+                    Title: "Control Room Bar, Weather & Plant Status",
+                    Body:
+                        "Control speed with Pause (Spacebar) and 1X through 100X, which drops automatically to 1X on Warning or Critical alarms. Monitor live wind, weather, and the permanent plant-wide status bar here."),
                 new(
-                    "WP_MAP_CARD",
-                    "Site Map, One-Line & Market Forecast",
-                    "Switch between the live Site Overview map, the electrical Plant One-Line diagram, and the 24-Hour Market Forecast. Click any turbine on the map to inspect it, or use the forecast to plan around wind and prices."),
+                    TargetElementName: "WP_MAP_CARD",
+                    Title: "Site Overview Map",
+                    Body:
+                        "The Site Overview shows the relative position of each wind turbine at your plant. Shaded cones indicate wake patterns, and color-coded markers give you immediate situational awareness. Click any turbine to inspect it.",
+                    StepActionId: ActionShowSiteOverviewTab),
                 new(
-                    "WP_TABS_CARD",
-                    "Fleet Matrix, Sensors & Work Orders",
-                    "Monitor every turbine, individual sensor, pinned Watchlist tag, and active crew Work Order across these tabs. Double-click any row to jump straight into its detail console."),
+                    TargetElementName: "WP_MAP_CARD",
+                    Title: "Plant & Grid Mimic",
+                    Body:
+                        "A \"mimic\" is a graphical industrial visualization that gives operators a human-friendly way to absorb mountains of information quickly. Use it alongside the Site Overview to build a mental picture of how the plant is operating.",
+                    StepActionId: ActionShowPlantMimicTab),
                 new(
-                    "WP_PLANT_STATS_CARD",
-                    "Operations Overview, Cash & Storage",
-                    "Compare live Generation, Grid Demand, Cash Balance, and wholesale prices here. Click Cash Balance for the Financial Ledger, or scroll this right rail for Turbine Details, Dispatch, and Switchyard controls.")
+                    TargetElementName: "WP_TABS_CARD",
+                    Title: "Operational Reports & Queues",
+                    Body:
+                        "Look here for live operational reports that help you gather important details quickly across your fleet, sensors, watchlist, work orders, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
+                new(
+                    TargetElementName: "WP_TOP_HELP_BTN",
+                    Title: "Help & Operator Handbook",
+                    Body:
+                        "Anytime you get lost, check the Help system (or press F1) for guidance. Locate detailed subsystem guides, a utility SCADA glossary, and much more."),
+                new(
+                    TargetElementName: "WP_DETAIL_CARD",
+                    Title: "Plant Controls & Dispatch",
+                    Body:
+                        "Here you will find several important functions. The Dispatch system allows operators to create work orders and command technical teams to handle faults. \"Dispatch\" is every operator's best friend.\n\n" +
+                        "Start by exploring some of the screens. Be cautious with that big red button, though. Shutting down the plant can be hard on equipment (and operator nerves).",
+                    SecondaryTargetElementName: "WP_WO_DISPATCH_BTN",
+                    StepActionId: ActionShowDispatchTab)
             ]),
 
         new(
@@ -102,21 +157,21 @@ public static class UiWalkthroughCatalog
         new(
             SurfaceId: DispatchConsoleSurfaceId,
             DisplayName: "Dispatch & CMMS Ticketing",
-            TargetXamlFile: "DispatchOrderWindow.xaml",
+            TargetXamlFile: "Controls/WorkTicketView.xaml",
             Steps:
             [
                 new(
                     "WP_DISP_TIER_CARD",
-                    "Target Scope & Responder Team",
-                    "Select the target scope (Plant-Wide, Asset, OT Controller, or Physical Sensor), then pick the right team below: Plant Crews for routine work, Contractors for heavy jobs, or 911 for active emergencies."),
+                    "Project Scope Breadcrumb",
+                    "Pick PLANT, LOC (buildings, bays, gates), UNIT (turbines, substation, BESS), CTRLS, or SENSR directly in the header. Note that 911 / USCG requires a specific LOC or UNIT location."),
                 new(
                     "WP_DISP_ORDER_CARD",
-                    "Job Action & Work Template",
-                    "Filter by job action (Inspect, Test, Calibrate, Service, Repair, Overhaul) and choose the matching work order. Check whether LOTO isolation or crane support is required before dispatching."),
+                    "Work Order Template & Action Filter",
+                    "Filter work orders right inside the Work Order Template panel by action (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agency (Police, Fire, EMS, SAR), then review cost, timing, and linked tickets."),
                 new(
                     "WP_DISP_PRI_CARD",
-                    "Priority & Dispatch Timing",
-                    "Choose Scheduled windows to save cost on non-urgent work, Normal for prompt rollout, or Emergency for immediate mobilization when downtime is expensive.")
+                    "Details, Priority & Notes",
+                    "Choose Team, pin a Plant Crew or leave Auto Assigned, set Scheduled, Normal, or Immediate priority, verify the Safety LOTO gate and Due Date, and log Operator Notes anytime.")
             ]),
 
         new(
@@ -126,17 +181,17 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_EXP_SUBSTATION_CARD",
-                    "Substation & BESS Capacity Upgrades",
-                    "Upgrade your 138 kV substation to raise grid export limits and unlock mega-class turbines, or expand modular BESS battery racks below for deeper energy arbitrage and backup duration."),
+                    "WP_EXP_KPI_STRIP",
+                    "Capital Budget & Expansion Readiness",
+                    "Track available capital cash, Substation Tier and export ceiling, open expansion pads, and active parallel construction projects at a glance."),
                 new(
-                    "WP_EXP_MODELS_CARD",
-                    "Turbine Construction & Repowering",
-                    "Compare turbine models by rated output, hardware capability badges, and sensor counts before building on open pads. Use Repower / Upgrade to replace aging turbines in place."),
+                    "WP_EXP_TAB_BAR",
+                    "Unified System Overview Tabs",
+                    "Switch across Turbines Matrix, BESS, Substation, Workforce, Plant & Access, Admin HQ, and Active Projects without shifting window dimensions."),
                 new(
-                    "WP_EXP_CREW_CARD",
-                    "Plant Workforce Expansion",
-                    "Hire additional full-time plant crews as your facility grows so concurrent inspections and repairs stay moving without queuing up.")
+                    "WP_EXP_NEW_PROJECT_BTN",
+                    "New Project Walkthrough & Catalog",
+                    "Launch the 3-step New Project Walkthrough or click any retrofit pin, column header, or upgrade card to configure targets and issue a Planned Window work ticket.")
             ]),
 
         new(

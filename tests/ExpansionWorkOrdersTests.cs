@@ -190,7 +190,7 @@ public sealed class ExpansionWorkOrdersTests
         Assert.Equal("SITE-WIDE", master.TargetEntityId);
         Assert.Equal(turbineCount, children.Count);
         Assert.Equal(DispatchResponderGroup.PLANT_WORKFORCE, master.ResponderGroup);
-        Assert.Equal(DispatchJobActionType.COMP, master.JobActionType);
+        Assert.Equal(DispatchJobActionType.INSP, master.JobActionType);
         Assert.Contains($"[0/{turbineCount} Done]", master.DisplayTitle ?? string.Empty);
 
         // 2. Cancelling the Master cascades cancellation cleanly to every unstarted child ticket!

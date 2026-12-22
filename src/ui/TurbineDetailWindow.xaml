@@ -981,33 +981,95 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- INSTALLABLE OEM HARDWARE RETROFITS (BL-075) -->
+                        <!-- INSTALLED RETROFITS & REPOWER SUMMARY (BL-100 READ-ONLY CARD) -->
                         <Border x:Name="WP_TDET_RETROFITS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10" Margin="0,8,0,0"
-                                debug:DebugTag.Info="[WP-TDET-RETROFITS-CARD] Installable OEM Hardware Retrofit Packages Gated By Turbine Platform">
+                                debug:DebugTag.Info="[WP-TDET-RETROFITS-CARD] Read-Only Installed Retrofits, Factory OEM Capabilities, and Repower Salvage Summary">
                             <StackPanel>
-                                <TextBlock Text="INSTALLABLE OEM HARDWARE RETROFITS (BL-075)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,2" />
-                                <TextBlock Text="Upgrade this commissioned turbine via an External Contractor LOTO work order without a full tower repower." FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,6" TextWrapping="Wrap" />
-                                <ItemsControl x:Name="WP_TDET_RETROFITS_LIST" ItemsSource="{Binding AvailableRetrofits}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="#131B24" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,5">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="90" />
-                                                        <ColumnDefinition Width="120" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                                        <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC" />
-                                                        <TextBlock Text="{Binding BenefitSummary}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                                    <Button Grid.Column="2" Content="{Binding OrderButtonText}" Command="{Binding OrderCommand}" IsEnabled="{Binding CanOrder}" theme:ActionButton.Tag="ACTION_BTN:TURBINE:RETROFIT" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding OrderActionState}" Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="8,4" VerticalAlignment="Center" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="INSTALLED RETROFITS &amp; FACTORY OEM CAPABILITIES (READ-ONLY)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding ModelIdentityBadge}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Border Background="#0B1117" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="No aftermarket retrofits installed yet." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,4">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasNoInstalledRetrofits}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <ItemsControl x:Name="WP_TDET_RETROFITS_LIST" ItemsSource="{Binding InstalledRetrofitPills}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0F2A26" BorderBrush="#14B8A6" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,5,5">
+                                                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#2DD4BF" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <ItemsControl ItemsSource="{Binding FactoryOemPills}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#0E2233" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,5,5">
+                                                        <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="#38BDF8" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Border Background="#2D220B" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,2,0,0" HorizontalAlignment="Left">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasActiveRetrofit}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding ActiveRetrofitSummaryText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#FBBF24" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border BorderBrush="#223042" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="EST. REPOWER SALVAGE CREDIT" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                            <TextBlock Text="{Binding EstimatedRepowerSalvageDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#38BDF8" />
+                                        </StackPanel>
+                                        <Button x:Name="WP_TDET_MANAGE_RETROFITS_BTN" Grid.Column="1" Content="Manage Retrofits &amp; Repower..." Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" Padding="12,5" VerticalAlignment="Center" Click="ManageRetrofitsAndRepower_Click"
+                                                debug:DebugTag.PlayerTip="Open Construction Hub focused on this turbine's retrofits and repower options"
+                                                debug:DebugTag.Info="[WP-TDET-MANAGE-RETROFITS-BTN] Deep-Link To Plant Construction Hub Focused On This Turbine" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>

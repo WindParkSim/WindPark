@@ -631,12 +631,17 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         {
             nextGust = Math.Max(nextGust, queuedMinGustMps.Value);
         }
-        bool craneAllowed = !queuedBlocksCrane && nextGust < 12.5;
-        double roadMultiplier = Math.Max(
+        var plantUpgrades = input.ReadOnlyWorld.PlantBessGrid;
+        bool hasServiceFleetUpgrade = plantUpgrades.HasPlantUpgrade("ACC_SERVICE_FLEET_SPECIAL");
+        bool craneAllowed = !queuedBlocksCrane && nextGust < (hasServiceFleetUpgrade ? 13.5 : 12.5);
+        double rawRoadMultiplier = Math.Max(
             queuedRoadMultiplier,
             nextPrecip >= ExtremeFloodThresholdMmph
                 ? 2.40
                 : (nextPrecip >= SevereRainThresholdMmph ? 1.65 : (nextPrecip >= 8.0 ? 1.25 : 1.0)));
+        double roadMultiplier = (rawRoadMultiplier > 1.0 && plantUpgrades.HasPlantUpgrade("SITE_ROAD_STABILIZATION"))
+            ? Math.Round(1.0 + ((rawRoadMultiplier - 1.0) * 0.40), 2)
+            : rawRoadMultiplier;
 
         // Handle Local Weather Bureau (NWS WFO) 72-Hour Forecast Briefing dispatch completion!
         foreach (var req in input.IncomingEvents.Where(static e => e.EventType == "INTERNAL_WEATHER_FORECAST_REQUESTED"))
@@ -892,6 +897,10 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             else if (nextPrecip >= CautionRainThresholdMmph)
             {
                 stress *= 1.15;
+            }
+            if (plantUpgrades.HasPlantUpgrade("SITE_WEATHER_SUITE"))
+            {
+                stress *= 0.60;
             }
 
             wxSensorHealth[s] = SensorCatalog.AdvanceSensor(

@@ -132,6 +132,20 @@ public sealed record SiteLocationDefinition(
     /// Standardized dropdown label prefixed with [{XXX-000}] for natural alphabetical grouping.
     /// </summary>
     public string CodedDisplayName => $"[{LocationId}] {DisplayName}";
+
+    /// <summary>
+    /// True for Tier-2 physical site locations (LOC: buildings, bays, gates, fences, culverts, roads);
+    /// false for Tier-2 operational equipment assets (UNIT: turbines, BESS, substation, feeders, met masts).
+    /// </summary>
+    public bool IsPhysicalLocation => Category is SiteLocationCategory.PERIMETER_SECURITY
+        or SiteLocationCategory.GROUNDS_INFRASTRUCTURE
+        or SiteLocationCategory.ADMIN_BUILDING;
+
+    /// <summary>
+    /// Jira-style Tier-2 project key: LOC for physical site locations, UNIT for equipment assets.
+    /// </summary>
+    public string ProjectKey => IsPhysicalLocation ? "LOC" : "UNIT";
+    public override string ToString() => CodedDisplayName;
 }
 
 public sealed record DispatchOrderTemplate(
@@ -223,15 +237,24 @@ public sealed record DispatchOrderTemplate(
     public DispatchResponderGroup EffectiveResponderGroup =>
         NormalizeResponderGroup(ResponderGroup, ResourceType);
 
+    public static DispatchJobActionType NormalizeJobAction(DispatchJobActionType action) => action switch
+    {
+        DispatchJobActionType.SURV or DispatchJobActionType.INSP or DispatchJobActionType.ANLZ or DispatchJobActionType.COMP => DispatchJobActionType.INSP,
+        DispatchJobActionType.TEST or DispatchJobActionType.CALB => DispatchJobActionType.TEST,
+        DispatchJobActionType.SERV or DispatchJobActionType.REPR => DispatchJobActionType.SERV,
+        DispatchJobActionType.OVHL => DispatchJobActionType.OVHL,
+        DispatchJobActionType.PTRL => DispatchJobActionType.PTRL,
+        DispatchJobActionType.EMRG => DispatchJobActionType.EMRG,
+        _ => DispatchJobActionType.SERV
+    };
+
     public DispatchJobActionType EffectiveJobActionType
     {
         get
         {
             if (JobActionType.HasValue)
             {
-                return JobActionType.Value is DispatchJobActionType.INSP or DispatchJobActionType.ANLZ
-                    ? DispatchJobActionType.SURV
-                    : JobActionType.Value;
+                return NormalizeJobAction(JobActionType.Value);
             }
             if (ResourceType == DispatchResourceType.EMERGENCY_SERVICES) return DispatchJobActionType.EMRG;
             if (TemplateId.StartsWith("pw-security-patrol", StringComparison.OrdinalIgnoreCase)
@@ -239,21 +262,22 @@ public sealed record DispatchOrderTemplate(
             {
                 return DispatchJobActionType.PTRL;
             }
-            if (TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.TEST;
+            if (TemplateId.Equals("pw-security-test-inspection", StringComparison.OrdinalIgnoreCase)
+                || TemplateId.Equals("pw-cms-sensor-calibration", StringComparison.OrdinalIgnoreCase))
+            {
+                return DispatchJobActionType.TEST;
+            }
             if (TemplateId.Equals("ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase)
                 || TemplateId.Equals("pw-nacelle-inspection", StringComparison.OrdinalIgnoreCase)
                 || TemplateId.Equals("pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase))
             {
-                return DispatchJobActionType.SURV;
+                return DispatchJobActionType.INSP;
             }
-            if (TemplateId.Equals("pw-cms-sensor-calibration", StringComparison.OrdinalIgnoreCase)) return DispatchJobActionType.CALB;
             return MappedWorkType switch
             {
-                WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION => DispatchJobActionType.COMP,
-                WorkOrderType.LONGEVITY_INSPECTION => DispatchJobActionType.SURV,
+                WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION or WorkOrderType.LONGEVITY_INSPECTION => DispatchJobActionType.INSP,
                 WorkOrderType.MAJOR_COMPONENT_SWAP => DispatchJobActionType.OVHL,
-                WorkOrderType.PREVENTIVE => DispatchJobActionType.SERV,
-                _ => DispatchJobActionType.REPR
+                _ => DispatchJobActionType.SERV
             };
         }
     }
@@ -280,20 +304,24 @@ public sealed record DispatchOrderTemplate(
         }
     }
 
-    public static string FormatActionLabel(DispatchJobActionType action) => action switch
+    public static string FormatActionLabel(DispatchJobActionType action) => NormalizeJobAction(action) switch
     {
-        DispatchJobActionType.SURV => "Survey / Diagnosis",
-        DispatchJobActionType.INSP => "Survey / Diagnosis",
-        DispatchJobActionType.ANLZ => "Survey / Diagnosis",
-        DispatchJobActionType.COMP => "Compliance Inspection",
-        DispatchJobActionType.TEST => "Test & Verify",
-        DispatchJobActionType.CALB => "Calibrate / Tune",
-        DispatchJobActionType.SERV => "Service & Preventive Maint.",
-        DispatchJobActionType.REPR => "Repair / Replace",
-        DispatchJobActionType.OVHL => "Major Overhaul / Heavy Lift",
-        DispatchJobActionType.PTRL => "Patrol / Area Sentry",
-        DispatchJobActionType.EMRG => "Emergency Response / Rescue",
+        DispatchJobActionType.INSP => "Inspect",
+        DispatchJobActionType.TEST => "Test & Calibrate",
+        DispatchJobActionType.SERV => "Service",
+        DispatchJobActionType.OVHL => "Overhaul",
+        DispatchJobActionType.PTRL => "Security",
+        DispatchJobActionType.EMRG => "Emergency",
         _ => action.ToString()
+    };
+
+    public static string FormatAgencyLabel(EmergencyAgencyType agency) => agency switch
+    {
+        EmergencyAgencyType.POLICE => "Police",
+        EmergencyAgencyType.FIRE => "Fire",
+        EmergencyAgencyType.EMS => "EMS",
+        EmergencyAgencyType.SAR => "SAR",
+        _ => "All Agencies"
     };
 
     public static string FormatResponderGroupLabel(DispatchResponderGroup group) => group switch
@@ -383,6 +411,12 @@ public sealed record DispatchOrderTemplate(
     /// Standardized dropdown label prefixed with [{TYPE}-{ROLE}] for natural alphabetical grouping.
     /// </summary>
     public string CodedDisplayName => $"[{EffectiveWorkOrderTypeCode}-{EffectiveWorkOrderRoleCode}] {DisplayName}";
+
+    /// <summary>
+    /// Full Jira-style ticket title formatted as "[SHORT-CODE] - Detailed Title".
+    /// </summary>
+    public string FormattedTicketTitle => $"[{EffectiveWorkOrderTypeCode}-{EffectiveWorkOrderRoleCode}] - {DisplayName}";
+    public override string ToString() => FormattedTicketTitle;
     public string EffectiveWorkOrderGroup
     {
         get

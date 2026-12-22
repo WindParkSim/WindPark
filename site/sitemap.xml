@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://windparksim.com/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -54,10 +54,18 @@
       <image:loc>https://windparksim.com/assets/images/dialog-alerts-management.webp</image:loc>
       <image:title>WindPark Alerts Management and Custom User SCADA Rules</image:title>
     </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-crew-status.webp</image:loc>
+      <image:title>WindPark Crew and Emergency Resource Status Report</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-plant-dashboards.webp</image:loc>
+      <image:title>WindPark Unified 4-Tab Plant Analytics and Historical Dashboards</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://windparksim.com/features.html</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -78,12 +86,36 @@
     </image:image>
     <image:image>
       <image:loc>https://windparksim.com/assets/images/dialog-turbine-repowering.webp</image:loc>
-      <image:title>WindPark Repower and Upgrade Commissioned Turbine Console</image:title>
+      <image:title>WindPark 3-Step New Project Walkthrough and Turbine Repowering</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-plant-mimic-wallboard.webp</image:loc>
+      <image:title>WindPark Standalone Multi-Monitor Offshore Plant and Grid Mimic Wallboard</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/ui-right-rail-operations.webp</image:loc>
+      <image:title>WindPark Right-Rail Plant-Wide Operations and Selected Turbine Summary Card</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/ui-bottom-inspections-tab.webp</image:loc>
+      <image:title>WindPark Inspections Compliance and Maintenance Tracker</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-work-order-detail.webp</image:loc>
+      <image:title>WindPark Unified Work Order Detail Ticket and Linked Tickets</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-project-catalog.webp</image:loc>
+      <image:title>WindPark Full 52-Item Project and Upgrade Catalog Browser</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://windparksim.com/assets/images/dialog-settings-diagnostics.webp</image:loc>
+      <image:title>WindPark Settings, Preferences and Offline Diagnostic Controls</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://windparksim.com/about.html</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

@@ -90,8 +90,23 @@ public sealed partial class WorkFleetEmergencyEngine
         return (remotePool, remoteEta);
     }
 
-    private static double ResolvePlantCrewStaminaForNormalBoost(IReadOnlyList<CrewUnitState> roster, double fallbackAvgStamina)
+    private static double ResolvePlantCrewStaminaForNormalBoost(
+        IReadOnlyList<CrewUnitState> roster,
+        double fallbackAvgStamina,
+        string? requestedCrewId = null)
     {
+        if (!string.IsNullOrWhiteSpace(requestedCrewId))
+        {
+            var specific = roster.FirstOrDefault(c =>
+                c.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+                && !c.IsRemoteMutualAid
+                && string.Equals(c.CrewId, requestedCrewId, StringComparison.OrdinalIgnoreCase));
+            if (specific is not null)
+            {
+                return specific.FatiguePct;
+            }
+        }
+
         double bestNominal = -1.0;
         foreach (var c in roster)
         {
@@ -111,12 +126,15 @@ public sealed partial class WorkFleetEmergencyEngine
         WorkOrderRecord wo,
         WeatherSiteState weather)
     {
+        bool hasPinnedPlantCrew = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            && !string.IsNullOrWhiteSpace(wo.RequestedCrewId);
         int bestIdx = -1;
         double bestStamina = -1.0;
         for (int i = 0; i < roster.Count; i++)
         {
             var c = roster[i];
             if (c.ResourceType != wo.ResourceType || c.IsRemoteMutualAid) continue;
+            if (hasPinnedPlantCrew && !string.Equals(c.CrewId, wo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
             if (c.Status != CrewOperationalStatus.NOMINAL) continue;
             if (!ContractorMatchesSubsystem(c, wo)) continue;
             if (weather.GustWindSpeedMps > c.WeatherWindLimitMps) continue;
@@ -240,10 +258,13 @@ public sealed partial class WorkFleetEmergencyEngine
         List<EventEnvelope> emitted)
     {
         // Only preempt a WORKING (non-emergency) crew; NEVER preempt FATIGUED, UNAVAILABLE, or already-EMERGENCY crews!
+        bool hasPinnedPlantCrew = emergencyWo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
+            && !string.IsNullOrWhiteSpace(emergencyWo.RequestedCrewId);
         for (int i = 0; i < roster.Count; i++)
         {
             var c = roster[i];
             if (c.ResourceType != emergencyWo.ResourceType || c.IsRemoteMutualAid) continue;
+            if (hasPinnedPlantCrew && !string.Equals(c.CrewId, emergencyWo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
             if (c.Status != CrewOperationalStatus.WORKING) continue;
             if (!ContractorMatchesSubsystem(c, emergencyWo)) continue;
 
@@ -349,7 +370,7 @@ public sealed partial class WorkFleetEmergencyEngine
         if (crew.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR) return true;
         return crew.CrewId switch
         {
-            "contractor-crane-1" => wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX or WorkOrderSubsystem.ROTOR_BLADES_PITCH or WorkOrderSubsystem.GENERATOR_STATOR,
+            "contractor-crane-1" => wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX or WorkOrderSubsystem.ROTOR_BLADES_PITCH or WorkOrderSubsystem.GENERATOR_STATOR or WorkOrderSubsystem.CMS_ANCILLARY,
             "contractor-hv-1" => wo.TargetSubsystem is WorkOrderSubsystem.MV_FEEDER_SUBSTATION or WorkOrderSubsystem.BESS_PCS or WorkOrderSubsystem.CONVERTER_ELECTRICAL,
             "contractor-civil-1" => wo.TargetSubsystem == WorkOrderSubsystem.CIVIL_ROAD_PAD,
             _ => true
@@ -502,7 +523,8 @@ public sealed partial class WorkFleetEmergencyEngine
         int injuredCrewCount,
         int stepMinutes,
         long tick,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        double plantRestRecoveryScale = 1.0)
     {
         for (int i = 0; i < roster.Count; i++)
         {
@@ -514,7 +536,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 bool isContractor = c.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
                 double restRecoveryRate = isContractor
                     ? ContractorCrewRestFatigueRecoveryPerMin
-                    : CrewRestFatigueRecoveryPerMin;
+                    : CrewRestFatigueRecoveryPerMin * Math.Max(1.0, plantRestRecoveryScale);
                 int nextCd = Math.Max(0, c.CooldownTicksRemaining - stepMinutes);
                 double nextStamina = Math.Min(100.0, c.FatiguePct + (restRecoveryRate * stepMinutes));
                 if (nextCd <= 0)

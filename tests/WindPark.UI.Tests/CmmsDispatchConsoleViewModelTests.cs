@@ -44,13 +44,15 @@ public sealed class CmmsDispatchConsoleViewModelTests
         Assert.False(vm.CanSelectEmergency);
 
         vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
-        Assert.Contains("[COMP] Compliance Inspection", vm.AvailableJobActionFilters);
-        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
+        Assert.Contains("Inspect", vm.AvailableJobActionFilters);
 
-        // Filtering Plant-Wide + Plant Crew by Compliance Inspection surfaces both fleet compliance templates
-        vm.SelectedJobActionFilter = "[COMP] Compliance Inspection";
+        // Filtering Plant-Wide + Plant Crew by Inspect surfaces compliance, FAA beacon, grounds survey, emergency recovery & NWS briefing
+        vm.SelectedJobActionFilter = "Inspect";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-compliance-sweep");
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-fleet-faa-beacon-audit");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-site-grounds-wildlife-survey");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-nws-weather-forecast-briefing");
+        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-plant-emergency-safety-inspection");
 
         vm.SelectedTemplate = vm.AvailableTemplates.First(t => t.TemplateId == "pw-fleet-compliance-sweep");
         var pwCmd = vm.BuildDispatchCommand();
@@ -58,34 +60,27 @@ public sealed class CmmsDispatchConsoleViewModelTests
         Assert.Equal("SITE-WIDE", pwCmd!.TargetEntityId);
         Assert.Equal("PLANT_WIDE", pwCmd.Payload["targetTier"]);
         Assert.Equal("PLANT_WORKFORCE", pwCmd.Payload["responderGroup"]);
-        Assert.Equal("COMP", pwCmd.Payload["jobActionType"]);
+        Assert.Equal("INSP", pwCmd.Payload["jobActionType"]);
 
-        // Filtering Plant-Wide + Plant Crew by Survey / Diagnosis surfaces grounds survey & NWS forecast briefing
-        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
-        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-site-grounds-wildlife-survey");
-        Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-nws-weather-forecast-briefing");
-
-        // Selecting Contractor at Tier 1 surfaces Fleet-Wide UAV Drone Survey under Survey / Diagnosis
+        // Selecting Contractor at Tier 1 surfaces Fleet-Wide UAV Drone Survey under Inspect
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
-        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains("Inspect", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "Inspect";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "ec-fleet-drone-blade-survey");
 
-        // 1b. Tier 2 (Asset / Unit -> Turbine): Plant Crew exposes Survey / Diagnosis & Compliance Inspection; Contractor exposes UAV Drone under Survey / Diagnosis
+        // 1b. Tier 2 (UNIT -> Turbine): Plant Crew exposes consolidated Inspect (compliance + nacelle); Contractor exposes UAV Drone under Inspect
         vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
         vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
         vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
-        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
-        Assert.Contains("[COMP] Compliance Inspection", vm.AvailableJobActionFilters);
-        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains("Inspect", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "Inspect";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-nacelle-inspection");
-        vm.SelectedJobActionFilter = "[COMP] Compliance Inspection";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-routine-compliance");
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "pw-emergency-safety-inspection");
 
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-        Assert.Contains("[SURV] Survey / Diagnosis", vm.AvailableJobActionFilters);
-        vm.SelectedJobActionFilter = "[SURV] Survey / Diagnosis";
+        Assert.Contains("Inspect", vm.AvailableJobActionFilters);
+        vm.SelectedJobActionFilter = "Inspect";
         Assert.Contains(vm.AvailableTemplates, t => t.TemplateId == "ec-blade-drone-inspect");
 
         // 2. Tier 3 (Controller / Subsystem): selecting TUR-001 -> Hub Pitch PLC filters directly to Pitch Hydraulics service!
@@ -183,7 +178,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
             ResourceType: DispatchResourceType.PLANT_WORKFORCE,
             LocationId: "SUB-001"));
 
-        Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-inspect" && t.EffectiveJobActionType == DispatchJobActionType.SURV);
+        Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-inspect" && t.EffectiveJobActionType == DispatchJobActionType.INSP);
         Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-service" && t.EffectiveJobActionType == DispatchJobActionType.SERV);
         Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-test" && t.EffectiveJobActionType == DispatchJobActionType.TEST);
 
@@ -244,64 +239,64 @@ public sealed class CmmsDispatchConsoleViewModelTests
                     Mode = BindingMode.TwoWay
                 });
 
-                // Initial load: "All Job Actions" selected at index 0
-                Assert.Equal("All Job Actions", vm.SelectedJobActionFilter);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                // Initial load: "All Actions" selected at index 0
+                Assert.Equal("All Actions", vm.SelectedJobActionFilter);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
-                // Changing location while on "All Job Actions" MUST keep "All Job Actions" selected (not narrow to a previous template's action)
+                // Changing location while on "All Actions" MUST keep "All Actions" selected
                 vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "TUR-001");
                 Assert.Equal(0, resetCount);
                 Assert.Equal(DispatchResponderGroup.PLANT_WORKFORCE, vm.SelectedResponderGroup);
-                Assert.Equal("All Job Actions", vm.SelectedJobActionFilter);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", vm.SelectedJobActionFilter);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
-                // Switch Plant Crew -> Contractor: "All Job Actions" MUST stay visibly selected (never blank/null)
+                // Switch Plant Crew -> Contractor: "All Actions" MUST stay visibly selected (never blank/null)
                 vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
                 Assert.Equal(DispatchResponderGroup.EXTERNAL_CONTRACTOR, vm.SelectedResponderGroup);
                 Assert.Equal(0, resetCount);
-                Assert.Equal("All Job Actions", vm.SelectedJobActionFilter);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", vm.SelectedJobActionFilter);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
-                // Switch Contractor -> 911 / USCG -> Plant Crew
+                // Switch Contractor -> 911 / USCG ("All Agencies") -> Plant Crew ("All Actions")
                 vm.SelectResponderGroupCommand.Execute("EMERGENCY_SERVICES");
                 Assert.Equal(DispatchResponderGroup.EMERGENCY_SERVICES, vm.SelectedResponderGroup);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Agencies", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
                 vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
                 Assert.Equal(DispatchResponderGroup.PLANT_WORKFORCE, vm.SelectedResponderGroup);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
-                // Pick a specific action on Plant Crew, then switch to Contractor -> cleanly resets to "All Job Actions"
-                string specificAction = vm.AvailableJobActionFilters.First(a => !string.Equals(a, "All Job Actions", StringComparison.Ordinal));
+                // Pick a specific action on Plant Crew, then switch to Contractor -> cleanly resets to "All Actions"
+                string specificAction = vm.AvailableJobActionFilters.First(a => !string.Equals(a, "All Actions", StringComparison.Ordinal));
                 actionCombo.SelectedItem = specificAction;
                 Assert.Equal(specificAction, vm.SelectedJobActionFilter);
 
                 vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
                 Assert.Equal(DispatchResponderGroup.EXTERNAL_CONTRACTOR, vm.SelectedResponderGroup);
                 Assert.Equal(0, resetCount);
-                Assert.Equal("All Job Actions", vm.SelectedJobActionFilter);
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", vm.SelectedJobActionFilter);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
-                // Switching target tiers also preserves "All Job Actions" cleanly
+                // Switching target tiers also preserves "All Actions" cleanly
                 vm.SelectTargetTierCommand.Execute("PLANT_WIDE");
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
                 vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
-                Assert.Equal("All Job Actions", actionCombo.SelectedItem);
+                Assert.Equal("All Actions", actionCombo.SelectedItem);
                 Assert.Equal(0, actionCombo.SelectedIndex);
                 Assert.NotNull(templateCombo.SelectedItem);
 
@@ -315,7 +310,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
                     }
                 };
                 vm.SelectedJobActionFilter = null!;
-                Assert.Equal("All Job Actions", vm.SelectedJobActionFilter);
+                Assert.Equal("All Actions", vm.SelectedJobActionFilter);
                 Assert.True(filterNotifyCount >= 1);
             }
             catch (Exception ex)
@@ -341,8 +336,8 @@ public sealed class CmmsDispatchConsoleViewModelTests
             DispatchOrderWindow.DefaultMinHeight,
             desktopWorkArea,
             ownerBounds: new Rect(100, 60, 1540, 880));
-        Assert.Equal(980.0, desktopBounds.Width);
-        Assert.Equal(840.0, desktopBounds.Height);
+        Assert.Equal(1100.0, desktopBounds.Width);
+        Assert.Equal(820.0, desktopBounds.Height);
         Assert.True(desktopBounds.Left >= 20.0 && desktopBounds.Right <= desktopWorkArea.Right - 20.0);
         Assert.True(desktopBounds.Top >= 20.0 && desktopBounds.Bottom <= desktopWorkArea.Bottom - 20.0);
 
@@ -354,7 +349,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
             DispatchOrderWindow.DefaultMinHeight,
             laptopWorkArea,
             ownerBounds: new Rect(0, 0, 1280, 680));
-        Assert.Equal(980.0, laptopBounds.Width);
+        Assert.Equal(1100.0, laptopBounds.Width);
         Assert.Equal(640.0, laptopBounds.Height);
         Assert.True(laptopBounds.Top >= 20.0 && laptopBounds.Bottom <= laptopWorkArea.Bottom - 20.0);
 
