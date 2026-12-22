@@ -177,13 +177,17 @@ public sealed partial class WorkFleetEmergencyEngine
         return null;
     }
 
-    private static void UpdateCrewTaskSummary(List<CrewUnitState> roster, string? crewId, string summary)
+    private static void UpdateCrewTaskSummary(List<CrewUnitState> roster, string? crewId, string summary, string? assignedLocationId = null)
     {
         if (string.IsNullOrWhiteSpace(crewId)) return;
         int idx = roster.FindIndex(c => string.Equals(c.CrewId, crewId, StringComparison.OrdinalIgnoreCase));
         if (idx >= 0 && !roster[idx].IsRemoteMutualAid)
         {
-            roster[idx] = roster[idx] with { CurrentTaskSummary = summary };
+            roster[idx] = roster[idx] with
+            {
+                CurrentTaskSummary = summary,
+                AssignedLocationId = assignedLocationId ?? roster[idx].AssignedLocationId
+            };
         }
     }
 

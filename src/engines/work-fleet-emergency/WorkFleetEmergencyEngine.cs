@@ -1112,7 +1112,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
                         StatusReasonMetric = $"{firstZone.DisplayLabel} (1/{zones.Length})"
                     };
-                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {firstZone.DisplayLabel} (1/{zones.Length})");
+                    UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {firstZone.DisplayLabel} (1/{zones.Length})", firstZone.LocationEntityId);
                 }
                 else
                 {
@@ -1122,7 +1122,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 }
 
                 // Only field-entry jobs where crews exit vehicles into enclosed/PACS areas trigger PACS entry alarms.
+                // 7-Area Post-Emergency Safety Inspection emits per-location PACS events upon arrival at each gated zone (BL-106).
                 if (wo.RequiresVehicleExit
+                    && !isEmergencySafetyInspection
                     && wo.ResourceType != DispatchResourceType.EMERGENCY_SERVICES
                     && !IsWeatherBureauForecastTemplate(wo.TemplateId))
                 {
