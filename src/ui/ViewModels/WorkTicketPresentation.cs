@@ -14,12 +14,13 @@ public sealed record TicketProjectScopeChoice(
 {
     public static IReadOnlyList<TicketProjectScopeChoice> StandardChoices { get; } =
     [
-        new("PLANT", "PLANT", DispatchTargetTier.PLANT_WIDE, false),
-        new("LOC", "LOC", DispatchTargetTier.ASSET_LOCATION, true),
-        new("UNIT", "UNIT", DispatchTargetTier.ASSET_LOCATION, false),
-        new("CTRLS", "CTRLS", DispatchTargetTier.CONTROLLER_SUBSYSTEM, false),
-        new("SENSR", "SENSR", DispatchTargetTier.SENSOR, false)
+        new("PLANT", "PLANT (Plant-Wide)", DispatchTargetTier.PLANT_WIDE, false),
+        new("LOC", "LOC (Site Location)", DispatchTargetTier.ASSET_LOCATION, true),
+        new("UNIT", "UNIT (Equipment)", DispatchTargetTier.ASSET_LOCATION, false),
+        new("CTRLS", "CTRLS (Controllers)", DispatchTargetTier.CONTROLLER_SUBSYSTEM, false),
+        new("SENSR", "SENSR (Sensors)", DispatchTargetTier.SENSOR, false)
     ];
+    public override string ToString() => DisplayLabel;
 }
 
 public sealed record TicketCrewAssigneeChoice(
@@ -28,6 +29,7 @@ public sealed record TicketCrewAssigneeChoice(
     bool IsAutoAssigned)
 {
     public static TicketCrewAssigneeChoice AutoAssigned { get; } = new("AUTO", "Auto Assigned", true);
+    public override string ToString() => DisplayLabel;
 }
 
 public sealed record TicketFilterChipItem(
@@ -54,7 +56,10 @@ public sealed record TicketLinkCandidateItem(
     string StatusDisplay,
     string DisplayLabel,
     bool CanBeParent,
-    bool CanBeChild);
+    bool CanBeChild)
+{
+    public override string ToString() => DisplayLabel;
+}
 
 /// <summary>
 /// Unified presentation contract bound directly by WorkTicketView in both Create Mode (DispatchOrderWindow)
@@ -88,12 +93,16 @@ public interface IWorkTicketContext
 
     // Title & optional lock/policy note
     string TicketTitleDisplay { get; }
+    string TicketTitleCodeDisplay { get; }
+    string TicketTitleNameDisplay { get; }
     Visibility TicketSubtitleVisibility { get; }
     string TicketSubtitleDisplay { get; }
 
     // Create-mode breadcrumb pickers
     IReadOnlyList<TicketProjectScopeChoice> ProjectScopeChoices { get; }
     TicketProjectScopeChoice? SelectedProjectScope { get; set; }
+    Visibility BreadcrumbPlantWidePillVisibility { get; }
+    string BreadcrumbPlantWidePillText { get; }
     ObservableCollection<SiteLocationDefinition> AvailableLocations { get; }
     SiteLocationDefinition? SelectedLocation { get; set; }
     Visibility BreadcrumbLocationVisibility { get; }
@@ -106,6 +115,7 @@ public interface IWorkTicketContext
 
     // Create-mode inline Template chooser
     Visibility TemplateTriggerVisibility { get; }
+    string TemplateCountSummary { get; }
     bool IsTemplatePickerOpen { get; set; }
     RelayCommand ToggleTemplatePickerCommand { get; }
     RelayCommand CloseTemplatePickerCommand { get; }
@@ -115,17 +125,29 @@ public interface IWorkTicketContext
     DispatchOrderTemplate? SelectedTemplate { get; set; }
 
     // Left core body: Estimated Cost (ALWAYS Sky Blue #38BDF8) & Timing & Duration
+    string MetricCostHeaderLabel { get; }
     string MetricCostDisplay { get; }
     Brush MetricCostBrush { get; }
     string MetricCostSubline { get; }
     string MetricTimingDisplay { get; }
     string MetricTimingSubline { get; }
 
-    // Left core body: Description
+    // Left core body: Description (with external Target • Sector header + Site access note)
     string TicketDescriptionDisplay { get; }
+    string DescriptionLocationMeta { get; }
+    string DescriptionSiteAccessText { get; }
+    Visibility DescriptionSiteAccessVisibility { get; }
+    string DescriptionLiveStatusText { get; }
+    Visibility DescriptionLiveStatusVisibility { get; }
 
-    // Left core body: Linked Tickets
+    // Left core body: Linked Tickets (grouped Parent & Child)
     ObservableCollection<TicketLinkedOrderRow> LinkedTickets { get; }
+    ObservableCollection<TicketLinkedOrderRow> ParentLinkedTickets { get; }
+    ObservableCollection<TicketLinkedOrderRow> ChildLinkedTickets { get; }
+    Visibility ParentLinksGroupVisibility { get; }
+    Visibility ChildLinksGroupVisibility { get; }
+    string ParentLinksGroupHeader { get; }
+    string ChildLinksGroupHeader { get; }
     string LinkedTicketsCountLabel { get; }
     Visibility LinkedTicketsEmptyVisibility { get; }
     Visibility CanLinkTicketsVisibility { get; }
@@ -147,6 +169,9 @@ public interface IWorkTicketContext
 
     // Right sidebar: DETAILS (exact order: Project, Status, Team, Assignee, Priority, Safety, Due Date)
     string DetailProjectKey { get; }
+    Brush DetailProjectKeyBrush { get; }
+    Brush DetailProjectKeyBg { get; }
+    Brush DetailProjectKeyBorder { get; }
     string DetailProjectTarget { get; }
     string DetailStatusBadge { get; }
     Brush DetailStatusBrush { get; }
@@ -203,4 +228,6 @@ public interface IWorkTicketContext
 
     // Compact always-editable Operator Notes below DETAILS
     string OperatorNotes { get; set; }
+    string OperatorNotesStatusTag { get; }
+    Brush OperatorNotesStatusBrush { get; }
 }

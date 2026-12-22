@@ -437,19 +437,51 @@ public sealed partial class DispatchOrderViewModel
 
         OnPropertyChanged(nameof(LinkedTicketsCountLabel));
         OnPropertyChanged(nameof(LinkedTicketsEmptyVisibility));
+
+        ParentLinkedTickets.Clear();
+        ChildLinkedTickets.Clear();
+        foreach (var row in LinkedTickets)
+        {
+            if (string.Equals(row.DirectionText, "is child of", StringComparison.OrdinalIgnoreCase))
+            {
+                ParentLinkedTickets.Add(row);
+            }
+            else
+            {
+                ChildLinkedTickets.Add(row);
+            }
+        }
+        OnPropertyChanged(nameof(ParentLinksGroupVisibility));
+        OnPropertyChanged(nameof(ChildLinksGroupVisibility));
+        OnPropertyChanged(nameof(ParentLinksGroupHeader));
+        OnPropertyChanged(nameof(ChildLinksGroupHeader));
     }
 
     private void NotifyPreviewProperties()
     {
+        OnPropertyChanged(nameof(BreadcrumbPlantWidePillVisibility));
+        OnPropertyChanged(nameof(BreadcrumbPlantWidePillText));
+        OnPropertyChanged(nameof(TemplateTriggerVisibility));
+        OnPropertyChanged(nameof(TemplateCountSummary));
+        OnPropertyChanged(nameof(CanLinkTicketsVisibility));
         OnPropertyChanged(nameof(MultiTicketPagerVisibility));
         OnPropertyChanged(nameof(MultiTicketRoleBadge));
         OnPropertyChanged(nameof(MultiTicketPageCounter));
         OnPropertyChanged(nameof(CanNavigatePrevPage));
         OnPropertyChanged(nameof(CanNavigateNextPage));
         OnPropertyChanged(nameof(DetailProjectKey));
+        OnPropertyChanged(nameof(DetailProjectKeyBrush));
+        OnPropertyChanged(nameof(DetailProjectKeyBg));
+        OnPropertyChanged(nameof(DetailProjectKeyBorder));
         OnPropertyChanged(nameof(DetailProjectTarget));
+        OnPropertyChanged(nameof(DetailStatusBadge));
         OnPropertyChanged(nameof(TicketTitleDisplay));
+        OnPropertyChanged(nameof(TicketTitleCodeDisplay));
+        OnPropertyChanged(nameof(TicketTitleNameDisplay));
         OnPropertyChanged(nameof(TicketDescriptionDisplay));
+        OnPropertyChanged(nameof(DescriptionLocationMeta));
+        OnPropertyChanged(nameof(DescriptionSiteAccessText));
+        OnPropertyChanged(nameof(DescriptionSiteAccessVisibility));
         OnPropertyChanged(nameof(MetricCostDisplay));
         OnPropertyChanged(nameof(MetricCostBrush));
         OnPropertyChanged(nameof(MetricCostSubline));

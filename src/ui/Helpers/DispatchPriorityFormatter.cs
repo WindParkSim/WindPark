@@ -24,6 +24,45 @@ public static class DispatchPriorityFormatter
     public static readonly Brush EstimatedCostBrush = Freeze(Color.FromRgb(56, 189, 248));   // #38BDF8
     public static readonly Brush EstimatedCostBgBrush = Freeze(Color.FromRgb(15, 41, 66));   // #0F2942
 
+    // Color-coded Jira-style Project Key badges matching dispatch-ticket-mockups.html
+    private static readonly (Brush Fg, Brush Bg, Brush Border) PlantKeyVisuals = (
+        Freeze(Color.FromRgb(45, 212, 191)), Freeze(Color.FromRgb(12, 42, 44)), Freeze(Color.FromRgb(31, 122, 115)));
+    private static readonly (Brush Fg, Brush Bg, Brush Border) LocKeyVisuals = (
+        Freeze(Color.FromRgb(110, 231, 183)), Freeze(Color.FromRgb(20, 43, 36)), Freeze(Color.FromRgb(52, 211, 153)));
+    private static readonly (Brush Fg, Brush Bg, Brush Border) UnitKeyVisuals = (
+        Freeze(Color.FromRgb(56, 189, 248)), Freeze(Color.FromRgb(15, 41, 66)), Freeze(Color.FromRgb(43, 98, 144)));
+    private static readonly (Brush Fg, Brush Bg, Brush Border) CtrlsKeyVisuals = (
+        Freeze(Color.FromRgb(250, 204, 21)), Freeze(Color.FromRgb(45, 35, 11)), Freeze(Color.FromRgb(138, 101, 24)));
+    private static readonly (Brush Fg, Brush Bg, Brush Border) SensrKeyVisuals = (
+        Freeze(Color.FromRgb(216, 180, 254)), Freeze(Color.FromRgb(36, 25, 54)), Freeze(Color.FromRgb(107, 63, 160)));
+    private static readonly (Brush Fg, Brush Bg, Brush Border) CapexKeyVisuals = (
+        Freeze(Color.FromRgb(56, 189, 248)), Freeze(Color.FromRgb(27, 39, 56)), Freeze(Color.FromRgb(56, 189, 248)));
+
+    public static (Brush Fg, Brush Bg, Brush Border) GetProjectKeyVisuals(string? projectKey) =>
+        (projectKey ?? "UNIT").Trim().ToUpperInvariant() switch
+        {
+            "PLANT" => PlantKeyVisuals,
+            "LOC" => LocKeyVisuals,
+            "CTRLS" => CtrlsKeyVisuals,
+            "SENSR" => SensrKeyVisuals,
+            "CAPEX" => CapexKeyVisuals,
+            _ => UnitKeyVisuals
+        };
+
+    public static (string CodePart, string NamePart) SplitFormattedTitle(string fullTitle)
+    {
+        if (string.IsNullOrWhiteSpace(fullTitle))
+        {
+            return (string.Empty, string.Empty);
+        }
+        int sep = fullTitle.IndexOf("] - ", StringComparison.Ordinal);
+        if (fullTitle.StartsWith('[') && sep > 0)
+        {
+            return (fullTitle[..(sep + 1)], fullTitle[(sep + 1)..]);
+        }
+        return (string.Empty, fullTitle);
+    }
+
     public static string FormatLabel(DispatchPriority priority) => priority switch
     {
         DispatchPriority.SCHEDULE => "Scheduled",

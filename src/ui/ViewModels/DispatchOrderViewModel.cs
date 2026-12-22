@@ -33,7 +33,10 @@ public sealed record DispatchControllerChoice(
     string ComponentKey,
     string DisplayName,
     SupervisionHealthState HealthState,
-    string DisplayLabel);
+    string DisplayLabel)
+{
+    public override string ToString() => DisplayLabel;
+}
 
 public sealed record DispatchSensorChoice(
     string SensorId,
@@ -41,7 +44,10 @@ public sealed record DispatchSensorChoice(
     string ComponentKey,
     string SensorName,
     string StatusLabel,
-    string DisplayLabel);
+    string DisplayLabel)
+{
+    public override string ToString() => DisplayLabel;
+}
 
 /// <summary>
 /// BL-096 Unified Jira-Style CMMS Ticketing &amp; Dispatch Console ViewModel.
@@ -334,6 +340,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public ObservableCollection<DispatchOrderTemplate> AvailableTemplates { get; } = new();
     public ObservableCollection<TicketCrewAssigneeChoice> AvailableCrewAssignees { get; } = new();
     public ObservableCollection<TicketLinkedOrderRow> LinkedTickets { get; } = new();
+    public ObservableCollection<TicketLinkedOrderRow> ParentLinkedTickets { get; } = new();
+    public ObservableCollection<TicketLinkedOrderRow> ChildLinkedTickets { get; } = new();
 
     public ObservableCollection<string> AvailableWorkOrderTypes => AvailableJobActionFilters;
 
@@ -625,6 +633,16 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     // Breadcrumb & picker visibilities
     public Visibility PlantWideBannerVisibility => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? Visibility.Visible : Visibility.Collapsed;
     public Visibility LocationPickerVisibility => SelectedTargetTier != DispatchTargetTier.PLANT_WIDE ? Visibility.Visible : Visibility.Collapsed;
+    // Window header top-right badge (NEW TICKET or PRE-FILLED: ...)
+    public string WindowHeaderBadgeText => string.IsNullOrWhiteSpace(_sourceContextBadge)
+        ? "NEW TICKET"
+        : $"PRE-FILLED: {_sourceContextBadge.ToUpperInvariant()}";
+    public Brush WindowHeaderBadgeBrush => string.IsNullOrWhiteSpace(_sourceContextBadge) ? GreyBrush : BlueBrush;
+    public Brush WindowHeaderBadgeBg => string.IsNullOrWhiteSpace(_sourceContextBadge) ? GreyBgBrush : BlueBgBrush;
+    public Brush WindowHeaderBadgeBorder => string.IsNullOrWhiteSpace(_sourceContextBadge) ? DefaultBorderBrush : BlueBrush;
+
+    public Visibility BreadcrumbPlantWidePillVisibility => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? Visibility.Visible : Visibility.Collapsed;
+    public string BreadcrumbPlantWidePillText => $"SITE-WIDE ({_session.CurrentSnapshot.TurbineFleet.Turbines.Count} Units)";
     public Visibility BreadcrumbLocationVisibility => LocationPickerVisibility;
     public Visibility ControllerPickerVisibility => SelectedTargetTier is DispatchTargetTier.CONTROLLER_SUBSYSTEM or DispatchTargetTier.SENSOR
         ? Visibility.Visible
@@ -633,7 +651,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public Visibility SensorPickerVisibility => SelectedTargetTier == DispatchTargetTier.SENSOR ? Visibility.Visible : Visibility.Collapsed;
     public Visibility BreadcrumbSensorVisibility => SensorPickerVisibility;
 
-    public Visibility TemplateTriggerVisibility => Visibility.Visible;
+    public Visibility TemplateTriggerVisibility => _currentPageIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string TemplateCountSummary =>
+        $"{DispatchPriorityFormatter.FormatTeamLabel(SelectedResponderGroup)} • {AvailableTemplates.Count} matching template{(AvailableTemplates.Count == 1 ? "" : "s")}";
 
     public Brush TierPlantBorder => SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? TealBrush : DefaultBorderBrush;
     public Brush TierAssetBorder => SelectedTargetTier == DispatchTargetTier.ASSET_LOCATION ? TealBrush : DefaultBorderBrush;
@@ -689,10 +709,13 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
     // Right sidebar DETAILS bindings
     public string DetailProjectKey => ActivePage?.ProjectKey ?? _selectedProjectScope.ProjectKey;
+    public Brush DetailProjectKeyBrush => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Fg;
+    public Brush DetailProjectKeyBg => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Bg;
+    public Brush DetailProjectKeyBorder => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Border;
     public string DetailProjectTarget => ActivePage?.ProjectTarget ?? (SelectedTargetTier == DispatchTargetTier.PLANT_WIDE ? "SITE-WIDE" : (SelectedLocation?.LocationId ?? "--"));
-    public string DetailStatusBadge => "DRAFT";
-    public Brush DetailStatusBrush => BlueBrush;
-    public Brush DetailStatusBg => BlueBgBrush;
+    public string DetailStatusBadge => _currentPageIndex > 0 ? "DRAFT (CHILD)" : "DRAFT";
+    public Brush DetailStatusBrush => GreyBrush;
+    public Brush DetailStatusBg => GreyBgBrush;
 
     public Visibility TeamPickerVisibility => Visibility.Visible;
     public Visibility TeamReadOnlyVisibility => Visibility.Collapsed;
@@ -719,20 +742,51 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
     // Title, Description & Metrics (unified with WorkTicketView)
     public string TicketTitleDisplay => ActivePage?.TitleDisplay ?? PreviewTitle;
+    public string TicketTitleCodeDisplay => DispatchPriorityFormatter.SplitFormattedTitle(TicketTitleDisplay).CodePart;
+    public string TicketTitleNameDisplay => DispatchPriorityFormatter.SplitFormattedTitle(TicketTitleDisplay).NamePart;
     public Visibility TicketSubtitleVisibility => Visibility.Collapsed;
     public string TicketSubtitleDisplay => string.Empty;
     public string TicketDescriptionDisplay => ActivePage?.DescriptionDisplay ?? PreviewDescription;
+    public string DescriptionLocationMeta
+    {
+        get
+        {
+            if (SelectedTargetTier == DispatchTargetTier.PLANT_WIDE && _currentPageIndex == 0)
+            {
+                return "SITE-WIDE • All Site Sectors";
+            }
+            string targetId = DetailProjectTarget;
+            var loc = _allLocations.FirstOrDefault(l => string.Equals(l.LocationId, targetId, StringComparison.OrdinalIgnoreCase)) ?? SelectedLocation;
+            return loc is not null ? $"{loc.LocationId} • {loc.CompassSector}" : targetId;
+        }
+    }
+    public string DescriptionSiteAccessText => string.IsNullOrWhiteSpace(PreviewOrientationLine)
+        ? string.Empty
+        : $"Site access: {PreviewOrientationLine}";
+    public Visibility DescriptionSiteAccessVisibility => string.IsNullOrWhiteSpace(PreviewOrientationLine) ? Visibility.Collapsed : Visibility.Visible;
+    public string DescriptionLiveStatusText => string.Empty;
+    public Visibility DescriptionLiveStatusVisibility => Visibility.Collapsed;
 
+    public string MetricCostHeaderLabel => "ESTIMATED COST";
     public string MetricCostDisplay => ActivePage?.CostDisplay ?? _metricCostDisplay;
     public Brush MetricCostBrush => DispatchPriorityFormatter.EstimatedCostBrush; // ALWAYS Sky Blue #38BDF8!
     public string MetricCostSubline => ActivePage?.CostSubline ?? _metricCostSubline;
     public string MetricTimingDisplay => ActivePage?.TimingDisplay ?? _metricTimingDisplay;
     public string MetricTimingSubline => ActivePage?.TimingSubline ?? _metricTimingSubline;
 
-    // Linked tickets
+    // Linked tickets (grouped Parent & Child)
+    public Visibility ParentLinksGroupVisibility => ParentLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ChildLinksGroupVisibility => ChildLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string ParentLinksGroupHeader => _currentPageIndex > 0 ? "is child of (Master Fleet Sweep)" : "is child of (Parent Ticket)";
+    public string ChildLinksGroupHeader => _previewPages.Count > 1 && _currentPageIndex == 0
+        ? $"is parent of ({ChildLinkedTickets.Count} linked tickets)"
+        : "is parent of (Child Tickets)";
     public string LinkedTicketsCountLabel => $"({LinkedTickets.Count})";
     public Visibility LinkedTicketsEmptyVisibility => LinkedTickets.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility CanLinkTicketsVisibility => Visibility.Visible;
+    public Visibility CanLinkTicketsVisibility => _currentPageIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public string OperatorNotesStatusTag => "Optional";
+    public Brush OperatorNotesStatusBrush => GreyBrush;
 
     // Logistics bindings
     public Visibility LogisticsSectionVisibility => PreviewLogisticsVisibility;
@@ -1163,7 +1217,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                 ComponentKey: mod.ComponentKey,
                 DisplayName: mod.DisplayName,
                 HealthState: state,
-                DisplayLabel: $"[{mod.ControllerModuleId}] {mod.DisplayName}"));
+                DisplayLabel: $"{mod.ControllerModuleId} [{state}]"));
         }
 
         // Fallback if a host has sensors referencing a controller ID not returned above
@@ -1219,7 +1273,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                         ComponentKey: sens.ComponentKey,
                         SensorName: sens.SensorName,
                         StatusLabel: sens.StatusLabel,
-                        DisplayLabel: $"[{sens.SensorId}] {sens.SensorName}"));
+                        DisplayLabel: $"{sens.SensorId} [{sens.StatusLabel}]"));
                 }
 
                 _selectedSensor = (!string.IsNullOrWhiteSpace(preferredSensorId)

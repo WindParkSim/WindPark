@@ -145,6 +145,7 @@ public sealed record SiteLocationDefinition(
     /// Jira-style Tier-2 project key: LOC for physical site locations, UNIT for equipment assets.
     /// </summary>
     public string ProjectKey => IsPhysicalLocation ? "LOC" : "UNIT";
+    public override string ToString() => CodedDisplayName;
 }
 
 public sealed record DispatchOrderTemplate(
@@ -415,6 +416,7 @@ public sealed record DispatchOrderTemplate(
     /// Full Jira-style ticket title formatted as "[SHORT-CODE] - Detailed Title".
     /// </summary>
     public string FormattedTicketTitle => $"[{EffectiveWorkOrderTypeCode}-{EffectiveWorkOrderRoleCode}] - {DisplayName}";
+    public override string ToString() => FormattedTicketTitle;
     public string EffectiveWorkOrderGroup
     {
         get

@@ -7,863 +7,1125 @@
              debug:DebugTag.Info="[WP-TICKET-VIEW] Unified Jira-Style CMMS Work Ticket Surface (Create &amp; Live Detail Sync)">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Dark SCADA ComboBoxItem matching mockup dropdown menu -->
+        <Style x:Key="ScadaDarkComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Padding" Value="9,6" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBd"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#243447" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#164E56" />
+                                <Setter Property="Foreground" Value="#2DD4BF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dark SCADA ComboBox (matches mockup select & .crumb-select, zero white Windows chrome) -->
+        <Style x:Key="ScadaDarkComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Background" Value="#131B24" />
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="BorderBrush" Value="#33465C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Padding" Value="8,5,24,5" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ScadaDarkComboBoxItemStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid x:Name="RootGrid">
+                            <ToggleButton x:Name="ToggleBtn"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Cursor="Hand">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd"
+                                                Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                CornerRadius="4"
+                                                SnapsToDevicePixels="True">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="22" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path x:Name="Arrow"
+                                                      Grid.Column="1"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Data="M 0 0 L 4 4.5 L 8 0 Z"
+                                                      Fill="#8B9EB0" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#4B637E" />
+                                                <Setter TargetName="Bd" Property="Background" Value="#243344" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#E6EDF3" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#2DD4BF" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#2DD4BF" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Stretch">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="Foreground" Value="#F8FAFC" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border x:Name="DropDownBorder"
+                                        MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Background="#131B24"
+                                        BorderBrush="#33465C"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Margin="0,2,0,0">
+                                    <ScrollViewer Margin="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Breadcrumb Select (.crumb-select: #1E2A38 bg, #33465C border, Consolas 11.5px Bold) -->
+        <Style x:Key="ScadaCrumbComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource ScadaDarkComboBoxStyle}">
+            <Setter Property="Background" Value="#1E2A38" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,4,22,4" />
+            <Setter Property="Height" Value="28" />
+        </Style>
+
+        <!-- Compact segmented button style for 3-way Team / Priority bars -->
+        <Style x:Key="ScadaSegButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="5,4" />
+            <Setter Property="MinHeight" Value="26" />
+        </Style>
+
+        <!-- Transparent clickable row link button (zero white Aero disabled fill!) -->
+        <Style x:Key="ScadaLinkRowButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact xs button style for chips, -1d/+1d, pager arrows, Done -->
+        <Style x:Key="ScadaXsButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="7,3" />
+            <Setter Property="MinHeight" Value="22" />
+        </Style>
     </UserControl.Resources>
 
+    <!-- .jira-shell: Edge-to-edge header band + 2-column body (zero outer padding) -->
     <Border x:Name="WP_TICKET_CARD"
             Background="#0E151E"
             BorderBrush="{Binding TicketCardBorderBrush}"
-            BorderThickness="1.2"
-            CornerRadius="4"
-            Padding="14,12">
+            BorderThickness="1.5"
+            CornerRadius="6"
+            SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- ROW 0: TOP BREADCRUMB (LEFT) + MULTI-TICKET PAGER OR LIVE ID (RIGHT) -->
-            <Grid x:Name="WP_DISP_TIER_CARD" Grid.Row="0" Margin="0,0,0,8"
-                  debug:DebugTag.Info="[WP-DISP-TIER-CARD] Top Ticket Scope Breadcrumb &amp; Multi-Ticket Pager">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+            <!-- =================================================================
+                 .jira-header-band (#111923 full-bleed header + bottom divider)
+                 ================================================================= -->
+            <Border x:Name="WP_DISP_TIER_CARD"
+                    Grid.Row="0"
+                    Background="#111923"
+                    BorderBrush="#263445"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="5,5,0,0"
+                    Padding="15,9,15,10"
+                    debug:DebugTag.Info="[WP-DISP-TIER-CARD] Jira Header Band: Project Scope Breadcrumb, Multi-Ticket Pager &amp; Full Wrapped Title">
+                <StackPanel>
+                    <!-- TOP BREADCRUMB ROW + UPPER-RIGHT PAGER / LIVE WO ID -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                <!-- CREATE MODE INTERACTIVE BREADCRUMB -->
-                <WrapPanel Grid.Column="0"
-                           Orientation="Horizontal"
-                           VerticalAlignment="Center"
-                           Visibility="{Binding CreateBreadcrumbVisibility}">
-                    <ComboBox x:Name="WP_TICKET_SCOPE_COMBO"
-                              ItemsSource="{Binding ProjectScopeChoices}"
-                              SelectedItem="{Binding SelectedProjectScope}"
-                              DisplayMemberPath="DisplayLabel"
-                              MinWidth="76"
-                              Height="28"
-                              FontFamily="Consolas"
-                              FontSize="11.5"
-                              FontWeight="Bold"
-                              Margin="0,0,4,0"
-                              debug:DebugTag.Info="[WP-TICKET-SCOPE-COMBO] Project Scope Selector (PLANT / LOC / UNIT / CTRLS / SENSR)" />
+                        <!-- CREATE MODE INTERACTIVE BREADCRUMB (.crumb-select + "/" separators) -->
+                        <WrapPanel Grid.Column="0"
+                                   Orientation="Horizontal"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding CreateBreadcrumbVisibility}">
+                            <ComboBox x:Name="WP_TICKET_SCOPE_COMBO"
+                                      Style="{StaticResource ScadaCrumbComboBoxStyle}"
+                                      ItemsSource="{Binding ProjectScopeChoices}"
+                                      SelectedItem="{Binding SelectedProjectScope}"
+                                      DisplayMemberPath="DisplayLabel"
+                                      MaxWidth="185"
+                                      debug:DebugTag.Info="[WP-TICKET-SCOPE-COMBO] Project Scope Selector (PLANT / LOC / UNIT / CTRLS / SENSR)" />
 
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                Visibility="{Binding BreadcrumbLocationVisibility}">
-                        <TextBlock Text="›" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0" />
-                        <ComboBox x:Name="WP_DISP_LOCATION_COMBO"
-                                  ItemsSource="{Binding AvailableLocations}"
-                                  SelectedItem="{Binding SelectedLocation}"
-                                  DisplayMemberPath="CodedDisplayName"
-                                  MinWidth="190"
-                                  MaxWidth="280"
-                                  Height="28"
-                                  FontFamily="Consolas"
-                                  FontSize="11.5"
-                                  Margin="0,0,4,0"
-                                  debug:DebugTag.Info="[WP-DISP-LOCATION-COMBO] Tier-2 Site Location or Equipment Asset Selector" />
-                    </StackPanel>
+                            <!-- PLANT: "/ SITE-WIDE (N Units)" Teal Pill -->
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding BreadcrumbPlantWidePillVisibility}">
+                                <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="#546A82" VerticalAlignment="Center" Margin="6,0" />
+                                <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="8,4" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding BreadcrumbPlantWidePillText}"
+                                               FontFamily="Consolas"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               Foreground="#2DD4BF" />
+                                </Border>
+                            </StackPanel>
 
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                Visibility="{Binding BreadcrumbControllerVisibility}">
-                        <TextBlock Text="›" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0" />
-                        <ComboBox x:Name="WP_DISP_CTRL_COMBO"
-                                  ItemsSource="{Binding AvailableControllers}"
-                                  SelectedItem="{Binding SelectedController}"
-                                  DisplayMemberPath="DisplayLabel"
-                                  MinWidth="165"
-                                  MaxWidth="240"
-                                  Height="28"
-                                  FontFamily="Consolas"
-                                  FontSize="11.5"
-                                  Margin="0,0,4,0"
-                                  debug:DebugTag.Info="[WP-DISP-CTRL-COMBO] Tier-3 Tracked OT Controller Selector (Always Selectable)" />
-                    </StackPanel>
+                            <!-- LOC / UNIT / CTRLS / SENSR: "/ Target Asset or Location" -->
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding BreadcrumbLocationVisibility}">
+                                <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="#546A82" VerticalAlignment="Center" Margin="6,0" />
+                                <ComboBox x:Name="WP_DISP_LOCATION_COMBO"
+                                          Style="{StaticResource ScadaCrumbComboBoxStyle}"
+                                          ItemsSource="{Binding AvailableLocations}"
+                                          SelectedItem="{Binding SelectedLocation}"
+                                          DisplayMemberPath="CodedDisplayName"
+                                          MaxWidth="245"
+                                          debug:DebugTag.Info="[WP-DISP-LOCATION-COMBO] Tier-2 Site Location or Equipment Asset Selector" />
+                            </StackPanel>
 
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                Visibility="{Binding BreadcrumbSensorVisibility}">
-                        <TextBlock Text="›" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" Margin="2,0,6,0" />
-                        <ComboBox x:Name="WP_DISP_SENS_COMBO"
-                                  ItemsSource="{Binding AvailableSensors}"
-                                  SelectedItem="{Binding SelectedSensor}"
-                                  DisplayMemberPath="DisplayLabel"
-                                  MinWidth="175"
-                                  MaxWidth="250"
-                                  Height="28"
-                                  FontFamily="Consolas"
-                                  FontSize="11.5"
-                                  Margin="0,0,4,0"
-                                  debug:DebugTag.Info="[WP-DISP-SENS-COMBO] Tier-4 Physical SCADA Sensor Selector" />
-                    </StackPanel>
+                            <!-- CTRLS / SENSR: "/ Tier-3 OT Controller" (always selectable) -->
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding BreadcrumbControllerVisibility}">
+                                <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="#546A82" VerticalAlignment="Center" Margin="6,0" />
+                                <ComboBox x:Name="WP_DISP_CTRL_COMBO"
+                                          Style="{StaticResource ScadaCrumbComboBoxStyle}"
+                                          ItemsSource="{Binding AvailableControllers}"
+                                          SelectedItem="{Binding SelectedController}"
+                                          DisplayMemberPath="DisplayLabel"
+                                          MaxWidth="205"
+                                          debug:DebugTag.Info="[WP-DISP-CTRL-COMBO] Tier-3 Tracked OT Controller Selector (Always Selectable)" />
+                            </StackPanel>
 
-                    <Border Visibility="{Binding SourceContextBadgeVisibility}"
-                            Background="#0F2942"
-                            BorderBrush="#38BDF8"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Padding="7,3"
-                            Margin="6,0,0,0"
-                            VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SourceContextBadgeText}"
-                                   FontFamily="Consolas"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="#38BDF8" />
-                    </Border>
-                </WrapPanel>
+                            <!-- SENSR: "/ Tier-4 Physical Sensor" -->
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding BreadcrumbSensorVisibility}">
+                                <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="#546A82" VerticalAlignment="Center" Margin="6,0" />
+                                <ComboBox x:Name="WP_DISP_SENS_COMBO"
+                                          Style="{StaticResource ScadaCrumbComboBoxStyle}"
+                                          ItemsSource="{Binding AvailableSensors}"
+                                          SelectedItem="{Binding SelectedSensor}"
+                                          DisplayMemberPath="DisplayLabel"
+                                          MaxWidth="220"
+                                          debug:DebugTag.Info="[WP-DISP-SENS-COMBO] Tier-4 Physical SCADA Sensor Selector" />
+                            </StackPanel>
+                        </WrapPanel>
 
-                <!-- LIVE RECORD MODE READ-ONLY BREADCRUMB -->
-                <Border Grid.Column="0"
-                        Visibility="{Binding LiveBreadcrumbVisibility}"
-                        Background="#131B24"
-                        BorderBrush="#263445"
-                        BorderThickness="1"
-                        CornerRadius="3"
-                        Padding="9,4"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center">
-                    <TextBlock x:Name="WP_TICKET_LIVE_BREADCRUMB"
-                               Text="{Binding LiveBreadcrumbText}"
-                               FontFamily="Consolas"
-                               FontSize="11.5"
-                               FontWeight="SemiBold"
-                               Foreground="#CBD5E1"
-                               TextTrimming="CharacterEllipsis"
-                               debug:DebugTag.Info="[WP-TICKET-LIVE-BREADCRUMB] Live Work Order Asset &amp; Hierarchy Path" />
-                </Border>
-
-                <!-- UPPER-RIGHT: FIXED-WIDTH MULTI-TICKET PAGER OR LIVE WO ID -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Visibility="{Binding MultiTicketPagerVisibility}"
-                            Background="#131B24"
-                            BorderBrush="#263445"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Padding="5,2"
-                            Margin="0,0,6,0"
-                            debug:DebugTag.Info="[WP-TICKET-PAGER] Fixed-Width Multi-Ticket Preview Pager">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="#0F2942"
-                                    BorderBrush="#38BDF8"
-                                    BorderThickness="1"
-                                    CornerRadius="2"
-                                    Padding="6,2"
-                                    MinWidth="66"
-                                    Margin="0,0,6,0">
-                                <TextBlock Text="{Binding MultiTicketRoleBadge}"
-                                           FontFamily="Consolas"
-                                           FontSize="10"
-                                           FontWeight="Bold"
-                                           Foreground="#38BDF8"
-                                           TextAlignment="Center" />
+                        <!-- LIVE RECORD MODE READ-ONLY BREADCRUMB (.proj-pill + "/" separators) -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Visibility="{Binding LiveBreadcrumbVisibility}">
+                            <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="6,3">
+                                <Border Background="{Binding DetailProjectKeyBg}"
+                                        BorderBrush="{Binding DetailProjectKeyBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="3"
+                                        Padding="6,1">
+                                    <TextBlock Text="{Binding DetailProjectKey}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="{Binding DetailProjectKeyBrush}" />
+                                </Border>
                             </Border>
-                            <Button x:Name="WP_TICKET_PAGE_PREV"
-                                    Content="←"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    Command="{Binding PrevPageCommand}"
-                                    IsEnabled="{Binding CanNavigatePrevPage}"
-                                    Width="26"
-                                    Height="22"
-                                    Padding="0"
-                                    FontWeight="Bold"
-                                    debug:DebugTag.Info="[WP-TICKET-PAGE-PREV] Previous Ticket Page" />
-                            <TextBlock x:Name="WP_TICKET_PAGE_COUNTER"
-                                       Text="{Binding MultiTicketPageCounter}"
-                                       FontFamily="Consolas"
-                                       FontSize="11"
-                                       FontWeight="Bold"
-                                       Foreground="#E6EDF3"
-                                       MinWidth="46"
-                                       TextAlignment="Center"
-                                       VerticalAlignment="Center" />
-                            <Button x:Name="WP_TICKET_PAGE_NEXT"
-                                    Content="→"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    Command="{Binding NextPageCommand}"
-                                    IsEnabled="{Binding CanNavigateNextPage}"
-                                    Width="26"
-                                    Height="22"
-                                    Padding="0"
-                                    FontWeight="Bold"
-                                    debug:DebugTag.Info="[WP-TICKET-PAGE-NEXT] Next Ticket Page" />
+                            <TextBlock Text="/" FontFamily="Consolas" FontWeight="Bold" Foreground="#546A82" VerticalAlignment="Center" Margin="6,0" />
+                            <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="8,4">
+                                <TextBlock x:Name="WP_TICKET_LIVE_BREADCRUMB"
+                                           Text="{Binding LiveBreadcrumbText}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="#E6EDF3"
+                                           TextTrimming="CharacterEllipsis"
+                                           debug:DebugTag.Info="[WP-TICKET-LIVE-BREADCRUMB] Live Work Order Asset &amp; Hierarchy Path" />
+                            </Border>
                         </StackPanel>
-                    </Border>
 
-                    <Border Visibility="{Binding LiveWorkOrderIdVisibility}"
-                            Background="#131B24"
-                            BorderBrush="#33465C"
-                            BorderThickness="1"
-                            CornerRadius="3"
-                            Padding="8,4"
-                            VerticalAlignment="Center">
-                        <TextBlock x:Name="WP_TICKET_LIVE_ID"
-                                   Text="{Binding LiveWorkOrderIdDisplay}"
-                                   FontFamily="Consolas"
-                                   FontSize="11"
+                        <!-- UPPER-RIGHT: FIXED-WIDTH MULTI-TICKET PAGER OR LIVE WO ID -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding MultiTicketPagerVisibility}"
+                                        debug:DebugTag.Info="[WP-TICKET-PAGER] Fixed-Width Multi-Ticket Preview Pager">
+                                <Border Background="#0F2942"
+                                        BorderBrush="#38BDF8"
+                                        BorderThickness="1"
+                                        CornerRadius="3"
+                                        Width="78"
+                                        Padding="4,2"
+                                        Margin="0,0,7,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding MultiTicketRoleBadge}"
+                                               FontFamily="Consolas"
+                                               FontSize="10"
+                                               FontWeight="Bold"
+                                               Foreground="#38BDF8"
+                                               TextAlignment="Center" />
+                                </Border>
+                                <Border Background="#0E151E"
+                                        BorderBrush="#33465C"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="6,2">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="WP_TICKET_PAGE_PREV"
+                                                Content="←"
+                                                Style="{StaticResource ScadaXsButtonStyle}"
+                                                Command="{Binding PrevPageCommand}"
+                                                IsEnabled="{Binding CanNavigatePrevPage}"
+                                                Width="26"
+                                                Padding="0"
+                                                debug:DebugTag.Info="[WP-TICKET-PAGE-PREV] Previous Ticket Page" />
+                                        <TextBlock x:Name="WP_TICKET_PAGE_COUNTER"
+                                                   Text="{Binding MultiTicketPageCounter}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   FontWeight="Bold"
+                                                   Foreground="#F8FAFC"
+                                                   Width="58"
+                                                   TextAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                        <Button x:Name="WP_TICKET_PAGE_NEXT"
+                                                Content="→"
+                                                Style="{StaticResource ScadaXsButtonStyle}"
+                                                Command="{Binding NextPageCommand}"
+                                                IsEnabled="{Binding CanNavigateNextPage}"
+                                                Width="26"
+                                                Padding="0"
+                                                debug:DebugTag.Info="[WP-TICKET-PAGE-NEXT] Next Ticket Page" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock x:Name="WP_TICKET_LIVE_ID"
+                                       Visibility="{Binding LiveWorkOrderIdVisibility}"
+                                       Text="{Binding LiveWorkOrderIdDisplay}"
+                                       FontFamily="Consolas"
+                                       FontSize="12"
+                                       FontWeight="Bold"
+                                       Foreground="#F8FAFC"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0,0,0"
+                                       debug:DebugTag.Info="[WP-TICKET-LIVE-ID] Live Work Order Identifier" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- FULL WRAPPED TITLE: Teal [CODE] + Bright White - Detailed Title (Fixed 2-line MinHeight="34") -->
+                    <Border MinHeight="34" Margin="0,6,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_TICKET_TITLE"
+                                   FontSize="15"
                                    FontWeight="Bold"
-                                   Foreground="#94A3B8"
-                                   debug:DebugTag.Info="[WP-TICKET-LIVE-ID] Live Work Order Identifier" />
+                                   LineHeight="20"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   debug:DebugTag.Info="[WP-TICKET-TITLE] Full Work Order Title ([SHORT-CODE] - Detailed Title)">
+                            <Run Text="{Binding TicketTitleCodeDisplay, Mode=OneWay}" FontFamily="Consolas" Foreground="#2DD4BF" /><Run Text="{Binding TicketTitleNameDisplay, Mode=OneWay}" Foreground="#F8FAFC" />
+                        </TextBlock>
                     </Border>
                 </StackPanel>
-            </Grid>
+            </Border>
 
-            <!-- ROW 1: FULL WRAPPED TICKET TITLE (STABLE 2-LINE SLOT) -->
-            <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                <Border MinHeight="42" VerticalAlignment="Top">
-                    <TextBlock x:Name="WP_TICKET_TITLE"
-                               Text="{Binding TicketTitleDisplay}"
-                               FontSize="15"
-                               FontWeight="Bold"
-                               Foreground="#F8FAFC"
-                               TextWrapping="Wrap"
-                               LineHeight="20"
-                               VerticalAlignment="Center"
-                               debug:DebugTag.Info="[WP-TICKET-TITLE] Full Work Order Title ([SHORT-CODE] - Detailed Title)" />
-                </Border>
-                <TextBlock x:Name="WP_TICKET_SUBTITLE"
-                           Text="{Binding TicketSubtitleDisplay}"
-                           Visibility="{Binding TicketSubtitleVisibility}"
-                           FontSize="11"
-                           Foreground="{StaticResource ScadaMutedBrush}"
-                           TextWrapping="Wrap"
-                           Margin="0,2,0,0" />
-            </StackPanel>
-
-            <!-- ROW 2: 2-COLUMN JIRA BODY (LEFT CORE + RIGHT SIDEBAR) -->
-            <Grid Grid.Row="2">
+            <!-- =================================================================
+                 .jira-body-grid (Edge-to-Edge 1.38* Left | 1* Right #101822)
+                 ================================================================= -->
+            <Grid Grid.Row="1" MinHeight="380">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="320" />
+                    <ColumnDefinition Width="1.38*" MinWidth="420" />
+                    <ColumnDefinition Width="1*" MinWidth="350" />
                 </Grid.ColumnDefinitions>
 
-                <!-- LEFT CORE BODY -->
-                <StackPanel Grid.Column="0">
-                    <!-- CREATE-MODE INLINE TEMPLATE CHOOSER TRIGGER & PANEL -->
-                    <StackPanel x:Name="WP_DISP_ORDER_CARD"
-                                Visibility="{Binding TemplateTriggerVisibility}"
-                                Margin="0,0,0,8"
-                                debug:DebugTag.Info="[WP-DISP-ORDER-CARD] Inline Work Order Template Chooser">
-                        <Button x:Name="WP_TICKET_TEMPLATE_BTN"
-                                Content="Template..."
-                                Style="{StaticResource ScadaButtonStyle}"
-                                Command="{Binding ToggleTemplatePickerCommand}"
-                                HorizontalAlignment="Left"
-                                Padding="12,5"
-                                FontSize="11.5"
-                                FontWeight="SemiBold"
-                                debug:DebugTag.Info="[WP-TICKET-TEMPLATE-BTN] Toggle Inline Work Order Template Chooser" />
-
-                        <Border x:Name="WP_TICKET_TEMPLATE_PANEL"
-                                Visibility="{Binding IsTemplatePickerOpen, Converter={StaticResource BoolToVis}}"
-                                Background="#131B24"
-                                BorderBrush="#33465C"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="10,9"
-                                Margin="0,6,0,0"
-                                debug:DebugTag.Info="[WP-TICKET-TEMPLATE-PANEL] Inline Action/Agency Filter Chips &amp; Template Selector">
-                            <StackPanel>
-                                <ItemsControl ItemsSource="{Binding FilterChips}" Margin="0,0,0,8">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button Content="{Binding Label}"
-                                                    Command="{Binding DataContext.SelectFilterChipCommand, ElementName=WP_TICKET_VIEW}"
-                                                    CommandParameter="{Binding Key}"
-                                                    Padding="9,4"
-                                                    Margin="0,0,5,5"
-                                                    FontSize="11"
-                                                    FontWeight="SemiBold">
-                                                <Button.Style>
-                                                    <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                <Setter Property="Background" Value="#0C2A2C" />
-                                                                <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                                                <Setter Property="Foreground" Value="#2DD4BF" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <ComboBox x:Name="WP_DISP_TEMPLATE_COMBO"
-                                          ItemsSource="{Binding AvailableTemplates}"
-                                          SelectedItem="{Binding SelectedTemplate}"
-                                          DisplayMemberPath="FormattedTicketTitle"
-                                          FontFamily="Consolas"
-                                          FontSize="11.5"
-                                          Height="30"
-                                          debug:DebugTag.Info="[WP-DISP-TEMPLATE-COMBO] Filtered Work Order Templates" />
-
-                                <Button x:Name="WP_TICKET_TEMPLATE_DONE_BTN"
-                                        Content="Done"
-                                        Style="{StaticResource ScadaButtonStyle}"
-                                        Command="{Binding CloseTemplatePickerCommand}"
-                                        HorizontalAlignment="Right"
-                                        Padding="12,4"
-                                        FontSize="11"
-                                        FontWeight="SemiBold"
-                                        Margin="0,8,0,0"
-                                        debug:DebugTag.Info="[WP-TICKET-TEMPLATE-DONE-BTN] Confirm Template Selection &amp; Close Chooser" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <!-- 2-COLUMN FIXED-HEIGHT METRICS STRIP: ESTIMATED COST (SKY BLUE) | TIMING & DURATION -->
-                    <UniformGrid x:Name="WP_DISP_PREVIEW_CARD" Columns="2" Margin="0,0,0,10"
-                                 debug:DebugTag.Info="[WP-DISP-PREVIEW-CARD] Estimated Cost &amp; Timing Metrics Strip">
-                        <Border Background="#131B24"
-                                BorderBrush="#263445"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Height="76"
-                                Padding="11,8"
-                                Margin="0,0,5,0">
+                <!-- LEFT CORE BODY (.jira-left, vertical right divider #263445) -->
+                <Border Grid.Column="0"
+                        Background="#0E151E"
+                        BorderBrush="#263445"
+                        BorderThickness="0,0,1,0"
+                        CornerRadius="0,0,0,5"
+                        Padding="15,10">
+                    <StackPanel>
+                        <!-- 1. TEMPLATE... TRIGGER ROW + INLINE CHOOSER (.template-chooser-bar) -->
+                        <StackPanel x:Name="WP_DISP_ORDER_CARD"
+                                    Visibility="{Binding TemplateTriggerVisibility}"
+                                    Margin="0,0,0,11"
+                                    debug:DebugTag.Info="[WP-DISP-ORDER-CARD] Inline Work Order Template Chooser">
                             <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="ESTIMATED COST" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBlock x:Name="WP_TICKET_COST_VALUE"
-                                           Grid.Row="1"
-                                           Text="{Binding MetricCostDisplay}"
-                                           Foreground="{Binding MetricCostBrush}"
-                                           FontFamily="Consolas"
-                                           FontSize="16"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           debug:DebugTag.Info="[WP-TICKET-COST-VALUE] Estimated Work Order Cost (Informational Sky Blue)" />
-                                <TextBlock Grid.Row="2"
-                                           Text="{Binding MetricCostSubline}"
-                                           FontSize="10.5"
-                                           Foreground="{StaticResource ScadaMutedBrush}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </Border>
-
-                        <Border Background="#131B24"
-                                BorderBrush="#263445"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Height="76"
-                                Padding="11,8"
-                                Margin="5,0,0,0">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="TIMING &amp; DURATION" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBlock x:Name="WP_TICKET_TIMING_VALUE"
-                                           Grid.Row="1"
-                                           Text="{Binding MetricTimingDisplay}"
-                                           Foreground="#E6EDF3"
-                                           FontFamily="Consolas"
-                                           FontSize="13"
-                                           FontWeight="Bold"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           debug:DebugTag.Info="[WP-TICKET-TIMING-VALUE] Mobilization &amp; Active Work Duration Summary" />
-                                <TextBlock Grid.Row="2"
-                                           Text="{Binding MetricTimingSubline}"
-                                           FontSize="10.5"
-                                           Foreground="{StaticResource ScadaMutedBrush}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </Grid>
-                        </Border>
-                    </UniformGrid>
-
-                    <!-- FIXED-HEIGHT SCROLLABLE DESCRIPTION CARD -->
-                    <Border Background="#131B24"
-                            BorderBrush="#263445"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Height="96"
-                            Padding="11,8"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Text="DESCRIPTION" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,5" />
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <TextBlock x:Name="WP_TICKET_DESCRIPTION"
-                                           Text="{Binding TicketDescriptionDisplay}"
-                                           FontSize="12"
-                                           LineHeight="17"
-                                           Foreground="#E2E8F0"
-                                           TextWrapping="Wrap"
-                                           debug:DebugTag.Info="[WP-TICKET-DESCRIPTION] Procedural Work Order Scope Description" />
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
-
-                    <!-- FIXED-HEIGHT SCROLLABLE LINKED TICKETS CARD -->
-                    <Border Background="#131B24"
-                            BorderBrush="#263445"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Height="146"
-                            Padding="11,8"
-                            Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="LINKED TICKETS" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding LinkedTicketsCountLabel}" FontFamily="Consolas" FontSize="10.5" Foreground="#64748B" Margin="6,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Button x:Name="WP_TICKET_LINK_BTN"
-                                        Grid.Column="1"
-                                        Content="Link Ticket..."
-                                        Style="{StaticResource ScadaButtonStyle}"
-                                        Visibility="{Binding CanLinkTicketsVisibility}"
-                                        Padding="9,3"
+                                <Button x:Name="WP_TICKET_TEMPLATE_BTN"
+                                        Grid.Column="0"
+                                        Content="Template..."
+                                        Command="{Binding ToggleTemplatePickerCommand}"
+                                        Padding="9,4"
                                         FontSize="11"
                                         FontWeight="SemiBold"
-                                        Click="LinkTicketButton_Click"
-                                        debug:DebugTag.Info="[WP-TICKET-LINK-BTN] Open Dedicated Parent/Child Ticket Linking Dialog" />
+                                        debug:DebugTag.Info="[WP-TICKET-TEMPLATE-BTN] Toggle Inline Work Order Template Chooser">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsTemplatePickerOpen}" Value="True">
+                                                    <Setter Property="Background" Value="#164E56" />
+                                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding TemplateCountSummary}"
+                                           FontFamily="Consolas"
+                                           FontSize="10.5"
+                                           Foreground="#8B9EB0"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
                             </Grid>
 
-                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+                            <Border x:Name="WP_TICKET_TEMPLATE_PANEL"
+                                    Visibility="{Binding IsTemplatePickerOpen, Converter={StaticResource BoolToVis}}"
+                                    Background="#131B24"
+                                    BorderBrush="#33465C"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Padding="10,9"
+                                    Margin="0,7,0,0"
+                                    debug:DebugTag.Info="[WP-TICKET-TEMPLATE-PANEL] Inline Action/Agency Filter Chips &amp; Template Selector">
                                 <StackPanel>
-                                    <TextBlock Text="No linked parent or child tickets."
-                                               Visibility="{Binding LinkedTicketsEmptyVisibility}"
-                                               FontSize="11.5"
-                                               Foreground="#64748B"
-                                               Margin="0,4,0,0" />
-                                    <ItemsControl ItemsSource="{Binding LinkedTickets}">
+                                    <ItemsControl ItemsSource="{Binding FilterChips}" Margin="0,0,0,7">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="#0E151E"
-                                                        BorderBrush="#263445"
-                                                        BorderThickness="1"
-                                                        CornerRadius="3"
-                                                        Padding="7,5"
-                                                        Margin="0,0,0,5">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0" Background="#1E293B" BorderBrush="#33465C" BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding RelationshipBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#94A3B8" />
-                                                        </Border>
-                                                        <TextBlock Grid.Column="1" Text="{Binding DirectionText}" FontSize="10.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                        <Button Grid.Column="2"
-                                                                Tag="{Binding WorkOrderId}"
-                                                                Click="LinkedTicketRow_Click"
-                                                                IsEnabled="{Binding IsNavigable}"
-                                                                Background="Transparent"
-                                                                BorderThickness="0"
-                                                                Padding="0"
-                                                                HorizontalContentAlignment="Left"
-                                                                Cursor="Hand">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,6,0" />
-                                                                <TextBlock Text="{Binding TitleDisplay}" FontSize="11" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis" MaxWidth="220" />
-                                                            </StackPanel>
-                                                        </Button>
-                                                        <Border Grid.Column="3" Background="{Binding StatusBg}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding StatusDisplay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" />
-                                                        </Border>
-                                                        <Button Grid.Column="4"
-                                                                Content="×"
-                                                                Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}"
-                                                                Command="{Binding DataContext.RemoveLinkedTicketCommand, ElementName=WP_TICKET_VIEW}"
-                                                                CommandParameter="{Binding WorkOrderId}"
-                                                                Style="{StaticResource ScadaButtonStyle}"
-                                                                Width="20"
-                                                                Height="20"
-                                                                Padding="0"
-                                                                Margin="6,0,0,0"
-                                                                FontWeight="Bold"
-                                                                ToolTip="Unlink ticket" />
-                                                    </Grid>
-                                                </Border>
+                                                <Button Content="{Binding Label}"
+                                                        Command="{Binding DataContext.SelectFilterChipCommand, ElementName=WP_TICKET_VIEW}"
+                                                        CommandParameter="{Binding Key}"
+                                                        Margin="0,0,5,5">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource ScadaXsButtonStyle}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="#164E56" />
+                                                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+
+                                    <ComboBox x:Name="WP_DISP_TEMPLATE_COMBO"
+                                              Style="{StaticResource ScadaDarkComboBoxStyle}"
+                                              ItemsSource="{Binding AvailableTemplates}"
+                                              SelectedItem="{Binding SelectedTemplate}"
+                                              DisplayMemberPath="FormattedTicketTitle"
+                                              Height="30"
+                                              debug:DebugTag.Info="[WP-DISP-TEMPLATE-COMBO] Filtered Work Order Templates" />
+
+                                    <Button x:Name="WP_TICKET_TEMPLATE_DONE_BTN"
+                                            Content="Done"
+                                            Style="{StaticResource ScadaXsButtonStyle}"
+                                            Command="{Binding CloseTemplatePickerCommand}"
+                                            HorizontalAlignment="Right"
+                                            Margin="0,7,0,0"
+                                            debug:DebugTag.Info="[WP-TICKET-TEMPLATE-DONE-BTN] Confirm Template Selection &amp; Close Chooser" />
                                 </StackPanel>
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
+                            </Border>
+                        </StackPanel>
 
-                    <!-- CONTEXTUAL MAJOR LOGISTICS CARD (BL-011) -->
-                    <Border x:Name="WP_TICKET_LOGISTICS_CARD"
-                            Visibility="{Binding LogisticsSectionVisibility}"
-                            Background="#131B24"
-                            BorderBrush="#38BDF8"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="10,8"
-                            debug:DebugTag.Info="[WP-TICKET-LOGISTICS-CARD] Major Component Parts &amp; Heavy Crane Logistics">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0"
-                                       Text="{Binding LogisticsSummaryText}"
-                                       FontFamily="Consolas"
-                                       FontSize="11"
-                                       FontWeight="SemiBold"
-                                       Foreground="#38BDF8"
-                                       TextWrapping="Wrap" />
-                            <CheckBox x:Name="WP_DISP_EXPEDITE_CHECK"
-                                      Grid.Row="1"
-                                      Visibility="{Binding CreateExpediteCheckVisibility}"
-                                      IsChecked="{Binding ExpeditedFreight}"
-                                      Content="{Binding ExpediteCheckboxLabel}"
-                                      Foreground="#E6EDF3"
-                                      FontSize="11"
-                                      Margin="0,6,0,0" />
-                            <Button x:Name="WP_WODET_EXPEDITE_BTN"
-                                    Grid.Row="1"
-                                    Visibility="{Binding LiveExpediteButtonVisibility}"
-                                    Content="{Binding ExpediteShipmentButtonLabel}"
-                                    Command="{Binding ExpediteShipmentCommand}"
-                                    IsEnabled="{Binding CanExpediteShipment}"
-                                    Style="{StaticResource ScadaButtonStyle}"
-                                    theme:ActionButton.Tag="ACTION_BTN:WORK_ORDER:EXPEDITE"
-                                    theme:ActionButton.Kind="ONE_SHOT"
-                                    HorizontalAlignment="Left"
-                                    Padding="10,4"
-                                    FontSize="11"
-                                    FontWeight="SemiBold"
-                                    Margin="0,6,0,0" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
-
-                <!-- RIGHT SIDEBAR: DETAILS + COMPACT OPERATOR NOTES -->
-                <StackPanel Grid.Column="2">
-                    <Border x:Name="WP_DISP_PRI_CARD"
-                            Background="#131B24"
-                            BorderBrush="#263445"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="11,9"
-                            Margin="0,0,0,10"
-                            debug:DebugTag.Info="[WP-DISP-PRI-CARD] Ticket Details Sidebar (Project, Status, Team, Assignee, Priority, Safety, Due Date)">
-                        <StackPanel>
-                            <TextBlock Text="DETAILS" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,8" />
-
-                            <!-- 1. PROJECT -->
-                            <Grid MinHeight="26" Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Project" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Background="#1E293B" BorderBrush="#33465C" BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="{Binding DetailProjectKey}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
-                                    </Border>
-                                    <TextBlock Text="{Binding DetailProjectTarget}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <!-- 2. CORE METRICS STRIP (Clean 2-Column Fixed-Height 76px: Estimated Cost | Timing & Duration) -->
+                        <UniformGrid x:Name="WP_DISP_PREVIEW_CARD" Columns="2" Margin="0,0,0,11"
+                                     debug:DebugTag.Info="[WP-DISP-PREVIEW-CARD] Estimated Cost &amp; Timing Metrics Strip">
+                            <Border Background="#131B24"
+                                    BorderBrush="#223042"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Height="76"
+                                    Padding="11,8"
+                                    Margin="0,0,4.5,0">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding MetricCostHeaderLabel}"
+                                               FontSize="9.5"
+                                               FontWeight="Bold"
+                                               Foreground="#8B9EB0" />
+                                    <TextBlock x:Name="WP_TICKET_COST_VALUE"
+                                               Text="{Binding MetricCostDisplay}"
+                                               Foreground="{Binding MetricCostBrush}"
+                                               FontFamily="Consolas"
+                                               FontSize="16.5"
+                                               FontWeight="Bold"
+                                               Margin="0,3,0,2"
+                                               TextTrimming="CharacterEllipsis"
+                                               debug:DebugTag.Info="[WP-TICKET-COST-VALUE] Estimated Work Order Cost (Informational Sky Blue)" />
+                                    <TextBlock Text="{Binding MetricCostSubline}"
+                                               FontSize="10.5"
+                                               Foreground="#8B9EB0"
+                                               TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                            </Grid>
+                            </Border>
 
-                            <!-- 2. STATUS -->
-                            <Grid MinHeight="26" Margin="0,0,0,5">
+                            <Border Background="#131B24"
+                                    BorderBrush="#223042"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Height="76"
+                                    Padding="11,8"
+                                    Margin="4.5,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="TIMING &amp; DURATION"
+                                               FontSize="9.5"
+                                               FontWeight="Bold"
+                                               Foreground="#8B9EB0" />
+                                    <TextBlock x:Name="WP_TICKET_TIMING_VALUE"
+                                               Text="{Binding MetricTimingDisplay}"
+                                               Foreground="#F8FAFC"
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               FontWeight="Bold"
+                                               Margin="0,5,0,4"
+                                               TextTrimming="CharacterEllipsis"
+                                               debug:DebugTag.Info="[WP-TICKET-TIMING-VALUE] Mobilization &amp; Active Work Duration Summary" />
+                                    <TextBlock Text="{Binding MetricTimingSubline}"
+                                               FontSize="10.5"
+                                               Foreground="#8B9EB0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- 3. DESCRIPTION (External sec-hdr with Target • Sector + Fixed-Height 92px desc-card) -->
+                        <StackPanel Margin="0,0,0,11">
+                            <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Status" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1"
-                                        Background="{Binding DetailStatusBg}"
-                                        BorderBrush="{Binding DetailStatusBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="7,2"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding DetailStatusBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding DetailStatusBrush}" />
-                                </Border>
-                            </Grid>
-
-                            <!-- 3. TEAM -->
-                            <Grid MinHeight="28" Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Team" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <UniformGrid Grid.Column="1" Columns="3" Visibility="{Binding TeamPickerVisibility}">
-                                    <Button x:Name="WP_DISP_RES_PLANT"
-                                            Content="Plant Crew"
-                                            IsEnabled="{Binding CanSelectPlantCrew}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:PLANT"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding PlantResourceVisualState}"
-                                            Command="{Binding SelectResponderGroupCommand}"
-                                            CommandParameter="PLANT_WORKFORCE"
-                                            FontSize="10.5"
-                                            FontWeight="SemiBold"
-                                            Padding="4,4"
-                                            Margin="0,0,3,0" />
-                                    <Button x:Name="WP_DISP_RES_CONTRACTOR"
-                                            Content="Contractor"
-                                            IsEnabled="{Binding CanSelectContractor}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:CONTRACTOR"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding ContractorResourceVisualState}"
-                                            Command="{Binding SelectResponderGroupCommand}"
-                                            CommandParameter="EXTERNAL_CONTRACTOR"
-                                            FontSize="10.5"
-                                            FontWeight="SemiBold"
-                                            Padding="4,4"
-                                            Margin="1,0,1,0" />
-                                    <Button x:Name="WP_DISP_RES_EMERGENCY"
-                                            Content="911 / USCG"
-                                            IsEnabled="{Binding CanSelectEmergency}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:EMERGENCY"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding EmergencyResourceVisualState}"
-                                            Command="{Binding SelectResponderGroupCommand}"
-                                            CommandParameter="EMERGENCY_SERVICES"
-                                            FontSize="10.5"
-                                            FontWeight="SemiBold"
-                                            Padding="4,4"
-                                            Margin="3,0,0,0" />
-                                </UniformGrid>
-                                <Border Grid.Column="1"
-                                        Visibility="{Binding TeamReadOnlyVisibility}"
-                                        Background="{Binding TeamReadOnlyBg}"
-                                        BorderBrush="{Binding TeamReadOnlyBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="7,2"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TeamReadOnlyBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding TeamReadOnlyBrush}" />
-                                </Border>
-                            </Grid>
-
-                            <!-- 4. ASSIGNEE (Single-Line Auto Assigned or Plant Crew Picker) -->
-                            <Grid MinHeight="28" Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Assignee" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <ComboBox x:Name="WP_TICKET_ASSIGNEE_COMBO"
-                                          Grid.Column="1"
-                                          Visibility="{Binding AssigneePickerVisibility}"
-                                          ItemsSource="{Binding AvailableCrewAssignees}"
-                                          SelectedItem="{Binding SelectedCrewAssignee}"
-                                          DisplayMemberPath="DisplayLabel"
-                                          Height="26"
-                                          FontSize="11"
-                                          debug:DebugTag.Info="[WP-TICKET-ASSIGNEE-COMBO] Plant Crew Assignee Selector (Auto Assigned or Specific Plant Crew)" />
-                                <TextBlock x:Name="WP_TICKET_ASSIGNEE_TEXT"
-                                           Grid.Column="1"
-                                           Visibility="{Binding AssigneeReadOnlyVisibility}"
-                                           Text="{Binding AssigneeReadOnlyText}"
-                                           FontSize="11.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#E6EDF3"
-                                           VerticalAlignment="Center"
+                                <TextBlock Grid.Column="0" Text="DESCRIPTION" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding DescriptionLocationMeta}"
+                                           FontFamily="Consolas"
+                                           FontSize="10.5"
+                                           Foreground="#8B9EB0"
+                                           HorizontalAlignment="Right"
                                            TextTrimming="CharacterEllipsis" />
                             </Grid>
-
-                            <!-- 5. PRIORITY (Scheduled / Normal / Immediate) -->
-                            <Grid MinHeight="28" Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Priority" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                <UniformGrid Grid.Column="1" Columns="3" Visibility="{Binding PriorityPickerVisibility}">
-                                    <Button x:Name="WP_DISP_PRI_SCHEDULE"
-                                            Content="Scheduled"
-                                            IsEnabled="{Binding CanSelectNonEmergencyPriority}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:SCHEDULE"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding SchedulePriorityVisualState}"
-                                            Command="{Binding SelectPriorityCommand}"
-                                            CommandParameter="SCHEDULE"
-                                            FontSize="10.5"
-                                            FontWeight="SemiBold"
-                                            Padding="4,4"
-                                            Margin="0,0,3,0" />
-                                    <Button x:Name="WP_DISP_PRI_NORMAL"
-                                            Content="Normal"
-                                            IsEnabled="{Binding CanSelectNonEmergencyPriority}"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:NORMAL"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding NormalPriorityVisualState}"
-                                            Command="{Binding SelectPriorityCommand}"
-                                            CommandParameter="NORMAL"
-                                            FontSize="10.5"
-                                            FontWeight="SemiBold"
-                                            Padding="4,4"
-                                            Margin="1,0,1,0" />
-                                    <Button x:Name="WP_DISP_PRI_EMERGENCY"
-                                            Content="Immediate"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:EMERGENCY"
-                                            theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                            theme:ScadaControlState.VisualState="{Binding EmergencyPriorityVisualState}"
-                                            Command="{Binding SelectPriorityCommand}"
-                                            CommandParameter="EMERGENCY"
-                                            FontSize="10.5"
-                                            FontWeight="Bold"
-                                            Padding="4,4"
-                                            Margin="3,0,0,0" />
-                                </UniformGrid>
-                                <Border Grid.Column="1"
-                                        Visibility="{Binding PriorityReadOnlyVisibility}"
-                                        Background="{Binding PriorityReadOnlyBg}"
-                                        BorderBrush="{Binding PriorityReadOnlyBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="7,2"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding PriorityReadOnlyBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding PriorityReadOnlyBrush}" />
-                                </Border>
-                            </Grid>
-
-                            <!-- 6. SAFETY (LOTO / Clearance Gate) -->
-                            <Grid MinHeight="28" Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Safety" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
-                                <StackPanel Grid.Column="1">
-                                    <Border Background="{Binding SafetyBg}"
-                                            BorderBrush="{Binding SafetyBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="3"
-                                            Padding="6,2"
-                                            HorizontalAlignment="Left">
-                                        <TextBlock Text="{Binding SafetyBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SafetyBrush}" />
-                                    </Border>
-                                    <TextBlock Text="{Binding SafetyDetailText}" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Grid>
-
-                            <!-- 7. DUE DATE (ALWAYS VISIBLE; STEPPER ONLY ON SCHEDULED) -->
-                            <Grid MinHeight="28">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="74" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Due Date" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Name="WP_TICKET_DUEDATE_TEXT"
-                                               Text="{Binding DueDateDisplay}"
-                                               FontFamily="Consolas"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="#E6EDF3"
-                                               TextWrapping="Wrap"
-                                               Margin="0,3,0,0" />
-                                    <StackPanel Visibility="{Binding DueDateStepperVisibility}" Margin="0,5,0,0">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button x:Name="WP_TICKET_LEAD_DEC"
-                                                    Content="-1d"
-                                                    Style="{StaticResource ScadaButtonStyle}"
-                                                    IsEnabled="{Binding CanDecrementLeadDays}"
-                                                    Command="{Binding AdjustLeadDaysCommand}"
-                                                    CommandParameter="-1"
-                                                    Padding="8,2"
-                                                    FontSize="10.5"
-                                                    Margin="0,0,5,0" />
-                                            <Button x:Name="WP_TICKET_LEAD_INC"
-                                                    Content="+1d"
-                                                    Style="{StaticResource ScadaButtonStyle}"
-                                                    IsEnabled="{Binding CanIncrementLeadDays}"
-                                                    Command="{Binding AdjustLeadDaysCommand}"
-                                                    CommandParameter="1"
-                                                    Padding="8,2"
-                                                    FontSize="10.5" />
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding DueDateLeadSubline}"
-                                                   FontSize="10"
-                                                   Foreground="#38BDF8"
+                            <Border Background="#131B24"
+                                    BorderBrush="#223042"
+                                    BorderThickness="1"
+                                    CornerRadius="5"
+                                    Height="92"
+                                    Padding="12,9">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel>
+                                        <TextBlock x:Name="WP_TICKET_DESCRIPTION"
+                                                   Text="{Binding TicketDescriptionDisplay}"
+                                                   FontSize="12.5"
+                                                   LineHeight="18"
+                                                   Foreground="#E6EDF3"
                                                    TextWrapping="Wrap"
-                                                   Margin="0,3,0,0" />
-                                        <TextBlock Text="{Binding MaintenanceWindowHintText}"
-                                                   Visibility="{Binding MaintenanceWindowHintVisibility}"
-                                                   FontSize="10"
-                                                   Foreground="{StaticResource ScadaMutedBrush}"
+                                                   debug:DebugTag.Info="[WP-TICKET-DESCRIPTION] Procedural Work Order Scope Description" />
+                                        <TextBlock Text="{Binding DescriptionSiteAccessText}"
+                                                   Visibility="{Binding DescriptionSiteAccessVisibility}"
+                                                   FontSize="11.5"
+                                                   Foreground="#8B9EB0"
                                                    TextWrapping="Wrap"
-                                                   Margin="0,2,0,0" />
+                                                   Margin="0,5,0,0" />
+                                        <TextBlock Text="{Binding DescriptionLiveStatusText}"
+                                                   Visibility="{Binding DescriptionLiveStatusVisibility}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Foreground="#FACC15"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,5,0,0" />
                                     </StackPanel>
-                                </StackPanel>
-                            </Grid>
+                                </ScrollViewer>
+                            </Border>
                         </StackPanel>
-                    </Border>
 
-                    <!-- COMPACT ALWAYS-EDITABLE OPERATOR NOTES DIRECTLY UNDER DETAILS -->
-                    <Border Background="#131B24"
-                            BorderBrush="#263445"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="11,8"
-                            debug:DebugTag.Info="[WP-TICKET-NOTES-CARD] Always-Editable Operator Log Notes">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="OPERATOR NOTES" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBlock Grid.Column="1" Text="Log events anytime" FontSize="10" Foreground="#64748B" />
+                        <!-- 4. LINKED TICKETS (.links-card, Fixed-Height 146px scrollable grouped Parent/Child list) -->
+                        <Border Background="#131B24"
+                                BorderBrush="#223042"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="11,9"
+                                Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="LINKED TICKETS" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                    <Button x:Name="WP_TICKET_LINK_BTN"
+                                            Grid.Column="1"
+                                            Content="Link Ticket..."
+                                            Style="{StaticResource ScadaXsButtonStyle}"
+                                            Visibility="{Binding CanLinkTicketsVisibility}"
+                                            Padding="9,3"
+                                            Click="LinkTicketButton_Click"
+                                            debug:DebugTag.Info="[WP-TICKET-LINK-BTN] Open Dedicated Parent/Child Ticket Linking Dialog" />
+                                </Grid>
+
+                                <ScrollViewer Height="106" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="No linked parent or child work orders."
+                                                   Visibility="{Binding LinkedTicketsEmptyVisibility}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Foreground="#8B9EB0"
+                                                   Margin="0,2,0,0" />
+
+                                        <!-- PARENT GROUP -->
+                                        <StackPanel Visibility="{Binding ParentLinksGroupVisibility}" Margin="0,0,0,5">
+                                            <TextBlock Text="{Binding ParentLinksGroupHeader}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9EB0" Margin="0,2,0,4" />
+                                            <ItemsControl ItemsSource="{Binding ParentLinkedTickets}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#0E151E" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,5">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="0" Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding RelationshipBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                                                                </Border>
+                                                                <Button Grid.Column="1" Style="{StaticResource ScadaLinkRowButtonStyle}" Tag="{Binding WorkOrderId}" Click="LinkedTicketRow_Click" IsEnabled="{Binding IsNavigable}" Cursor="Hand">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,7,0" />
+                                                                        <TextBlock Text="{Binding TitleDisplay}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Border Grid.Column="2" Background="#1A2430" BorderBrush="#33465C" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding StatusDisplay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#E6EDF3" />
+                                                                </Border>
+                                                                <Button Grid.Column="3" Content="×" Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" Command="{Binding DataContext.RemoveLinkedTicketCommand, ElementName=WP_TICKET_VIEW}" CommandParameter="{Binding WorkOrderId}" Style="{StaticResource ScadaXsButtonStyle}" Width="22" Padding="0" Margin="6,0,0,0" ToolTip="Remove Parent Link" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+
+                                        <!-- CHILD GROUP -->
+                                        <StackPanel Visibility="{Binding ChildLinksGroupVisibility}">
+                                            <TextBlock Text="{Binding ChildLinksGroupHeader}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9EB0" Margin="0,2,0,4" />
+                                            <ItemsControl ItemsSource="{Binding ChildLinkedTickets}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#0E151E" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,5">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="0" Background="#0C2A2C" BorderBrush="#2DD4BF" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,7,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding RelationshipBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#2DD4BF" />
+                                                                </Border>
+                                                                <Button Grid.Column="1" Style="{StaticResource ScadaLinkRowButtonStyle}" Tag="{Binding WorkOrderId}" Click="LinkedTicketRow_Click" IsEnabled="{Binding IsNavigable}" Cursor="Hand">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,7,0" />
+                                                                        <TextBlock Text="{Binding TitleDisplay}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" MaxWidth="250" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Border Grid.Column="2" Background="#1A2430" BorderBrush="#33465C" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="7,0,0,0" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding StatusDisplay}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#E6EDF3" />
+                                                                </Border>
+                                                                <Button Grid.Column="3" Content="×" Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}" Command="{Binding DataContext.RemoveLinkedTicketCommand, ElementName=WP_TICKET_VIEW}" CommandParameter="{Binding WorkOrderId}" Style="{StaticResource ScadaXsButtonStyle}" Width="22" Padding="0" Margin="6,0,0,0" ToolTip="Remove Child Link" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 5. CONTEXTUAL MAJOR LOGISTICS CARD (.logistics-card) -->
+                        <Border x:Name="WP_TICKET_LOGISTICS_CARD"
+                                Visibility="{Binding LogisticsSectionVisibility}"
+                                Background="#131B24"
+                                BorderBrush="#246894"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="11,9"
+                                debug:DebugTag.Info="[WP-TICKET-LOGISTICS-CARD] Major Component Parts &amp; Heavy Crane Logistics">
+                            <StackPanel>
+                                <TextBlock Text="{Binding LogisticsSummaryText}"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           FontWeight="Bold"
+                                           Foreground="#38BDF8"
+                                           TextWrapping="Wrap" />
+                                <CheckBox x:Name="WP_DISP_EXPEDITE_CHECK"
+                                          Visibility="{Binding CreateExpediteCheckVisibility}"
+                                          IsChecked="{Binding ExpeditedFreight}"
+                                          Content="{Binding ExpediteCheckboxLabel}"
+                                          Foreground="#FACC15"
+                                          FontSize="11"
+                                          FontWeight="SemiBold"
+                                          Margin="0,6,0,0" />
+                                <Button x:Name="WP_WODET_EXPEDITE_BTN"
+                                        Visibility="{Binding LiveExpediteButtonVisibility}"
+                                        Content="{Binding ExpediteShipmentButtonLabel}"
+                                        Command="{Binding ExpediteShipmentCommand}"
+                                        IsEnabled="{Binding CanExpediteShipment}"
+                                        Style="{StaticResource ScadaXsButtonStyle}"
+                                        theme:ActionButton.Tag="ACTION_BTN:WORK_ORDER:EXPEDITE"
+                                        theme:ActionButton.Kind="ONE_SHOT"
+                                        HorizontalAlignment="Left"
+                                        Padding="10,4"
+                                        Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- =============================================================
+                     RIGHT SIDEBAR (.jira-right: #101822 recessed background)
+                     ============================================================= -->
+                <Border Grid.Column="1"
+                        Background="#101822"
+                        CornerRadius="0,0,5,0"
+                        Padding="14,10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- .details-card (Full-bleed #111923 DETAILS hdr + 7 kv-rows with #1C2736 dividers) -->
+                        <Border x:Name="WP_DISP_PRI_CARD"
+                                Grid.Row="0"
+                                Background="#131B24"
+                                BorderBrush="#263445"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Margin="0,0,0,10"
+                                debug:DebugTag.Info="[WP-DISP-PRI-CARD] Ticket Details Sidebar (Project, Status, Team, Assignee, Priority, Safety, Due Date)">
+                            <StackPanel>
+                                <!-- .details-hdr -->
+                                <Border Background="#111923"
+                                        BorderBrush="#223042"
+                                        BorderThickness="0,0,0,1"
+                                        CornerRadius="4,4,0,0"
+                                        Padding="11,7">
+                                    <TextBlock Text="DETAILS"
+                                               FontFamily="Consolas"
+                                               FontSize="10.5"
+                                               FontWeight="Bold"
+                                               Foreground="#8B9EB0" />
+                                </Border>
+
+                                <!-- 1. PROJECT (.kv-row) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,4" MinHeight="32">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Project" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="{Binding DetailProjectKeyBg}"
+                                                    BorderBrush="{Binding DetailProjectKeyBorder}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3"
+                                                    Padding="6,1">
+                                                <TextBlock Text="{Binding DetailProjectKey}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding DetailProjectKeyBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding DetailProjectTarget}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="11"
+                                                       Foreground="#8B9EB0"
+                                                       Margin="7,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 2. STATUS (.kv-row) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,4" MinHeight="32">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Status" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <Border Grid.Column="1"
+                                                Background="{Binding DetailStatusBg}"
+                                                BorderBrush="{Binding DetailStatusBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                Padding="7,2"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DetailStatusBadge}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding DetailStatusBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 3. TEAM (.kv-row) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,5" MinHeight="36">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Team" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <UniformGrid Grid.Column="1" Columns="3" Visibility="{Binding TeamPickerVisibility}">
+                                            <Button x:Name="WP_DISP_RES_PLANT"
+                                                    Content="Plant Crew"
+                                                    IsEnabled="{Binding CanSelectPlantCrew}"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:PLANT"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding PlantResourceVisualState}"
+                                                    Command="{Binding SelectResponderGroupCommand}"
+                                                    CommandParameter="PLANT_WORKFORCE"
+                                                    Margin="0,0,3,0" />
+                                            <Button x:Name="WP_DISP_RES_CONTRACTOR"
+                                                    Content="Contractor"
+                                                    IsEnabled="{Binding CanSelectContractor}"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:CONTRACTOR"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding ContractorResourceVisualState}"
+                                                    Command="{Binding SelectResponderGroupCommand}"
+                                                    CommandParameter="EXTERNAL_CONTRACTOR"
+                                                    Margin="2,0,2,0" />
+                                            <Button x:Name="WP_DISP_RES_EMERGENCY"
+                                                    Content="911 / USCG"
+                                                    IsEnabled="{Binding CanSelectEmergency}"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:RESPONDER:EMERGENCY"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding EmergencyResourceVisualState}"
+                                                    Command="{Binding SelectResponderGroupCommand}"
+                                                    CommandParameter="EMERGENCY_SERVICES"
+                                                    Foreground="#FDA4AF"
+                                                    FontWeight="Bold"
+                                                    Margin="3,0,0,0" />
+                                        </UniformGrid>
+                                        <Border Grid.Column="1"
+                                                Visibility="{Binding TeamReadOnlyVisibility}"
+                                                Background="{Binding TeamReadOnlyBg}"
+                                                BorderBrush="{Binding TeamReadOnlyBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                Padding="7,2"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TeamReadOnlyBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding TeamReadOnlyBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 4. ASSIGNEE (.kv-row kv-tall) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,5" MinHeight="40">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Assignee" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="WP_TICKET_ASSIGNEE_COMBO"
+                                                  Grid.Column="1"
+                                                  Style="{StaticResource ScadaDarkComboBoxStyle}"
+                                                  Visibility="{Binding AssigneePickerVisibility}"
+                                                  ItemsSource="{Binding AvailableCrewAssignees}"
+                                                  SelectedItem="{Binding SelectedCrewAssignee}"
+                                                  DisplayMemberPath="DisplayLabel"
+                                                  Height="28"
+                                                  debug:DebugTag.Info="[WP-TICKET-ASSIGNEE-COMBO] Plant Crew Assignee Selector (Auto Assigned or Specific Plant Crew)" />
+                                        <TextBlock x:Name="WP_TICKET_ASSIGNEE_TEXT"
+                                                   Grid.Column="1"
+                                                   Visibility="{Binding AssigneeReadOnlyVisibility}"
+                                                   Text="{Binding AssigneeReadOnlyText}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11.5"
+                                                   FontWeight="Bold"
+                                                   Foreground="#F8FAFC"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- 5. PRIORITY (.kv-row: Scheduled / Normal / Immediate) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,5" MinHeight="36">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Priority" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <UniformGrid Grid.Column="1" Columns="3" Visibility="{Binding PriorityPickerVisibility}">
+                                            <Button x:Name="WP_DISP_PRI_SCHEDULE"
+                                                    Content="Scheduled"
+                                                    IsEnabled="{Binding CanSelectNonEmergencyPriority}"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:SCHEDULE"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding SchedulePriorityVisualState}"
+                                                    Command="{Binding SelectPriorityCommand}"
+                                                    CommandParameter="SCHEDULE"
+                                                    Margin="0,0,3,0" />
+                                            <Button x:Name="WP_DISP_PRI_NORMAL"
+                                                    Content="Normal"
+                                                    IsEnabled="{Binding CanSelectNonEmergencyPriority}"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:NORMAL"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding NormalPriorityVisualState}"
+                                                    Command="{Binding SelectPriorityCommand}"
+                                                    CommandParameter="NORMAL"
+                                                    Margin="2,0,2,0" />
+                                            <Button x:Name="WP_DISP_PRI_EMERGENCY"
+                                                    Content="Immediate"
+                                                    Style="{StaticResource ScadaSegButtonStyle}"
+                                                    theme:ActionButton.Tag="ACTION_BTN:DISPATCH:PRIORITY:EMERGENCY"
+                                                    theme:ActionButton.Kind="INSTANT_TOGGLE"
+                                                    theme:ScadaControlState.VisualState="{Binding EmergencyPriorityVisualState}"
+                                                    Command="{Binding SelectPriorityCommand}"
+                                                    CommandParameter="EMERGENCY"
+                                                    FontWeight="Bold"
+                                                    Margin="3,0,0,0" />
+                                        </UniformGrid>
+                                        <Border Grid.Column="1"
+                                                Visibility="{Binding PriorityReadOnlyVisibility}"
+                                                Background="{Binding PriorityReadOnlyBg}"
+                                                BorderBrush="{Binding PriorityReadOnlyBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                Padding="7,2"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PriorityReadOnlyBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding PriorityReadOnlyBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 6. SAFETY (.kv-row kv-tall) -->
+                                <Border BorderBrush="#1C2736" BorderThickness="0,0,0,1" Padding="11,5" MinHeight="42">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Safety" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <Border Background="{Binding SafetyBg}"
+                                                    BorderBrush="{Binding SafetyBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="3"
+                                                    Padding="7,2"
+                                                    HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding SafetyBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SafetyBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding SafetyDetailText}" FontSize="10.5" Foreground="#8B9EB0" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 7. DUE DATE (.kv-row kv-tall: INLINE -1d / +1d on same line as date!) -->
+                                <Border Padding="11,5" MinHeight="46">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Due Date" FontSize="11" FontWeight="SemiBold" Foreground="#8B9EB0" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                        <StackPanel Grid.Column="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock x:Name="WP_TICKET_DUEDATE_TEXT"
+                                                           Grid.Column="0"
+                                                           Text="{Binding DueDateDisplay}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="11.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="#F8FAFC"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Grid.Column="1"
+                                                            Orientation="Horizontal"
+                                                            Visibility="{Binding DueDateStepperVisibility}"
+                                                            Margin="6,0,0,0">
+                                                    <Button x:Name="WP_TICKET_LEAD_DEC"
+                                                            Content="-1d"
+                                                            Style="{StaticResource ScadaXsButtonStyle}"
+                                                            IsEnabled="{Binding CanDecrementLeadDays}"
+                                                            Command="{Binding AdjustLeadDaysCommand}"
+                                                            CommandParameter="-1"
+                                                            Margin="0,0,4,0" />
+                                                    <Button x:Name="WP_TICKET_LEAD_INC"
+                                                            Content="+1d"
+                                                            Style="{StaticResource ScadaXsButtonStyle}"
+                                                            IsEnabled="{Binding CanIncrementLeadDays}"
+                                                            Command="{Binding AdjustLeadDaysCommand}"
+                                                            CommandParameter="1" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock Text="{Binding DueDateLeadSubline}"
+                                                       Visibility="{Binding DueDateStepperVisibility}"
+                                                       FontSize="10.5"
+                                                       Foreground="#8B9EB0"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,3,0,0" />
+                                            <TextBlock Text="{Binding MaintenanceWindowHintText}"
+                                                       Visibility="{Binding MaintenanceWindowHintVisibility}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       Foreground="#2DD4BF"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- .notes-card DIRECTLY BELOW DETAILS (fills remaining sidebar height cleanly) -->
+                        <Border Grid.Row="1"
+                                Background="#131B24"
+                                BorderBrush="#263445"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="11,8,11,10"
+                                debug:DebugTag.Info="[WP-TICKET-NOTES-CARD] Always-Editable Operator Log Notes">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="OPERATOR NOTES" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding OperatorNotesStatusTag}" FontFamily="Consolas" FontSize="10.5" Foreground="{Binding OperatorNotesStatusBrush}" />
+                                </Grid>
+                                <TextBox x:Name="WP_DISP_NOTES_BOX"
+                                         Grid.Row="1"
+                                         Text="{Binding OperatorNotes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         MinHeight="48"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Background="#0E151E"
+                                         Foreground="#F8FAFC"
+                                         CaretBrush="#2DD4BF"
+                                         BorderBrush="#33465C"
+                                         Padding="8,6"
+                                         FontFamily="Consolas"
+                                         FontSize="11.5"
+                                         debug:DebugTag.Info="[WP-DISP-NOTES-BOX] Editable Operator Work Order Notes" />
                             </Grid>
-                            <TextBox x:Name="WP_DISP_NOTES_BOX"
-                                     Text="{Binding OperatorNotes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     AcceptsReturn="True"
-                                     TextWrapping="Wrap"
-                                     Height="68"
-                                     VerticalScrollBarVisibility="Auto"
-                                     Background="#0E151E"
-                                     Foreground="#F8FAFC"
-                                     CaretBrush="#2DD4BF"
-                                     BorderBrush="#33465C"
-                                     Padding="7,5"
-                                     FontFamily="Consolas"
-                                     FontSize="11"
-                                     debug:DebugTag.Info="[WP-DISP-NOTES-BOX] Editable Operator Work Order Notes" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </Border>

@@ -159,6 +159,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
     public ObservableCollection<TicketCrewAssigneeChoice> AvailableCrewAssignees { get; } = new();
     public ObservableCollection<TicketLinkedOrderRow> LinkedTickets { get; } = new();
+    public ObservableCollection<TicketLinkedOrderRow> ParentLinkedTickets { get; } = new();
+    public ObservableCollection<TicketLinkedOrderRow> ChildLinkedTickets { get; } = new();
 
     // IWorkTicketContext mode flags
     public bool IsCreateMode => false;
@@ -171,10 +173,13 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public string LiveBreadcrumbText { get; private set; } = string.Empty;
     public Visibility SourceContextBadgeVisibility => Visibility.Collapsed;
     public string SourceContextBadgeText => string.Empty;
+    public Visibility BreadcrumbPlantWidePillVisibility => Visibility.Collapsed;
+    public string BreadcrumbPlantWidePillText => string.Empty;
     public Visibility BreadcrumbLocationVisibility => Visibility.Collapsed;
     public Visibility BreadcrumbControllerVisibility => Visibility.Collapsed;
     public Visibility BreadcrumbSensorVisibility => Visibility.Collapsed;
     public Visibility TemplateTriggerVisibility => Visibility.Collapsed;
+    public string TemplateCountSummary => string.Empty;
     public bool IsTemplatePickerOpen { get; set; }
 
     // Multi-ticket pager (Master + Phases/Children)
@@ -244,6 +249,8 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             if (SetProperty(ref _operatorNotes, value))
             {
                 OnPropertyChanged(nameof(HasPendingChanges));
+                OnPropertyChanged(nameof(OperatorNotesStatusTag));
+                OnPropertyChanged(nameof(OperatorNotesStatusBrush));
             }
         }
     }
@@ -276,7 +283,11 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     public Visibility SensorTargetVisibility => string.IsNullOrWhiteSpace(SensorTargetDisplay) ? Visibility.Collapsed : Visibility.Visible;
 
     public string DetailProjectKey { get; private set; } = "UNIT";
+    public Brush DetailProjectKeyBrush => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Fg;
+    public Brush DetailProjectKeyBg => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Bg;
+    public Brush DetailProjectKeyBorder => DispatchPriorityFormatter.GetProjectKeyVisuals(DetailProjectKey).Border;
     public string DetailProjectTarget { get; private set; } = "--";
+    public string MetricCostHeaderLabel => "CURRENT ESTIMATE";
     public string MetricCostDisplay { get; private set; } = "$0";
     public Brush MetricCostBrush => DispatchPriorityFormatter.EstimatedCostBrush; // ALWAYS Sky Blue #38BDF8!
     public string MetricCostSubline { get; private set; } = string.Empty;
@@ -287,9 +298,23 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
     // IWorkTicketContext aliases
     public Brush TicketCardBorderBrush => SummaryCardBorderBrush;
     public string TicketTitleDisplay => TitleDisplay;
-    public Visibility TicketSubtitleVisibility => string.IsNullOrWhiteSpace(LockReasonDisplay) ? Visibility.Collapsed : Visibility.Visible;
+    public string TicketTitleCodeDisplay => DispatchPriorityFormatter.SplitFormattedTitle(TitleDisplay).CodePart;
+    public string TicketTitleNameDisplay => DispatchPriorityFormatter.SplitFormattedTitle(TitleDisplay).NamePart;
+    public Visibility TicketSubtitleVisibility => Visibility.Collapsed;
     public string TicketSubtitleDisplay => LockReasonDisplay;
     public string TicketDescriptionDisplay => DescriptionDisplay;
+    public string DescriptionLocationMeta { get; private set; } = string.Empty;
+    public string DescriptionSiteAccessText => string.IsNullOrWhiteSpace(OrientationDisplay) ? string.Empty : $"Site access: {OrientationDisplay}";
+    public Visibility DescriptionSiteAccessVisibility => string.IsNullOrWhiteSpace(OrientationDisplay) ? Visibility.Collapsed : Visibility.Visible;
+    public string DescriptionLiveStatusText => string.IsNullOrWhiteSpace(LockReasonDisplay) ? string.Empty : $"Live Status: {LockReasonDisplay}";
+    public Visibility DescriptionLiveStatusVisibility => string.IsNullOrWhiteSpace(LockReasonDisplay) ? Visibility.Collapsed : Visibility.Visible;
+
+    public Visibility ParentLinksGroupVisibility => ParentLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ChildLinksGroupVisibility => ChildLinkedTickets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string ParentLinksGroupHeader => "is child of (Parent Ticket)";
+    public string ChildLinksGroupHeader => IsMasterOrder ? "is parent of (Child / Phase Tickets)" : "is parent of (Child Tickets)";
+    public string OperatorNotesStatusTag => HasNotesChange ? "UNSAVED LOG EDIT" : "Editable log";
+    public Brush OperatorNotesStatusBrush => HasNotesChange ? AmberBrush : GreyBrush;
 
     public string DetailStatusBadge => StatusBadge;
     public Brush DetailStatusBrush => StatusBrush;
@@ -704,7 +729,7 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             DetailProjectKey = DispatchPriorityFormatter.ResolveProjectKey(_order.TargetTier, location, _order.IsCapitalExpansion);
             DetailProjectTarget = _order.TargetEntityId;
 
-            var crumbParts = new List<string> { DetailProjectKey, _order.TargetEntityId };
+            var crumbParts = new List<string> { _order.TargetEntityId };
             if (!string.IsNullOrWhiteSpace(_order.TargetControllerModuleId))
             {
                 crumbParts.Add(_order.TargetControllerModuleId);
@@ -713,7 +738,10 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
             {
                 crumbParts.Add(_order.TargetSensorId);
             }
-            LiveBreadcrumbText = string.Join("  ›  ", crumbParts);
+            LiveBreadcrumbText = string.Join("  /  ", crumbParts);
+            DescriptionLocationMeta = location is not null
+                ? $"{location.LocationId} • {location.CompassSector}"
+                : _order.TargetEntityId;
 
             (ProviderBadge, ProviderBrush, ProviderBg) = _order.ResourceType switch
             {
@@ -761,10 +789,6 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
             string baseDesc = template?.Description ?? $"Subsystem: {_order.TargetSubsystem} • Type: {_order.WorkType}";
             var descParts = new List<string> { baseDesc };
-            if (_order.StatusReasonCode != WorkOrderStatusReason.NONE || !string.IsNullOrWhiteSpace(statusPres.DetailTooltip))
-            {
-                descParts.Add($"Live Status: {statusPres.DetailTooltip}");
-            }
             if (!string.IsNullOrWhiteSpace(_order.GateBlockedReason))
             {
                 descParts.Add($"Gate Hold: {_order.GateBlockedReason}");
@@ -1073,6 +1097,24 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
 
         OnPropertyChanged(nameof(LinkedTicketsCountLabel));
         OnPropertyChanged(nameof(LinkedTicketsEmptyVisibility));
+
+        ParentLinkedTickets.Clear();
+        ChildLinkedTickets.Clear();
+        foreach (var row in LinkedTickets)
+        {
+            if (string.Equals(row.DirectionText, "is child of", StringComparison.OrdinalIgnoreCase))
+            {
+                ParentLinkedTickets.Add(row);
+            }
+            else
+            {
+                ChildLinkedTickets.Add(row);
+            }
+        }
+        OnPropertyChanged(nameof(ParentLinksGroupVisibility));
+        OnPropertyChanged(nameof(ChildLinksGroupVisibility));
+        OnPropertyChanged(nameof(ParentLinksGroupHeader));
+        OnPropertyChanged(nameof(ChildLinksGroupHeader));
     }
 
     private static List<string> CollectDirectChildIds(IReadOnlyList<WorkOrderRecord> allOrders, string parentId)
@@ -1184,6 +1226,9 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(CanNavigatePrevPage));
         OnPropertyChanged(nameof(CanNavigateNextPage));
         OnPropertyChanged(nameof(DetailProjectKey));
+        OnPropertyChanged(nameof(DetailProjectKeyBrush));
+        OnPropertyChanged(nameof(DetailProjectKeyBg));
+        OnPropertyChanged(nameof(DetailProjectKeyBorder));
         OnPropertyChanged(nameof(DetailProjectTarget));
         OnPropertyChanged(nameof(ProviderBadge));
         OnPropertyChanged(nameof(ProviderBrush));
@@ -1208,10 +1253,19 @@ public sealed class WorkOrderDetailViewModel : ObservableBase, IWorkTicketContex
         OnPropertyChanged(nameof(SafetyDetailText));
         OnPropertyChanged(nameof(TitleDisplay));
         OnPropertyChanged(nameof(TicketTitleDisplay));
+        OnPropertyChanged(nameof(TicketTitleCodeDisplay));
+        OnPropertyChanged(nameof(TicketTitleNameDisplay));
         OnPropertyChanged(nameof(TicketSubtitleDisplay));
         OnPropertyChanged(nameof(TicketSubtitleVisibility));
         OnPropertyChanged(nameof(DescriptionDisplay));
         OnPropertyChanged(nameof(TicketDescriptionDisplay));
+        OnPropertyChanged(nameof(DescriptionLocationMeta));
+        OnPropertyChanged(nameof(DescriptionSiteAccessText));
+        OnPropertyChanged(nameof(DescriptionSiteAccessVisibility));
+        OnPropertyChanged(nameof(DescriptionLiveStatusText));
+        OnPropertyChanged(nameof(DescriptionLiveStatusVisibility));
+        OnPropertyChanged(nameof(OperatorNotesStatusTag));
+        OnPropertyChanged(nameof(OperatorNotesStatusBrush));
         OnPropertyChanged(nameof(LocationDisplay));
         OnPropertyChanged(nameof(OrientationDisplay));
         OnPropertyChanged(nameof(AssignedCrewDisplay));

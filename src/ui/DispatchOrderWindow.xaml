@@ -6,87 +6,110 @@
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Dispatch &amp; CMMS Ticketing"
-        Width="1040"
-        Height="660"
-        MinWidth="860"
-        MinHeight="560"
+        Width="1080"
+        Height="700"
+        MinWidth="880"
+        MinHeight="580"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-DISP-WINDOW] Unified Jira-Style CMMS Dispatch &amp; Ticketing Console">
-    <Grid Margin="14,12">
+    <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ROW 0: COMPACT HEADER -->
-        <StackPanel x:Name="WP_DISP_HEADER" Grid.Row="0" Margin="0,0,0,10"
-                    debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Dispatch Console Header">
-            <TextBlock x:Name="WP_DISP_TITLE"
-                       Text="DISPATCH &amp; CMMS TICKETING"
-                       FontSize="15"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource ScadaNominalBrush}"
-                       debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
-            <TextBlock x:Name="WP_DISP_SUBTITLE"
-                       Text="Edit scope, template, team, assignee, priority, links, and operator notes directly in the ticket below."
-                       FontSize="11.5"
-                       Foreground="{StaticResource ScadaMutedBrush}"
-                       Margin="0,2,0,0"
-                       TextWrapping="Wrap"
-                       debug:DebugTag.Info="[WP-DISP-SUBTITLE] Dispatch Console Usage Summary" />
-        </StackPanel>
-
-        <!-- ROW 1: UNIFIED LIVE WORK TICKET SURFACE -->
-        <ScrollViewer x:Name="WP_DISP_SCROLL"
-                      Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled"
-                      Padding="0,0,4,0"
-                      debug:DebugTag.Info="[WP-DISP-SCROLL] Unified Work Ticket Scroll Container">
-            <controls:WorkTicketView x:Name="WP_DISP_TICKET_VIEW" />
-        </ScrollViewer>
-
-        <!-- ROW 2: PINNED FOOTER WITH SCADA STATUS BAR & CANCEL / PROCEED -->
-        <Grid Grid.Row="2" Margin="0,12,0,0">
+        <!-- ROW 0: COMPACT WINDOW HEADER + UPPER-RIGHT NEW TICKET / PRE-FILLED BADGE -->
+        <Grid x:Name="WP_DISP_HEADER" Grid.Row="0" Margin="0,0,0,11"
+              debug:DebugTag.Info="[WP-DISP-HEADER] CMMS Dispatch Console Header">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <controls:ScadaStatusBar x:Name="WP_DISP_STATUS_BAR"
-                                     Grid.Column="0"
-                                     BadgeText="{Binding FooterStatusBadge}"
-                                     MessageText="{Binding FooterStatusMessage}"
-                                     Severity="{Binding FooterStatusSeverity}"
-                                     Variant="CompactInline"
-                                     debug:DebugTag.Info="[WP-DISP-STATUS-BAR] Live Dispatch Validation &amp; Status Strip" />
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="WP_DISP_CANCEL_BTN"
-                        Content="CANCEL"
-                        Style="{StaticResource ScadaButtonStyle}"
-                        IsCancel="True"
-                        MinWidth="105"
-                        Padding="14,7"
-                        Margin="0,0,10,0"
-                        Click="CancelButton_Click"
-                        debug:DebugTag.Info="[WP-DISP-CANCEL-BTN] Cancel Dispatch &amp; Close Console" />
-                <Button x:Name="WP_DISP_SUBMIT_BTN"
-                        Content="PROCEED"
-                        Style="{StaticResource ScadaProceedButtonStyle}"
-                        theme:ActionButton.Tag="ACTION_BTN:DISPATCH:ORDER:SUBMIT"
-                        theme:ActionButton.Kind="ONE_SHOT"
-                        IsEnabled="{Binding CanDispatch}"
-                        IsDefault="True"
-                        MinWidth="120"
-                        Padding="16,7"
-                        Click="DispatchButton_Click"
-                        debug:DebugTag.Info="[WP-DISP-SUBMIT-BTN] Confirm &amp; Submit Dispatched Work Order Ticket" />
+            <StackPanel Grid.Column="0">
+                <TextBlock x:Name="WP_DISP_TITLE"
+                           Text="DISPATCH &amp; CMMS TICKETING"
+                           FontSize="15"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource ScadaNominalBrush}"
+                           debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
+                <TextBlock x:Name="WP_DISP_SUBTITLE"
+                           Text="Select project scope at top, pick a template on the left, and set team, assignee, priority, or due date on the right."
+                           FontSize="11.5"
+                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Margin="0,2,0,0"
+                           TextWrapping="Wrap"
+                           debug:DebugTag.Info="[WP-DISP-SUBTITLE] Dispatch Console Usage Summary" />
             </StackPanel>
+
+            <Border Grid.Column="2"
+                    Background="{Binding WindowHeaderBadgeBg}"
+                    BorderBrush="{Binding WindowHeaderBadgeBorder}"
+                    BorderThickness="1"
+                    CornerRadius="3"
+                    Padding="8,3"
+                    VerticalAlignment="Top">
+                <TextBlock Text="{Binding WindowHeaderBadgeText}"
+                           FontFamily="Consolas"
+                           FontSize="10"
+                           FontWeight="Bold"
+                           Foreground="{Binding WindowHeaderBadgeBrush}" />
+            </Border>
         </Grid>
+
+        <!-- ROW 1: UNIFIED LIVE WORK TICKET SURFACE -->
+        <ScrollViewer x:Name="WP_DISP_SCROLL"
+                      Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      debug:DebugTag.Info="[WP-DISP-SCROLL] Unified Work Ticket Scroll Container">
+            <controls:WorkTicketView x:Name="WP_DISP_TICKET_VIEW" />
+        </ScrollViewer>
+
+        <!-- ROW 2: PINNED FOOTER WITH TOP DIVIDER, SCADA STATUS BAR & CANCEL / PROCEED -->
+        <Border Grid.Row="2" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <controls:ScadaStatusBar x:Name="WP_DISP_STATUS_BAR"
+                                         Grid.Column="0"
+                                         BadgeText="{Binding FooterStatusBadge}"
+                                         MessageText="{Binding FooterStatusMessage}"
+                                         Severity="{Binding FooterStatusSeverity}"
+                                         Variant="CompactInline"
+                                         debug:DebugTag.Info="[WP-DISP-STATUS-BAR] Live Dispatch Validation &amp; Status Strip" />
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="WP_DISP_CANCEL_BTN"
+                            Content="CANCEL"
+                            Style="{StaticResource ScadaButtonStyle}"
+                            IsCancel="True"
+                            MinWidth="104"
+                            Padding="15,7"
+                            Margin="0,0,10,0"
+                            Click="CancelButton_Click"
+                            debug:DebugTag.Info="[WP-DISP-CANCEL-BTN] Cancel Dispatch &amp; Close Console" />
+                    <Button x:Name="WP_DISP_SUBMIT_BTN"
+                            Content="PROCEED"
+                            Style="{StaticResource ScadaProceedButtonStyle}"
+                            theme:ActionButton.Tag="ACTION_BTN:DISPATCH:ORDER:SUBMIT"
+                            theme:ActionButton.Kind="ONE_SHOT"
+                            IsEnabled="{Binding CanDispatch}"
+                            IsDefault="True"
+                            MinWidth="124"
+                            Padding="18,7"
+                            Click="DispatchButton_Click"
+                            debug:DebugTag.Info="[WP-DISP-SUBMIT-BTN] Confirm &amp; Submit Dispatched Work Order Ticket" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

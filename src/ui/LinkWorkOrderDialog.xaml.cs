@@ -11,13 +11,14 @@ public partial class LinkWorkOrderDialog : Window
     private readonly string _currentTicketLabel;
     private readonly IReadOnlyList<TicketLinkCandidateItem> _allCandidates;
     private bool _isParentLink = true;
+    private string _filterQuery = string.Empty;
 
     public LinkWorkOrderDialog(string? currentTicketId, IReadOnlyList<TicketLinkCandidateItem> candidates)
     {
         InitializeComponent();
         DialogSizeMemory.AttachVariableContentFit(this);
 
-        _currentTicketLabel = string.IsNullOrWhiteSpace(currentTicketId) ? "New Ticket" : currentTicketId;
+        _currentTicketLabel = string.IsNullOrWhiteSpace(currentTicketId) ? "NEW TICKET" : currentTicketId;
         _allCandidates = candidates ?? Array.Empty<TicketLinkCandidateItem>();
 
         RefreshModeAndList();
@@ -40,6 +41,15 @@ public partial class LinkWorkOrderDialog : Window
         RefreshModeAndList();
     }
 
+    private void FilterBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _filterQuery = WP_LINKWO_FILTER_BOX.Text?.Trim() ?? string.Empty;
+        WP_LINKWO_FILTER_PLACEHOLDER.Visibility = string.IsNullOrEmpty(WP_LINKWO_FILTER_BOX.Text)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        RefreshModeAndList();
+    }
+
     private void TargetCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdatePreviewAndProceed();
@@ -56,8 +66,11 @@ public partial class LinkWorkOrderDialog : Window
 
         var eligible = _allCandidates
             .Where(c => _isParentLink ? c.CanBeParent : c.CanBeChild)
+            .Where(c => string.IsNullOrWhiteSpace(_filterQuery)
+                || c.DisplayLabel.Contains(_filterQuery, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
+        WP_LINKWO_ELIGIBLE_COUNT.Text = $"{eligible.Count} active eligible";
         WP_LINKWO_COMBO.ItemsSource = eligible;
         WP_LINKWO_COMBO.SelectedIndex = eligible.Count > 0 ? 0 : -1;
         WP_LINKWO_COMBO.IsEnabled = eligible.Count > 0;
@@ -70,13 +83,14 @@ public partial class LinkWorkOrderDialog : Window
     {
         if (WP_LINKWO_COMBO.SelectedItem is TicketLinkCandidateItem item)
         {
-            string rel = _isParentLink ? "is child of" : "is parent of";
-            WP_LINKWO_PREVIEW.Text = $"{_currentTicketLabel}  --[{rel}]-->  {item.WorkOrderId} ({item.TargetEntityId})";
+            string rel = _isParentLink ? "is child of  ->" : "is parent of  ->";
+            string role = _isParentLink ? "PARENT" : "CHILD";
+            WP_LINKWO_PREVIEW.Text = $"[{_currentTicketLabel}]  {rel}  [{role}: {item.WorkOrderId}] ({item.TargetEntityId})";
             WP_LINKWO_PROCEED_BTN.IsEnabled = true;
         }
         else
         {
-            WP_LINKWO_PREVIEW.Text = "No eligible active work order selected.";
+            WP_LINKWO_PREVIEW.Text = "Select an active work order above to preview the parent/child link.";
             WP_LINKWO_PROCEED_BTN.IsEnabled = false;
         }
     }

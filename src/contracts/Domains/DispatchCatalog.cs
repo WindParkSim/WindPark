@@ -263,16 +263,20 @@ public static class DispatchCatalog
 
     private static string? TryLocateCatalogFile(string? startDirectory)
     {
-        var dir = new DirectoryInfo(startDirectory ?? AppContext.BaseDirectory);
-        while (dir is not null)
+        foreach (var root in new[] { startDirectory, AppContext.BaseDirectory, Environment.CurrentDirectory })
         {
-            string candidate = Path.Combine(dir.FullName, "data", "dispatch", "dispatch-catalog.json");
-            if (File.Exists(candidate))
+            if (string.IsNullOrWhiteSpace(root)) continue;
+            var dir = new DirectoryInfo(root);
+            while (dir is not null)
             {
-                return candidate;
-            }
+                string candidate = Path.Combine(dir.FullName, "data", "dispatch", "dispatch-catalog.json");
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
 
-            dir = dir.Parent;
+                dir = dir.Parent;
+            }
         }
 
         return null;
