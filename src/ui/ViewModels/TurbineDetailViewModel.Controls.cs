@@ -443,6 +443,45 @@ public sealed partial class TurbineDetailViewModel
                 OrderActionState: _session.ResolveOneShot($"ACTION_BTN:TURBINE:RETROFIT:{spec.RetrofitId.ToUpperInvariant()}", _turbineId, false)));
         }
         SyncListInPlace(AvailableRetrofits, nextRetrofits);
+
+        // Populate BL-100 compact read-only Tab 6 badges (Installed Retrofits, OEM Factory Capabilities, Active WO, Repower Salvage).
+        _turbineModels.TryGetValue(unit.ModelId, out var currentModelPreset);
+        var installedPills = new List<string>();
+        var oemPills = new List<string>();
+        var catalogRetrofits = UpgradeCatalog.All.Where(static i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT).ToList();
+        foreach (var item in catalogRetrofits)
+        {
+            if (unit.HasRetrofit(item.Id))
+            {
+                string shortTitle = item.Name.Split(" (", StringSplitOptions.None)[0];
+                installedPills.Add($"● {item.ShortCode} - {shortTitle}");
+            }
+            else if (UpgradeCatalog.IsFactoryEquippedOnUnit(unit, currentModelPreset, item))
+            {
+                oemPills.Add($"◆ OEM: {item.ShortCode}");
+            }
+        }
+        SyncListInPlace(InstalledRetrofitPills, installedPills);
+        SyncListInPlace(FactoryOemPills, oemPills);
+        HasNoInstalledRetrofits = installedPills.Count == 0;
+
+        string? activeRtr = openRetrofitWos.FirstOrDefault(static r => !string.IsNullOrWhiteSpace(r));
+        if (!string.IsNullOrWhiteSpace(activeRtr))
+        {
+            var rItem = catalogRetrofits.FirstOrDefault(i => string.Equals(i.Id, activeRtr, StringComparison.OrdinalIgnoreCase));
+            ActiveRetrofitSummaryText = $"◐ Installing {(rItem?.ShortCode ?? activeRtr)}";
+            HasActiveRetrofit = true;
+        }
+        else
+        {
+            ActiveRetrofitSummaryText = string.Empty;
+            HasActiveRetrofit = false;
+        }
+
+        double salvageUsd = (_mapPreset is not null && currentModelPreset is not null)
+            ? ExpansionPricingPolicy.ComputeTurbineSalvageCreditUsd(currentModelPreset, _mapPreset, unit.OverallHealthPct)
+            : 0.0;
+        EstimatedRepowerSalvageDisplay = $"${salvageUsd:N0}";
     }
 
     private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)

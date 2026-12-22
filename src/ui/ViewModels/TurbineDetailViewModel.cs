@@ -205,6 +205,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private readonly ISimulationSessionHost _session;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
+    private readonly MapPreset? _mapPreset;
+    private string _estimatedRepowerSalvageDisplay = "$0";
+    private string _activeRetrofitSummaryText = string.Empty;
+    private bool _hasActiveRetrofit;
+    private bool _hasNoInstalledRetrofits = true;
     private int _commandSeq;
     private string _turbineId;
     private ScadaSnapshot _lastSnapshot;
@@ -395,7 +400,9 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         _session = session;
         _turbineId = turbineId;
         _lastSnapshot = session.CurrentSnapshot;
-        _turbineModels = LoadTurbineModelsSafe(session.MapId);
+        var (loadedMap, loadedModels) = LoadMapBundleSafe(session.MapId);
+        _turbineModels = loadedModels;
+        _mapPreset = loadedMap;
 
         PreviousTurbineCommand = new RelayCommand(_ => StepTurbine(-1), _ => CanNavigateFleet);
         NextTurbineCommand = new RelayCommand(_ => StepTurbine(+1), _ => CanNavigateFleet);
@@ -492,6 +499,12 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public ObservableCollection<TurbineWorkOrderRowItem> UnitOpenWorkOrders { get; } = new();
     public ObservableCollection<TurbineMaintenanceLedgerRowItem> UnitMaintenanceLedger { get; } = new();
     public ObservableCollection<TurbineRetrofitItemViewModel> AvailableRetrofits { get; } = new();
+    public ObservableCollection<string> InstalledRetrofitPills { get; } = new();
+    public ObservableCollection<string> FactoryOemPills { get; } = new();
+    public string EstimatedRepowerSalvageDisplay { get => _estimatedRepowerSalvageDisplay; private set => SetProperty(ref _estimatedRepowerSalvageDisplay, value); }
+    public string ActiveRetrofitSummaryText { get => _activeRetrofitSummaryText; private set => SetProperty(ref _activeRetrofitSummaryText, value); }
+    public bool HasActiveRetrofit { get => _hasActiveRetrofit; private set => SetProperty(ref _hasActiveRetrofit, value); }
+    public bool HasNoInstalledRetrofits { get => _hasNoInstalledRetrofits; private set => SetProperty(ref _hasNoInstalledRetrofits, value); }
     public RelayCommand SetEnvInheritCommand { get; }
     public RelayCommand SetNightLowNoiseCommand { get; }
     public RelayCommand SetShadowOverrideCommand { get; }
@@ -1002,15 +1015,16 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         RefreshTurbineSensors(_lastSnapshot);
     }
 
-    private static IReadOnlyDictionary<string, TurbineModelPreset> LoadTurbineModelsSafe(string mapId)
+    private static (MapPreset? Map, IReadOnlyDictionary<string, TurbineModelPreset> Models) LoadMapBundleSafe(string mapId)
     {
         try
         {
-            return MapCatalogAdapter.LoadMapBundle(mapId).TurbineModels;
+            var bundle = MapCatalogAdapter.LoadMapBundle(mapId);
+            return (bundle.Map, bundle.TurbineModels);
         }
         catch
         {
-            return new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase);
+            return (null, new Dictionary<string, TurbineModelPreset>(StringComparer.OrdinalIgnoreCase));
         }
     }
 

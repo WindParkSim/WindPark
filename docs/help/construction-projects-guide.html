@@ -1,0 +1,2219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="description" content="WindPark Plant Construction, Infrastructure &amp; Upgrades Operator Guide and WPF UI Reference (BL-100 Final)." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WindPark Operator Guide &amp; UI Reference: Plant Construction, Infrastructure &amp; Upgrades (BL-100)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0B1016;
+      --card: #131B24;
+      --nested: #1A2430;
+      --recessed: #0E151E;
+      --banner: #111923;
+      --border: #263445;
+      --border-soft: #223042;
+      --btn-bg: #1E2A38;
+      --btn-border: #33465C;
+      --btn-hover-bg: #29394C;
+      --btn-hover-border: #4B637E;
+      --text: #E6EDF3;
+      --text-bright: #F8FAFC;
+      --muted: #8B9EB0;
+      --teal: #2DD4BF;
+      --teal-fill: #164E56;
+      --teal-bg: #0C2A2C;
+      --sky: #38BDF8;
+      --sky-bg: #0F2942;
+      --amber: #F59E0B;
+      --amber-bg: #362A0C;
+      --red: #F43F5E;
+      --red-bg: #4A111D;
+      --purple: #A855F7;
+      --loto: #9CA3AF;
+      --loto-bg: #262E3A;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 18px;
+    }
+
+    .page-wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .teal { color: var(--teal); }
+    .sky { color: var(--sky); }
+    .amber { color: var(--amber); }
+    .red { color: var(--red); }
+
+    .eyebrow {
+      font-family: Consolas, monospace;
+      color: var(--teal);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .doc-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+
+    h1 { font-size: 19px; font-weight: 700; color: var(--text-bright); margin-top: 3px; }
+    h2 { font-size: 14px; font-weight: 700; color: var(--text-bright); }
+    h3 { font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .row-flex { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    button {
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 110ms ease, border-color 110ms ease;
+    }
+    button:hover:not(:disabled) { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button.btn-xs { font-size: 10.5px; padding: 3px 8px; }
+    button.btn-clear { width: 24px; height: 24px; padding: 0; font-size: 13px; line-height: 1; }
+
+    button.choice-active {
+      background: var(--teal-fill);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+    button.choice-active:hover:not(:disabled) { background: #1B5E68; border-color: var(--teal); }
+
+    button.btn-proceed {
+      background: var(--btn-bg);
+      border: 1.5px solid var(--purple);
+      color: #FFFFFF;
+      font-weight: 700;
+      min-width: 126px;
+      padding: 7px 18px;
+      letter-spacing: 0.03em;
+    }
+    button.btn-proceed:hover:not(:disabled) { background: #27203B; border-color: #C084FC; }
+
+    button.wo-tag {
+      background: #1B2838;
+      border: 1px solid #3B526B;
+      color: var(--sky);
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    button.wo-tag:hover { background: #273A50; border-color: #60A5FA; color: #FFFFFF; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid #33465C;
+      background: var(--recessed);
+      color: #CBD5E1;
+      white-space: nowrap;
+    }
+    .badge-teal { color: var(--teal); border-color: var(--teal); background: var(--teal-bg); }
+    .badge-sky { color: var(--sky); border-color: var(--sky); background: var(--sky-bg); }
+    .badge-amber { color: var(--amber); border-color: var(--amber); background: var(--amber-bg); }
+    .badge-red { color: var(--red); border-color: var(--red); background: var(--red-bg); }
+    .badge-loto { color: var(--loto); border-color: #6B7280; background: var(--loto-bg); }
+
+    .review-controls {
+      background: #101822;
+      border: 1px solid #2C3E52;
+      border-radius: 6px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .control-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .control-label {
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+
+    /* Simulated WPF Window Shell (Fixed-Height Non-Shifting Frame) */
+    .wpf-window {
+      background: var(--bg);
+      border: 1.5px solid #33465C;
+      border-radius: 6px;
+      overflow: hidden;
+      height: 780px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+    .wpf-titlebar {
+      background: #0F1722;
+      border-bottom: 1px solid #223042;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #CBD5E1;
+      flex-shrink: 0;
+    }
+    .wpf-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .wpf-body > .scada-card,
+    .wpf-body > .kpi-grid-4 { flex-shrink: 0; }
+
+    .scada-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .scada-card.exc-amber { border-color: var(--amber); }
+
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 980px) { .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-tile {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .kpi-tile.exc-amber { border-color: var(--amber); }
+    .kpi-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+    .kpi-val { font-family: Consolas, monospace; font-size: 14px; font-weight: 700; color: var(--text-bright); }
+    .kpi-sub { font-family: Consolas, monospace; font-size: 10px; color: var(--muted); }
+
+    .tier-track { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; }
+    .tier-pill {
+      font-family: Consolas, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--recessed);
+      color: var(--muted);
+    }
+    .tier-pill.done { background: var(--teal-bg); border-color: var(--teal); color: var(--teal); }
+    .tier-pill.next { background: var(--sky-bg); border-color: var(--sky); color: var(--sky); }
+
+    /* System Tabs */
+    .tab-section {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .tab-bar { display: flex; gap: 3px; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+    .tab-btn {
+      background: #111923;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 4px 4px 0 0;
+      padding: 7px 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .tab-btn.tab-w-turbines { min-width: 142px; }
+    .tab-btn.tab-w-sub { min-width: 162px; }
+    .tab-btn.tab-w-bess { min-width: 108px; }
+    .tab-btn.tab-w-hq { min-width: 122px; }
+    .tab-btn.tab-w-active { min-width: 146px; }
+    .tab-btn.choice-active { background: var(--teal-fill); border-color: var(--teal); color: #FFFFFF; }
+    .tab-btn.tab-alert { border-color: var(--amber); color: #FCD34D; }
+    .tab-content {
+      background: var(--recessed);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+    .banner-bar {
+      background: var(--banner);
+      border-bottom: 1px solid #243447;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .active-table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .banner-title { font-size: 11.5px; font-weight: 700; color: var(--teal); text-transform: uppercase; }
+    .banner-hint { font-size: 10.5px; color: var(--muted); }
+
+    input[type="text"], select {
+      background: var(--recessed);
+      color: var(--text-bright);
+      border: 1px solid #2A3B4F;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+    input[type="text"]:focus, select:focus { outline: none; border-color: var(--teal); }
+
+    .scada-table { width: 100%; border-collapse: collapse; font-family: Consolas, monospace; font-size: 11px; }
+    .scada-table th {
+      background: #1B2736;
+      color: var(--text);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border-right: 1px solid #2E4057;
+      border-bottom: 1px solid #2E4057;
+      white-space: nowrap;
+    }
+    .scada-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #223042;
+      vertical-align: middle;
+    }
+    .scada-table tbody tr:nth-child(odd) { background: #131B24; }
+    .scada-table tbody tr:nth-child(even) { background: #17202B; }
+    .scada-table tbody tr:hover { background: #1D2836; cursor: pointer; }
+    .scada-table tbody tr.row-selected { background: #164E56 !important; color: #FFFFFF; }
+
+    /* LOCKED TURBINE CAPABILITY MATRIX (WITH STRICT ELLIPSIS MODEL TRUNCATION) */
+    .matrix-scroll-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+    .matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+    .matrix-table th {
+      background: #1B2736;
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 6px 6px;
+      border-right: 1px solid #2E4057;
+      border-bottom: 1px solid #2E4057;
+      text-align: center;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .matrix-table th.col-hdr-btn { cursor: pointer; }
+    .matrix-table th.col-hdr-btn:hover { background: #26384E; color: #FFFFFF; }
+    .matrix-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid #223042;
+      border-right: 1px solid #1C2735;
+      text-align: center;
+      height: 28px;
+      white-space: nowrap;
+    }
+    .matrix-table tbody tr:nth-child(odd) td { background: #131B24; }
+    .matrix-table tbody tr:nth-child(even) td { background: #17202B; }
+    .matrix-table tbody tr:hover td { background: #1D2836; }
+
+    .matrix-table .freeze-1 { position: sticky; left: 0; width: 72px; min-width: 72px; max-width: 72px; text-align: left; padding-left: 9px; z-index: 3; }
+    .matrix-table .freeze-2 { position: sticky; left: 72px; width: 196px; min-width: 196px; max-width: 196px; text-align: left; padding-left: 8px; padding-right: 8px; z-index: 3; font-family: "Segoe UI", sans-serif; }
+    .matrix-table .freeze-3 { position: sticky; left: 268px; width: 58px; min-width: 58px; max-width: 58px; z-index: 3; border-right: 2px solid #3B526B; box-shadow: 4px 0 10px rgba(0,0,0,0.35); }
+    .matrix-table thead th.freeze-1, .matrix-table thead th.freeze-2, .matrix-table thead th.freeze-3 { z-index: 5; background: #1B2736; }
+
+    .model-trunc {
+      display: block;
+      width: 178px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mtx-pin {
+      width: 28px;
+      height: 21px;
+      padding: 0;
+      border-radius: 3px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mtx-inst { background: var(--teal-bg); border: 1px solid var(--teal); color: var(--teal); cursor: default; }
+    .mtx-oem { background: var(--sky-bg); border: 1px solid #26608C; color: var(--sky); cursor: default; }
+    .mtx-busy { background: var(--amber-bg); border: 1px solid var(--amber); color: var(--amber); cursor: default; }
+    .mtx-avail { background: #131B24; border: 1px solid #2C3D52; color: #64748B; cursor: pointer; }
+    .mtx-avail:hover { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); color: #F8FAFC; }
+    .mtx-lock { background: #10161F; border: 1px solid #233040; color: #475569; cursor: not-allowed; }
+    .mtx-na { color: #3D4E63; font-size: 10px; }
+
+    /* =========================================================================
+       UNIFIED 3-COLUMN SYSTEM CARD GRID (SUBSTATION, BESS, WORKFORCE, PLANT, HQ)
+       ========================================================================= */
+    .card-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      align-content: start;
+      gap: 9px;
+      padding: 10px 12px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    @media (max-width: 960px) { .card-grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .card-grid-3 { grid-template-columns: 1fr; } }
+    .sys-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      justify-content: space-between;
+    }
+    .sys-card.installed { background: #102026; border-color: #214E52; }
+    .sys-card.active-build { border-color: var(--amber); }
+
+    /* Compact BESS Sequential Rack Bay Ribbon */
+    .bess-bay-ribbon {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #0F1722;
+      border-bottom: 1px solid #223042;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .bay-chip {
+      min-width: 118px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+    }
+    .bay-chip.online { border-color: #1F5B58; background: #0E2326; }
+    .bay-chip.building { border-color: var(--amber); background: #27200F; }
+    .bay-chip.ready { border-color: var(--sky); cursor: pointer; }
+    .bay-chip.ready:hover { background: #192B3D; }
+
+    .progress-bar-bg { width: 100%; height: 6px; background: #1B2736; border-radius: 3px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: var(--sky); border-radius: 3px; }
+    .progress-bar-fill.held { background: var(--amber); }
+
+    /* Clean Footer (NO Status Bar Text, Just Pinned CLOSE!) */
+    .wpf-footer-clean {
+      border-top: 1px solid #243447;
+      padding-top: 10px;
+      margin-top: 2px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       MODALS: FIXED 1060x720 NEW PROJECT WALKTHROUGH + CATALOG BROWSER (1140x740)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 14, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-window {
+      width: 1060px;
+      max-width: calc(100vw - 32px);
+      height: 720px;
+      max-height: calc(100vh - 32px);
+      background: var(--bg);
+      border: 1.5px solid #3B526B;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+    }
+    .modal-window.catalog-modal { width: 1140px; height: 740px; }
+
+    .modal-stepper-band {
+      padding: 11px 14px 9px 14px;
+      background: var(--bg);
+      border-bottom: 1px solid #223042;
+      flex-shrink: 0;
+    }
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+    .modal-footer {
+      border-top: 1px solid #243447;
+      background: var(--card);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .step-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 0;
+    }
+    .step-chip.active { background: var(--teal-fill); border-color: var(--teal); color: #FFFFFF; }
+    .step-chip.done { border-color: #2A5B57; }
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--recessed);
+      border: 1px solid #33465C;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-chip.active .step-num, .step-chip.done .step-num { background: #0C2A2C; border-color: var(--teal); color: var(--teal); }
+
+    /* LOCKED Step 1 Compact B (All Rows Clickable for Synergy Inspection!) */
+    .step1-table-box { flex: 1; min-height: 0; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; background: var(--recessed); }
+    .step1-b-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 10px; flex: 1; min-height: 0; }
+    .step1-inspector { background: #101822; border: 1px solid var(--border); border-radius: 4px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+
+    .split-a { display: grid; grid-template-columns: 1.48fr 1fr; flex: 1; min-height: 0; }
+    .table-scroll { overflow-y: auto; height: 100%; }
+    .inspector-pane { background: #101822; border-left: 1px solid var(--border); padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow-y: auto; }
+
+    /* Step 3 Exact WorkTicketView Surface */
+    .ticket-shell { background: var(--recessed); border: 1.5px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .ticket-header-band { background: var(--banner); border-bottom: 1px solid var(--border); padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; }
+    .ticket-body-grid { display: grid; grid-template-columns: 1.38fr 1fr; }
+    @media (max-width: 820px) { .ticket-body-grid { grid-template-columns: 1fr; } }
+    .ticket-left { padding: 12px 14px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .ticket-right { background: #101822; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .metrics-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .metric-box { background: var(--card); border: 1px solid var(--border-soft); border-radius: 5px; padding: 8px 11px; min-height: 68px; display: flex; flex-direction: column; justify-content: space-between; }
+    .metric-cost { font-family: Consolas, monospace; font-size: 16px; font-weight: 700; color: var(--sky); }
+    .metric-time { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; color: var(--text-bright); }
+    .panel-box { background: var(--card); border: 1px solid var(--border-soft); border-radius: 5px; padding: 8px 11px; }
+    .detail-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; min-height: 26px; gap: 6px; margin-bottom: 4px; }
+    .detail-label { font-size: 11px; color: var(--muted); }
+    .link-row { background: var(--recessed); border: 1px solid var(--border); border-radius: 3px; padding: 5px 8px; margin-bottom: 5px; font-size: 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pager { display: inline-flex; align-items: center; gap: 5px; background: var(--recessed); border: 1px solid var(--btn-border); border-radius: 4px; padding: 2px 6px; }
+    textarea.notes-input { width: 100%; height: 56px; background: var(--recessed); color: var(--text-bright); border: 1px solid var(--btn-border); border-radius: 4px; padding: 6px 8px; font-family: Consolas, monospace; font-size: 11px; resize: none; margin-top: 5px; }
+
+    .option-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+    .select-card { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 9px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+    .select-card:hover { background: #192431; border-color: #4B637E; }
+    .select-card.selected { background: #12363C; border-color: var(--teal); }
+    .select-card.disabled { opacity: 0.48; cursor: not-allowed; }
+    .unit-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 7px; }
+    .unit-check-card { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+    .unit-check-card.selected { background: #12363C; border-color: var(--teal); }
+    .unit-check-card.disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .ref-grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+    @media (max-width: 920px) { .ref-grid-2 { grid-template-columns: 1fr; } }
+    .spec-list { padding-left: 16px; font-size: 12px; color: #CBD5E1; display: flex; flex-direction: column; gap: 4px; }
+    .spec-list strong { color: #F8FAFC; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0B1016; }
+    ::-webkit-scrollbar-thumb { background: #2A3B4F; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3E546E; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <!-- HEADER -->
+    <div class="doc-card">
+      <div class="row-between">
+        <div>
+          <div class="eyebrow">WindPark SCADA Operator Guide &amp; WPF UI Specification (BL-100)</div>
+          <h1>Plant Construction, Infrastructure &amp; Upgrades Console</h1>
+          <p class="muted" style="margin-top:4px; max-width:980px;">
+            Interactive operator reference and approved WPF UI specification for expanding wind power plant infrastructure,
+            commissioning OEM turbine retrofits, equipping field crews and O&amp;M bay facilities, upgrading site access and perimeter systems,
+            and staffing Admin HQ specialist offices.
+          </p>
+        </div>
+        <div class="row-flex">
+          <span class="badge badge-teal">FINAL SPECIFICATION</span>
+          <span class="badge badge-sky">52 BUILDABLE PROJECTS</span>
+          <span class="badge">BL-096 TICKET PARITY</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE SCENARIO HARNESS -->
+    <div class="review-controls">
+      <div class="control-group">
+        <span class="control-label">Interactive Plant Scenario:</span>
+        <button id="btnScenOnshore" class="choice-active btn-xs" onclick="setScenario('onshore')">Nebraska Mid-Game (T2)</button>
+        <button id="btnScenLateGame" class="btn-xs" onclick="setScenario('lategame')">Nebraska Late-Game (T4)</button>
+        <button id="btnScenDesert" class="btn-xs" onclick="setScenario('desert')">Mojave Desert (T3)</button>
+        <button id="btnScenGreenfield" class="btn-xs" onclick="setScenario('greenfield')">Greenfield (T0)</button>
+        <button id="btnScenOffshore" class="btn-xs" onclick="setScenario('offshore')">Virginia Offshore (T3)</button>
+      </div>
+      <div class="control-group">
+        <button class="btn-xs" onclick="openCatalogModal()">Browse Project Catalog (52)...</button>
+        <button onclick="openWalkthrough(null)">New Project Walkthrough...</button>
+      </div>
+    </div>
+
+    <!-- LIVE SIMULATED WPF CONSTRUCTION WINDOW (FarmExpansionWindow) -->
+    <div class="wpf-window" id="constructionWindow">
+      <div class="wpf-titlebar">
+        <span class="mono" style="font-weight:700; color:#E6EDF3;">WindPark SCADA - Plant Construction, Infrastructure &amp; Upgrades</span>
+        <span class="mono muted">FarmExpansionWindow (1240x780)</span>
+      </div>
+      <div class="wpf-body" id="windowBody"></div>
+    </div>
+
+    <!-- TURBINE DETAIL TAB 6 DEEP-LINK & WPF BUILD CONTRACT -->
+    <div class="ref-grid-2">
+      <div class="doc-card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-between">
+          <div>
+            <h3>Turbine Detail Window - Tab 6 Consolidation</h3>
+            <h2>Read-Only Retrofits &amp; Salvage Card (<code>WP_TDET_RETROFITS_CARD</code>)</h2>
+          </div>
+          <span class="badge badge-sky">TurbineDetailWindow</span>
+        </div>
+        <p class="muted" style="font-size:12px;">
+          Replaces legacy standalone retrofit ordering inside Turbine Detail (and retires <code>TurbineUpgradeWindow</code>).
+          Shows live installed hardware, factory OEM features, and current repower salvage credit, with a direct deep-link into Construction.
+        </p>
+        <div id="turbineDetailTab6Preview"></div>
+      </div>
+
+      <div class="doc-card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-between">
+          <div>
+            <h3>WPF Architecture &amp; Interaction Contract</h3>
+            <h2>Locked Implementation Guardrails</h2>
+          </div>
+          <span class="badge badge-teal">BUILD REFERENCE</span>
+        </div>
+        <ul class="spec-list">
+          <li><strong>Main Window (<code>FarmExpansionWindow</code>):</strong> Consistent locked-frame geometry (default <code>1240x780</code>, <code>MinWidth="1120"</code>, <code>MinHeight="720"</code>; zero height shift when switching tabs or scenarios). 7 tabs (<code>Turbines</code> default, <code>Substation &amp; Grid</code>, <code>BESS</code>, <code>Workforce &amp; Bay</code>, <code>Plant &amp; Access</code>, <code>Admin HQ</code>, <code>Active Projects</code>) with pinned header/KPIs, flex-fill scrollable tab body, and pinned right-aligned <code>CLOSE</code> footer (zero status-bar text).</li>
+          <li><strong>Turbines Matrix:</strong> Frozen left 3 columns (<code>FrozenColumnCount="3"</code>: <code>Unit</code>, <code>OEM Model</code> with <code>CharacterEllipsis</code> + full-name tooltip, <code>Cov.</code>), horizontally scrollable retrofit pins, and batch-order column headers.</li>
+          <li><strong>System Card Tabs:</strong> Substation &amp; Grid, BESS (+ sequential rack bay strip), Workforce &amp; Bay, Plant &amp; Access, and Admin HQ all render the unified 3-column card grid with sub-group filter pills and inline CapEx/duration actions.</li>
+          <li><strong>New Project Walkthrough (<code>NewProjectWalkthroughWindow</code>):</strong> Fixed <code>1060x720</code> non-shifting dialog. Step 1 uses the Compact B split table + engineering inspector with <strong>all rows selectable</strong> (<code>Next Step -&gt;</code> disabled for installed/active/locked items). Footer places <code>&lt;- Back</code> immediately left of <code>Next Step -&gt;</code> / Purple <code>PROCEED</code>.</li>
+          <li><strong>Zero-Edit <code>WorkTicketView</code> Reuse:</strong> Step 3 embeds <code>controls:WorkTicketView</code> verbatim via <code>NewProjectTicketContext : IWorkTicketContext</code> locked to <code>Planned Window</code> (zero edits to <code>WorkTicketView.xaml(.cs)</code> or <code>DispatchOrderWindow.xaml(.cs)</code>).</li>
+          <li><strong>Concurrency &amp; OT Telemetry:</strong> 1 active project per core Infrastructure track (Substation Tier, BESS Rack, Turbine Pad/Repower); parallel retrofits &amp; upgrades (max 1 active retrofit per turbine). 4 upgrades register Tier-4 OT sensors (<code>SUB-001-DLR</code>, <code>SUB-001-TX-DGA</code>, <code>BES-001-OFFGAS</code>, <code>MET-002-ICE</code>).</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- COMPLETE CATALOG REFERENCE TABLE (ALL 52 ITEMS) -->
+    <div class="doc-card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div>
+          <h2>Complete Buildable Catalog Reference (All 52 Projects, Retrofits &amp; HQ Offices)</h2>
+          <p class="muted" style="font-size:12px;">Observable engineering, operational, and 4-tier OT sensor specifications across all six system categories.</p>
+        </div>
+        <div class="row-flex" id="auditFilterChips"></div>
+      </div>
+      <div style="overflow-x:auto; border:1px solid var(--border); border-radius:4px;">
+        <table class="scada-table" id="fullAuditTable">
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>ID</th>
+              <th>Project / Upgrade Name</th>
+              <th>Min Tier</th>
+              <th>Scope</th>
+              <th>Base CapEx</th>
+              <th>Duration</th>
+              <th>Safety / Prereq Gate</th>
+              <th>Observable Engineering Spec &amp; OT Sensors</th>
+            </tr>
+          </thead>
+          <tbody id="fullAuditBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: FIXED-SIZE NEW PROJECT 3-STEP WALKTHROUGH (NewProjectWalkthroughWindow) -->
+  <div class="modal-backdrop" id="walkthroughModal">
+    <div class="modal-window">
+      <div class="wpf-titlebar">
+        <span class="mono" style="font-weight:700; color:#E6EDF3;">WindPark SCADA - New Construction / Upgrade Project</span>
+        <span class="mono muted">NewProjectWalkthroughWindow (1060x720)</span>
+      </div>
+      <div class="modal-stepper-band" id="walkthroughStepper"></div>
+      <div class="modal-body" id="walkthroughBody"></div>
+      <div class="modal-footer" id="walkthroughFooter"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: DEDICATED "BROWSE PROJECT CATALOG..." WINDOW (ProjectCatalogBrowserWindow) -->
+  <div class="modal-backdrop" id="catalogModal">
+    <div class="modal-window catalog-modal">
+      <div class="wpf-titlebar">
+        <span class="mono" style="font-weight:700; color:#E6EDF3;">WindPark SCADA - Project &amp; Upgrade Catalog Browser</span>
+        <span class="mono muted">ProjectCatalogBrowserWindow (1140x740)</span>
+      </div>
+      <div id="catalogModalContent" style="display:flex; flex-direction:column; flex:1; min-height:0; overflow:hidden;"></div>
+      <div class="modal-footer">
+        <span class="mono muted" style="font-size:11px;">Select any project to inspect specifications and synergies; double-click an available item to configure.</span>
+        <button style="min-width:100px; font-weight:700;" onclick="closeCatalogModal()">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       DECLARATIVE 52-ITEM CATALOG & 5 SCENARIOS (SINGLE EDIT POINT)
+       ========================================================================= -->
+  <script id="bl100-catalog-data" type="application/json">
+  {
+    "categories": [
+      { "id": "INFRASTRUCTURE", "label": "Infrastructure", "short": "Infrastructure" },
+      { "id": "TURBINE_RETROFIT", "label": "Turbine Retrofits", "short": "Turbine Retrofits" },
+      { "id": "BESS_SUB", "label": "Substation & BESS Tech", "short": "Sub & BESS" },
+      { "id": "WORKFORCE_BAY", "label": "Workforce & O&M Bay", "short": "Workforce & Bay" },
+      { "id": "PLANT_ACCESS", "label": "Plant, Security & Access", "short": "Plant & Access" },
+      { "id": "ADMIN_HQ", "label": "Admin HQ & Staff", "short": "Admin HQ" }
+    ],
+    "turbineModels": [
+      { "id": "starter-low-wind-2p2mw", "name": "AeroCore 2.2 MW Low-Wind Starter", "mw": 2.2, "rotor": 100, "hub": 80, "archetype": "GEARED_DFIG", "access": "ONSHORE", "minTier": 1, "capex": 1450000, "badges": ["Forced Air Fans", "Flex 70-100%", "Oil Debris CMS"] },
+      { "id": "geared-dfig-3mw", "name": "NordWind 3.0 MW Geared DFIG Utility", "mw": 3.0, "rotor": 112, "hub": 90, "archetype": "GEARED_DFIG", "access": "ONSHORE", "minTier": 1, "capex": 1950000, "badges": ["Forced Air Fans", "Blade Heaters", "Dynamic Q", "Oil Debris CMS"] },
+      { "id": "cold-climate-dfig-3p6mw", "name": "Boreal 3.6 MW Arctic Cold-Climate Series", "mw": 3.6, "rotor": 126, "hub": 95, "archetype": "GEARED_DFIG", "access": "ONSHORE", "minTier": 2, "capex": 2480000, "badges": ["Active HVAC", "Blade Heaters", "HWRT 28 m/s", "Storm Yaw Batt"] },
+      { "id": "desert-high-temp-4mw", "name": "Solara 4.0 MW Desert High-Temp Utility", "mw": 4.0, "rotor": 134, "hub": 100, "archetype": "GEARED_DFIG", "access": "ONSHORE", "minTier": 2, "capex": 2760000, "badges": ["Active HVAC", "High-Temp +50 C", "Dynamic Q"] },
+      { "id": "direct-drive-6mw", "name": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "rotor": 150, "hub": 115, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "access": "ONSHORE", "minTier": 2, "capex": 3900000, "badges": ["Active HVAC", "Boost 108%", "HWRT 30 m/s", "WindFREE STATCOM"] },
+      { "id": "mega-onshore-7p5mw", "name": "Titan 7.5 MW Extra-Long-Name Mega Onshore Prototype", "mw": 7.5, "rotor": 168, "hub": 130, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "access": "ONSHORE", "minTier": 4, "capex": 5250000, "badges": ["Active HVAC", "Boost 110%", "HWRT 30 m/s", "Tier 4 Gate"] },
+      { "id": "offshore-starter-6mw", "name": "Mariner 6.0 MW Coastal Offshore", "mw": 6.0, "rotor": 154, "hub": 105, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "access": "OFFSHORE", "minTier": 1, "capex": 5400000, "badges": ["Active HVAC", "Marine Sealed", "HWRT 30 m/s", "WindFREE STATCOM"] },
+      { "id": "offshore-direct-drive-10mw", "name": "Atlantic 10.0 MW Offshore Direct-Drive", "mw": 10.0, "rotor": 180, "hub": 120, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "access": "OFFSHORE", "minTier": 2, "capex": 8900000, "badges": ["Active HVAC", "Boost 108%", "HWRT 32 m/s", "Storm Yaw Batt"] },
+      { "id": "offshore-mega-15mw", "name": "Leviathan 15.0 MW Offshore Mega Platform", "mw": 15.0, "rotor": 236, "hub": 150, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "access": "OFFSHORE", "minTier": 4, "capex": 14200000, "badges": ["Active HVAC", "Boost 110%", "HWRT 32 m/s", "Tier 4 Gate"] }
+    ],
+    "scenarios": {
+      "onshore": {
+        "name": "Nebraska Great Plains (Mid-Game)",
+        "state": "NE",
+        "geometry": "OPEN_PLAINS_GRID",
+        "accessMode": "ONSHORE",
+        "substationTier": 2,
+        "maxPads": 12,
+        "tierTurbineCap": 8,
+        "bessBuilt": 2,
+        "bessMax": 6,
+        "bessTierCap": 4,
+        "nextBessRack": { "id": "RACK-03", "kwh": 4000, "mw": 2.0, "reqTier": 2, "capex": 780000 },
+        "nextPad": { "padIndex": 7, "turbineId": "TUR-007", "feederId": "FDR-02", "reqTier": 2, "adjUnits": ["TUR-005", "TUR-006"] },
+        "nextSubTierCapex": 620000,
+        "cashUsd": 2840000,
+        "crewsActive": 2,
+        "crewsMax": 3,
+        "turbines": [
+          { "id": "TUR-001", "modelId": "starter-low-wind-2p2mw", "modelName": "AeroCore 2.2 MW Low-Wind Starter", "mw": 2.2, "health": 74, "salvageUsd": 435000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP", "ULTRASONIC_BAT"] },
+          { "id": "TUR-002", "modelId": "starter-low-wind-2p2mw", "modelName": "AeroCore 2.2 MW Low-Wind Starter", "mw": 2.2, "health": 82, "salvageUsd": 478000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP"] },
+          { "id": "TUR-003", "modelId": "geared-dfig-3mw", "modelName": "NordWind 3.0 MW Geared DFIG Utility", "mw": 3.0, "health": 88, "salvageUsd": 682000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["SERRATED_BLADES", "RADAR_AVIATION_STROBE"] },
+          { "id": "TUR-004", "modelId": "geared-dfig-3mw", "modelName": "NordWind 3.0 MW Geared DFIG Utility", "mw": 3.0, "health": 91, "salvageUsd": 702000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": [] },
+          { "id": "TUR-005", "modelId": "cold-climate-dfig-3p6mw", "modelName": "Boreal 3.6 MW Arctic Cold-Climate Series", "mw": 3.6, "health": 94, "salvageUsd": 915000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": false, "hasOilCms": true, "retrofits": ["HIGH_TEMP_COOLING"] },
+          { "id": "TUR-006", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 97, "salvageUsd": 1480000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["YAW_BACKUP_BATTERY"] }
+        ],
+        "installedPlantUpgrades": ["CREW_DIAG_TOOLKIT", "SITE_PERIMETER_LIGHTING", "SUB_ONLINE_DGA", "BAY_BREAKROOM_BUNKS", "HQ_CHIEF_ENGINEER"],
+        "activeProjects": [
+          { "woId": "CONSTR-TUR-007", "projectId": "TURB-NEW-PAD", "title": "Build TUR-007 (Boreal 3.6 MW, Pad #7)", "category": "INFRASTRUCTURE", "target": "TUR-007", "targetUnits": [], "phase": "Stage 2/4: Crane / Blade Corridor Transit", "progressPct": 45, "eta": "~1d 6h remaining", "capex": 2480000, "held": true, "holdReason": "Awaiting Corridor Park on TUR-005, TUR-006", "team": "External Contractor" },
+          { "woId": "UPGRD-BESS-004", "projectId": "BESS_OFFGAS_DETECT", "title": "Early Off-Gas Thermal-Runaway Detection Array", "category": "BESS_SUB", "target": "BES-001", "targetUnits": [], "phase": "Sensor Commissioning & BMS Binding", "progressPct": 68, "eta": "~50 min remaining", "capex": 28000, "held": false, "holdReason": "", "team": "External BESS Specialist" }
+        ]
+      },
+      "lategame": {
+        "name": "Nebraska Great Plains (Late-Game Tier 4)",
+        "state": "NE",
+        "geometry": "OPEN_PLAINS_GRID",
+        "accessMode": "ONSHORE",
+        "substationTier": 4,
+        "maxPads": 12,
+        "tierTurbineCap": 12,
+        "bessBuilt": 6,
+        "bessMax": 6,
+        "bessTierCap": 6,
+        "nextBessRack": null,
+        "nextPad": null,
+        "nextSubTierCapex": 0,
+        "cashUsd": 14680000,
+        "crewsActive": 5,
+        "crewsMax": 5,
+        "turbines": [
+          { "id": "TUR-001", "modelId": "geared-dfig-3mw", "modelName": "NordWind 3.0 MW Geared DFIG Utility", "mw": 3.0, "health": 68, "salvageUsd": 546000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT", "HWRT_CONTROL_PACK"] },
+          { "id": "TUR-002", "modelId": "geared-dfig-3mw", "modelName": "NordWind 3.0 MW Geared DFIG Utility", "mw": 3.0, "health": 72, "salvageUsd": 572000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-003", "modelId": "cold-climate-dfig-3p6mw", "modelName": "Boreal 3.6 MW Arctic Cold-Climate Series", "mw": 3.6, "health": 81, "salvageUsd": 825000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": false, "hasOilCms": true, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT", "STATCOM_REACTIVE_KIT"] },
+          { "id": "TUR-004", "modelId": "cold-climate-dfig-3p6mw", "modelName": "Boreal 3.6 MW Arctic Cold-Climate Series", "mw": 3.6, "health": 84, "salvageUsd": 848000, "archetype": "GEARED_DFIG", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": false, "hasOilCms": true, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-005", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 89, "salvageUsd": 1410000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-006", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 90, "salvageUsd": 1425000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "YAW_BACKUP_BATTERY", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-007", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 92, "salvageUsd": 1450000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS"] },
+          { "id": "TUR-008", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 93, "salvageUsd": 1465000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "AERO_VORTEX_GEN", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-009", "modelId": "mega-onshore-7p5mw", "modelName": "Titan 7.5 MW Extra-Long-Name Mega Onshore Prototype", "mw": 7.5, "health": 96, "salvageUsd": 2010000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "RADAR_AVIATION_STROBE", "AERO_VORTEX_GEN"] },
+          { "id": "TUR-010", "modelId": "mega-onshore-7p5mw", "modelName": "Titan 7.5 MW Extra-Long-Name Mega Onshore Prototype", "mw": 7.5, "health": 97, "salvageUsd": 2030000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["SERRATED_BLADES", "PROBLADE_LEP", "ULTRASONIC_BAT", "HIGH_TEMP_COOLING", "RADAR_AVIATION_STROBE", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS"] },
+          { "id": "TUR-011", "modelId": "mega-onshore-7p5mw", "modelName": "Titan 7.5 MW Extra-Long-Name Mega Onshore Prototype", "mw": 7.5, "health": 98, "salvageUsd": 2045000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP", "AERO_VORTEX_GEN", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-012", "modelId": "mega-onshore-7p5mw", "modelName": "Titan 7.5 MW Extra-Long-Name Mega Onshore Prototype", "mw": 7.5, "health": 99, "salvageUsd": 2060000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP", "AERO_VORTEX_GEN"] }
+        ],
+        "installedPlantUpgrades": [
+          "INF_MV_FEEDER_RECONDUCTOR", "INF_POWER_BUS_REDUNDANCY", "INF_TX_LINE_UPRATE", "INF_STATION_UPS_UPGRADE",
+          "SUB_TX_ONAF_COOLING", "SUB_ONLINE_DGA", "SUB_SWITCHGEAR_EFF",
+          "BESS_CHILLER_LOOP", "BESS_OFFGAS_DETECT", "BESS_PCS_EFFICIENCY",
+          "CREW_UTV_FLEET", "CREW_DIAG_TOOLKIT", "CREW_HYDRAULIC_TORQUE", "CREW_PPE_REST_TRAILER", "CREW_SPARES_CRIB",
+          "BAY_BREAKROOM_BUNKS", "BAY_VEHICLE_LIFTS_CRANE", "BAY_CALIBRATION_BENCH",
+          "SITE_AVIAN_RADAR", "SITE_PERIMETER_LIGHTING", "SITE_ROAD_STABILIZATION", "ACC_PAVED_CRANE_ROADS", "SITE_GROUNDING_GRID",
+          "HQ_CMO_OFFICE", "HQ_CHIEF_ENGINEER", "HQ_CFO_OFFICE", "HQ_SECURITY_CENTER", "HQ_VISITORS_CENTER"
+        ],
+        "activeProjects": [
+          { "woId": "REPW-TUR-001", "projectId": "TURB-REPOWER", "title": "Repower TUR-001 (NordWind 3.0 MW -> Titan 7.5 MW Mega)", "category": "INFRASTRUCTURE", "target": "TUR-001", "targetUnits": [], "phase": "Stage 3/4: Tower, Nacelle & Rotor Erection", "progressPct": 72, "eta": "~18 hr remaining", "capex": 4704000, "held": false, "holdReason": "", "team": "Capital Construction Contractor" },
+          { "woId": "RTR-TUR-009-1", "projectId": "HIGH_TEMP_COOLING", "title": "High-Temp Nacelle Cooling Loop Upgrade (TUR-009)", "category": "TURBINE_RETROFIT", "target": "TUR-009", "targetUnits": ["TUR-009"], "phase": "External Contractor Nacelle Loop Install", "progressPct": 54, "eta": "~1.1 hr remaining", "capex": 34000, "held": false, "holdReason": "", "team": "External Contractor" },
+          { "woId": "RTR-TUR-012-1", "projectId": "NACELLE_WEATHER_SEALS", "title": "Enhanced Nacelle Weather Seals & Desiccant Kit (TUR-012)", "category": "TURBINE_RETROFIT", "target": "TUR-012", "targetUnits": ["TUR-012"], "phase": "Awaiting TUR-012 Mechanical LOTO", "progressPct": 15, "eta": "~1.5 hr remaining", "capex": 12500, "held": true, "holdReason": "HOLD: TUR-012 Park + Mechanical LOTO required", "team": "External Contractor" },
+          { "woId": "HQ-WLD-01", "projectId": "HQ_WILDLIFE_ECOLOGIST", "title": "Build Wildlife Ecologist Office & Monitoring Wing", "category": "ADMIN_HQ", "target": "ADM-001", "targetUnits": [], "phase": "Interior Fit-Out & Telemetry Desk Setup", "progressPct": 62, "eta": "~1.2 days remaining", "capex": 95000, "held": false, "holdReason": "", "team": "External Commercial Builder" }
+        ]
+      },
+      "desert": {
+        "name": "Nevada Mojave Desert (Tier 3)",
+        "state": "NV",
+        "geometry": "ARID_BASIN_GRID",
+        "accessMode": "ONSHORE",
+        "substationTier": 3,
+        "maxPads": 12,
+        "tierTurbineCap": 10,
+        "bessBuilt": 4,
+        "bessMax": 6,
+        "bessTierCap": 5,
+        "nextBessRack": { "id": "RACK-05", "kwh": 5000, "mw": 2.5, "reqTier": 3, "capex": 910000 },
+        "nextPad": { "padIndex": 10, "turbineId": "TUR-010", "feederId": "FDR-03", "reqTier": 3, "adjUnits": ["TUR-008", "TUR-009"] },
+        "nextSubTierCapex": 1180000,
+        "cashUsd": 5420000,
+        "crewsActive": 3,
+        "crewsMax": 4,
+        "turbines": [
+          { "id": "TUR-001", "modelId": "desert-high-temp-4mw", "modelName": "Solara 4.0 MW Desert High-Temp Utility", "mw": 4.0, "health": 86, "salvageUsd": 965000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "AERO_VORTEX_GEN", "NACELLE_WEATHER_SEALS"] },
+          { "id": "TUR-002", "modelId": "desert-high-temp-4mw", "modelName": "Solara 4.0 MW Desert High-Temp Utility", "mw": 4.0, "health": 88, "salvageUsd": 982000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "AERO_VORTEX_GEN"] },
+          { "id": "TUR-003", "modelId": "desert-high-temp-4mw", "modelName": "Solara 4.0 MW Desert High-Temp Utility", "mw": 4.0, "health": 90, "salvageUsd": 996000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING"] },
+          { "id": "TUR-004", "modelId": "desert-high-temp-4mw", "modelName": "Solara 4.0 MW Desert High-Temp Utility", "mw": 4.0, "health": 91, "salvageUsd": 1005000, "archetype": "GEARED_DFIG", "hasBladeHeaters": false, "hasHwrt": false, "hasStatcom": false, "hasOilCms": true, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING"] },
+          { "id": "TUR-005", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 94, "salvageUsd": 1460000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-006", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 95, "salvageUsd": 1475000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP", "HIGH_TEMP_COOLING"] },
+          { "id": "TUR-007", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 95, "salvageUsd": 1475000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP"] },
+          { "id": "TUR-008", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 96, "salvageUsd": 1485000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": [] },
+          { "id": "TUR-009", "modelId": "direct-drive-6mw", "modelName": "Vanguard 6.0 MW Direct-Drive Synchronous", "mw": 6.0, "health": 97, "salvageUsd": 1495000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": [] }
+        ],
+        "installedPlantUpgrades": ["SUB_TX_ONAF_COOLING", "SUB_ONLINE_DGA", "BESS_CHILLER_LOOP", "BESS_OFFGAS_DETECT", "CREW_PPE_REST_TRAILER", "CREW_UTV_FLEET", "BAY_BREAKROOM_BUNKS", "SITE_REINFORCED_FENCING", "HQ_CFO_OFFICE"],
+        "activeProjects": [
+          { "woId": "UPGRD-BES-PCS", "projectId": "BESS_PCS_EFFICIENCY", "title": "SiC High-Efficiency PCS Inverter Modules", "category": "BESS_SUB", "target": "BES-001", "targetUnits": [], "phase": "Awaiting BES-001 Isolation & Electrical LOTO", "progressPct": 20, "eta": "~5.0 hr remaining", "capex": 62000, "held": true, "holdReason": "HOLD: BES-001 Isolation & LOTO required", "team": "External BESS Specialist" }
+        ]
+      },
+      "greenfield": {
+        "name": "Texas High Plains (From Scratch)",
+        "state": "TX",
+        "geometry": "GREENFIELD_STEPPE",
+        "accessMode": "ONSHORE",
+        "substationTier": 0,
+        "maxPads": 16,
+        "tierTurbineCap": 0,
+        "bessBuilt": 0,
+        "bessMax": 8,
+        "bessTierCap": 0,
+        "nextBessRack": { "id": "RACK-01", "kwh": 4000, "mw": 2.0, "reqTier": 1, "capex": 750000 },
+        "nextPad": { "padIndex": 1, "turbineId": "TUR-001", "feederId": "FDR-01", "reqTier": 1, "adjUnits": [] },
+        "nextSubTierCapex": 350000,
+        "cashUsd": 3250000,
+        "crewsActive": 0,
+        "crewsMax": 0,
+        "turbines": [],
+        "installedPlantUpgrades": [],
+        "activeProjects": []
+      },
+      "offshore": {
+        "name": "Virginia Atlantic Offshore (Tier 3)",
+        "state": "VA",
+        "geometry": "OFFSHORE_ARRAY",
+        "accessMode": "OFFSHORE",
+        "substationTier": 3,
+        "maxPads": 10,
+        "tierTurbineCap": 8,
+        "bessBuilt": 3,
+        "bessMax": 6,
+        "bessTierCap": 5,
+        "nextBessRack": { "id": "RACK-04", "kwh": 6000, "mw": 3.0, "reqTier": 3, "capex": 1240000 },
+        "nextPad": { "padIndex": 6, "turbineId": "TUR-006", "feederId": "FDR-02", "reqTier": 3, "adjUnits": ["TUR-005"] },
+        "nextSubTierCapex": 1650000,
+        "cashUsd": 12400000,
+        "crewsActive": 3,
+        "crewsMax": 4,
+        "turbines": [
+          { "id": "TUR-001", "modelId": "offshore-starter-6mw", "modelName": "Mariner 6.0 MW Coastal Offshore", "mw": 6.0, "health": 84, "salvageUsd": 1720000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["PROBLADE_LEP", "NACELLE_WEATHER_SEALS", "LIGHTNING_BRUSH_KIT"] },
+          { "id": "TUR-002", "modelId": "offshore-starter-6mw", "modelName": "Mariner 6.0 MW Coastal Offshore", "mw": 6.0, "health": 86, "salvageUsd": 1760000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["NACELLE_WEATHER_SEALS", "PROBLADE_LEP"] },
+          { "id": "TUR-003", "modelId": "offshore-direct-drive-10mw", "modelName": "Atlantic 10.0 MW Offshore Direct-Drive", "mw": 10.0, "health": 92, "salvageUsd": 3180000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": ["LIGHTNING_BRUSH_KIT", "AERO_VORTEX_GEN"] },
+          { "id": "TUR-004", "modelId": "offshore-direct-drive-10mw", "modelName": "Atlantic 10.0 MW Offshore Direct-Drive", "mw": 10.0, "health": 94, "salvageUsd": 3240000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": [] },
+          { "id": "TUR-005", "modelId": "offshore-direct-drive-10mw", "modelName": "Atlantic 10.0 MW Offshore Direct-Drive", "mw": 10.0, "health": 96, "salvageUsd": 3320000, "archetype": "DIRECT_DRIVE_SYNCHRONOUS", "hasBladeHeaters": true, "hasHwrt": true, "hasStatcom": true, "hasOilCms": false, "retrofits": [] }
+        ],
+        "installedPlantUpgrades": ["SUB_TX_ONAF_COOLING", "BESS_CHILLER_LOOP", "CREW_UTV_FLEET", "SITE_AVIAN_RADAR", "ACC_WATERWAY_WAYFINDING", "HQ_SECURITY_CENTER"],
+        "activeProjects": [
+          { "woId": "CONSTR-BESS-04", "projectId": "BESS-RACK-NEXT", "title": "Commission BESS Rack RACK-04 (6,000 kWh / 3.0 MW)", "category": "INFRASTRUCTURE", "target": "BES-001", "targetUnits": [], "phase": "3-Day External BESS Specialist Install", "progressPct": 32, "eta": "~2d 1h remaining", "capex": 1240000, "held": true, "holdReason": "HOLD: Existing BESS SoC is 64% (requires <= 45% SoC & BES-001 LOTO)", "team": "External BESS Specialist" }
+        ]
+      }
+    },
+    "catalog": [
+      { "id": "SUB-TIER-UPG", "code": "INF-SUB", "shortCode": "SUB", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Core Capacity", "name": "Substation Sequential Tier Expansion", "scope": "SUB-001", "scopeKind": "SUB_TIER", "access": "ALL", "capex": 620000, "capexDynamic": true, "durationLabel": "6 to 12 hr", "team": "External HV Contractor", "loto": "SUB-001 Breaker Open + Electrical LOTO (Tiers 2-4)", "minTier": 0, "otSensor": null, "phases": ["HV Switchyard Expansion & Transformer Tap Commissioning"], "effect": "Advances SUB-001 sequentially (Tier 1 -> 2 -> 3 -> 4), raising engineered ceilings for Turbine Pads, Plant Crews, and BESS Rack bays, and unlocking Tier 4 Mega-Class models.", "perks": ["Raises engineered Turbine Pad & Feeder capacity ceiling", "Raises Plant Crew hiring ceiling and BESS Rack bay cap", "Tier 4 unlocks Mega-Class OEM wind turbine models"] },
+      { "id": "BESS-RACK-NEXT", "code": "INF-BES", "shortCode": "BES", "category": "INFRASTRUCTURE", "sysTab": "BESS", "subGroup": "Capacity Expansion", "name": "Sequential BESS Rack Bay Construction", "scope": "BES-001", "scopeKind": "BESS_RACK", "access": "ALL", "capex": 780000, "capexDynamic": true, "durationLabel": "3 Days", "team": "External BESS Specialist", "loto": "All Racks <= 45% SoC + BES-001 Isolation & LOTO", "minTier": 1, "otSensor": "+12 Rack OT Sensors (BES-001-BMS)", "phases": ["Rack Enclosure Placement & DC Bus Interconnect", "PCS Inverter Pairing & Protection Relay Test", "BMS Telemetry Calibration & Commissioning"], "effect": "Installs the next pre-engineered LFP battery rack bay with integrated DC/AC inverter, AC/DC charge controller, and 12 dedicated BMS telemetry channels.", "perks": ["Adds map-engineered kWh energy storage and MW PCS power rating", "Extends black-start islanded reserve duration", "Registers 12 dedicated Tier-4 rack sensors under BES-001-BMS"] },
+      { "id": "TURB-NEW-PAD", "code": "INF-PAD", "shortCode": "PAD", "category": "INFRASTRUCTURE", "sysTab": "TURBINES", "subGroup": "Turbine Pad Expansion", "name": "New Wind Turbine Pad Construction", "scope": "NEXT PAD", "scopeKind": "NEW_PAD", "access": "ALL", "capex": 1950000, "capexDynamic": true, "durationLabel": "4-Stage Phased", "team": "Capital Construction Contractor", "loto": "Adjacent Unit LOTO + Crane Corridor + Tie-In Outage", "minTier": 1, "otSensor": "Full Turbine OT Controller & Sensor Suite", "phases": ["Phase 1/4: Foundation Staging & Civil Prep", "Phase 2/4: Heavy Crane / Blade Corridor Transit", "Phase 3/4: Tower, Nacelle & Rotor Erection", "Phase 4/4: Electrical Tie-In & Commissioning"], "effect": "Constructs a selected map-eligible OEM wind turbine on the next pre-engineered site pad across 4 linked construction work orders.", "perks": ["Adds nameplate MW generation capacity on the next engineered pad", "Full choice of map-eligible OEM drivetrain & capability models", "Tracks Master + 4 phased Child Work Orders with live crane status"] },
+      { "id": "TURB-REPOWER", "code": "INF-RPW", "shortCode": "RPW", "category": "INFRASTRUCTURE", "sysTab": "TURBINES", "subGroup": "Turbine Pad Expansion", "name": "Phased Turbine Repowering & Model Upgrade", "scope": "PER-TURBINE", "scopeKind": "REPOWER", "access": "ALL", "capex": 2480000, "capexDynamic": true, "durationLabel": "4-Stage (Fast Fdn)", "team": "Capital Construction Contractor", "loto": "Target Unit LOTO + Corridor + Tie-In Outage", "minTier": 1, "otSensor": "Re-registers Target OEM OT Sensor Suite", "phases": ["Phase 1/4: Legacy Decommission & Foundation Reuse", "Phase 2/4: Heavy Crane / Blade Corridor Transit", "Phase 3/4: New Tower, Nacelle & Rotor Erection", "Phase 4/4: Feeder Tie-In & Commissioning"], "effect": "Replaces a commissioned turbine on its existing pad with an eligible replacement OEM model, applying 20% to 40% health-scaled salvage credit to Net CapEx.", "perks": ["20% to 40% health-scaled salvage credit deducted from Gross CapEx", "50% faster Stage 1 foundation work via pad reuse", "Replaces drivetrain, power curve, and factory OEM sensor suite"] },
+      { "id": "WORK-HIRE-CREW", "code": "INF-CRW", "shortCode": "CRW", "category": "INFRASTRUCTURE", "sysTab": "WORKFORCE", "subGroup": "Crew Roster", "name": "Hire On-Site Plant Field Crew", "scope": "PLANT-WIDE", "scopeKind": "HIRE_CREW", "access": "ALL", "capex": 35000, "capexDynamic": false, "durationLabel": "Immediate", "team": "Plant Operations HR", "loto": "None (Tier Crew Cap Gated)", "minTier": 1, "otSensor": null, "phases": ["Crew Onboarding & Site Safety Indoctrination"], "effect": "Adds one on-site Plant Field Crew (+$145/hr shift payroll) within the Substation Tier workforce ceiling.", "perks": ["+1 parallel Plant Crew unit for field work orders", "Highest-stamina standby crew auto-dispatches first", "Tracked and renameable in Crew & Emergency Status Report"] },
+
+      { "id": "INF_MV_FEEDER_RECONDUCTOR", "code": "INF-FDR", "shortCode": "FDR", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Feeders & Transmission", "name": "MV Collector Feeder Reconductoring & Loop Tie", "scope": "FDR-01..03", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 115000, "durationLabel": "1.5 Days", "team": "External HV Contractor", "loto": "Rolling Feeder LOTO (1 Feeder at a Time)", "minTier": 1, "otSensor": null, "effect": "Upgrades 34.5 kV collector cable ampacity and adds cross-feeder ring tie switches, cutting collector line I2R losses by -0.8% and isolating single-segment faults without dropping full strings.", "perks": ["-0.8% MV collector electrical losses across all strings", "Cross-feeder tie switches isolate faulted segments without full feeder loss", "Eliminates collector thermal bottlenecks during peak gusts"] },
+      { "id": "INF_POWER_BUS_REDUNDANCY", "code": "INF-BUS", "shortCode": "BUS", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Feeders & Transmission", "name": "Dual-Ring HV Power Bus & Sectionalizing Breakers", "scope": "SUB-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 148000, "durationLabel": "2.0 Days", "team": "External HV Contractor", "loto": "SUB-001 Breaker Open + Electrical LOTO", "minTier": 2, "otSensor": null, "effect": "Converts single-busbar switchyard to sectionalized dual-ring HV bus, maintaining 50% plant export capacity during half-bus maintenance and cutting bus fault restoration time by -40%.", "perks": ["Maintains 50% plant export during single-busbar LOTO work", "-40% switchyard bus restoration and switching time", "Increases busbar short-circuit withstand rating"] },
+      { "id": "INF_TX_LINE_UPRATE", "code": "INF-TXL", "shortCode": "TXL", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Feeders & Transmission", "name": "POI Transmission Line Uprate & Dynamic Line Rating", "scope": "POI LINE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 240000, "durationLabel": "2.5 Days", "team": "External HV Contractor", "loto": "POI Export Cap Reduced 50% During Stringing", "minTier": 2, "otSensor": "Registers SUB-001-DLR (SUB-001-IED)", "effect": "Installs HTLS conductors and live conductor-temperature DLR telemetry under SUB-001-IED, lifting POI transmission export ceiling by +15% MW and POI ramp rate by +25%.", "perks": ["+15% POI transmission export MW limit", "+25% POI active power ramp-rate limit (MW/min)", "Registers Tier-4 SUB-001-DLR line rating sensor"] },
+      { "id": "INF_BLACKSTART_DIESEL_UPG", "code": "INF-GEN", "shortCode": "GEN", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Backup Power", "name": "Prime-Rated Black-Start Diesel & 72h Bulk Fuel Tank", "scope": "GEN-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 74000, "durationLabel": "1.5 Days", "team": "External Power Gen Contractor", "loto": "GEN-001 Standby Lockout", "minTier": 1, "otSensor": null, "effect": "Upgrades auxiliary black-start diesel genset to dual-starter prime-rated block with heated 72-hour bulk tank, cutting crank-to-sync time by -40% and doubling islanded fuel runtime.", "perks": ["-40% black-start crank-to-sync restoration time", "2x islanded diesel fuel runtime (72-hour heated reserve)", "Prevents cold-weather diesel start failures below -15 C"] },
+      { "id": "INF_STATION_UPS_UPGRADE", "code": "INF-UPS", "shortCode": "UPS", "category": "INFRASTRUCTURE", "sysTab": "SUBSTATION", "subGroup": "Backup Power", "name": "N+1 Dual-Conversion Station UPS & 24h DC Bank", "scope": "UPS-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 58000, "durationLabel": "1.0 Day", "team": "External HV Contractor", "loto": "UPS-001 Maintenance Bypass Transfer", "minTier": 1, "otSensor": null, "effect": "Upgrades SUB-001 and ADM-001 station DC battery/UPS system to N+1 dual-conversion lithium racks, extending SCADA and relay blackout ride-through from 4 hr to 24 hr.", "perks": ["24-hour continuous SCADA & protection-relay ride-through in blackouts", "Zero brownout PLC/RTU reboots during grid voltage sags", "N+1 redundant inverter module failover"] },
+
+      { "id": "SERRATED_BLADES", "code": "RTR-SER", "shortCode": "SER", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Low-Noise Serrated Trailing Edges (DinoTails)", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ONSHORE", "capex": 28000, "durationLabel": "2.0 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical & Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Reduces measured rotor acoustic emission by -5.2 dBA with <0.5% AEP delta, keeping onshore units below night acoustic limits without power derating.", "perks": ["-5.2 dBA measured rotor acoustic emission", "<0.5% AEP aerodynamic delta", "Eliminates night acoustic-limit derates on equipped unit"] },
+      { "id": "PROBLADE_LEP", "code": "RTR-LEP", "shortCode": "LEP", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Polymeric Leading-Edge Armor (ProBlade Ultra LEP)", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 22000, "durationLabel": "2.0 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical LOTO", "minTier": 1, "otSensor": null, "effect": "Cuts blade leading-edge rain, hail, and airborne particulate erosion wear rate by -55%, preserving measured rotor power-curve output.", "perks": ["-55% leading-edge blade erosion wear rate", "Slower aerodynamic power-curve degradation", "Longer intervals between composite blade repairs"] },
+      { "id": "ULTRASONIC_BAT", "code": "RTR-BAT", "shortCode": "BAT", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Nacelle Ultrasonic Bat Deterrent Array", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ONSHORE", "capex": 18000, "durationLabel": "1.5 hr", "team": "External Contractor", "loto": "Turbine Park + Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Emits an ultrasonic deterrent field across the rotor sweep, allowing uninterrupted MW generation during warm-evening low-wind bat activity windows.", "perks": ["Maintains generation during warm-evening bat curtailment windows", "Zero mechanical rotor drag", "Negligible nacelle auxiliary power draw"] },
+      { "id": "HIGH_TEMP_COOLING", "code": "RTR-HTC", "shortCode": "HTC", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "High-Temp Nacelle Cooling Loop Upgrade", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 34000, "durationLabel": "2.5 hr", "team": "External Contractor", "loto": "Turbine Park + Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Raises ambient high-temperature derate threshold by +5 C and reduces steady-state generator stator and converter telemetry temperatures by -4 C.", "perks": ["+5 C ambient high-temperature derate threshold", "-4 C generator stator & power converter telemetry temp", "Extends continuous full-load output during hot afternoons"] },
+      { "id": "RADAR_AVIATION_STROBE", "code": "RTR-STR", "shortCode": "STR", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Radar-Activated Aviation Strobe (InteliLight)", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ONSHORE", "capex": 16000, "durationLabel": "1.25 hr", "team": "External Contractor", "loto": "Turbine Park + Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Replaces continuous night FAA strobes with aircraft-triggered radar lighting; keeps nacelle beacons dark when airspace is clear and reduces lamp burnout wear by -60%.", "perks": ["-60% aviation obstruction beacon burn-hours & lamp wear", "Strobes energize only when transponder/radar detects aircraft", "Maintains full FAA obstacle lighting compliance"] },
+      { "id": "YAW_BACKUP_BATTERY", "code": "RTR-YAW", "shortCode": "YAW", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Extended Yaw Storm Backup Battery Pack", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 32000, "durationLabel": "2.0 hr", "team": "External Contractor", "loto": "Turbine Park + Electrical LOTO", "minTier": 1, "otSensor": "Registers TUR-XXX-YAW-BATT (TUR-XXX-PLC)", "effect": "Equips DC storm-yaw battery backup (registering -YAW-BATT telemetry) or doubles battery endurance on models with factory yaw backup.", "perks": ["Maintains active upwind yaw tracking during grid blackouts", "Doubles backup yaw endurance on battery-equipped models", "Registers dedicated TUR-XXX-YAW-BATT Tier-4 sensor"] },
+      { "id": "OIL_DEBRIS_CMS", "code": "RTR-CMS", "shortCode": "CMS", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Online Ferrous Oil Debris Particle Counter", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "gearedOnly": true, "capex": 14000, "durationLabel": "1.5 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical LOTO", "minTier": 1, "otSensor": "Registers TUR-XXX-OIL-DEBRIS (GEAR-205)", "effect": "Installs inline inductive ferrous wear particle counting (-OIL-DEBRIS / GEAR-205) on geared drivetrains to surface gearbox bearing wear early in SCADA telemetry.", "perks": ["Continuous ppm ferrous debris telemetry in SCADA", "Triggers GEAR-205 early warning on bearing micro-pitting", "Registers dedicated TUR-XXX-OIL-DEBRIS Tier-4 sensor"] },
+      { "id": "AERO_VORTEX_GEN", "code": "RTR-AVG", "shortCode": "AVG", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Aerodynamic Vortex Generators & Gurney Flaps", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 15000, "durationLabel": "1.5 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical LOTO", "minTier": 1, "otSensor": null, "effect": "Bonded blade root and mid-span flow-control strips raising measured power-curve output by +2.5% in 5 to 11 m/s winds and lowering blade-root stall vibration.", "perks": ["+2.5% active MW output across 5 to 11 m/s wind band", "-15% aerodynamic stall vibration on blade root sensors", "Passive hardware with zero auxiliary load"] },
+      { "id": "NACELLE_WEATHER_SEALS", "code": "RTR-SEL", "shortCode": "SEL", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Enhanced Nacelle Weather Seals & Desiccant Kit", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 12500, "durationLabel": "1.5 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical LOTO", "minTier": 1, "otSensor": null, "effect": "Upgrades hub, hatch, and cable-gland seals to heavy-duty EPDM with desiccant breathers, reducing moisture and salt-spray seal wear rate by -60%.", "perks": ["-60% nacelle seal degradation during rain and coastal salt exposure", "Slows interior humidity buildup inside nacelle enclosure", "Extends seal inspection and replacement intervals"] },
+      { "id": "LIGHTNING_BRUSH_KIT", "code": "RTR-LGT", "shortCode": "LGT", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Upgraded Lightning Receptors & Carbon Ground Brushes", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "capex": 14500, "durationLabel": "1.5 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical & Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Installs tungsten blade-tip lightning receptors and dual main-shaft carbon grounding brushes, cutting lightning blade/bearing health damage by -50%.", "perks": ["-50% blade and main-bearing damage from direct lightning strikes", "Cuts shaft-current electrical bearing wear", "Direct drop-in upgrade for onshore and offshore rotors"] },
+      { "id": "BLADE_ANTI_ICE_RETROFIT", "code": "RTR-ICE", "shortCode": "ICE", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "Blade Anti-Ice Electro-Thermal Retrofit Kit", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "requiresNoBladeHeaters": true, "capex": 42000, "durationLabel": "3.0 hr", "team": "External Contractor", "loto": "Turbine Park + Mechanical & Electrical LOTO", "minTier": 1, "otSensor": "Activates Blade Heater Telemetry Channel", "effect": "Equips electro-thermal leading-edge de-icing strips (120 kW draw) on starter or legacy models shipped without factory blade heaters.", "perks": ["Enables automated blade anti-ice control on legacy turbines", "Melts active blade ice accumulation during freezing precipitation", "Controlled via Fleet Policies & Pitch... and Turbine Detail"] },
+      { "id": "HWRT_CONTROL_PACK", "code": "RTR-HWR", "shortCode": "HWR", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "High-Wind Ride-Through Pitch & Firmware Pack", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "requiresNoHwrt": true, "capex": 26000, "durationLabel": "2.0 hr", "team": "External Contractor", "loto": "Turbine Park + Controller Commissioning Window", "minTier": 1, "otSensor": null, "effect": "Upgrades pitch controller firmware and load dampers to smoothly ramp active power through 24 to 29 m/s winds instead of tripping at 25 m/s cut-out.", "perks": ["Extends operating wind envelope smoothly to 29 m/s", "Eliminates abrupt 25 m/s high-wind cut-out MW drops", "Lowers emergency mechanical pitch-brake cycling"] },
+      { "id": "STATCOM_REACTIVE_KIT", "code": "RTR-STC", "shortCode": "STC", "category": "TURBINE_RETROFIT", "sysTab": "TURBINES", "subGroup": "Turbine OEM Retrofits", "name": "WindFREE Stopped-Rotor STATCOM Reactive Kit", "scope": "PER-TURBINE", "scopeKind": "TURBINE_RETROFIT", "access": "ALL", "requiresNoStatcom": true, "capex": 38000, "durationLabel": "2.5 hr", "team": "External Contractor", "loto": "Turbine Park + Electrical LOTO", "minTier": 2, "otSensor": null, "effect": "Adds converter DC-link pre-charge and contactor hardware enabling stopped-rotor reactive MVAr output when wind is below cut-in.", "perks": ["Supplies dynamic reactive power (MVAr) with rotor parked", "Improves POI power factor and bus voltage regulation in calm wind", "Matches direct-drive STATCOM reactive capability"] },
+
+      { "id": "SUB_TX_ONAF_COOLING", "code": "SUB-ONF", "shortCode": "ONF", "category": "BESS_SUB", "sysTab": "SUBSTATION", "subGroup": "Cooling & Diagnostics", "name": "Main Transformer Forced-Air Cooling Banks (ONAF)", "scope": "SUB-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 48000, "durationLabel": "4.0 hr", "team": "External HV Contractor", "loto": "SUB-001 Breaker Open + Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Installs dual-stage radiator cooling fan banks on the SUB-001 step-up transformer, raising continuous thermal MVA headroom by +12% and lowering winding hot-spot by -8 C.", "perks": ["+12% continuous main transformer thermal MVA headroom", "-8 C measured top-oil and winding hot-spot temperature", "Reduces peak-load transformer thermal derates"] },
+      { "id": "SUB_ONLINE_DGA", "code": "SUB-DGA", "shortCode": "DGA", "category": "BESS_SUB", "sysTab": "SUBSTATION", "subGroup": "Cooling & Diagnostics", "name": "Online Transformer Dissolved-Gas Analysis (DGA) Monitor", "scope": "SUB-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 32000, "durationLabel": "3.0 hr", "team": "External HV Contractor", "loto": "SUB-001 Oil Valve Isolation (No Full Outage)", "minTier": 1, "otSensor": "Registers SUB-001-TX-DGA (SUB-001-IED)", "effect": "Installs continuous multi-gas hydrogen and acetylene oil telemetry under SUB-001-IED to report winding insulation gas rise directly in SCADA.", "perks": ["Continuous ppm dissolved-gas telemetry on main transformer", "Registers Tier-4 SUB-001-TX-DGA sensor under SUB-001-IED", "Installable without full substation export outage"] },
+      { "id": "SUB_SWITCHGEAR_EFF", "code": "SUB-SWG", "shortCode": "SWG", "category": "BESS_SUB", "sysTab": "SUBSTATION", "subGroup": "Cooling & Diagnostics", "name": "Surge Arresters & Low-Loss MV Switchgear Kit", "scope": "SUB-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 55000, "durationLabel": "4.5 hr", "team": "External HV Contractor", "loto": "SUB-001 Breaker Open + Electrical LOTO", "minTier": 2, "otSensor": null, "effect": "Upgrades MV busbar joints, vacuum interrupter contacts, and ZnO surge arresters; lowers collector and substation I2R losses by -0.6% and cuts surge relay trips by -50%.", "perks": ["-0.6% collector and substation I2R electrical loss", "-50% switching and grid-surge relay trips", "Higher net metered MWh delivered to POI"] },
+      { "id": "BESS_CHILLER_LOOP", "code": "BES-CHL", "shortCode": "CHL", "category": "BESS_SUB", "sysTab": "BESS", "subGroup": "Thermal & Safety", "name": "BESS Redundant Liquid Chiller & HVAC Loop", "scope": "BES-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "requiresBess": true, "capex": 44000, "durationLabel": "4.0 hr", "team": "External BESS Specialist", "loto": "BES-001 Isolation & Electrical LOTO", "minTier": 1, "otSensor": null, "effect": "Adds dual-pump glycol liquid cooling across battery enclosures, lowering peak LFP cell telemetry temperature by -6 C under 1C dispatch and cutting thermal capacity fade by -30%.", "perks": ["-6 C peak LFP rack cell temp during full-rate charge/discharge", "-30% thermal and calendar battery SOH degradation rate", "Prevents high-ambient BESS power derates"] },
+      { "id": "BESS_OFFGAS_DETECT", "code": "BES-GAS", "shortCode": "GAS", "category": "BESS_SUB", "sysTab": "BESS", "subGroup": "Thermal & Safety", "name": "Early Off-Gas Thermal-Runaway Detection Array", "scope": "BES-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "requiresBess": true, "capex": 28000, "durationLabel": "2.5 hr", "team": "External BESS Specialist", "loto": "BES-001 Standby (No Full Discharge Required)", "minTier": 1, "otSensor": "Registers BES-001-OFFGAS (BES-001-BMS)", "effect": "Installs Li-ion electrolyte vent-gas detectors inside BESS enclosures under BES-001-BMS, triggering 15 to 30 minute early warning telemetry and automatic single-rack isolation.", "perks": ["15 to 30 min early vent-gas SCADA alarm prior to cell ignition", "Automatically isolates affected rack contactor before propagation", "Registers Tier-4 BES-001-OFFGAS sensor under BES-001-BMS"] },
+      { "id": "BESS_PCS_EFFICIENCY", "code": "BES-PCS", "shortCode": "PCS", "category": "BESS_SUB", "sysTab": "BESS", "subGroup": "Power Conversion", "name": "SiC High-Efficiency PCS Inverter Modules", "scope": "BES-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "requiresBess": true, "capex": 62000, "durationLabel": "5.0 hr", "team": "External BESS Specialist", "loto": "BES-001 Isolation & Electrical LOTO", "minTier": 2, "otSensor": null, "effect": "Upgrades power conversion stages to silicon-carbide modules, increasing round-trip BESS efficiency from 86% to 91.5% and cutting standby auxiliary load by -25%.", "perks": ["+5.5% round-trip BESS conversion efficiency (86% -> 91.5%)", "-25% idle BESS auxiliary kW draw", "Higher delivered MWh per arbitrage cycle"] },
+
+      { "id": "CREW_UTV_FLEET", "code": "WRK-UTV", "shortCode": "UTV", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "Field Crew Gear", "name": "All-Terrain Site UTVs & Utility Service Trucks", "offshoreName": "High-Speed Crew Transfer Vessel (CTV) Upgrade", "scope": "FLEET-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 36000, "durationLabel": "1.0 Day", "team": "Fleet Procurement Vendor", "loto": "None (Delivered to BAY-001)", "minTier": 1, "otSensor": null, "effect": "Reduces Plant Crew field transit time across all pads and locations by -25% and maintains crew vehicle mobility through moderate rain, snow, or coastal chop.", "perks": ["-25% Plant Crew travel & mobilization time", "Maintains crew transit through moderate poor-weather limits", "Faster arrival to remote feeder pads and perimeter gates"] },
+      { "id": "CREW_DIAG_TOOLKIT", "code": "WRK-DIG", "shortCode": "DIG", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "Field Crew Gear", "name": "Thermal & Vibration Portable Diagnostic Toolkits", "scope": "FLEET-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 24000, "durationLabel": "0.5 Day", "team": "Fleet Procurement Vendor", "loto": "None (Issued at BAY-001)", "minTier": 1, "otSensor": null, "effect": "Equips Plant Crews with FLIR thermal cameras and handheld FFT vibration analyzers, reducing inspection and diagnostic work-order duration by -20%.", "perks": ["-20% Plant Crew INSP and TEST work-order duration", "Faster fault localization across gearboxes, relays, and cabinets", "Applies immediately to all current and future Plant Crews"] },
+      { "id": "CREW_HYDRAULIC_TORQUE", "code": "WRK-TRQ", "shortCode": "TRQ", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "Field Crew Gear", "name": "Hydraulic Torque & Bolt Tensioning Kits", "scope": "FLEET-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 29000, "durationLabel": "0.5 Day", "team": "Fleet Procurement Vendor", "loto": "None (Issued at BAY-001)", "minTier": 1, "otSensor": null, "effect": "Automated electric/hydraulic torque tooling for nacelle, pitch, and drivetrain maintenance: -18% active repair duration and -15% crew stamina drain on mechanical jobs.", "perks": ["-18% Plant Crew SERV and OVHL active work duration", "-15% crew stamina drain during mechanical work orders", "Applies across all on-site Plant Crews"] },
+      { "id": "CREW_PPE_REST_TRAILER", "code": "WRK-PPE", "shortCode": "PPE", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "Field Crew Gear", "name": "All-Weather Rated PPE & Heated Field Rest Trailers", "scope": "FLEET-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 31000, "durationLabel": "1.0 Day", "team": "External Civil / Safety Vendor", "loto": "None (Staged at BAY-001 & Pad Turnouts)", "minTier": 1, "otSensor": null, "effect": "Climate-controlled pad-side rest trailers and extreme-weather rated PPE cut crew stamina drain by -25% in extreme temperatures and increase rest recovery rate by +30%.", "perks": ["-25% crew stamina drain during extreme heat or freezing wind", "+30% faster crew stamina recovery during Standby and Rest", "Supports sustained crew availability during multi-day weather"] },
+      { "id": "CREW_SPARES_CRIB", "code": "BAY-SPR", "shortCode": "SPR", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "BAY-001 Infrastructure", "name": "On-Site Climate-Controlled Spares Crib", "scope": "BAY-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 42000, "durationLabel": "1.0 Day", "team": "External Logistics Vendor", "loto": "None (Installed at BAY-001)", "minTier": 1, "otSensor": null, "effect": "Pre-stages sensors, contactors, hydraulic valves, and seals at BAY-001, cutting routine parts lead time by -35% and reducing routine Plant Crew parts billing by -12%.", "perks": ["-35% delivery wait time on routine component replacements", "-12% Plant Crew parts billing on standard work orders", "Installed in BAY-001 O&M Maintenance Bay"] },
+      { "id": "BAY_BREAKROOM_BUNKS", "code": "BAY-BNK", "shortCode": "BNK", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "BAY-001 Infrastructure", "name": "O&M Bay Crew Break Room & Quiet Rest Bunks", "scope": "BAY-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 38000, "durationLabel": "1.5 Days", "team": "External Commercial Builder", "loto": "None (BAY-001 Interior Annex)", "minTier": 1, "otSensor": null, "effect": "Constructs an insulated break room, kitchenette, and acoustic-isolated rest bunks inside BAY-001, increasing standby and ordered-rest stamina recovery by +40% and cutting storm-shift fatigue buildup by -15%.", "perks": ["+40% crew stamina recovery rate during BAY-001 Standby & Rest", "-15% fatigue accumulation during extended storm-recovery shifts", "Permanent O&M facility upgrade"] },
+      { "id": "BAY_VEHICLE_LIFTS_CRANE", "code": "BAY-LFT", "shortCode": "LFT", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "BAY-001 Infrastructure", "name": "Heavy Vehicle Lifts & 10-Ton Bay Bridge Crane", "scope": "BAY-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 64000, "durationLabel": "2.0 Days", "team": "External Industrial Contractor", "loto": "BAY-001 Shop Floor Staging", "minTier": 2, "otSensor": null, "effect": "Installs hydraulic service truck lifts and a 10-ton overhead bridge crane in BAY-001, reducing major component rebuild/prep time by -20% and field vehicle maintenance wear by -25%.", "perks": ["-20% overhaul & major-component shop preparation time", "-25% service fleet mechanical wear & shop downtime", "Supports heavy yaw motor and hydraulic pump rebuilds on site"] },
+      { "id": "BAY_CALIBRATION_BENCH", "code": "BAY-CAL", "shortCode": "CAL", "category": "WORKFORCE_BAY", "sysTab": "WORKFORCE", "subGroup": "BAY-001 Infrastructure", "name": "On-Site Sensor Calibration & PLC Test Bench", "scope": "BAY-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 34000, "durationLabel": "1.0 Day", "team": "External Instrumentation Vendor", "loto": "None (Installed at BAY-001)", "minTier": 1, "otSensor": null, "effect": "Dedicated metrology bench for pre-testing anemometers, RTDs, and PLC I/O modules, cutting sensor calibration/swap work duration by -25% and extending serviced sensor lifespan by +15%.", "perks": ["-25% Tier-4 sensor calibration and swap duration", "+15% effective operating lifespan on serviced sensors", "Pre-validates spare PLC cards before tower ascent"] },
+
+      { "id": "SITE_AVIAN_RADAR", "code": "SIT-AVN", "shortCode": "AVN", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Environment & Telemetry", "name": "Avian Radar & Acoustic Wildlife Deterrent Network", "scope": "PLANT-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 46000, "durationLabel": "2.0 Days", "team": "External Environmental Contractor", "loto": "None (Site Pole & SCADA Integration)", "minTier": 1, "otSensor": null, "effect": "Optical and radar bird detection triggers targeted short-duration single-unit slowdowns instead of plant-wide shutdowns, reducing avian curtailment MWh losses by -70%.", "perks": ["-70% MWh lost during seasonal migratory bird curtailment windows", "Targeted per-unit response instead of blanket fleet shutdowns", "Compatible with onshore and offshore installations"] },
+      { "id": "SITE_GROUNDING_GRID", "code": "SIT-GND", "shortCode": "GND", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Environment & Telemetry", "name": "Plant-Wide Grounding Grid & Surge Bonding Upgrade", "scope": "PLANT-WIDE", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 34000, "durationLabel": "2.0 Days", "team": "External HV Contractor", "loto": "Localized Trench Isolation", "minTier": 1, "otSensor": null, "effect": "Deep-driven copper ground grids and surge bonding across SUB-001, MET-001, and ADM-001 cut thunderstorm-induced OT controller comms-loss and soft-glitch trips by -50%.", "perks": ["-50% storm-induced PLC/RTU comms-loss and soft-glitch events", "Protects ADM-001 SCADA host and MET-001/MET-002 RTUs", "Reduces post-storm remote controller reboot workload"] },
+      { "id": "SITE_WEATHER_SUITE", "code": "SIT-MET", "shortCode": "MET", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Environment & Telemetry", "name": "Heated Ultrasonic Backup Met & Ice-Prediction Suite", "scope": "MET-002", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 26000, "durationLabel": "1.5 Days", "team": "External Instrumentation Vendor", "loto": "MET-002 Sensor Calibration Window", "minTier": 1, "otSensor": "Registers MET-002-ICE (MET-002-RTU)", "effect": "Adds heated optical ice-accretion telemetry under MET-002-RTU, surfacing icing onset earlier in SCADA and reducing weather-induced met sensor drift by -40%.", "perks": ["Earlier icing-onset SCADA telemetry prior to blade ice load", "-40% weather-induced calibration drift on site met sensors", "Registers Tier-4 MET-002-ICE sensor under MET-002-RTU"] },
+      { "id": "SITE_PERIMETER_LIGHTING", "code": "SEC-LGT", "shortCode": "LGT", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Perimeter Security", "name": "Perimeter Anti-Trespass Signage & LED Security Lighting", "offshoreName": "Marine Exclusion Buoys & AIS Warning Strobes", "scope": "FNC-001 / GAT-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 18000, "durationLabel": "1.0 Day", "team": "External Security Contractor", "loto": "None (Low-Voltage Perimeter Aux)", "minTier": 1, "otSensor": null, "effect": "Installs high-visibility boundary signage and motion-triggered LED floodlights along FNC-001, FNC-002, and GAT-001; cuts perimeter PIDS wildlife nuisance alerts by -30%.", "perks": ["-30% false-positive PIDS wildlife nuisance triggers", "Illuminates FNC-001, FNC-002, and GAT-001 approaches at night", "Offshore variant installs lit marine exclusion buoys & AIS strobes"] },
+      { "id": "SITE_REINFORCED_FENCING", "code": "SEC-FNC", "shortCode": "FNC", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Perimeter Security", "name": "Reinforced Access Gates, Anti-Climb Fencing & Bollards", "offshoreName": "Hardened O&M Port Quay Gate & Berth Access Control", "scope": "FNC-001 / GAT-002", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 42000, "durationLabel": "2.5 Days", "team": "External Security Contractor", "loto": "Temporary Single-Gate Routing", "minTier": 1, "otSensor": null, "effect": "Hardens GAT-001 and GAT-002 motorized gates with vehicle crash bollards and anti-climb perimeter mesh, doubling physical barrier hold time at perimeter checkpoints.", "perks": ["2x physical barrier delay window at perimeter checkpoints", "Crash-rated bollards protect GAT-001/GAT-002 and BAY-001 ingress", "Increases available response margin for Patrol or 911 Police"] },
+      { "id": "SITE_ROAD_STABILIZATION", "code": "ACC-DRN", "shortCode": "DRN", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Access (Roads & Docks)", "name": "Site Road Drainage, Culverts & Gravel Stabilization", "scope": "SITE ROADS", "scopeKind": "PLANT_UPGRADE", "access": "ONSHORE", "capex": 38000, "durationLabel": "2.0 Days", "team": "External Civil Contractor", "loto": "None (Rolling Road Work)", "minTier": 1, "otSensor": null, "effect": "Geotextile-stabilized crane roads and oversized drainage culverts cut rain-induced mud closures and heavy-crane mobilization delays by -60%.", "perks": ["-60% mud and washout road-access delays after heavy rainfall", "Maintains crane corridor transit readiness in wet weather", "Onshore civil drainage infrastructure upgrade"] },
+      { "id": "ACC_PAVED_CRANE_ROADS", "code": "ACC-PAV", "shortCode": "PAV", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Access (Roads & Docks)", "name": "Paved Heavy-Haul Crane Roads & Reinforced Turnouts", "offshoreName": "Dredged All-Weather Quay Berth & Heavy Ro-Ro Dock", "scope": "SITE ACCESS", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 125000, "durationLabel": "3.0 Days", "team": "External Civil / Marine Contractor", "loto": "Rolling Corridor Traffic Control", "minTier": 2, "otSensor": null, "effect": "Upgrades main access corridors to asphalt heavy-haul surfaces (or all-weather concrete quay berth offshore), cutting heavy crane/jack-up vessel mobilization time by -30% and removing wet-road load limits.", "perks": ["-30% heavy crane / jack-up vessel mobilization time", "Eliminates post-rain axle weight restrictions on primary corridors", "Faster heavy-component freight delivery to turbine pads"] },
+      { "id": "ACC_WATERWAY_WAYFINDING", "code": "ACC-NAV", "shortCode": "NAV", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Access (Roads & Docks)", "name": "Night Wayfinding Markers & Flood-Culvert Telemetry", "offshoreName": "High-Res Bathymetry, AIS Waterway Maps & Cable Charts", "scope": "SITE ACCESS", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 28000, "durationLabel": "1.0 Day", "team": "External Civil / Marine Contractor", "loto": "None (Site Route Instrumentation)", "minTier": 1, "otSensor": null, "effect": "Installs illuminated pad/feeder wayfinding and route hazard gauges (or high-resolution seabed & AIS channel charts offshore), cutting night and low-visibility crew transit delays by -35%.", "perks": ["-35% night and fog/storm crew transit speed penalty", "Prevents vessel anchor/cable conflict delays offshore", "Accelerates emergency responder site routing"] },
+      { "id": "ACC_SERVICE_FLEET_SPECIAL", "code": "ACC-SPT", "shortCode": "SPT", "category": "PLANT_ACCESS", "sysTab": "PLANT", "subGroup": "Access (Roads & Docks)", "name": "Winter Snowplow, De-Icer & Grader Fleet Kit", "offshoreName": "Dedicated Shallow-Draft Workboat & Fast Launch", "scope": "BAY-001 / DOCK", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 52000, "durationLabel": "1.5 Days", "team": "Fleet / Marine Procurement Vendor", "loto": "None (Commissioned at BAY-001 / Port)", "minTier": 1, "otSensor": null, "effect": "Adds heavy winter road-clearing attachments (or dedicated fast auxiliary workboat offshore), cutting severe-weather crew access cancellations by -45% and extending safe wave/snow transit limits.", "perks": ["-45% severe-weather crew access holds (snowdrifts or choppy seas)", "+1.0 m wave tolerance offshore / active snow-clearing onshore", "Keeps inspection & repair schedules moving in harsh seasons"] },
+
+      { "id": "HQ_CMO_OFFICE", "code": "HQ-CMO", "shortCode": "CMO", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Chief Marketing Officer (CMO) Office & Commercial Desk", "scope": "ADM-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 110000, "durationLabel": "2.0 Days", "team": "External Commercial Builder", "loto": "None (ADM-001 Interior Wing)", "minTier": 1, "otSensor": null, "effect": "Builds the commercial marketing wing and onboards a Chief Marketing Officer (+$35/hr staff overhead), increasing wholesale/merchant power revenue capture rate by +4% and managing regional outreach.", "perks": ["+4% active MWh revenue capture rate on wholesale & PPA settlement", "Dedicated regional utility & stakeholder communications office", "Always-on passive commercial boost once commissioned"] },
+      { "id": "HQ_CHIEF_ENGINEER", "code": "HQ-ENG", "shortCode": "ENG", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Chief Engineer Office & Reliability Desk", "scope": "ADM-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 125000, "durationLabel": "2.0 Days", "team": "External Commercial Builder", "loto": "None (ADM-001 Interior Wing)", "minTier": 1, "otSensor": null, "effect": "Builds the plant engineering office and onboards a Chief Reliability Engineer (+$40/hr staff overhead), cutting plant-wide maintenance work-order costs by -15% and extending serviced component life by +10%.", "perks": ["-15% plant-wide corrective & preventive maintenance OpEx", "+10% post-service equipment reliability interval", "Always-on engineering optimization across all assets"] },
+      { "id": "HQ_CFO_OFFICE", "code": "HQ-CFO", "shortCode": "CFO", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Chief Financial Officer (CFO) Office & Treasury Desk", "scope": "ADM-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 115000, "durationLabel": "2.0 Days", "team": "External Commercial Builder", "loto": "None (ADM-001 Interior Wing)", "minTier": 1, "otSensor": null, "effect": "Builds the finance & asset-management office and onboards a CFO (+$38/hr staff overhead), reducing plant-wide recurring operating overhead, insurance, and crane standby fees by -12%.", "perks": ["-12% recurring plant fixed operating & insurance overhead", "-12% heavy crane weather-standby daily fees", "Always-on OpEx efficiency multiplier"] },
+      { "id": "HQ_WILDLIFE_ECOLOGIST", "code": "HQ-ECO", "shortCode": "ECO", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Wildlife Ecologist Office & Migration Lab", "scope": "ADM-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 95000, "durationLabel": "2.0 Days", "team": "External Commercial Builder", "loto": "None (ADM-001 Interior Wing)", "minTier": 1, "otSensor": null, "effect": "Builds an on-site ecological lab and staffs a Lead Wildlife Ecologist (+$30/hr staff overhead), cutting seasonal avian and bat curtailment durations by -40% through live migration monitoring.", "perks": ["-40% seasonal avian and bat curtailment window duration", "Stacks with Avian Radar & Ultrasonic Bat hardware retrofits", "Maintains USFWS & ecological permit telemetry logs"] },
+      { "id": "HQ_SECURITY_CENTER", "code": "HQ-SOC", "shortCode": "SOC", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Dedicated Security Operations Center (SOC)", "scope": "ADM-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 130000, "durationLabel": "2.5 Days", "team": "External Security Integrator", "loto": "None (ADM-001 Hardened Suite)", "minTier": 1, "otSensor": null, "effect": "Builds a dedicated 24/7 security dispatch suite integrated with county 911/PSCC and USCG protocols (+$35/hr staff overhead), cutting Police, Fire, EMS, and USCG arrival times by -35%.", "perks": ["-35% 911 Police, Fire, EMS, and USCG response arrival time", "Direct PIDS/PACS live camera & access-badge verification desk", "Joint annual drills with local first-responder agencies"] },
+      { "id": "HQ_VISITORS_CENTER", "code": "HQ-VIS", "shortCode": "VIS", "category": "ADMIN_HQ", "sysTab": "HQ", "subGroup": "ADM-001 Offices", "name": "Wind Power Plant Visitor's Center & Viewing Pavilion", "scope": "ADM-001 / GAT-001", "scopeKind": "PLANT_UPGRADE", "access": "ALL", "capex": 145000, "durationLabel": "3.0 Days", "team": "External Commercial Builder", "loto": "None (Public Access Zone Outside Inner Fence)", "minTier": 1, "otSensor": null, "effect": "Constructs an educational wind-energy gallery and viewing pavilion at the public site entrance, generating +$650/day continuous tour & educational center revenue.", "perks": ["+$650/day steady non-grid public tour & educational revenue", "Hosts scheduled school visits and regional utility tours", "Located safely outside inner high-voltage security perimeter"] }
+    ]
+  }
+  </script>
+
+  <!-- =========================================================================
+       INTERACTIVE RENDERER (FINAL SPECIFICATION)
+       ========================================================================= -->
+  <script>
+    const DATA = JSON.parse(document.getElementById("bl100-catalog-data").textContent);
+
+    const state = {
+      scenarioKey: "onshore",
+      live: null,
+      activeTab: "TURBINES",
+      sysSubFilter: "ALL",
+      auditCat: "ALL",
+      catModal: { open: false, catFilter: "ALL", search: "", hideInstalled: false, selectedId: "INF_TX_LINE_UPRATE" },
+      modal: {
+        open: false,
+        step: 1,
+        step1Cat: "ALL",
+        step1Search: "",
+        step1HideBlocked: false,
+        projectId: null,
+        selectedModelId: null,
+        selectedRepowerUnitId: null,
+        selectedUnitIds: [],
+        notes: "",
+        ticketPage: 0
+      }
+    };
+
+    function fmtUsd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+    function cloneScenario(key) { return JSON.parse(JSON.stringify(DATA.scenarios[key])); }
+    function getDisplayName(item, sc) { return (sc.accessMode === "OFFSHORE" && item.offshoreName) ? item.offshoreName : item.name; }
+
+    function getItemCapex(item, sc) {
+      if (item.id === "SUB-TIER-UPG") return sc.substationTier >= 4 ? 0 : sc.nextSubTierCapex;
+      if (item.id === "BESS-RACK-NEXT") return sc.nextBessRack ? sc.nextBessRack.capex : 0;
+      if (item.id === "TURB-NEW-PAD") {
+        const eligible = DATA.turbineModels.filter(m => m.access === sc.accessMode);
+        return eligible.length ? eligible[0].capex : item.capex;
+      }
+      return item.capex;
+    }
+
+    function isItemApplicableToMap(item, sc) {
+      if (item.access === "ONSHORE" && sc.accessMode !== "ONSHORE") return false;
+      if (item.access === "OFFSHORE" && sc.accessMode !== "OFFSHORE") return false;
+      return true;
+    }
+
+    function isTurbineBusyWithRetrofit(unitId, sc) {
+      return sc.activeProjects.some(p => p.category === "TURBINE_RETROFIT" && ((p.targetUnits || []).includes(unitId) || p.target === unitId));
+    }
+
+    function getActiveRetrofitIdForTurbine(unitId, sc) {
+      const found = sc.activeProjects.find(p => p.category === "TURBINE_RETROFIT" && ((p.targetUnits || []).includes(unitId) || p.target === unitId));
+      return found ? found.projectId : null;
+    }
+
+    function isFactoryEquipped(t, item) {
+      if (item.id === "BLADE_ANTI_ICE_RETROFIT" && t.hasBladeHeaters) return true;
+      if (item.id === "HWRT_CONTROL_PACK" && t.hasHwrt) return true;
+      if (item.id === "STATCOM_REACTIVE_KIT" && t.hasStatcom) return true;
+      if (item.id === "OIL_DEBRIS_CMS" && t.archetype === "GEARED_DFIG" && t.hasOilCms) return true;
+      return false;
+    }
+
+    function isRetrofitNotApplicableToUnit(t, item, sc) {
+      if (!isItemApplicableToMap(item, sc)) return true;
+      if (item.gearedOnly && t.archetype !== "GEARED_DFIG") return true;
+      return false;
+    }
+
+    function isTurbineEligibleForRetrofit(t, item, sc) {
+      if (t.retrofits.includes(item.id)) return false;
+      if (isFactoryEquipped(t, item)) return false;
+      if (isRetrofitNotApplicableToUnit(t, item, sc)) return false;
+      if (sc && isTurbineBusyWithRetrofit(t.id, sc)) return false;
+      return true;
+    }
+
+    function evaluateItemStatus(item, sc) {
+      if (!isItemApplicableToMap(item, sc)) return { code: "MAP_NA", label: "Onshore Only", badgeClass: "badge-loto", canOrder: false, reason: "Not applicable to offshore marine sites." };
+
+      if (item.id === "SUB-TIER-UPG") {
+        if (sc.substationTier >= 4) return { code: "INSTALLED", label: "Tier 4 (MAX)", badgeClass: "badge-teal", canOrder: false, reason: "Substation is already at maximum Tier 4." };
+        if (sc.activeProjects.some(p => p.projectId === "SUB-TIER-UPG")) return { code: "ACTIVE", label: "In Progress", badgeClass: "badge-amber", canOrder: false, reason: "Substation construction already in progress." };
+        if (sc.cashUsd < sc.nextSubTierCapex) return { code: "LOW_CASH", label: "Need " + fmtUsd(sc.nextSubTierCapex), badgeClass: "badge-amber", canOrder: false, reason: "Insufficient capital." };
+        return { code: "READY", label: sc.substationTier === 0 ? "Build Tier 1" : "Ready -> T" + (sc.substationTier + 1), badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (item.id === "BESS-RACK-NEXT") {
+        if (!sc.nextBessRack || sc.bessBuilt >= sc.bessMax) return { code: "INSTALLED", label: "All Bays Built", badgeClass: "badge-teal", canOrder: false, reason: "All engineered BESS rack bays are built." };
+        if (sc.substationTier < sc.nextBessRack.reqTier) return { code: "LOCKED", label: "Requires T" + sc.nextBessRack.reqTier, badgeClass: "badge-amber", canOrder: false, reason: "Upgrade Substation Tier first." };
+        if (sc.activeProjects.some(p => p.projectId === "BESS-RACK-NEXT")) return { code: "ACTIVE", label: "In Progress", badgeClass: "badge-amber", canOrder: false, reason: "1 BESS rack project runs at a time." };
+        return { code: "READY", label: "Ready (" + sc.nextBessRack.id + ")", badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (item.id === "TURB-NEW-PAD") {
+        if (!sc.nextPad || sc.turbines.length >= sc.maxPads) return { code: "INSTALLED", label: "All Pads Built", badgeClass: "badge-teal", canOrder: false, reason: "All engineered pads are built." };
+        if (sc.substationTier < sc.nextPad.reqTier) return { code: "LOCKED", label: "Requires T" + sc.nextPad.reqTier, badgeClass: "badge-amber", canOrder: false, reason: "Upgrade Substation Tier first." };
+        if (sc.activeProjects.some(p => p.projectId === "TURB-NEW-PAD" || p.projectId === "TURB-REPOWER")) return { code: "ACTIVE", label: "Pad Slot Busy", badgeClass: "badge-amber", canOrder: false, reason: "1 turbine build/repower runs at a time." };
+        return { code: "READY", label: "Ready (Pad #" + sc.nextPad.padIndex + ")", badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (item.id === "TURB-REPOWER") {
+        if (sc.turbines.length === 0) return { code: "LOCKED", label: "No Turbines", badgeClass: "badge-loto", canOrder: false, reason: "Commission at least one turbine first." };
+        if (sc.activeProjects.some(p => p.projectId === "TURB-NEW-PAD" || p.projectId === "TURB-REPOWER")) return { code: "ACTIVE", label: "Build Slot Busy", badgeClass: "badge-amber", canOrder: false, reason: "1 turbine build/repower runs at a time." };
+        return { code: "READY", label: sc.turbines.length + " Eligible", badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (item.id === "WORK-HIRE-CREW") {
+        if (sc.substationTier < 1) return { code: "LOCKED", label: "Requires T1", badgeClass: "badge-amber", canOrder: false, reason: "Build Tier 1 Substation first." };
+        if (sc.crewsActive >= sc.crewsMax) return { code: "INSTALLED", label: "Cap (" + sc.crewsActive + "/" + sc.crewsMax + ")", badgeClass: "badge-teal", canOrder: false, reason: "Tier crew cap reached." };
+        return { code: "READY", label: "Slots " + sc.crewsActive + "/" + sc.crewsMax, badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (item.scopeKind === "TURBINE_RETROFIT") {
+        if (sc.turbines.length === 0) return { code: "LOCKED", label: "No Turbines", badgeClass: "badge-loto", canOrder: false, reason: "Commission a turbine first." };
+        if (sc.substationTier < item.minTier) return { code: "LOCKED", label: "Requires T" + item.minTier, badgeClass: "badge-amber", canOrder: false, reason: "Requires Substation Tier " + item.minTier + "." };
+        const elig = sc.turbines.filter(t => isTurbineEligibleForRetrofit(t, item, sc));
+        const cov = sc.turbines.filter(t => t.retrofits.includes(item.id) || isFactoryEquipped(t, item)).length;
+        if (elig.length === 0) {
+          return cov > 0
+            ? { code: "INSTALLED", label: "Covered (" + cov + "/" + sc.turbines.length + ")", badgeClass: "badge-teal", canOrder: false, reason: "All eligible idle turbines are already equipped." }
+            : { code: "LOCKED", label: "OEM / Busy", badgeClass: "badge-loto", canOrder: false, reason: "No eligible idle units available." };
+        }
+        return { code: "READY", label: cov + "/" + sc.turbines.length + " (" + elig.length + " Open)", badgeClass: "badge-sky", canOrder: true, reason: "" };
+      }
+
+      if (sc.installedPlantUpgrades.includes(item.id)) return { code: "INSTALLED", label: "Installed", badgeClass: "badge-teal", canOrder: false, reason: "Already installed and active." };
+      if (sc.activeProjects.some(p => p.projectId === item.id)) return { code: "ACTIVE", label: "In Progress", badgeClass: "badge-amber", canOrder: false, reason: "Construction currently in progress." };
+      if (sc.substationTier < item.minTier) return { code: "LOCKED", label: "Requires T" + item.minTier, badgeClass: "badge-amber", canOrder: false, reason: "Requires Substation Tier " + item.minTier + "." };
+      if (item.requiresBess && sc.bessBuilt < 1) return { code: "LOCKED", label: "Requires BESS", badgeClass: "badge-amber", canOrder: false, reason: "Commission at least 1 BESS rack bay first." };
+      if (sc.cashUsd < item.capex) return { code: "LOW_CASH", label: "Low Funds", badgeClass: "badge-amber", canOrder: false, reason: "Insufficient capital." };
+      return { code: "READY", label: "Available", badgeClass: "badge-sky", canOrder: true, reason: "" };
+    }
+
+    function setScenario(key) {
+      state.scenarioKey = key;
+      state.live = cloneScenario(key);
+      const mapBtns = { onshore: "btnScenOnshore", lategame: "btnScenLateGame", desert: "btnScenDesert", greenfield: "btnScenGreenfield", offshore: "btnScenOffshore" };
+      Object.entries(mapBtns).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("choice-active", k === key);
+      });
+      renderAll();
+    }
+
+    function switchMainTab(tab) {
+      state.activeTab = tab;
+      state.sysSubFilter = "ALL";
+      renderAll();
+    }
+
+    function renderHeaderAndKpis(sc) {
+      const holds = sc.activeProjects.filter(p => p.held).length;
+      const hqCount = DATA.catalog.filter(i => i.category === "ADMIN_HQ" && sc.installedPlantUpgrades.includes(i.id)).length;
+      const hqTotal = DATA.catalog.filter(i => i.category === "ADMIN_HQ").length;
+      const installedMw = sc.turbines.reduce((acc, t) => acc + t.mw, 0);
+      const retrofits = DATA.catalog.filter(i => i.scopeKind === "TURBINE_RETROFIT" && isItemApplicableToMap(i, sc));
+      let totalSlots = 0;
+      let coveredSlots = 0;
+      sc.turbines.forEach(t => {
+        retrofits.forEach(r => {
+          if (isRetrofitNotApplicableToUnit(t, r, sc)) return;
+          totalSlots++;
+          if (t.retrofits.includes(r.id) || isFactoryEquipped(t, r)) coveredSlots++;
+        });
+      });
+      const retrofitPct = totalSlots > 0 ? Math.round((coveredSlots / totalSlots) * 100) : 0;
+      const tierTrack = [1, 2, 3, 4].map(t => {
+        const cls = t <= sc.substationTier ? "done" : (t === sc.substationTier + 1 ? "next" : "");
+        return `<span class="tier-pill ${cls}">T${t}</span>`;
+      }).join('<span class="muted" style="font-size:9px;">&rarr;</span>');
+
+      return `
+        <div class="scada-card ${sc.substationTier === 0 ? "exc-amber" : ""}">
+          <div class="row-between">
+            <div>
+              <div style="font-size:15px; font-weight:700; color:#2DD4BF;">PLANT CONSTRUCTION, INFRASTRUCTURE &amp; CAPABILITY MATRIX</div>
+              <div class="mono muted" style="font-size:11px; margin-top:2px;">
+                Nameplate: <strong style="color:#E6EDF3;">${installedMw.toFixed(1)} MW</strong> &bull; Fleet Retrofit Coverage: <strong class="teal">${retrofitPct}%</strong> &bull; On-Site Crews: <strong style="color:#E6EDF3;">${sc.crewsActive}/${sc.crewsMax}</strong>
+              </div>
+            </div>
+            <div class="row-flex">
+              <button onclick="openCatalogModal()">Browse Project Catalog...</button>
+              <button onclick="openWalkthrough(null)" style="padding:6px 14px; font-weight:700;">New Project...</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid-4">
+          <div class="kpi-tile ${sc.substationTier === 0 ? "exc-amber" : ""}">
+            <div class="kpi-label">Substation Tier</div>
+            <div class="kpi-val ${sc.substationTier === 0 ? "amber" : "sky"}">${sc.substationTier === 0 ? "Tier 0 (Greenfield)" : "Tier " + sc.substationTier + " / 4"}</div>
+            <div class="tier-track">${tierTrack}</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">Pads &amp; BESS Build-Out</div>
+            <div class="kpi-val teal">${sc.turbines.length}/${sc.maxPads} Pads &bull; ${sc.bessBuilt}/${sc.bessMax} BESS</div>
+            <div class="kpi-sub">Tier Caps: ${sc.tierTurbineCap} Units &bull; ${sc.bessTierCap} Racks &bull; ${sc.crewsMax} Crews</div>
+          </div>
+          <div class="kpi-tile ${holds > 0 ? "exc-amber" : ""}">
+            <div class="kpi-label">Active Builds &amp; HQ Staff</div>
+            <div class="kpi-val ${holds > 0 ? "amber" : ""}">${sc.activeProjects.length} Active${holds > 0 ? " (" + holds + " Hold)" : ""}</div>
+            <div class="kpi-sub">ADM-001 Offices: ${hqCount}/${hqTotal} &bull; ${sc.installedPlantUpgrades.length} Upgrades</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-label">Available Capital (Cash)</div>
+            <div class="kpi-val sky">${fmtUsd(sc.cashUsd)}</div>
+            <div class="kpi-sub">Planned Window CapEx Funding</div>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       LOCKED TAB 1: TURBINES MATRIX (FROZEN LEFT COLS + MODEL ELLIPSIS TRUNCATION)
+       ========================================================================= */
+    function renderTurbinesMatrixTab(sc) {
+      const retrofits = DATA.catalog.filter(i => i.scopeKind === "TURBINE_RETROFIT" && isItemApplicableToMap(i, sc));
+      const padSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "TURB-NEW-PAD"), sc);
+      const repSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "TURB-REPOWER"), sc);
+
+      const mtxRows = sc.turbines.length
+        ? sc.turbines.map(t => {
+            let covered = 0;
+            let applicable = 0;
+            const activeRtrId = getActiveRetrofitIdForTurbine(t.id, sc);
+            const cells = retrofits.map(r => {
+              const fullName = getDisplayName(r, sc);
+              if (isRetrofitNotApplicableToUnit(t, r, sc)) {
+                return `<td title="${t.id} / ${fullName}: Not applicable"><span class="mtx-na">--</span></td>`;
+              }
+              applicable++;
+              if (t.retrofits.includes(r.id)) {
+                covered++;
+                return `<td title="${t.id} / ${fullName}: Installed Retrofit (${r.perks[0]})"><span class="mtx-pin mtx-inst">&#9679;</span></td>`;
+              }
+              if (isFactoryEquipped(t, r)) {
+                covered++;
+                return `<td title="${t.id} / ${fullName}: Factory OEM Equipped"><span class="mtx-pin mtx-oem">&#9670;</span></td>`;
+              }
+              if (activeRtrId === r.id) {
+                return `<td title="${t.id} / ${fullName}: Installing Now"><span class="mtx-pin mtx-busy">&#9680;</span></td>`;
+              }
+              if (sc.substationTier < r.minTier) {
+                return `<td title="${t.id} / ${fullName}: Requires Substation Tier ${r.minTier}"><span class="mtx-pin mtx-lock">T${r.minTier}</span></td>`;
+              }
+              const unitBusy = activeRtrId !== null;
+              return `<td title="${t.id} / ${fullName}: ${unitBusy ? "Unit busy (max 1 active retrofit/unit)" : "Available (" + fmtUsd(r.capex) + ") - click to order"}">
+                <button class="mtx-pin mtx-avail" ${unitBusy ? "disabled" : ""} onclick="openWalkthrough('${r.id}', '${t.id}')">&middot;</button>
+              </td>`;
+            }).join("");
+            return `
+              <tr>
+                <td class="freeze-1 teal" style="font-weight:700;">${t.id}</td>
+                <td class="freeze-2" title="${t.modelName} (${t.mw.toFixed(1)} MW)"><span class="model-trunc" style="color:#E6EDF3;">${t.modelName}</span></td>
+                <td class="freeze-3"><span class="teal" style="font-weight:700;">${covered}</span><span class="muted">/${applicable}</span></td>
+                ${cells}
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="${retrofits.length + 3}" style="padding:26px; text-align:center; color:#8B9EB0;">No turbines commissioned yet. Build Tier 1 Substation, then order your first turbine pad.</td></tr>`;
+
+      return `
+        <div class="banner-bar">
+          <div class="row-between">
+            <div>
+              <div class="banner-title">Turbine Fleet &amp; Retrofit Capability Matrix</div>
+              <div class="banner-hint">Frozen left columns with ellipsis model truncation (hover model name for full title). Click any <strong>&middot;</strong> pin or click a column header to batch-equip remaining units.</div>
+            </div>
+            <div class="row-flex">
+              <button class="btn-xs" ${padSt.canOrder ? "" : "disabled"} onclick="openWalkthrough('TURB-NEW-PAD')" title="${padSt.reason || "Order new turbine"}">Order New Turbine (${padSt.label})...</button>
+              <button class="btn-xs" ${repSt.canOrder ? "" : "disabled"} onclick="openWalkthrough('TURB-REPOWER')" title="${repSt.reason || "Repower unit"}">Repower Turbine...</button>
+            </div>
+          </div>
+          <div class="row-between">
+            <div class="row-flex mono" style="font-size:10.5px;">
+              <span><span class="teal">&#9679;</span> Installed</span>
+              <span><span class="sky">&#9670;</span> OEM Stock</span>
+              <span><span class="amber">&#9680;</span> In Progress</span>
+              <span><span class="muted">&middot;</span> Click Pin to Order</span>
+              <span class="muted">T2 Locked &bull; -- N/A</span>
+            </div>
+            <span class="mono muted" style="font-size:10.5px;">${sc.turbines.length}/${sc.maxPads} Pads &times; ${retrofits.length} Retrofit Columns</span>
+          </div>
+        </div>
+        <div class="matrix-scroll-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th class="freeze-1">Unit</th>
+                <th class="freeze-2">OEM Model</th>
+                <th class="freeze-3">Cov.</th>
+                ${retrofits.map(r => `<th class="col-hdr-btn" onclick="openBatchRemaining('${r.id}')" title="${getDisplayName(r, sc)} (${fmtUsd(r.capex)}) - Click header to batch-equip">${r.shortCode}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>${mtxRows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    /* =========================================================================
+       UNIFIED 3-COLUMN SYSTEM CARD GRID (SUBSTATION, BESS, WORKFORCE, PLANT)
+       ========================================================================= */
+    function renderBessBayRibbon(sc) {
+      const nextSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "BESS-RACK-NEXT"), sc);
+      const chips = Array.from({ length: sc.bessMax }, (_, idx) => {
+        const num = idx + 1;
+        const id = "RACK-0" + num;
+        if (num <= sc.bessBuilt) return `<div class="bay-chip online"><div class="row-between"><strong class="teal">${id}</strong><span class="teal">&#9679; ON</span></div><div class="muted" style="font-size:9.5px;">12 BMS Sensors</div></div>`;
+        const activeBay = sc.activeProjects.find(p => p.projectId === "BESS-RACK-NEXT");
+        if (num === sc.bessBuilt + 1 && activeBay) return `<div class="bay-chip building"><div class="row-between"><strong class="amber">${id}</strong><span class="amber">&#9680; BUILD</span></div><div class="amber" style="font-size:9.5px;">${activeBay.eta}</div></div>`;
+        if (num === sc.bessBuilt + 1 && nextSt.canOrder) return `<div class="bay-chip ready" onclick="openWalkthrough('BESS-RACK-NEXT')"><div class="row-between"><strong class="sky">${id}</strong><span class="sky">ORDER</span></div><div class="sky" style="font-size:9.5px;">${fmtUsd(sc.nextBessRack.capex)}</div></div>`;
+        const locked = num > sc.bessTierCap;
+        return `<div class="bay-chip" style="opacity:0.48;"><div class="row-between"><strong class="muted">${id}</strong><span class="muted">${locked ? "LOCK" : "NEXT"}</span></div><div class="muted" style="font-size:9.5px;">${locked ? "Tier Cap" : "Sequential"}</div></div>`;
+      }).join("");
+      return `<div class="bess-bay-ribbon">${chips}</div>`;
+    }
+
+    function renderSystemCardGridTab(sysTabKey, title, hint, primaryBtnHtml, sc) {
+      const allItems = DATA.catalog.filter(i => i.sysTab === sysTabKey && isItemApplicableToMap(i, sc));
+      const subGroups = [...new Set(allItems.map(i => i.subGroup))];
+      const filteredItems = state.sysSubFilter === "ALL" ? allItems : allItems.filter(i => i.subGroup === state.sysSubFilter);
+      const installedCount = allItems.filter(i => evaluateItemStatus(i, sc).code === "INSTALLED").length;
+
+      const subFilterRow = subGroups.length > 1 ? `
+        <div class="row-between" style="margin-top:2px;">
+          <div class="row-flex">
+            <button class="btn-xs ${state.sysSubFilter === "ALL" ? "choice-active" : ""}" onclick="state.sysSubFilter='ALL'; renderAll();">All (${allItems.length})</button>
+            ${subGroups.map(g => `<button class="btn-xs ${state.sysSubFilter === g ? "choice-active" : ""}" onclick="state.sysSubFilter='${g}'; renderAll();">${g} (${allItems.filter(x => x.subGroup === g).length})</button>`).join("")}
+          </div>
+          <span class="mono muted" style="font-size:10.5px;">${installedCount} / ${allItems.length} Installed</span>
+        </div>` : "";
+
+      const cards = filteredItems.map(item => {
+        const st = evaluateItemStatus(item, sc);
+        const cap = getItemCapex(item, sc);
+        const isInst = st.code === "INSTALLED";
+        const isAct = st.code === "ACTIVE";
+        const btnLabel = isInst ? "Installed" : (isAct ? "In Progress" : (st.canOrder ? "Order..." : st.label));
+        return `
+          <div class="sys-card ${isInst ? "installed" : (isAct ? "active-build" : "")}">
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <div class="row-between">
+                <div class="row-flex"><span class="badge badge-sky">${item.code}</span><span class="badge">${item.scope}</span></div>
+                <span class="badge ${st.badgeClass}">${isInst ? "&#9679; INSTALLED" : (isAct ? "&#9680; BUILDING" : st.label)}</span>
+              </div>
+              <div style="font-size:13px; font-weight:700; color:#F8FAFC;">${getDisplayName(item, sc)}</div>
+              <div style="font-size:11.5px; color:#CBD5E1;">${item.effect}</div>
+              <ul style="padding-left:15px; font-size:11px; color:#94A3B8;">
+                ${item.perks.map(p => `<li style="margin-bottom:2px;">${p}</li>`).join("")}
+              </ul>
+              ${item.otSensor ? `<div class="mono teal" style="font-size:10px;">OT: ${item.otSensor}</div>` : ""}
+            </div>
+            <div class="row-between" style="border-top:1px solid #223042; padding-top:8px; margin-top:4px;">
+              <div>
+                <div class="kpi-label">Est. CapEx</div>
+                <div class="mono sky" style="font-size:13.5px; font-weight:700;">${cap > 0 ? fmtUsd(cap) : "MAX"} <span class="muted" style="font-size:10px; font-weight:400;">&bull; ${item.durationLabel}</span></div>
+              </div>
+              <button class="btn-xs" ${st.canOrder ? "" : "disabled"} onclick="openWalkthrough('${item.id}')" title="${st.reason || "Configure and order in walkthrough"}" style="padding:5px 11px;">
+                ${btnLabel}
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="banner-bar">
+          <div class="row-between">
+            <div>
+              <div class="banner-title">${title}</div>
+              <div class="banner-hint">${hint}</div>
+            </div>
+            <div class="row-flex">${primaryBtnHtml}</div>
+          </div>
+          ${subFilterRow}
+        </div>
+        ${sysTabKey === "BESS" ? renderBessBayRibbon(sc) : ""}
+        <div class="card-grid-3">${cards}</div>`;
+    }
+
+    /* =========================================================================
+       TAB 6: ADMIN HQ 3-COLUMN CARD GRID (ADM-001)
+       ========================================================================= */
+    function renderAdminHqTab(sc) {
+      const hqItems = DATA.catalog.filter(i => i.category === "ADMIN_HQ");
+      const builtCount = hqItems.filter(i => sc.installedPlantUpgrades.includes(i.id)).length;
+      const cards = hqItems.map(item => {
+        const st = evaluateItemStatus(item, sc);
+        const isInst = st.code === "INSTALLED";
+        const isAct = st.code === "ACTIVE";
+        const btnLabel = isInst ? "Commissioned" : (isAct ? "In Progress" : (st.canOrder ? "Build Office..." : st.label));
+        return `
+          <div class="sys-card ${isInst ? "installed" : (isAct ? "active-build" : "")}">
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="row-between">
+                <span class="badge badge-sky">${item.code}</span>
+                <span class="badge ${st.badgeClass}">${isInst ? "&#9679; STAFFED & ACTIVE" : (isAct ? "&#9680; BUILDING" : st.label)}</span>
+              </div>
+              <div style="font-size:13px; font-weight:700; color:#F8FAFC;">${item.name}</div>
+              <div style="font-size:11.5px; color:#CBD5E1;">${item.effect}</div>
+              <ul style="padding-left:15px; font-size:11px; color:#94A3B8;">
+                ${item.perks.map(p => `<li style="margin-bottom:2px;">${p}</li>`).join("")}
+              </ul>
+            </div>
+            <div class="row-between" style="border-top:1px solid #223042; padding-top:8px; margin-top:4px;">
+              <div>
+                <div class="kpi-label">Office Build CapEx</div>
+                <div class="mono sky" style="font-size:13.5px; font-weight:700;">${fmtUsd(item.capex)} <span class="muted" style="font-size:10px; font-weight:400;">&bull; ${item.durationLabel}</span></div>
+              </div>
+              <button class="btn-xs" ${st.canOrder ? "" : "disabled"} onclick="openWalkthrough('${item.id}')" title="${st.reason || "Build office and onboard specialist staff"}" style="padding:5px 11px;">
+                ${btnLabel}
+              </button>
+            </div>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="banner-bar">
+          <div class="row-between">
+            <div>
+              <div class="banner-title">Admin HQ (ADM-001) Executive Offices, SOC &amp; Public Wings</div>
+              <div class="banner-hint">Construct dedicated offices and onboard permanent specialist staff delivering continuous plant-wide operational, financial, ecological, and emergency-response boosts.</div>
+            </div>
+            <span class="badge badge-teal">${builtCount} / ${hqItems.length} Offices Staffed</span>
+          </div>
+        </div>
+        <div class="card-grid-3">${cards}</div>`;
+    }
+
+    function renderActiveProjectsTab(sc) {
+      const rows = sc.activeProjects.length === 0
+        ? `<tr><td colspan="7" style="text-align:center; padding:26px; color:#8B9EB0;">No active construction or upgrade projects.</td></tr>`
+        : sc.activeProjects.map(p => `
+            <tr>
+              <td><button class="wo-tag" onclick="alert('Opens WorkOrderDetailWindow for ${p.woId} (BL-096 WorkTicketView).')">${p.woId}</button></td>
+              <td style="color:#F8FAFC; font-weight:600; font-family:'Segoe UI',sans-serif;">${p.title}</td>
+              <td><span class="badge">${p.target}</span></td>
+              <td>
+                <div>${p.phase}</div>
+                <div class="progress-bar-bg" style="margin-top:4px;"><div class="progress-bar-fill ${p.held ? "held" : ""}" style="width:${p.progressPct}%;"></div></div>
+              </td>
+              <td class="sky" style="font-weight:700;">${fmtUsd(p.capex)}</td>
+              <td>${p.held ? `<span class="badge badge-amber">GATE HOLD</span><div class="amber" style="font-size:10px; margin-top:2px;">${p.holdReason}</div>` : `<span class="badge badge-teal">ADVANCING</span><div class="muted" style="font-size:10px; margin-top:2px;">${p.eta}</div>`}</td>
+              <td><button class="btn-xs" onclick="alert('Opens WorkOrderDetailWindow for ${p.woId}.')">Inspect WO</button></td>
+            </tr>`).join("");
+
+      return `
+        <div class="banner-bar">
+          <div class="row-between">
+            <div>
+              <div class="banner-title">Active Infrastructure Builds, Retrofits &amp; HQ Construction</div>
+              <div class="banner-hint">Single-click any WO-ID tag to open Work Order Details. Major Infrastructure runs 1 per track; Retrofits, Upgrades &amp; HQ Offices run in parallel (max 1 retrofit per turbine).</div>
+            </div>
+            <span class="badge badge-teal">Showing ${sc.activeProjects.length} Active</span>
+          </div>
+        </div>
+        <div class="active-table-wrap">
+          <table class="scada-table">
+            <thead><tr><th>WO-ID</th><th>Project Title</th><th>Target</th><th>Phase &amp; Progress</th><th>CapEx</th><th>Safety Gate / ETA</th><th>Action</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderWindow(sc) {
+      const holds = sc.activeProjects.filter(p => p.held).length;
+      let tabInner = "";
+      if (state.activeTab === "TURBINES") {
+        tabInner = renderTurbinesMatrixTab(sc);
+      } else if (state.activeTab === "SUBSTATION") {
+        const subSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "SUB-TIER-UPG"), sc);
+        tabInner = renderSystemCardGridTab("SUBSTATION", "Substation, Feeders, Power Bus, Transmission, Diesel & UPS",
+          "Sequential substation tier capacity expansion plus collector feeders, dual-ring HV bus, POI transmission DLR, black-start diesel, station UPS, and transformer cooling/DGA.",
+          `<button class="btn-xs" ${subSt.canOrder ? "" : "disabled"} onclick="openWalkthrough('SUB-TIER-UPG')">Upgrade Substation (${subSt.label})...</button>`, sc);
+      } else if (state.activeTab === "BESS") {
+        const nextSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "BESS-RACK-NEXT"), sc);
+        tabInner = renderSystemCardGridTab("BESS", "BESS Rack Bays & Storage Systems (BES-001)",
+          "Pre-engineered sequential rack bay status strip plus BESS liquid chiller, off-gas runaway detection, and SiC PCS inverter upgrades.",
+          `<button class="btn-xs" ${nextSt.canOrder ? "" : "disabled"} onclick="openWalkthrough('BESS-RACK-NEXT')">Order Next BESS Rack (${nextSt.label})...</button>`, sc);
+      } else if (state.activeTab === "WORKFORCE") {
+        const crewSt = evaluateItemStatus(DATA.catalog.find(i => i.id === "WORK-HIRE-CREW"), sc);
+        tabInner = renderSystemCardGridTab("WORKFORCE", "Workforce Field Gear & O&M Maintenance Bay (BAY-001)",
+          "Plant field crew capacity, mobility/tooling gear, plus BAY-001 spares crib, crew break room/bunks, heavy lifts/crane, and calibration bench.",
+          `<button class="btn-xs" ${crewSt.canOrder ? "" : "disabled"} onclick="openWalkthrough('WORK-HIRE-CREW')">Hire Plant Field Crew (${crewSt.label})...</button>`, sc);
+      } else if (state.activeTab === "PLANT") {
+        tabInner = renderSystemCardGridTab("PLANT", "Plant Environment, Perimeter Security & Access Services (Roads / Docks)",
+          "Site-wide avian radar, grounding, backup met/ice telemetry, perimeter security, and civil/marine access infrastructure for " + sc.accessMode + " operations.",
+          `<span class="badge badge-sky">Site Access: ${sc.accessMode}</span>`, sc);
+      } else if (state.activeTab === "HQ") {
+        tabInner = renderAdminHqTab(sc);
+      } else {
+        tabInner = renderActiveProjectsTab(sc);
+      }
+
+      const hqBuilt = DATA.catalog.filter(i => i.category === "ADMIN_HQ" && sc.installedPlantUpgrades.includes(i.id)).length;
+
+      return `
+        ${renderHeaderAndKpis(sc)}
+        <div class="tab-section">
+          <div class="tab-bar">
+            <button class="tab-btn tab-w-turbines ${state.activeTab === "TURBINES" ? "choice-active" : ""}" onclick="switchMainTab('TURBINES')">Turbines (${sc.turbines.length}/${sc.maxPads})</button>
+            <button class="tab-btn tab-w-sub ${state.activeTab === "SUBSTATION" ? "choice-active" : ""}" onclick="switchMainTab('SUBSTATION')">Substation &amp; Grid (T${sc.substationTier})</button>
+            <button class="tab-btn tab-w-bess ${state.activeTab === "BESS" ? "choice-active" : ""}" onclick="switchMainTab('BESS')">BESS (${sc.bessBuilt}/${sc.bessMax})</button>
+            <button class="tab-btn ${state.activeTab === "WORKFORCE" ? "choice-active" : ""}" onclick="switchMainTab('WORKFORCE')">Workforce &amp; Bay</button>
+            <button class="tab-btn ${state.activeTab === "PLANT" ? "choice-active" : ""}" onclick="switchMainTab('PLANT')">Plant &amp; Access</button>
+            <button class="tab-btn tab-w-hq ${state.activeTab === "HQ" ? "choice-active" : ""}" onclick="switchMainTab('HQ')">Admin HQ (${hqBuilt}/6)</button>
+            <button class="tab-btn tab-w-active ${state.activeTab === "ACTIVE" ? "choice-active" : (holds > 0 ? "tab-alert" : "")}" onclick="switchMainTab('ACTIVE')">Active Projects (${sc.activeProjects.length})</button>
+          </div>
+          <div class="tab-content">${tabInner}</div>
+        </div>
+        <div class="wpf-footer-clean">
+          <button style="min-width:104px; font-weight:700;" onclick="alert('Closes Plant Construction console.')">CLOSE</button>
+        </div>`;
+    }
+
+    /* =========================================================================
+       TURBINE DETAIL TAB 6 READ-ONLY SUMMARY & DEEP-LINK PREVIEW
+       ========================================================================= */
+    function renderTurbineDetailTab6Preview(sc) {
+      const target = document.getElementById("turbineDetailTab6Preview");
+      if (!target) return;
+      if (!sc.turbines.length) {
+        target.innerHTML = `<div class="panel-box muted" style="font-size:12px;">No turbines commissioned in this greenfield scenario yet. Build Tier 1 Substation and order your first turbine to inspect Tab 6.</div>`;
+        return;
+      }
+      const u = sc.turbines[0];
+      const retrofits = DATA.catalog.filter(i => i.scopeKind === "TURBINE_RETROFIT");
+      const instPills = u.retrofits.map(id => {
+        const r = retrofits.find(x => x.id === id);
+        return `<span class="badge badge-teal">&#9679; ${r ? r.shortCode + " - " + r.name.split(" (")[0] : id}</span>`;
+      });
+      const oemPills = retrofits.filter(r => isFactoryEquipped(u, r)).map(r => `<span class="badge badge-sky">&#9670; OEM: ${r.shortCode}</span>`);
+      const activeRtrId = getActiveRetrofitIdForTurbine(u.id, sc);
+      const activeBadge = activeRtrId ? `<span class="badge badge-amber">&#9680; Installing ${activeRtrId}</span>` : "";
+
+      target.innerHTML = `
+        <div class="scada-card" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="row-between">
+            <div>
+              <span class="mono teal" style="font-weight:700; font-size:13px;">${u.id}</span>
+              <span style="color:#F8FAFC; font-weight:600; margin-left:6px;">${u.modelName}</span>
+            </div>
+            <span class="badge">Health ${u.health}%</span>
+          </div>
+          <div class="panel-box">
+            <div class="kpi-label" style="margin-bottom:5px;">Installed Retrofits &amp; Factory OEM Capabilities (Read-Only)</div>
+            <div class="row-flex">
+              ${instPills.join("") || '<span class="muted" style="font-size:11px;">No aftermarket retrofits installed yet.</span>'}
+              ${oemPills.join("")}
+              ${activeBadge}
+            </div>
+          </div>
+          <div class="row-between" style="border-top:1px solid #223042; padding-top:8px;">
+            <div>
+              <div class="kpi-label">Est. Repower Salvage Credit</div>
+              <div class="mono sky" style="font-size:13.5px; font-weight:700;">${fmtUsd(u.salvageUsd)}</div>
+            </div>
+            <button onclick="switchMainTab('TURBINES'); document.getElementById('constructionWindow').scrollIntoView({behavior:'smooth'});" style="font-weight:700;">
+              Manage Retrofits &amp; Repower...
+            </button>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       DEDICATED "BROWSE PROJECT CATALOG..." MODAL
+       ========================================================================= */
+    function openCatalogModal() {
+      state.catModal.open = true;
+      document.getElementById("catalogModal").classList.add("open");
+      renderCatalogModal();
+    }
+
+    function closeCatalogModal() {
+      state.catModal.open = false;
+      document.getElementById("catalogModal").classList.remove("open");
+    }
+
+    function renderCatalogModal() {
+      const sc = state.live;
+      const cm = state.catModal;
+      const items = DATA.catalog.filter(item => {
+        if (cm.catFilter !== "ALL" && item.category !== cm.catFilter) return false;
+        const st = evaluateItemStatus(item, sc);
+        if (cm.hideInstalled && (st.code === "INSTALLED" || st.code === "MAP_NA")) return false;
+        if (cm.search.trim()) {
+          const q = cm.search.trim().toLowerCase();
+          if (!(getDisplayName(item, sc) + " " + item.code + " " + item.effect + " " + item.scope).toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+
+      let sel = items.find(i => i.id === cm.selectedId) || items[0] || DATA.catalog[0];
+      if (sel) cm.selectedId = sel.id;
+      const selSt = evaluateItemStatus(sel, sc);
+      const selCapex = getItemCapex(sel, sc);
+
+      const chips = [{ id: "ALL", short: "All (" + DATA.catalog.length + ")" }, ...DATA.categories.map(c => ({ id: c.id, short: c.short + " (" + DATA.catalog.filter(i => i.category === c.id).length + ")" }))]
+        .map(c => `<button class="btn-xs ${cm.catFilter === c.id ? "choice-active" : ""}" onclick="state.catModal.catFilter='${c.id}'; renderCatalogModal();">${c.short}</button>`).join("");
+
+      const rows = items.map(item => {
+        const st = evaluateItemStatus(item, sc);
+        const cap = getItemCapex(item, sc);
+        return `
+          <tr class="${sel && sel.id === item.id ? "row-selected" : ""}" onclick="state.catModal.selectedId='${item.id}'; renderCatalogModal();" ondblclick="${st.canOrder ? `closeCatalogModal(); openWalkthrough('${item.id}');` : ""}">
+            <td class="teal" style="font-weight:700;">${item.code}</td>
+            <td style="color:#F8FAFC; font-family:'Segoe UI',sans-serif; font-weight:600;">${getDisplayName(item, sc)}</td>
+            <td>${item.scope}</td>
+            <td class="sky" style="font-weight:700;">${cap > 0 ? fmtUsd(cap) : "MAX"}</td>
+            <td>${item.durationLabel}</td>
+            <td><span class="badge ${st.badgeClass}">${st.label}</span></td>
+          </tr>`;
+      }).join("");
+
+      document.getElementById("catalogModalContent").innerHTML = `
+        <div class="banner-bar" style="flex-shrink:0;">
+          <div class="row-between">
+            <div>
+              <div class="banner-title">Full Project &amp; Infrastructure Catalog Browser</div>
+              <div class="banner-hint">Click any installed, active, or available project to inspect cross-functional specs and synergies.</div>
+            </div>
+            <div class="row-flex">
+              <label style="font-size:11px; color:#CBD5E1; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+                <input type="checkbox" ${cm.hideInstalled ? "checked" : ""} onchange="state.catModal.hideInstalled=this.checked; renderCatalogModal();" />
+                Hide Installed / N/A
+              </label>
+              <input type="text" placeholder="Search all 52 projects..." value="${cm.search}" oninput="state.catModal.search=this.value; renderCatalogModal();" style="width:170px;" />
+              <button class="btn-clear" onclick="state.catModal.search=''; renderCatalogModal();">&times;</button>
+              <span class="badge badge-teal">Showing ${items.length} / ${DATA.catalog.length}</span>
+            </div>
+          </div>
+          <div class="row-flex">${chips}</div>
+        </div>
+        <div class="split-a">
+          <div class="table-scroll">
+            <table class="scada-table">
+              <thead><tr><th>Code</th><th>Project / Upgrade</th><th>Scope</th><th>Est. CapEx</th><th>Duration</th><th>Readiness</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="6" style="padding:24px; text-align:center; color:#8B9EB0;">No matching projects.</td></tr>'}</tbody>
+            </table>
+          </div>
+          <div class="inspector-pane">
+            <div class="row-between"><span class="badge badge-sky">${sel.code} &bull; ${sel.scope}</span><span class="badge ${selSt.badgeClass}">${selSt.label}</span></div>
+            <div style="font-size:15px; font-weight:700; color:#F8FAFC;">${getDisplayName(sel, sc)}</div>
+            <div class="metrics-2">
+              <div class="metric-box"><div class="kpi-label">Estimated CapEx</div><div class="metric-cost">${selCapex > 0 ? fmtUsd(selCapex) : "MAX"}</div><div class="kpi-sub">${sel.capexDynamic ? "Map / Model Scaled" : "Fixed Catalog Cost"}</div></div>
+              <div class="metric-box"><div class="kpi-label">Planned Window</div><div class="metric-time">${sel.durationLabel}</div><div class="kpi-sub">${sel.team}</div></div>
+            </div>
+            <div class="panel-box">
+              <div class="kpi-label" style="margin-bottom:5px;">Observable Engineering Specs</div>
+              <div style="font-size:12px; color:#E2E8F0; margin-bottom:6px;">${sel.effect}</div>
+              <ul style="padding-left:16px; font-size:11.5px; color:#CBD5E1;">${sel.perks.map(p => `<li style="margin-bottom:2px;">${p}</li>`).join("")}</ul>
+            </div>
+            <div class="panel-box">
+              <div class="kpi-label" style="margin-bottom:4px;">Safety Gate &amp; Prerequisites</div>
+              <div class="mono" style="font-size:11px; color:#CBD5E1;">Safety: ${sel.loto}</div>
+              <div class="mono" style="font-size:11px; color:#CBD5E1; margin-top:3px;">Min Substation Tier: T${sel.minTier}${sel.requiresBess ? " &bull; >= 1 BESS Rack" : ""}</div>
+              ${sel.otSensor ? `<div class="mono teal" style="font-size:11px; margin-top:3px;">4-Tier OT: ${sel.otSensor}</div>` : ""}
+            </div>
+            <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="mono ${selSt.canOrder ? "muted" : "amber"}" style="font-size:10.5px;">${selSt.reason || "Ready to configure."}</span>
+              <button ${selSt.canOrder ? "" : "disabled"} onclick="closeCatalogModal(); openWalkthrough('${sel.id}');" style="padding:7px 14px; font-weight:700;">Configure &amp; Order...</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* =========================================================================
+       LOCKED NEW PROJECT WALKTHROUGH (LOCKED COMPACT B: ALL ROWS INSPECTABLE!)
+       ========================================================================= */
+    function openBatchRemaining(retrofitId) {
+      const sc = state.live;
+      const item = DATA.catalog.find(i => i.id === retrofitId);
+      if (!item) return;
+      const readyIds = sc.turbines.filter(t => isTurbineEligibleForRetrofit(t, item, sc)).map(t => t.id);
+      if (readyIds.length === 0) return;
+      openWalkthrough(retrofitId, null);
+      state.modal.selectedUnitIds = readyIds;
+      renderWalkthrough();
+    }
+
+    function openWalkthrough(projectId, preselectedUnitId) {
+      const sc = state.live;
+      state.modal.open = true;
+      state.modal.ticketPage = 0;
+      state.modal.notes = "";
+
+      if (projectId) {
+        const it = DATA.catalog.find(i => i.id === projectId);
+        state.modal.projectId = projectId;
+        state.modal.step1Cat = "ALL";
+        state.modal.step = 2;
+        initStep2Defaults(projectId, preselectedUnitId || null);
+      } else {
+        const firstReady = DATA.catalog.find(i => evaluateItemStatus(i, sc).canOrder) || DATA.catalog[0];
+        state.modal.projectId = firstReady.id;
+        state.modal.step1Cat = "ALL";
+        state.modal.step = 1;
+        initStep2Defaults(firstReady.id, null);
+      }
+      document.getElementById("walkthroughModal").classList.add("open");
+      renderWalkthrough();
+    }
+
+    function closeWalkthrough() {
+      state.modal.open = false;
+      document.getElementById("walkthroughModal").classList.remove("open");
+    }
+
+    function initStep2Defaults(projectId, preselectedUnitId) {
+      const sc = state.live;
+      const item = DATA.catalog.find(i => i.id === projectId);
+      const mapModels = DATA.turbineModels.filter(m => m.access === sc.accessMode && m.minTier <= Math.max(1, sc.substationTier));
+      state.modal.selectedModelId = (mapModels[0] || DATA.turbineModels[0]).id;
+      if (item && item.scopeKind === "REPOWER") {
+        state.modal.selectedRepowerUnitId = preselectedUnitId || (sc.turbines[0] ? sc.turbines[0].id : null);
+        const curUnit = sc.turbines.find(t => t.id === state.modal.selectedRepowerUnitId);
+        const better = mapModels.find(m => !curUnit || m.id !== curUnit.modelId) || mapModels[0];
+        state.modal.selectedModelId = better ? better.id : null;
+      } else if (item && item.scopeKind === "TURBINE_RETROFIT") {
+        const eligible = sc.turbines.filter(t => isTurbineEligibleForRetrofit(t, item, sc)).map(t => t.id);
+        state.modal.selectedUnitIds = (preselectedUnitId && eligible.includes(preselectedUnitId)) ? [preselectedUnitId] : (eligible.length ? [eligible[0]] : []);
+      } else {
+        state.modal.selectedUnitIds = [];
+      }
+    }
+
+    function buildWalkthroughTickets() {
+      const sc = state.live;
+      const item = DATA.catalog.find(i => i.id === state.modal.projectId);
+      if (!item) return [];
+
+      let totalCapex = getItemCapex(item, sc);
+      let targetLabel = item.scope;
+      let projKey = item.category === "INFRASTRUCTURE" ? "CONSTR" : (item.category === "ADMIN_HQ" ? "HQ" : "UPGRD");
+      let masterTitleCode = "[" + item.code + "]";
+      let masterTitleName = " - " + getDisplayName(item, sc);
+      let desc = item.effect;
+      let tickets = [];
+
+      if (item.scopeKind === "NEW_PAD" && sc.nextPad) {
+        const model = DATA.turbineModels.find(m => m.id === state.modal.selectedModelId) || DATA.turbineModels[0];
+        totalCapex = model.capex;
+        targetLabel = sc.nextPad.turbineId + " (Pad #" + sc.nextPad.padIndex + ")";
+        masterTitleName = " - Build " + sc.nextPad.turbineId + " (" + model.name + ", Pad #" + sc.nextPad.padIndex + ")";
+        desc = "Phased 4-stage infrastructure wind turbine construction on " + sc.nextPad.feederId + ". Includes heavy crane mobilization, rotor erection, and feeder tie-in commissioning.";
+        tickets.push({
+          role: "MASTER", woId: "CONSTR-" + sc.nextPad.turbineId, projKey: "CONSTR", target: targetLabel,
+          code: masterTitleCode, name: masterTitleName, cost: totalCapex, costSub: "Map-adjusted installed CapEx",
+          timing: "4 Phased Stages", timingSub: "Planned Window • Crane + lift clearance",
+          desc, team: item.team, assignee: "Capital Construction Contractor", safety: "LOTO + CORRIDOR",
+          safetyDetail: sc.nextPad.adjUnits.length ? "Adjacent Park/LOTO: " + sc.nextPad.adjUnits.join(", ") : "Greenfield Pad (No Adjacent Units)",
+          links: item.phases.map((ph, idx) => ({ rel: "CHILD", id: "CONSTR-" + sc.nextPad.turbineId + "-P" + (idx + 1), title: ph }))
+        });
+        item.phases.forEach((ph, idx) => {
+          tickets.push({
+            role: "PHASE " + (idx + 1) + "/4", woId: "CONSTR-" + sc.nextPad.turbineId + "-P" + (idx + 1), projKey: "CONSTR", target: targetLabel,
+            code: "[PHASE-" + (idx + 1) + "]", name: " - " + ph, cost: 0, costSub: "Funded under Master Project CapEx",
+            timing: "Stage " + (idx + 1) + " of 4", timingSub: "Auto-advances when prior phase completes",
+            desc: "Linked child phase of " + masterTitleName.slice(3) + ". " + item.loto + ".",
+            team: item.team, assignee: idx === 1 || idx === 2 ? "Heavy Lift Crane Crew" : "Capital Construction Contractor",
+            safety: idx === 3 ? "ELECTRICAL LOTO" : "SITE SAFETY", safetyDetail: item.loto,
+            links: [{ rel: "PARENT", id: "CONSTR-" + sc.nextPad.turbineId, title: masterTitleName.slice(3) }]
+          });
+        });
+        return tickets;
+      }
+
+      if (item.scopeKind === "REPOWER") {
+        const unit = sc.turbines.find(t => t.id === state.modal.selectedRepowerUnitId) || sc.turbines[0];
+        const model = DATA.turbineModels.find(m => m.id === state.modal.selectedModelId) || DATA.turbineModels[0];
+        const netCapex = Math.max(0, model.capex - (unit ? unit.salvageUsd : 0));
+        targetLabel = unit ? unit.id : "UNIT";
+        masterTitleName = " - Repower " + targetLabel + " (" + (unit ? unit.modelName : "") + " -> " + model.name + ")";
+        desc = "Phased turbine repowering on existing pad. Gross CapEx " + fmtUsd(model.capex) + " minus health-scaled salvage credit " + fmtUsd(unit ? unit.salvageUsd : 0) + " = Net CapEx " + fmtUsd(netCapex) + ".";
+        tickets.push({
+          role: "MASTER", woId: "REPW-" + targetLabel, projKey: "CONSTR", target: targetLabel,
+          code: "[INF-RPW]", name: masterTitleName, cost: netCapex, costSub: "Net CapEx after " + fmtUsd(unit ? unit.salvageUsd : 0) + " salvage credit",
+          timing: "4 Stages (Fast Fdn)", timingSub: "Planned Window • Foundation reuse cuts Stage 1 by 50%",
+          desc, team: item.team, assignee: "Capital Construction Contractor", safety: "UNIT + CORRIDOR LOTO",
+          safetyDetail: "Requires " + targetLabel + " Park + LOTO before crane disassembly.",
+          links: item.phases.map((ph, idx) => ({ rel: "CHILD", id: "REPW-" + targetLabel + "-P" + (idx + 1), title: ph }))
+        });
+        item.phases.forEach((ph, idx) => {
+          tickets.push({
+            role: "PHASE " + (idx + 1) + "/4", woId: "REPW-" + targetLabel + "-P" + (idx + 1), projKey: "CONSTR", target: targetLabel,
+            code: "[PHASE-" + (idx + 1) + "]", name: " - " + ph, cost: 0, costSub: "Included in Master Net CapEx",
+            timing: "Stage " + (idx + 1) + " of 4", timingSub: "Sequential construction phase",
+            desc: "Linked phase of turbine repowering on " + targetLabel + ".", team: item.team, assignee: "Capital Construction Contractor",
+            safety: "LOTO REQUIRED", safetyDetail: item.loto,
+            links: [{ rel: "PARENT", id: "REPW-" + targetLabel, title: masterTitleName.slice(3) }]
+          });
+        });
+        return tickets;
+      }
+
+      if (item.scopeKind === "TURBINE_RETROFIT") {
+        const units = state.modal.selectedUnitIds;
+        const batchCapex = item.capex * units.length;
+        if (units.length > 1) {
+          tickets.push({
+            role: "MASTER", woId: "RTR-" + item.shortCode + "-BATCH", projKey: "UPGRD", target: units.length + " TURBINES",
+            code: "[" + item.code + "]", name: " - Batch Retrofit: " + getDisplayName(item, sc) + " (" + units.join(", ") + ")",
+            cost: batchCapex, costSub: units.length + " units x " + fmtUsd(item.capex) + " each",
+            timing: item.durationLabel + " / unit", timingSub: "Planned Window • Parallel install (max 1 retrofit/unit)",
+            desc: item.effect, team: item.team, assignee: "External Contractor", safety: "PER-UNIT LOTO",
+            safetyDetail: item.loto,
+            links: units.map((u, idx) => ({ rel: "CHILD", id: "RTR-" + u + "-" + (idx + 1), title: u + ": " + getDisplayName(item, sc) }))
+          });
+        }
+        units.forEach((u, idx) => {
+          tickets.push({
+            role: units.length > 1 ? "UNIT " + (idx + 1) + "/" + units.length : "TICKET",
+            woId: "RTR-" + u + "-" + (idx + 1), projKey: "UNIT", target: u,
+            code: "[" + item.code + "]", name: " - " + getDisplayName(item, sc) + " (" + u + ")",
+            cost: units.length > 1 ? 0 : item.capex,
+            costSub: units.length > 1 ? "Funded under Master Batch CapEx" : "Per-unit OEM retrofit CapEx",
+            timing: "Work ~" + item.durationLabel, timingSub: "Planned Window • External Contractor + LOTO",
+            desc: item.effect + (item.otSensor ? " OT Sensor Integration: " + item.otSensor + "." : ""),
+            team: item.team, assignee: "External Contractor", safety: "LOTO REQUIRED", safetyDetail: item.loto,
+            links: units.length > 1 ? [{ rel: "PARENT", id: "RTR-" + item.shortCode + "-BATCH", title: "Batch Retrofit: " + getDisplayName(item, sc) }] : []
+          });
+        });
+        return tickets;
+      }
+
+      if (item.id === "SUB-TIER-UPG") {
+        const nextTier = sc.substationTier + 1;
+        masterTitleName = nextTier === 1 ? " - Build Tier 1 Greenfield Substation (SUB-001)" : " - Upgrade SUB-001 Substation -> Tier " + nextTier;
+      } else if (item.id === "BESS-RACK-NEXT" && sc.nextBessRack) {
+        masterTitleName = " - Commission BESS Rack " + sc.nextBessRack.id + " (" + sc.nextBessRack.kwh.toLocaleString() + " kWh / " + sc.nextBessRack.mw.toFixed(1) + " MW)";
+      }
+
+      tickets.push({
+        role: "PROJECT", woId: projKey + "-" + item.code, projKey, target: targetLabel,
+        code: masterTitleCode, name: masterTitleName, cost: totalCapex,
+        costSub: "Funded immediately on PROCEED (Planned Window)",
+        timing: "Build ~" + item.durationLabel, timingSub: "Immediate mobilization upon funding",
+        desc: desc + (item.otSensor ? " Registers 4-tier OT telemetry: " + item.otSensor + "." : ""),
+        team: item.team, assignee: "Auto Assigned",
+        safety: item.loto.startsWith("None") ? "NO LOTO" : "SAFETY GATE",
+        safetyDetail: item.loto,
+        links: []
+      });
+      return tickets;
+    }
+
+    function renderLockedCompactBStep1(sc, m, selectedItem) {
+      const items = DATA.catalog.filter(i => {
+        if (!isItemApplicableToMap(i, sc)) return false;
+        if (m.step1Cat !== "ALL" && i.category !== m.step1Cat) return false;
+        const st = evaluateItemStatus(i, sc);
+        if (m.step1HideBlocked && !st.canOrder) return false;
+        if (m.step1Search.trim()) {
+          const q = m.step1Search.trim().toLowerCase();
+          if (!(getDisplayName(i, sc) + " " + i.code + " " + i.effect).toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+      const sel = items.find(i => i.id === m.projectId) || selectedItem;
+      const selSt = evaluateItemStatus(sel, sc);
+      const selCap = getItemCapex(sel, sc);
+
+      const pills = [{ id: "ALL", short: "All" }, ...DATA.categories.map(c => ({ id: c.id, short: c.short }))]
+        .map(c => `<button class="btn-xs ${m.step1Cat === c.id ? "choice-active" : ""}" onclick="state.modal.step1Cat='${c.id}'; renderWalkthrough();">${c.short}</button>`).join("");
+
+      // EVERY row (including Installed, In Progress, Locked) is selectable so operator can inspect synergies!
+      const rows = items.map(it => {
+        const st = evaluateItemStatus(it, sc);
+        const cap = getItemCapex(it, sc);
+        return `
+          <tr class="${it.id === m.projectId ? "row-selected" : ""}" onclick="state.modal.projectId='${it.id}'; initStep2Defaults('${it.id}', null); renderWalkthrough();">
+            <td class="teal" style="font-weight:700; width:72px;">${it.code}</td>
+            <td style="color:#F8FAFC; font-family:'Segoe UI',sans-serif; font-weight:600;">${getDisplayName(it, sc)}</td>
+            <td class="sky" style="font-weight:700; width:86px;">${cap > 0 ? fmtUsd(cap) : "MAX"}</td>
+            <td style="width:112px;"><span class="badge ${st.badgeClass}">${st.label}</span></td>
+          </tr>`;
+      }).join("");
+
+      return `
+        <div class="row-between" style="flex-shrink:0;">
+          <div class="row-flex">${pills}</div>
+          <div class="row-flex">
+            <label style="font-size:11px; color:#CBD5E1; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+              <input type="checkbox" ${m.step1HideBlocked ? "checked" : ""} onchange="state.modal.step1HideBlocked=this.checked; renderWalkthrough();" />
+              Ready Only
+            </label>
+            <input type="text" placeholder="Filter..." value="${m.step1Search}" oninput="state.modal.step1Search=this.value; renderWalkthrough();" style="width:130px;" />
+            <button class="btn-clear" onclick="state.modal.step1Search=''; renderWalkthrough();">&times;</button>
+          </div>
+        </div>
+        <div class="step1-b-grid">
+          <div class="step1-table-box">
+            <table class="scada-table">
+              <thead><tr><th>Code</th><th>Project / Upgrade</th><th>CapEx</th><th>Status</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="4" style="padding:18px; text-align:center; color:#8B9EB0;">No matching projects.</td></tr>'}</tbody>
+            </table>
+          </div>
+          <div class="step1-inspector">
+            <div class="row-between">
+              <span class="badge badge-sky">${sel.code} &bull; ${sel.scope}</span>
+              <span class="badge ${selSt.badgeClass}">${selSt.label}</span>
+            </div>
+            <div style="font-size:14.5px; font-weight:700; color:#F8FAFC;">${getDisplayName(sel, sc)}</div>
+            <div class="metrics-2">
+              <div class="metric-box"><div class="kpi-label">Estimated CapEx</div><div class="metric-cost">${selCap > 0 ? fmtUsd(selCap) : "MAX"}</div><div class="kpi-sub">${sel.team}</div></div>
+              <div class="metric-box"><div class="kpi-label">Planned Window</div><div class="metric-time">${sel.durationLabel}</div><div class="kpi-sub">Min Tier: T${sel.minTier}</div></div>
+            </div>
+            <div class="panel-box">
+              <div class="kpi-label" style="margin-bottom:4px;">Observable Spec &amp; Synergies</div>
+              <div style="font-size:11.5px; color:#E2E8F0; margin-bottom:5px;">${sel.effect}</div>
+              <ul style="padding-left:15px; font-size:11px; color:#CBD5E1;">${sel.perks.map(p => `<li style="margin-bottom:2px;">${p}</li>`).join("")}</ul>
+            </div>
+            <div class="panel-box">
+              <div class="kpi-label" style="margin-bottom:3px;">Safety Gate &amp; OT Telemetry</div>
+              <div class="mono" style="font-size:11px; color:#CBD5E1;">${sel.loto}</div>
+              ${sel.otSensor ? `<div class="mono teal" style="font-size:10.5px; margin-top:3px;">OT: ${sel.otSensor}</div>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderWalkthrough() {
+      const sc = state.live;
+      const m = state.modal;
+      const item = DATA.catalog.find(i => i.id === m.projectId) || DATA.catalog[0];
+      const tickets = buildWalkthroughTickets();
+      if (m.ticketPage >= tickets.length) m.ticketPage = 0;
+
+      const step1St = evaluateItemStatus(item, sc);
+
+      document.getElementById("walkthroughStepper").innerHTML = `
+        <div class="stepper">
+          <div class="step-chip ${m.step === 1 ? "active" : (m.step > 1 ? "done" : "")}" onclick="state.modal.step=1; renderWalkthrough();">
+            <span class="step-num">1</span>
+            <div style="min-width:0;"><div style="font-size:11.5px; font-weight:700;">Project &amp; System</div><div class="mono muted" style="font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${getDisplayName(item, sc)}</div></div>
+          </div>
+          <div class="step-chip ${m.step === 2 ? "active" : (m.step > 2 ? "done" : "")}" onclick="${step1St.canOrder ? "state.modal.step=2; renderWalkthrough();" : ""}" style="${!step1St.canOrder && m.step === 1 ? "opacity:0.55; cursor:not-allowed;" : ""}">
+            <span class="step-num">2</span>
+            <div style="min-width:0;"><div style="font-size:11.5px; font-weight:700;">Target &amp; Configuration</div><div class="mono muted" style="font-size:10px;">Scope, Model, Units &amp; Specs</div></div>
+          </div>
+          <div class="step-chip ${m.step === 3 ? "active" : ""}" onclick="${step1St.canOrder ? "state.modal.step=3; renderWalkthrough();" : ""}" style="${!step1St.canOrder && m.step === 1 ? "opacity:0.55; cursor:not-allowed;" : ""}">
+            <span class="step-num">3</span>
+            <div style="min-width:0;"><div style="font-size:11.5px; font-weight:700;">Review Ticket(s) &amp; Fund</div><div class="mono muted" style="font-size:10px;">Work Order &amp; CapEx Sign-Off</div></div>
+          </div>
+        </div>`;
+
+      let stepBody = "";
+      let canProceed = true;
+      let blockReason = "";
+
+      if (m.step === 1) {
+        if (!step1St.canOrder) { canProceed = false; blockReason = step1St.reason || "Item cannot be ordered right now (view-only inspection)."; }
+        stepBody = renderLockedCompactBStep1(sc, m, item);
+      } else if (m.step === 2) {
+        if (item.scopeKind === "NEW_PAD" && sc.nextPad) {
+          const models = DATA.turbineModels.filter(mod => mod.access === sc.accessMode);
+          stepBody = `
+            <div class="scada-card">
+              <div class="row-between" style="margin-bottom:8px;">
+                <div><h3>Select OEM Wind Turbine Model for ${sc.nextPad.turbineId} (Pad #${sc.nextPad.padIndex} on ${sc.nextPad.feederId})</h3><div class="muted" style="font-size:11.5px;">Filtered by map access (${sc.accessMode}) and Substation Tier ${sc.substationTier}.</div></div>
+                <span class="badge badge-sky">Available Cash: ${fmtUsd(sc.cashUsd)}</span>
+              </div>
+              <div class="option-grid">
+                ${models.map(mod => {
+                  const locked = mod.minTier > sc.substationTier;
+                  return `<div class="select-card ${m.selectedModelId === mod.id ? "selected" : ""} ${locked ? "disabled" : ""}" onclick="${!locked ? `state.modal.selectedModelId='${mod.id}'; renderWalkthrough();` : ""}">
+                    <div class="row-between"><strong style="color:#F8FAFC;">${mod.name}</strong><span class="badge ${locked ? "badge-amber" : "badge-teal"}">${locked ? "Tier " + mod.minTier : mod.mw.toFixed(1) + " MW"}</span></div>
+                    <div class="mono muted" style="font-size:10.5px;">Rotor ${mod.rotor}m / Hub ${mod.hub}m &bull; ${mod.archetype}</div>
+                    <div class="row-flex" style="margin-top:2px;">${mod.badges.map(b => `<span class="badge">${b}</span>`).join("")}</div>
+                    <div class="mono sky" style="font-size:13px; font-weight:700; margin-top:4px;">${fmtUsd(mod.capex)}</div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+        } else if (item.scopeKind === "REPOWER") {
+          const curUnit = sc.turbines.find(t => t.id === m.selectedRepowerUnitId) || sc.turbines[0];
+          const models = DATA.turbineModels.filter(mod => mod.access === sc.accessMode && mod.minTier <= sc.substationTier && (!curUnit || mod.id !== curUnit.modelId));
+          stepBody = `
+            <div class="scada-card">
+              <h3 style="margin-bottom:6px;">1. Select Commissioned Turbine to Repower</h3>
+              <div class="unit-check-grid" style="margin-bottom:10px;">
+                ${sc.turbines.map(t => `<div class="select-card ${m.selectedRepowerUnitId === t.id ? "selected" : ""}" onclick="state.modal.selectedRepowerUnitId='${t.id}'; renderWalkthrough();">
+                  <div class="row-between"><strong class="teal mono">${t.id}</strong><span class="badge">Health ${t.health}%</span></div>
+                  <div style="font-size:11.5px; color:#F8FAFC; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.modelName}</div>
+                  <div class="mono sky" style="font-size:10.5px;">Salvage Credit: ${fmtUsd(t.salvageUsd)}</div>
+                </div>`).join("")}
+              </div>
+              <h3 style="margin-bottom:6px;">2. Select Replacement OEM Model (Net CapEx After Salvage)</h3>
+              <div class="option-grid">
+                ${models.map(mod => {
+                  const net = Math.max(0, mod.capex - (curUnit ? curUnit.salvageUsd : 0));
+                  return `<div class="select-card ${m.selectedModelId === mod.id ? "selected" : ""}" onclick="state.modal.selectedModelId='${mod.id}'; renderWalkthrough();">
+                    <div class="row-between"><strong style="color:#F8FAFC;">${mod.name}</strong><span class="badge badge-teal">${mod.mw.toFixed(1)} MW</span></div>
+                    <div class="row-flex">${mod.badges.map(b => `<span class="badge">${b}</span>`).join("")}</div>
+                    <div class="mono sky" style="font-size:13px; font-weight:700; margin-top:4px;">Net ${fmtUsd(net)} <span class="muted" style="font-size:10px; font-weight:400;">(Gross ${fmtUsd(mod.capex)})</span></div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+        } else if (item.scopeKind === "TURBINE_RETROFIT") {
+          const eligibleIds = sc.turbines.filter(t => isTurbineEligibleForRetrofit(t, item, sc)).map(t => t.id);
+          const batchCost = item.capex * m.selectedUnitIds.length;
+          if (m.selectedUnitIds.length === 0) { canProceed = false; blockReason = "Select at least one eligible idle turbine."; }
+          else if (batchCost > sc.cashUsd) { canProceed = false; blockReason = "Batch CapEx exceeds available cash."; }
+
+          stepBody = `
+            <div class="scada-card">
+              <div class="row-between" style="margin-bottom:8px;">
+                <div><h3>Select Target Turbine(s) for ${getDisplayName(item, sc)}</h3><div class="muted" style="font-size:11.5px;">Max 1 active retrofit per turbine; distinct units install in parallel (batch spawns Master + Child WOs).</div></div>
+                <div class="row-flex">
+                  <button class="btn-xs" onclick="selectAllEligibleRetrofits()">Select All Eligible (${eligibleIds.length})</button>
+                  <button class="btn-xs" onclick="state.modal.selectedUnitIds=[]; renderWalkthrough();">Clear</button>
+                </div>
+              </div>
+              <div class="unit-check-grid" style="margin-bottom:10px;">
+                ${sc.turbines.map(t => {
+                  const busy = isTurbineBusyWithRetrofit(t.id, sc);
+                  const oem = isFactoryEquipped(t, item);
+                  const elig = isTurbineEligibleForRetrofit(t, item, sc);
+                  const already = t.retrofits.includes(item.id);
+                  const checked = m.selectedUnitIds.includes(t.id);
+                  const tagText = already ? "Installed" : (oem ? "OEM Stock" : (busy ? "Busy" : (elig ? fmtUsd(item.capex) : "N/A")));
+                  const tagCls = already ? "badge-teal" : (oem ? "badge-sky" : (busy ? "badge-amber" : (elig ? "badge-sky" : "badge-loto")));
+                  return `<div class="unit-check-card ${checked ? "selected" : ""} ${!elig ? "disabled" : ""}" onclick="${elig ? `toggleRetrofitUnit('${t.id}')` : ""}">
+                    <input type="checkbox" ${checked ? "checked" : ""} ${!elig ? "disabled" : ""} style="margin-top:2px; pointer-events:none;" />
+                    <div style="flex:1; min-width:0;"><div class="row-between"><strong class="mono teal">${t.id}</strong><span class="badge ${tagCls}">${tagText}</span></div><div style="font-size:11px; color:#E6EDF3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.modelName}</div></div>
+                  </div>`;
+                }).join("")}
+              </div>
+              <div class="panel-box row-between">
+                <div><div class="kpi-label">Observable Engineering Spec Per Unit</div><div style="font-size:12px; color:#E2E8F0; margin-top:2px;">${item.effect}</div></div>
+                <div style="text-align:right; min-width:160px;"><div class="kpi-label">Batch CapEx (${m.selectedUnitIds.length} Units)</div><div class="mono sky" style="font-size:15px; font-weight:700;">${fmtUsd(batchCost)}</div></div>
+              </div>
+            </div>`;
+        } else {
+          const capex = getItemCapex(item, sc);
+          if (capex > sc.cashUsd) { canProceed = false; blockReason = "Insufficient cash (" + fmtUsd(capex) + " required)."; }
+          stepBody = `
+            <div class="scada-card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row-between">
+                <div><span class="badge badge-sky">${item.code} &bull; ${item.scope}</span><h2 style="margin-top:4px;">${getDisplayName(item, sc)}</h2></div>
+                <div style="text-align:right;"><div class="kpi-label">Project CapEx</div><div class="mono sky" style="font-size:17px; font-weight:700;">${fmtUsd(capex)}</div></div>
+              </div>
+              <div class="panel-box">
+                <div class="kpi-label" style="margin-bottom:4px;">Observable Engineering Specifications</div>
+                <div style="font-size:12.5px; color:#E2E8F0; margin-bottom:6px;">${item.effect}</div>
+                <ul style="padding-left:18px; color:#CBD5E1; font-size:12px;">${item.perks.map(p => `<li style="margin-bottom:3px;">${p}</li>`).join("")}</ul>
+              </div>
+              <div class="metrics-2">
+                <div class="panel-box"><div class="kpi-label" style="margin-bottom:4px;">Execution &amp; Safety Gate</div><div class="mono" style="font-size:11.5px; color:#E6EDF3;">Responder: ${item.team}</div><div class="mono" style="font-size:11.5px; color:#F59E0B; margin-top:3px;">Gate: ${item.loto}</div></div>
+                <div class="panel-box"><div class="kpi-label" style="margin-bottom:4px;">4-Tier OT &amp; Scheduling</div><div class="mono" style="font-size:11.5px; color:#E6EDF3;">Build Time: ${item.durationLabel} (Planned Window)</div><div class="mono teal" style="font-size:11.5px; margin-top:3px;">${item.otSensor || "No new Tier-4 OT sensors required"}</div></div>
+              </div>
+            </div>`;
+        }
+      } else {
+        const tk = tickets[m.ticketPage] || tickets[0];
+        const masterCost = tickets[0] ? tickets[0].cost : 0;
+        if (masterCost > sc.cashUsd) { canProceed = false; blockReason = "Insufficient funds for " + fmtUsd(masterCost) + "."; }
+
+        const pagerHtml = tickets.length > 1 ? `
+          <div class="row-flex">
+            <span class="badge badge-sky" style="min-width:74px; justify-content:center;">${tk.role}</span>
+            <div class="pager">
+              <button class="btn-xs" ${m.ticketPage === 0 ? "disabled" : ""} onclick="state.modal.ticketPage--; renderWalkthrough();">&larr;</button>
+              <span class="mono" style="font-size:11px; font-weight:700; min-width:44px; text-align:center;">${m.ticketPage + 1} / ${tickets.length}</span>
+              <button class="btn-xs" ${m.ticketPage >= tickets.length - 1 ? "disabled" : ""} onclick="state.modal.ticketPage++; renderWalkthrough();">&rarr;</button>
+            </div>
+          </div>` : `<span class="badge badge-loto">${tk.woId}</span>`;
+
+        const linksHtml = tk.links.length
+          ? tk.links.map((lk, idx) => `<div class="link-row"><div class="row-flex"><span class="badge ${lk.rel === "PARENT" ? "badge-sky" : "badge-teal"}">${lk.rel}</span><span class="mono sky" style="font-weight:700;">${lk.id}</span><span style="color:#E6EDF3;">${lk.title}</span></div><button class="btn-xs" onclick="state.modal.ticketPage=${lk.rel === "PARENT" ? 0 : idx + 1}; renderWalkthrough();">View</button></div>`).join("")
+          : `<div class="muted" style="font-size:11.5px;">Single self-contained project work order (no linked child phases).</div>`;
+
+        stepBody = `
+          <div style="font-size:11.5px; color:#8B9EB0; display:flex; justify-content:space-between; align-items:center;">
+            <span><strong>Work Order Preview</strong> &bull; Review CapEx funding, safety gates, linked phases, and optional operator notes before authorizing.</span>
+            <span class="badge badge-teal">PLANNED WINDOW</span>
+          </div>
+          <div class="ticket-shell">
+            <div class="ticket-header-band">
+              <div class="row-between">
+                <div class="row-flex"><span class="badge badge-sky">${tk.projKey}</span><span class="mono muted">/</span><span class="badge">${tk.target}</span></div>
+                ${pagerHtml}
+              </div>
+              <div style="font-size:15px; font-weight:700; line-height:1.3;"><span class="mono teal">${tk.code}</span><span style="color:#F8FAFC;">${tk.name}</span></div>
+            </div>
+            <div class="ticket-body-grid">
+              <div class="ticket-left">
+                <div class="metrics-2">
+                  <div class="metric-box"><div class="kpi-label">Estimated CapEx</div><div class="metric-cost">${fmtUsd(tk.cost)}</div><div class="kpi-sub">${tk.costSub}</div></div>
+                  <div class="metric-box"><div class="kpi-label">Timing &amp; Duration</div><div class="metric-time">${tk.timing}</div><div class="kpi-sub">${tk.timingSub}</div></div>
+                </div>
+                <div class="panel-box"><div class="row-between" style="margin-bottom:4px;"><span class="kpi-label">Description</span><span class="mono muted" style="font-size:10px;">${tk.target} &bull; ${sc.accessMode}</span></div><div style="font-size:12px; color:#E2E8F0; line-height:1.45;">${tk.desc}</div></div>
+                <div class="panel-box"><div class="kpi-label" style="margin-bottom:6px;">Linked Tickets (${tk.links.length})</div>${linksHtml}</div>
+              </div>
+              <div class="ticket-right">
+                <div class="panel-box">
+                  <div class="kpi-label" style="margin-bottom:7px;">Details</div>
+                  <div class="detail-row"><div class="detail-label">Project</div><div><span class="badge badge-sky">${tk.projKey}</span> <span class="mono" style="font-size:11px; margin-left:4px;">${tk.target}</span></div></div>
+                  <div class="detail-row"><div class="detail-label">Status</div><div><span class="badge badge-loto">DRAFT (UNFUNDED)</span></div></div>
+                  <div class="detail-row"><div class="detail-label">Team</div><div><span class="badge badge-sky">${tk.team}</span></div></div>
+                  <div class="detail-row"><div class="detail-label">Assignee</div><div style="font-size:11.5px; font-weight:600; color:#E6EDF3;">${tk.assignee}</div></div>
+                  <div class="detail-row"><div class="detail-label">Priority</div><div><span class="badge badge-teal">PLANNED WINDOW</span></div></div>
+                  <div class="detail-row"><div class="detail-label">Safety</div><div><span class="badge ${tk.safety === "NO LOTO" ? "badge-teal" : "badge-amber"}">${tk.safety}</span></div></div>
+                  <div class="mono muted" style="font-size:10px; margin:-2px 0 6px 84px;">${tk.safetyDetail}</div>
+                  <div class="detail-row" style="margin-bottom:0;"><div class="detail-label">Due Date</div><div class="mono" style="font-size:11px; color:#E6EDF3;">Upon Funding (Fixed Build Window)</div></div>
+                </div>
+                <div class="panel-box">
+                  <div class="row-between"><span class="kpi-label">Operator Notes</span><span class="muted" style="font-size:10px;">Saved on ticket</span></div>
+                  <textarea class="notes-input" placeholder="Log outage coordination, LOTO handoff, or contractor staging notes..." oninput="state.modal.notes=this.value;">${m.notes}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById("walkthroughBody").innerHTML = stepBody;
+
+      const stepHints = {
+        1: "Step 1 of 3 &bull; Select any project to inspect specifications and synergies",
+        2: "Step 2 of 3 &bull; Configure target scope and verify safety prerequisites",
+        3: "Step 3 of 3 &bull; Planned Window CapEx funds immediately on PROCEED"
+      };
+      const leftStatus = blockReason
+        ? `<span class="mono amber" style="font-size:11px;">${blockReason}</span>`
+        : `<span class="mono muted" style="font-size:11px;">${stepHints[m.step]}</span>`;
+
+      const primaryBtn = m.step < 3
+        ? `<button ${canProceed ? "" : "disabled"} onclick="state.modal.step++; renderWalkthrough();" style="min-width:126px; font-weight:700; padding:7px 16px;">Next Step &rarr;</button>`
+        : `<button class="btn-proceed" ${canProceed ? "" : "disabled"} onclick="submitWalkthroughProject()">PROCEED</button>`;
+
+      document.getElementById("walkthroughFooter").innerHTML = `
+        <div class="row-flex">${leftStatus}</div>
+        <div class="row-flex">
+          <button onclick="closeWalkthrough()" style="min-width:96px; margin-right:8px;">CANCEL</button>
+          <button ${m.step <= 1 ? "disabled" : ""} onclick="state.modal.step--; renderWalkthrough();" style="min-width:98px;">&larr; Back</button>
+          ${primaryBtn}
+        </div>`;
+    }
+
+    function toggleRetrofitUnit(unitId) {
+      const idx = state.modal.selectedUnitIds.indexOf(unitId);
+      if (idx >= 0) state.modal.selectedUnitIds.splice(idx, 1);
+      else state.modal.selectedUnitIds.push(unitId);
+      renderWalkthrough();
+    }
+
+    function selectAllEligibleRetrofits() {
+      const sc = state.live;
+      const item = DATA.catalog.find(i => i.id === state.modal.projectId);
+      if (!item) return;
+      state.modal.selectedUnitIds = sc.turbines.filter(t => isTurbineEligibleForRetrofit(t, item, sc)).map(t => t.id);
+      renderWalkthrough();
+    }
+
+    function submitWalkthroughProject() {
+      const sc = state.live;
+      const item = DATA.catalog.find(i => i.id === state.modal.projectId);
+      const tickets = buildWalkthroughTickets();
+      const master = tickets[0];
+      if (!item || !master) return;
+
+      sc.cashUsd = Math.max(0, sc.cashUsd - master.cost);
+      if (item.id === "WORK-HIRE-CREW") {
+        sc.crewsActive++;
+      } else {
+        sc.activeProjects.unshift({
+          woId: master.woId,
+          projectId: item.id,
+          title: master.name.slice(3),
+          category: item.category,
+          target: master.target,
+          targetUnits: item.scopeKind === "TURBINE_RETROFIT" ? [...state.modal.selectedUnitIds] : [],
+          phase: tickets.length > 1 ? "Stage 1/" + (tickets.length - 1) + " Queued" : "Mobilizing / Awaiting Clearance",
+          progressPct: 10,
+          eta: item.durationLabel,
+          capex: master.cost,
+          held: master.safety !== "NO LOTO",
+          holdReason: master.safety !== "NO LOTO" ? "Awaiting " + master.safetyDetail : "",
+          team: master.team
+        });
+      }
+      closeWalkthrough();
+      renderAll();
+    }
+
+    function renderAuditTable() {
+      const chips = [{ id: "ALL", short: "All (" + DATA.catalog.length + ")" }, ...DATA.categories.map(c => ({ id: c.id, short: c.short + " (" + DATA.catalog.filter(i => i.category === c.id).length + ")" }))]
+        .map(c => `<button class="btn-xs ${state.auditCat === c.id ? "choice-active" : ""}" onclick="state.auditCat='${c.id}'; renderAuditTable();">${c.short}</button>`).join("");
+      document.getElementById("auditFilterChips").innerHTML = chips;
+
+      const rows = DATA.catalog
+        .filter(i => state.auditCat === "ALL" || i.category === state.auditCat)
+        .map(i => {
+          const catName = (DATA.categories.find(c => c.id === i.category) || {}).short || i.category;
+          const tierBadge = i.minTier > 0 ? "Tier " + i.minTier + "+" : "Tier 0+";
+          return `
+            <tr>
+              <td><span class="badge">${catName}</span></td>
+              <td class="teal" style="font-weight:700;">${i.id}</td>
+              <td style="color:#F8FAFC; font-family:'Segoe UI',sans-serif; font-weight:600;">${i.name}${i.offshoreName ? `<div class="muted" style="font-size:10px; font-weight:400;">Offshore: ${i.offshoreName}</div>` : ""}</td>
+              <td><span class="badge badge-sky">${tierBadge}</span></td>
+              <td>${i.scope}</td>
+              <td class="sky" style="font-weight:700;">${i.capexDynamic ? "Scaled (" + fmtUsd(i.capex) + "+)" : fmtUsd(i.capex)}</td>
+              <td>${i.durationLabel}</td>
+              <td style="font-size:10.5px;">${i.loto}</td>
+              <td style="font-family:'Segoe UI',sans-serif; font-size:11.5px; color:#CBD5E1; min-width:260px;">${i.effect}${i.otSensor ? `<div class="mono teal" style="font-size:10px; margin-top:2px;">OT: ${i.otSensor}</div>` : ""}</td>
+            </tr>`;
+        }).join("");
+      document.getElementById("fullAuditBody").innerHTML = rows;
+    }
+
+    function renderAll() {
+      document.getElementById("windowBody").innerHTML = renderWindow(state.live);
+      renderTurbineDetailTab6Preview(state.live);
+      renderAuditTable();
+    }
+
+    state.live = cloneScenario("onshore");
+    renderAll();
+  </script>
+</body>
+</html>

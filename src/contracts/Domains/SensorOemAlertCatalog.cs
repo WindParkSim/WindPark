@@ -125,6 +125,14 @@ public static class SensorOemAlertCatalog
             ];
         }
 
+        if (lower == "SUB-001-POI-DLR")
+        {
+            return
+            [
+                Make(canonical, "GRID-215", AlarmSeverity.WARNING, ">= 95% DLR Ampacity", "138 kV POI HTLS conductor approaching live Dynamic Line Rating thermal ceiling")
+            ];
+        }
+
         if (lower == "SUB-001-XFMR-OIL")
         {
             return

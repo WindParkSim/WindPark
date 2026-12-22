@@ -604,6 +604,40 @@
           }
         }
       ]
+    },
+    "activePlantUpgrades": {
+      "type": "array",
+      "description": "Parallel in-progress plant-wide infrastructure, substation/BESS tech, workforce/O&M bay, site/access, and Admin HQ office construction projects (BL-100).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "projectId",
+          "upgradeId",
+          "displayName",
+          "category",
+          "targetScope",
+          "capexUsd",
+          "ticksRemaining",
+          "totalTicks",
+          "lotoGateKind"
+        ],
+        "properties": {
+          "projectId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "upgradeId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "displayName": { "type": "string" },
+          "category": { "type": "string" },
+          "targetScope": { "type": "string" },
+          "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "ticksRemaining": { "type": "integer", "minimum": 0 },
+          "totalTicks": { "type": "integer", "minimum": 1 },
+          "lotoGateKind": {
+            "type": "string",
+            "enum": ["NONE", "TURBINE_LOTO", "SUB_LOTO", "BESS_LOTO", "BESS_SOC_AND_LOTO", "CORRIDOR"]
+          },
+          "gateBlockedReason": { "type": ["string", "null"] }
+        }
+      }
     }
   }
 }

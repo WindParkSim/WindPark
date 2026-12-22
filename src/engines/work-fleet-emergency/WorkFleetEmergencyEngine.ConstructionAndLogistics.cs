@@ -15,7 +15,8 @@ public sealed partial class WorkFleetEmergencyEngine
         WeatherSiteState weather,
         int stepMinutes,
         long tick,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        double craneStandbyScale = 1.0)
     {
         for (int i = 0; i < shipments.Count; i++)
         {
@@ -110,7 +111,7 @@ public sealed partial class WorkFleetEmergencyEngine
             if (!weather.CraneMobilizationAllowed)
             {
                 bool enteringStandby = c.Status != CraneBookingStatus.WEATHER_STANDBY;
-                double tickStandbyFee = Math.Round(c.DailyStandbyRateUsd * (stepMinutes / 1440.0), 2);
+                double tickStandbyFee = Math.Round(c.DailyStandbyRateUsd * Math.Clamp(craneStandbyScale, 0.5, 1.0) * (stepMinutes / 1440.0), 2);
                 double nextAccrued = Math.Round(c.AccruedStandbyFeesUsd + tickStandbyFee, 2);
                 cranes[i] = c with
                 {

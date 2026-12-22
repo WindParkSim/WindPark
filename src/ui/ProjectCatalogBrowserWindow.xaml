@@ -1,0 +1,238 @@
+<Window x:Class="WindPark.UI.ProjectCatalogBrowserWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        Title="WindPark SCADA - Project &amp; Upgrade Catalog Browser"
+        Width="1140"
+        Height="740"
+        MinWidth="960"
+        MinHeight="620"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource ScadaBgBrush}"
+        Foreground="{StaticResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-CATALOG-WINDOW] Full 52-Item Project &amp; Upgrade Catalog Browser">
+
+    <Window.Resources>
+        <Style x:Key="CatalogChipStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,0,5,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="#164E56" />
+                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                    <Setter Property="Foreground" Value="#FFFFFF" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ROW 0: HEADER FILTER BANNER -->
+        <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="14,10">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="FULL PROJECT &amp; INFRASTRUCTURE CATALOG BROWSER" FontSize="12" FontWeight="Bold" Foreground="#2DD4BF" />
+                        <TextBlock Text="Select any installed, active, or available project to inspect cross-functional specs and synergies." FontSize="11" Foreground="#8B9EB0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <CheckBox Content="Ready Only" IsChecked="{Binding ReadyOnly}" Foreground="#CBD5E1" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="180" Height="24" Padding="6,2"
+                                 Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
+                        <Button Content="×" Command="{Binding ClearSearchCommand}" Style="{StaticResource ScadaButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="Clear search" />
+                    </StackPanel>
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding CategoryChips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Label}"
+                                    Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding Key}"
+                                    Style="{StaticResource CatalogChipStyle}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- ROW 1: SPLIT DATA GRID + ENGINEERING INSPECTOR -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.48*" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="WP_CATALOG_GRID"
+                      Grid.Column="0"
+                      ItemsSource="{Binding Step1Rows}"
+                      SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      HorizontalGridLinesBrush="#223042"
+                      Background="#0E151E"
+                      BorderThickness="0"
+                      RowHeight="29"
+                      RowStyle="{StaticResource ScadaDataGridRowStyle}"
+                      ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}"
+                      CellStyle="{StaticResource ScadaDataGridCellStyle}"
+                      MouseDoubleClick="CatalogGrid_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="74">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="Foreground" Value="#2DD4BF" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="Padding" Value="6,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Project / Upgrade" Binding="{Binding DisplayName}" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter Property="Foreground" Value="#F8FAFC" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="Padding" Value="4,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Scope" Binding="{Binding Scope}" Width="96">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="Foreground" Value="#CBD5E1" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="Padding" Value="4,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Est. CapEx" Binding="{Binding CapexDisplay}" Width="92">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                <Setter Property="Padding" Value="4,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Duration" Binding="{Binding DurationLabel}" Width="94">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="Foreground" Value="#CBD5E1" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="Padding" Value="4,0" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTemplateColumn Header="Readiness" Width="118">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding StatusBg}" BorderBrush="{Binding StatusBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0">
+                                    <TextBlock Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusFg}" />
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Right Engineering Inspector -->
+            <Border Grid.Column="1" Background="#101822" BorderBrush="#263445" BorderThickness="1,0,0,0" Padding="14">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                        <Button x:Name="WP_CATALOG_CONFIGURE_BTN" Content="Configure &amp; Order..." IsEnabled="{Binding SelectedRow.CanOrder}"
+                                Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" Padding="14,7" DockPanel.Dock="Right"
+                                Click="ConfigureOrderButton_Click" />
+                        <TextBlock Text="{Binding SelectedRow.Reason}" FontFamily="Consolas" FontSize="10.5" Foreground="#F59E0B" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
+                    </DockPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <Border Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="6,1" DockPanel.Dock="Left">
+                                    <TextBlock Text="{Binding SelectedItemCodeAndScope}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                                </Border>
+                                <Border Background="{Binding SelectedItemStatusBg}" BorderBrush="{Binding SelectedItemStatusFg}" BorderThickness="1" CornerRadius="3" Padding="6,1" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding SelectedItemStatusLabel}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SelectedItemStatusFg}" />
+                                </Border>
+                            </DockPanel>
+
+                            <TextBlock Text="{Binding SelectedItemTitle}" FontSize="15.5" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                            <UniformGrid Columns="2" Margin="0,0,0,8">
+                                <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ESTIMATED CAPEX" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                        <TextBlock Text="{Binding SelectedItemCapex}" FontFamily="Consolas" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" Margin="0,2,0,1" />
+                                        <TextBlock Text="{Binding SelectedItemTeam}" FontFamily="Consolas" FontSize="9.5" Foreground="#8B9EB0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="PLANNED WINDOW" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                        <TextBlock Text="{Binding SelectedItemDuration}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,1" />
+                                        <TextBlock Text="{Binding SelectedItemTierLine}" FontFamily="Consolas" FontSize="9.5" Foreground="#8B9EB0" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="OBSERVABLE ENGINEERING SPECS" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" Margin="0,0,0,5" />
+                                    <TextBlock Text="{Binding SelectedItemEffect}" FontSize="12" Foreground="#E2E8F0" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding SelectedItemPerks}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat=• {0}}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,3" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="SAFETY GATE &amp; PREREQUISITES" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" Margin="0,0,0,4" />
+                                    <TextBlock Text="{Binding SelectedItemLoto, StringFormat=Safety: {0}}" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding SelectedItemTierLine}" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding SelectedItemOtNote}" FontFamily="Consolas" FontSize="11" Foreground="#2DD4BF" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ROW 2: CLEAN FOOTER -->
+        <Border Grid.Row="2" Background="#131B24" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="14,10">
+            <DockPanel>
+                <Button Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" MinWidth="100" Padding="14,6" DockPanel.Dock="Right" IsCancel="True" Click="CloseButton_Click" />
+                <TextBlock Text="Select any project to inspect specifications and synergies; double-click an available item to configure."
+                           FontFamily="Consolas" FontSize="11" Foreground="#8B9EB0" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

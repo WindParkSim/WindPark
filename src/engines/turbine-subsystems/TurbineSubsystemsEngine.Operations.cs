@@ -451,6 +451,7 @@ public sealed partial class TurbineSubsystemsEngine
             resolvedModel = matchedModel;
             modelCaps = matchedModel.EffectiveCapabilities;
         }
+        modelCaps = modelCaps.WithInstalledRetrofits(turbine.InstalledRetrofits);
 
         if (turbine.ParkedByOperator || !turbine.BreakerClosed)
         {
@@ -862,10 +863,14 @@ public sealed partial class TurbineSubsystemsEngine
         double maxPowerCeiling = ratedRef * Math.Max(
             turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.06 : 1.0,
             derateFactor);
-        // BL-075: Per-turbine Nighttime Low-Noise compliance mode & Serrated Blades retrofit
+        // BL-075 + BL-100: Per-turbine Nighttime Low-Noise compliance mode, Serrated Blades, and Aero Vortex Generators
         bool isNightWindow = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
         bool nightLowNoiseActive = isNightWindow && turbine.SafeEnvironmentalOverrides.NightLowNoiseEnabled;
+        double vortexGenFactor = (turbine.HasRetrofit("AERO_VORTEX_GEN") && wind.EffectiveWindSpeedMps is >= 5.0 and <= 11.0)
+            ? 1.025
+            : 1.0;
         double retrofitAeroFactor = (turbine.HasRetrofit("SERRATED_BLADES") ? 0.996 : 1.0)
+            * vortexGenFactor
             * (nightLowNoiseActive ? 0.92 : 1.0);
         double scaledAeroMw = rawPowerMw * airDensityFactor * yawSteeringPowerFactor * algoPowerFactor * criticalSensorAeroFactor * iceAeroFactor * leeAeroFactor * retrofitAeroFactor;
         double desiredPostDerateMw = derateFactor > 1.0
@@ -1170,9 +1175,10 @@ public sealed partial class TurbineSubsystemsEngine
                     ["sensorSource"] = $"Drivetrain CMS Vibration Sensor ({turbine.TurbineId}-IO-DRVT)"
                 }));
         }
-        double nextGenWear = Math.Clamp(tel.GeneratorWearPct + (0.0010 * stepMinutes * exposureWearFactor * (0.6 + 0.4 * loadRatio)), 0.0, 100.0);
+        double sealWearScale = turbine.HasRetrofit("NACELLE_WEATHER_SEALS") ? 0.60 : 1.0;
+        double nextGenWear = Math.Clamp(tel.GeneratorWearPct + (0.0010 * stepMinutes * exposureWearFactor * sealWearScale * (0.6 + 0.4 * loadRatio)), 0.0, 100.0);
         double nextBrakeWear = Math.Clamp(tel.BrakePadWearPct + (nextCatastrophic ? 18.0 : 0.0004 * stepMinutes * highWindFactor), 0.0, 100.0);
-        double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor), 0.0, 100.0);
+        double nextYawWear = Math.Clamp(tel.YawWearPct + (0.0008 * stepMinutes * exposureWearFactor * sealWearScale), 0.0, 100.0);
         double nextConvWear = Math.Clamp(tel.ConverterWearPct + (0.0009 * stepMinutes * (0.5 + 0.5 * loadRatio)), 0.0, 100.0);
 
         double yawErr = Math.Round(rng.NextRange(-1.6, 1.6), 2);
@@ -1430,7 +1436,7 @@ public sealed partial class TurbineSubsystemsEngine
             TransformerTempC = Math.Round(weather.AmbientTempC + 28.0 + (loadRatio * 24.0) + (nextFoulingPct * 0.25), 1),
             ConverterWearPct = Math.Round(Math.Clamp(nextConvWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
             NacelleAmbientTempC = Math.Round(nextNacelleTempC + (smokeRecircActive ? 4.5 : 0.0), 1),
-            NacelleHumidityPct = Math.Round(weather.PrecipitationMmph >= 1.0 ? 74.0 : 46.0, 1),
+            NacelleHumidityPct = Math.Round(weather.PrecipitationMmph >= 1.0 ? (turbine.HasRetrofit("NACELLE_WEATHER_SEALS") ? 52.0 : 74.0) : 46.0, 1),
             HeatersActive = bladeHeatersEngaged,
             AcousticNoiseDba = acousticNoiseDba,
             DcLinkVoltageV = Math.Round(nextCatastrophic || thermalTripOccurred ? 0.0 : 1095.0 + (loadRatio * 52.0), 1),

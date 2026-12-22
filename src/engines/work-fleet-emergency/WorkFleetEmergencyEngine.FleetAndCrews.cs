@@ -370,7 +370,7 @@ public sealed partial class WorkFleetEmergencyEngine
         if (crew.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR) return true;
         return crew.CrewId switch
         {
-            "contractor-crane-1" => wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX or WorkOrderSubsystem.ROTOR_BLADES_PITCH or WorkOrderSubsystem.GENERATOR_STATOR,
+            "contractor-crane-1" => wo.TargetSubsystem is WorkOrderSubsystem.DRIVETRAIN_GEARBOX or WorkOrderSubsystem.ROTOR_BLADES_PITCH or WorkOrderSubsystem.GENERATOR_STATOR or WorkOrderSubsystem.CMS_ANCILLARY,
             "contractor-hv-1" => wo.TargetSubsystem is WorkOrderSubsystem.MV_FEEDER_SUBSTATION or WorkOrderSubsystem.BESS_PCS or WorkOrderSubsystem.CONVERTER_ELECTRICAL,
             "contractor-civil-1" => wo.TargetSubsystem == WorkOrderSubsystem.CIVIL_ROAD_PAD,
             _ => true
@@ -523,7 +523,8 @@ public sealed partial class WorkFleetEmergencyEngine
         int injuredCrewCount,
         int stepMinutes,
         long tick,
-        List<EventEnvelope> emitted)
+        List<EventEnvelope> emitted,
+        double plantRestRecoveryScale = 1.0)
     {
         for (int i = 0; i < roster.Count; i++)
         {
@@ -535,7 +536,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 bool isContractor = c.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
                 double restRecoveryRate = isContractor
                     ? ContractorCrewRestFatigueRecoveryPerMin
-                    : CrewRestFatigueRecoveryPerMin;
+                    : CrewRestFatigueRecoveryPerMin * Math.Max(1.0, plantRestRecoveryScale);
                 int nextCd = Math.Max(0, c.CooldownTicksRemaining - stepMinutes);
                 double nextStamina = Math.Min(100.0, c.FatiguePct + (restRecoveryRate * stepMinutes));
                 if (nextCd <= 0)

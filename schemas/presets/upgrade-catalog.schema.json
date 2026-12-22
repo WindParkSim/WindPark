@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/upgrade-catalog.schema.json",
+  "title": "WindPark Construction, Infrastructure & Upgrade Catalog Preset Schema",
+  "description": "Data-driven catalog of all buildable infrastructure expansions, OEM turbine retrofits, substation/BESS tech upgrades, workforce/O&M bay upgrades, site/security/access projects, and Admin HQ executive offices (BL-100).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "catalogId",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "catalogId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "code",
+          "shortCode",
+          "category",
+          "sysTab",
+          "subGroup",
+          "name",
+          "scope",
+          "scopeKind",
+          "access",
+          "capexUsd",
+          "capexDynamic",
+          "durationTicks",
+          "durationLabel",
+          "team",
+          "lotoGateKind",
+          "lotoSummary",
+          "minSubstationTier",
+          "effect",
+          "perks"
+        ],
+        "properties": {
+          "id": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+          "code": { "type": "string", "minLength": 3, "maxLength": 16 },
+          "shortCode": { "type": "string", "minLength": 2, "maxLength": 8 },
+          "category": {
+            "type": "string",
+            "enum": [
+              "INFRASTRUCTURE",
+              "TURBINE_RETROFIT",
+              "BESS_SUB",
+              "WORKFORCE_BAY",
+              "PLANT_ACCESS",
+              "ADMIN_HQ"
+            ]
+          },
+          "sysTab": {
+            "type": "string",
+            "enum": ["TURBINES", "SUBSTATION", "BESS", "WORKFORCE", "PLANT", "HQ"]
+          },
+          "subGroup": { "type": "string", "minLength": 2, "maxLength": 64 },
+          "name": { "type": "string", "minLength": 3, "maxLength": 120 },
+          "offshoreName": {
+            "oneOf": [
+              { "type": "string", "minLength": 3, "maxLength": 120 },
+              { "type": "null" }
+            ]
+          },
+          "scope": { "type": "string", "minLength": 2, "maxLength": 32 },
+          "scopeKind": {
+            "type": "string",
+            "enum": [
+              "SUB_TIER",
+              "BESS_RACK",
+              "NEW_PAD",
+              "REPOWER",
+              "HIRE_CREW",
+              "TURBINE_RETROFIT",
+              "PLANT_UPGRADE"
+            ]
+          },
+          "access": {
+            "type": "string",
+            "enum": ["ALL", "ONSHORE", "OFFSHORE"]
+          },
+          "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "capexDynamic": { "type": "boolean" },
+          "durationTicks": { "type": "integer", "minimum": 0, "maximum": 14400 },
+          "durationLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+          "team": { "type": "string", "minLength": 2, "maxLength": 64 },
+          "lotoGateKind": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "TURBINE_LOTO",
+              "SUB_LOTO",
+              "BESS_LOTO",
+              "BESS_SOC_AND_LOTO",
+              "CORRIDOR"
+            ]
+          },
+          "lotoSummary": { "type": "string", "minLength": 2, "maxLength": 120 },
+          "minSubstationTier": { "type": "integer", "minimum": 0, "maximum": 4 },
+          "requiresBess": { "type": "boolean" },
+          "gearedOnly": { "type": "boolean" },
+          "requiresNoBladeHeaters": { "type": "boolean" },
+          "requiresNoHwrt": { "type": "boolean" },
+          "requiresNoStatcom": { "type": "boolean" },
+          "otSensorNote": {
+            "oneOf": [
+              { "type": "string", "minLength": 3, "maxLength": 120 },
+              { "type": "null" }
+            ]
+          },
+          "hourlyOverheadUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "dailyRevenueUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+          "phases": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2 }
+          },
+          "effect": { "type": "string", "minLength": 8, "maxLength": 360 },
+          "perks": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 4, "maxLength": 160 }
+          }
+        }
+      }
+    }
+  }
+}

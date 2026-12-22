@@ -158,9 +158,21 @@ public partial class TurbineDetailWindow : Window
         }
     }
 
+    private void ManageRetrofitsAndRepower_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new FarmExpansionWindow(_session, initialTurbineId: _viewModel.TurbineId)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
     private void RepowerUpgradeButton_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new TurbineUpgradeWindow(_session, initialTurbineId: _viewModel.TurbineId)
+        var dialog = new NewProjectWalkthroughWindow(
+            _session,
+            initialUpgradeId: "TURB-REPOWER",
+            preselectedUnitId: _viewModel.TurbineId)
         {
             Owner = this
         };

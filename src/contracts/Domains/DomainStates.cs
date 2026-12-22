@@ -953,6 +953,18 @@ public sealed record TurbineFleetState(
     long Tick,
     IReadOnlyList<TurbineUnitState> Turbines);
 
+public sealed record PlantUpgradeProjectRecord(
+    string ProjectId,
+    string UpgradeId,
+    string DisplayName,
+    string Category,
+    string TargetScope,
+    double CapexUsd,
+    int TicksRemaining,
+    int TotalTicks,
+    UpgradeLotoGateKind LotoGateKind = UpgradeLotoGateKind.NONE,
+    string? GateBlockedReason = null);
+
 public sealed record BessConstructionProjectRecord(
     string ProjectId,
     string TargetRackId,
@@ -1044,7 +1056,8 @@ public sealed record PlantBessSubstationTelemetry(
     double DieselTempC = 22.0,
     double DieselOilPressureBar = 0.0,
     int DieselRunState = 0,
-    double DieselTotalRuntimeHours = 0.0)
+    double DieselTotalRuntimeHours = 0.0,
+    double PoiDynamicLineRatingMw = 0.0)
 {
     public static readonly IReadOnlyList<BessRackTelemetry> DefaultRacks =
     [
@@ -1196,11 +1209,16 @@ public sealed record PlantBessGridState(
     int PlantEmergencyHoldMinutesRemaining = 0,
     PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
     bool PlantSafetyInspectionPassed = false,
-    int PlantEmergencyArmingTicksRemaining = 0)
+    int PlantEmergencyArmingTicksRemaining = 0,
+    IReadOnlyList<string>? InstalledPlantUpgrades = null)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
     public IReadOnlyList<MarketForecastSlot> SafeForecast24h => Forecast24h ?? Array.Empty<MarketForecastSlot>();
+    public IReadOnlyList<string> SafeInstalledPlantUpgrades => InstalledPlantUpgrades ?? Array.Empty<string>();
+    public bool HasPlantUpgrade(string upgradeId) =>
+        InstalledPlantUpgrades is not null
+        && InstalledPlantUpgrades.Contains(upgradeId, StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record DailyFinancialSummary(
@@ -1246,10 +1264,12 @@ public sealed record WorkEmergencyState(
     ConstructionProjectRecord? ActiveConstructionProject = null,
     SubstationUpgradeProjectRecord? ActiveSubstationUpgrade = null,
     BessConstructionProjectRecord? ActiveBessConstructionProject = null,
-    IReadOnlyList<int>? OshaProceduralViolationDays = null)
+    IReadOnlyList<int>? OshaProceduralViolationDays = null,
+    IReadOnlyList<PlantUpgradeProjectRecord>? ActivePlantUpgrades = null)
 {
     public IReadOnlyList<PartsShipmentRecord> SafePartsShipments => PartsShipments ?? Array.Empty<PartsShipmentRecord>();
     public IReadOnlyList<CraneBookingRecord> SafeCraneBookings => CraneBookings ?? Array.Empty<CraneBookingRecord>();
+    public IReadOnlyList<PlantUpgradeProjectRecord> SafeActivePlantUpgrades => ActivePlantUpgrades ?? Array.Empty<PlantUpgradeProjectRecord>();
 }
 
 public sealed record ActiveHiddenRootCause(

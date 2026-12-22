@@ -404,6 +404,15 @@ public sealed class ChaosEngine : ISimulationEngine
         {
             nextPublicSentiment = Math.Clamp(nextPublicSentiment + (radarStrobeUnits * 0.25 * daysElapsed), 0.0, 100.0);
         }
+        // BL-100: INTERNAL_ONLY passive public sentiment support from Admin HQ CMO & Visitor's Center (never surfaced in SCADA UI).
+        if (plant.HasPlantUpgrade("HQ_CMO_OFFICE") && nextPublicSentiment < 100.0)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.40 * daysElapsed), 0.0, 100.0);
+        }
+        if (plant.HasPlantUpgrade("HQ_VISITORS_CENTER") && nextPublicSentiment < 100.0)
+        {
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.45 * daysElapsed), 0.0, 100.0);
+        }
         int noisyNightUnits = isNighttime
             ? turbines.Count(static t => t.ActivePowerMw > 0.1 && t.SafeTelemetry.AcousticNoiseDba >= 52.0)
             : 0;
@@ -450,7 +459,9 @@ public sealed class ChaosEngine : ISimulationEngine
             if (exposedSpinningUnits > 0 && !weather.WildlifeCurtailmentActive)
             {
                 double peakIntensity = Math.Max(weather.AvianFlockActivityRatio, weather.BatActivityRatio);
-                double strikeChance = Math.Clamp(0.015 * exposedSpinningUnits * peakIntensity * (stepMinutes / 5.0), 0.0, 0.45);
+                double wildlifeMitigation = (plant.HasPlantUpgrade("SITE_AVIAN_RADAR") ? 0.30 : 1.0)
+                    * (plant.HasPlantUpgrade("HQ_WILDLIFE_ECOLOGIST") ? 0.60 : 1.0);
+                double strikeChance = Math.Clamp(0.015 * exposedSpinningUnits * peakIntensity * wildlifeMitigation * (stepMinutes / 5.0), 0.0, 0.45);
                 if (input.Rng.DeriveSubstream("chaos-wildlife-strike").NextUnitDouble() < strikeChance)
                 {
                     pendingStrikes += 1.0;
@@ -824,7 +835,11 @@ public sealed class ChaosEngine : ISimulationEngine
                 "LOW_PUBLIC_SENTIMENT" => publicSentimentScore < 45.0
                     ? trig.BaseDailyProbability * (publicSentimentScore < 25.0 ? 3.0 : 1.0) * modifierScale
                     : 0.0,
-                "ARSON_TRESPASS" => trig.BaseDailyProbability * (publicSentimentScore < 50.0 ? 3.0 : 1.0) * modifierScale,
+                "ARSON_TRESPASS" => trig.BaseDailyProbability
+                    * (publicSentimentScore < 50.0 ? 3.0 : 1.0)
+                    * (plant.HasPlantUpgrade("SITE_PERIMETER_LIGHTING") ? 0.65 : 1.0)
+                    * (plant.HasPlantUpgrade("SITE_REINFORCED_FENCING") ? 0.45 : 1.0)
+                    * modifierScale,
                 "HIGH_WIND" => highWind ? trig.BaseDailyProbability * fleetTempoScale * modifierScale : 0.0,
                 _ when string.Equals(trig.TriggerKind, "EVENT_OR_WRENCH_CHAIN", StringComparison.OrdinalIgnoreCase) =>
                     chainParentActive ? trig.BaseDailyProbability * 12.0 * modifierScale : 0.0,

@@ -181,17 +181,17 @@ public static class UiWalkthroughCatalog
             Steps:
             [
                 new(
-                    "WP_EXP_SUBSTATION_CARD",
-                    "Substation & BESS Capacity Upgrades",
-                    "Upgrade your 138 kV substation to raise grid export limits and unlock mega-class turbines, or expand modular BESS battery racks below for deeper energy arbitrage and backup duration."),
+                    "WP_EXP_KPI_STRIP",
+                    "Capital Budget & Expansion Readiness",
+                    "Track available capital cash, Substation Tier and export ceiling, open expansion pads, and active parallel construction projects at a glance."),
                 new(
-                    "WP_EXP_MODELS_CARD",
-                    "Turbine Construction & Repowering",
-                    "Compare turbine models by rated output, hardware capability badges, and sensor counts before building on open pads. Use Repower / Upgrade to replace aging turbines in place."),
+                    "WP_EXP_TAB_BAR",
+                    "Unified System Overview Tabs",
+                    "Switch across Turbines Matrix, BESS, Substation, Workforce, Plant & Access, Admin HQ, and Active Projects without shifting window dimensions."),
                 new(
-                    "WP_EXP_CREW_CARD",
-                    "Plant Workforce Expansion",
-                    "Hire additional full-time plant crews as your facility grows so concurrent inspections and repairs stay moving without queuing up.")
+                    "WP_EXP_NEW_PROJECT_BTN",
+                    "New Project Walkthrough & Catalog",
+                    "Launch the 3-step New Project Walkthrough or click any retrofit pin, column header, or upgrade card to configure targets and issue a Planned Window work ticket.")
             ]),
 
         new(

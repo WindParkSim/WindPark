@@ -131,6 +131,38 @@ public static class SaveGameMigrator
             }
         }
 
+        // BL-100: Normalize InstalledPlantUpgrades (deduplicate) and ensure ActivePlantUpgrades is never null.
+        if (nextState.PlantBessGrid.InstalledPlantUpgrades is not null)
+        {
+            var distinctUpgrades = nextState.PlantBessGrid.InstalledPlantUpgrades
+                .Where(static id => !string.IsNullOrWhiteSpace(id))
+                .Select(static id => id.Trim().ToUpperInvariant())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (distinctUpgrades.Count != nextState.PlantBessGrid.InstalledPlantUpgrades.Count)
+            {
+                nextState = nextState with
+                {
+                    PlantBessGrid = nextState.PlantBessGrid with { InstalledPlantUpgrades = distinctUpgrades }
+                };
+            }
+        }
+        else
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = nextState.PlantBessGrid with { InstalledPlantUpgrades = Array.Empty<string>() }
+            };
+        }
+
+        if (nextState.WorkEmergency.ActivePlantUpgrades is null)
+        {
+            nextState = nextState with
+            {
+                WorkEmergency = nextState.WorkEmergency with { ActivePlantUpgrades = Array.Empty<PlantUpgradeProjectRecord>() }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

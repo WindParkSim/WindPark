@@ -2047,7 +2047,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             seasonStartDayOfYear: seasonStartDoy);
 
         // Enforce dynamic 3-cause POI maxExportMW ceiling (AGC, Transmission Congestion, Economic Floor, Manual POI Cap).
-        double effectiveTxCap = Math.Max(0.0, nextTransmissionCap);
+        var currentUpgrades = prev.SafeInstalledPlantUpgrades;
+        double poiExportScale = ComputePlantUpgradePoiExportScale(currentUpgrades);
+        double effectiveTxCap = Math.Max(0.0, nextTransmissionCap * poiExportScale);
         double? effectiveAgcCap = nextAgcCap;
         if (!effectiveAgcCap.HasValue && posture == PlantPosture.CURTAILMENT_GRID_HOLD)
         {
@@ -2276,6 +2278,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             bessMode = BessPcsMode.IDLE;
         }
+        double bessOneWayEff = ComputeBessOneWayEfficiency(currentUpgrades);
+        double dieselBurnScale = ComputeDieselFuelBurnScale(currentUpgrades);
         double bessMaxPowerMw = hasInstalledBess ? nextBessRatedPowerMw : 0.0;
         double bessCapacityMwh = hasInstalledBess ? Math.Max(0.1, nextBessCapacityMwh) : 1.0;
         double activeBessCycledMw = 0.0;
@@ -2299,7 +2303,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         if (nextDieselSpoolUpTicks > 0 && !dieselSpoolUpJustStartedThisTick)
         {
             nextDieselSpoolUpTicks = Math.Max(0, nextDieselSpoolUpTicks - Math.Max(1, input.SimulatedMinutesPerTick));
-            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * 0.5 * tickHours), 4));
+            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * 0.5 * tickHours * dieselBurnScale), 4));
             if (nextDieselSpoolUpTicks == 0)
             {
                 bool wasBlackout = auxBusSource == AuxBusSource.DE_ENERGIZED;
@@ -2372,14 +2376,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
                 if (excessGenMw > 0.05 && nextBessSocPct < 95.0)
                 {
-                    double maxChargeTo95Mw = ((95.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * 0.943);
+                    double maxChargeTo95Mw = ((95.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff);
                     double chargeMw = Math.Min(bessMaxPowerMw, Math.Min(excessGenMw, Math.Max(0.0, maxChargeTo95Mw)));
                     if (chargeMw > 0.0)
                     {
                         bessChargeMw = chargeMw;
                         farmUsedForBessMw = chargeMw;
                         activeBessCycledMw = chargeMw;
-                        double deltaSoc = ((chargeMw * tickHours * 0.943) / bessCapacityMwh) * 100.0;
+                        double deltaSoc = ((chargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
                         nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, 100.0);
                         bessCapturedCurtailMwh = Math.Min(surplusAboveCapMw, chargeMw) * tickHours;
                         autoBalanceSubState = BessAutoBalanceSubState.CHARGING;
@@ -2395,13 +2399,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
                 else if (deficitDemandMw > 0.05 && nextBessSocPct > minDischargeSoc)
                 {
-                    double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * 0.943 / Math.Max(1e-6, tickHours);
+                    double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
                     double dischargeMw = Math.Min(bessMaxPowerMw, Math.Min(deficitDemandMw, Math.Max(0.0, maxDischargeToFloorMw)));
                     if (dischargeMw > 0.0)
                     {
                         bessDischargeMw = dischargeMw;
                         activeBessCycledMw = dischargeMw;
-                        double deltaSoc = ((dischargeMw * tickHours / 0.943) / bessCapacityMwh) * 100.0;
+                        double deltaSoc = ((dischargeMw * tickHours / bessOneWayEff) / bessCapacityMwh) * 100.0;
                         nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, minDischargeSoc, 100.0);
                         autoBalanceSubState = BessAutoBalanceSubState.DISCHARGING;
                     }
@@ -2434,7 +2438,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     && bessPathHealthy
                     && !substationOpen
                     && !nextUtilityBlackout;
-                double maxChargeToFullMw = ((100.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * 0.943);
+                double maxChargeToFullMw = ((100.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff);
                 double availableSupplyMw = canImportFromGrid
                     ? bessMaxPowerMw
                     : Math.Max(0.0, preBessFarmMw) + (bessPathHealthy ? dieselBessChargeSupplyMw : 0.0);
@@ -2448,7 +2452,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         : 0.0;
                     bessGridImportMw = canImportFromGrid ? Math.Max(0.0, chargeMw - farmUsedForBessMw - dieselUsedForBessMw) : 0.0;
                     activeBessCycledMw = chargeMw;
-                    double deltaSoc = ((chargeMw * tickHours * 0.943) / bessCapacityMwh) * 100.0;
+                    double deltaSoc = ((chargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
                     nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, 100.0);
                     bessCapturedCurtailMwh = Math.Min(surplusAboveCapMw, farmUsedForBessMw) * tickHours;
                     if (nextBessSocPct >= 99.999)
@@ -2469,13 +2473,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             else if (!substationOpen && !nextUtilityBlackout)
             {
                 double headroomMw = Math.Max(0.0, maxExportMw - preBessFarmMw);
-                double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * 0.943 / Math.Max(1e-6, tickHours);
+                double maxDischargeToFloorMw = ((nextBessSocPct - minDischargeSoc) / 100.0) * bessCapacityMwh * bessOneWayEff / Math.Max(1e-6, tickHours);
                 double dischargeMw = Math.Min(bessMaxPowerMw, Math.Min(headroomMw > 0.0 || activeCurtailmentCause == CurtailmentCause.NONE ? Math.Max(0.0, maxExportMw - Math.Min(preBessFarmMw, maxExportMw)) : 0.0, Math.Max(0.0, maxDischargeToFloorMw)));
                 if (dischargeMw > 0.0)
                 {
                     bessDischargeMw = dischargeMw;
                     activeBessCycledMw = dischargeMw;
-                    double deltaSoc = ((dischargeMw * tickHours / 0.943) / bessCapacityMwh) * 100.0;
+                    double deltaSoc = ((dischargeMw * tickHours / bessOneWayEff) / bessCapacityMwh) * 100.0;
                     nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, minDischargeSoc, 100.0);
                 }
             }
@@ -2546,7 +2550,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double uncappedTargetPoiMw = (nextUtilityBlackout || substationOpen) ? 0.0 : Math.Min(maxExportMw, netAvailableAfterBessMw);
         double totalMw = uncappedTargetPoiMw;
 
-        double rampLimitMwPerMin = Math.Max(1.0, _market.PoiRampRateLimitMwPerMin);
+        double rampLimitMwPerMin = Math.Max(1.0, _market.PoiRampRateLimitMwPerMin * ComputePlantUpgradePoiRampScale(currentUpgrades));
         double maxRampStepMw = rampLimitMwPerMin * Math.Max(1, input.SimulatedMinutesPerTick);
         if (prev.Tick > 2
             && prev.PoiExportMw > 0.05
@@ -2612,7 +2616,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
         {
             nextUpsChargePct = Math.Min(100.0, Math.Round(nextUpsChargePct + (25.0 * tickHours), 2));
-            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours), 4));
+            nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours * dieselBurnScale), 4));
             nextDieselTotalHours = Math.Round(nextDieselTotalHours + tickHours, 4);
             nextDieselServiceHours = Math.Round(nextDieselServiceHours + tickHours, 4);
             nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
@@ -2675,7 +2679,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         }
         else if (auxBusSource == AuxBusSource.UPS_BATTERY)
         {
-            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (18.0 * tickHours), 2));
+            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (ComputeUpsDischargeRatePctPerHour(currentUpgrades) * tickHours), 2));
             if (nextUpsChargePct <= 96.5)
             {
                 // Substation Automatic Transfer Switch (ATS) attempts to auto-start backup diesel after ~12 simulated minutes on 125V DC UPS.
@@ -2714,7 +2718,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         }
         else
         {
-            double targetRackC = Math.Clamp(23.5 + (cRate * 8.0) + Math.Max(0.0, (ambientC - 32.0) * 0.25), 20.0, 42.0);
+            double targetRackC = Math.Clamp(23.5 + ComputeBessChillerOffsetC(currentUpgrades) + (cRate * 8.0) + Math.Max(0.0, (ambientC - 32.0) * 0.25), 16.0, 42.0);
             nextRackTempC = Math.Round(nextRackTempC + ((targetRackC - nextRackTempC) * 0.15), 2);
             if (nextRackTempC < 44.0)
             {
@@ -2809,6 +2813,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             else if (ev.EventType is "CONSTRUCTION_CAPEX"
                 or "SUBSTATION_UPGRADE_CAPEX"
                 or "BESS_CONSTRUCTION_CAPEX"
+                or "PLANT_UPGRADE_CAPEX"
                 or "PLANT_CREW_HIRED")
             {
                 capexEventCostUsd += cost;
@@ -2905,12 +2910,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        double tickRevenueUsd = (paidWindMwh * ppaShare * ppaPrice)
-            + (paidWindMwh * (1.0 - ppaShare) * nextSpotPrice)
-            + (paidBessDischargeMwh * nextSpotPrice)
+        double collectorEffBonus = ComputeCollectorEfficiencyBonusFactor(currentUpgrades);
+        double revCaptureMult = ComputeRevenueCaptureMultiplier(currentUpgrades);
+        double hqDailyTourRevUsd = UpgradeCatalog.ComputeTotalDailyTourRevenueUsd(currentUpgrades) * (tickHours / 24.0);
+        double hqHourlyStaffOpexUsd = UpgradeCatalog.ComputeTotalHqHourlyOverheadUsd(currentUpgrades) * tickHours;
+        double tickRevenueUsd = ((((paidWindMwh * collectorEffBonus * ppaShare * ppaPrice)
+            + (paidWindMwh * collectorEffBonus * (1.0 - ppaShare) * nextSpotPrice)
+            + (paidBessDischargeMwh * nextSpotPrice)) * revCaptureMult)
             + gridImportCreditUsd
-            + ancillaryReactiveRevenueUsd;
-        double baseOpexUsd = commissionedTurbines * 14.0 * _economy.CrewPayrollMultiplier * tickHours;
+            + ancillaryReactiveRevenueUsd
+            + hqDailyTourRevUsd);
+        double baseOpexUsd = (commissionedTurbines * 14.0 * _economy.CrewPayrollMultiplier * tickHours * ComputeBaseFixedOpexMultiplier(currentUpgrades))
+            + hqHourlyStaffOpexUsd;
         int extraPlantCrews = Math.Max(0,
             (input.ReadOnlyWorld.WorkEmergency.CrewRoster?.Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE) ?? 1) - 1);
         // BL-008/BL-041: 0-Turbine "From Scratch" careers waive fixed starter crew payroll until Turbine #1 is commissioned!
@@ -2997,7 +3008,20 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             NextBessCapacityMwh: nextBessCapacityMwh,
             NextBessContainers: nextBessContainers));
         var plantSensors = telResult.PlantSensors;
-        var nextSubTelemetry = telResult.NextSubTelemetry;
+        var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
+            currentUpgrades,
+            input.IncomingEvents,
+            plantSensors,
+            Math.Max(1, weatherNow.DayNumber));
+        var nextSubTelemetry = telResult.NextSubTelemetry with
+        {
+            PoiDynamicLineRatingMw = nextInstalledUpgrades.Contains("INF_TX_LINE_UPRATE", StringComparer.OrdinalIgnoreCase)
+                ? Math.Round(effectiveTxCap, 1)
+                : 0.0,
+            MainXfmrTopOilTempC = nextInstalledUpgrades.Contains("SUB_TX_ONAF_COOLING", StringComparer.OrdinalIgnoreCase)
+                ? Math.Round(Math.Max(22.0, telResult.NextSubTelemetry.MainXfmrTopOilTempC - 8.0), 1)
+                : telResult.NextSubTelemetry.MainXfmrTopOilTempC
+        };
         var nextRacks = telResult.NextRacks;
         double effectiveSoc = telResult.EffectiveSoc;
         nextBessRatedPowerMw = telResult.NextBessRatedPowerMw;
@@ -3113,7 +3137,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             SystemDischargeCurrentA = sysDischargeA,
             SystemAvgTempC = sysAvgTempC,
             SystemAvgVoltageV = sysAvgVoltV,
-            Forecast24h = forecast24h
+            Forecast24h = forecast24h,
+            InstalledPlantUpgrades = nextInstalledUpgrades
         };
 
         var plantControllerRecords = BuildPlantControllerSupervision(input, nextRacks, plantSensors, assets, bessAsset);

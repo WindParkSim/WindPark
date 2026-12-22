@@ -1288,13 +1288,37 @@ public static partial class SensorCatalog
     /// Ensures all canonical plant/BESS/substation sensors (plus 12 single-value sensors per commissioned BESS rack)
     /// exist without overwriting existing persisted health records.
     /// </summary>
+    public static SensorHealthRecord CreatePoiDynamicLineRatingSensor(int startDay = 1) =>
+        new(
+            SensorId: "SUB-001-POI-DLR",
+            HostEntityId: "SUB-001",
+            Category: "Grid / BESS",
+            DisplayName: "138 kV POI Dynamic Line Rating (DLR)",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 340,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "MW",
+            WarningThreshold: 120.0,
+            CriticalThreshold: 165.0,
+            StrainDescription: "HTLS Conductor Dynamic Thermal Line-Rating Sensor (~11 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "substation-poi",
+            ControllerModuleId: "SUB-001-IED-POI");
+
     public static List<SensorHealthRecord> EnsureAllPlantSensors(
         IReadOnlyList<SensorHealthRecord>? existing,
         int startDay = 1,
-        IReadOnlyList<BessRackTelemetry>? racks = null)
+        IReadOnlyList<BessRackTelemetry>? racks = null,
+        bool includePoiDlr = false)
     {
         var activeRacks = racks ?? PlantBessSubstationTelemetry.DefaultRacks;
         var defaults = new List<SensorHealthRecord>(CreateDefaultPlantSensors(startDay));
+        if (includePoiDlr)
+        {
+            defaults.Add(CreatePoiDynamicLineRatingSensor(startDay));
+        }
         foreach (var r in activeRacks)
         {
             defaults.AddRange(CreateBessRackSensors(r.RackId, startDay));

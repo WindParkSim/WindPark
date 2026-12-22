@@ -1,0 +1,918 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Media;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Runtime;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed record CatalogReadinessStatus(
+    string Code,
+    string Label,
+    Brush BadgeFg,
+    Brush BadgeBg,
+    Brush BadgeBorder,
+    bool CanOrder,
+    string Reason);
+
+public sealed record TurbineMatrixPinViewModel(
+    string RetrofitId,
+    string TurbineId,
+    string Glyph,
+    string ToolTipText,
+    Brush Fg,
+    Brush Bg,
+    Brush Border,
+    bool IsClickable,
+    bool IsNa);
+
+public sealed class TurbineMatrixRowViewModel
+{
+    public required string TurbineId { get; init; }
+    public required string ModelName { get; init; }
+    public required string ModelToolTip { get; init; }
+    public required string CoverageCoveredText { get; init; }
+    public required string CoverageTotalText { get; init; }
+    public required bool IsHighlighted { get; init; }
+    public required IReadOnlyList<TurbineMatrixPinViewModel> Pins { get; init; }
+}
+
+public sealed record RetrofitColumnHeaderViewModel(
+    string RetrofitId,
+    string ShortCode,
+    string ToolTipText,
+    int EligibleCount);
+
+public sealed class UpgradeCardViewModel
+{
+    public required string UpgradeId { get; init; }
+    public required string Code { get; init; }
+    public required string Scope { get; init; }
+    public required string DisplayName { get; init; }
+    public required string Effect { get; init; }
+    public required IReadOnlyList<string> Perks { get; init; }
+    public required string? OtSensorNote { get; init; }
+    public Visibility OtSensorVisibility => string.IsNullOrWhiteSpace(OtSensorNote) ? Visibility.Collapsed : Visibility.Visible;
+    public required string CapexLabel { get; init; }
+    public required string CapexDisplay { get; init; }
+    public required string DurationDisplay { get; init; }
+    public required string StatusBadge { get; init; }
+    public required Brush StatusFg { get; init; }
+    public required Brush StatusBg { get; init; }
+    public required Brush StatusBorder { get; init; }
+    public required Brush CardBg { get; init; }
+    public required Brush CardBorder { get; init; }
+    public required string ButtonLabel { get; init; }
+    public required bool CanOrder { get; init; }
+    public required string ButtonToolTip { get; init; }
+}
+
+public sealed record BessRackRibbonChipViewModel(
+    string RackId,
+    string StateLabel,
+    string SubText,
+    Brush LabelFg,
+    Brush SubFg,
+    Brush Bg,
+    Brush Border,
+    double Opacity,
+    bool IsClickable);
+
+public sealed record SubGroupChipViewModel(
+    string Key,
+    string Label,
+    bool IsSelected);
+
+public sealed record ActiveConstructionRowViewModel(
+    string WorkOrderId,
+    string Title,
+    string Target,
+    string PhaseDisplay,
+    double ProgressPct,
+    string CapexDisplay,
+    bool IsHeld,
+    string GateBadge,
+    string GateSubline,
+    Brush GateFg,
+    Brush GateBg,
+    Brush ProgressBrush);
+
+public sealed partial class FarmExpansionViewModel
+{
+    private static readonly Brush InstalledCardBgBrush = Freeze(Color.FromRgb(16, 32, 38));
+    private static readonly Brush InstalledCardBorderBrush = Freeze(Color.FromRgb(33, 78, 82));
+    private static readonly Brush StandardCardBgBrush = Freeze(Color.FromRgb(19, 27, 36));
+    private static readonly Brush TealBadgeBgBrush = Freeze(Color.FromRgb(12, 42, 44));
+    private static readonly Brush SkyBadgeBgBrush = Freeze(Color.FromRgb(15, 41, 66));
+    private static readonly Brush AmberBadgeBgBrush = Freeze(Color.FromRgb(54, 42, 12));
+    private static readonly Brush LotoBadgeFgBrush = Freeze(Color.FromRgb(156, 163, 175));
+    private static readonly Brush LotoBadgeBgBrush = Freeze(Color.FromRgb(38, 46, 58));
+    private static readonly Brush LotoBadgeBorderBrush = Freeze(Color.FromRgb(107, 114, 128));
+    private static readonly Brush PinAvailBgBrush = Freeze(Color.FromRgb(19, 27, 36));
+    private static readonly Brush PinAvailBorderBrush = Freeze(Color.FromRgb(44, 61, 82));
+    private static readonly Brush PinLockBgBrush = Freeze(Color.FromRgb(16, 22, 31));
+    private static readonly Brush PinLockFgBrush = Freeze(Color.FromRgb(71, 85, 105));
+    private static readonly Brush PinOemBorderBrush = Freeze(Color.FromRgb(38, 96, 140));
+    private static readonly Brush BayOnlineBgBrush = Freeze(Color.FromRgb(14, 35, 38));
+    private static readonly Brush BayBuildBgBrush = Freeze(Color.FromRgb(39, 32, 15));
+
+    private string _activeTabKey = "TURBINES";
+    private string _activeSubGroup = "ALL";
+    private string? _highlightedTurbineId;
+    private ScadaSnapshot? _latestSnap;
+
+    // Terse non-redundant hero metrics under window header
+    private string _heroNameplateDisplay = "0.0 MW";
+    private string _heroRetrofitCoverageDisplay = "0%";
+    private string _heroCrewsDisplay = "0/0";
+
+    // 4-tile KPI ribbon
+    private string _kpiSubstationTitle = "Tier 1 / 4";
+    private Brush _kpiSubstationBrush = SkyBrush;
+    private Brush _kpiSubstationBorder = NeutralBorderBrush;
+    private string _kpiPadsBessValue = "0/12 Pads • 0/6 BESS";
+    private string _kpiTierCapsSubline = "Tier Caps: 0 Units • 0 Racks • 0 Crews";
+    private string _kpiActiveBuildsValue = "0 Active";
+    private Brush _kpiActiveBuildsBrush = WhiteBrush;
+    private Brush _kpiActiveBuildsBorder = NeutralBorderBrush;
+    private string _kpiHqUpgradesSubline = "ADM-001 Offices: 0/6 • 0 Upgrades";
+
+    // 7 Tab headers (stable widths in XAML)
+    private string _turbinesTabHeader = "Turbines (0/12)";
+    private string _substationTabHeader = "Substation & Grid (T1)";
+    private string _bessTabHeader = "BESS (0/6)";
+    private string _hqTabHeader = "Admin HQ (0/6)";
+    private string _activeProjectsTabHeader = "Active Projects (0)";
+    private bool _hasActiveProjectHolds;
+
+    // Active tab banner copy
+    private string _tabBannerTitle = "TURBINE FLEET & RETROFIT CAPABILITY MATRIX";
+    private string _tabBannerHint = "Frozen left columns with ellipsis model truncation. Click any available pin or column header to configure and order.";
+    private string _tabInstalledCountSummary = string.Empty;
+    private string _turbinesDimensionsSummary = string.Empty;
+    private string _primaryTabActionLabel = string.Empty;
+    private bool _primaryTabActionEnabled;
+    private string? _primaryTabActionUpgradeId;
+    private string _secondaryTabActionLabel = string.Empty;
+    private bool _secondaryTabActionEnabled;
+    private string? _secondaryTabActionUpgradeId;
+    private string _plantAccessBadgeText = "Site Access: ONSHORE";
+
+    public LoadedMapBundle MapBundle => _bundle;
+    public ScadaSnapshot LatestSnapshot => _latestSnap ?? _session.CurrentSnapshot;
+
+    public ObservableCollection<TurbineMatrixRowViewModel> TurbineMatrixRows { get; } = new();
+    public ObservableCollection<RetrofitColumnHeaderViewModel> RetrofitColumns { get; } = new();
+    public ObservableCollection<SubGroupChipViewModel> SubGroupChips { get; } = new();
+    public ObservableCollection<BessRackRibbonChipViewModel> BessRackChips { get; } = new();
+    public ObservableCollection<UpgradeCardViewModel> CurrentSystemCards { get; } = new();
+    public ObservableCollection<ActiveConstructionRowViewModel> ActiveProjectRows { get; } = new();
+
+    public RelayCommand SelectTabCommand { get; private set; } = null!;
+    public RelayCommand SelectSubGroupCommand { get; private set; } = null!;
+
+    public string? HighlightedTurbineId
+    {
+        get => _highlightedTurbineId;
+        set
+        {
+            if (SetProperty(ref _highlightedTurbineId, value) && _latestSnap is not null)
+            {
+                RebuildActiveTabView(_latestSnap);
+            }
+        }
+    }
+
+    public string ActiveTabKey
+    {
+        get => _activeTabKey;
+        private set
+        {
+            if (SetProperty(ref _activeTabKey, value))
+            {
+                _activeSubGroup = "ALL";
+                NotifyTabVisibilities();
+                if (_latestSnap is not null)
+                {
+                    RebuildActiveTabView(_latestSnap);
+                }
+            }
+        }
+    }
+
+    public string HeroNameplateDisplay { get => _heroNameplateDisplay; private set => SetProperty(ref _heroNameplateDisplay, value); }
+    public string HeroRetrofitCoverageDisplay { get => _heroRetrofitCoverageDisplay; private set => SetProperty(ref _heroRetrofitCoverageDisplay, value); }
+    public string HeroCrewsDisplay { get => _heroCrewsDisplay; private set => SetProperty(ref _heroCrewsDisplay, value); }
+
+    public string KpiSubstationTitle { get => _kpiSubstationTitle; private set => SetProperty(ref _kpiSubstationTitle, value); }
+    public Brush KpiSubstationBrush { get => _kpiSubstationBrush; private set => SetProperty(ref _kpiSubstationBrush, value); }
+    public Brush KpiSubstationBorder { get => _kpiSubstationBorder; private set => SetProperty(ref _kpiSubstationBorder, value); }
+    public string KpiPadsBessValue { get => _kpiPadsBessValue; private set => SetProperty(ref _kpiPadsBessValue, value); }
+    public string KpiTierCapsSubline { get => _kpiTierCapsSubline; private set => SetProperty(ref _kpiTierCapsSubline, value); }
+    public string KpiActiveBuildsValue { get => _kpiActiveBuildsValue; private set => SetProperty(ref _kpiActiveBuildsValue, value); }
+    public Brush KpiActiveBuildsBrush { get => _kpiActiveBuildsBrush; private set => SetProperty(ref _kpiActiveBuildsBrush, value); }
+    public Brush KpiActiveBuildsBorder { get => _kpiActiveBuildsBorder; private set => SetProperty(ref _kpiActiveBuildsBorder, value); }
+    public string KpiHqUpgradesSubline { get => _kpiHqUpgradesSubline; private set => SetProperty(ref _kpiHqUpgradesSubline, value); }
+
+    public string TurbinesTabHeader { get => _turbinesTabHeader; private set => SetProperty(ref _turbinesTabHeader, value); }
+    public string SubstationTabHeader { get => _substationTabHeader; private set => SetProperty(ref _substationTabHeader, value); }
+    public string BessTabHeader { get => _bessTabHeader; private set => SetProperty(ref _bessTabHeader, value); }
+    public string HqTabHeader { get => _hqTabHeader; private set => SetProperty(ref _hqTabHeader, value); }
+    public string ActiveProjectsTabHeader { get => _activeProjectsTabHeader; private set => SetProperty(ref _activeProjectsTabHeader, value); }
+    public bool HasActiveProjectHolds { get => _hasActiveProjectHolds; private set => SetProperty(ref _hasActiveProjectHolds, value); }
+
+    public bool IsTurbinesTab => ActiveTabKey == "TURBINES";
+    public bool IsSubstationTab => ActiveTabKey == "SUBSTATION";
+    public bool IsBessTab => ActiveTabKey == "BESS";
+    public bool IsWorkforceTab => ActiveTabKey == "WORKFORCE";
+    public bool IsPlantTab => ActiveTabKey == "PLANT";
+    public bool IsHqTab => ActiveTabKey == "HQ";
+    public bool IsActiveTab => ActiveTabKey == "ACTIVE";
+
+    public Visibility TurbinesMatrixVisibility => IsTurbinesTab ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SystemCardGridVisibility => (IsSubstationTab || IsBessTab || IsWorkforceTab || IsPlantTab || IsHqTab) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility BessRibbonVisibility => IsBessTab ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ActiveProjectsVisibility => IsActiveTab ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SubGroupStripVisibility => SubGroupChips.Count > 1 && SystemCardGridVisibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PrimaryTabActionVisibility => !string.IsNullOrWhiteSpace(PrimaryTabActionLabel) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SecondaryTabActionVisibility => !string.IsNullOrWhiteSpace(SecondaryTabActionLabel) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlantAccessBadgeVisibility => IsPlantTab ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility EmptyTurbinesNoticeVisibility => IsTurbinesTab && TurbineMatrixRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility EmptyActiveProjectsVisibility => IsActiveTab && ActiveProjectRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public string TabBannerTitle { get => _tabBannerTitle; private set => SetProperty(ref _tabBannerTitle, value); }
+    public string TabBannerHint { get => _tabBannerHint; private set => SetProperty(ref _tabBannerHint, value); }
+    public string TabInstalledCountSummary { get => _tabInstalledCountSummary; private set => SetProperty(ref _tabInstalledCountSummary, value); }
+    public string TurbinesDimensionsSummary { get => _turbinesDimensionsSummary; private set => SetProperty(ref _turbinesDimensionsSummary, value); }
+    public string PrimaryTabActionLabel { get => _primaryTabActionLabel; private set { if (SetProperty(ref _primaryTabActionLabel, value)) OnPropertyChanged(nameof(PrimaryTabActionVisibility)); } }
+    public bool PrimaryTabActionEnabled { get => _primaryTabActionEnabled; private set => SetProperty(ref _primaryTabActionEnabled, value); }
+    public string? PrimaryTabActionUpgradeId => _primaryTabActionUpgradeId;
+    public string SecondaryTabActionLabel { get => _secondaryTabActionLabel; private set { if (SetProperty(ref _secondaryTabActionLabel, value)) OnPropertyChanged(nameof(SecondaryTabActionVisibility)); } }
+    public bool SecondaryTabActionEnabled { get => _secondaryTabActionEnabled; private set => SetProperty(ref _secondaryTabActionEnabled, value); }
+    public string? SecondaryTabActionUpgradeId => _secondaryTabActionUpgradeId;
+    public string PlantAccessBadgeText { get => _plantAccessBadgeText; private set => SetProperty(ref _plantAccessBadgeText, value); }
+
+    private void InitializeUnifiedConsole()
+    {
+        SelectTabCommand = new RelayCommand(p =>
+        {
+            if (p is string key && !string.IsNullOrWhiteSpace(key))
+            {
+                ActiveTabKey = key.Trim().ToUpperInvariant();
+            }
+        });
+        SelectSubGroupCommand = new RelayCommand(p =>
+        {
+            if (p is string sg && !string.IsNullOrWhiteSpace(sg))
+            {
+                _activeSubGroup = sg;
+                if (_latestSnap is not null)
+                {
+                    RebuildActiveTabView(_latestSnap);
+                }
+            }
+        });
+    }
+
+    private void NotifyTabVisibilities()
+    {
+        OnPropertyChanged(nameof(IsTurbinesTab));
+        OnPropertyChanged(nameof(IsSubstationTab));
+        OnPropertyChanged(nameof(IsBessTab));
+        OnPropertyChanged(nameof(IsWorkforceTab));
+        OnPropertyChanged(nameof(IsPlantTab));
+        OnPropertyChanged(nameof(IsHqTab));
+        OnPropertyChanged(nameof(IsActiveTab));
+        OnPropertyChanged(nameof(TurbinesMatrixVisibility));
+        OnPropertyChanged(nameof(SystemCardGridVisibility));
+        OnPropertyChanged(nameof(BessRibbonVisibility));
+        OnPropertyChanged(nameof(ActiveProjectsVisibility));
+        OnPropertyChanged(nameof(SubGroupStripVisibility));
+        OnPropertyChanged(nameof(PlantAccessBadgeVisibility));
+        OnPropertyChanged(nameof(EmptyTurbinesNoticeVisibility));
+        OnPropertyChanged(nameof(EmptyActiveProjectsVisibility));
+    }
+
+    private void RefreshUnifiedConsoleFromSnapshot(ScadaSnapshot snap)
+    {
+        _latestSnap = snap;
+        var map = _bundle.Map;
+        var plant = snap.PlantBessGrid;
+        var work = snap.WorkEmergency;
+        var turbines = snap.TurbineFleet.Turbines;
+        var access = snap.WeatherSite.SiteAccessMode;
+        var catalog = UpgradeCatalog.All;
+
+        int tier = Math.Clamp(plant.SubstationTier, 0, ExpansionPricingPolicy.MaxSubstationTier);
+        int maxPads = Math.Max(map.MaxPads, turbines.Count);
+        int tierTurbineCap = ExpansionPricingPolicy.GetMaxTurbinesForTier(tier, map.MaxPads, map.StartingTurbineCount);
+        int maxCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(tier, map.MaxPads);
+        int currentCrews = (work.CrewRoster ?? Array.Empty<CrewUnitState>())
+            .Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
+
+        var bessRacks = plant.SafeSubstationTelemetry.SafeRacks;
+        var bessSpecs = map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
+        int bessBuilt = bessRacks.Count;
+        int bessMax = Math.Max(bessSpecs.Count, bessBuilt);
+        int bessTierCap = bessSpecs.Count(s => tier > 0 && s.RequiredSubstationTier <= tier);
+
+        // Hero stats (terse, zero duplication with KPI row)
+        double installedMw = turbines.Sum(t => _bundle.TurbineModels.TryGetValue(t.ModelId, out var m) ? m.RatedPowerMw : 3.0);
+        HeroNameplateDisplay = $"{installedMw:F1} MW";
+        HeroCrewsDisplay = $"{currentCrews}/{maxCrews}";
+
+        var applicableRetrofits = catalog
+            .Where(i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT && i.IsApplicableToMap(access))
+            .ToList();
+        int totalSlots = 0;
+        int coveredSlots = 0;
+        foreach (var t in turbines)
+        {
+            _bundle.TurbineModels.TryGetValue(t.ModelId, out var model);
+            foreach (var r in applicableRetrofits)
+            {
+                if (UpgradeCatalog.IsRetrofitNotApplicableToUnit(t, r, access)) continue;
+                totalSlots++;
+                if (t.HasRetrofit(r.Id) || UpgradeCatalog.IsFactoryEquippedOnUnit(t, model, r))
+                {
+                    coveredSlots++;
+                }
+            }
+        }
+        int retrofitPct = totalSlots > 0 ? (int)Math.Round((coveredSlots / (double)totalSlots) * 100.0) : 0;
+        HeroRetrofitCoverageDisplay = $"{retrofitPct}%";
+
+        // Active projects collection (unified across core builds, plant upgrades, and turbine retrofits)
+        RebuildActiveProjectRows(snap);
+        int holdCount = ActiveProjectRows.Count(static r => r.IsHeld);
+        HasActiveProjectHolds = holdCount > 0;
+
+        int hqTotal = catalog.Count(static i => i.Category == UpgradeCategory.ADMIN_HQ);
+        int hqBuilt = catalog.Count(i => i.Category == UpgradeCategory.ADMIN_HQ && plant.HasPlantUpgrade(i.Id));
+        int plantUpgradesCount = plant.SafeInstalledPlantUpgrades.Count;
+
+        // 4-tile KPI ribbon
+        KpiSubstationTitle = tier == 0 ? "Tier 0 (Greenfield)" : $"Tier {tier} / 4";
+        KpiSubstationBrush = tier == 0 ? AmberBrush : SkyBrush;
+        KpiSubstationBorder = tier == 0 ? AmberBrush : NeutralBorderBrush;
+        KpiPadsBessValue = $"{turbines.Count}/{maxPads} Pads • {bessBuilt}/{bessMax} BESS";
+        KpiTierCapsSubline = $"Tier Caps: {tierTurbineCap} Units • {bessTierCap} Racks • {maxCrews} Crews";
+        KpiActiveBuildsValue = holdCount > 0 ? $"{ActiveProjectRows.Count} Active ({holdCount} Hold)" : $"{ActiveProjectRows.Count} Active";
+        KpiActiveBuildsBrush = holdCount > 0 ? AmberBrush : WhiteBrush;
+        KpiActiveBuildsBorder = holdCount > 0 ? AmberBrush : NeutralBorderBrush;
+        KpiHqUpgradesSubline = $"ADM-001 Offices: {hqBuilt}/{hqTotal} • {plantUpgradesCount} Upgrades";
+
+        // Tab headers
+        TurbinesTabHeader = $"Turbines ({turbines.Count}/{maxPads})";
+        SubstationTabHeader = $"Substation & Grid (T{tier})";
+        BessTabHeader = $"BESS ({bessBuilt}/{bessMax})";
+        HqTabHeader = $"Admin HQ ({hqBuilt}/{hqTotal})";
+        ActiveProjectsTabHeader = $"Active Projects ({ActiveProjectRows.Count})";
+        PlantAccessBadgeText = $"Site Access: {access}";
+
+        RebuildActiveTabView(snap);
+    }
+
+    private void RebuildActiveTabView(ScadaSnapshot snap)
+    {
+        var access = snap.WeatherSite.SiteAccessMode;
+        var catalog = UpgradeCatalog.All;
+
+        if (IsTurbinesTab)
+        {
+            TabBannerTitle = "TURBINE FLEET & RETROFIT CAPABILITY MATRIX";
+            TabBannerHint = "Frozen left columns with ellipsis model truncation (hover model for full name). Click any available pin or column code header to order.";
+            var padSpec = UpgradeCatalog.Find("TURB-NEW-PAD");
+            var repSpec = UpgradeCatalog.Find("TURB-REPOWER");
+            var padSt = padSpec is not null ? EvaluateItemStatus(padSpec, snap, _bundle) : null;
+            var repSt = repSpec is not null ? EvaluateItemStatus(repSpec, snap, _bundle) : null;
+            PrimaryTabActionLabel = padSt is not null ? $"Order New Turbine ({padSt.Label})..." : "Order New Turbine...";
+            PrimaryTabActionEnabled = padSt?.CanOrder ?? false;
+            _primaryTabActionUpgradeId = "TURB-NEW-PAD";
+            SecondaryTabActionLabel = "Repower Turbine...";
+            SecondaryTabActionEnabled = repSt?.CanOrder ?? false;
+            _secondaryTabActionUpgradeId = "TURB-REPOWER";
+
+            RebuildTurbinesMatrix(snap, access);
+            OnPropertyChanged(nameof(EmptyTurbinesNoticeVisibility));
+            OnPropertyChanged(nameof(SubGroupStripVisibility));
+            return;
+        }
+
+        if (IsActiveTab)
+        {
+            TabBannerTitle = "ACTIVE INFRASTRUCTURE BUILDS, RETROFITS & HQ CONSTRUCTION";
+            TabBannerHint = "Single-click any WO-ID pill to open Work Order Details. Major Infrastructure runs 1 per track; Retrofits, Upgrades & HQ Offices run in parallel (max 1 retrofit per turbine).";
+            PrimaryTabActionLabel = string.Empty;
+            SecondaryTabActionLabel = string.Empty;
+            TabInstalledCountSummary = $"Showing {ActiveProjectRows.Count} Active";
+            OnPropertyChanged(nameof(EmptyActiveProjectsVisibility));
+            OnPropertyChanged(nameof(SubGroupStripVisibility));
+            return;
+        }
+
+        UpgradeSysTab sysTab = ActiveTabKey switch
+        {
+            "SUBSTATION" => UpgradeSysTab.SUBSTATION,
+            "BESS" => UpgradeSysTab.BESS,
+            "WORKFORCE" => UpgradeSysTab.WORKFORCE,
+            "PLANT" => UpgradeSysTab.PLANT,
+            _ => UpgradeSysTab.HQ
+        };
+
+        SecondaryTabActionLabel = string.Empty;
+        _secondaryTabActionUpgradeId = null;
+
+        if (sysTab == UpgradeSysTab.SUBSTATION)
+        {
+            TabBannerTitle = "SUBSTATION, FEEDERS, POWER BUS, TRANSMISSION, DIESEL & UPS";
+            TabBannerHint = "Sequential substation tier expansion plus collector feeders, dual-ring HV bus, POI transmission DLR, black-start diesel, station UPS, and transformer cooling/DGA.";
+            var subSt = EvaluateItemStatus(UpgradeCatalog.Find("SUB-TIER-UPG")!, snap, _bundle);
+            PrimaryTabActionLabel = $"Upgrade Substation ({subSt.Label})...";
+            PrimaryTabActionEnabled = subSt.CanOrder;
+            _primaryTabActionUpgradeId = "SUB-TIER-UPG";
+        }
+        else if (sysTab == UpgradeSysTab.BESS)
+        {
+            TabBannerTitle = "BESS RACK BAYS & STORAGE SYSTEMS (BES-001)";
+            TabBannerHint = "Pre-engineered sequential rack bay status strip plus BESS liquid chiller, off-gas runaway detection, and SiC PCS inverter upgrades.";
+            var bessSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle);
+            PrimaryTabActionLabel = $"Order Next BESS Rack ({bessSt.Label})...";
+            PrimaryTabActionEnabled = bessSt.CanOrder;
+            _primaryTabActionUpgradeId = "BESS-RACK-NEXT";
+            RebuildBessRackRibbon(snap);
+        }
+        else if (sysTab == UpgradeSysTab.WORKFORCE)
+        {
+            TabBannerTitle = "WORKFORCE FIELD GEAR & O&M MAINTENANCE BAY (BAY-001)";
+            TabBannerHint = "Plant field crew capacity, mobility/tooling gear, plus BAY-001 spares crib, break room/bunks, heavy lifts/crane, and calibration bench.";
+            var crwSt = EvaluateItemStatus(UpgradeCatalog.Find("WORK-HIRE-CREW")!, snap, _bundle);
+            PrimaryTabActionLabel = $"Hire Plant Field Crew ({crwSt.Label})...";
+            PrimaryTabActionEnabled = crwSt.CanOrder;
+            _primaryTabActionUpgradeId = "WORK-HIRE-CREW";
+        }
+        else if (sysTab == UpgradeSysTab.PLANT)
+        {
+            TabBannerTitle = "PLANT ENVIRONMENT, PERIMETER SECURITY & ACCESS SERVICES (ROADS / DOCKS)";
+            TabBannerHint = $"Site-wide avian radar, grounding, backup met/ice telemetry, perimeter security, and civil/marine access infrastructure for {access} operations.";
+            PrimaryTabActionLabel = string.Empty;
+            _primaryTabActionUpgradeId = null;
+        }
+        else
+        {
+            TabBannerTitle = "ADMIN HQ (ADM-001) EXECUTIVE OFFICES, SOC & PUBLIC WINGS";
+            TabBannerHint = "Construct dedicated offices and onboard permanent specialist staff delivering continuous plant-wide operational, financial, ecological, and emergency-response boosts.";
+            PrimaryTabActionLabel = string.Empty;
+            _primaryTabActionUpgradeId = null;
+        }
+
+        var tabItems = catalog
+            .Where(i => i.SysTab == sysTab && i.IsApplicableToMap(access))
+            .ToList();
+        var subGroups = tabItems.Select(static i => i.SubGroup).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (!string.Equals(_activeSubGroup, "ALL", StringComparison.OrdinalIgnoreCase)
+            && !subGroups.Contains(_activeSubGroup, StringComparer.OrdinalIgnoreCase))
+        {
+            _activeSubGroup = "ALL";
+        }
+
+        SubGroupChips.Clear();
+        if (subGroups.Count > 1)
+        {
+            SubGroupChips.Add(new SubGroupChipViewModel("ALL", $"All ({tabItems.Count})", _activeSubGroup == "ALL"));
+            foreach (string g in subGroups)
+            {
+                int cnt = tabItems.Count(i => string.Equals(i.SubGroup, g, StringComparison.OrdinalIgnoreCase));
+                SubGroupChips.Add(new SubGroupChipViewModel(g, $"{g} ({cnt})", string.Equals(_activeSubGroup, g, StringComparison.OrdinalIgnoreCase)));
+            }
+        }
+        OnPropertyChanged(nameof(SubGroupStripVisibility));
+
+        int installedCount = tabItems.Count(i => EvaluateItemStatus(i, snap, _bundle).Code == "INSTALLED");
+        TabInstalledCountSummary = sysTab == UpgradeSysTab.HQ
+            ? $"{installedCount} / {tabItems.Count} Offices Staffed"
+            : $"{installedCount} / {tabItems.Count} Installed";
+
+        var visibleItems = _activeSubGroup == "ALL"
+            ? tabItems
+            : tabItems.Where(i => string.Equals(i.SubGroup, _activeSubGroup, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        CurrentSystemCards.Clear();
+        foreach (var item in visibleItems)
+        {
+            var st = EvaluateItemStatus(item, snap, _bundle);
+            double capex = ResolveDynamicCapex(item, snap, _bundle);
+            bool isInst = st.Code == "INSTALLED";
+            bool isAct = st.Code == "ACTIVE";
+            string statusBadge = isInst
+                ? (sysTab == UpgradeSysTab.HQ ? "● STAFFED & ACTIVE" : "● INSTALLED")
+                : (isAct ? "◐ BUILDING" : st.Label);
+            string btnLabel = isInst
+                ? (sysTab == UpgradeSysTab.HQ ? "Commissioned" : "Installed")
+                : (isAct ? "In Progress" : (st.CanOrder ? (sysTab == UpgradeSysTab.HQ ? "Build Office..." : "Order...") : st.Label));
+
+            CurrentSystemCards.Add(new UpgradeCardViewModel
+            {
+                UpgradeId = item.Id,
+                Code = item.Code,
+                Scope = item.Scope,
+                DisplayName = item.GetDisplayName(access),
+                Effect = item.Effect,
+                Perks = item.Perks,
+                OtSensorNote = item.OtSensorNote,
+                CapexLabel = sysTab == UpgradeSysTab.HQ ? "OFFICE BUILD CAPEX" : "EST. CAPEX",
+                CapexDisplay = capex > 0.0 ? $"${capex:N0}" : "MAX",
+                DurationDisplay = $"• {item.DurationLabel}",
+                StatusBadge = statusBadge,
+                StatusFg = st.BadgeFg,
+                StatusBg = st.BadgeBg,
+                StatusBorder = st.BadgeBorder,
+                CardBg = isInst ? InstalledCardBgBrush : StandardCardBgBrush,
+                CardBorder = isInst ? InstalledCardBorderBrush : (isAct ? AmberBrush : NeutralBorderBrush),
+                ButtonLabel = btnLabel,
+                CanOrder = st.CanOrder,
+                ButtonToolTip = string.IsNullOrWhiteSpace(st.Reason) ? "Configure and order in New Project walkthrough" : st.Reason
+            });
+        }
+    }
+
+    private void RebuildTurbinesMatrix(ScadaSnapshot snap, SiteAccessMode access)
+    {
+        var retrofits = UpgradeCatalog.All
+            .Where(i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT && i.IsApplicableToMap(access))
+            .ToList();
+        var turbines = snap.TurbineFleet.Turbines;
+        var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        int tier = snap.PlantBessGrid.SubstationTier;
+
+        RetrofitColumns.Clear();
+        foreach (var r in retrofits)
+        {
+            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, r, snap, _bundle));
+            RetrofitColumns.Add(new RetrofitColumnHeaderViewModel(
+                r.Id,
+                r.ShortCode,
+                $"{r.GetDisplayName(access)} (${r.CapexUsd:N0}) - Click header to batch-equip {elig} eligible unit(s)",
+                elig));
+        }
+
+        TurbineMatrixRows.Clear();
+        foreach (var t in turbines)
+        {
+            _bundle.TurbineModels.TryGetValue(t.ModelId, out var model);
+            string modelName = model?.DisplayName ?? t.ModelId;
+            double mw = model?.RatedPowerMw ?? 3.0;
+            var activeRtrWo = orders.FirstOrDefault(w =>
+                string.Equals(w.TargetEntityId, t.TurbineId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+                && !w.IsMasterWorkOrder
+                && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED);
+
+            int covered = 0;
+            int applicable = 0;
+            var pins = new List<TurbineMatrixPinViewModel>(retrofits.Count);
+            foreach (var r in retrofits)
+            {
+                string rName = r.GetDisplayName(access);
+                if (UpgradeCatalog.IsRetrofitNotApplicableToUnit(t, r, access))
+                {
+                    pins.Add(new(r.Id, t.TurbineId, "--", $"{t.TurbineId} / {rName}: Not applicable", MutedBrush, Brushes.Transparent, Brushes.Transparent, false, true));
+                    continue;
+                }
+
+                applicable++;
+                if (t.HasRetrofit(r.Id))
+                {
+                    covered++;
+                    pins.Add(new(r.Id, t.TurbineId, "●", $"{t.TurbineId} / {rName}: Installed Retrofit", TealBrush, TealBadgeBgBrush, TealBrush, false, false));
+                }
+                else if (UpgradeCatalog.IsFactoryEquippedOnUnit(t, model, r))
+                {
+                    covered++;
+                    pins.Add(new(r.Id, t.TurbineId, "◆", $"{t.TurbineId} / {rName}: Factory OEM Equipped", SkyBrush, SkyBadgeBgBrush, PinOemBorderBrush, false, false));
+                }
+                else if (activeRtrWo is not null && string.Equals(activeRtrWo.MajorComponentName, r.Id, StringComparison.OrdinalIgnoreCase))
+                {
+                    pins.Add(new(r.Id, t.TurbineId, "◐", $"{t.TurbineId} / {rName}: Installing Now ({activeRtrWo.WorkOrderId})", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, false));
+                }
+                else if (tier < r.MinSubstationTier)
+                {
+                    pins.Add(new(r.Id, t.TurbineId, $"T{r.MinSubstationTier}", $"{t.TurbineId} / {rName}: Requires Substation Tier {r.MinSubstationTier}", PinLockFgBrush, PinLockBgBrush, NeutralBorderBrush, false, false));
+                }
+                else
+                {
+                    bool busy = activeRtrWo is not null;
+                    pins.Add(new(
+                        r.Id,
+                        t.TurbineId,
+                        "·",
+                        busy ? $"{t.TurbineId} / {rName}: Unit busy (max 1 active retrofit per turbine)" : $"{t.TurbineId} / {rName}: Available (${r.CapexUsd:N0}) - click to order",
+                        busy ? PinLockFgBrush : MutedBrush,
+                        busy ? PinLockBgBrush : PinAvailBgBrush,
+                        busy ? NeutralBorderBrush : PinAvailBorderBrush,
+                        !busy,
+                        false));
+                }
+            }
+
+            TurbineMatrixRows.Add(new TurbineMatrixRowViewModel
+            {
+                TurbineId = t.TurbineId,
+                ModelName = modelName,
+                ModelToolTip = $"{modelName} ({mw:F1} MW)",
+                CoverageCoveredText = covered.ToString(),
+                CoverageTotalText = $"/{applicable}",
+                IsHighlighted = !string.IsNullOrWhiteSpace(_highlightedTurbineId) && string.Equals(t.TurbineId, _highlightedTurbineId, StringComparison.OrdinalIgnoreCase),
+                Pins = pins
+            });
+        }
+
+        TurbinesDimensionsSummary = $"{turbines.Count}/{Math.Max(_bundle.Map.MaxPads, turbines.Count)} Pads × {retrofits.Count} Retrofit Columns";
+    }
+
+    private void RebuildBessRackRibbon(ScadaSnapshot snap)
+    {
+        var specs = _bundle.Map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
+        var built = snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+        var active = snap.WorkEmergency.ActiveBessConstructionProject;
+        int tier = snap.PlantBessGrid.SubstationTier;
+        var nextSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle);
+
+        BessRackChips.Clear();
+        for (int i = 0; i < specs.Count; i++)
+        {
+            var s = specs[i];
+            int num = i + 1;
+            double capex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(s, _bundle.Map);
+            if (num <= built.Count)
+            {
+                BessRackChips.Add(new(s.RackId, "● ON", "12 BMS Sensors", TealBrush, MutedBrush, BayOnlineBgBrush, InstalledCardBorderBrush, 1.0, false));
+            }
+            else if (num == built.Count + 1 && active is not null)
+            {
+                BessRackChips.Add(new(s.RackId, "◐ BUILD", $"{active.TicksRemaining} min left", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
+            }
+            else if (num == built.Count + 1 && nextSt.CanOrder)
+            {
+                BessRackChips.Add(new(s.RackId, "ORDER", $"${capex:N0}", SkyBrush, SkyBrush, StandardCardBgBrush, SkyBrush, 1.0, true));
+            }
+            else
+            {
+                bool locked = tier == 0 || s.RequiredSubstationTier > tier;
+                BessRackChips.Add(new(s.RackId, locked ? "LOCK" : "NEXT", locked ? $"Requires T{s.RequiredSubstationTier}" : "Sequential", MutedBrush, MutedBrush, StandardCardBgBrush, NeutralBorderBrush, 0.50, false));
+            }
+        }
+    }
+
+    private void RebuildActiveProjectRows(ScadaSnapshot snap)
+    {
+        var work = snap.WorkEmergency;
+        ActiveProjectRows.Clear();
+
+        if (work.ActiveConstructionProject is { } cp)
+        {
+            bool held = !string.IsNullOrWhiteSpace(cp.GateBlockedReason);
+            int stageNum = cp.Stage switch
+            {
+                ConstructionStage.FOUNDATION_STAGING => 1,
+                ConstructionStage.CRANE_TRANSIT => 2,
+                ConstructionStage.TOWER_ERECTION => 3,
+                ConstructionStage.ELECTRICAL_TIE_IN => 4,
+                _ => 4
+            };
+            double pct = Math.Clamp(((stageNum - 1) * 25.0) + 12.0, 8.0, 95.0);
+            string title = cp.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING
+                ? $"Repower {cp.TurbineId} ({cp.PreviousModelId ?? "legacy"} -> {cp.ModelId})"
+                : $"Build {cp.TurbineId} ({cp.ModelId}, Pad #{cp.PadIndex})";
+            ActiveProjectRows.Add(new(
+                cp.ProjectId, title, cp.TurbineId,
+                $"Stage {stageNum}/4: {cp.Stage}", pct, $"${cp.CapexUsd:N0}",
+                held, held ? "GATE HOLD" : "ADVANCING",
+                held ? cp.GateBlockedReason! : $"~{cp.StageTicksRemaining} min in stage",
+                held ? AmberBrush : TealBrush,
+                held ? AmberBadgeBgBrush : TealBadgeBgBrush,
+                held ? AmberBrush : SkyBrush));
+        }
+
+        if (work.ActiveSubstationUpgrade is { } sub)
+        {
+            bool held = !string.IsNullOrWhiteSpace(sub.GateBlockedReason);
+            ActiveProjectRows.Add(new(
+                sub.UpgradeId, $"Substation Tier {sub.TargetTier} Upgrade (SUB-001)", "SUB-001",
+                held ? "Awaiting SUB-001 LOTO" : "Switchyard Expansion", 50.0, $"${sub.CapexUsd:N0}",
+                held, held ? "GATE HOLD" : "ADVANCING",
+                held ? sub.GateBlockedReason! : $"~{sub.TicksRemaining} min remaining",
+                held ? AmberBrush : TealBrush,
+                held ? AmberBadgeBgBrush : TealBadgeBgBrush,
+                held ? AmberBrush : SkyBrush));
+        }
+
+        if (work.ActiveBessConstructionProject is { } bes)
+        {
+            bool held = !string.IsNullOrWhiteSpace(bes.GateBlockedReason);
+            double pct = bes.TotalTicks > 0 ? Math.Clamp((1.0 - (bes.TicksRemaining / (double)bes.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
+            ActiveProjectRows.Add(new(
+                bes.ProjectId, $"Commission BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)", "BES-001",
+                "3-Day External BESS Specialist Install", pct, $"${bes.CapexUsd:N0}",
+                held, held ? "GATE HOLD" : "ADVANCING",
+                held ? bes.GateBlockedReason! : $"~{bes.TicksRemaining / 60.0:F1} hr remaining",
+                held ? AmberBrush : TealBrush,
+                held ? AmberBadgeBgBrush : TealBadgeBgBrush,
+                held ? AmberBrush : SkyBrush));
+        }
+
+        foreach (var up in work.SafeActivePlantUpgrades)
+        {
+            bool held = !string.IsNullOrWhiteSpace(up.GateBlockedReason);
+            double pct = up.TotalTicks > 0 ? Math.Clamp((1.0 - (up.TicksRemaining / (double)up.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
+            ActiveProjectRows.Add(new(
+                up.ProjectId, up.DisplayName, up.TargetScope,
+                held ? "Awaiting Safety Gate" : "Construction / Commissioning", pct, $"${up.CapexUsd:N0}",
+                held, held ? "GATE HOLD" : "ADVANCING",
+                held ? up.GateBlockedReason! : $"~{Math.Max(1, up.TicksRemaining / 60.0):F1} hr remaining",
+                held ? AmberBrush : TealBrush,
+                held ? AmberBadgeBgBrush : TealBadgeBgBrush,
+                held ? AmberBrush : SkyBrush));
+        }
+
+        foreach (var wo in (work.WorkOrders ?? Array.Empty<WorkOrderRecord>()))
+        {
+            if (!string.Equals(wo.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)) continue;
+            if (wo.IsMasterWorkOrder) continue;
+            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED) continue;
+
+            bool held = wo.Status is WorkOrderStatus.WAITING_OFFLINE_WINDOW or WorkOrderStatus.WAITING_WEATHER_GATE or WorkOrderStatus.EMERGENCY_HOLD;
+            ActiveProjectRows.Add(new(
+                wo.WorkOrderId, wo.DisplayTitle ?? $"OEM Retrofit ({wo.MajorComponentName})", wo.TargetEntityId,
+                wo.Status.ToString(), held ? 15.0 : 55.0, $"${wo.EstimatedCostUsd:N0}",
+                held, held ? "GATE HOLD" : "ADVANCING",
+                held ? (wo.GateBlockedReason ?? "Awaiting Turbine Park + LOTO") : $"~{wo.RemainingWorkTicks} min remaining",
+                held ? AmberBrush : TealBrush,
+                held ? AmberBadgeBgBrush : TealBadgeBgBrush,
+                held ? AmberBrush : SkyBrush));
+        }
+    }
+
+    public static bool IsTurbineEligibleForRetrofit(
+        TurbineUnitState turbine,
+        UpgradeCatalogItem item,
+        ScadaSnapshot snap,
+        LoadedMapBundle bundle)
+    {
+        if (turbine.HasRetrofit(item.Id)) return false;
+        bundle.TurbineModels.TryGetValue(turbine.ModelId, out var model);
+        if (UpgradeCatalog.IsFactoryEquippedOnUnit(turbine, model, item)) return false;
+        if (UpgradeCatalog.IsRetrofitNotApplicableToUnit(turbine, item, snap.WeatherSite.SiteAccessMode)) return false;
+        var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        bool busy = orders.Any(w =>
+            string.Equals(w.TargetEntityId, turbine.TurbineId, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+            && !w.IsMasterWorkOrder
+            && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED);
+        return !busy;
+    }
+
+    public static double ResolveDynamicCapex(UpgradeCatalogItem item, ScadaSnapshot snap, LoadedMapBundle bundle)
+    {
+        var map = bundle.Map;
+        var plant = snap.PlantBessGrid;
+        if (string.Equals(item.Id, "SUB-TIER-UPG", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.SubstationTier >= ExpansionPricingPolicy.MaxSubstationTier
+                ? 0.0
+                : ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(plant.SubstationTier + 1, map);
+        }
+        if (string.Equals(item.Id, "BESS-RACK-NEXT", StringComparison.OrdinalIgnoreCase))
+        {
+            var specs = map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
+            int built = plant.SafeSubstationTelemetry.SafeRacks.Count;
+            return built < specs.Count ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(specs[built], map) : 0.0;
+        }
+        if (string.Equals(item.Id, "TURB-NEW-PAD", StringComparison.OrdinalIgnoreCase))
+        {
+            var first = map.AvailableTurbineModels
+                .Select(id => bundle.TurbineModels.TryGetValue(id, out var m) ? m : null)
+                .FirstOrDefault(static m => m is not null);
+            return first is not null ? ExpansionPricingPolicy.ComputeTurbineCapexUsd(first, map) : item.CapexUsd;
+        }
+        return item.CapexUsd;
+    }
+
+    public static CatalogReadinessStatus EvaluateItemStatus(
+        UpgradeCatalogItem item,
+        ScadaSnapshot snap,
+        LoadedMapBundle bundle)
+    {
+        var plant = snap.PlantBessGrid;
+        var work = snap.WorkEmergency;
+        var turbines = snap.TurbineFleet.Turbines;
+        var map = bundle.Map;
+        var access = snap.WeatherSite.SiteAccessMode;
+        int tier = plant.SubstationTier;
+
+        if (!item.IsApplicableToMap(access))
+        {
+            return new("MAP_NA", "Onshore Only", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "Not applicable to offshore sites.");
+        }
+
+        if (string.Equals(item.Id, "SUB-TIER-UPG", StringComparison.OrdinalIgnoreCase))
+        {
+            if (tier >= ExpansionPricingPolicy.MaxSubstationTier)
+                return new("INSTALLED", "Tier 4 (MAX)", TealBrush, TealBadgeBgBrush, TealBrush, false, "Substation is already at maximum Tier 4.");
+            if (work.ActiveSubstationUpgrade is not null)
+                return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction already in progress.");
+            double cost = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(tier + 1, map);
+            if (plant.CashBalanceUsd < cost)
+                return new("LOW_CASH", $"Need ${cost:N0}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
+            return new("READY", tier == 0 ? "Build Tier 1" : $"Ready -> T{tier + 1}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (string.Equals(item.Id, "BESS-RACK-NEXT", StringComparison.OrdinalIgnoreCase))
+        {
+            var specs = map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
+            int built = plant.SafeSubstationTelemetry.SafeRacks.Count;
+            if (built >= specs.Count)
+                return new("INSTALLED", "All Bays Built", TealBrush, TealBadgeBgBrush, TealBrush, false, "All engineered BESS rack bays are built.");
+            var next = specs[built];
+            double nextCapex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(next, map);
+            if (tier == 0 || tier < next.RequiredSubstationTier)
+                return new("LOCKED", $"Requires T{next.RequiredSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Upgrade Substation Tier first.");
+            if (work.ActiveBessConstructionProject is not null)
+                return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 BESS rack project runs at a time.");
+            if (plant.CashBalanceUsd < nextCapex)
+                return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
+            return new("READY", $"Ready ({next.RackId})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (string.Equals(item.Id, "TURB-NEW-PAD", StringComparison.OrdinalIgnoreCase))
+        {
+            var existingIds = turbines.Select(static t => t.TurbineId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var nextPad = map.ExpansionPads.OrderBy(static p => p.PadIndex).FirstOrDefault(p => !existingIds.Contains(p.TurbineId));
+            if (nextPad is null || turbines.Count >= map.MaxPads)
+                return new("INSTALLED", "All Pads Built", TealBrush, TealBadgeBgBrush, TealBrush, false, "All engineered pads are built.");
+            int maxForTier = ExpansionPricingPolicy.GetMaxTurbinesForTier(tier, map.MaxPads, map.StartingTurbineCount);
+            if (tier == 0 || turbines.Count >= maxForTier)
+                return new("LOCKED", $"Requires T{Math.Max(1, tier + 1)}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Upgrade Substation Tier first.");
+            if (work.ActiveConstructionProject is not null)
+                return new("ACTIVE", "Pad Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
+            return new("READY", $"Ready (Pad #{nextPad.PadIndex})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (string.Equals(item.Id, "TURB-REPOWER", StringComparison.OrdinalIgnoreCase))
+        {
+            if (turbines.Count == 0)
+                return new("LOCKED", "No Turbines", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "Commission at least one turbine first.");
+            if (work.ActiveConstructionProject is not null)
+                return new("ACTIVE", "Build Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
+            return new("READY", $"{turbines.Count} Eligible", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (string.Equals(item.Id, "WORK-HIRE-CREW", StringComparison.OrdinalIgnoreCase))
+        {
+            if (tier < 1)
+                return new("LOCKED", "Requires T1", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Build Tier 1 Substation first.");
+            int maxCrews = ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(tier, map.MaxPads);
+            int activeCrews = (work.CrewRoster ?? Array.Empty<CrewUnitState>())
+                .Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
+            if (activeCrews >= maxCrews)
+                return new("INSTALLED", $"Cap ({activeCrews}/{maxCrews})", TealBrush, TealBadgeBgBrush, TealBrush, false, "Tier crew cap reached.");
+            if (plant.CashBalanceUsd < item.CapexUsd)
+                return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
+            return new("READY", $"Slots {activeCrews}/{maxCrews}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT)
+        {
+            if (turbines.Count == 0)
+                return new("LOCKED", "No Turbines", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "Commission a turbine first.");
+            if (tier < item.MinSubstationTier)
+                return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
+            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, item, snap, bundle));
+            int cov = turbines.Count(t =>
+            {
+                bundle.TurbineModels.TryGetValue(t.ModelId, out var m);
+                return t.HasRetrofit(item.Id) || UpgradeCatalog.IsFactoryEquippedOnUnit(t, m, item);
+            });
+            if (elig == 0)
+            {
+                return cov > 0
+                    ? new("INSTALLED", $"Covered ({cov}/{turbines.Count})", TealBrush, TealBadgeBgBrush, TealBrush, false, "All eligible idle turbines are already equipped.")
+                    : new("LOCKED", "OEM / Busy", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "No eligible idle units available.");
+            }
+            return new("READY", $"{cov}/{turbines.Count} ({elig} Open)", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
+        if (plant.HasPlantUpgrade(item.Id))
+            return new("INSTALLED", "Installed", TealBrush, TealBadgeBgBrush, TealBrush, false, "Already installed and active.");
+        if (work.SafeActivePlantUpgrades.Any(p => string.Equals(p.UpgradeId, item.Id, StringComparison.OrdinalIgnoreCase)))
+            return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction currently in progress.");
+        if (tier < item.MinSubstationTier)
+            return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
+        if (item.RequiresBess && plant.SafeSubstationTelemetry.SafeRacks.Count < 1)
+            return new("LOCKED", "Requires BESS", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission at least 1 BESS rack bay first.");
+        if (plant.CashBalanceUsd < item.CapexUsd)
+            return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
+        return new("READY", "Available", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+    }
+}

@@ -16,7 +16,8 @@ public static partial class ScadaSensorStatusBuilder
         int day = Math.Max(1, wx.DayNumber);
 
         var subTel = plant.SafeSubstationTelemetry;
-        var plantHealthMap = SensorCatalog.EnsureAllPlantSensors(plant.SensorHealth, day, subTel.SafeRacks)
+        bool hasPoiDlr = plant.HasPlantUpgrade("INF_TX_LINE_UPRATE");
+        var plantHealthMap = SensorCatalog.EnsureAllPlantSensors(plant.SensorHealth, day, subTel.SafeRacks, includePoiDlr: hasPoiDlr)
             .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
 
         var wxHealthMap = SensorCatalog.EnsureAllWeatherSensors(wx.SensorHealth, day)
@@ -60,6 +61,27 @@ public static partial class ScadaSensorStatusBuilder
             numericVal: gridFreqHz,
             valDisplay: $"{gridFreqHz:F2} Hz",
             plantHealthMap));
+
+        if (hasPoiDlr)
+        {
+            double dlrMw = subTel.PoiDynamicLineRatingMw > 0.1
+                ? subTel.PoiDynamicLineRatingMw
+                : Math.Round(plant.MaxExportMw, 1);
+            var dlrLevel = plant.PoiExportMw >= dlrMw * 0.95 && dlrMw > 0.1
+                ? ScadaSensorHealthLevel.WARNING
+                : ScadaSensorHealthLevel.ONLINE;
+            list.Add(MakeSensor(
+                "SUB-001-POI-DLR", "Grid / BESS",
+                "138 kV POI Dynamic Line Rating (DLR)",
+                dlrLevel,
+                dlrLevel == ScadaSensorHealthLevel.WARNING ? "HIGH AMPACITY" : "ONLINE",
+                baseMs: 42, jitterMs: 10, tick,
+                owner: EngineId.PLANT_BESS_GRID,
+                hostEntityId: "SUB-001",
+                numericVal: dlrMw,
+                valDisplay: $"{dlrMw:F1} MW",
+                plantHealthMap));
+        }
 
         // --- SINGLE-VALUE BESS SYSTEM SENSORS (STRICTLY 1 VALUE PER SENSOR) ---
         var sysCapKwh = subTel.SafeRacks.Where(static r => !r.IsEolIsolated).Sum(static r => r.EffectiveCapacityKwh);

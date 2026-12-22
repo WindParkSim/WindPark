@@ -351,8 +351,18 @@
         "bessOtIdsStatus": {
           "type": "string",
           "enum": ["SECURE", "ARMED", "ACCESS_GRANTED", "MOTION_ALERT", "DOOR_FORCED", "DOOR_HELD_OPEN", "TAMPER", "BYPASSED", "COMMS_LOSS"]
+        },
+        "poiDynamicLineRatingMw": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber",
+          "description": "Live 138 kV POI Dynamic Line Rating export ceiling (MW) when INF_TX_LINE_UPRATE is commissioned (Tier-4 sensor SUB-001-POI-DLR under SUB-001-IED-POI, BL-100)."
         }
       }
+    },
+    "installedPlantUpgrades": {
+      "type": "array",
+      "description": "Canonical commissioned plant-wide infrastructure, substation/BESS tech, workforce/O&M bay, site/security/access, and Admin HQ office upgrade IDs (BL-100).",
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+      "uniqueItems": true
     }
   }
 }

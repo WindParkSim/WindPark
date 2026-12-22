@@ -352,9 +352,10 @@ public sealed partial class WorkFleetEmergencyEngine
         {
             // Nearest available matching local unit (5-7 min), overflowing to Regional Mutual Aid Pool (20m + 10m/unit)!
             var (chosenCrew, etaMin) = AssignEmergencyServiceUnit(roster, emergencyAgency, emergencyRole, weather, orders, woId, targetId, displayTitle);
+            var upgMods = ComputeWorkforceUpgradeModifiers(input.ReadOnlyWorld.PlantBessGrid, weather);
             assignedCrewId = chosenCrew.CrewId;
             assignedCrewName = chosenCrew.DisplayName;
-            travelTicks = Math.Max(1, etaMin);
+            travelTicks = Math.Max(1, (int)Math.Round(etaMin * upgMods.EmergencyEtaScale));
             initialStatus = WorkOrderStatus.EN_ROUTE_STAGING;
         }
         else if (priority == DispatchPriority.SCHEDULE)
@@ -480,9 +481,29 @@ public sealed partial class WorkFleetEmergencyEngine
         bool requiresHeavyCrane = logisticsSpec?.RequiresHeavyCrane ?? false;
         string? majorComponentName = logisticsSpec?.ComponentName;
 
+        var orderUpgMods = ComputeWorkforceUpgradeModifiers(input.ReadOnlyWorld.PlantBessGrid, weather);
+        if (resourceType == DispatchResourceType.PLANT_WORKFORCE)
+        {
+            double workScale = !string.IsNullOrWhiteSpace(targetSensorId)
+                ? orderUpgMods.SensorWorkScale
+                : (jobActionType is DispatchJobActionType.INSP or DispatchJobActionType.TEST
+                    ? orderUpgMods.InspectionWorkScale
+                    : (jobActionType == DispatchJobActionType.OVHL ? orderUpgMods.OverhaulWorkScale : orderUpgMods.ServiceWorkScale));
+            durationTicks = Math.Max(1, (int)Math.Round(durationTicks * workScale));
+            if (travelTicks > 0)
+            {
+                travelTicks = Math.Max(1, (int)Math.Round(travelTicks * orderUpgMods.TravelTimeScale));
+            }
+        }
+        if (finalCost > 0.0 && resourceType != DispatchResourceType.EMERGENCY_SERVICES)
+        {
+            finalCost = Math.Round(finalCost * orderUpgMods.MaintenanceCostScale, 2);
+        }
+
         if (logisticsSpec is not null)
         {
-            int leadMin = expeditedFreight ? logisticsSpec.ExpeditedDeliveryMinutes : logisticsSpec.NormalDeliveryMinutes;
+            int rawLeadMin = expeditedFreight ? logisticsSpec.ExpeditedDeliveryMinutes : logisticsSpec.NormalDeliveryMinutes;
+            int leadMin = Math.Max(0, (int)Math.Round(rawLeadMin * orderUpgMods.PartsDeliveryScale));
             shipments.Add(new PartsShipmentRecord(
                 ShipmentId: $"SHP-{woId}",
                 WorkOrderId: woId,
@@ -516,13 +537,14 @@ public sealed partial class WorkFleetEmergencyEngine
 
             if (logisticsSpec.RequiresHeavyCrane)
             {
+                int craneMobMin = Math.Max(15, (int)Math.Round(logisticsSpec.CraneMobilizationMinutes * orderUpgMods.CraneMobScale));
                 cranes.Add(new CraneBookingRecord(
                     BookingId: $"CRN-{woId}",
                     WorkOrderId: woId,
                     TargetEntityId: targetId,
                     AssetLabel: logisticsSpec.CraneAssetLabel,
                     Status: CraneBookingStatus.MOBILIZING,
-                    MobilizationTicksRemaining: logisticsSpec.CraneMobilizationMinutes,
+                    MobilizationTicksRemaining: craneMobMin,
                     DailyStandbyRateUsd: logisticsSpec.DailyStandbyRateUsd,
                     AccruedStandbyFeesUsd: 0.0,
                     IsOffshoreJackUp: weather.SiteAccessMode == SiteAccessMode.OFFSHORE));

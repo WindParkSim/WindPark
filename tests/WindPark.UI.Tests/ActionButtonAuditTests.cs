@@ -96,7 +96,7 @@ public sealed class ActionButtonAuditTests
         Assert.Contains("WorkOrderDetailWindow.xaml", windowsWithTags);
         Assert.Contains("FarmExpansionWindow.xaml", windowsWithTags);
         Assert.Contains("LogisticsStatusWindow.xaml", windowsWithTags);
-        Assert.Contains("TurbineUpgradeWindow.xaml", windowsWithTags);
+        Assert.Contains("NewProjectWalkthroughWindow.xaml", windowsWithTags);
         Assert.Contains("DispatchOrderWindow.xaml", windowsWithTags);
     }
 
