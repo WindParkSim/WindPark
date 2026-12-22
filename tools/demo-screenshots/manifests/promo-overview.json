@@ -134,6 +134,116 @@
         "offshore",
         "virginia"
       ]
+    },
+    {
+      "id": "promo-top-control-bar",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-top-control-bar.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_BAR",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX"
+      },
+      "description": "Unified Top Control Bar with Menu, Quick Save, simulation clock, Pause and 1X-100X speed controls, ambient weather telemetry pills, Help launcher, and permanent zero-jitter Plant-Wide Status Bar.",
+      "featuredControls": [
+        "Simulation Clock & 1X-100X Speed Strip",
+        "Ambient Wind, Weather & Precipitation Telemetry",
+        "Permanent Plant-Wide ScadaStatusBar"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "top-bar"
+      ]
+    },
+    {
+      "id": "promo-scada-alarms-rail",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-scada-alarms-rail.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_ALARMS_PANEL",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedAlarmIndex": 0
+      },
+      "description": "Left-rail SCADA Alarms Annunciator displaying severity-coded active alarms, inline inspection drawer, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher.",
+      "featuredControls": [
+        "Severity-Coded SCADA Alarm Feed",
+        "Inline Alarm Inspection Drawer",
+        "ACK, Silence, Mute & Alerts Management Controls"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "alarms"
+      ]
+    },
+    {
+      "id": "promo-right-rail-operations",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-right-rail-operations.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_DETAIL_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Right-rail control column combining the 3-column Plant-Wide Operations hero card (Generation, Demand, Cash Balance), Moving-Pip Power Balance bar, 2-hour price curve, Selected Turbine Summary card, and quick Dispatch/Switchyard launchers.",
+      "featuredControls": [
+        "3-Column Plant-Wide Operations Hero KPI Row",
+        "Moving-Pip Power Balance Bar & 2-Hour Market Curve",
+        "Selected Turbine Summary Card & Quick Action Launchers"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "right-rail"
+      ]
+    },
+    {
+      "id": "promo-bottom-inspections-tab",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-bottom-inspections-tab.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "INSPECTIONS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Bottom control-room DataGrids focused on the Inspections Compliance & Maintenance Tracker tab displaying capability-gated recurring schedules, fleet sweeps, and custom user inspection trackers.",
+      "featuredControls": [
+        "Seven-Tab Operational DataGrid Strip",
+        "Capability-Gated Recurring Inspections & Custom Trackers"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "inspections"
+      ]
     }
   ]
 }

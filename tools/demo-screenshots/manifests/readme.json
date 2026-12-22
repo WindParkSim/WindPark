@@ -18,12 +18,12 @@
         "selectedTurbineId": "TUR-004",
         "selectedAlarmIndex": -1
       },
-      "description": "Full 1080p WindPark SCADA console on West Texas showing 2D wind-farm layout with directional wake cones and yaw steering, live Historian curves, Turbine Fleet Matrix, vertical SCADA Alarms rail, and selected unit detail drawer.",
+      "description": "Full 1080p WindPark SCADA console on West Texas showing 2D wind power plant layout with directional wake cones and yaw steering, live Historian curves, Turbine Fleet Matrix, vertical SCADA Alarms rail, and Plant-Wide Operations overview.",
       "featuredControls": [
         "2D Site Overview Map with Wake Cones & Yaw Steering",
         "Live Historian Power & Wind Sparkline",
         "Turbine Fleet Status Matrix",
-        "Vertical SCADA Alarms Rail & Top KPI Strip"
+        "Vertical SCADA Alarms Rail & Permanent Plant Status Bar"
       ],
       "tags": [
         "readme",
@@ -33,30 +33,31 @@
       "readmeOutputPath": "docs/images/windpark-scada-overview.jpg"
     },
     {
-      "id": "readme-dispatch-console",
-      "demoScenarioId": "california-crisis-cascade",
+      "id": "readme-plant-mimic",
+      "demoScenarioId": "texas-day-shift-nominal",
       "categoryFolder": "readme",
-      "filename": "windpark-dispatch-console.png",
-      "targetKind": "DIALOG",
-      "dialogKey": "DISPATCH_ORDER",
+      "filename": "windpark-plant-mimic.png",
+      "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
         "height": 1080,
-        "selectedTurbineId": "TUR-002",
-        "dialogTargetId": "TUR-002"
+        "mapTab": "PLANT_MIMIC",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1
       },
-      "description": "Hierarchy-driven 4-tier CMMS Dispatch Console showing responder team selection, standardized job action catalog, crew stamina, LOTO safety gates, ETA, and live cost preview.",
+      "description": "Redesigned Plant & Consumer Grid Mimic showing map-adaptive electrical topology, feeder-grouped turbines, animated 3-path BESS and switchyard flows, station auxiliary bus, and downstream consumer load alongside live physical sensors.",
       "featuredControls": [
-        "4-Tier CMMS Scope & Location Selectors",
-        "Plant Workforce / External Contractor / 911 Responder Teams",
-        "Live Cost, ETA, Crew Stamina & LOTO Preview Card"
+        "Feeder-Grouped Plant & Consumer Grid One-Line Mimic",
+        "Animated Directional Power Flow & Shape-Coded Breakers",
+        "4-Tier OT/SCADA Physical Sensors Table"
       ],
       "tags": [
         "readme",
         "promo",
-        "dispatch"
+        "mimic"
       ],
-      "readmeOutputPath": "docs/images/windpark-dispatch-console.png"
+      "readmeOutputPath": "docs/images/windpark-plant-mimic.jpg"
     },
     {
       "id": "readme-turbine-detail",
@@ -71,10 +72,10 @@
         "selectedTurbineId": "TUR-004",
         "dialogTargetId": "TUR-004"
       },
-      "description": "Turbine Detail inspection window displaying live aerodynamic exposure, supervisory commands (derate, park, LOTO, blade heaters, HVAC, PLC reboot), prop feathering profile, and tracked PLC/RTU subsystem diagnostics.",
+      "description": "Turbine Detail inspection window displaying live OEM power curve, supervisory commands (derate, park, LOTO, blade heaters, HVAC, PLC reboot), prop feathering profile, and tracked PLC/RTU subsystem diagnostics.",
       "featuredControls": [
-        "Supervisory Controls & LOTO Interlock",
-        "Prop Feathering Algorithm & Yaw Steering",
+        "Live OEM Power Curve & Supervisory Controls",
+        "LOTO Interlock & Remote PLC Reboot",
         "7 Pluggable Subsystems with Tracked PLC/RTU Modules"
       ],
       "tags": [
@@ -83,6 +84,33 @@
         "turbine"
       ],
       "readmeOutputPath": "docs/images/windpark-turbine-detail.jpg"
+    },
+    {
+      "id": "readme-market-forecast",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "readme",
+      "filename": "windpark-market-forecast.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "MARKET_FORECAST",
+        "bottomTab": "WATCHLIST",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1
+      },
+      "description": "24-Hour Grid Market & Forecast dashboard displaying diurnal consumer demand, wholesale spot LMP swings with negative overnight pricing highlighted, PPA splits, BESS arbitrage charging, and off-peak maintenance window hints.",
+      "featuredControls": [
+        "24-Hour Wholesale Spot LMP & Demand Forecast Chart",
+        "Negative-Pricing Alerts & Off-Peak Maintenance Hints",
+        "Pinned Watchlist Sensor Panel"
+      ],
+      "tags": [
+        "readme",
+        "promo",
+        "market"
+      ],
+      "readmeOutputPath": "docs/images/windpark-market-forecast.jpg"
     }
   ]
 }

@@ -73,6 +73,11 @@
               "FINANCIAL_REPORT",
               "FARM_EXPANSION",
               "TURBINE_UPGRADE",
+              "NEW_PROJECT_WALKTHROUGH",
+              "PROJECT_CATALOG",
+              "PLANT_DASHBOARDS",
+              "PLANT_MIMIC_POPOUT",
+              "CREW_DETAIL",
               "GLOBAL_FEATHERING",
               "ALERTS_MANAGEMENT",
               "SENSOR_DETAIL",
@@ -127,6 +132,7 @@
                   "WATCHLIST",
                   "OPERATIONAL_LOG",
                   "WORK_ORDERS",
+                  "INSPECTIONS",
                   "ALARM_HISTORY"
                 ]
               },

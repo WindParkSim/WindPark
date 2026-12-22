@@ -59,10 +59,10 @@
         "width": 1920,
         "height": 1080
       },
-      "description": "Farm Expansion & Capital Construction console showing Substation Tier upgrades, modular BESS rack expansion slots, 14-model OEM turbine ordering, and active multi-phase buildout progress.",
+      "description": "Unified Plant Construction, Infrastructure & Upgrades Hub featuring system tabs, a turbine retrofit matrix, Substation Tiers, modular BESS rack expansion, workforce gear, plant equipment, and active construction tracking.",
       "featuredControls": [
-        "Substation Tier & Modular BESS Expansion Cards",
-        "OEM Turbine Catalog & Active Construction Tracker"
+        "System-Tabbed Construction & Upgrade Hub",
+        "Turbine Retrofit Matrix & Active Construction Tracker"
       ],
       "tags": [
         "promo",
@@ -82,10 +82,10 @@
         "height": 1080,
         "dialogTargetId": "TUR-001"
       },
-      "description": "Dedicated Turbine Repowering / Upgrade dialog displaying health-scaled salvage credits, gross/salvage/net CAPEX breakdown, and phased pad reuse specs.",
+      "description": "3-Step New Project Walkthrough pre-targeted to Turbine Repowering, displaying condition-based salvage credits, gross/salvage/net CAPEX comparison, OEM model specs, LOTO safety gates, and project ticket review.",
       "featuredControls": [
-        "Commissioned Unit Selector & Health-Scaled Salvage Credit",
-        "Gross / Salvage / Net CAPEX Breakdown"
+        "3-Step Project Stepper (Select, Configure, Review & Confirm)",
+        "Commissioned Unit Salvage Credit & Net CAPEX Breakdown"
       ],
       "tags": [
         "promo",
@@ -180,6 +180,166 @@
         "promo",
         "dialogs",
         "maps"
+      ]
+    },
+    {
+      "id": "dialog-dispatch-cmms",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dialogs",
+      "filename": "dispatch-cmms-console.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002"
+      },
+      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew/Contractor/911 responder pools, crew pinning, and live ticket preview sidebar.",
+      "featuredControls": [
+        "4-Tier CMMS Target Hierarchy & Always-Open Template Chooser",
+        "Live Ticket Details Preview Sidebar (LOTO, ETA, Cost & Stamina)",
+        "Plant Workforce, External Contractor & 911/USCG Responder Pools"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "dialog-work-order-detail",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dialogs",
+      "filename": "work-order-detail-ticket.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "WORK_ORDER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Unified Work Order Detail console presenting live ticket status, responder telemetry, editable operator notes, reciprocal parent/child linked work orders, and safety/logistics hold tracking.",
+      "featuredControls": [
+        "Unified Work Ticket View & Live Status Bar",
+        "Editable Operator Notes & Linked Parent/Child Tickets"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "dispatch"
+      ]
+    },
+    {
+      "id": "dialog-crew-status",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "crew-resource-status.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_RESOURCE_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, 3-tab unified DataGrids (Plant Field Crews, External Contractors, 911/USCG), inline rest buttons, and clickable WO tags.",
+      "featuredControls": [
+        "4-Tile Workforce KPI Strip & 7-Day Load Sparkline",
+        "3-Tab Plant Crew, Contractor & 911/USCG DataGrids",
+        "Clickable WO Jump Tags & Crew Detail Drill-Down"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "dialog-plant-dashboards",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "plant-dashboards-analytics.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Unified 4-Tab Plant Analytics & Historical Dashboards console with 2H, 24H, 7D, and 30D timeframe toggles spanning Generation & Fleet, Grid Demand & BESS, Market & Prices, and Financials & P&L.",
+      "featuredControls": [
+        "4-Tab Historical Plant Analytics (Generation, Grid/BESS, Market, P&L)",
+        "Multi-Resolution 2H / 24H / 7D / 30D Time Horizon Switcher"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "dashboards"
+      ]
+    },
+    {
+      "id": "dialog-plant-mimic-wallboard",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/dialogs",
+      "filename": "plant-mimic-wallboard-offshore.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_MIMIC_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Standalone multi-monitor Pop-Out Plant & Grid Mimic Wallboard showing the Virginia Atlantic Offshore topology with Offshore Collector Substation, Subsea Export Cable, BESS yard, and live downstream grid balance.",
+      "featuredControls": [
+        "Multi-Monitor Pop-Out SCADA Wallboard (F11 Fullscreen)",
+        "Offshore Substation, Subsea Export Cable & Feeder-Grouped Turbines"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "mimic",
+        "offshore"
+      ]
+    },
+    {
+      "id": "dialog-project-catalog",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/dialogs",
+      "filename": "project-catalog-browser.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PROJECT_CATALOG",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Full 52-Item Project & Infrastructure Catalog Browser with category filter chips, Ready-Only filter, keyword search, and split-pane engineering specs inspector across Substation, BESS, Turbines, Workforce, Plant, and HQ.",
+      "featuredControls": [
+        "52-Item Searchable Retrofit & Infrastructure Catalog",
+        "Category Chips, Ready-Only Filter & Engineering Specs Inspector"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "expansion"
+      ]
+    },
+    {
+      "id": "dialog-settings-diagnostics",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "settings-plant-diagnostics.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "plant"
+      },
+      "description": "Settings & Preferences console on the Plant & Career section displaying custom station naming, walkthrough controls, hover tooltip timing, Debug & Test mode toggle, and offline Diagnostic Bundle Exporter.",
+      "featuredControls": [
+        "Plant Naming, Walkthroughs & Hover Tooltip Preferences",
+        "Offline Playtester Diagnostic Bundle Exporter (Zero Telemetry)"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "settings"
       ]
     }
   ]

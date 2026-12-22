@@ -14,16 +14,16 @@ WindPark is a realistic SCADA simulation based on real-world wind power plant op
 
 ### Command an Industrial SCADA Control Room
 - **Monitor Hundreds of Live Sensors:** Every reading flows through an authentic four-tier hardware chain (Facility, Asset, tracked PLC/RTU/IED controllers, and individual physical sensors) covering temperatures, pressures, vibrations, oil debris, voltages, weather stations, battery racks, and site security.
-- **Run the Plant From One Live Console:** Track wind corridors, wake cones, and collector feeders on the 2D site map, watch live power delivery on the Plant and Consumer Grid Mimic, and triage accountable SCADA alarms backed by distinct industrial annunciator audio, Alarms History, Watchlists, and custom threshold alerts.
+- **Run the Plant From One Live Console:** Track wind corridors, wake cones, and collector feeders on the 2D site map, watch real-time directional power flow on the map-adaptive Plant and Consumer Grid Mimic (including a standalone multi-monitor wallboard pop-out), and triage accountable SCADA alarms backed by distinct industrial annunciator audio, Alarms History, Watchlists, and custom threshold alerts.
 
 ### Balance Plant Capabilities Against Realistic Power Markets
 - **Operate Wind Turbines Modeled After Real-Life Versions:** Command distinct OEM turbine models with live power curves, Flexible Power Rating, High-Wind Ride-Through, stopped-rotor STATCOM reactive support, predictive oil debris diagnostics, and field-installed hardware retrofits.
-- **Manage Finances and Dynamic Power Demands:** Plan around 24-hour load cycles, four-season shifts, wholesale spot swings, Power Purchase Agreements (PPAs), negative overnight pricing, and grid curtailment using unified Plant Dashboards and a full Financial Ledger with Lost-MWh attribution.
-- **Adjust to Realistically Modeled Wind Cycles:** We cannot control Mother Nature. Pair your Battery Energy Storage System (BESS) and switchyard controls with shifting regional wind regimes to charge during off-peak lows, discharge into peak demand, and run islanded black-start power during utility outages.
-- **Expand With Multi-Phase Construction Projects:** Scale across eight US states from West Texas to Atlantic offshore waters using master and per-phase work orders, heavy cranes or offshore jack-up vessels, substation upgrades, and modular battery racks.
+- **Manage Finances and Dynamic Power Demands:** Plan around 24-hour load cycles, four-season shifts, wholesale spot swings, Power Purchase Agreements (PPAs), negative overnight pricing, and grid curtailment using unified 4-tab Plant Dashboards and a full Financial Ledger with Lost-MWh attribution.
+- **Adjust to Realistically Modeled Wind Cycles:** We cannot control Mother Nature. Pair your Battery Energy Storage System (BESS) and switchyard controls with shifting regional wind regimes to charge during off-peak lows, discharge into peak demand, and run backup diesel or islanded black-start power during utility outages.
+- **Expand With Unified Construction and 50+ Plant Upgrades:** Scale across eight US states from West Texas to Atlantic offshore waters through the unified Construction hub and 3-step project walkthrough, funding substation tiers, modular battery racks, phased turbine pads, aging-pad repowering, and real-world electrical, mechanical, workforce, and site retrofits.
 
 ### Manage Human Resources & Emergency Services
-- **Coordinate Plant Crews, Contractors, and First-Responders:** Dispatch on-site plant technicians, specialist external contractors (drones, rope-access, heavy cranes, OEM techs), and 911 or Coast Guard emergency services through a unified CMMS console while managing crew stamina so fatigue never triggers failed repairs or worse!
+- **Coordinate Plant Crews, Contractors, and First-Responders:** Dispatch on-site plant technicians, specialist external contractors (drones, rope-access, heavy cranes, OEM techs), and 911 or Coast Guard emergency services through unified CMMS work tickets with live ticket previews, linked parent/child orders, 7-day crew load analytics, custom crew naming, and stamina tracking so fatigue never triggers failed repairs or worse!
 - **Put Teams to Work and Meet Stringent Compliance Requirements:** Enforce Lock-Out / Tag-Out (LOTO) interlocks and high-voltage switchgear isolation before crews enter equipment, stay current on recurring safety and FAA inspections, secure perimeter gates, and execute full Plant Emergency Shutdowns when serious threats emerge.
 - **Solve Challenging, Multi-Layered Events:** Not every alarm tells the whole story. Correlate live telemetry, NWS weather bulletins, and field crew observations to uncover root causes ranging from seal leaks and blade icing to dust walls, derechos, and regional grid blackouts.
 
@@ -35,15 +35,20 @@ See a comprehensive list of features on our website at [https://windparksim.com/
 
 ## Inside the Control-Room Dialogs
 
-### Hierarchy-Driven CMMS Dispatch Console
-Target work from the plant-wide level down to a specific asset, tracked controller, or physical sensor. Choose a qualified responder team, standardized job action, and priority tier, then review crew stamina, LOTO requirements, arrival window, and cost before dispatching.
+### Plant and Consumer Grid One-Line Mimic
+Follow real-time energy movement from feeder-grouped turbines and your modular battery yard through the main step-up transformer, station auxiliary bus, and high-voltage POI breaker to downstream homes and industrial loads. Inspect map-adaptive onshore or offshore topologies with cursor zoom, drag pan, shape-coded breaker states, and a standalone multi-monitor wallboard pop-out.
 
-![WindPark Modular Dispatch Console](docs/images/windpark-dispatch-console.png)
+![WindPark Plant and Consumer Grid One-Line Mimic](docs/images/windpark-plant-mimic.jpg)
 
 ### Six-Tab Turbine Detail, OEM Capabilities, and Tracked PLC/RTU Diagnostics
 Inspect live OEM power curves, command spin-downs, Flexible Power Rating, High-Wind Ride-Through, LOTO interlocks, blade heaters, or remote PLC reboots, and drill straight into each subsystem's tracked controller and sensors.
 
 ![WindPark Turbine Detail and PLC/RTU Diagnostics](docs/images/windpark-turbine-detail.jpg)
+
+### 24-Hour Grid Market and Export Forecast
+Anticipate diurnal consumer demand, Power Purchase Agreement (PPA) splits, and volatile wholesale spot Locational Marginal Pricing (LMP) a full day ahead. Spot overnight negative-pricing troughs before they drain your ledger, charge battery racks during cheap hours, and schedule maintenance during low-price windows.
+
+![WindPark 24-Hour Grid Market and Export Forecast](docs/images/windpark-market-forecast.jpg)
 
 ## Ready to Step Into the Control Room?
 
