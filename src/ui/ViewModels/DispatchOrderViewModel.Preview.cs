@@ -335,15 +335,6 @@ public sealed partial class DispatchOrderViewModel
         }
 
         RebuildLinkedTicketRows();
-
-        FooterStatusBadge = CanDispatch ? "READY" : "INCOMPLETE";
-        FooterStatusSeverity = SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES
-            ? ScadaStatusSeverity.Critical
-            : (CanDispatch ? ScadaStatusSeverity.Nominal : ScadaStatusSeverity.Warning);
-        FooterStatusMessage = SelectedResponderGroup == DispatchResponderGroup.EMERGENCY_SERVICES
-            ? $"911 / USCG dispatch locked to Immediate priority at {DetailProjectTarget}. Click PROCEED to dispatch."
-            : $"Ready to dispatch {PreviewTitle} ({DispatchPriorityFormatter.FormatLabel(SelectedPriority)}).";
-
         NotifyPreviewProperties();
     }
 

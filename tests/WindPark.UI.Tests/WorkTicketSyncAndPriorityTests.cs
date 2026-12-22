@@ -52,8 +52,13 @@ public sealed class WorkTicketSyncAndPriorityTests
 
         Assert.Contains("<controls:WorkTicketView", dispatchXaml, StringComparison.Ordinal);
         Assert.Contains("<controls:WorkTicketView", detailXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ScadaStatusBar", dispatchXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ScadaStatusBar", detailXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"EDITABLE\"", ticketXaml, StringComparison.Ordinal);
-        Assert.Contains("Template...", ticketXaml, StringComparison.Ordinal);
+        Assert.Contains("WORK ORDER TEMPLATE", ticketXaml, StringComparison.Ordinal);
+        Assert.Contains("WP_DISP_TEMPLATE_COMBO", ticketXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Template...", ticketXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("WP_TICKET_TEMPLATE_DONE_BTN", ticketXaml, StringComparison.Ordinal);
         Assert.Contains("Link Ticket...", ticketXaml, StringComparison.Ordinal);
         Assert.Contains("Scheduled", ticketXaml, StringComparison.Ordinal);
         Assert.Contains("Normal", ticketXaml, StringComparison.Ordinal);
@@ -197,14 +202,12 @@ public sealed class WorkTicketSyncAndPriorityTests
         Assert.StartsWith("2 / ", vm.MultiTicketPageCounter);
 
         // Live WorkOrderDetailViewModel also implements IWorkTicketContext with Sky Blue cost,
-        // clean description (no Live Status clutter), live status on bottom status bar, & editable notes on COMPLETED order
+        // clean description (no Live Status clutter; crew updates land in SCADA Alarms), & editable notes on COMPLETED order
         var detailVm = new WorkOrderDetailViewModel(session, "WO-DONE-001");
         Assert.IsAssignableFrom<IWorkTicketContext>(detailVm);
         Assert.Same(skyBlue, detailVm.MetricCostBrush);
         Assert.Equal(Visibility.Collapsed, detailVm.DescriptionLiveStatusVisibility);
         Assert.Equal(string.Empty, detailVm.DescriptionLiveStatusText);
-        Assert.Equal("COMPLETED", detailVm.FooterStatusBadge);
-        Assert.False(string.IsNullOrWhiteSpace(detailVm.FooterStatusMessage));
         detailVm.OperatorNotes = "Closed ticket shift note.";
         Assert.True(detailVm.HasPendingChanges);
         var metaCmd = detailVm.BuildUpdateMetadataCommand();

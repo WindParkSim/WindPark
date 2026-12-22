@@ -103,7 +103,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     private TicketCrewAssigneeChoice? _selectedCrewAssignee = TicketCrewAssigneeChoice.AutoAssigned;
     private string _operatorNotes = string.Empty;
     private bool _expeditedFreight;
-    private bool _isTemplatePickerOpen;
     private bool _suppressCascade;
 
     private string? _draftParentWorkOrderId;
@@ -136,9 +135,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     private string _metricCostSubline = string.Empty;
     private string _dueDateDisplay = string.Empty;
     private string _previewDescription = string.Empty;
-    private string _footerStatusBadge = "READY";
-    private string _footerStatusMessage = "Configure ticket scope, team, and priority directly in the ticket, then click PROCEED.";
-    private ScadaStatusSeverity _footerStatusSeverity = ScadaStatusSeverity.Nominal;
 
     public DispatchOrderViewModel(ISimulationSessionHost session, DispatchPrepopulateRequest? prepopulate = null)
     {
@@ -204,9 +200,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
                     DispatchPricingPolicy.MaxScheduledLeadDays);
             }
         });
-
-        ToggleTemplatePickerCommand = new RelayCommand(_ => IsTemplatePickerOpen = !IsTemplatePickerOpen);
-        CloseTemplatePickerCommand = new RelayCommand(_ => IsTemplatePickerOpen = false);
 
         SelectFilterChipCommand = new RelayCommand(p =>
         {
@@ -351,8 +344,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public RelayCommand SelectResourceCommand { get; }
     public RelayCommand SelectPriorityCommand { get; }
     public RelayCommand AdjustLeadDaysCommand { get; }
-    public RelayCommand ToggleTemplatePickerCommand { get; }
-    public RelayCommand CloseTemplatePickerCommand { get; }
     public RelayCommand SelectFilterChipCommand { get; }
     public RelayCommand PrevPageCommand { get; }
     public RelayCommand NextPageCommand { get; }
@@ -505,12 +496,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             };
             SelectedResponderGroup = mapped;
         }
-    }
-
-    public bool IsTemplatePickerOpen
-    {
-        get => _isTemplatePickerOpen;
-        set => SetProperty(ref _isTemplatePickerOpen, value);
     }
 
     public string SelectedJobActionFilter
@@ -796,11 +781,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     public bool CanExpediteShipment => false;
     public string ExpediteShipmentButtonLabel => string.Empty;
 
-    // Footer status bar (BL-092)
-    public string FooterStatusBadge { get => _footerStatusBadge; private set => SetProperty(ref _footerStatusBadge, value); }
-    public string FooterStatusMessage { get => _footerStatusMessage; private set => SetProperty(ref _footerStatusMessage, value); }
-    public ScadaStatusSeverity FooterStatusSeverity { get => _footerStatusSeverity; private set => SetProperty(ref _footerStatusSeverity, value); }
-
     // Legacy compatibility preview properties
     public string PreviewProviderBadge { get => _previewProviderBadge; private set => SetProperty(ref _previewProviderBadge, value); }
     public Brush PreviewProviderBrush { get => _previewProviderBrush; private set => SetProperty(ref _previewProviderBrush, value); }
@@ -926,11 +906,6 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         }
 
         RebuildLinkedTicketRows();
-        FooterStatusBadge = "LINKED";
-        FooterStatusSeverity = ScadaStatusSeverity.Info;
-        FooterStatusMessage = isParentLink
-            ? $"Linked parent ticket {target.WorkOrderId} (this ticket is child of {target.WorkOrderId})."
-            : $"Linked child ticket {target.WorkOrderId} (this ticket is parent of {target.WorkOrderId}).";
         return true;
     }
 

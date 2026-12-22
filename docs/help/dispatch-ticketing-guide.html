@@ -232,10 +232,16 @@
         <div class="ticket-body">
           <!-- LEFT CORE BODY -->
           <div style="display:flex; flex-direction:column; gap:10px;">
-            <div class="row-between" style="justify-content:flex-start;">
-              <span class="callout">3</span>
-              <button id="tplBtn" onclick="alert('Opens inline Template chooser with consolidated action chips (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agencies (Police, Fire, EMS, SAR).')">Template...</button>
-              <span id="tplHint" class="muted" style="font-size:11px;">Choose action or agency filter chips directly above the metrics strip.</span>
+            <div id="tplSection" class="panel-box">
+              <div class="row-between" style="margin-bottom:6px;">
+                <div class="metric-label"><span class="callout">3</span>Work Order Template</div>
+                <span id="tplMeta" class="mono muted" style="font-size:10px;">Plant Crew &bull; 4 matching</span>
+              </div>
+              <div id="tplChips" style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px;"></div>
+              <div id="tplSelectDisplay" style="background:#0A0F15; border:1px solid #2A384B; border-radius:3px; padding:5px 9px; font-size:11.5px; color:#E6EDF3; display:flex; justify-content:space-between; align-items:center;">
+                <span id="tplSelectText" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+                <span class="muted" style="font-size:9px; margin-left:8px;">&#9662;</span>
+              </div>
             </div>
 
             <div class="metrics-grid">
@@ -321,8 +327,8 @@
           <p class="muted" style="font-size:11.5px; margin-top:4px;">Fixed-width <span class="mono">&larr; 1 / N &rarr;</span> control appears on Plant-Wide sweeps and multi-phase Construction projects so buttons never shift.</p>
         </div>
         <div class="subcard">
-          <div><span class="callout">3</span><strong>Inline Template Chooser</strong></div>
-          <p class="muted" style="font-size:11.5px; margin-top:4px;">Click <strong>Template...</strong> to filter by consolidated actions (Inspect, Test &amp; Calibrate, Service, Overhaul, Security) or 911 agencies (Police, Fire, EMS, SAR).</p>
+          <div><span class="callout">3</span><strong>Work Order Template</strong></div>
+          <p class="muted" style="font-size:11.5px; margin-top:4px;">Always-open selector filters directly by consolidated actions (Inspect, Test &amp; Calibrate, Service, Overhaul, Security) or 911 agencies (Police, Fire, EMS, SAR).</p>
         </div>
         <div class="subcard">
           <div><span class="callout">4</span><strong>Consistent Cost Strip</strong></div>
@@ -576,6 +582,21 @@
       liveEl.textContent = p.liveId;
 
       document.getElementById('ticketTitle').textContent = p.title;
+      const tplSection = document.getElementById('tplSection');
+      if (p.liveId) {
+        tplSection.style.display = 'none';
+      } else {
+        tplSection.style.display = 'block';
+        const is911 = sc.emergency;
+        const chips = is911
+          ? ['All Agencies', 'Police', 'Fire', 'EMS', 'SAR']
+          : ['All Actions', 'Inspect', 'Test & Calibrate', 'Service', 'Overhaul', 'Security'];
+        document.getElementById('tplMeta').textContent = is911 ? '911 / USCG \u2022 6 matching' : 'Plant Crew \u2022 10 matching';
+        document.getElementById('tplChips').innerHTML = chips.map((c, idx) =>
+          `<span class="badge ${idx === 0 ? (is911 ? 'badge-red' : 'badge-teal') : ''}" style="font-family:inherit; font-size:10.5px;">${c}</span>`
+        ).join('');
+        document.getElementById('tplSelectText').textContent = p.title;
+      }
       document.getElementById('costVal').textContent = p.cost;
       document.getElementById('costSub').textContent = p.costSub;
       document.getElementById('timeVal').textContent = p.time;

@@ -337,7 +337,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
             desktopWorkArea,
             ownerBounds: new Rect(100, 60, 1540, 880));
         Assert.Equal(1100.0, desktopBounds.Width);
-        Assert.Equal(880.0, desktopBounds.Height);
+        Assert.Equal(820.0, desktopBounds.Height);
         Assert.True(desktopBounds.Left >= 20.0 && desktopBounds.Right <= desktopWorkArea.Right - 20.0);
         Assert.True(desktopBounds.Top >= 20.0 && desktopBounds.Bottom <= desktopWorkArea.Bottom - 20.0);
 

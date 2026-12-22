@@ -111,8 +111,8 @@ public static class UiWalkthroughCatalog
                     "Pick PLANT, LOC (buildings, bays, gates), UNIT (turbines, substation, BESS), CTRLS, or SENSR directly in the header. Note that 911 / USCG requires a specific LOC or UNIT location."),
                 new(
                     "WP_DISP_ORDER_CARD",
-                    "Template & Action Filter",
-                    "Click Template... to filter work orders by action (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agency (Police, Fire, EMS, SAR), then review cost, timing, and linked tickets."),
+                    "Work Order Template & Action Filter",
+                    "Filter work orders right inside the Work Order Template panel by action (Inspect, Test & Calibrate, Service, Overhaul, Security) or 911 agency (Police, Fire, EMS, SAR), then review cost, timing, and linked tickets."),
                 new(
                     "WP_DISP_PRI_CARD",
                     "Details, Priority & Notes",

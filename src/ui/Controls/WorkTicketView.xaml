@@ -428,37 +428,18 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <!-- 1. TEMPLATE... TRIGGER ROW + INLINE CHOOSER (.template-chooser-bar) -->
+                        <!-- 1. ALWAYS-OPEN WORK ORDER TEMPLATE SELECTOR (.sec-hdr + .template-chooser-bar) -->
                         <StackPanel x:Name="WP_DISP_ORDER_CARD"
                                     Grid.Row="0"
                                     Visibility="{Binding TemplateTriggerVisibility}"
                                     Margin="0,0,0,11"
-                                    debug:DebugTag.Info="[WP-DISP-ORDER-CARD] Inline Work Order Template Chooser">
-                            <Grid>
+                                    debug:DebugTag.Info="[WP-DISP-ORDER-CARD] Always-Open Work Order Template Selector">
+                            <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="WP_TICKET_TEMPLATE_BTN"
-                                        Grid.Column="0"
-                                        Content="Template..."
-                                        Command="{Binding ToggleTemplatePickerCommand}"
-                                        Padding="9,4"
-                                        FontSize="11"
-                                        FontWeight="SemiBold"
-                                        debug:DebugTag.Info="[WP-TICKET-TEMPLATE-BTN] Toggle Inline Work Order Template Chooser">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsTemplatePickerOpen}" Value="True">
-                                                    <Setter Property="Background" Value="#164E56" />
-                                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                                    <Setter Property="Foreground" Value="#FFFFFF" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
+                                <TextBlock Grid.Column="0" Text="WORK ORDER TEMPLATE" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding TemplateCountSummary}"
                                            FontFamily="Consolas"
@@ -469,16 +450,14 @@
                             </Grid>
 
                             <Border x:Name="WP_TICKET_TEMPLATE_PANEL"
-                                    Visibility="{Binding IsTemplatePickerOpen, Converter={StaticResource BoolToVis}}"
                                     Background="#131B24"
-                                    BorderBrush="#33465C"
+                                    BorderBrush="#223042"
                                     BorderThickness="1"
                                     CornerRadius="5"
-                                    Padding="10,9"
-                                    Margin="0,7,0,0"
-                                    debug:DebugTag.Info="[WP-TICKET-TEMPLATE-PANEL] Inline Action/Agency Filter Chips &amp; Template Selector">
+                                    Padding="10,8"
+                                    debug:DebugTag.Info="[WP-TICKET-TEMPLATE-PANEL] Action/Agency Filter Chips &amp; Work Order Template Dropdown">
                                 <StackPanel>
-                                    <ItemsControl ItemsSource="{Binding FilterChips}" Margin="0,0,0,7">
+                                    <ItemsControl ItemsSource="{Binding FilterChips}" Margin="0,0,0,2">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel Orientation="Horizontal" />
@@ -513,14 +492,6 @@
                                               DisplayMemberPath="FormattedTicketTitle"
                                               Height="30"
                                               debug:DebugTag.Info="[WP-DISP-TEMPLATE-COMBO] Filtered Work Order Templates" />
-
-                                    <Button x:Name="WP_TICKET_TEMPLATE_DONE_BTN"
-                                            Content="Done"
-                                            Style="{StaticResource ScadaXsButtonStyle}"
-                                            Command="{Binding CloseTemplatePickerCommand}"
-                                            HorizontalAlignment="Right"
-                                            Margin="0,7,0,0"
-                                            debug:DebugTag.Info="[WP-TICKET-TEMPLATE-DONE-BTN] Confirm Template Selection &amp; Close Chooser" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -634,15 +605,15 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- 4. LINKED TICKETS (.links-card, fills remaining height cleanly with MinHeight=120) -->
+                        <!-- 4. LINKED TICKETS (.links-card, capped scroll so multi-child sweeps never expand outer window) -->
                         <Border Grid.Row="3"
                                 Background="#131B24"
                                 BorderBrush="#223042"
                                 BorderThickness="1"
                                 CornerRadius="5"
                                 Padding="11,9"
-                                Margin="0,0,0,10"
-                                MinHeight="152">
+                                Margin="0,0,0,8"
+                                MinHeight="120">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -664,7 +635,7 @@
                                             debug:DebugTag.Info="[WP-TICKET-LINK-BTN] Open Dedicated Parent/Child Ticket Linking Dialog" />
                                 </Grid>
 
-                                <ScrollViewer Grid.Row="1" MinHeight="110" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
+                                <ScrollViewer Grid.Row="1" VerticalAlignment="Top" MinHeight="78" MaxHeight="155" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,4,0">
                                     <StackPanel>
                                         <TextBlock Text="No linked parent or child work orders."
                                                    Visibility="{Binding LinkedTicketsEmptyVisibility}"

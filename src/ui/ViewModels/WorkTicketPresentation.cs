@@ -113,12 +113,9 @@ public interface IWorkTicketContext
     DispatchSensorChoice? SelectedSensor { get; set; }
     Visibility BreadcrumbSensorVisibility { get; }
 
-    // Create-mode inline Template chooser
+    // Create-mode always-open Work Order Template selector
     Visibility TemplateTriggerVisibility { get; }
     string TemplateCountSummary { get; }
-    bool IsTemplatePickerOpen { get; set; }
-    RelayCommand ToggleTemplatePickerCommand { get; }
-    RelayCommand CloseTemplatePickerCommand { get; }
     ObservableCollection<TicketFilterChipItem> FilterChips { get; }
     RelayCommand SelectFilterChipCommand { get; }
     ObservableCollection<DispatchOrderTemplate> AvailableTemplates { get; }

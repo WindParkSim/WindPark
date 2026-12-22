@@ -7,7 +7,7 @@
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Work Order Details &amp; Management"
         Width="1100"
-        Height="880"
+        Height="820"
         MinWidth="880"
         MinHeight="580"
         WindowStartupLocation="CenterOwner"
@@ -70,14 +70,12 @@
                                      LinkedTicketOpenRequested="TicketView_LinkedTicketOpenRequested" />
         </ScrollViewer>
 
-        <!-- ROW 2: PINNED FOOTER WITH TOP DIVIDER -->
+        <!-- ROW 2: CLEAN DECLUTTERED PINNED FOOTER (CANCEL / SAVE CHANGES / CLOSE) -->
         <Border Grid.Row="2" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -91,15 +89,7 @@
                         Click="CancelOrderButton_Click"
                         debug:DebugTag.Info="[WP-WODET-CANCEL-ORDER-BTN] Cancel Unstarted Work Order or Stand Down Emergency Services" />
 
-                <controls:ScadaStatusBar x:Name="WP_WODET_STATUS_BAR"
-                                         Grid.Column="2"
-                                         BadgeText="{Binding FooterStatusBadge}"
-                                         MessageText="{Binding FooterStatusMessage}"
-                                         Severity="{Binding FooterStatusSeverity}"
-                                         Variant="CompactInline"
-                                         debug:DebugTag.Info="[WP-WODET-STATUS-BAR] Live Work Order Detail Status Strip" />
-
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="WP_WODET_APPLY_PRI_BTN"
                             Content="Save Changes"
                             Style="{StaticResource ScadaProceedButtonStyle}"
