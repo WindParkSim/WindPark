@@ -177,6 +177,8 @@ public static class ControllerModuleCatalog
             "34.5 kV Collector Feeder B Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
         new("SUB-001-RTU-AUX", "SUB-001-RTU-AUX", "SUB-001", "station-aux",
             "Station Service & Sync (ANSI 25) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
+        new("GEN-001-RTU-AUX", "GEN-001-RTU-AUX", "GEN-001", "diesel-gen",
+            "Backup Diesel Generator Control RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
         new("SUB-001-IDS-GW", "SUB-001-IDS-GW", "SUB-001", "ot-cybersecurity",
             "Substation & BESS OT-IDS TAP", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.PLANT_BESS_GRID)
     ];

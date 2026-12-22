@@ -251,6 +251,130 @@ public sealed class BessGridControlViewModelTests
         Assert.True(bessVm.CanEnableAutoPlantBalance);
     }
 
+    [Fact]
+    public void PlantEmergencySwitchyardBreakerClose_StaysClickable_AndEntersRejectedStateOnEngineRejection()
+    {
+        var session = new StubBessSessionHost();
+        // Put plant in Plant Emergency (Step 8 awaiting safety inspection) with SUB-001 isolated
+        session.UpdateSub001(breakerClosed: false, lotoLocked: false, nextTick: 10);
+        session.SetPlantEmergency(active: true, phase: PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION);
+
+        var vm = new BessGridControlViewModel(session);
+        var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.True(sub.CanToggleBreaker);
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
+
+        // Clicking Restore / Close immediately enters EXECUTING pulse at t = 0 ms
+        vm.ToggleFeederBreakerCommand.Execute("SUB-001");
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal("CLOSING...", sub.StatusBadge);
+        Assert.Equal("Closing...", sub.ActionLabel);
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, sub.BreakerActionState);
+        Assert.Single(session.Commands, c => c.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET && c.TargetEntityId == "SUB-001");
+
+        // Next tick returns REJECTED actuator receipt while breaker remains open -> button exits pulsing via REJECTED state and becomes clickable again
+        var rejectedSnap = session.CurrentSnapshot with
+        {
+            Tick = 11,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with { Tick = 11 },
+            ActiveActuators =
+            [
+                new ActiveActuatorRecord(
+                    ActionBtnTag: "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE",
+                    CommandType: CommandType.RESTORE_ELECTRICAL_ASSET,
+                    Kind: ActionButtonKind.STATEFUL,
+                    TargetEntityId: "SUB-001",
+                    MutexGroupKey: "SUB-001:BREAKER",
+                    ProgressState: ActuatorProgressState.REJECTED,
+                    StartedTick: 11,
+                    CompletedTick: 11,
+                    StatusMessage: "SUB-001: Breaker close failed. Plant Emergency isolation is active.")
+            ]
+        };
+        vm.RefreshFromSnapshot(rejectedSnap);
+
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal(ActionButtonLifecycleState.REJECTED, sub.BreakerActionState);
+        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.True(sub.CanToggleBreaker);
+        Assert.Contains("Plant Emergency", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+
+        // Subsequent tick without rejection receipt settles cleanly to IDLE
+        var idleSnap = rejectedSnap with
+        {
+            Tick = 12,
+            PlantBessGrid = rejectedSnap.PlantBessGrid with { Tick = 12 },
+            ActiveActuators = Array.Empty<ActiveActuatorRecord>()
+        };
+        vm.RefreshFromSnapshot(idleSnap);
+        sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
+        Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
+        Assert.True(sub.CanToggleBreaker);
+    }
+
+    [Fact]
+    public void PlantEmergencyStep8_BessReconnect_UnlocksBlackStartAndCharge_WhileKeepingAutoAndDischargeDisabled()
+    {
+        var session = new StubBessSessionHost();
+        session.SetPlantEmergency(active: true, phase: PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION);
+
+        // In Station Blackout (DE_ENERGIZED) with BES-001 open and healthy SoC > 10%, BES-001 Close stays clickable while SUB-001 stays locked out.
+        var openAssets = (session.CurrentSnapshot.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+            .Select(a => a with { BreakerClosed = false, LotoLocked = false })
+            .ToList();
+        var blackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 11,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 11,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                BessSocPct = 60.0,
+                BessCapacityMwh = 10.0,
+                BessRatedPowerMw = 2.0,
+                ElectricalAssets = openAssets
+            }
+        };
+        var bessVm = new BessGridControlViewModel(session);
+        bessVm.RefreshFromSnapshot(blackoutSnap);
+        Assert.True(bessVm.Feeders.Single(f => f.AssetId == "BES-001").CanToggleBreaker);
+        Assert.False(bessVm.Feeders.Single(f => f.AssetId == "SUB-001").CanToggleBreaker);
+        Assert.False(bessVm.CanEnableAutoPlantBalance);
+
+        // Once BES-001 is closed with Backup Diesel running during Plant Emergency Step 8:
+        // Blk-Start, Idle, and Charge are enabled; Auto and Discharge stay disabled until SYS ARM!
+        var besClosedAssets = openAssets
+            .Select(a => a.AssetId == "BES-001" ? a with { BreakerClosed = true } : a)
+            .ToList();
+        var emergencyBessClosedSnap = blackoutSnap with
+        {
+            Tick = 12,
+            PlantBessGrid = blackoutSnap.PlantBessGrid with
+            {
+                Tick = 12,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                ElectricalAssets = besClosedAssets
+            }
+        };
+
+        var mainVm = new ScadaMainViewModel(session);
+        mainVm.ApplySnapshot(emergencyBessClosedSnap);
+        bessVm.RefreshFromSnapshot(emergencyBessClosedSnap);
+
+        Assert.True(mainVm.CanCommandBess);
+        Assert.True(mainVm.CanCommandBessEmergencyCapableModes);
+        Assert.False(mainVm.CanCommandBessNormalModes);
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.ISLANDED_BLACK_START)));
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.IDLE)));
+        Assert.True(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.CHARGE_ARBITRAGE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.AUTO_PLANT_BALANCE)));
+        Assert.False(mainVm.SetBessModeCommand.CanExecute(nameof(BessPcsMode.DISCHARGE_FIRM)));
+        Assert.False(bessVm.CanEnableAutoPlantBalance);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
@@ -260,6 +384,18 @@ public sealed class BessGridControlViewModelTests
         public string? ActiveSaveSlotId => "slot-1";
         public bool DebugUiEnabled => false;
         public ScadaSnapshot CurrentSnapshot { get; private set; } = CreateSnapshot();
+
+        public void SetPlantEmergency(bool active, PlantEmergencyPhase phase)
+        {
+            CurrentSnapshot = CurrentSnapshot with
+            {
+                PlantBessGrid = CurrentSnapshot.PlantBessGrid with
+                {
+                    PlantEmergencyActive = active,
+                    PlantEmergencyPhase = phase
+                }
+            };
+        }
 
         public void UpdateSub001(bool breakerClosed, bool lotoLocked, long nextTick)
         {

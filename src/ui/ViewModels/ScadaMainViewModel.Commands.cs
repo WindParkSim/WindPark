@@ -171,7 +171,24 @@ public sealed partial class ScadaMainViewModel
             PlantEmergencyButtonLabel = "ISOLATING PLANT...";
             CanPlantEmergencyStop = false;
             PlantEmergencyActionState = _session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING;
-            _audioService?.TriggerImmediateGeneralEvacuationAlarm();
+
+            // SimulationSessionHost raises the canonical EMERG-400 SCADA alarm synchronously inside SubmitCommand,
+            // so ApplySnapshot updates WP-ALARMS-LIST and triggers the ANSI S3.41 klaxon simultaneously at t = 0 ms.
+            var latestSnap = _session.CurrentSnapshot;
+            bool hasLiveEmerg400 = latestSnap.ActiveAlarms.Any(static a =>
+                string.Equals(a.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase));
+            if (hasLiveEmerg400)
+            {
+                if (ActiveAlarms.All(static a => !string.Equals(a.AlarmCodeDisplay, "EMERG-400", StringComparison.OrdinalIgnoreCase)))
+                {
+                    ApplySnapshot(latestSnap);
+                }
+            }
+            else
+            {
+                _audioService?.TriggerImmediateGeneralEvacuationAlarm();
+            }
+
             LastCommandStatus = "GENERAL ALARM: Plant Emergency Shutdown initiated. Crews evacuating; sequential plant isolation in progress.";
         }
         else
@@ -209,7 +226,7 @@ public sealed partial class ScadaMainViewModel
 
         var snap = _session.CurrentSnapshot;
         var cmdType = currentlyClosed ? CommandType.ISOLATE_ELECTRICAL_ASSET : CommandType.RESTORE_ELECTRICAL_ASSET;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: NextCommandId(),
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -246,7 +263,7 @@ public sealed partial class ScadaMainViewModel
 
         var snap = _session.CurrentSnapshot;
         var cmdType = currentlyLocked ? CommandType.REMOVE_ELECTRICAL_LOTO : CommandType.ENGAGE_ELECTRICAL_LOTO;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: NextCommandId(),
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,

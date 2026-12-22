@@ -966,8 +966,8 @@ public static partial class SensorCatalog
             ControllerModuleId: "SUB-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-AUX-DSL",
-            HostEntityId: "SUB-001",
+            SensorId: "GEN-001-AUX-DSL",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Black-Start Diesel Fuel Level",
             HealthPct: 98.0,
@@ -981,12 +981,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: true,
             StrainDescription: "Standby Generator Ultrasonic Fuel Tank Level Probe (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-TEMP",
-            HostEntityId: "SUB-001",
+            SensorId: "GEN-001-DSL-TEMP",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Coolant Temperature",
             HealthPct: 98.0,
@@ -1000,12 +1000,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Engine Jacket Coolant RTD (~10 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-OILP",
-            HostEntityId: "SUB-001",
+            SensorId: "GEN-001-DSL-OILP",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Oil Pressure",
             HealthPct: 98.0,
@@ -1019,12 +1019,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: true,
             StrainDescription: "Backup Diesel Lube Oil Gallery Pressure Transducer (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-RUN",
-            HostEntityId: "SUB-001",
+            SensorId: "GEN-001-DSL-RUN",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Run State",
             HealthPct: 99.0,
@@ -1038,12 +1038,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Auxiliary Run Contact (1 = Running, 0 = Off) (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
-            SensorId: "SUB-001-DSL-HRS",
-            HostEntityId: "SUB-001",
+            SensorId: "GEN-001-DSL-HRS",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Runtime Hours",
             HealthPct: 99.0,
@@ -1057,8 +1057,141 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Engine Cumulative Hour Meter (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-PWR-KW",
+            HostEntityId: "GEN-001",
+            Category: "Electrical",
+            DisplayName: "Backup Diesel Power Output",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 365,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "kW",
+            WarningThreshold: 1350.0,
+            CriticalThreshold: 1480.0,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Generator Output Wattmeter Transducer (~12 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-STAT-TEMP",
+            HostEntityId: "GEN-001",
+            Category: "Electrical",
+            DisplayName: "Backup Diesel Stator Winding Temperature",
+            HealthPct: 98.5,
+            ExpectedLifespanDays: 300,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "°C",
+            WarningThreshold: 110.0,
+            CriticalThreshold: 128.0,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Alternator Stator Slot Pt100 RTD (~10 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-PAD-VIB",
+            HostEntityId: "GEN-001",
+            Category: "Mechanical",
+            DisplayName: "Backup Diesel Pad Vibration",
+            HealthPct: 97.5,
+            ExpectedLifespanDays: 190,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: true,
+            Unit: "mm/s",
+            WarningThreshold: 4.5,
+            CriticalThreshold: 7.5,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Generator Skid Triaxial Piezo Accelerometer (~6 mo service life)",
+            RecommendedServiceIntervalDays: 180,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-OIL-TEMP",
+            HostEntityId: "GEN-001",
+            Category: "Mechanical",
+            DisplayName: "Backup Diesel Lubricating Oil Temperature",
+            HealthPct: 98.5,
+            ExpectedLifespanDays: 280,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "°C",
+            WarningThreshold: 102.0,
+            CriticalThreshold: 115.0,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Crankcase Lube-Oil Immersion RTD (~9 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-FUEL-FLOW",
+            HostEntityId: "GEN-001",
+            Category: "Grid / BESS",
+            DisplayName: "Backup Diesel Fuel Flow Rate",
+            HealthPct: 98.5,
+            ExpectedLifespanDays: 260,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "gal/h",
+            WarningThreshold: 60.0,
+            CriticalThreshold: 80.0,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Fuel Supply Positive-Displacement Flowmeter (~8-9 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-ENG-RPM",
+            HostEntityId: "GEN-001",
+            Category: "Mechanical",
+            DisplayName: "Backup Diesel Engine Speed",
+            HealthPct: 98.5,
+            ExpectedLifespanDays: 300,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: true,
+            HighMechanicalStrain: false,
+            Unit: "RPM",
+            WarningThreshold: 1890.0,
+            CriticalThreshold: 1980.0,
+            ThresholdIsLowerBound: false,
+            StrainDescription: "Flywheel Magnetic Pickup Speed Sensor (~10 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
+
+        new(
+            SensorId: "GEN-001-BATT-V",
+            HostEntityId: "GEN-001",
+            Category: "Electrical",
+            DisplayName: "Backup Diesel Starting Battery Voltage",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 340,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: false,
+            HighMechanicalStrain: false,
+            Unit: "V DC",
+            WarningThreshold: 22.2,
+            CriticalThreshold: 21.0,
+            ThresholdIsLowerBound: true,
+            StrainDescription: "24 V Lead-Acid Starting Battery Bus Voltmeter (~11 mo service life; no OEM low-voltage alarm)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-PTP-CLK",
@@ -1326,6 +1459,15 @@ public static partial class SensorCatalog
         return EnsureSensorsMerged(existing, defaults);
     }
 
+    private static readonly Dictionary<string, string> LegacySensorIdAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["SUB-001-AUX-DSL"] = "GEN-001-AUX-DSL",
+        ["SUB-001-DSL-TEMP"] = "GEN-001-DSL-TEMP",
+        ["SUB-001-DSL-OILP"] = "GEN-001-DSL-OILP",
+        ["SUB-001-DSL-RUN"] = "GEN-001-DSL-RUN",
+        ["SUB-001-DSL-HRS"] = "GEN-001-DSL-HRS"
+    };
+
     private static List<SensorHealthRecord> EnsureSensorsMerged(
         IReadOnlyList<SensorHealthRecord>? existing,
         IReadOnlyList<SensorHealthRecord> defaults)
@@ -1341,12 +1483,22 @@ public static partial class SensorCatalog
 
         foreach (var rec in existing)
         {
-            seen.Add(rec.SensorId);
-            if (defaultsById.TryGetValue(rec.SensorId, out var def))
+            string canonicalId = LegacySensorIdAliases.TryGetValue(rec.SensorId, out string? mapped) ? mapped : rec.SensorId;
+            if (!seen.Add(canonicalId))
             {
-                string compKey = string.IsNullOrWhiteSpace(rec.ComponentKey) ? def.ComponentKey : rec.ComponentKey;
-                string ctrlId = string.IsNullOrWhiteSpace(rec.ControllerModuleId) ? def.ControllerModuleId : rec.ControllerModuleId;
-                result.Add(rec with { ComponentKey = compKey, ControllerModuleId = ctrlId });
+                continue;
+            }
+            if (defaultsById.TryGetValue(canonicalId, out var def))
+            {
+                // Always reconcile canonical 4-tier linkage (SensorId, HostEntityId, ComponentKey, ControllerModuleId)
+                // so legacy saves seamlessly migrate re-homed sensors (e.g., GEN-001 diesel sensors in BL-115/BL-116).
+                result.Add(rec with
+                {
+                    SensorId = def.SensorId,
+                    HostEntityId = def.HostEntityId,
+                    ComponentKey = def.ComponentKey,
+                    ControllerModuleId = def.ControllerModuleId
+                });
             }
             else
             {

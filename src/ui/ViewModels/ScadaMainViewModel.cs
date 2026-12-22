@@ -503,6 +503,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private string _bessSystemSummaryDisplay = "BESS 50.0% SoC • IDLE • Aux: GRID";
     private Brush _bessSystemBrush = NominalBrush;
     private bool _canCommandBess = true;
+    private bool _canCommandBessEmergencyCapableModes = true;
     private bool _canCommandBessNormalModes = true;
     private Brush _bessAutoBorder = SpeedDefaultBorderBrush;
     private Brush _bessIdleBorder = SpeedActiveBorderBrush;
@@ -671,7 +672,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase
                 }
             }
         }, p => p is string rawMode && Enum.TryParse<BessPcsMode>(rawMode, true, out var parsedMode)
-            ? (parsedMode == BessPcsMode.ISLANDED_BLACK_START ? CanCommandBess : CanCommandBessNormalModes)
+            ? (parsedMode == BessPcsMode.ISLANDED_BLACK_START
+                ? CanCommandBess
+                : (parsedMode is BessPcsMode.IDLE or BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT
+                    ? CanCommandBessEmergencyCapableModes
+                    : CanCommandBessNormalModes))
             : CanCommandBess);
 
         EmergencyStopTurbineCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanEmergencyStopSelectedUnit);
@@ -1152,6 +1157,18 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         private set
         {
             if (SetProperty(ref _canCommandBess, value))
+            {
+                SetBessModeCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public bool CanCommandBessEmergencyCapableModes
+    {
+        get => _canCommandBessEmergencyCapableModes;
+        private set
+        {
+            if (SetProperty(ref _canCommandBessEmergencyCapableModes, value))
             {
                 SetBessModeCommand.RaiseCanExecuteChanged();
             }

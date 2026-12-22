@@ -1,3 +1,4 @@
+using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -206,7 +207,12 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION, stateAfterIso.PlantBessGrid.PlantEmergencyPhase);
         Assert.False(stateAfterIso.PlantBessGrid.PlantSafetyInspectionPassed);
         Assert.Equal(BessPcsMode.IDLE, stateAfterIso.PlantBessGrid.BessPcsMode);
-        Assert.All(stateAfterIso.PlantBessGrid.ElectricalAssets!, a => Assert.False(a.BreakerClosed));
+        Assert.All(
+            stateAfterIso.PlantBessGrid.ElectricalAssets!.Where(static a => a.AssetId != "GEN-001"),
+            a => Assert.False(a.BreakerClosed));
+        Assert.True(
+            Assert.Single(stateAfterIso.PlantBessGrid.ElectricalAssets!, static a => a.AssetId == "GEN-001").BreakerClosed,
+            "GEN-001 tie breaker must remain closed during Plant Emergency Step 6 so ATS can energize station emergency aux power.");
 
         // Verify natural UPS -> ATS backup diesel startup (NEVER explicitly forced on Step 1; naturally transfers after Step 6 opens SUB-001).
         Assert.True(stateAfterIso.PlantBessGrid.AuxBusSource is AuxBusSource.UPS_BATTERY or AuxBusSource.BACKUP_DIESEL_GENERATOR);
@@ -331,15 +337,24 @@ public sealed class PlantEmergencyShutdownTests
             }));
 
         var visitedZones = new List<string>();
+        var pacsEntryEvents = new List<EventEnvelope>();
+        var zoneClearEvents = new List<EventEnvelope>();
         bool sawPassed = false;
+        WorkOrderStatus? statusOnUnlock = null;
+        int returnTicksOnUnlock = 0;
         for (int i = 0; i < 180; i++)
         {
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                {
+                    pacsEntryEvents.Add(ev);
+                }
                 if (ev.EventType == "PLANT_SAFETY_INSPECTION_ZONE_CLEAR" && ev.Metadata is not null && ev.Metadata.TryGetValue("zoneLabel", out var lbl))
                 {
                     visitedZones.Add(lbl);
+                    zoneClearEvents.Add(ev);
                 }
                 if (ev.AlarmCode == "SAFE-100")
                 {
@@ -348,6 +363,10 @@ public sealed class PlantEmergencyShutdownTests
             }
             if (sawPassed && orch.CurrentState.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_READY_FOR_RESET)
             {
+                var inspWo = orch.CurrentState.WorkEmergency.WorkOrders!
+                    .Single(o => o.TemplateId == "pw-plant-emergency-safety-inspection");
+                statusOnUnlock = inspWo.Status;
+                returnTicksOnUnlock = inspWo.RemainingReturnTicks;
                 break;
             }
         }
@@ -364,8 +383,25 @@ public sealed class PlantEmergencyShutdownTests
                 "Auxiliary Access Gate"
             ],
             visitedZones);
+
+        // BL-106: Exact per-location PACS mapping (5 gated zones emit SEC-101; zero generic PLANT/SITE-WIDE; zero PACS on open field zones).
+        Assert.Equal(["GAT-001", "ADM-001", "SUB-001", "BES-001", "GAT-002"], pacsEntryEvents.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
+        Assert.DoesNotContain(pacsEntryEvents, e => e.TargetEntityId is "PLANT" or "SITE-WIDE" or "FEEDERS" or "TURBINE-FIELD");
+        Assert.Contains("entry code", pacsEntryEvents.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("badge", pacsEntryEvents.Single(e => e.TargetEntityId == "GAT-001").Summary, StringComparison.OrdinalIgnoreCase);
+
+        // BL-106: Balanced 12 zone INFO entries (5 gated arrival SEC-101 + 7 zone clear SAFE-101..107), all non-silenciable.
+        Assert.Equal(12, pacsEntryEvents.Count + zoneClearEvents.Count);
+        Assert.Contains("drive-through patrol", zoneClearEvents.Single(e => e.TargetEntityId == "FEEDERS").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("exited", zoneClearEvents.Single(e => e.TargetEntityId == "SUB-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.All(pacsEntryEvents.Concat(zoneClearEvents), ev =>
+            Assert.False(SensorOemAlertCatalog.CanSilence(ev.TargetEntityId ?? "PLANT", ev.AlarmCode ?? string.Empty)));
+
+        // BL-106: SYS ARM unlocks immediately when Zone 7 clears while crew is physically RETURNING to BAY-001!
         Assert.Equal(PlantEmergencyPhase.STEP_8_READY_FOR_RESET, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
         Assert.True(orch.CurrentState.PlantBessGrid.PlantSafetyInspectionPassed);
+        Assert.Equal(WorkOrderStatus.RETURNING, statusOnUnlock);
+        Assert.True(returnTicksOnUnlock > 0, "Crew must physically transit back to BAY-001 after unlocking SYS ARM.");
 
         // Execute RESET_PLANT_EMERGENCY (SYS ARM) -> enters 6-tick STEP_9_SYS_ARMING before clearing emergency mode and resuming contractor work order!
         orch.EnqueueCommand(new CommandEnvelope(
@@ -376,7 +412,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(orch.CurrentState.PlantBessGrid.PlantEmergencyActive);
 
         var resetEvs = r1.EmittedEvents.ToList();
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 20; i++)
         {
             var rNext = await orch.StepTickAsync();
             resetEvs.AddRange(rNext.EmittedEvents);
@@ -388,6 +424,12 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(PlantEmergencyPhase.NONE, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
         Assert.Equal(PlantPosture.NORMAL_AUTO_DISPATCH, orch.CurrentState.PlantBessGrid.PlantPosture);
         Assert.NotEqual(WorkOrderStatus.EMERGENCY_HOLD, orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == contractorWoId).Status);
+
+        // Inspection work order finishes bay return and releases crew to COMPLETED cleanly!
+        var completedInsp = orch.CurrentState.WorkEmergency.WorkOrders!
+            .Single(o => o.TemplateId == "pw-plant-emergency-safety-inspection");
+        Assert.Equal(WorkOrderStatus.COMPLETED, completedInsp.Status);
+        Assert.Equal(0, completedInsp.RemainingReturnTicks);
     }
 
     [Fact]
@@ -442,14 +484,21 @@ public sealed class PlantEmergencyShutdownTests
             }));
 
         var visitedZones = new List<string>();
+        var offshorePacsEntries = new List<EventEnvelope>();
+        var offshoreZoneClears = new List<EventEnvelope>();
         for (int i = 0; i < 220; i++)
         {
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                {
+                    offshorePacsEntries.Add(ev);
+                }
                 if (ev.EventType == "PLANT_SAFETY_INSPECTION_ZONE_CLEAR" && ev.Metadata is not null && ev.Metadata.TryGetValue("zoneLabel", out var lbl))
                 {
                     visitedZones.Add(lbl);
+                    offshoreZoneClears.Add(ev);
                 }
             }
             if (orch.CurrentState.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_READY_FOR_RESET)
@@ -469,6 +518,111 @@ public sealed class PlantEmergencyShutdownTests
                 "Offshore Wind Turbine Field"
             ],
             visitedZones);
+        Assert.Equal(["GAT-001", "ADM-001", "BES-001", "GAT-002", "SUB-001"], offshorePacsEntries.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
+        Assert.Equal(12, offshorePacsEntries.Count + offshoreZoneClears.Count);
+        Assert.Contains("entry code", offshorePacsEntries.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("vessel patrol sweep", offshoreZoneClears.Single(e => e.TargetEntityId == "TURBINE-FIELD").Summary, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlantEmergencyPhase.STEP_8_READY_FOR_RESET, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
+
+        // Offshore crew enters RETURNING to BAY-001 upon Zone 7 clear while SYS ARM is already unlocked, then completes bay return cleanly.
+        var offshoreWo = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.TemplateId == "pw-plant-emergency-safety-inspection");
+        Assert.Equal(WorkOrderStatus.RETURNING, offshoreWo.Status);
+        Assert.True(offshoreWo.RemainingReturnTicks > 0);
+        for (int i = 0; i < 30; i++)
+        {
+            await orch.StepTickAsync();
+            offshoreWo = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.TemplateId == "pw-plant-emergency-safety-inspection");
+            if (offshoreWo.Status == WorkOrderStatus.COMPLETED) break;
+        }
+        Assert.Equal(WorkOrderStatus.COMPLETED, offshoreWo.Status);
+    }
+
+    [Fact]
+    public async Task PlantEmergencyShutdown_SessionHostRaisesEmerg400ImmediatelyOnSubmit_WithoutDuplicatingOnNextTick()
+    {
+        var orch = BuildFullPlantOrchestrator(seedTurbineFire: false);
+        await using var session = new SimulationSessionHost("West Texas", orch, MapPresetLoader.DefaultMapId);
+        session.SetSpeedMultiplier(10);
+
+        Assert.Empty(session.CurrentSnapshot.ActiveAlarms);
+
+        // Submitting PLANT_EMERGENCY_STOP must immediately raise EMERG-400 in ActiveAlarms (t = 0 ms, before any tick executes)
+        // and immediately return speed to 1X.
+        var res = session.SubmitCommand(new CommandEnvelope(
+            CommandId: "cmd-emerg-instant",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.PLANT_EMERGENCY_STOP,
+            Payload: new Dictionary<string, string>()));
+        Assert.True(res.IsValid);
+        Assert.Equal(1, session.SpeedMultiplier);
+
+        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        Assert.Equal(AlarmSeverity.CRITICAL, immediateAlarm.Severity);
+        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", immediateAlarm.Summary);
+        Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
+
+        // Stepping tick 1 processes the engine command without inserting a duplicate EMERG-400 alarm.
+        var tick1 = await session.StepOnceAsync();
+        Assert.True(tick1.PlantBessGrid.PlantEmergencyActive);
+        Assert.Single(tick1.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+    }
+
+    [Fact]
+    public async Task PlantEmergencyStep8_AllowsBessReconnect_BlackStartAndDieselCharge_WhileBlockingSubstationFeedersAutoAndDischarge()
+    {
+        await using var orch = BuildFullPlantOrchestrator(seedTurbineFire: false, simulatedMinutesPerTick: 10);
+
+        // Trigger Plant Emergency Shutdown and advance to Step 8 (all breakers open, aux transferred to backup diesel).
+        orch.EnqueueCommand(new CommandEnvelope(
+            "plant-emerg-bess-bs", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+            CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+        for (int i = 0; i < 20; i++)
+        {
+            await orch.StepTickAsync();
+            if (orch.CurrentState.PlantBessGrid.PlantEmergencyPhase == PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                && orch.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+            {
+                break;
+            }
+        }
+
+        Assert.Equal(PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
+        Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
+
+        // 1. Reconnecting BES-001 is allowed in Step 8, while SUB-001 and FDR-001 remain strictly blocked (EMERG-203).
+        orch.EnqueueCommand(new CommandEnvelope("close-bes", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        var rClose = await orch.StepTickAsync();
+
+        Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "SUB-001").BreakerClosed);
+        Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "BES-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "FDR-001");
+
+        // 2. With BES-001 closed on backup diesel, Charge is allowed (charging from diesel surplus) while Auto & Discharge stay blocked.
+        double socBefore = orch.CurrentState.PlantBessGrid.BessSocPct;
+        orch.EnqueueCommand(new CommandEnvelope("bess-chg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) }));
+        await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.True(orch.CurrentState.PlantBessGrid.BessSocPct > socBefore, "Expected BESS to charge from backup diesel surplus during Plant Emergency.");
+
+        orch.EnqueueCommand(new CommandEnvelope("bess-dis", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.DISCHARGE_FIRM) }));
+        orch.EnqueueCommand(new CommandEnvelope("bess-auto", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.AUTO_PLANT_BALANCE) }));
+        var rBlockedModes = await orch.StepTickAsync();
+        Assert.Equal(2, rBlockedModes.EmittedEvents.Count(e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "BES-001"));
+        Assert.Equal(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
+
+        // 3. Switching to BESS Islanded Black-Start (Blk-Start) works cleanly and transfers Aux Bus off diesel!
+        orch.EnqueueCommand(new CommandEnvelope("bess-blk", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.ISLANDED_BLACK_START) }));
+        await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.ISLANDED_BLACK_START, orch.CurrentState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(AuxBusSource.BESS_ISLANDED_PCS, orch.CurrentState.PlantBessGrid.AuxBusSource);
     }
 }

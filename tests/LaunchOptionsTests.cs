@@ -35,6 +35,8 @@ public sealed class LaunchOptionsTests
     [Theory]
     [InlineData("--clean-start")]
     [InlineData("-clean-start")]
+    [InlineData("--start-clean")]
+    [InlineData("-start-clean")]
     public void Parse_EnablesCleanStartFromCliFlag(string flag)
     {
         var opts = LaunchOptions.Parse([flag], _ => null);

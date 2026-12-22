@@ -36,6 +36,7 @@ public static partial class SensorCatalog
             "substation-poi" => "Switchyard & POI",
             "mv-feeder" => "MV Collector Feeders",
             "station-aux" => "Station Aux & Sync",
+            "diesel-gen" => "Backup Diesel Generator",
 
             // Site Meteorological & Civil Access components (for future Weather/Site detail dialogs)
             "site-wind" => "Wind Profiling",

@@ -42,6 +42,7 @@ public enum UpgradeLotoGateKind
     SUB_LOTO,
     BESS_LOTO,
     BESS_SOC_AND_LOTO,
+    GEN_LOTO,
     CORRIDOR
 }
 

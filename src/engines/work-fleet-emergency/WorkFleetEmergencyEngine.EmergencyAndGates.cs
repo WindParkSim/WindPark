@@ -767,28 +767,40 @@ public sealed partial class WorkFleetEmergencyEngine
             && !string.Equals(e.AlarmCode, "LOTO-200", StringComparison.OrdinalIgnoreCase));
     }
 
-    private sealed record SafetyInspectionZoneDef(string ZoneKey, string DisplayLabel, int BaseTravelMin);
+    private enum SafetyInspectionAccessKind
+    {
+        OPEN_FIELD,
+        PACS_BADGE_GATE,
+        PACS_ENTRY_CODE
+    }
+
+    private sealed record SafetyInspectionZoneDef(
+        string ZoneKey,
+        string DisplayLabel,
+        string LocationEntityId,
+        int BaseTravelMin,
+        SafetyInspectionAccessKind AccessKind);
 
     private static readonly SafetyInspectionZoneDef[] OnshoreSafetyInspectionZones =
     [
-        new("MAIN_GATE", "Main Access Gate", 3),
-        new("ADMIN_BUILDING", "Administrative Building", 3),
-        new("CENTRAL_SWITCHYARD", "Central Switchyard", 4),
-        new("BESS_YARD", "BESS Yard", 3),
-        new("COLLECTOR_FEEDERS", "Collector Feeders", 5),
-        new("WIND_TURBINE_FIELD", "Wind Turbine Field", 6),
-        new("AUXILIARY_GATE", "Auxiliary Access Gate", 5)
+        new("MAIN_GATE", "Main Access Gate", "GAT-001", 3, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("ADMIN_BUILDING", "Administrative Building", "ADM-001", 3, SafetyInspectionAccessKind.PACS_ENTRY_CODE),
+        new("CENTRAL_SWITCHYARD", "Central Switchyard", "SUB-001", 4, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("BESS_YARD", "BESS Yard", "BES-001", 3, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("COLLECTOR_FEEDERS", "Collector Feeders", "FEEDERS", 5, SafetyInspectionAccessKind.OPEN_FIELD),
+        new("WIND_TURBINE_FIELD", "Wind Turbine Field", "TURBINE-FIELD", 6, SafetyInspectionAccessKind.OPEN_FIELD),
+        new("AUXILIARY_GATE", "Auxiliary Access Gate", "GAT-002", 5, SafetyInspectionAccessKind.PACS_BADGE_GATE)
     ];
 
     private static readonly SafetyInspectionZoneDef[] OffshoreSafetyInspectionZones =
     [
-        new("MAIN_GATE", "Main Marine Pier & Access", 3),
-        new("ADMIN_BUILDING", "Onshore Admin & Marine Control", 3),
-        new("BESS_YARD", "Onshore BESS & Cable Landing", 4),
-        new("AUXILIARY_GATE", "Auxiliary Helideck & Staging", 4),
-        new("CENTRAL_SWITCHYARD", "Offshore Substation Platform", 15),
-        new("COLLECTOR_FEEDERS", "Subsea Collector Feeders", 8),
-        new("WIND_TURBINE_FIELD", "Offshore Wind Turbine Field", 10)
+        new("MAIN_GATE", "Main Marine Pier & Access", "GAT-001", 3, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("ADMIN_BUILDING", "Onshore Admin & Marine Control", "ADM-001", 3, SafetyInspectionAccessKind.PACS_ENTRY_CODE),
+        new("BESS_YARD", "Onshore BESS & Cable Landing", "BES-001", 4, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("AUXILIARY_GATE", "Auxiliary Helideck & Staging", "GAT-002", 4, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("CENTRAL_SWITCHYARD", "Offshore Substation Platform", "SUB-001", 15, SafetyInspectionAccessKind.PACS_BADGE_GATE),
+        new("COLLECTOR_FEEDERS", "Subsea Collector Feeders", "FEEDERS", 8, SafetyInspectionAccessKind.OPEN_FIELD),
+        new("WIND_TURBINE_FIELD", "Offshore Wind Turbine Field", "TURBINE-FIELD", 10, SafetyInspectionAccessKind.OPEN_FIELD)
     ];
 
     private static bool IsPlantEmergencySafetyInspection(WorkOrderRecord wo) =>
@@ -796,6 +808,62 @@ public sealed partial class WorkFleetEmergencyEngine
 
     private static SafetyInspectionZoneDef[] GetSafetyInspectionZones(SiteAccessMode accessMode) =>
         accessMode == SiteAccessMode.OFFSHORE ? OffshoreSafetyInspectionZones : OnshoreSafetyInspectionZones;
+
+    private static void EmitSafetyInspectionZonePacsEntry(
+        WorkOrderRecord wo,
+        SafetyInspectionZoneDef zone,
+        long tick,
+        List<EventEnvelope> emitted)
+    {
+        if (zone.AccessKind == SafetyInspectionAccessKind.OPEN_FIELD)
+        {
+            return;
+        }
+
+        string crewName = wo.AssignedCrewName ?? "Plant Field Crew";
+        bool isEntryCode = zone.AccessKind == SafetyInspectionAccessKind.PACS_ENTRY_CODE;
+
+        // Internal bus signal updates live PACS sensor status (ACCESS_GRANTED) across site/substation/BESS without cross-engine imports.
+        emitted.Add(new EventEnvelope(
+            EventId: $"crew-pacs-entry-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: zone.LocationEntityId,
+            EventType: "CREW_PACS_ACCESS",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"{crewName} PACS entry at {zone.LocationEntityId} ({zone.DisplayLabel}).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["phase"] = "ENTRY",
+                ["doorHeldOpen"] = "false",
+                ["crewName"] = crewName,
+                ["zoneKey"] = zone.ZoneKey
+            }));
+
+        // Non-Sensor Operational Event: Authorized crew per-location PACS arrival log (never silenciable).
+        emitted.Add(new EventEnvelope(
+            EventId: $"sec-crew-in-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: zone.LocationEntityId,
+            EventType: "AUTHORIZED_CREW_PACS_ENTRY",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "SEC-101",
+            Summary: isEntryCode
+                ? $"[{zone.LocationEntityId}] Authorized PACS entry code accepted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId})."
+                : $"[{zone.LocationEntityId}] Authorized PACS badge access granted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId}).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["zoneKey"] = zone.ZoneKey,
+                ["zoneLabel"] = zone.DisplayLabel,
+                ["accessMethod"] = isEntryCode ? "ENTRY_CODE" : "BADGE"
+            }));
+    }
 
     private static void AdvancePlantSafetyInspectionOrder(
         List<WorkOrderRecord> orders,
@@ -811,6 +879,7 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         var wo = orders[orderIndex];
         var zones = GetSafetyInspectionZones(weather.SiteAccessMode);
+        string crewName = wo.AssignedCrewName ?? "Plant Field Crew";
 
         // Initialize zone 0 if not yet set (e.g., direct IN_PROGRESS entry from save/test).
         if (string.IsNullOrWhiteSpace(wo.SafetyInspectionZoneLabel))
@@ -827,7 +896,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 StatusReasonMetric = $"{z0.DisplayLabel} (1/{zones.Length})"
             };
             orders[orderIndex] = wo;
-            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {z0.DisplayLabel} (1/{zones.Length})");
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {z0.DisplayLabel} (1/{zones.Length})", z0.LocationEntityId);
             return;
         }
 
@@ -857,6 +926,9 @@ public sealed partial class WorkFleetEmergencyEngine
                 return;
             }
 
+            // Emit location-accurate PACS arrival event for gated zones (zero PACS event for open field/vessel patrol zones).
+            EmitSafetyInspectionZonePacsEntry(wo, zone, tick, emitted);
+
             var zoneRng = rng.DeriveSubstream($"safety-insp-{wo.WorkOrderId}-z{zIdx}");
             int inspectMin = debugForceCompleteAll ? 1 : Math.Clamp(5 + (int)(zoneRng.NextUnitDouble() * 6.0), 5, 10);
             orders[orderIndex] = wo with
@@ -868,7 +940,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_INSPECTING,
                 StatusReasonMetric = $"{zone.DisplayLabel} ({zIdx + 1}/{zones.Length})"
             };
-            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection: {zone.DisplayLabel} ({zIdx + 1}/{zones.Length})");
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection: {zone.DisplayLabel} ({zIdx + 1}/{zones.Length})", zone.LocationEntityId);
             return;
         }
 
@@ -893,23 +965,64 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Current zone passed visual safety inspection!
+        // For gated zones, emit internal PACS EXIT and a single combined "Exited & Verified Secure" report (2 INFO alarms per gated zone).
+        // For open-field / offshore patrol zones, emit a single patrol-clear report with no PACS event.
+        if (zone.AccessKind != SafetyInspectionAccessKind.OPEN_FIELD)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"crew-pacs-exit-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: zone.LocationEntityId,
+                EventType: "CREW_PACS_ACCESS",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+                AlarmCode: null,
+                Summary: $"{crewName} PACS exit at {zone.LocationEntityId} ({zone.DisplayLabel}).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["phase"] = "EXIT",
+                    ["doorHeldOpen"] = "false",
+                    ["crewName"] = crewName,
+                    ["zoneKey"] = zone.ZoneKey
+                }));
+        }
+
+        bool isOffshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
+        string zoneClearSummary = zone.AccessKind switch
+        {
+            SafetyInspectionAccessKind.PACS_ENTRY_CODE =>
+                $"{zone.LocationEntityId}: {crewName} exited {zone.DisplayLabel} (PACS secured) and verified area clear ({zIdx + 1}/{zones.Length}).",
+            SafetyInspectionAccessKind.PACS_BADGE_GATE =>
+                $"{zone.LocationEntityId}: {crewName} exited {zone.DisplayLabel} via PACS and verified area secure ({zIdx + 1}/{zones.Length}).",
+            _ => isOffshore
+                ? $"{zone.LocationEntityId}: {crewName} completed vessel patrol sweep of {zone.DisplayLabel} and verified area clear ({zIdx + 1}/{zones.Length})."
+                : $"{zone.LocationEntityId}: {crewName} completed open drive-through patrol of {zone.DisplayLabel} and verified area clear ({zIdx + 1}/{zones.Length})."
+        };
+
+        var zoneClearMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
+            ["workOrderId"] = wo.WorkOrderId,
+            ["zoneKey"] = zone.ZoneKey,
+            ["zoneLabel"] = zone.DisplayLabel
+        };
+        if (zone.AccessKind != SafetyInspectionAccessKind.OPEN_FIELD)
+        {
+            zoneClearMeta["pacsExitLogged"] = "true";
+        }
+
         emitted.Add(new EventEnvelope(
             EventId: $"safe-insp-z{zIdx + 1}-{wo.WorkOrderId}-t{tick}",
             Tick: tick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "PLANT",
+            TargetEntityId: zone.LocationEntityId,
             EventType: "PLANT_SAFETY_INSPECTION_ZONE_CLEAR",
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: $"SAFE-10{zIdx + 1}",
-            Summary: $"PLANT: Safety inspection clear at {zone.DisplayLabel} ({zIdx + 1}/{zones.Length}).",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
-                ["workOrderId"] = wo.WorkOrderId,
-                ["zoneKey"] = zone.ZoneKey,
-                ["zoneLabel"] = zone.DisplayLabel
-            }));
+            Summary: zoneClearSummary,
+            Metadata: zoneClearMeta));
 
         if (zIdx + 1 < zones.Length)
         {
@@ -927,23 +1040,46 @@ public sealed partial class WorkFleetEmergencyEngine
                 StatusReasonCode = WorkOrderStatusReason.SAFETY_INSPECTION_TRAVELING,
                 StatusReasonMetric = $"{nextZone.DisplayLabel} ({zIdx + 2}/{zones.Length})"
             };
-            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {nextZone.DisplayLabel} ({zIdx + 2}/{zones.Length})");
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Safety Inspection En Route: {nextZone.DisplayLabel} ({zIdx + 2}/{zones.Length})", nextZone.LocationEntityId);
             return;
         }
 
-        // All 7 zones passed cleanly! Unlock Plant Emergency System reset!
-        orders[orderIndex] = wo with
+        // All 7 zones passed cleanly! Unlock Plant Emergency SYS ARM immediately while crew returns to BAY-001.
+        int baseBayReturnMin = isOffshore ? 12 : 6;
+        int returnToBayTicks = debugForceCompleteAll
+            ? 0
+            : Math.Clamp((int)Math.Round(baseBayReturnMin * Math.Clamp(weather.RoadTransitMultiplier, 0.75, 2.0)), 4, 24);
+
+        if (returnToBayTicks > 0)
         {
-            Status = WorkOrderStatus.COMPLETED,
-            RemainingWorkTicks = 0,
-            RemainingDemobTicks = 0,
-            RemainingReturnTicks = 0,
-            SafetyInspectionZoneTicksRemaining = 0,
-            SafetyInspectionInTransit = false,
-            StatusReasonCode = WorkOrderStatusReason.NONE,
-            StatusReasonMetric = null
-        };
-        ReleaseAssignedCrew(roster, wo, completedWork: true, tick, emitted);
+            orders[orderIndex] = wo with
+            {
+                Status = WorkOrderStatus.RETURNING,
+                RemainingWorkTicks = 0,
+                RemainingDemobTicks = 0,
+                RemainingReturnTicks = returnToBayTicks,
+                SafetyInspectionZoneTicksRemaining = 0,
+                SafetyInspectionInTransit = false,
+                StatusReasonCode = WorkOrderStatusReason.NONE,
+                StatusReasonMetric = "BAY-001"
+            };
+            UpdateCrewTaskSummary(roster, wo.AssignedCrewId, "Inspection Complete -> Returning to Maintenance Bay (BAY-001)", "BAY-001");
+        }
+        else
+        {
+            orders[orderIndex] = wo with
+            {
+                Status = WorkOrderStatus.COMPLETED,
+                RemainingWorkTicks = 0,
+                RemainingDemobTicks = 0,
+                RemainingReturnTicks = 0,
+                SafetyInspectionZoneTicksRemaining = 0,
+                SafetyInspectionInTransit = false,
+                StatusReasonCode = WorkOrderStatusReason.NONE,
+                StatusReasonMetric = null
+            };
+            ReleaseAssignedCrew(roster, wo, completedWork: true, tick, emitted);
+        }
 
         emitted.Add(new EventEnvelope(
             EventId: $"safe-insp-pass-{wo.WorkOrderId}-t{tick}",
@@ -954,7 +1090,7 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "SAFE-100",
-            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. SYS ARM required.",
+            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. Crew returning to BAY-001. SYS ARM required.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",

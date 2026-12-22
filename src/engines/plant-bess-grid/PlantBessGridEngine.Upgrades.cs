@@ -96,4 +96,9 @@ public sealed partial class PlantBessGridEngine
 
     private static double ComputeDieselFuelBurnScale(IReadOnlyList<string> installedUpgrades) =>
         installedUpgrades.Contains("INF_DIESEL_GENSET_UPGRADE", StringComparer.OrdinalIgnoreCase) ? 0.75 : 1.0;
+
+    private static double ComputeDieselBessStrainPenaltyScale(IReadOnlyList<string> installedUpgrades) =>
+        installedUpgrades.Contains("INF_BLACKSTART_DIESEL_UPG", StringComparer.OrdinalIgnoreCase)
+            ? (1.0 - DispatchPricingPolicy.PrimeRatedDieselStrainPenaltyReductionRatio)
+            : 1.0;
 }

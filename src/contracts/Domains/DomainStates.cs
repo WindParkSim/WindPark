@@ -1057,7 +1057,14 @@ public sealed record PlantBessSubstationTelemetry(
     double DieselOilPressureBar = 0.0,
     int DieselRunState = 0,
     double DieselTotalRuntimeHours = 0.0,
-    double PoiDynamicLineRatingMw = 0.0)
+    double PoiDynamicLineRatingMw = 0.0,
+    double DieselActivePowerKw = 0.0,
+    double DieselStatorWindingTempC = 22.0,
+    double DieselPadVibrationMms = 0.0,
+    double DieselLubeOilTempC = 22.0,
+    double DieselFuelFlowRateGph = 0.0,
+    double DieselRpm = 0.0,
+    double DieselStarterBatteryVoltageV = 26.4)
 {
     public static readonly IReadOnlyList<BessRackTelemetry> DefaultRacks =
     [
@@ -1210,7 +1217,11 @@ public sealed record PlantBessGridState(
     PlantEmergencyPhase PlantEmergencyPhase = PlantEmergencyPhase.NONE,
     bool PlantSafetyInspectionPassed = false,
     int PlantEmergencyArmingTicksRemaining = 0,
-    IReadOnlyList<string>? InstalledPlantUpgrades = null)
+    IReadOnlyList<string>? InstalledPlantUpgrades = null,
+    double DieselLifespanPct = 100.0,
+    double DieselStarterBatteryVoltageV = 26.4,
+    bool DieselAtsAutoStarted = false,
+    int DieselAtsRetransferTicksRemaining = 0)
 {
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;

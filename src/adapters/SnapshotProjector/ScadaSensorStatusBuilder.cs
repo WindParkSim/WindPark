@@ -72,6 +72,7 @@ public static partial class ScadaSensorStatusBuilder
         return upper switch
         {
             "SUB-001" => "SUB-001 Substation (138 kV)",
+            "GEN-001" => "GEN-001 Backup Diesel Generator",
             "BES-001" => "BES-001 BESS Yard",
             "MET-001" => "MET-001 Met Mast #1",
             "MET-002" => "MET-002 Site LiDAR Pad",

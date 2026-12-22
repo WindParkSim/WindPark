@@ -273,7 +273,9 @@ public sealed class BessGridControlViewModel : ObservableBase
             _pendingAutoBalance = false;
         }
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
-        CanEnableAutoPlantBalance = hasBess && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
+        CanEnableAutoPlantBalance = hasBess
+            && !plant.PlantEmergencyActive
+            && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
         bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
         bool auxRejectedOnSnapshot = (snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>())
             .Any(static a => string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
@@ -437,34 +439,96 @@ public sealed class BessGridControlViewModel : ObservableBase
         OnPropertyChanged(nameof(AuxBessVisualState));
         OnPropertyChanged(nameof(RampInVisualState));
 
-        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, FDR-001..FDR-008)
+        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, GEN-001, FDR-001..FDR-008)
         var rawAssets = plant.ElectricalAssets is { Count: > 0 }
             ? plant.ElectricalAssets
             : DispatchPricingPolicy.CreateDefaultElectricalAssets();
         var assets = rawAssets
-            .OrderBy(static a => a.AssetId == "SUB-001" ? 0 : (a.AssetId == "BES-001" ? 1 : 2))
+            .OrderBy(static a => a.AssetId == "SUB-001" ? 0 : (a.AssetId == "BES-001" ? 1 : (a.AssetId == "GEN-001" ? 2 : 3)))
             .ThenBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
         var nextFeeders = new List<DynamicFeederBreakerItem>(assets.Count);
         foreach (var a in assets)
         {
-            // Reconcile pending breaker & LOTO visual states strictly on engine confirmation or interlock/blackout block.
+            string scope = a.AssetId.ToUpperInvariant();
+            string breakerMutex = $"{scope}:BREAKER";
+            string lotoMutex = $"{scope}:ELEC_LOTO";
+            var breakerRejectReceipt = activeActuators.FirstOrDefault(r =>
+                string.Equals(r.MutexGroupKey, breakerMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+            var lotoRejectReceipt = activeActuators.FirstOrDefault(r =>
+                string.Equals(r.MutexGroupKey, lotoMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+
+            // Reconcile pending breaker & LOTO visual states strictly on engine confirmation, explicit REJECTED receipt, or interlock/emergency/blackout block.
+            bool isBlackStartEmergencyReconnect = (string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
+                && snapshot.PlantBessGrid.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                    or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                    or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+            bool canLocalBessBlackStartClose = isStationBlackout
+                && !a.BreakerClosed
+                && string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                && hasBess
+                && plant.BessSocPct > 10.0
+                && !plant.BessThermalLockoutActive;
+            bool canLocalGenBlackStartClose = isStationBlackout
+                && !a.BreakerClosed
+                && string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+            bool isGenRunning = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                && (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                    || plant.DieselSpoolUpTicksRemaining > 0
+                    || plant.DieselTestRunTicksRemaining > 0);
+            bool breakerRejected = breakerRejectReceipt is not null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
-                if (a.BreakerClosed == pb.TargetClosed || blocked)
+                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBlackStartEmergencyReconnect;
+                bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    && !(pb.TargetClosed && (canLocalBessBlackStartClose || canLocalGenBlackStartClose));
+                bool blocked = blockedByBlackout
+                    || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
+                if (a.BreakerClosed == pb.TargetClosed)
                 {
                     _pendingBreakerTargets.Remove(a.AssetId);
                 }
+                else if (breakerRejectReceipt is not null || (snapshot.Tick > pb.IssuedTick && blocked) || settledOnLaterTick)
+                {
+                    _pendingBreakerTargets.Remove(a.AssetId);
+                    if (breakerRejectReceipt is not null || blocked)
+                    {
+                        breakerRejected = true;
+                        StatusMessage = breakerRejectReceipt?.StatusMessage
+                            ?? (blockedByEmergency
+                                ? $"{a.AssetId}: Breaker close failed. Plant Emergency isolation is active."
+                                : $"{a.AssetId}: Breaker command rejected.");
+                        StatusBrush = CriticalBrush;
+                    }
+                }
             }
+            bool lotoRejected = lotoRejectReceipt is not null;
             if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
-                if (a.LotoLocked == pl.TargetLocked || blocked)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    || (pl.TargetLocked && a.BreakerClosed);
+                bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
+                if (a.LotoLocked == pl.TargetLocked)
                 {
                     _pendingLotoTargets.Remove(a.AssetId);
+                }
+                else if (lotoRejectReceipt is not null || (snapshot.Tick > pl.IssuedTick && blocked) || settledOnLaterTick)
+                {
+                    _pendingLotoTargets.Remove(a.AssetId);
+                    if (lotoRejectReceipt is not null || blocked)
+                    {
+                        lotoRejected = true;
+                        StatusMessage = lotoRejectReceipt?.StatusMessage ?? $"{a.AssetId}: Electrical LOTO command rejected.";
+                        StatusBrush = CriticalBrush;
+                    }
                 }
             }
 
@@ -490,7 +554,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             string actionLabel = pendingBreakerTarget.HasValue
                 ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
                 : (a.BreakerClosed ? "Isolate / Open" : "Restore / Close");
-            bool canToggleBreaker = !isStationBlackout
+            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose || canLocalGenBlackStartClose)
                 && !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive));
@@ -500,7 +564,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                 : (isLoto ? "Remove LOTO" : "Engage LOTO");
             bool canToggleLoto = !pendingLotoTarget.HasValue
                 && !pendingBreakerTarget.HasValue
-                && (isLoto || isIsolated);
+                && (isLoto || (isIsolated && !isGenRunning));
 
             // Exception-only outer row border: neutral dark slate when nominal (ENERGIZED); colored only for LOTO / Isolated Warning / Fault / Fire
             Brush rowBorderBrush = (a.FireActive || a.Faulted || a.EmergencyLockout)
@@ -509,12 +573,19 @@ public sealed class BessGridControlViewModel : ObservableBase
                     ? LotoBrush
                     : (isIsolated ? WarningBrush : NeutralRowBorderBrush));
 
-            ActionButtonLifecycleState breakerActionState = pendingBreakerTarget.HasValue
-                ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
-                : ActionButtonLifecycleState.IDLE;
-            ActionButtonLifecycleState lotoActionState = pendingLotoTarget.HasValue
-                ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
-                : ActionButtonLifecycleState.IDLE;
+            string breakerTag = (pendingBreakerTarget ?? !a.BreakerClosed)
+                ? "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE"
+                : "ACTION_BTN:SWITCHYARD:BREAKER:OPEN";
+            ActionButtonLifecycleState breakerActionState = breakerRejected
+                ? ActionButtonLifecycleState.REJECTED
+                : ResolveSwitchyardActionState(breakerTag, a.AssetId, pendingBreakerTarget.HasValue);
+
+            string lotoTag = (pendingLotoTarget ?? !isLoto)
+                ? "ACTION_BTN:SWITCHYARD:LOTO:ON"
+                : "ACTION_BTN:SWITCHYARD:LOTO:OFF";
+            ActionButtonLifecycleState lotoActionState = lotoRejected
+                ? ActionButtonLifecycleState.REJECTED
+                : ResolveSwitchyardActionState(lotoTag, a.AssetId, pendingLotoTarget.HasValue);
 
             nextFeeders.Add(new DynamicFeederBreakerItem(
                 AssetId: a.AssetId,
@@ -579,7 +650,8 @@ public sealed class BessGridControlViewModel : ObservableBase
                 "substation-poi" => plant.PoiImportMw > 0.05
                     ? $"Import {plant.PoiImportMw:F2} MW (BESS) | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}"
                     : $"Export {plant.PoiExportMw:F2} MW | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}",
-                "station-aux" => $"Aux {plant.AuxBusSource} | Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? "RUN" : "OFF")}, {tel.DieselTempC:F0}°C, {tel.DieselOilPressureBar:F1} bar, {tel.DieselTotalRuntimeHours:F1}h) | 125V DC {tel.StationDcBusVoltageV:F1} V",
+                "station-aux" => $"Aux {plant.AuxBusSource} | 125V DC {tel.StationDcBusVoltageV:F1} V | PTP {tel.PtpSyncOffsetNs:F0} ns",
+                "diesel-gen" => $"Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? $"{tel.DieselActivePowerKw:F0} kW, {tel.DieselRpm:F0} RPM" : "OFF")}, {tel.DieselTempC:F0}°C, Batt {tel.DieselStarterBatteryVoltageV:F1} V, {tel.DieselTotalRuntimeHours:F1}h)",
                 _ => $"Host Asset {mod.HostEntityId} | Live Supervised {mod.Kind}"
             };
 
@@ -887,6 +959,22 @@ public sealed class BessGridControlViewModel : ObservableBase
                 : $"[{assetId}] Ordered Electrical LOTO engagement on {asset.DisplayName} (awaiting confirmation).")
             : (res.RejectionReason ?? "Electrical LOTO command rejected.");
         StatusBrush = res.IsValid ? NominalBrush : CriticalBrush;
+    }
+
+    private ActionButtonLifecycleState ResolveSwitchyardActionState(
+        string actionBtnTag,
+        string assetId,
+        bool hasLocalPendingTarget)
+    {
+        var tracked = _session.ResolveStateful(actionBtnTag, assetId, isConfirmedOnSnapshot: false);
+        if (tracked is ActionButtonLifecycleState.QUEUED_PAUSED or ActionButtonLifecycleState.EXECUTING)
+        {
+            return tracked;
+        }
+
+        return hasLocalPendingTarget
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : ActionButtonLifecycleState.IDLE;
     }
 
     private static void SyncInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)

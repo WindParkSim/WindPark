@@ -163,6 +163,64 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-104 & BL-116: Normalize cumulative backup diesel lifespan & starting battery voltage on legacy saves cleanly.
+        var dieselPlant = nextState.PlantBessGrid;
+        double normalizedLifespan = dieselPlant.DieselLifespanPct <= 0.0
+            && dieselPlant.DieselTotalRuntimeHours <= 0.0
+            && !dieselPlant.DieselFailedToStartLocked
+            ? 100.0
+            : Math.Clamp(dieselPlant.DieselLifespanPct, 0.0, 100.0);
+        double normalizedBattV = dieselPlant.DieselStarterBatteryVoltageV <= 0.0
+            ? DispatchPricingPolicy.DieselStarterBatteryNominalV
+            : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
+        var dieselSubTel = dieselPlant.BessSubstationTelemetry;
+        bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
+        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6
+            || Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6
+            || subTelBattNeedsBackfill)
+        {
+            nextState = nextState with
+            {
+                PlantBessGrid = dieselPlant with
+                {
+                    DieselLifespanPct = normalizedLifespan,
+                    DieselStarterBatteryVoltageV = normalizedBattV,
+                    BessSubstationTelemetry = subTelBattNeedsBackfill
+                        ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
+                        : dieselSubTel
+                }
+            };
+        }
+
+        // BL-115: Reconcile plant sensor 4-tier linkage (migrating legacy SUB-001 diesel sensors to GEN-001 / GEN-001-RTU-AUX).
+        var sensorPlant = nextState.PlantBessGrid;
+        if (sensorPlant.SensorHealth is { Count: > 0 })
+        {
+            var normalizedSensors = SensorCatalog.EnsureAllPlantSensors(
+                sensorPlant.SensorHealth,
+                Math.Max(1, nextState.WeatherSite.DayNumber),
+                sensorPlant.SafeSubstationTelemetry.SafeRacks,
+                includePoiDlr: sensorPlant.HasPlantUpgrade("INF_TX_LINE_UPRATE"));
+            nextState = nextState with
+            {
+                PlantBessGrid = sensorPlant with { SensorHealth = normalizedSensors }
+            };
+        }
+
+        // BL-117: Backfill GEN-001 Backup Diesel Generator tie breaker into ElectricalAssets for legacy saves with a commissioned substation.
+        var elecPlant = nextState.PlantBessGrid;
+        if (elecPlant.SubstationTier >= 1
+            && elecPlant.ElectricalAssets is { Count: > 0 }
+            && !elecPlant.ElectricalAssets.Any(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
+        {
+            var withGen = elecPlant.ElectricalAssets.ToList();
+            withGen.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"));
+            nextState = nextState with
+            {
+                PlantBessGrid = elecPlant with { ElectricalAssets = withGen }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,

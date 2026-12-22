@@ -93,22 +93,22 @@ public sealed class BackupDieselGeneratorTests
 
         var snap = ScadaSnapshotProjector.Project(lastRep!.WorldState, lastRep.EmittedEvents, lastRep.SupervisionRecords);
         var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snap)
-            .Where(s => s.ComponentKey == "station-aux" && s.HostEntityId == "SUB-001")
+            .Where(s => s.ComponentKey == "diesel-gen" && s.HostEntityId == "GEN-001")
             .ToDictionary(s => s.SensorId, StringComparer.OrdinalIgnoreCase);
 
-        Assert.True(sensors.ContainsKey("SUB-001-AUX-DSL"));
-        Assert.True(sensors.ContainsKey("SUB-001-DSL-TEMP"));
-        Assert.True(sensors.ContainsKey("SUB-001-DSL-OILP"));
-        Assert.True(sensors.ContainsKey("SUB-001-DSL-RUN"));
-        Assert.True(sensors.ContainsKey("SUB-001-DSL-HRS"));
+        Assert.True(sensors.ContainsKey("GEN-001-AUX-DSL"));
+        Assert.True(sensors.ContainsKey("GEN-001-DSL-TEMP"));
+        Assert.True(sensors.ContainsKey("GEN-001-DSL-OILP"));
+        Assert.True(sensors.ContainsKey("GEN-001-DSL-RUN"));
+        Assert.True(sensors.ContainsKey("GEN-001-DSL-HRS"));
 
-        Assert.Equal(1.0, sensors["SUB-001-DSL-RUN"].CurrentNumericValue);
-        Assert.True(sensors["SUB-001-DSL-TEMP"].CurrentNumericValue > 70.0);
-        Assert.True(sensors["SUB-001-DSL-OILP"].CurrentNumericValue > 2.0);
-        Assert.True(sensors["SUB-001-DSL-HRS"].CurrentNumericValue >= 340.0);
+        Assert.Equal(1.0, sensors["GEN-001-DSL-RUN"].CurrentNumericValue);
+        Assert.True(sensors["GEN-001-DSL-TEMP"].CurrentNumericValue > 70.0);
+        Assert.True(sensors["GEN-001-DSL-OILP"].CurrentNumericValue > 2.0);
+        Assert.True(sensors["GEN-001-DSL-HRS"].CurrentNumericValue >= 340.0);
         Assert.All(
-            new[] { "SUB-001-AUX-DSL", "SUB-001-DSL-TEMP", "SUB-001-DSL-OILP", "SUB-001-DSL-RUN", "SUB-001-DSL-HRS" },
-            sid => Assert.Equal("SUB-001-RTU-AUX", sensors[sid].ControllerModuleId));
+            new[] { "GEN-001-AUX-DSL", "GEN-001-DSL-TEMP", "GEN-001-DSL-OILP", "GEN-001-DSL-RUN", "GEN-001-DSL-HRS" },
+            sid => Assert.Equal("GEN-001-RTU-AUX", sensors[sid].ControllerModuleId));
     }
 
     [Fact]

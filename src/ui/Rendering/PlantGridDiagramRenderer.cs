@@ -828,6 +828,18 @@ public sealed class PlantGridDiagramRenderer
         double busMidY = by3 + (bh3 * 0.5);
 
         DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], AmberBrush, aux.DieselToAtsFlowActive, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        if (aux.DieselLotoLocked || !aux.DieselBreakerClosed)
+        {
+            double genSwX = xAts + bw3 + (innerGap * 0.5);
+            DrawSwitchIndicator(
+                root,
+                genSwX,
+                busMidY,
+                aux.DieselLotoLocked ? MimicSwitchKind.LOTO : MimicSwitchKind.OPEN,
+                10.0,
+                0.0,
+                aux.DieselLotoLocked ? LotoBorderBrush : AmberBrush);
+        }
         Brush upsLinkBrush = aux.UpsToAtsFlowActive
             ? (aux.UpsChargePct <= 30.0 ? RedBrush : AmberBrush)
             : (aux.Source == AuxBusSource.GRID_STATION_SERVICE ? SkyBrush : AmberBrush);
@@ -836,7 +848,12 @@ public sealed class PlantGridDiagramRenderer
         bool upsCrit = aux.Source == AuxBusSource.UPS_BATTERY && aux.UpsChargePct <= 30.0;
         DrawAuxTile(root, xUps, by3, bw3, bh3, "125V UPS", $"{aux.UpsChargePct:F0}%", aux.UpsSubLabel, aux.UpsToAtsFlowActive || aux.IsDeadBus, (upsCrit || aux.IsDeadBus) ? RedBrush : AmberBrush);
         DrawAuxTile(root, xAts, by3, bw3, bh3, "ATS BUS", aux.AtsLabel, aux.AtsSubLabel, true, aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush));
-        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, aux.DieselRunning || aux.DieselStartFailed, aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush));
+        Brush dslTileAccent = aux.DieselLotoLocked
+            ? LotoBorderBrush
+            : (!aux.DieselBreakerClosed
+                ? AmberBrush
+                : (aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush)));
+        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed, dslTileAccent);
 
         // =====================================================================
         // 8. 138 kV BUSBAR, POI BREAKER, UTILITY GRID & CONNECTED LOAD + PUSH/PULL BAR

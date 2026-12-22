@@ -664,4 +664,71 @@ public sealed class PlantGridMimicTests
         ActiveAlarms: Array.Empty<EventEnvelope>(),
         SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
         PlantKpis: new PlantKpis(w.PlantBessGrid.PoiExportMw, 100.0, 50.0, 0, 0));
+
+    [Fact]
+    public void MimicModel_DisplaysLiveDieselMw_AuxOnlyVsBessCharging()
+    {
+        var baseSnap = CreateBaseSnapshot(6);
+
+        var auxOnlySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                BessPcsMode = BessPcsMode.IDLE,
+                BessSubstationTelemetry = baseSnap.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    DieselRunState = 1,
+                    DieselActivePowerKw = 350.0
+                }
+            }
+        };
+        var auxModel = PlantGridMimicModelBuilder.Build(auxOnlySnap, null);
+        Assert.Equal("0.35 MW", auxModel.AuxBus.DieselSubLabel);
+
+        var chargingSnap = auxOnlySnap with
+        {
+            PlantBessGrid = auxOnlySnap.PlantBessGrid with
+            {
+                BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                BessSubstationTelemetry = auxOnlySnap.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    DieselRunState = 1,
+                    DieselActivePowerKw = 1500.0
+                }
+            }
+        };
+        var chargingModel = PlantGridMimicModelBuilder.Build(chargingSnap, null);
+        Assert.Equal("1.50 MW", chargingModel.AuxBus.DieselSubLabel);
+    }
+
+    [Fact]
+    public void MimicModel_ReflectsGen001BreakerOpenAndLotoState()
+    {
+        var baseSnap = CreateBaseSnapshot(6);
+        var baseAssets = baseSnap.PlantBessGrid.ElectricalAssets!;
+
+        var openAssets = baseAssets
+            .Select(a => a.AssetId == "GEN-001" ? a with { BreakerClosed = false, LotoLocked = false } : a)
+            .ToList();
+        var openModel = PlantGridMimicModelBuilder.Build(
+            baseSnap with { PlantBessGrid = baseSnap.PlantBessGrid with { ElectricalAssets = openAssets } },
+            null);
+        Assert.False(openModel.AuxBus.DieselBreakerClosed);
+        Assert.False(openModel.AuxBus.DieselLotoLocked);
+        Assert.Equal("OPEN", openModel.AuxBus.DieselValueLabel);
+        Assert.Equal("ISOLATED", openModel.AuxBus.DieselSubLabel);
+
+        var lotoAssets = baseAssets
+            .Select(a => a.AssetId == "GEN-001" ? a with { BreakerClosed = false, LotoLocked = true } : a)
+            .ToList();
+        var lotoModel = PlantGridMimicModelBuilder.Build(
+            baseSnap with { PlantBessGrid = baseSnap.PlantBessGrid with { ElectricalAssets = lotoAssets } },
+            null);
+        Assert.False(lotoModel.AuxBus.DieselBreakerClosed);
+        Assert.True(lotoModel.AuxBus.DieselLotoLocked);
+        Assert.Equal("LOTO", lotoModel.AuxBus.DieselValueLabel);
+        Assert.Equal("LOCKED OUT", lotoModel.AuxBus.DieselSubLabel);
+    }
 }

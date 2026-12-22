@@ -853,13 +853,33 @@ public sealed partial class ScadaMainViewModel
             bool isLoto = a.LotoLocked;
             bool isIsolated = !a.BreakerClosed;
 
-            // Reconcile pending breaker or Electrical LOTO transitions strictly on engine confirmation, interlock block, or tracker rejection.
+            // Reconcile pending breaker or Electrical LOTO transitions strictly on engine confirmation, interlock/emergency block, or tracker rejection.
+            string assetScope = a.AssetId.ToUpperInvariant();
+            string breakerMutex = $"{assetScope}:BREAKER";
+            string lotoMutex = $"{assetScope}:ELEC_LOTO";
+            var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
+            bool breakerRejectedOnSnapshot = activeActuators.Any(r =>
+                string.Equals(r.MutexGroupKey, breakerMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+            bool lotoRejectedOnSnapshot = activeActuators.Any(r =>
+                string.Equals(r.MutexGroupKey, lotoMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+
             bool? pendingBreakerTarget = null;
             if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pb.TargetClosed && (a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
-                if (a.BreakerClosed == pb.TargetClosed || blocked)
+                bool isBessEmergencyReconnect = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    && snapshot.PlantBessGrid.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                        or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                        or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+                bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
+                bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    && !(pb.TargetClosed && string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase) && snapshot.PlantBessGrid.BessSocPct > 10.0 && !snapshot.PlantBessGrid.BessThermalLockoutActive);
+                bool blocked = blockedByBlackout
+                    || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
+                bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
+                if (a.BreakerClosed == pb.TargetClosed || breakerRejectedOnSnapshot || (snapshot.Tick > pb.IssuedTick && blocked) || settledOnLaterTick)
                 {
                     _pendingBreakerTargets.Remove(a.AssetId);
                 }
@@ -872,8 +892,11 @@ public sealed partial class ScadaMainViewModel
             bool? pendingLotoTarget = null;
             if (_pendingElectricalLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
-                if (a.LotoLocked == pl.TargetLocked || blocked)
+                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    || (pl.TargetLocked && a.BreakerClosed);
+                bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
+                if (a.LotoLocked == pl.TargetLocked || lotoRejectedOnSnapshot || (snapshot.Tick > pl.IssuedTick && blocked) || settledOnLaterTick)
                 {
                     _pendingElectricalLotoTargets.Remove(a.AssetId);
                 }
@@ -958,10 +981,24 @@ public sealed partial class ScadaMainViewModel
         (BessBreakerLabel, BessBreakerBrush) = FormatQuickBreaker("BESS Brk", bess);
 
         var plant = snapshot.PlantBessGrid;
-        bool bessAvailable = plant.AuxBusSource != AuxBusSource.DE_ENERGIZED
-            && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout));
-        CanCommandBess = bessAvailable;
-        CanCommandBessNormalModes = bessAvailable && plant.AuxBusSource != AuxBusSource.BESS_ISLANDED_PCS;
+        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
+        bool bessHealthyAndClosed = hasBess
+            && (bess is null || (bess.BreakerClosed && !bess.LotoLocked && !bess.Faulted && !bess.EmergencyLockout && !bess.FireActive));
+        bool bessAvailable = bessHealthyAndClosed && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
+        bool plantEmergencyAllowsBess = !plant.PlantEmergencyActive
+            || plant.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+        bool canBlackStartFromBess = bessHealthyAndClosed
+            && plantEmergencyAllowsBess
+            && !plant.BessThermalLockoutActive
+            && plant.BessSocPct > 10.0;
+
+        CanCommandBess = (bessAvailable && plantEmergencyAllowsBess) || canBlackStartFromBess;
+        CanCommandBessEmergencyCapableModes = bessAvailable
+            && plantEmergencyAllowsBess
+            && plant.AuxBusSource != AuxBusSource.BESS_ISLANDED_PCS;
+        CanCommandBessNormalModes = CanCommandBessEmergencyCapableModes && !plant.PlantEmergencyActive;
 
         // Reconcile pending BESS PCS mode strictly once the engine confirms, locks out, or rejects.
         if (_pendingBessMode.HasValue)
@@ -1003,7 +1040,6 @@ public sealed partial class ScadaMainViewModel
                 BessPcsMode.FAULT_ISOLATED => "ISOLATED / LOTO",
                 _ => "IDLE STANDBY"
             };
-        bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0
                 ? "NO SUBSTATION / NO BESS INSTALLED • Open Construction..."

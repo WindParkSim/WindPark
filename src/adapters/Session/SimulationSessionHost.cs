@@ -64,6 +64,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly HashSet<string> _silencedSensorAlerts = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _loopCts = new();
     private long _logSequence;
+    private bool _pendingImmediatePlantEmergencyAlarm;
 
     private Task? _backgroundLoopTask;
     private volatile int _speedMultiplier = 1;
@@ -1047,6 +1048,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
 
         // Record every operator/automation command in the Operational Log immediately when dispatched!
+        // For PLANT_EMERGENCY_STOP, also raise the canonical EMERG-400 GENERAL ALARM immediately at t = 0 ms
+        // so SCADA Alarms and the ANSI S3.41 klaxon fire simultaneously (even while paused), and deduplicate
+        // the engine's matching EMERG-400 event on the next tick.
+        EventEnvelope? immediatePlantEmergencyAlarm = null;
+        bool slowedTo1xImmediate = false;
         lock (_bufferLock)
         {
             var (cat, summary) = DescribeDispatchedCommand(command);
@@ -1059,14 +1065,67 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
                 summary: summary);
 
-            _currentSnapshot = _currentSnapshot with
+            if (command.CommandType == CommandType.PLANT_EMERGENCY_STOP
+                && !_currentSnapshot.PlantBessGrid.PlantEmergencyActive
+                && !_pendingImmediatePlantEmergencyAlarm)
             {
-                OperationalLog = _operationalLog.ToList()
-            };
+                immediatePlantEmergencyAlarm = new EventEnvelope(
+                    EventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
+                    Tick: _currentSnapshot.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "EMERG-400",
+                    Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Plant Emergency Shutdown Annunciator (SUB-001-IED-POI)",
+                        ["controllerModuleId"] = "SUB-001-IED-POI"
+                    });
+                _activeAlarms.Insert(0, immediatePlantEmergencyAlarm);
+                if (_activeAlarms.Count > MaxRetainedAlarms)
+                {
+                    _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+                }
+                _sensorAlertHistory.RecordEvent(
+                    immediatePlantEmergencyAlarm,
+                    _currentSnapshot.WeatherSite.DayNumber,
+                    _currentSnapshot.WeatherSite.MinuteOfDay);
+                _pendingImmediatePlantEmergencyAlarm = true;
+
+                if (!_isPaused && _speedMultiplier > 1)
+                {
+                    _speedMultiplier = 1;
+                    slowedTo1xImmediate = true;
+                }
+            }
+
+            _currentSnapshot = immediatePlantEmergencyAlarm is not null
+                ? _currentSnapshot with
+                {
+                    ActiveAlarms = _activeAlarms.ToList(),
+                    OperationalLog = _operationalLog.ToList(),
+                    PlantKpis = _currentSnapshot.PlantKpis with
+                    {
+                        ActiveAlarmCount = _activeAlarms.Count,
+                        CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
+                    }
+                }
+                : _currentSnapshot with
+                {
+                    OperationalLog = _operationalLog.ToList()
+                };
         }
 
         _actionButtons.RecordSubmission(command, _isPaused);
         _orchestrator.EnqueueCommand(command);
+        if (slowedTo1xImmediate && immediatePlantEmergencyAlarm is not null)
+        {
+            PlaybackStateChanged?.Invoke();
+            SpeedAutoResetTo1x?.Invoke(immediatePlantEmergencyAlarm);
+        }
         SnapshotUpdated?.Invoke(_currentSnapshot);
         return new CommandValidationResult(true);
     }
@@ -1158,6 +1217,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
                     if (ev.Visibility == EventVisibility.PLAYER_SCADA)
                     {
+                        if (_pendingImmediatePlantEmergencyAlarm
+                            && string.Equals(ev.EventType, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", StringComparison.Ordinal)
+                            && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
+                        {
+                            _pendingImmediatePlantEmergencyAlarm = false;
+                            continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
+                        }
                         if (!IsOemSensorEventSilencedLocked(ev))
                         {
                             _activeAlarms.Insert(0, ev);
@@ -1364,6 +1430,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
                         if (ev.Visibility == EventVisibility.PLAYER_SCADA)
                         {
+                            if (_pendingImmediatePlantEmergencyAlarm
+                                && string.Equals(ev.EventType, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", StringComparison.Ordinal)
+                                && string.Equals(ev.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase))
+                            {
+                                _pendingImmediatePlantEmergencyAlarm = false;
+                                continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
+                            }
                             if (!IsOemSensorEventSilencedLocked(ev))
                             {
                                 _activeAlarms.Insert(0, ev);
