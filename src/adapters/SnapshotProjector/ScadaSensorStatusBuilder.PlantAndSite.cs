@@ -517,7 +517,7 @@ public static partial class ScadaSensorStatusBuilder
             dieselLevel, subTel.DieselRunState == 1 ? "RUNNING" : dieselLevel.ToString(),
             baseMs: 920, jitterMs: 110, tick,
             owner: EngineId.PLANT_BESS_GRID,
-            hostEntityId: "SUB-001",
+            hostEntityId: "GEN-001",
             numericVal: subTel.DieselFuelReservePct,
             valDisplay: $"{subTel.DieselFuelReservePct:F1}%",
             plantHealthMap));
@@ -531,7 +531,7 @@ public static partial class ScadaSensorStatusBuilder
             dieselTempLevel, dieselTempLevel.ToString(),
             baseMs: 840, jitterMs: 95, tick,
             owner: EngineId.PLANT_BESS_GRID,
-            hostEntityId: "SUB-001",
+            hostEntityId: "GEN-001",
             numericVal: subTel.DieselTempC,
             valDisplay: $"{subTel.DieselTempC:F1} °C",
             plantHealthMap));
@@ -547,7 +547,7 @@ public static partial class ScadaSensorStatusBuilder
             dieselOilLevel, subTel.DieselRunState == 1 ? dieselOilLevel.ToString() : "IDLE",
             baseMs: 820, jitterMs: 90, tick,
             owner: EngineId.PLANT_BESS_GRID,
-            hostEntityId: "SUB-001",
+            hostEntityId: "GEN-001",
             numericVal: subTel.DieselOilPressureBar,
             valDisplay: $"{subTel.DieselOilPressureBar:F2} bar",
             plantHealthMap));
@@ -564,7 +564,7 @@ public static partial class ScadaSensorStatusBuilder
             dieselRunLevel, dieselRunLabel,
             baseMs: 780, jitterMs: 80, tick,
             owner: EngineId.PLANT_BESS_GRID,
-            hostEntityId: "SUB-001",
+            hostEntityId: "GEN-001",
             numericVal: subTel.DieselRunState,
             valDisplay: subTel.DieselRunState == 1 ? "1 (RUN)" : "0 (OFF)",
             plantHealthMap));
@@ -575,7 +575,7 @@ public static partial class ScadaSensorStatusBuilder
             ScadaSensorHealthLevel.ONLINE, "LOGGED",
             baseMs: 960, jitterMs: 100, tick,
             owner: EngineId.PLANT_BESS_GRID,
-            hostEntityId: "SUB-001",
+            hostEntityId: "GEN-001",
             numericVal: subTel.DieselTotalRuntimeHours,
             valDisplay: $"{subTel.DieselTotalRuntimeHours:F1} hr",
             plantHealthMap));

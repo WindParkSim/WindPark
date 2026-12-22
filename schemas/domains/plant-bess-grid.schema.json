@@ -250,8 +250,8 @@
         "properties": {
           "sensorId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
           "hostEntityId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
-          "componentKey": { "type": "string", "description": "Canonical equipment component/subsystem key linking this sensor to its equipment detail row (e.g., bess-bank, bess-racks, bess-pcs, bess-safety, substation-xfmr, substation-poi, mv-feeder, station-aux)." },
-          "controllerModuleId": { "type": "string", "description": "Canonical tracked PLC, RTU, IED, or I/O module identifier hosting this sensor (e.g., bess-plc-bms, bess-io-rack-1, sub-rtu-xfmr, sub-ied-poi, feeder-a-ied)." },
+          "componentKey": { "type": "string", "description": "Canonical equipment component/subsystem key linking this sensor to its equipment detail row (e.g., bess-bank, bess-racks, bess-pcs, bess-safety, substation-xfmr, substation-poi, mv-feeder, station-aux, diesel-gen)." },
+          "controllerModuleId": { "type": "string", "description": "Canonical tracked PLC, RTU, IED, or I/O module identifier hosting this sensor (e.g., BES-001-PLC-BMS, BES-101-IO-CELL, SUB-001-RTU-XFMR, SUB-001-IED-POI, SUB-001-RTU-AUX, GEN-001-RTU-AUX, FDR-001-IED)." },
           "category": { "type": "string" },
           "displayName": { "type": "string" },
           "healthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage", "description": "Hidden internal physical sensor health (0-100%); never exposed directly to operator SCADA views." },

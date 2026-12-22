@@ -131,6 +131,7 @@ public sealed partial class ScadaMainViewModel
         {
             if (SetProperty(ref _selectedSensorCategory, string.IsNullOrWhiteSpace(value) ? "All Categories" : value))
             {
+                UpdateCascadingSensorFilterOptions(resetInvalidChildren: true);
                 ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
                 RefreshSensorsViewAndCount();
             }
@@ -144,6 +145,7 @@ public sealed partial class ScadaMainViewModel
         {
             if (SetProperty(ref _selectedSensorLocation, string.IsNullOrWhiteSpace(value) ? "All Locations" : value))
             {
+                UpdateCascadingSensorFilterOptions(resetInvalidChildren: true);
                 ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
                 RefreshSensorsViewAndCount();
             }
@@ -215,16 +217,20 @@ public sealed partial class ScadaMainViewModel
             ? "All Components"
             : SensorCatalog.ResolveComponentDisplay(request.ComponentKey);
 
+        _selectedSensorCategory = targetCategory;
+        _selectedSensorLocation = targetLocation;
+        _selectedSensorComponent = targetComponent;
+        UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
         EnsureFilterOptionPresent(SensorCategoryFilters, targetCategory);
         EnsureFilterOptionPresent(SensorLocationFilters, targetLocation);
         EnsureFilterOptionPresent(SensorComponentFilters, targetComponent);
-
-        SelectedSensorCategory = targetCategory;
-        SelectedSensorLocation = targetLocation;
-        SelectedSensorComponent = targetComponent;
+        OnPropertyChanged(nameof(SelectedSensorCategory));
+        OnPropertyChanged(nameof(SelectedSensorLocation));
+        OnPropertyChanged(nameof(SelectedSensorComponent));
         SensorsAlertsOnly = false;
         SensorsWatchedOnly = false;
         SensorsFilterText = request.SearchText?.Trim() ?? string.Empty;
+        ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
         RefreshSensorsViewAndCount();
 
         string scopeLabel = string.Equals(targetComponent, "All Components", StringComparison.OrdinalIgnoreCase)
@@ -508,23 +514,70 @@ public sealed partial class ScadaMainViewModel
                 ControllerDisplayName: sensor.ControllerDisplayName));
         }
         SyncCollectionInPlace(ScadaSensors, nextSensorRows);
-        SyncFilterOptions(
-            SensorCategoryFilters,
-            "All Categories",
-            nextSensorRows.Select(static r => r.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
-            _selectedSensorCategory);
-        SyncFilterOptions(
-            SensorLocationFilters,
-            "All Locations",
-            nextSensorRows.Select(static r => r.LocationDisplay).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static l => l, StringComparer.OrdinalIgnoreCase),
-            _selectedSensorLocation);
-        SyncFilterOptions(
-            SensorComponentFilters,
-            "All Components",
-            nextSensorRows.Select(static r => r.ComponentDisplay).Where(static c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static c => c, StringComparer.OrdinalIgnoreCase),
-            _selectedSensorComponent);
+        UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
         RefreshSensorsViewAndCount();
         RefreshWatchlist(snapshot);
+    }
+
+    /// <summary>
+    /// Refreshes Category -> Location -> Component cascading sensor filter dropdowns (BL-115).
+    /// When a parent filter changes, invalid child selections automatically reset to "All ...".
+    /// </summary>
+    private void UpdateCascadingSensorFilterOptions(bool resetInvalidChildren)
+    {
+        var allRows = ScadaSensors;
+
+        var categoryOptions = allRows
+            .Select(static r => r.Category)
+            .Where(static c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static c => c, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        SyncFilterOptions(SensorCategoryFilters, "All Categories", categoryOptions, resetInvalidChildren ? null : _selectedSensorCategory);
+
+        bool hasCatFilter = !string.Equals(_selectedSensorCategory, "All Categories", StringComparison.OrdinalIgnoreCase);
+        IEnumerable<ScadaSensorRowItem> catFiltered = hasCatFilter
+            ? allRows.Where(r => string.Equals(r.Category, _selectedSensorCategory, StringComparison.OrdinalIgnoreCase))
+            : allRows;
+
+        var locationOptions = catFiltered
+            .Select(static r => r.LocationDisplay)
+            .Where(static l => !string.IsNullOrWhiteSpace(l))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static l => l, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (resetInvalidChildren
+            && !string.Equals(_selectedSensorLocation, "All Locations", StringComparison.OrdinalIgnoreCase)
+            && !locationOptions.Any(l => string.Equals(l, _selectedSensorLocation, StringComparison.OrdinalIgnoreCase)))
+        {
+            _selectedSensorLocation = "All Locations";
+            OnPropertyChanged(nameof(SelectedSensorLocation));
+        }
+
+        SyncFilterOptions(SensorLocationFilters, "All Locations", locationOptions, resetInvalidChildren ? null : _selectedSensorLocation);
+
+        bool hasLocFilter = !string.Equals(_selectedSensorLocation, "All Locations", StringComparison.OrdinalIgnoreCase);
+        IEnumerable<ScadaSensorRowItem> locFiltered = hasLocFilter
+            ? catFiltered.Where(r => string.Equals(r.LocationDisplay, _selectedSensorLocation, StringComparison.OrdinalIgnoreCase))
+            : catFiltered;
+
+        var componentOptions = locFiltered
+            .Select(static r => r.ComponentDisplay)
+            .Where(static c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static c => c, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (resetInvalidChildren
+            && !string.Equals(_selectedSensorComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+            && !componentOptions.Any(c => string.Equals(c, _selectedSensorComponent, StringComparison.OrdinalIgnoreCase)))
+        {
+            _selectedSensorComponent = "All Components";
+            OnPropertyChanged(nameof(SelectedSensorComponent));
+        }
+
+        SyncFilterOptions(SensorComponentFilters, "All Components", componentOptions, resetInvalidChildren ? null : _selectedSensorComponent);
     }
 
     private static void SyncFilterOptions(ObservableCollection<string> target, string allLabel, IEnumerable<string> values, string? preservedSelection = null)

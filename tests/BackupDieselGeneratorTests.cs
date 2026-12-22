@@ -93,7 +93,7 @@ public sealed class BackupDieselGeneratorTests
 
         var snap = ScadaSnapshotProjector.Project(lastRep!.WorldState, lastRep.EmittedEvents, lastRep.SupervisionRecords);
         var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snap)
-            .Where(s => s.ComponentKey == "station-aux" && s.HostEntityId == "SUB-001")
+            .Where(s => s.ComponentKey == "diesel-gen" && s.HostEntityId == "GEN-001")
             .ToDictionary(s => s.SensorId, StringComparer.OrdinalIgnoreCase);
 
         Assert.True(sensors.ContainsKey("SUB-001-AUX-DSL"));
@@ -108,7 +108,7 @@ public sealed class BackupDieselGeneratorTests
         Assert.True(sensors["SUB-001-DSL-HRS"].CurrentNumericValue >= 340.0);
         Assert.All(
             new[] { "SUB-001-AUX-DSL", "SUB-001-DSL-TEMP", "SUB-001-DSL-OILP", "SUB-001-DSL-RUN", "SUB-001-DSL-HRS" },
-            sid => Assert.Equal("SUB-001-RTU-AUX", sensors[sid].ControllerModuleId));
+            sid => Assert.Equal("GEN-001-RTU-AUX", sensors[sid].ControllerModuleId));
     }
 
     [Fact]

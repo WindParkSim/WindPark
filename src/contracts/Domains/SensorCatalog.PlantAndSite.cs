@@ -967,7 +967,7 @@ public static partial class SensorCatalog
 
         new(
             SensorId: "SUB-001-AUX-DSL",
-            HostEntityId: "SUB-001",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Black-Start Diesel Fuel Level",
             HealthPct: 98.0,
@@ -981,12 +981,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: true,
             StrainDescription: "Standby Generator Ultrasonic Fuel Tank Level Probe (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-DSL-TEMP",
-            HostEntityId: "SUB-001",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Coolant Temperature",
             HealthPct: 98.0,
@@ -1000,12 +1000,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Engine Jacket Coolant RTD (~10 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-DSL-OILP",
-            HostEntityId: "SUB-001",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Oil Pressure",
             HealthPct: 98.0,
@@ -1019,12 +1019,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: true,
             StrainDescription: "Backup Diesel Lube Oil Gallery Pressure Transducer (~9 mo service life)",
             RecommendedServiceIntervalDays: 180,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-DSL-RUN",
-            HostEntityId: "SUB-001",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Run State",
             HealthPct: 99.0,
@@ -1038,12 +1038,12 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Auxiliary Run Contact (1 = Running, 0 = Off) (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-DSL-HRS",
-            HostEntityId: "SUB-001",
+            HostEntityId: "GEN-001",
             Category: "Grid / BESS",
             DisplayName: "Backup Diesel Runtime Hours",
             HealthPct: 99.0,
@@ -1057,8 +1057,8 @@ public static partial class SensorCatalog
             ThresholdIsLowerBound: false,
             StrainDescription: "Backup Diesel Engine Cumulative Hour Meter (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
-            ComponentKey: "station-aux",
-            ControllerModuleId: "SUB-001-RTU-AUX"),
+            ComponentKey: "diesel-gen",
+            ControllerModuleId: "GEN-001-RTU-AUX"),
 
         new(
             SensorId: "SUB-001-PTP-CLK",
@@ -1344,9 +1344,14 @@ public static partial class SensorCatalog
             seen.Add(rec.SensorId);
             if (defaultsById.TryGetValue(rec.SensorId, out var def))
             {
-                string compKey = string.IsNullOrWhiteSpace(rec.ComponentKey) ? def.ComponentKey : rec.ComponentKey;
-                string ctrlId = string.IsNullOrWhiteSpace(rec.ControllerModuleId) ? def.ControllerModuleId : rec.ControllerModuleId;
-                result.Add(rec with { ComponentKey = compKey, ControllerModuleId = ctrlId });
+                // Always reconcile canonical 4-tier linkage (HostEntityId, ComponentKey, ControllerModuleId)
+                // so legacy saves seamlessly migrate re-homed sensors (e.g., GEN-001 diesel sensors in BL-115).
+                result.Add(rec with
+                {
+                    HostEntityId = def.HostEntityId,
+                    ComponentKey = def.ComponentKey,
+                    ControllerModuleId = def.ControllerModuleId
+                });
             }
             else
             {

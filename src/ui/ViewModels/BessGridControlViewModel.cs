@@ -642,7 +642,8 @@ public sealed class BessGridControlViewModel : ObservableBase
                 "substation-poi" => plant.PoiImportMw > 0.05
                     ? $"Import {plant.PoiImportMw:F2} MW (BESS) | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}"
                     : $"Export {plant.PoiExportMw:F2} MW | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}",
-                "station-aux" => $"Aux {plant.AuxBusSource} | Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? "RUN" : "OFF")}, {tel.DieselTempC:F0}°C, {tel.DieselOilPressureBar:F1} bar, {tel.DieselTotalRuntimeHours:F1}h) | 125V DC {tel.StationDcBusVoltageV:F1} V",
+                "station-aux" => $"Aux {plant.AuxBusSource} | 125V DC {tel.StationDcBusVoltageV:F1} V | PTP {tel.PtpSyncOffsetNs:F0} ns",
+                "diesel-gen" => $"Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? "RUN" : "OFF")}, {tel.DieselTempC:F0}°C, {tel.DieselOilPressureBar:F1} bar, {tel.DieselTotalRuntimeHours:F1}h)",
                 _ => $"Host Asset {mod.HostEntityId} | Live Supervised {mod.Kind}"
             };
 

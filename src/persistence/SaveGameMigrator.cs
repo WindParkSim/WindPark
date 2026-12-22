@@ -178,6 +178,21 @@ public static class SaveGameMigrator
             };
         }
 
+        // BL-115: Reconcile plant sensor 4-tier linkage (migrating legacy SUB-001 diesel sensors to GEN-001 / GEN-001-RTU-AUX).
+        var sensorPlant = nextState.PlantBessGrid;
+        if (sensorPlant.SensorHealth is { Count: > 0 })
+        {
+            var normalizedSensors = SensorCatalog.EnsureAllPlantSensors(
+                sensorPlant.SensorHealth,
+                Math.Max(1, nextState.WeatherSite.DayNumber),
+                sensorPlant.SafeSubstationTelemetry.SafeRacks,
+                includePoiDlr: sensorPlant.HasPlantUpgrade("INF_TX_LINE_UPRATE"));
+            nextState = nextState with
+            {
+                PlantBessGrid = sensorPlant with { SensorHealth = normalizedSensors }
+            };
+        }
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
