@@ -45,6 +45,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     void SetDebugUiEnabled(bool enabled) { }
 
     CommandValidationResult SubmitCommand(CommandEnvelope command);
+    EventEnvelope? TryInjectStartupWelcomeAlarm(EventEnvelope alarm) => null;
     bool SaveNow(string? overrideSlotId = null);
     IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId);
     SensorAlertHistorySummary GetSensorAlertHistory(string sensorId);

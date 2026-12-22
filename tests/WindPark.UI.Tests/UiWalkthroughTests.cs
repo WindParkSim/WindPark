@@ -1,9 +1,12 @@
 using System.IO;
+using System.Windows;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -38,7 +41,17 @@ public sealed class UiWalkthroughTests
         {
             if (surface.SurfaceId == UiWalkthroughCatalog.MainConsoleSurfaceId)
             {
-                Assert.InRange(surface.Steps.Count, 4, 5);
+                Assert.Equal(7, surface.Steps.Count);
+                Assert.Equal(
+                    ["WP_ALARMS_PANEL", "WP_TOP_BAR", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_BTN", "WP_DETAIL_CARD"],
+                    surface.Steps.Select(static s => s.TargetElementName).ToArray());
+                Assert.Equal("WP_ALARMS_LIST", surface.Steps[0].SecondaryTargetElementName);
+                Assert.Equal(UiWalkthroughCatalog.ActionSelectWelcomeAlarm, surface.Steps[0].StepActionId);
+                Assert.DoesNotContain("? for Help", surface.Steps[1].Body, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(UiWalkthroughCatalog.ActionShowSiteOverviewTab, surface.Steps[2].StepActionId);
+                Assert.Equal(UiWalkthroughCatalog.ActionShowPlantMimicTab, surface.Steps[3].StepActionId);
+                Assert.Equal("WP_WO_DISPATCH_BTN", surface.Steps[6].SecondaryTargetElementName);
+                Assert.Equal(UiWalkthroughCatalog.ActionShowDispatchTab, surface.Steps[6].StepActionId);
             }
             else
             {
@@ -49,12 +62,17 @@ public sealed class UiWalkthroughTests
             Assert.True(File.Exists(xamlPath), $"Expected XAML file '{xamlPath}' for walkthrough '{surface.SurfaceId}'.");
             string xaml = File.ReadAllText(xamlPath);
 
+            int maxBodyLength = surface.SurfaceId == UiWalkthroughCatalog.MainConsoleSurfaceId ? 650 : 260;
             foreach (var step in surface.Steps)
             {
                 Assert.Contains($"x:Name=\"{step.TargetElementName}\"", xaml, StringComparison.Ordinal);
+                if (!string.IsNullOrWhiteSpace(step.SecondaryTargetElementName))
+                {
+                    Assert.Contains($"x:Name=\"{step.SecondaryTargetElementName}\"", xaml, StringComparison.Ordinal);
+                }
                 Assert.False(string.IsNullOrWhiteSpace(step.Title));
                 Assert.False(string.IsNullOrWhiteSpace(step.Body));
-                Assert.InRange(step.Body.Length, 40, 260);
+                Assert.InRange(step.Body.Length, 40, maxBodyLength);
                 Assert.DoesNotContain("—", step.Title);
                 Assert.DoesNotContain("—", step.Body);
                 Assert.DoesNotContain("wind farm", step.Body, StringComparison.OrdinalIgnoreCase);
@@ -195,6 +213,140 @@ public sealed class UiWalkthroughTests
             {
                 Directory.Delete(dir, recursive: true);
             }
+        }
+    }
+
+    [Fact]
+    public async Task StartupWelcomeAlarm_InjectsInfoAlarm_RespectsReadOnlyDemoGuard_AndMovesToHistoryOnAck()
+    {
+        var welcomeAlarm = UiWalkthroughCatalog.CreateStartupWelcomeAlarm(tick: 0);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmEventId, welcomeAlarm.EventId);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, welcomeAlarm.AlarmCode);
+        Assert.Equal(AlarmSeverity.INFO, welcomeAlarm.Severity);
+        Assert.Equal(EventVisibility.PLAYER_SCADA, welcomeAlarm.Visibility);
+        Assert.Equal("Welcome to WindPark SCADA. All systems online.", welcomeAlarm.Summary);
+        Assert.DoesNotContain("—", welcomeAlarm.Summary);
+        Assert.False(SensorOemAlertCatalog.CanSilence("PLANT-WIDE", welcomeAlarm.AlarmCode));
+
+        var audioClass = ScadaAlarmAudioClassifier.Classify(welcomeAlarm);
+        Assert.Equal(ScadaAudioSoundId.INFO_ADVISORY, audioClass.SoundId);
+        Assert.False(audioClass.RepeatsWhenActive);
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+
+        // Automated screenshot / demo sessions run in readOnlyDemoMode and must never inject the onboarding alarm.
+        await using var demoSession = new SimulationSessionHost(
+            bundle.Map.DisplayName,
+            orch,
+            bundle.Map.MapId,
+            readOnlyDemoMode: true);
+        Assert.Null(demoSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
+        Assert.Empty(demoSession.CurrentSnapshot.ActiveAlarms);
+
+        // Interactive session injects once idempotently, renders as selectable INFO alarm, and archives to Alarms History on ack.
+        var interactiveOrch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, MapPresetLoader.CreateInitialWorld(bundle), [], enforceWallClockWatchdog: false);
+        await using var liveSession = new SimulationSessionHost(
+            bundle.Map.DisplayName,
+            interactiveOrch,
+            bundle.Map.MapId,
+            readOnlyDemoMode: false);
+
+        Assert.NotNull(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
+        Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
+        Assert.Single(liveSession.CurrentSnapshot.ActiveAlarms);
+        Assert.Equal(1, liveSession.CurrentSnapshot.PlantKpis.ActiveAlarmCount);
+        Assert.Equal(0, liveSession.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
+
+        var vm = new ScadaMainViewModel(liveSession, false);
+        var row = Assert.Single(vm.ActiveAlarms);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, row.AlarmCodeDisplay);
+        Assert.Equal("INFO", row.SeverityLabel);
+        Assert.Equal(Visibility.Collapsed, vm.AlarmDetailVisibility);
+
+        vm.SelectedAlarm = row;
+        Assert.Equal(Visibility.Visible, vm.AlarmDetailVisibility);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmSummary, vm.SelectedAlarm.Summary);
+
+        vm.AcknowledgeSelectedAlarmCommand.Execute(null);
+        Assert.Empty(liveSession.CurrentSnapshot.ActiveAlarms);
+        Assert.NotNull(liveSession.CurrentSnapshot.AcknowledgedAlarms);
+        Assert.Single(liveSession.CurrentSnapshot.AcknowledgedAlarms);
+
+        vm.ApplySnapshot(liveSession.CurrentSnapshot);
+        Assert.Empty(vm.ActiveAlarms);
+        Assert.Single(vm.AcknowledgedAlarms);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, vm.AcknowledgedAlarms[0].AlarmCode);
+        Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
+    }
+
+    [Fact]
+    public void StartupPreferences_TracksHasShownInitialScadaAlarm_AndResetsWhenSettingsMissing()
+    {
+        string tempSettingsPath = Path.Combine(Path.GetTempPath(), $"wp-wt-alarm-{Guid.NewGuid():N}", "user-settings.json");
+        try
+        {
+            var store = new UserSettingsStore(tempSettingsPath);
+            var initial = store.Load();
+            Assert.False(initial.Startup.HasShownInitialScadaAlarm);
+
+            initial.Startup.HasShownInitialScadaAlarm = true;
+            store.Save(initial);
+            Assert.True(store.Load().Startup.HasShownInitialScadaAlarm);
+
+            // Simulates --clean-start purge removing user-settings.json.
+            File.Delete(tempSettingsPath);
+            Assert.False(store.Load().Startup.HasShownInitialScadaAlarm);
+        }
+        finally
+        {
+            string? dir = Path.GetDirectoryName(tempSettingsPath);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1260, 720)]
+    [InlineData(1540, 880)]
+    [InlineData(1920, 1080)]
+    [InlineData(900, 600)]
+    public void WalkthroughLayoutCalculator_ScalesCleanlyAndStaysWithinViewportBounds(double viewW, double viewH)
+    {
+        var mainDef = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.MainConsoleSurfaceId)!;
+        double maxBodyH = UiWalkthroughLayoutCalculator.ComputeMaxBodyHeight(viewH);
+        Assert.InRange(maxBodyH, 140.0, viewH - 120.0);
+
+        Rect[] sampleTargets =
+        [
+            new(10, 96, 264, viewH - 140),              // WP_ALARMS_PANEL
+            new(10, 10, viewW - 20, 82),                // WP_TOP_BAR
+            new(282, 96, viewW * 0.42, viewH * 0.46),   // WP_MAP_CARD
+            new(282, viewH * 0.56, viewW * 0.42, viewH * 0.36), // WP_TABS_CARD
+            new(viewW - 48, 18, 28, 24),                // WP_TOP_HELP_BTN
+            new(viewW - 360, 96, 350, viewH - 140),     // WP_DETAIL_CARD
+            Rect.Empty                                  // Fallback centered
+        ];
+
+        for (int i = 0; i < mainDef.Steps.Count; i++)
+        {
+            var step = mainDef.Steps[i];
+            bool multiParagraph = step.Body.Contains("\n\n", StringComparison.Ordinal);
+            double cardW = UiWalkthroughLayoutCalculator.ComputeCardWidth(viewW, step.Body.Length, multiParagraph);
+            Assert.InRange(cardW, 280.0, viewW - (UiWalkthroughLayoutCalculator.ViewportMargin * 2.0));
+
+            double simulatedCardH = Math.Min(viewH - (UiWalkthroughLayoutCalculator.ViewportMargin * 2.0), multiParagraph ? 340.0 : 210.0);
+            var target = sampleTargets[i];
+            var pos = UiWalkthroughLayoutCalculator.ComputeCalloutPosition(viewW, viewH, target, cardW, simulatedCardH);
+
+            Assert.True(pos.X >= UiWalkthroughLayoutCalculator.ViewportMargin - 0.5, $"X={pos.X} clipped left on {viewW}x{viewH}");
+            Assert.True(pos.Y >= UiWalkthroughLayoutCalculator.ViewportMargin - 0.5, $"Y={pos.Y} clipped top on {viewW}x{viewH}");
+            Assert.True(pos.X + cardW <= viewW - UiWalkthroughLayoutCalculator.ViewportMargin + 0.5, $"Right edge clipped on {viewW}x{viewH}");
+            Assert.True(pos.Y + simulatedCardH <= viewH - UiWalkthroughLayoutCalculator.ViewportMargin + 0.5, $"Bottom edge clipped on {viewW}x{viewH}");
         }
     }
 

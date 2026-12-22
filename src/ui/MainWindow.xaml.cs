@@ -231,8 +231,60 @@ public partial class MainWindow : Window
         else
         {
             RedrawVisuals();
-            Dispatcher.BeginInvoke(() =>
-                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore));
+            Dispatcher.BeginInvoke(TryStartMainWalkthrough);
+        }
+    }
+
+    private void TryStartMainWalkthrough()
+    {
+        UiWalkthroughCoordinator.TryStart(
+            this,
+            UiWalkthroughCatalog.MainConsoleSurfaceId,
+            _session,
+            _audioService.SettingsStore,
+            onBeforeStepDisplay: ApplyMainWalkthroughStepAction);
+    }
+
+    private void ApplyMainWalkthroughStepAction(UiWalkthroughStep step)
+    {
+        switch (step.StepActionId)
+        {
+            case UiWalkthroughCatalog.ActionSelectWelcomeAlarm:
+                var welcomeAlarm = _viewModel.ActiveAlarms.FirstOrDefault(a =>
+                    string.Equals(a.EventId, UiWalkthroughCatalog.WelcomeAlarmEventId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AlarmCodeDisplay, UiWalkthroughCatalog.WelcomeAlarmCode, StringComparison.OrdinalIgnoreCase));
+                if (welcomeAlarm is not null)
+                {
+                    _viewModel.SelectedAlarm = welcomeAlarm;
+                    UpdateLayout();
+                }
+                break;
+
+            case UiWalkthroughCatalog.ActionShowSiteOverviewTab:
+                if (!WP_MAP_TAB_OVERVIEW.IsSelected)
+                {
+                    WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_OVERVIEW;
+                }
+                UpdateLayout();
+                RedrawVisuals();
+                break;
+
+            case UiWalkthroughCatalog.ActionShowPlantMimicTab:
+                if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
+                {
+                    WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
+                }
+                UpdateLayout();
+                DrawPlantDiagram();
+                break;
+
+            case UiWalkthroughCatalog.ActionShowDispatchTab:
+                if (!WP_OPS_TAB_DISPATCH.IsSelected)
+                {
+                    WP_OPS_TABS_CONTROL.SelectedItem = WP_OPS_TAB_DISPATCH;
+                }
+                UpdateLayout();
+                break;
         }
     }
 
@@ -338,7 +390,7 @@ public partial class MainWindow : Window
                 _audioService.PlayAckClickCue();
                 _viewModel.SetStatusMessage($"SCADA telemetry online for {_session.EffectivePlantName}.");
                 RedrawVisuals();
-                UiWalkthroughCoordinator.TryStart(this, UiWalkthroughCatalog.MainConsoleSurfaceId, _session, _audioService.SettingsStore);
+                TryStartMainWalkthrough();
                 _viewModel.SyncPlaybackState();
             });
         };

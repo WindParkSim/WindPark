@@ -153,11 +153,13 @@ public sealed class StartupPreferences
 {
     public bool EnableStartupOnlineSequence { get; set; } = true;
     public bool HasSeenWelcomeMessage { get; set; } = false;
+    public bool HasShownInitialScadaAlarm { get; set; } = false;
 
     public StartupPreferences Clone() => new()
     {
         EnableStartupOnlineSequence = EnableStartupOnlineSequence,
-        HasSeenWelcomeMessage = HasSeenWelcomeMessage
+        HasSeenWelcomeMessage = HasSeenWelcomeMessage,
+        HasShownInitialScadaAlarm = HasShownInitialScadaAlarm
     };
 }
 
