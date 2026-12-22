@@ -943,6 +943,9 @@ public static class PlantGridMimicModelBuilder
                     ? "NORMAL"
                     : "BACKUP";
 
+        double liveDieselMw = subTel.DieselActivePowerKw > 0.01
+            ? subTel.DieselActivePowerKw / 1000.0
+            : (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0) + Math.Max(0.0, dieselToBessMw);
         string dieselVal = dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%";
         string dieselSub = dieselStartFailed
             ? "LOCKED"
@@ -951,7 +954,7 @@ public static class PlantGridMimicModelBuilder
                 : plant.DieselTestRunTicksRemaining > 0
                     ? "TEST RUN"
                     : src == AuxBusSource.BACKUP_DIESEL_GENERATOR
-                        ? "1.50 MW"
+                        ? $"{liveDieselMw:F2} MW"
                         : "STANDBY";
 
         string upsSub = deadBus ? "DEPLETED" : (upsToAts ? "BRIDGING" : "FLOAT");

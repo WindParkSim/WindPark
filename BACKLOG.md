@@ -24,7 +24,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (19)
+## 📋 Planned (18)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -40,7 +40,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-110` |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | — |
 | [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | — |
-| [`BL-116`](docs/backlog/BL-116.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics** | Deps: `BL-115` |
 | [`BL-117`](docs/backlog/BL-117.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
@@ -50,10 +49,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ✅ Complete (22 recent / max 25)
+## ✅ Complete (23 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-116`](docs/backlog/BL-116.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics** |
 | [`BL-115`](docs/backlog/BL-115.md) | 🔵 Medium | Medium | **Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation** |
 | [`BL-106`](docs/backlog/BL-106.md) | 🔵 Medium | Medium | **7-Area Post-Emergency Safety Inspection Per-Location PACS Alarms & Realistic Crew Workflow** |
 | [`BL-104`](docs/backlog/BL-104.md) | 🔵 Medium | Low | **Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS** |

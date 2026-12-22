@@ -11,7 +11,7 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 ## 2. Five Decoupled Simulation Engines (Zero Cross-Engine Imports)
 - **Engine 1 — Weather & Site / Security:** `src/engines/weather-site/WeatherSiteEngine.cs`, `src/engines/weather-site/SiteSecurityCoordinator.cs`, `src/contracts/Domains/NwsWeatherBulletinFormatter.cs`
 - **Engine 2 — Turbines & 7 Subsystems:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs` (Core/Modules), `.Commands.cs`, `.Operations.cs`, `.ThermalAndDiagnostics.cs`; `src/contracts/Domains/WakeConeGeometry.cs`
-- **Engine 3 — Plant, BESS, Switchyard & POI Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs` (Core/Commands/Physics), `.Emergency.cs`, `.TelemetryAndMarket.cs`, `.Upgrades.cs`; `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`
+- **Engine 3 — Plant, BESS, Switchyard & POI Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs` (Core/Commands/Physics), `.Diesel.cs`, `.Emergency.cs`, `.TelemetryAndMarket.cs`, `.Upgrades.cs`; `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`
 - **Engine 4 — Work Orders, LOTO, Crews & Emergency:** `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs` (Core), `.WorkOrders.cs`, `.WorkOrderLinks.cs`, `.FleetAndCrews.cs`, `.EmergencyAndGates.cs`, `.ConstructionAndLogistics.cs`, `.PlantUpgrades.cs`; `src/contracts/Domains/DispatchCatalog.cs`, `src/contracts/Domains/DispatchContracts.cs`, `src/contracts/Presets/UpgradeCatalog.cs`
 - **Engine 5 — Hidden Chaos Engine (`INTERNAL_ONLY`):** `src/engines/chaos-engine/ChaosEngine.cs`
 

@@ -664,4 +664,42 @@ public sealed class PlantGridMimicTests
         ActiveAlarms: Array.Empty<EventEnvelope>(),
         SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
         PlantKpis: new PlantKpis(w.PlantBessGrid.PoiExportMw, 100.0, 50.0, 0, 0));
+
+    [Fact]
+    public void MimicModel_DisplaysLiveDieselMw_AuxOnlyVsBessCharging()
+    {
+        var baseSnap = CreateBaseSnapshot(6);
+
+        var auxOnlySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                BessPcsMode = BessPcsMode.IDLE,
+                BessSubstationTelemetry = baseSnap.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    DieselRunState = 1,
+                    DieselActivePowerKw = 350.0
+                }
+            }
+        };
+        var auxModel = PlantGridMimicModelBuilder.Build(auxOnlySnap, null);
+        Assert.Equal("0.35 MW", auxModel.AuxBus.DieselSubLabel);
+
+        var chargingSnap = auxOnlySnap with
+        {
+            PlantBessGrid = auxOnlySnap.PlantBessGrid with
+            {
+                BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                BessSubstationTelemetry = auxOnlySnap.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    DieselRunState = 1,
+                    DieselActivePowerKw = 1500.0
+                }
+            }
+        };
+        var chargingModel = PlantGridMimicModelBuilder.Build(chargingSnap, null);
+        Assert.Equal("1.50 MW", chargingModel.AuxBus.DieselSubLabel);
+    }
 }

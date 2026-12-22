@@ -664,6 +664,15 @@ public static class DispatchPricingPolicy
 
     // Backup Diesel Generator sizing, consumption, service & reliability constants
     public const double DieselTankCapacityGal = 10_000.0;
+    public const double DieselStationAuxLoadKw = 350.0;       // 0.35 MW normal station auxiliary bus load
+    public const double DieselRatedSynchronousRpm = 1800.0;   // 60 Hz 4-pole synchronous standby diesel speed
+    public const double DieselStarterBatteryNominalV = 26.4;  // 24 V DC starting battery float nominal voltage
+    public const double DieselStarterBatteryFullChargeV = 27.2; // Alternator charging ceiling while diesel runs
+    public const double DieselStarterBatteryMinCrankV = 21.0; // Below 21.0 V -> fails to start on crank
+    public const double DieselStarterBatteryCrankDropV = 1.4; // Voltage sag on each crank attempt
+    public const double DieselStarterBatteryAlternatorChargeVPerHour = 1.8; // Alternator recharge rate while running
+    public const double DieselStarterBatteryIdleDecayVPerDay = 0.09; // Gradual idle self-discharge (~60d from 26.4 V -> 21.0 V)
+    public const int DieselAtsRetransferDelayMinutes = 3;     // Stable grid + closed SUB-001 hold window before ATS auto-shutoff
     public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
     public const double DieselBessChargeMaxMw = 1.15;         // 1.50 MW genset - 0.35 MW station aux = 1.15 MW max BESS charge surplus
     public const double DieselBessChargeMaxExtraFuelMultiplier = 2.0;          // 1x base + up to +2x extra = 3x total fuel burn at 1.15 MW BESS charge

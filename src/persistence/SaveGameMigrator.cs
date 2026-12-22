@@ -163,18 +163,32 @@ public static class SaveGameMigrator
             };
         }
 
-        // BL-104: Normalize cumulative backup diesel lifespan percentage on legacy saves cleanly.
+        // BL-104 & BL-116: Normalize cumulative backup diesel lifespan & starting battery voltage on legacy saves cleanly.
         var dieselPlant = nextState.PlantBessGrid;
         double normalizedLifespan = dieselPlant.DieselLifespanPct <= 0.0
             && dieselPlant.DieselTotalRuntimeHours <= 0.0
             && !dieselPlant.DieselFailedToStartLocked
             ? 100.0
             : Math.Clamp(dieselPlant.DieselLifespanPct, 0.0, 100.0);
-        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6)
+        double normalizedBattV = dieselPlant.DieselStarterBatteryVoltageV <= 0.0
+            ? DispatchPricingPolicy.DieselStarterBatteryNominalV
+            : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
+        var dieselSubTel = dieselPlant.BessSubstationTelemetry;
+        bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
+        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6
+            || Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6
+            || subTelBattNeedsBackfill)
         {
             nextState = nextState with
             {
-                PlantBessGrid = dieselPlant with { DieselLifespanPct = normalizedLifespan }
+                PlantBessGrid = dieselPlant with
+                {
+                    DieselLifespanPct = normalizedLifespan,
+                    DieselStarterBatteryVoltageV = normalizedBattV,
+                    BessSubstationTelemetry = subTelBattNeedsBackfill
+                        ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
+                        : dieselSubTel
+                }
             };
         }
 

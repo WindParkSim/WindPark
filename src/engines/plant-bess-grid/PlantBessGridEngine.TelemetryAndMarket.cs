@@ -47,6 +47,11 @@ public sealed partial class PlantBessGridEngine
         double NextDieselHealthPct,
         double NextDieselLifespanPct,
         double DieselBessChargeLoadRatio,
+        double DieselUsedForBessMw,
+        double DieselTankCapGal,
+        double DieselBurnScale,
+        double DieselFuelLoadMultiplier,
+        double NextDieselStarterBattV,
         double NextDieselTotalHours,
         int NextDieselTestTicks,
         int NextDieselSpoolUpTicks,
@@ -105,6 +110,11 @@ public sealed partial class PlantBessGridEngine
         double nextDieselHealthPct = p.NextDieselHealthPct;
         double nextDieselLifespanPct = p.NextDieselLifespanPct;
         double dieselBessChargeLoadRatio = p.DieselBessChargeLoadRatio;
+        double dieselUsedForBessMw = p.DieselUsedForBessMw;
+        double dieselTankCapGal = p.DieselTankCapGal;
+        double dieselBurnScale = p.DieselBurnScale;
+        double dieselFuelLoadMultiplier = p.DieselFuelLoadMultiplier;
+        double nextDieselStarterBattV = Math.Round(p.NextDieselStarterBattV, 2);
         double nextDieselTotalHours = p.NextDieselTotalHours;
         int nextDieselTestTicks = p.NextDieselTestTicks;
         int nextDieselSpoolUpTicks = p.NextDieselSpoolUpTicks;
@@ -532,12 +542,44 @@ public sealed partial class PlantBessGridEngine
             || nextDieselTestTicks > 0
             || nextDieselSpoolUpTicks > 0;
         int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
+        double nextDieselActivePowerKw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+            ? Math.Round(Math.Clamp(DispatchPricingPolicy.DieselStationAuxLoadKw + (Math.Max(0.0, dieselUsedForBessMw) * 1000.0), 0.0, 1500.0), 1)
+            : (nextDieselTestTicks > 0 ? 750.0 : 0.0);
+        double dieselLoadFrac = Math.Clamp(nextDieselActivePowerKw / 1500.0, 0.0, 1.0);
+        double nextDieselRpm = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0
+            ? DispatchPricingPolicy.DieselRatedSynchronousRpm
+            : (nextDieselSpoolUpTicks > 0
+                ? (nextDieselSpoolUpTicks >= 3 ? 450.0 : (nextDieselSpoolUpTicks == 2 ? 1150.0 : 1650.0))
+                : 0.0);
+        double baseFuelFlowGph = (DispatchPricingPolicy.DieselFuelBurnPctPerHour / 100.0) * Math.Max(1.0, dieselTankCapGal) * dieselBurnScale;
+        double nextDieselFuelFlowGph = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+            ? Math.Round(baseFuelFlowGph * Math.Max(1.0, dieselFuelLoadMultiplier), 2)
+            : (nextDieselTestTicks > 0
+                ? Math.Round(baseFuelFlowGph * 1.4, 2)
+                : (nextDieselSpoolUpTicks > 0 ? Math.Round(baseFuelFlowGph * 0.5, 2) : 0.0));
         double targetDieselTempC = dieselActivelyRunning
             ? Math.Round(82.0 + (dieselBessChargeLoadRatio * 10.5) + ((100.0 - nextDieselHealthPct) * 0.24) + ((100.0 - nextDieselLifespanPct) * 0.12) + Math.Max(0.0, (ambTempC - 20.0) * 0.15), 1)
             : Math.Round(Math.Max(18.0, ambTempC + 4.0), 1);
         double nextDieselTempC = Math.Round(
             prevSubTel.DieselTempC + ((targetDieselTempC - prevSubTel.DieselTempC) * (dieselActivelyRunning ? 0.35 : 0.20)),
             1);
+        double targetStatorTempC = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0
+            ? Math.Clamp(ambTempC + 32.0 + (dieselLoadFrac * 52.0) + ((100.0 - nextDieselHealthPct) * 0.18) + ((100.0 - nextDieselLifespanPct) * 0.10), 20.0, 155.0)
+            : (nextDieselSpoolUpTicks > 0 ? Math.Max(22.0, ambTempC + 20.0) : Math.Max(18.0, ambTempC + 2.0));
+        double prevStatorTempC = prevSubTel.DieselStatorWindingTempC > 0.1 ? prevSubTel.DieselStatorWindingTempC : Math.Max(18.0, ambTempC + 2.0);
+        double nextDieselStatorTempC = Math.Round(
+            prevStatorTempC + ((targetStatorTempC - prevStatorTempC) * (dieselActivelyRunning ? 0.30 : 0.18)),
+            1);
+        double targetLubeOilTempC = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0
+            ? Math.Clamp(74.0 + (dieselLoadFrac * 24.0) + ((100.0 - nextDieselHealthPct) * 0.22) + ((100.0 - nextDieselLifespanPct) * 0.12) + Math.Max(0.0, (ambTempC - 20.0) * 0.12), 20.0, 135.0)
+            : (nextDieselSpoolUpTicks > 0 ? Math.Max(46.0, ambTempC + 18.0) : Math.Max(18.0, ambTempC + 3.0));
+        double prevLubeOilTempC = prevSubTel.DieselLubeOilTempC > 0.1 ? prevSubTel.DieselLubeOilTempC : Math.Max(18.0, ambTempC + 3.0);
+        double nextDieselLubeOilTempC = Math.Round(
+            prevLubeOilTempC + ((targetLubeOilTempC - prevLubeOilTempC) * (dieselActivelyRunning ? 0.32 : 0.18)),
+            1);
+        double nextDieselPadVibMms = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0
+            ? Math.Round(Math.Clamp(1.6 + (dieselLoadFrac * 2.1) + ((100.0 - nextDieselHealthPct) * 0.032) + ((100.0 - nextDieselLifespanPct) * 0.025), 0.5, 11.0), 2)
+            : (nextDieselSpoolUpTicks > 0 ? 1.35 : 0.0);
         double nextDieselOilPressureBar = dieselActivelyRunning
             ? Math.Round(Math.Clamp(4.5 - (dieselBessChargeLoadRatio * 0.25) - ((100.0 - nextDieselHealthPct) * 0.025) - ((100.0 - nextDieselLifespanPct) * 0.008), 1.4, 4.8), 2)
             : 0.0;
@@ -895,7 +937,14 @@ public sealed partial class PlantBessGridEngine
             DieselTempC: nextDieselTempC,
             DieselOilPressureBar: nextDieselOilPressureBar,
             DieselRunState: nextDieselRunState,
-            DieselTotalRuntimeHours: Math.Round(nextDieselTotalHours, 2));
+            DieselTotalRuntimeHours: Math.Round(nextDieselTotalHours, 2),
+            DieselActivePowerKw: nextDieselActivePowerKw,
+            DieselStatorWindingTempC: nextDieselStatorTempC,
+            DieselPadVibrationMms: nextDieselPadVibMms,
+            DieselLubeOilTempC: nextDieselLubeOilTempC,
+            DieselFuelFlowRateGph: nextDieselFuelFlowGph,
+            DieselRpm: nextDieselRpm,
+            DieselStarterBatteryVoltageV: nextDieselStarterBattV);
 
         return new PlantTelemetryResult(
             PlantSensors: plantSensors,

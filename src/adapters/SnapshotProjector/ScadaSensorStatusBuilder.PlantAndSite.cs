@@ -580,6 +580,107 @@ public static partial class ScadaSensorStatusBuilder
             valDisplay: $"{subTel.DieselTotalRuntimeHours:F1} hr",
             plantHealthMap));
 
+        var dieselPwrLevel = subTel.DieselActivePowerKw >= 1480.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselActivePowerKw >= 1350.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-PWR-KW", "Electrical",
+            "Backup Diesel Power Output",
+            dieselPwrLevel, subTel.DieselRunState == 1 ? dieselPwrLevel.ToString() : "STANDBY",
+            baseMs: 790, jitterMs: 85, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselActivePowerKw,
+            valDisplay: $"{subTel.DieselActivePowerKw:F0} kW",
+            plantHealthMap));
+
+        var dieselStatorLevel = subTel.DieselStatorWindingTempC >= 128.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselStatorWindingTempC >= 110.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-STAT-TEMP", "Electrical",
+            "Backup Diesel Stator Winding Temperature",
+            dieselStatorLevel, dieselStatorLevel.ToString(),
+            baseMs: 830, jitterMs: 90, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselStatorWindingTempC,
+            valDisplay: $"{subTel.DieselStatorWindingTempC:F1} °C",
+            plantHealthMap));
+
+        var dieselVibLevel = subTel.DieselPadVibrationMms >= 7.5
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselPadVibrationMms >= 4.5 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-PAD-VIB", "Mechanical",
+            "Backup Diesel Pad Vibration",
+            dieselVibLevel, subTel.DieselRunState == 1 ? dieselVibLevel.ToString() : "IDLE",
+            baseMs: 810, jitterMs: 90, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselPadVibrationMms,
+            valDisplay: $"{subTel.DieselPadVibrationMms:F2} mm/s",
+            plantHealthMap));
+
+        var dieselOilTempLevel = subTel.DieselLubeOilTempC >= 115.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselLubeOilTempC >= 102.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-OIL-TEMP", "Mechanical",
+            "Backup Diesel Lubricating Oil Temperature",
+            dieselOilTempLevel, dieselOilTempLevel.ToString(),
+            baseMs: 835, jitterMs: 90, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselLubeOilTempC,
+            valDisplay: $"{subTel.DieselLubeOilTempC:F1} °C",
+            plantHealthMap));
+
+        var dieselFuelFlowLevel = subTel.DieselFuelFlowRateGph >= 80.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselFuelFlowRateGph >= 60.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-FUEL-FLOW", "Grid / BESS",
+            "Backup Diesel Fuel Flow Rate",
+            dieselFuelFlowLevel, subTel.DieselRunState == 1 ? dieselFuelFlowLevel.ToString() : "IDLE",
+            baseMs: 850, jitterMs: 95, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselFuelFlowRateGph,
+            valDisplay: $"{subTel.DieselFuelFlowRateGph:F1} gal/h",
+            plantHealthMap));
+
+        var dieselRpmLevel = subTel.DieselRpm >= 1980.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (subTel.DieselRpm >= 1890.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-ENG-RPM", "Mechanical",
+            "Backup Diesel Engine Speed",
+            dieselRpmLevel, subTel.DieselRunState == 1 ? "SYNC" : "STOPPED",
+            baseMs: 775, jitterMs: 80, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: subTel.DieselRpm,
+            valDisplay: $"{subTel.DieselRpm:F0} RPM",
+            plantHealthMap));
+
+        double starterBattV = subTel.DieselStarterBatteryVoltageV > 0.0
+            ? subTel.DieselStarterBatteryVoltageV
+            : (plant.DieselStarterBatteryVoltageV > 0.0 ? plant.DieselStarterBatteryVoltageV : DispatchPricingPolicy.DieselStarterBatteryNominalV);
+        var dieselBattLevel = starterBattV <= DispatchPricingPolicy.DieselStarterBatteryMinCrankV
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (starterBattV <= 22.2 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "GEN-001-BATT-V", "Electrical",
+            "Backup Diesel Starting Battery Voltage",
+            dieselBattLevel, dieselBattLevel == ScadaSensorHealthLevel.CRITICAL ? "LOW CRANK V" : dieselBattLevel.ToString(),
+            baseMs: 860, jitterMs: 90, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "GEN-001",
+            numericVal: starterBattV,
+            valDisplay: $"{starterBattV:F2} V DC",
+            plantHealthMap));
+
         var ptpLevel = subTel.PtpSyncOffsetNs >= 2000.0
             ? ScadaSensorHealthLevel.CRITICAL
             : (subTel.PtpSyncOffsetNs >= 500.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
