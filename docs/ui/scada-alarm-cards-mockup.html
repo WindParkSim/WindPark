@@ -685,7 +685,8 @@
       <span class="spec-chip">TurbineDetail: <strong>Read-Only</strong></span>
       <span class="spec-chip">Info: <strong>I2 (4-Tier Grid)</strong></span>
     </div>
-    <div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="scada-btn sm active" href="scada-alarm-audit.html" style="text-decoration:none;">Open Page 2: Every-Alarm Audit (301) &rarr;</a>
       <button class="scada-btn sm" id="btn-debug-toggle" onclick="toggleDebugMode()">-debug-ui: OFF</button>
     </div>
   </div>
@@ -705,9 +706,9 @@
       </p>
     </div>
     <div class="companion-card">
-      <div class="label">COMPANION PAGE 2 (EXHAUSTIVE AUDIT)</div>
-      <span class="mono">docs/ui/scada-alarm-audit.html</span> renders every player-visible SCADA alarm across all 4 engines using this locked
-      <span class="mono">Short (S2)</span>, <span class="mono">Long (L2)</span>, and <span class="mono">Info (I2)</span> specification for full human review.
+      <div class="label">COMPANION PAGE 2 (EXHAUSTIVE AUDIT READY)</div>
+      <a href="scada-alarm-audit.html" style="color:#5EEAD4;font-family:Consolas,monospace;font-weight:700;text-decoration:none;">scada-alarm-audit.html &rarr;</a> renders all <strong>298 unique alarm codes (301 triplets)</strong> across all 4 engines using this locked
+      <span class="mono">Short (S2)</span>, <span class="mono">Long (L2)</span>, and <span class="mono">Info (I2)</span> specification for manual copy &amp; leak review.
     </div>
   </div>
 
