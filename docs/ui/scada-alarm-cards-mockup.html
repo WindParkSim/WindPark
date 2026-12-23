@@ -210,6 +210,16 @@
   }
   .ctrl-link:hover { color: #FFFFFF; border-bottom-color: #C4B5FD; }
 
+  .wo-link {
+    color: #FCD34D;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .wo-link:hover { color: #FFFFFF; border-bottom-color: #FCD34D; }
+
   /* Rule Strip */
   .rule-strip {
     background: var(--recessed);
@@ -543,7 +553,7 @@
       <span class="spec-chip">Time: <strong>T2 (D01 02:22)</strong></span>
       <span class="spec-chip">Long: <strong>L2 + H1 (4-Field)</strong></span>
       <span class="spec-chip">Info: <strong>I2 (4-Tier Grid)</strong></span>
-      <span class="spec-chip">Power-User: <strong>P1 Click Asset / Tier-3 / Sensor</strong></span>
+      <span class="spec-chip">Power-User: <strong>P1 Click Asset / Tier-3 / Sensor / WO</strong></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <a class="scada-btn sm active" href="scada-alarm-audit.html" style="text-decoration:none;">Open Page 2: Every-Alarm Audit (301) &rarr;</a>
@@ -562,7 +572,7 @@
       <p class="subtitle">
         Authoritative visual, layout, interaction, and copy contract across
         <span class="mono">MainWindow</span>, <span class="mono">SensorDetailWindow</span>, <span class="mono">TurbineDetailWindow</span>,
-        and <span class="mono">AlertsManagementWindow</span>. Click any <strong>Teal Asset ID</strong> (<span class="mono">TUR-004</span>, <span class="mono">SUB-001</span>), <strong>Violet Tier-3 Controller</strong> (<span class="mono">TUR-004-IO-DRVT</span>), or <strong>Blue Sensor ID</strong> (<span class="mono">TUR-004-OIL-LVL</span>) below to test the <strong>Option P1</strong> power-user console shortcuts.
+        <span class="mono">WorkOrderDetailWindow</span>, and <span class="mono">AlertsManagementWindow</span>. Click any <strong>Teal Asset</strong> (<span class="mono">TUR-004</span>), <strong>Violet Tier-3 Controller</strong> (<span class="mono">TUR-004-IO-DRVT</span>), <strong>Blue Sensor</strong> (<span class="mono">TUR-004-OIL-LVL</span>), or <strong>Amber Work Order</strong> (<span class="mono">WO-0018</span>) below to test the <strong>Option P1</strong> power-user shortcuts.
       </p>
     </div>
     <div class="companion-card">
@@ -575,7 +585,7 @@
   <div class="rule-strip">
     <strong>Locked Contract Invariants:</strong>
     (1) Strictly factual Technical voice with zero redundant Asset IDs or Source/Sensor IDs inside descriptions (Asset and Source live in their structured metadata slots).
-    (2) <strong>Option P1 Power-User Entity Shortcuts:</strong> Clicking any real SCADA entity token in <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> opens its matching WPF console directly (subtle hover underline, zero extra buttons): <strong>Tier-2 Asset</strong> (<span class="mono">TUR-*</span> &rarr; <span class="mono">TurbineDetailWindow</span>; <span class="mono">SUB-*</span>/<span class="mono">BES-*</span>/<span class="mono">FDR-*</span>/<span class="mono">GEN-*</span> &rarr; <span class="mono">BessGridControlWindow</span>), <strong>Tier-3 Controller</strong> (&rarr; Sensors Matrix filtered to that controller), and <strong>Tier-4 Sensor</strong> (&rarr; <span class="mono">SensorDetailWindow</span>). Non-console entities (<span class="mono">CMD: UNIT EMERGENCY</span>, <span class="mono">SITE</span>, <span class="mono">FNC-001</span>) remain plain text.
+    (2) <strong>Option P1 Power-User Entity Shortcuts:</strong> Clicking any real SCADA/CMMS entity token in <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> opens its matching standard WPF console directly (subtle hover underline, zero extra buttons): <strong>Tier-2 Asset</strong> (<span class="mono">TUR-*</span> &rarr; <span class="mono">TurbineDetailWindow</span>; <span class="mono">SUB-*</span>/<span class="mono">BES-*</span>/<span class="mono">FDR-*</span>/<span class="mono">GEN-*</span> &rarr; <span class="mono">BessGridControlWindow</span>), <strong>Tier-3 Controller</strong> (&rarr; Sensors Matrix filtered to controller), <strong>Tier-4 Sensor</strong> (&rarr; <span class="mono">SensorDetailWindow</span>), and <strong>Work Order</strong> (<span class="mono">WO-*</span> used in <span class="mono">Source</span> for field crew tests, inspections, maintenance, security patrols, and dispatches &rarr; <span class="mono">WorkOrderDetailWindow</span>). Non-console sources (<span class="mono">CMD: UNIT EMERGENCY</span>) remain plain text.
     (3) Unintended non-operator events changing grid power output are <span class="mono">CRITICAL</span>.
     (4) Explicit <span class="mono">Breaker automatically opened to isolate ...</span> and <span class="mono">interlock engaged</span> wording (zero <span class="mono">latched</span> or <span class="mono">locked out</span>).
     (5) Raw engine/event-bus metadata hidden unless <span class="mono">-debug-ui</span> is active.
@@ -938,11 +948,11 @@
       engine: 'PLANT_BESS_GRID', eventType: 'USER_SENSOR_ALARM', rawMeta: 'ruleId: usr-001'
     },
     {
-      id: 'evt-8', day: 1, hhmm: '02:30', code: 'WX-102', severity: 'INFO', isLoto: false,
-      asset: 'MET-001', controller: 'MET-001-RTU', source: 'MET-001-RAIN', isSensor: true,
-      condition: '1.2 mm/h (>= 0.8 mm/h)',
-      summary: 'Site precipitation measured at 1.2 mm/h (light rain threshold >= 0.8 mm/h).',
-      engine: 'WEATHER_SITE', eventType: 'PRECIPITATION_INFO', rawMeta: 'precipMmph: 1.2'
+      id: 'evt-8', day: 1, hhmm: '02:30', code: 'YAW-105', severity: 'INFO', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-PLC-YAWN', source: 'WO-0018', isSensor: false, isWorkOrder: true,
+      condition: 'Load Test PASSED',
+      summary: 'Yaw storm backup battery load test complete (TUR-004-YAW-BATT; SoC 96 %, cell health 91 %; 90-day test window reset).',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'YAW_BATTERY_TEST_COMPLETE', rawMeta: 'workOrderId: WO-0018'
     },
     {
       id: 'evt-9', day: 1, hhmm: '02:31', code: 'LOTO-101', severity: 'LOTO', isLoto: true,
@@ -996,6 +1006,9 @@
   function renderSourceToken(a) {
     if (a.isSensor) {
       return `<span class="sensor-link" title="Click to open SensorDetailWindow for ${a.source}" onclick="event.stopPropagation();openSensorModal('${a.source}')">${a.source}</span>`;
+    }
+    if (a.isWorkOrder || /^WO-\d{4}$/.test(a.source)) {
+      return `<span class="wo-link" title="Click to open WorkOrderDetailWindow for ${a.source}" onclick="event.stopPropagation();openEntityModal('WORK_ORDER','${a.source}','${a.asset}')">${a.source}</span>`;
     }
     return `<span style="color:#CBD5E1;">${a.source}</span>`;
   }
@@ -1094,6 +1107,15 @@
       readEl.textContent = `WP_TAB_SENSORS filtered to ControllerModuleId = ${id}`;
       descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} switches to the standard Sensors Matrix filtered to all Tier-4 child sensors wired to ${id} (with live controller supervision status).`;
       footEl.textContent = 'Option P1: Tier-3 OT Controller Filter Shortcut';
+    } else if (kind === 'WORK_ORDER') {
+      st.textContent = 'WORK ORDER';
+      st.style.color = '#FCD34D'; st.style.borderColor = '#F59E0B'; st.style.background = '#2C210E';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: WorkOrderDetailWindow (Standard Work Order Details Page)';
+      nameEl.textContent = `${id} - Standard CMMS Work Order Details`;
+      subEl.textContent = `CMMS Work Order  •  Target Asset: ${parentAsset || 'SITE'}`;
+      readEl.textContent = `WorkOrderDetailWindow (src/ui/WorkOrderDetailWindow.xaml)`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} directly opens the standard WorkOrderDetailWindow showing crew assignment, status, links, cost, and full ticket log (replaces generic "Field Crew Test" labels consistently across tests, inspections, security patrols, and maintenance).`;
+      footEl.textContent = 'Option P1: CMMS Work Order Details Shortcut';
     }
     document.getElementById('sensor-modal-backdrop').classList.add('open');
   }
@@ -1127,9 +1149,11 @@
 
     const histSample = { ...INITIAL_ALARMS[4], ackHhmm: '02:28' };
     document.getElementById('spec-long-demo').innerHTML = `
-      <div class="mono" style="font-size:10px;color:var(--muted);">SENSOR-TRIGGERED (CLICKABLE P1 SOURCE)</div>
+      <div class="mono" style="font-size:10px;color:var(--muted);">SENSOR-TRIGGERED (CLICKABLE SENSOR ID)</div>
       ${renderLongL2(histSample, `<button class="scada-btn sm">Set Active</button>`)}
-      <div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">COMMAND-TRIGGERED (PLAIN SOURCE, READ-ONLY)</div>
+      <div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">WORK ORDER / FIELD CREW TEST (CLICKABLE WO-ID)</div>
+      ${renderLongL2(INITIAL_ALARMS[7], '')}
+      <div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">COMMAND-TRIGGERED (PLAIN CMD SOURCE)</div>
       ${renderLongL2(INITIAL_ALARMS[3], '')}
     `;
 
