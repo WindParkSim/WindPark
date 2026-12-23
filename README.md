@@ -60,12 +60,12 @@ WindPark is in active playtesting on Windows 11 (and Windows 10 64-bit), and we 
 
 Start in West Texas or take on a tougher US-state grid, and let us know what works, what trips you up, and what real-world wind or SCADA details you want to see next:
 
-- **Playtester setup notices, tips, debugging, diagnostic bundles, and source builds:** **[`PLAYTESTING.md`](PLAYTESTING.md)**
+- **Playtester setup notices, tips, debugging, diagnostic bundles, and source builds:** **[`docs/dev/PLAYTESTING.md`](docs/dev/PLAYTESTING.md)**
 - **Report a bug or request a feature:** **[GitHub Issues](https://github.com/WindParkSim/WindPark/issues)** (or email **`maintainers@windparksim.com`** if you do not have a GitHub account)
 
 ## For Developers and Contributors
 
-Technical architecture, repository layout, the five-engine Event Bus and Chaos Visibility Firewall, JSON Schema contracts, and build or release workflows live in **[`ARCHITECTURE.md`](ARCHITECTURE.md)**.
+Start at the **[Developer Documentation Hub](docs/dev/README.md)** for technical architecture ([`docs/dev/ARCHITECTURE.md`](docs/dev/ARCHITECTURE.md)), the codebase map ([`docs/dev/CODEBASE_MAP.md`](docs/dev/CODEBASE_MAP.md)), CLI flags and verification tools ([`docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`](docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md)), and contributor/DCO guidelines ([`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ## Security and Privacy
 

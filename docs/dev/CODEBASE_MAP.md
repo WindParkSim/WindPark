@@ -1,6 +1,6 @@
 # WindPark — Codebase Navigation Map
 
-Quick lookup mapping major WindPark subsystems and features to their canonical files to avoid exploratory searches.
+Compact lookup mapping major WindPark subsystems and features to their canonical files. For architecture rationale see [`ARCHITECTURE.md`](ARCHITECTURE.md); for CLI flags and tooling see [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md).
 
 ## 1. Core Simulation Loop, State & Determinism
 - **4-Stage Orchestrator:** `src/core/Orchestrator/SimulationOrchestrator.cs`
@@ -40,11 +40,12 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
   - Construction, Projects & Upgrades: `src/ui/FarmExpansionWindow.xaml(.cs)`, `src/ui/ViewModels/FarmExpansionViewModel.cs` + `.MatrixAndCatalog.cs`, `src/ui/NewProjectWalkthroughWindow.xaml(.cs)`, `src/ui/ViewModels/NewProjectWalkthroughViewModel.cs`, `src/ui/ViewModels/NewProjectTicketContext.cs`, `src/ui/ProjectCatalogBrowserWindow.xaml(.cs)`, `docs/help/construction-projects-guide.html`, `data/upgrades/upgrade-catalog.json`
 - **Walkthroughs, Audio, Diagnostics, Settings & Dialog Chrome:** `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs`, `src/ui/Helpers/DiagnosticExportHelper.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/ScadaTooltipController.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/Debug/DebugTag.cs`
 
-## 7. Schemas, Data Catalog, Backlog & Release Tooling
+## 7. Schemas, Data Catalog, Backlog & Developer Tooling
 - **JSON Schemas (Source of Truth):** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`
-- **Markdown-First Catalog → JSON Presets:** `docs/catalog/{maps,events,wrenches}/` → `uv run tools/catalog-generator/generate_presets.py` → `data/`
+- **Markdown-First Catalog -> JSON Presets:** `docs/catalog/{maps,events,wrenches}/` -> `uv run tools/catalog-generator/generate_presets.py` -> `data/`
 - **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
-- **Validators, Visual Capture, Performance Harness, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, `docs/dev/performance-profiling.md`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference), `docs/ui/scada-alarm-cards-mockup.html` (locked `BL-093` alarm card reference)
+- **Developer Docs & References:** `docs/dev/README.md`, `docs/dev/ARCHITECTURE.md`, `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, `docs/dev/performance-profiling.md`, `docs/dev/PLAYTESTING.md`, `docs/ui/action-btn-reference.html` (frozen visual reference), `docs/ui/scada-alarm-cards-mockup.html` (locked `BL-093` alarm card reference)
+- **Validators, Profiling, Visual Capture & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`
 
 ## 8. Lean Build & Test Iteration Commands
 - **Fast targeted loop during active edits:**
@@ -55,6 +56,7 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 - **Pre-commit full verification gate:**
   ```powershell
   uv run tools/schema-validator/validate.py
+  uv run tools/backlog/backlog.py validate
   uv run python -m unittest discover -s tests/backlog -v
   uv run python -m unittest discover -s tests/perf -v
   dotnet build WindPark.sln -c Release --nologo

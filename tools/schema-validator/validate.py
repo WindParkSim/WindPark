@@ -697,13 +697,13 @@ def _expand_map_path(raw: str) -> list[str]:
 
 
 def validate_codebase_map(errs: ValidationErrorList) -> int:
-    map_path = REPO_ROOT / "CODEBASE_MAP.md"
+    map_path = REPO_ROOT / "docs" / "dev" / "CODEBASE_MAP.md"
     if not map_path.exists():
         return 0
     raw_bytes = map_path.read_bytes()
     if len(raw_bytes) > CODEBASE_MAP_WARN_BYTES:
         errs.add_warning(
-            f"CODEBASE_MAP.md is {len(raw_bytes) / 1024.0:.1f} KB (soft budget {CODEBASE_MAP_WARN_BYTES // 1024} KB). "
+            f"docs/dev/CODEBASE_MAP.md is {len(raw_bytes) / 1024.0:.1f} KB (soft budget {CODEBASE_MAP_WARN_BYTES // 1024} KB). "
             "Keep it a compact entry-point map rather than a full directory listing."
         )
     text = raw_bytes.decode("utf-8")
@@ -711,7 +711,7 @@ def validate_codebase_map(errs: ValidationErrorList) -> int:
     prose = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
     tokens = re.findall(r"`([^`\r\n]+)`", prose)
     path_prefixes = ("src/", "schemas/", "docs/", "data/", "tools/", "tests/")
-    exact_files = {"BACKLOG.md", "CODEBASE_MAP.md"}
+    exact_files = {"BACKLOG.md", "CONTRIBUTING.md", "README.md", "SECURITY.md"}
 
     checked = 0
     for token in tokens:
@@ -724,11 +724,11 @@ def validate_codebase_map(errs: ValidationErrorList) -> int:
             checked += 1
             if "*" in candidate:
                 if not any(REPO_ROOT.glob(candidate)):
-                    errs.add(f"CODEBASE_MAP.md: glob '{candidate}' matched no files")
+                    errs.add(f"docs/dev/CODEBASE_MAP.md: glob '{candidate}' matched no files")
             else:
                 target = REPO_ROOT / candidate.rstrip("/")
                 if not target.exists():
-                    errs.add(f"CODEBASE_MAP.md: referenced path '{candidate}' does not exist")
+                    errs.add(f"docs/dev/CODEBASE_MAP.md: referenced path '{candidate}' does not exist")
     return checked
 
 
