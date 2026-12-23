@@ -693,14 +693,6 @@
     const cur = reviewState[id] || {};
     if (cur.status === status) {
       delete reviewState[id];
-    } else if (kind === 'WORK_ORDER') {
-      st.textContent = 'WORK ORDER';
-      st.style.color = '#FCD34D'; st.style.borderColor = '#F59E0B'; st.style.background = '#2C210E';
-      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: WorkOrderDetailWindow (Standard Work Order Details)';
-      title.textContent = `${a.sensor} - Standard Work Order Details`;
-      sub.textContent = `Work Order Source  •  Target Asset: ${a.asset}  •  Alarm: ${a.displayCode}`;
-      read.textContent = `WorkOrderDetailWindow (src/ui/WorkOrderDetailWindow.xaml)  |  ${a.sensor}`;
-      desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.sensor} opens the existing standard WorkOrderDetailWindow directly (scope, assigned crew, LOTO/weather gates, blockers, cost, and completion log).`;
     } else {
       reviewState[id] = { status, comment: cur.comment || '' };
     }
@@ -766,14 +758,6 @@
     let text;
     if (flagged.length === 0) {
       text = 'BL-093 Page 2 Audit: Zero alarms flagged for changes. All proposed copy approved.';
-    } else if (kind === 'WORK_ORDER') {
-      st.textContent = 'WORK ORDER';
-      st.style.color = '#FCD34D'; st.style.borderColor = '#F59E0B'; st.style.background = '#2C210E';
-      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: WorkOrderDetailWindow (Standard Work Order Details)';
-      title.textContent = `${a.sensor} - Standard Work Order Details`;
-      sub.textContent = `Work Order Source  •  Target Asset: ${a.asset}  •  Alarm: ${a.displayCode}`;
-      read.textContent = `WorkOrderDetailWindow (src/ui/WorkOrderDetailWindow.xaml)  |  ${a.sensor}`;
-      desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.sensor} opens the existing standard WorkOrderDetailWindow directly (scope, assigned crew, LOTO/weather gates, blockers, cost, and completion log).`;
     } else {
       text = 'BL-093 Page 2 Audit Flagged Items:\n' + flagged.map(a => {
         const c = (reviewState[a.id].comment || '').trim() || '(no comment)';
