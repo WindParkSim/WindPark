@@ -501,8 +501,9 @@ public sealed partial class PlantBessGridEngine
                 }));
         }
 
-        if ((prevSubTel.MainXfmrTopOilTempC < 105.0 && nextXfmrOilC >= 105.0)
-            || (prevSubTel.MainXfmrDgaH2Ppm < 350.0 && nextDgaPpm >= 350.0))
+        bool xfmrOilTripped = prevSubTel.MainXfmrTopOilTempC < 105.0 && nextXfmrOilC >= 105.0;
+        bool xfmrDgaTripped = prevSubTel.MainXfmrDgaH2Ppm < 350.0 && nextDgaPpm >= 350.0;
+        if (xfmrOilTripped || xfmrDgaTripped)
         {
             int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
             if (subIdx >= 0)
@@ -510,22 +511,46 @@ public sealed partial class PlantBessGridEngine
                 assets[subIdx] = assets[subIdx] with { Faulted = true, BreakerClosed = false };
                 subAsset = assets[subIdx];
             }
-            emitted.Add(new EventEnvelope(
-                EventId: $"xfmr-401-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "SUBSTATION_XFMR_THERMAL_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "XFMR-401",
-                Summary: $"SUB-001: Main 138 kV XFMR over-temp/DGA protective trip (Oil {nextXfmrOilC:F1} °C, DGA H₂ {nextDgaPpm:F0} ppm). POI breaker opened.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "Main 138kV XFMR Top-Oil & Winding RTD (SUB-001-RTU-XFMR)",
-                    ["sensorId"] = "SUB-001-XFMR-OIL",
-                    ["controllerModuleId"] = "SUB-001-RTU-XFMR"
-                }));
+            if (xfmrOilTripped)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"xfmr-401-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "SUBSTATION_XFMR_THERMAL_TRIP",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "XFMR-401",
+                    Summary: $"Main 138 kV transformer top-oil temperature at {nextXfmrOilC:F1} C (critical limit >= 105.0 C). POI breaker automatically opened to isolate substation.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Main 138 kV XFMR Top-Oil RTD (SUB-001-RTU-XFMR)",
+                        ["sensorId"] = "SUB-001-XFMR-OIL",
+                        ["readingDisplay"] = $"{nextXfmrOilC:F1} C (crit >= 105.0 C)",
+                        ["controllerModuleId"] = "SUB-001-RTU-XFMR"
+                    }));
+            }
+            if (xfmrDgaTripped)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"xfmr-402-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: "SUB-001",
+                    EventType: "SUBSTATION_XFMR_DGA_TRIP",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "XFMR-402",
+                    Summary: $"Main 138 kV transformer dissolved gas (H2) at {nextDgaPpm:F0} ppm (critical limit >= 350 ppm). POI breaker automatically opened to isolate substation.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Main 138 kV XFMR DGA H2 Monitor (SUB-001-RTU-XFMR)",
+                        ["sensorId"] = "SUB-001-XFMR-DGA",
+                        ["readingDisplay"] = $"{nextDgaPpm:F0} ppm H2 (crit >= 350)",
+                        ["controllerModuleId"] = "SUB-001-RTU-XFMR"
+                    }));
+            }
         }
         bool buchholzOk = !(subAsset?.Faulted == true || subAsset?.FireActive == true);
         double nextSf6Bar = (subAsset?.Faulted == true) ? 4.85 : 6.20;

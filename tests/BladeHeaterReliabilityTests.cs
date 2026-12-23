@@ -137,7 +137,7 @@ public sealed class BladeHeaterReliabilityTests
                 if (w.TurbineFleet.Turbines[0].BladeHeaterFaulted)
                 {
                     failures++;
-                    if (res.EmittedEvents.Any(e => e.AlarmCode == "HTR-401" && e.Metadata?["sensorId"] == $"{templateUnit.TurbineId}-HTR-HRS"))
+                    if (res.EmittedEvents.Any(e => e.AlarmCode == "HTR-401" && e.Metadata?["sensorId"] == $"{templateUnit.TurbineId}-HEAT-RLY"))
                     {
                         sawHtr401 = true;
                     }
@@ -148,7 +148,7 @@ public sealed class BladeHeaterReliabilityTests
 
         double rate = failures / (double)trials;
         Assert.InRange(rate, 0.63, 0.87);
-        Assert.True(sawHtr401, "Expected HTR-401 linked to TUR-XXX-HTR-HRS on burnout");
+        Assert.True(sawHtr401, "Expected HTR-401 linked to TUR-XXX-HEAT-RLY on burnout");
     }
 
     [Fact]

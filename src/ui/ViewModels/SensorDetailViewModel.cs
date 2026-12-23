@@ -86,6 +86,11 @@ public sealed class SensorDetailViewModel : ObservableBase
         _session = session;
         _canonicalSensorId = ScadaSensorStatusBuilder.NormalizeSensorId(sensorId);
         _debugUiEnabled = debugUiEnabled;
+        AlertHistory.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasAlertsVisibility));
+            OnPropertyChanged(nameof(HasNoAlertsVisibility));
+        };
         RefreshFromSnapshot(session.CurrentSnapshot);
     }
 

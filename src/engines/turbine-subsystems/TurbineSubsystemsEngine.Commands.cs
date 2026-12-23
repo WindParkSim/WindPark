@@ -158,12 +158,13 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.CRITICAL,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "PITCH-401",
-                            Summary: $"{current.TurbineId}: Pitch safety lockout engaged. Repeated pitch hydraulic trips ({nextTrips}x, reserve {nextReserve:F0}%, delta {nextDelta:F1}°). Remote restart blocked.",
+                            Summary: $"Pitch safety limit reached (reserve {nextReserve:F0} %; critical limit <= 50.0 %). Pitch protection interlock engaged; remote restart disabled.",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = $"{current.TurbineId}-PLC-PTCH",
                                 ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
-                                ["sensorSource"] = $"Hub Pitch Backup Battery/Accumulator Reserve ({current.TurbineId}-PLC-PTCH)"
+                                ["readingDisplay"] = $"{nextReserve:F0}% (crit <= 50.0%)",
+                                ["sensorSource"] = $"Hub Pitch Backup Reserve ({current.TurbineId}-PLC-PTCH)"
                             }));
                     }
                     else
@@ -177,12 +178,13 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.WARNING,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "PITCH-201",
-                            Summary: $"{current.TurbineId}: Hydraulic pitch accumulator pressure dip detected (trip #{nextTrips}, reserve {nextReserve:F0}%, blade delta {nextDelta:F1}°).",
+                            Summary: $"Pitch backup accumulator reserve at {nextReserve:F0} % (warning threshold <= 75.0 %).",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = $"{current.TurbineId}-PLC-PTCH",
                                 ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
-                                ["sensorSource"] = $"Hub Pitch Backup Battery/Accumulator Reserve ({current.TurbineId}-PLC-PTCH)"
+                                ["readingDisplay"] = $"{nextReserve:F0}% (warn <= 75.0%)",
+                                ["sensorSource"] = $"Hub Pitch Backup Reserve ({current.TurbineId}-PLC-PTCH)"
                             }));
                     }
                 }
@@ -190,7 +192,7 @@ public sealed partial class TurbineSubsystemsEngine
                     && ev.Metadata.TryGetValue("wrenchId", out var yWid)
                     && string.Equals(yWid, "yaw-cable-twist-limit-hang", StringComparison.OrdinalIgnoreCase))
                 {
-                    // BL-030: Down-Tower Yaw Cable-Twist Limit Switch Hang (YAW-301)
+                    // BL-030: Down-Tower Yaw Cable Twist Limit Switch Fault (YAW-301, promoted to CRITICAL)
                     tel = current.SafeTelemetry;
                     double stuckTwist = Math.CopySign(Math.Max(Math.Abs(tel.CableTwistTurns), 2.85), tel.CableTwistTurns == 0.0 ? 1.0 : tel.CableTwistTurns);
                     current = current with
@@ -207,16 +209,18 @@ public sealed partial class TurbineSubsystemsEngine
                         SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                         TargetEntityId: current.TurbineId,
                         EventType: "YAW_CABLE_TWIST_LIMIT_HANG",
-                        Severity: AlarmSeverity.WARNING,
+                        Severity: AlarmSeverity.CRITICAL,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "YAW-301",
-                        Summary: $"{current.TurbineId}: Down-tower yaw cable-twist limit switch hung at {stuckTwist:+0.00;-0.00} turns.",
+                        Summary: $"Yaw cable twist limit switch fault (reading frozen at {stuckTwist:+0.00;-0.00} turns). Automated protective shutdown in progress.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = $"{current.TurbineId}-PLC-YAWN",
                             ["sensorId"] = $"{current.TurbineId}-YAW-TWIST",
+                            ["readingDisplay"] = $"{stuckTwist:+0.00;-0.00} turns (frozen)",
                             ["sensorSource"] = $"Yaw Cable Twist Counter ({current.TurbineId}-PLC-YAWN)"
                         }));
+                    EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "yaw-301");
                 }
                 else if (string.Equals(wCat, "MECHANICAL_ELECTRICAL_GLITCHES", StringComparison.OrdinalIgnoreCase))
                 {
@@ -232,11 +236,16 @@ public sealed partial class TurbineSubsystemsEngine
                         SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                         TargetEntityId: current.TurbineId,
                         EventType: "TURBINE_GLITCH_TRIP",
-                        Severity: AlarmSeverity.WARNING,
+                        Severity: AlarmSeverity.CRITICAL,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "TUR-205" : wCode,
-                        Summary: $"{current.TurbineId}: {wText ?? "Transient mechanical/electrical protective trip initiated."}",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Turbine Master PLC ({current.TurbineId}-PLC-MAIN)" }));
+                        Summary: "Transient subsystem protection fault detected. Automated protective shutdown in progress.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
+                            ["sensorSource"] = "Turbine Protection Relay"
+                        }));
+                    EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "tur-205");
                 }
                 else if (string.Equals(wCat, "WEATHER_PULSES", StringComparison.OrdinalIgnoreCase)
                     && ev.Metadata.TryGetValue("wrenchId", out var hWid))
@@ -298,13 +307,15 @@ public sealed partial class TurbineSubsystemsEngine
                         Severity: AlarmSeverity.CRITICAL,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "VIB-401",
-                        Summary: $"{current.TurbineId}: Excessive rotor/drivetrain vibration trip ({tel.GearboxVibrationMmS:F1} mm/s). Protective shutdown initiated.",
+                        Summary: $"Drivetrain CMS vibration at {tel.GearboxVibrationMmS:F1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
                         Metadata: new Dictionary<string, string>
                         {
-                            ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
-                            ["sensorId"] = $"{current.TurbineId}-VIB-MAIN",
-                            ["sensorSource"] = $"Main Bearing & Rotor CMS Vibration ({current.TurbineId}-RTU-CMS)"
+                            ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
+                            ["sensorId"] = $"{current.TurbineId}-CMS-VIB",
+                            ["readingDisplay"] = $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)",
+                            ["sensorSource"] = $"Drivetrain CMS Vibration ({current.TurbineId}-IO-DRVT)"
                         }));
+                    EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "vib-401");
                 }
                 else if (string.Equals(eid, "latent-defect-manifest", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
@@ -336,13 +347,15 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.CRITICAL,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "VIB-302",
-                            Summary: $"{current.TurbineId}: High-load coupling/alignment vibration trip ({tel.GearboxVibrationMmS:F1} mm/s). Protective shutdown initiated.",
+                            Summary: $"Drivetrain CMS vibration at {tel.GearboxVibrationMmS:F1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
                             Metadata: new Dictionary<string, string>
                             {
-                                ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
-                                ["sensorId"] = $"{current.TurbineId}-VIB-MAIN",
-                                ["sensorSource"] = $"Main Bearing & Coupling CMS Vibration ({current.TurbineId}-RTU-CMS)"
+                                ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
+                                ["sensorId"] = $"{current.TurbineId}-CMS-VIB",
+                                ["readingDisplay"] = $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)",
+                                ["sensorSource"] = $"Drivetrain CMS Vibration ({current.TurbineId}-IO-DRVT)"
                             }));
+                        EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "vib-302");
                     }
                 }
                 else if (string.Equals(eid, "lightning-strike-lps-surge", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
@@ -375,24 +388,26 @@ public sealed partial class TurbineSubsystemsEngine
                         Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "PITCH-201",
-                        Summary: $"{current.TurbineId}: Pitch backup battery/accumulator reserve critically low ({degradedReserve:F0}%).",
+                        Summary: $"Pitch backup accumulator reserve at {degradedReserve:F0} % (warning threshold <= 75.0 %).",
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = $"{current.TurbineId}-PLC-PTCH",
                             ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
-                            ["sensorSource"] = $"Hub Pitch Backup Battery/Accumulator Reserve ({current.TurbineId}-PLC-PTCH)"
+                            ["readingDisplay"] = $"{degradedReserve:F0}% (warn <= 75.0%)",
+                            ["sensorSource"] = $"Hub Pitch Backup Reserve ({current.TurbineId}-PLC-PTCH)"
                         }));
                 }
                 else if (string.Equals(eid, "legacy-gearbox-fatigue-cluster", StringComparison.OrdinalIgnoreCase)
                     && current.ModelId.Contains("legacy", StringComparison.OrdinalIgnoreCase))
                 {
                     var curTel = current.SafeTelemetry;
+                    double nextOilTempC = Math.Min(96.0, curTel.GearboxOilTempC + 11.0);
                     current = current with
                     {
                         Telemetry = curTel with
                         {
                             GearboxWearPct = Math.Min(98.0, curTel.GearboxWearPct + 12.0),
-                            GearboxOilTempC = Math.Min(96.0, curTel.GearboxOilTempC + 11.0),
+                            GearboxOilTempC = nextOilTempC,
                             GearboxVibrationMmS = Math.Min(9.5, curTel.GearboxVibrationMmS + 2.2)
                         }
                     };
@@ -405,15 +420,20 @@ public sealed partial class TurbineSubsystemsEngine
                         Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "GBX-204",
-                        Summary: $"{current.TurbineId}: Legacy 1.5 MW gearbox bearing wear and oil temperature spike detected.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Drivetrain CMS ({current.TurbineId}-IO-DRIVETRAIN)" }));
+                        Summary: $"Gearbox sump oil temperature elevated to {nextOilTempC:F1} C (warning threshold >= 85.0 C).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{current.TurbineId}-IO-DRVT",
+                            ["sensorId"] = $"{current.TurbineId}-OIL-TEMP",
+                            ["readingDisplay"] = $"{nextOilTempC:F1} C (warn >= 85.0 C)",
+                            ["sensorSource"] = $"Gearbox Sump Oil Temp RTD ({current.TurbineId}-IO-DRVT)"
+                        }));
                 }
                 else if (targetsThisUnit
                     && ev.Metadata.TryGetValue("forcesTrip", out var ft)
                     && string.Equals(ft, "true", StringComparison.OrdinalIgnoreCase))
                 {
                     ev.Metadata.TryGetValue("alarmCode", out var ac);
-                    ev.Metadata.TryGetValue("alarmText", out var at);
                     current = current with
                     {
                         OperationalState = TurbineOperationalState.FAULT_TRIP,
@@ -429,8 +449,13 @@ public sealed partial class TurbineSubsystemsEngine
                         Severity: AlarmSeverity.CRITICAL,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: string.IsNullOrWhiteSpace(ac) ? "TUR-401" : ac,
-                        Summary: $"{current.TurbineId}: {at ?? "Unit tripped on active subsystem fault."}",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Turbine Master PLC ({current.TurbineId}-PLC-MAIN)" }));
+                        Summary: "Critical subsystem protection fault detected. Automated protective shutdown in progress.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{current.TurbineId}-PLC-CONV",
+                            ["sensorSource"] = "Turbine Protection Relay"
+                        }));
+                    EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "tur-401");
                 }
             }
         }
@@ -777,11 +802,8 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GEAR-105",
-                            Summary: $"{current.TurbineId}: Gearbox kidney-loop oil flush & filtration complete. Ferrous wear debris cleared (8.0 ppm) and early bearing micro-pitting arrested.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "Field Crew Service Sign-Off (Drivetrain Filtration)"
-                            }));
+                            Summary: $"Gearbox kidney-loop oil flush and filtration complete. {current.TurbineId}-OIL-DEBRIS cleared to nominal.",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else
                     {
@@ -898,11 +920,8 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "HVAC-105",
-                                Summary: $"{current.TurbineId}: HVAC/damper test skipped — model {current.ModelId} uses passive louver ventilation.",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)"
-                                }));
+                                Summary: $"HVAC/damper test skipped: model {current.ModelId} uses passive louver ventilation.",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -923,13 +942,11 @@ public sealed partial class TurbineSubsystemsEngine
                                         Severity: AlarmSeverity.CRITICAL,
                                         Visibility: EventVisibility.PLAYER_SCADA,
                                         AlarmCode: "HVAC-401",
-                                        Summary: $"{current.TurbineId}: Active HVAC chiller failed to start during damper/cooling test ({daysUnchecked}d untested). Cooling service required.",
-                                        Metadata: new Dictionary<string, string>
-                                        {
-                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
-                                            ["sensorId"] = $"{current.TurbineId}-HVAC-HRS",
-                                            ["sensorSource"] = $"Nacelle HVAC Chiller Runtime Hours ({current.TurbineId}-IO-NENV)"
-                                        }));
+                                        Summary: "Nacelle HVAC chiller failed to run during load test (status OFF, output 0 kW).",
+                                        Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle HVAC Chiller Run Status ({current.TurbineId}-IO-NENV)",
+                                            controllerModuleId: $"{current.TurbineId}-IO-NENV",
+                                            sensorId: $"{current.TurbineId}-HVAC-RUN",
+                                            readingDisplay: "OFF (FAULT)")));
                                 }
                                 if (!damperJam && input.Rng.NextUnitDouble() < 0.30)
                                 {
@@ -943,13 +960,11 @@ public sealed partial class TurbineSubsystemsEngine
                                         Severity: AlarmSeverity.CRITICAL,
                                         Visibility: EventVisibility.PLAYER_SCADA,
                                         AlarmCode: "HVAC-402",
-                                        Summary: $"{current.TurbineId}: Nacelle intake louver damper actuator jammed during exercise test ({daysUnchecked}d untested). Cooling filter/damper service required.",
-                                        Metadata: new Dictionary<string, string>
-                                        {
-                                            ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
-                                            ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
-                                            ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
-                                        }));
+                                        Summary: "Nacelle intake louver damper actuator failed to reach commanded position during test.",
+                                        Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle Intake Louver Damper Position ({current.TurbineId}-IO-NENV)",
+                                            controllerModuleId: $"{current.TurbineId}-IO-NENV",
+                                            sensorId: $"{current.TurbineId}-DAMP-POS",
+                                            readingDisplay: "JAMMED")));
                                 }
                             }
 
@@ -979,12 +994,9 @@ public sealed partial class TurbineSubsystemsEngine
                                     Severity: AlarmSeverity.INFO,
                                     Visibility: EventVisibility.PLAYER_SCADA,
                                     AlarmCode: "HVAC-105",
-                                    Summary: $"{current.TurbineId}: Nacelle HVAC & damper actuator test PASSED ({nextSvc:F1}/720 hr wear since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
-                                    Metadata: new Dictionary<string, string>
-                                    {
-                                        ["sensorSource"] = "Field Crew Test Report (Nacelle HVAC)",
-                                        ["hvacServiceHours"] = $"{nextSvc:F1}"
-                                    }));
+                                    Summary: $"Nacelle HVAC and intake damper test passed ({nextSvc:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
+                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                        extraKey: "hvacServiceHours", extraValue: $"{nextSvc:F1}")));
                             }
                         }
                     }
@@ -1047,11 +1059,8 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "YAW-105",
-                                Summary: $"{current.TurbineId}: Yaw backup battery test skipped — model {current.ModelId} does not have an external yaw storm backup battery.",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["sensorSource"] = "Field Crew Test Report (Yaw Backup Battery)"
-                                }));
+                                Summary: $"Yaw backup battery test skipped: model {current.ModelId} does not include an external yaw storm backup battery.",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -1070,12 +1079,9 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: current.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "YAW-105",
-                                Summary: $"{current.TurbineId}: Yaw storm backup battery load test complete — SoC {current.YawBackupBatterySocPct:F0}%, Cell Health {current.YawBackupBatteryHealthPct:F0}% (90-day test window reset).",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["sensorSource"] = "Field Crew Test Report (Yaw Backup Battery)",
-                                    ["yawBatteryHealthPct"] = $"{current.YawBackupBatteryHealthPct:F0}%"
-                                }));
+                                Summary: $"Yaw storm backup battery load test complete ({current.TurbineId}-YAW-BATT; SoC {current.YawBackupBatterySocPct:F0} %, cell health {current.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                    extraKey: "yawBatteryHealthPct", extraValue: $"{current.YawBackupBatteryHealthPct:F0}%")));
                         }
                     }
                     else
@@ -1156,11 +1162,8 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "HTR-105",
-                                Summary: $"{current.TurbineId}: Blade heater test skipped — model {current.ModelId} is not equipped with electro-thermal blade heaters.",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)"
-                                }));
+                                Summary: $"Blade heater test skipped: model {current.ModelId} is not equipped with electro-thermal blade heaters.",
+                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -1178,13 +1181,11 @@ public sealed partial class TurbineSubsystemsEngine
                                     Severity: AlarmSeverity.CRITICAL,
                                     Visibility: EventVisibility.PLAYER_SCADA,
                                     AlarmCode: "HTR-401",
-                                    Summary: $"{current.TurbineId}: Blade heater contactor failed to engage during pre-winter load test ({daysUnchecked}d untested). Heater service required.",
-                                    Metadata: new Dictionary<string, string>
-                                    {
-                                        ["controllerModuleId"] = $"{current.TurbineId}-RTU-CMS",
-                                        ["sensorId"] = $"{current.TurbineId}-HTR-HRS",
-                                        ["sensorSource"] = $"Blade Heater Runtime Hours ({current.TurbineId}-RTU-CMS)"
-                                    }));
+                                    Summary: "Blade anti-ice heater contactor failed to engage during load test (output 0 kW).",
+                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Blade Anti-Ice Heater Relay ({current.TurbineId}-PLC-PTCH)",
+                                        controllerModuleId: $"{current.TurbineId}-PLC-PTCH",
+                                        sensorId: $"{current.TurbineId}-HEAT-RLY",
+                                        readingDisplay: "FAULT (0 kW)")));
                             }
 
                             double nextRunHrs = testFailed ? current.BladeHeaterRuntimeHours : Math.Round(current.BladeHeaterRuntimeHours + 0.5, 3);
@@ -1211,12 +1212,9 @@ public sealed partial class TurbineSubsystemsEngine
                                     Severity: AlarmSeverity.INFO,
                                     Visibility: EventVisibility.PLAYER_SCADA,
                                     AlarmCode: "HTR-105",
-                                    Summary: $"{current.TurbineId}: Blade heater load test PASSED (0.5 hr run; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr safe margin; 90-day test window reset).",
-                                    Metadata: new Dictionary<string, string>
-                                    {
-                                        ["sensorSource"] = "Field Crew Test Report (Blade Anti-Ice)",
-                                        ["bladeHeaterServiceHours"] = $"{nextSvcHrs:F1}"
-                                    }));
+                                    Summary: $"Electro-thermal blade heater load test passed ({current.TurbineId}-HTR-HRS; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
+                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                        extraKey: "bladeHeaterServiceHours", extraValue: $"{nextSvcHrs:F1}")));
                             }
                         }
                     }
@@ -1242,11 +1240,8 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "HTR-106",
-                            Summary: $"{current.TurbineId}: Blade heater element & contactor service complete. 30-day (720 hr) safe runtime window reset and any HTR-401 fault cleared.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "Field Crew Service Sign-Off (Blade Anti-Ice)"
-                            }));
+                            Summary: $"Blade heater element and contactor service complete. {current.TurbineId}-HTR-HRS service timer reset and HTR-401 fault cleared.",
+                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else
                     {
@@ -1473,12 +1468,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "HVAC-402",
-                                Summary: $"{current.TurbineId}: Intake damper actuator jammed — cannot switch airflow to {parsedHvac} until cooling filter/damper service completes.",
+                                Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
                                 Metadata: new Dictionary<string, string>
                                 {
                                     ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
-                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
-                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                    ["sensorId"] = $"{current.TurbineId}-DAMP-POS",
+                                    ["commandSource"] = "SET_HVAC_MODE",
+                                    ["readingDisplay"] = "JAMMED",
+                                    ["sensorSource"] = $"Nacelle Intake Louver Damper Position ({current.TurbineId}-IO-NENV)"
                                 }));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
@@ -1499,12 +1496,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.CRITICAL,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "HVAC-402",
-                                Summary: $"{current.TurbineId}: Intake louver damper actuator jammed while switching to {parsedHvac} ({damperUncheckedDays}d since last test/service; > 90-day window).",
+                                Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
                                 Metadata: new Dictionary<string, string>
                                 {
                                     ["controllerModuleId"] = $"{current.TurbineId}-IO-NENV",
-                                    ["sensorId"] = $"{current.TurbineId}-AIR-FILT",
-                                    ["sensorSource"] = $"Nacelle Intake Air Filter ΔP ({current.TurbineId}-IO-NENV)"
+                                    ["sensorId"] = $"{current.TurbineId}-DAMP-POS",
+                                    ["commandSource"] = "SET_HVAC_MODE",
+                                    ["readingDisplay"] = "JAMMED",
+                                    ["sensorSource"] = $"Nacelle Intake Louver Damper Position ({current.TurbineId}-IO-NENV)"
                                 }));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
@@ -1785,10 +1784,12 @@ public sealed partial class TurbineSubsystemsEngine
                         Severity: AlarmSeverity.INFO,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-101",
-                        Summary: $"{current.TurbineId}: LOTO engaged. Breaker locked open, holding brake latched.",
+                        Summary: "Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged.",
                         Metadata: new Dictionary<string, string>
                         {
-                            ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"
+                            ["commandSource"] = "ENGAGE_LOTO",
+                            ["isLoto"] = "true",
+                            ["sensorSource"] = "CMD: ENGAGE_LOTO"
                         }));
                     break;
 
@@ -1810,10 +1811,12 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "LOTO-104",
-                            Summary: $"{current.TurbineId}: LOTO removed by operator. Unit returned to parked control.",
+                            Summary: "Lock-Out / Tag-Out removed. Unit returned to parked control.",
                             Metadata: new Dictionary<string, string>
                             {
-                                ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"
+                                ["commandSource"] = "REMOVE_LOTO",
+                                ["isLoto"] = "true",
+                                ["sensorSource"] = "CMD: REMOVE_LOTO"
                             }));
                     }
                     break;
@@ -1929,11 +1932,13 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: AlarmSeverity.EMERGENCY,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "FIRE-902",
-                                Summary: $"{current.TurbineId}: Nacelle brake fire detected during high-wind E-Stop ({effectiveWind:F1} m/s). Unit locked out.",
+                                Summary: "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).",
                                 Metadata: new Dictionary<string, string>
                                 {
-                                    ["sensorSource"] = $"Nacelle Optical Smoke & Brake Thermal Detector (FD-902 @ {current.TurbineId})",
-                                    ["windSpeedMps"] = $"{effectiveWind:F1} m/s",
+                                    ["controllerModuleId"] = $"{current.TurbineId}-PLC-YAWN",
+                                    ["sensorId"] = $"{current.TurbineId}-SMOKE-OPT",
+                                    ["readingDisplay"] = "SMOKE / FLAME ALARM",
+                                    ["sensorSource"] = $"Nacelle Optical Smoke Detector ({current.TurbineId}-PLC-YAWN)",
                                     ["brakeDiscTempC"] = "245.0 °C"
                                 }));
                         }
@@ -1970,13 +1975,12 @@ public sealed partial class TurbineSubsystemsEngine
                                 Severity: isHighWind ? AlarmSeverity.WARNING : AlarmSeverity.ADVISORY,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "BRAKE-201",
-                                Summary: isHighWind
-                                    ? $"{current.TurbineId}: High-wind E-Stop activated ({effectiveWind:F1} m/s). Heavy emergency brake engaged (disc {brakeDiscTemp:F0} °C). Unit locked out."
-                                    : $"{current.TurbineId}: E-Stop activated. Heavy emergency brake engaged, breaker opened. Unit locked out.",
+                                Summary: $"E-Stop activated. Emergency braking engaged (disc temp {brakeDiscTemp:F1} C). Breaker automatically opened to isolate unit. E-Stop safety interlock engaged; remote restart disabled.",
                                 Metadata: new Dictionary<string, string>
                                 {
-                                    ["sensorSource"] = $"High-Speed Shaft Mechanical Brake Controller ({current.TurbineId})",
-                                    ["windSpeedMps"] = $"{effectiveWind:F1} m/s",
+                                    ["commandSource"] = "UNIT EMERGENCY",
+                                    ["readingDisplay"] = $"Disc {brakeDiscTemp:F1} C",
+                                    ["sensorSource"] = "CMD: UNIT EMERGENCY",
                                     ["brakeDiscTempC"] = $"{brakeDiscTemp:F1} °C"
                                 }));
                         }

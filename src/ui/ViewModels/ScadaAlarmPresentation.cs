@@ -207,7 +207,14 @@ public static class ScadaAlarmPresentation
 
         // Resolve canonical sensor / controller / work order / command metadata
         string? explicitSensorId = GetMeta(ev.Metadata, "sensorId");
-        if (string.IsNullOrWhiteSpace(explicitSensorId))
+        string? workOrderId = GetMeta(ev.Metadata, "workOrderId");
+        string? commandSource = GetMeta(ev.Metadata, "commandSource");
+
+        if (!string.IsNullOrWhiteSpace(explicitSensorId))
+        {
+            explicitSensorId = ScadaSensorStatusBuilder.NormalizeSensorId(explicitSensorId);
+        }
+        else if (string.IsNullOrWhiteSpace(workOrderId) && string.IsNullOrWhiteSpace(commandSource))
         {
             var resolvedIds = SensorAlertHistoryStore.ResolveSensorIdsForEvent(ev);
             if (resolvedIds.Count > 0 && IsClickableSensorId(resolvedIds[0]))
@@ -215,12 +222,7 @@ public static class ScadaAlarmPresentation
                 explicitSensorId = resolvedIds[0];
             }
         }
-        else
-        {
-            explicitSensorId = ScadaSensorStatusBuilder.NormalizeSensorId(explicitSensorId);
-        }
 
-        string? workOrderId = GetMeta(ev.Metadata, "workOrderId");
         if (string.IsNullOrWhiteSpace(workOrderId) && !string.IsNullOrWhiteSpace(ev.Summary))
         {
             var m = EmbeddedWorkOrderRegex.Match(ev.Summary);
@@ -233,8 +235,6 @@ public static class ScadaAlarmPresentation
         {
             workOrderId = workOrderId.Trim().ToUpperInvariant();
         }
-
-        string? commandSource = GetMeta(ev.Metadata, "commandSource");
         string? controllerId = GetMeta(ev.Metadata, "controllerModuleId");
         if (!string.IsNullOrWhiteSpace(controllerId))
         {

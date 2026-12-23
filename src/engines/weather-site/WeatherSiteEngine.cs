@@ -1080,11 +1080,11 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                         Severity: AlarmSeverity.EMERGENCY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "FIRE-405",
-                        Summary: "SITE: Active brush wildfire front approaching wind park perimeter.",
+                        Summary: "Active brush wildfire front approaching plant perimeter. Dispatch Emergency Services (Fire / 911).",
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = "MET-001-RTU",
-                            ["sensorSource"] = "Site Perimeter Thermal & Met Mast Station (MET-001-RTU)"
+                            ["sensorSource"] = "Emergency Fire Notice"
                         }));
                 }
                 else if (string.Equals(eid, "migratory-raptor-peak-window", StringComparison.OrdinalIgnoreCase))

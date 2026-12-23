@@ -90,7 +90,7 @@ public sealed class StormYawBackupBatteryTests
         Assert.Equal(TurbineOperationalState.FAULT_TRIP, uNoBatt.OperationalState);
         Assert.True(Math.Abs(uNoBatt.SafeTelemetry.YawErrorDeg) > 35.0);
         Assert.True(uNoBatt.SafeTelemetry.TowerVibrationMmS >= 5.2);
-        Assert.Contains(res.EmittedEvents, e => e.AlarmCode == "YAW-405" && e.TargetEntityId == "TUR-002" && e.Metadata?["sensorId"] == "TUR-002-TWR-VIB");
+        Assert.Contains(res.EmittedEvents, e => e.AlarmCode == "YAW-405" && e.TargetEntityId == "TUR-002" && e.Metadata?["sensorId"] == "TUR-002-YAW-ERR");
 
         // Restore station aux bus via Backup Diesel -> equipped yaw battery recharges automatically!
         var auxRestoredWorld = afterStorm with

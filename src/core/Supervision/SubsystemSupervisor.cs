@@ -144,15 +144,15 @@ public sealed class SupervisedWorkerHost<TInput, TOutput> : IAsyncDisposable
         }
         catch (TimeoutException ex)
         {
-            return HandleFault(request.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", $"Subsystem watchdog timeout ({_watchdogTimeout.TotalMilliseconds:F0}ms): {ex.Message}", ex);
+            return HandleFault(request.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", $"Telemetry communication lost with controller {_moduleId}. Child sensors reporting COMMS_LOSS.", ex);
         }
         catch (OperationCanceledException ex) when (watchdogCts.IsCancellationRequested && !_shutdownCts.IsCancellationRequested)
         {
-            return HandleFault(request.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", $"Subsystem comms timeout ({_watchdogTimeout.TotalMilliseconds:F0}ms).", ex);
+            return HandleFault(request.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", $"Telemetry communication lost with controller {_moduleId}. Child sensors reporting COMMS_LOSS.", ex);
         }
         catch (Exception ex) when (ex is not KernelCriticalException)
         {
-            return HandleFault(request.Tick, SupervisionHealthState.WATCHDOG_FAULT, "SYS-901", $"Subsystem runtime fault: {ex.Message}", ex);
+            return HandleFault(request.Tick, SupervisionHealthState.WATCHDOG_FAULT, "SYS-901", $"Controller {_moduleId} entered WATCHDOG_FAULT. Child sensors reporting COMMS_LOSS.", ex);
         }
     }
 

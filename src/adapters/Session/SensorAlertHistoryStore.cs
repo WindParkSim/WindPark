@@ -350,10 +350,13 @@ public sealed class SensorAlertHistoryStore
             {
                 result.Add("GEN-001-DSL-HRS");
             }
-            else if (code.StartsWith("GRID-", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("POI-", StringComparison.OrdinalIgnoreCase))
+            else if (code.Equals("GRID-401", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add("SUB-001-POI-SYNC");
+            }
+            else if (code.Equals("GRID-215", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("SUB-001-POI-DLR");
             }
             // Strict 1:1 BL-024 Physical Security, Thermal Cam & Lateral OT-IDS OEM monitor attribution
             // (SEC-101, SEC-102, SEC-210, SEC-901, SEC-902, POL-* are intentionally excluded — Non-Sensor Operational Events!)

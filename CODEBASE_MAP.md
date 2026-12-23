@@ -31,7 +31,7 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 
 ## 6. WPF SCADA Console, Operational Consoles & Helpers
 - **App Entry & Startup Guard:** `src/app/App.xaml.cs`, `src/app/SingleInstanceGuard.cs`, `src/ui/Helpers/MainWindowPlacementHelper.cs`, `src/ui/Helpers/ScadaBootHydrationSequencer.cs`
-- **Main Console, Reusable Controls & Theme:** `src/ui/MainWindow.xaml(.cs)`, `src/ui/Controls/ScadaStatusBar.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs` (Core), `.FiltersAndViews.cs`, `.SnapshotAndFleet.cs`, `.Commands.cs`, `src/ui/Theme/ScadaTheme.xaml`, `src/ui/Theme/ScadaControlState.cs`
+- **Main Console, Reusable Controls & Theme:** `src/ui/MainWindow.xaml(.cs)`, `src/ui/Controls/ScadaStatusBar.xaml(.cs)`, `src/ui/Controls/ScadaAlarmLongCard.xaml(.cs)`, `src/ui/ViewModels/ScadaAlarmPresentation.cs`, `src/ui/ViewModels/ScadaMainViewModel.cs` (Core), `.FiltersAndViews.cs`, `.SnapshotAndFleet.cs`, `.Commands.cs`, `src/ui/Theme/ScadaTheme.xaml`, `src/ui/Theme/ScadaAlarmPalette.cs`, `src/ui/Theme/ScadaControlState.cs`
 - **Key Operational Consoles:**
   - Turbines & Fleet: `src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/ViewModels/TurbineDetailViewModel.cs` (Core), `.SnapshotAndDiagnostics.cs`, `.Controls.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`
   - BESS & Switchyard: `src/ui/BessGridControlWindow.xaml(.cs)`, `src/ui/ViewModels/BessGridControlViewModel.cs`, `src/ui/PlantMimicWindow.xaml(.cs)`, `src/ui/Rendering/PlantGridDiagramRenderer.cs`, `src/ui/Rendering/PlantGridMimicModel.cs`
