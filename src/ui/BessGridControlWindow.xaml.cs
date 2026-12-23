@@ -12,6 +12,7 @@ public partial class BessGridControlWindow : Window
     private readonly ISimulationSessionHost _session;
     private readonly BessGridControlViewModel _viewModel;
     private readonly Action<SensorFilterNavigationRequest, Window>? _openSensors;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public BessGridControlWindow(
         ISimulationSessionHost session,
@@ -27,9 +28,14 @@ public partial class BessGridControlWindow : Window
             ConfirmRemoveElectricalLoto = ConfirmElectricalLotoRemoval
         };
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
     private bool ConfirmElectricalLotoRemoval(string assetId)
@@ -46,16 +52,7 @@ public partial class BessGridControlWindow : Window
         return dialog.ShowDialog() == true;
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        if (!Dispatcher.CheckAccess())
-        {
-            Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
-            return;
-        }
-
-        _viewModel.RefreshFromSnapshot(snapshot);
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void ControllerSensorsButton_Click(object sender, RoutedEventArgs e)
     {

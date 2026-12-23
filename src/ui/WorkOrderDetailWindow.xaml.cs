@@ -10,6 +10,7 @@ public partial class WorkOrderDetailWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly WorkOrderDetailViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public WorkOrderDetailWindow(ISimulationSessionHost session, string workOrderId)
     {
@@ -26,17 +27,19 @@ public partial class WorkOrderDetailWindow : Window
         _session = session;
         _viewModel = new WorkOrderDetailViewModel(session, workOrderId);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
     public string? LastActionStatus { get; private set; }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void SaveChangesButton_Click(object sender, RoutedEventArgs e)
     {

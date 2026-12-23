@@ -7,7 +7,10 @@ namespace WindPark.Adapters.SnapshotProjector;
 
 public static partial class ScadaSensorStatusBuilder
 {
-    private static void AppendPlantAndSiteSensors(List<ScadaSensorStatusItem> list, ScadaSnapshot snapshot)
+    private static void AppendPlantAndSiteSensors(
+        List<ScadaSensorStatusItem> list,
+        ScadaSnapshot snapshot,
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap)
     {
         int startIndex = list.Count;
         var wx = snapshot.WeatherSite;
@@ -1024,6 +1027,6 @@ public static partial class ScadaSensorStatusBuilder
         AddSiteSecuritySensor(list, wxHealthMap, sec, "ADM-001-OT-IDS", "Admin SCADA Core Lateral OT-IDS Probe", "ADM-001",
             baseMs: 85, jitterMs: 15, tick, isOffshore: false, "SCADA OT-IDS TAP");
 
-        ApplyLiveControllerMetadata(list, startIndex, snapshot, DrivetrainArchetype.GEARED_DFIG);
+        ApplyLiveControllerMetadata(list, startIndex, systemHealthMap, DrivetrainArchetype.GEARED_DFIG);
     }
 }

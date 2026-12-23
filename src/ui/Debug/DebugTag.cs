@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using WindPark.UI.Helpers;
@@ -11,7 +12,9 @@ namespace WindPark.UI.Debug;
 public static class DebugTag
 {
     private static readonly object SyncLock = new();
+    private static readonly ConditionalWeakTable<FrameworkElement, object?> TrackedSet = new();
     private static readonly List<WeakReference<FrameworkElement>> TrackedElements = new();
+    private static int _nextPruneThreshold = 512;
 
     public static bool IsEnabled { get; private set; }
 
@@ -76,8 +79,12 @@ public static class DebugTag
             ? $"[{debugId}]"
             : $"[{debugId}] {playerTip}";
 
+        string? resolvedPlayerTip = showPlayerTipWhenNormal ? playerTip : null;
         SetInfo(element, debugText);
-        SetPlayerTip(element, showPlayerTipWhenNormal ? playerTip : null);
+        if (!string.Equals(GetPlayerTip(element), resolvedPlayerTip, StringComparison.Ordinal))
+        {
+            SetPlayerTip(element, resolvedPlayerTip);
+        }
     }
 
     private static void OnDebugMetadataChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -89,10 +96,26 @@ public static class DebugTag
 
         lock (SyncLock)
         {
-            bool alreadyTracked = TrackedElements.Any(w => w.TryGetTarget(out var t) && ReferenceEquals(t, el));
-            if (!alreadyTracked)
+            if (!TrackedSet.TryGetValue(el, out _))
             {
+                TrackedSet.Add(el, null);
                 TrackedElements.Add(new WeakReference<FrameworkElement>(el));
+                if (TrackedElements.Count >= _nextPruneThreshold)
+                {
+                    int write = 0;
+                    for (int i = 0; i < TrackedElements.Count; i++)
+                    {
+                        if (TrackedElements[i].TryGetTarget(out _))
+                        {
+                            TrackedElements[write++] = TrackedElements[i];
+                        }
+                    }
+                    if (write < TrackedElements.Count)
+                    {
+                        TrackedElements.RemoveRange(write, TrackedElements.Count - write);
+                    }
+                    _nextPruneThreshold = Math.Max(512, TrackedElements.Count * 2);
+                }
             }
         }
 

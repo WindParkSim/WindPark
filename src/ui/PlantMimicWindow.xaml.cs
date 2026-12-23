@@ -6,6 +6,7 @@ using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
 
 namespace WindPark.UI;
@@ -20,6 +21,7 @@ public partial class PlantMimicWindow : Window
     private readonly ISimulationSessionHost _session;
     private readonly PlantGridDiagramRenderer _renderer = new();
     private readonly DispatcherTimer _animationTimer;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private long _lastAnimTimestamp;
     private ScadaSnapshot _latestSnapshot;
     private string? _cachedMapId;
@@ -42,6 +44,11 @@ public partial class PlantMimicWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(33)
         };
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snapshot =>
+        {
+            _latestSnapshot = snapshot;
+            RenderLatest();
+        });
         _lastAnimTimestamp = Stopwatch.GetTimestamp();
         _animationTimer.Tick += (_, _) =>
         {
@@ -64,6 +71,7 @@ public partial class PlantMimicWindow : Window
         };
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _animationTimer.Stop();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
         };
@@ -71,13 +79,7 @@ public partial class PlantMimicWindow : Window
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
     {
-        _latestSnapshot = snapshot;
-        if (!Dispatcher.CheckAccess())
-        {
-            Dispatcher.BeginInvoke(RenderLatest);
-            return;
-        }
-        RenderLatest();
+        _snapshotCoalescer.Post(snapshot);
     }
 
     private void RenderLatest()

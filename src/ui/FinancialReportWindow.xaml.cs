@@ -12,6 +12,7 @@ public partial class FinancialReportWindow : Window
     private readonly ISimulationSessionHost _session;
     private readonly FinancialReportViewModel _viewModel;
     private readonly Action? _openFinancialDashboard;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public FinancialReportWindow(ISimulationSessionHost session, Action? openFinancialDashboard = null)
     {
@@ -26,13 +27,18 @@ public partial class FinancialReportWindow : Window
         }
         _viewModel = new FinancialReportViewModel(session);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
+        _snapshotCoalescer.Post(snapshot);
 
     private void LedgerGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {

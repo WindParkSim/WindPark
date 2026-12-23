@@ -506,6 +506,7 @@ public sealed class PlantGridMimicTests
                     WeatherSite = initialSnap.WeatherSite with { FreeStreamWindSpeedMps = 13.7, DayNumber = 3, MinuteOfDay = 845 }
                 };
                 fakeSession.PublishSnapshot(updatedSnap);
+                window.Dispatcher.Invoke(static () => { }, System.Windows.Threading.DispatcherPriority.Background);
                 Assert.Contains("Day 3 14:05", telemetryText.Text, StringComparison.Ordinal);
                 Assert.Contains("13.7 m/s", telemetryText.Text, StringComparison.Ordinal);
             }

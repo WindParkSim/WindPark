@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -1026,6 +1027,34 @@ public static partial class SensorCatalog
         return list;
     }
 
+    private sealed record CachedTurbineSensorTemplate(
+        IReadOnlyList<SensorHealthRecord> Defaults,
+        Dictionary<string, SensorHealthRecord> ById);
+
+    private static readonly ConcurrentDictionary<string, CachedTurbineSensorTemplate> DefaultGearedTemplates =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, CachedTurbineSensorTemplate> DefaultDirectDriveTemplates =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static CachedTurbineSensorTemplate GetOrCreateDefaultTemplate(string turbineId, DrivetrainArchetype archetype)
+    {
+        var cache = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? DefaultDirectDriveTemplates
+            : DefaultGearedTemplates;
+
+        return cache.GetOrAdd(turbineId, static (id, arch) =>
+        {
+            var defaults = CreateDefaultTurbineSensors(id, arch, startDay: 1, capabilities: null);
+            var byId = new Dictionary<string, SensorHealthRecord>(defaults.Count, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < defaults.Count; i++)
+            {
+                byId[defaults[i].SensorId] = defaults[i];
+            }
+            return new CachedTurbineSensorTemplate(defaults, byId);
+        }, archetype);
+    }
+
     /// <summary>
     /// Ensures all canonical turbine sensors exist without overwriting existing persisted health records
     /// (preserving forward-compatibility when loading older save slots and backfilling missing ComponentKey values).
@@ -1035,6 +1064,14 @@ public static partial class SensorCatalog
         string turbineId,
         DrivetrainArchetype archetype,
         int startDay = 1,
-        TurbineModelCapabilities? capabilities = null) =>
-        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
+        TurbineModelCapabilities? capabilities = null)
+    {
+        if (capabilities is null && existing is { Count: > 0 })
+        {
+            var template = GetOrCreateDefaultTemplate(turbineId, archetype);
+            return EnsureSensorsMergedFast(existing, template.Defaults, template.ById, startDay);
+        }
+
+        return EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
+    }
 }

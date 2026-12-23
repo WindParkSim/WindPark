@@ -1468,6 +1468,61 @@ public static partial class SensorCatalog
         ["SUB-001-DSL-HRS"] = "GEN-001-DSL-HRS"
     };
 
+    private static List<SensorHealthRecord> EnsureSensorsMergedFast(
+        IReadOnlyList<SensorHealthRecord> existing,
+        IReadOnlyList<SensorHealthRecord> defaults,
+        Dictionary<string, SensorHealthRecord> defaultsById,
+        int startDay)
+    {
+        var result = new List<SensorHealthRecord>(Math.Max(existing.Count, defaults.Count));
+        var seen = new HashSet<string>(Math.Max(existing.Count, defaults.Count), StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var rec = existing[i];
+            string canonicalId = LegacySensorIdAliases.TryGetValue(rec.SensorId, out string? mapped) ? mapped : rec.SensorId;
+            if (!seen.Add(canonicalId))
+            {
+                continue;
+            }
+            if (defaultsById.TryGetValue(canonicalId, out var def))
+            {
+                if (string.Equals(rec.SensorId, def.SensorId, StringComparison.Ordinal)
+                    && string.Equals(rec.HostEntityId, def.HostEntityId, StringComparison.Ordinal)
+                    && string.Equals(rec.ComponentKey, def.ComponentKey, StringComparison.Ordinal)
+                    && string.Equals(rec.ControllerModuleId, def.ControllerModuleId, StringComparison.Ordinal))
+                {
+                    result.Add(rec);
+                }
+                else
+                {
+                    result.Add(rec with
+                    {
+                        SensorId = def.SensorId,
+                        HostEntityId = def.HostEntityId,
+                        ComponentKey = def.ComponentKey,
+                        ControllerModuleId = def.ControllerModuleId
+                    });
+                }
+            }
+            else
+            {
+                result.Add(rec);
+            }
+        }
+
+        for (int i = 0; i < defaults.Count; i++)
+        {
+            var def = defaults[i];
+            if (seen.Add(def.SensorId))
+            {
+                result.Add(def.LastServicedDay == startDay ? def : def with { LastServicedDay = startDay });
+            }
+        }
+
+        return result;
+    }
+
     private static List<SensorHealthRecord> EnsureSensorsMerged(
         IReadOnlyList<SensorHealthRecord>? existing,
         IReadOnlyList<SensorHealthRecord> defaults)

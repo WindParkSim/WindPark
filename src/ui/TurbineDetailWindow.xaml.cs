@@ -11,6 +11,7 @@ public partial class TurbineDetailWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly TurbineDetailViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public TurbineDetailWindow(ISimulationSessionHost session, string turbineId)
     {
@@ -26,10 +27,12 @@ public partial class TurbineDetailWindow : Window
         _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
         _viewModel.ActiveTurbineChanged = id => ActiveTurbineChanged?.Invoke(id);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.Cleanup();
         };
@@ -108,10 +111,7 @@ public partial class TurbineDetailWindow : Window
         _viewModel.SwitchTurbine(turbineId, _session.CurrentSnapshot);
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {

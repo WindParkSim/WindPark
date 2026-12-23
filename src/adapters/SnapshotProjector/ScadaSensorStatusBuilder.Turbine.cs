@@ -7,7 +7,11 @@ namespace WindPark.Adapters.SnapshotProjector;
 
 public static partial class ScadaSensorStatusBuilder
 {
-    private static void AppendTurbineSensors(List<ScadaSensorStatusItem> list, ScadaSnapshot snapshot, TurbineUnitState unit)
+    private static void AppendTurbineSensors(
+        List<ScadaSensorStatusItem> list,
+        ScadaSnapshot snapshot,
+        TurbineUnitState unit,
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap)
     {
         var wx = snapshot.WeatherSite;
         long tick = snapshot.Tick;
@@ -20,9 +24,8 @@ public static partial class ScadaSensorStatusBuilder
             .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
 
         bool converterCommsLost = !unit.PlcHeartbeatOk
-            || snapshot.SystemHealth.Any(h =>
-                h.ModuleId == $"{uid}-converter-electrical"
-                && h.HealthState is SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS);
+            || (systemHealthMap.TryGetValue($"{uid}-converter-electrical", out var convHealth)
+                && convHealth is SupervisionHealthState.WATCHDOG_FAULT or SupervisionHealthState.COMMS_LOSS);
 
         double localWind = wx.TurbineWindSamples.TryGetValue(uid, out var sample)
             ? sample.EffectiveWindSpeedMps
@@ -807,6 +810,6 @@ public static partial class ScadaSensorStatusBuilder
                 componentKey: "yaw"));
         }
 
-        ApplyLiveControllerMetadata(list, startIndex, snapshot, unit.Archetype);
+        ApplyLiveControllerMetadata(list, startIndex, systemHealthMap, unit.Archetype);
     }
 }

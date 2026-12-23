@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private long _lastDiagramAnimTimestamp;
     private string? _cachedMimicMapId;
     private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
@@ -101,6 +102,7 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(33)
         };
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, ApplyCoalescedSnapshot);
         _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         _diagramAnimationTimer.Tick += (_, _) =>
         {
@@ -134,6 +136,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _diagramAnimationTimer.Stop();
             StopAndDisposeBootHydration();
             UnsubscribeFromSession(_session);
@@ -947,13 +950,15 @@ public partial class MainWindow : Window
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
     {
+        _snapshotCoalescer.Post(snapshot);
+    }
+
+    private void ApplyCoalescedSnapshot(ScadaSnapshot snapshot)
+    {
         _latestSnapshot = snapshot;
-        Dispatcher.BeginInvoke(() =>
-        {
-            _viewModel.ApplySnapshot(snapshot);
-            RedrawVisuals();
-            CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
-        });
+        _viewModel.ApplySnapshot(snapshot);
+        RedrawVisuals();
+        CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
     }
 
     private void CheckAndShowAuthorityFineDialog(AuthorityFineNotice? notice)
@@ -1631,6 +1636,7 @@ public partial class MainWindow : Window
 
     private void DrawSiteWakeMap()
     {
+        if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
         double w = SiteWakeCanvas.ActualWidth;
         double h = SiteWakeCanvas.ActualHeight;
         if (w < 40 || h < 40) return;
@@ -1949,6 +1955,7 @@ public partial class MainWindow : Window
 
     private void DrawHistorianSparkline()
     {
+        if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
         double w = HistorianSparkCanvas.ActualWidth;
         double h = HistorianSparkCanvas.ActualHeight;
         if (w < 40 || h < 16) return;

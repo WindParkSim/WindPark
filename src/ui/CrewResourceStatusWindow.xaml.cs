@@ -13,6 +13,7 @@ public partial class CrewResourceStatusWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly CrewResourceStatusViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public CrewResourceStatusWindow(ISimulationSessionHost session)
     {
@@ -21,15 +22,17 @@ public partial class CrewResourceStatusWindow : Window
         _session = session;
         _viewModel = new CrewResourceStatusViewModel(session.CurrentSnapshot, session);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void HireCrewButton_Click(object sender, RoutedEventArgs e)
     {

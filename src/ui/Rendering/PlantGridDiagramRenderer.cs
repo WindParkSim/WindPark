@@ -111,6 +111,7 @@ public sealed class PlantGridDiagramRenderer
     private readonly List<Ellipse> _pulsingHalos = [];
     private readonly List<ConsumerWindowVisual> _consumerWindows = [];
 
+    private Canvas? _lastHostCanvas;
     private Canvas? _logicalRoot;
     private ScaleTransform? _rootScale;
     private double _currentLogicalWidth = MinLogicalWidth;
@@ -347,6 +348,7 @@ public sealed class PlantGridDiagramRenderer
         string? displayPlantName = null)
     {
         var model = PlantGridMimicModelBuilder.Build(snapshot, mapPreset, displayPlantName);
+        var previousModel = LatestModel;
         LatestModel = model;
 
         double w = hostCanvas.ActualWidth;
@@ -356,7 +358,18 @@ public sealed class PlantGridDiagramRenderer
             return model;
         }
 
-        _currentLogicalWidth = ComputeFluidLogicalWidth(w, h);
+        double desiredLogicalWidth = ComputeFluidLogicalWidth(w, h);
+        if (ReferenceEquals(_lastHostCanvas, hostCanvas)
+            && hostCanvas.Children.Count > 0
+            && Math.Abs(desiredLogicalWidth - _currentLogicalWidth) < 0.5
+            && ModelsVisuallyEqual(previousModel, model))
+        {
+            UpdateViewportFit(hostCanvas);
+            return model;
+        }
+
+        _lastHostCanvas = hostCanvas;
+        _currentLogicalWidth = desiredLogicalWidth;
 
         hostCanvas.Children.Clear();
         _dashFlows.Clear();
@@ -385,6 +398,116 @@ public sealed class PlantGridDiagramRenderer
         ApplyCurrentAnimationPositions();
 
         return model;
+    }
+
+    private static bool ModelsVisuallyEqual(PlantGridMimicModel? a, PlantGridMimicModel? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null) return false;
+
+        if (!string.Equals(a.HeaderMapPillText, b.HeaderMapPillText, StringComparison.Ordinal)
+            || a.IsOffshore != b.IsOffshore
+            || a.MaxFeederCount != b.MaxFeederCount
+            || a.BuiltTurbineCount != b.BuiltTurbineCount
+            || a.MaxPadCount != b.MaxPadCount
+            || a.UtilityBlackoutActive != b.UtilityBlackoutActive
+            || a.PlantEmergencyActive != b.PlantEmergencyActive
+            || a.Bus34KvEnergized != b.Bus34KvEnergized
+            || Math.Abs(a.TotalFeederGenerationMw - b.TotalFeederGenerationMw) > 0.04
+            || Math.Abs(a.WindToSubstationMw - b.WindToSubstationMw) > 0.04
+            || Math.Abs(a.PoiExportMw - b.PoiExportMw) > 0.04
+            || Math.Abs(a.PoiImportMw - b.PoiImportMw) > 0.04
+            || Math.Abs(a.ExternalGridFeedMw - b.ExternalGridFeedMw) > 0.04
+            || Math.Abs(a.GridDemandMw - b.GridDemandMw) > 0.04
+            || Math.Abs(a.SpotPriceUsdPerMwh - b.SpotPriceUsdPerMwh) > 0.04
+            || !Equals(a.ConsumerAssessment, b.ConsumerAssessment)
+            || !Equals(a.PowerBalance, b.PowerBalance)
+            || !Equals(a.Substation, b.Substation)
+            || !Equals(a.AuxBus, b.AuxBus)
+            || !BessVisuallyEqual(a.Bess, b.Bess)
+            || a.VisibleFeeders.Count != b.VisibleFeeders.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.VisibleFeeders.Count; i++)
+        {
+            if (!FeederVisuallyEqual(a.VisibleFeeders[i], b.VisibleFeeders[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool BessVisuallyEqual(MimicBessModel a, MimicBessModel b)
+    {
+        if (a.IsBuilt != b.IsBuilt
+            || a.VisualMode != b.VisualMode
+            || a.ConstructionOverlay != b.ConstructionOverlay
+            || !string.Equals(a.ModeBadgeText, b.ModeBadgeText, StringComparison.Ordinal)
+            || !string.Equals(a.ModeDetailText, b.ModeDetailText, StringComparison.Ordinal)
+            || Math.Abs(a.SocPct - b.SocPct) > 0.09
+            || Math.Abs(a.SohPct - b.SohPct) > 0.09
+            || Math.Abs(a.RatedPowerMw - b.RatedPowerMw) > 0.04
+            || Math.Abs(a.CapacityMwh - b.CapacityMwh) > 0.04
+            || a.LotoLocked != b.LotoLocked
+            || a.CommsLoss != b.CommsLoss
+            || a.TopSwitchKind != b.TopSwitchKind
+            || Math.Abs(a.WindToBessMw - b.WindToBessMw) > 0.04
+            || Math.Abs(a.GridToBessMw - b.GridToBessMw) > 0.04
+            || Math.Abs(a.BessToSubMw - b.BessToSubMw) > 0.04
+            || Math.Abs(a.DieselToBessMw - b.DieselToBessMw) > 0.04
+            || Math.Abs(a.BessToAuxMw - b.BessToAuxMw) > 0.04
+            || a.Racks.Count != b.Racks.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.Racks.Count; i++)
+        {
+            if (!Equals(a.Racks[i], b.Racks[i])) return false;
+        }
+
+        return true;
+    }
+
+    private static bool FeederVisuallyEqual(MimicFeederModel a, MimicFeederModel b)
+    {
+        if (!string.Equals(a.FeederId, b.FeederId, StringComparison.Ordinal)
+            || a.PlannedSlotCount != b.PlannedSlotCount
+            || a.BuiltTurbineCount != b.BuiltTurbineCount
+            || a.OnlineTurbineCount != b.OnlineTurbineCount
+            || a.FaultTurbineCount != b.FaultTurbineCount
+            || a.TimeoutTurbineCount != b.TimeoutTurbineCount
+            || Math.Abs(a.ExportMw - b.ExportMw) > 0.04
+            || a.BreakerClosed != b.BreakerClosed
+            || a.LotoLocked != b.LotoLocked
+            || a.BreakerFaulted != b.BreakerFaulted
+            || a.IsExporting != b.IsExporting
+            || a.ConstructionOverlay != b.ConstructionOverlay
+            || a.SwitchKind != b.SwitchKind
+            || !string.Equals(a.StatusBadgeText, b.StatusBadgeText, StringComparison.Ordinal)
+            || a.Slots.Count != b.Slots.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.Slots.Count; i++)
+        {
+            var sa = a.Slots[i];
+            var sb = b.Slots[i];
+            if (!string.Equals(sa.TurbineId, sb.TurbineId, StringComparison.Ordinal)
+                || sa.VisualState != sb.VisualState
+                || Math.Abs(sa.ActivePowerMw - sb.ActivePowerMw) > 0.04
+                || Math.Abs(sa.RotorSpeedMultiplier - sb.RotorSpeedMultiplier) > 0.05)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void RenderLogicalWallboard(Canvas root, PlantGridMimicModel m, double logicalW)
