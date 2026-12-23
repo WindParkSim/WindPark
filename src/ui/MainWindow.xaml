@@ -886,7 +886,7 @@
                         </TabItem>
 
                         <TabItem x:Name="WP_TAB_SENSORS" Header="Sensors"
-                                 debug:DebugTag.Info="[WP-TAB-SENSORS] Tab: Plant-Wide SCADA Sensor Directory (Category, Location, Sensor, Status &amp; Watched; Double-Click Any Row For Latency, History, Service Schedule &amp; Alerts)">
+                                 debug:DebugTag.Info="[WP-TAB-SENSORS] Tab: Plant-Wide SCADA Sensor Directory (Category, Sensor ID, Sensor, Status &amp; Watched; Double-Click Any Row For Latency, History, Service Schedule &amp; Alerts)">
                             <Grid Background="#0E141C">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -1024,10 +1024,10 @@
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="135" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}">
+                                        <DataGridTextColumn Header="Sensor ID" Binding="{Binding SensorId}" Width="165" ElementStyle="{StaticResource ScadaDataGridTextElementStyle}">
                                             <DataGridTextColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ScadaDataGridHeaderStyle}">
-                                                    <Setter Property="debug:DebugTag.Info" Value="[WP-SENSOR-COL-LOCATION] Host Turbine, Switchyard, BESS, or Site Station Location" />
+                                                    <Setter Property="debug:DebugTag.Info" Value="[WP-SENSOR-COL-ID] Full Canonical SCADA Sensor ID (e.g., TUR-004-OIL-LVL, GEN-001-DSL-HRS, SUB-001-XFMR-OIL)" />
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
