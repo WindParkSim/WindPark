@@ -71,6 +71,8 @@
           "https://windparksim.com/assets/images/hero-scada-overview.webp",
           "https://windparksim.com/assets/images/overview-plant-mimic.webp",
           "https://windparksim.com/assets/images/crisis-california-alarms.webp",
+          "https://windparksim.com/assets/images/ui-scada-alarms-rail.webp",
+          "https://windparksim.com/assets/images/ui-bottom-alarms-history.webp",
           "https://windparksim.com/assets/images/market-24h-forecast.webp",
           "https://windparksim.com/assets/images/offshore-virginia-array.webp",
           "https://windparksim.com/assets/images/dialog-turbine-detail.webp",
@@ -253,13 +255,13 @@
                   type="button"
                   class="shot-trigger"
                   data-lightbox-src="assets/images/crisis-california-alarms.webp"
-                  data-lightbox-title="California Crisis Shift: SCADA Alarms, LOTO & Active Work Orders"
-                  data-lightbox-caption="Multi-severity SCADA annunciator rail, active fault trip and moisture alerts, LOTO-isolated unit on the 2D site map, and CMMS work orders awaiting safety clearance."
+                  data-lightbox-title="California Crisis Shift: Unified SCADA Alarm Cards, LOTO & Active Work Orders"
+                  data-lightbox-caption="Unified five-tier SCADA annunciator rail with compact one-line alarm rows, structured 4-tier inspection drawer with clickable Asset, Controller, and Sensor links, LOTO-isolated unit on the 2D site map, and CMMS work orders awaiting safety clearance."
                   aria-label="Inspect California Crisis Shift screenshot at full resolution"
                 >
                   <img
                     src="assets/images/crisis-california-alarms.webp"
-                    alt="WindPark SCADA console during a California crisis shift showing severity-coded alarms, a faulted turbine with nacelle moisture alert, a LOTO-isolated unit, and active work orders."
+                    alt="WindPark SCADA console during a California crisis shift showing unified severity-coded alarm cards, a 4-tier gearbox oil warning inspection drawer, a LOTO-isolated unit, and active work orders."
                     width="1904"
                     height="1041"
                     loading="lazy"
@@ -276,9 +278,9 @@
                 Not every alarm tells the whole story. When five sensors on a turbine drop off at once, or temperatures creep up across a rainy afternoon, it is up to your ingenuity to read live telemetry, weather bulletins, and field crew observations to find the real root cause.
               </p>
               <ul class="pillar-list">
-                <li><strong>True Four-Tier OT Hierarchy:</strong> Every measurement flows from your Facility to an Asset, through a tracked Programmable Logic Controller (PLC), Remote Terminal Unit (RTU), or Intelligent Electronic Device (IED), down to a single-value physical sensor.</li>
-                <li><strong>Map-Adaptive One-Line Mimic &amp; Wallboard:</strong> Watch seamless directional power flows from feeder-grouped turbines and battery racks to downstream homes and factories, or pop the mimic out onto a second monitor in fullscreen wallboard mode.</li>
-                <li><strong>Accountable Alarm Triage &amp; Zero-Jitter Console:</strong> Active SCADA alerts stay bold until you inspect them, backed by distinct annunciator audio, a permanent zero-jitter Plant-Wide Status Bar, Alarms History, Watchlists, and custom threshold rules.</li>
+                <li><strong>True Four-Tier OT Hierarchy &amp; 1:1 Hardware Parity:</strong> Every measurement flows from your Facility to an Asset, through a tracked Programmable Logic Controller (PLC), Remote Terminal Unit (RTU), or Intelligent Electronic Device (IED), down to a dedicated single-value physical sensor backing every equipment alarm 1:1.</li>
+                <li><strong>Unified SCADA Alarm Cards &amp; Clickable Shortcuts:</strong> One consistent five-tier severity card system spans the compact annunciator rail, the 4-tier inspection drawer, Alarms History, and asset dialogs, with bold unread-to-read tracking, factual annunciator copy, and clickable Asset, Controller, Sensor, and Work Order links.</li>
+                <li><strong>Map-Adaptive One-Line Mimic &amp; Wallboard:</strong> Watch smooth 30 FPS directional power flows from feeder-grouped turbines and battery racks to downstream homes and factories, or pop the mimic out onto a second monitor in fullscreen wallboard mode.</li>
               </ul>
 
               <details class="depth-drawer">
@@ -292,9 +294,9 @@
                 <div class="depth-content">
                   <ul class="depth-grid">
                     <li><strong>Upstream Controller Comms Loss</strong>Diagnose shared PLC, RTU, and I/O module drops instead of chasing healthy downstream sensors.</li>
+                    <li><strong>Expanded Physical Sensor Suite</strong>Dedicated probes for nacelle HVAC chillers, intake dampers, blade icing, yaw heading error, POI bus voltage, and station aux bus.</li>
                     <li><strong>Tactile Supervisory Commands</strong>Instant zero-latency click response, executing lock-in feedback, and deliberate safety arming on high-risk actions.</li>
-                    <li><strong>Custom User Rules (USR-*)</strong>Configure personal warning or critical thresholds on any physical sensor across the plant.</li>
-                    <li><strong>Inspections &amp; Custom Audio</strong>Track recurring safety and equipment test cycles alongside drop-in custom <code>.wav</code> annunciator sound packs.</li>
+                    <li><strong>Custom User Rules &amp; Audio</strong>Configure personal warning or critical thresholds (USR-*) on any physical sensor alongside drop-in custom <code>.wav</code> annunciator sound packs.</li>
                   </ul>
                 </div>
               </details>
@@ -402,7 +404,7 @@
                 Every turbine model on your site brings real mechanical and electrical trade-offs, from compact geared starters to towering offshore direct-drive machines. When a storm front approaches, will you push for peak output or protect your fleet?
               </p>
               <ul class="pillar-list">
-                <li><strong>Capability-Differentiated OEM Fleet:</strong> Read live OEM power curves, manage Flexible Power Rating and Power Boost, ride through gales with High-Wind Ride-Through, and upgrade existing units with OEM hardware retrofits.</li>
+                <li><strong>Capability-Differentiated OEM Fleet &amp; Rotor Physics:</strong> Read live OEM power curves, feel realistic per-model rotor inertia across staged spin-up and spin-down sequences, natural coast-down, and 2x emergency braking with real brake wear, and upgrade units with OEM retrofits.</li>
                 <li><strong>Four Genuine Seasons &amp; Regional Wind Regimes:</strong> Run blade anti-icing heaters through winter freezing rain, manage active nacelle HVAC and wildfire smoke recirculation in blistering heat, and steer wakes away from downstream rotors.</li>
                 <li><strong>Environmental Stewardship &amp; Community Trust:</strong> Adjust feathering profiles during seasonal wildlife migrations, manage acoustic noise and shadow flicker, and keep FAA aviation lighting compliant. Ignore local goodwill for too long, and you might find more than weather testing your perimeter gates...</li>
               </ul>
@@ -417,10 +419,10 @@
                 </summary>
                 <div class="depth-content">
                   <ul class="depth-grid">
+                    <li><strong>Rotor Inertia &amp; Emergency Braking</strong>Staged blade pitch feathering, grid sync ramp-in, natural coast-down, worn-pad stopping drag, and high-wear 2x emergency braking.</li>
                     <li><strong>Stopped-Rotor STATCOM Support</strong>Deliver reactive voltage support to the grid even when turbine rotors are parked in low wind.</li>
                     <li><strong>Predictive Oil Debris CMS</strong>Catch metallic wear particles early via Condition Monitoring before a gearbox seizes outright.</li>
                     <li><strong>Storm Yaw Backup Batteries</strong>Keep nacelles safely pointed into shifting gale winds even when grid auxiliary power fails.</li>
-                    <li><strong>Per-Unit Overrides &amp; Retrofits</strong>Tailor yaw offsets, curtailment, and compliance rules per unit, and retrofit heaters, HVAC, or CMS.</li>
                   </ul>
                 </div>
               </details>
@@ -507,6 +509,7 @@
         <div class="showcase-shell">
           <div class="showcase-tabs" role="tablist" aria-label="Control-room consoles" data-showcase-tabs>
             <button type="button" class="showcase-tab" role="tab" id="tab-turbine" aria-controls="panel-turbine" aria-selected="true" tabindex="0">6-Tab Turbine Detail</button>
+            <button type="button" class="showcase-tab" role="tab" id="tab-alarms" aria-controls="panel-alarms" aria-selected="false" tabindex="-1">SCADA Alarm Cards</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-mimic" aria-controls="panel-mimic" aria-selected="false" tabindex="-1">Plant &amp; Grid Mimic</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-bess" aria-controls="panel-bess" aria-selected="false" tabindex="-1">BESS &amp; Switchgear</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-crews" aria-controls="panel-crews" aria-selected="false" tabindex="-1">Crew Resource Status</button>
@@ -525,7 +528,7 @@
                   class="shot-trigger"
                   data-lightbox-src="assets/images/dialog-turbine-detail.webp"
                   data-lightbox-title="6-Tab Turbine Detail & Live OEM Power Curve"
-                  data-lightbox-caption="Inspect live output against the OEM power curve, operate spin-down, LOTO, PLC reboot, Power Boost, blade heaters, HVAC, predictive Oil Debris CMS, per-turbine sensors, and retrofits."
+                  data-lightbox-caption="Inspect live output against the OEM power curve, operate staged spin-down and spin-up sequences, LOTO, PLC reboot, Power Boost, blade heaters, HVAC, predictive Oil Debris CMS, per-turbine sensors, and retrofits."
                   aria-label="Inspect Turbine Detail console screenshot at full resolution"
                 >
                   <img src="assets/images/dialog-turbine-detail.webp" alt="WindPark 6-tab Turbine Detail dialog displaying a live OEM power curve, rotor speed, blade pitch, equipped hardware badges, and LOTO and PLC reboot controls." width="1064" height="681" loading="lazy">
@@ -534,17 +537,17 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Asset Console // 01 of 08</div>
+                  <div class="showcase-info-tag">Asset Console // 01 of 09</div>
                   <h3>Six-Tab Turbine Detail &amp; OEM Power Curve</h3>
-                  <p>Drill down into any individual machine to compare live megawatt output against its OEM operating envelope, adjust thermal or grid settings, and isolate mechanical hazards cleanly.</p>
+                  <p>Drill down into any individual machine to compare live megawatt output against its OEM operating envelope, monitor staged rotor physics, and isolate mechanical hazards cleanly.</p>
                   <ul class="showcase-highlights">
                     <li><strong>Live Operating Envelope:</strong> Compare actual output against cut-in, rated, re-cut-in, and cut-out wind bands in real time.</li>
-                    <li><strong>Direct Unit Controls:</strong> Command Spin-Down/Park, Spin-Up, LOTO, remote PLC Reboot, or immediate Unit Emergency stop.</li>
+                    <li><strong>Realistic Spin-Up, Spin-Down &amp; Braking:</strong> Command staged Spin-Down/Park, Spin-Up/Grid Sync, LOTO, remote PLC Reboot, or 2x Emergency Stop with per-model inertia and brake wear.</li>
                     <li><strong>Hardware &amp; Retrofits:</strong> Inspect equipped Boost, Dynamic Q, Blade Heaters, HVAC, Oil Debris CMS, and jump straight to eligible retrofits.</li>
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 1 / 8</span>
+                  <span class="showcase-counter">PANEL 1 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -554,7 +557,45 @@
             </div>
           </div>
 
-          <!-- Panel 2: Plant & Grid Mimic -->
+          <!-- Panel 2: Unified SCADA Alarm Cards -->
+          <div class="showcase-panel" id="panel-alarms" role="tabpanel" aria-labelledby="tab-alarms" data-showcase-panel hidden>
+            <div class="showcase-stage">
+              <div class="showcase-visual">
+                <button
+                  type="button"
+                  class="shot-trigger"
+                  data-lightbox-src="assets/images/ui-bottom-alarms-history.webp"
+                  data-lightbox-title="Unified SCADA Alarm Cards & Clickable 4-Tier Shortcuts"
+                  data-lightbox-caption="Full-width SCADA alarm cards in Alarms History featuring severity left-edge stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset and Sensor IDs, factual annunciator copy, and Set Active controls."
+                  aria-label="Inspect Unified SCADA Alarm Cards screenshot at full resolution"
+                >
+                  <img src="assets/images/ui-bottom-alarms-history.webp" alt="WindPark Alarms History tab showing unified severity-coded SCADA alarm cards across Warning, Advisory, and Critical tiers with clickable Asset and Sensor IDs and Set Active buttons." width="963" height="425" loading="lazy">
+                  <span class="shot-zoom-hint">Click to zoom</span>
+                </button>
+              </div>
+              <div class="showcase-info">
+                <div>
+                  <div class="showcase-info-tag">Annunciator UI // 02 of 09</div>
+                  <h3>Unified SCADA Alarm Cards &amp; Entity Shortcuts</h3>
+                  <p>Every alarm feed across the control room speaks one crisp industrial language, from compact left-rail rows and the 4-tier inspection drawer to full-width Alarms History and asset feeds.</p>
+                  <ul class="showcase-highlights">
+                    <li><strong>Five-Tier Severity Palette:</strong> Instant visual distinction across Emergency/Critical Red, Warning Amber, Advisory Teal, Info Sky Blue, and LOTO Grey with unread-to-read tracking.</li>
+                    <li><strong>Clickable Entity Shortcuts:</strong> Click any Asset, Tier-3 Controller, physical Sensor ID, or Work Order ID inside a card to jump directly to its console.</li>
+                    <li><strong>Strictly Factual Annunciator Copy:</strong> Reports real measured values, thresholds, breaker isolation states, and paired start/completion notices with zero root-cause spoilers.</li>
+                  </ul>
+                </div>
+                <div class="showcase-footer">
+                  <span class="showcase-counter">PANEL 2 / 9</span>
+                  <div class="nav-actions">
+                    <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
+                    <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Plant & Grid Mimic -->
           <div class="showcase-panel" id="panel-mimic" role="tabpanel" aria-labelledby="tab-mimic" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -572,17 +613,17 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">SCADA One-Line // 02 of 08</div>
+                  <div class="showcase-info-tag">SCADA One-Line // 03 of 09</div>
                   <h3>Plant &amp; Consumer Grid One-Line Mimic</h3>
                   <p>Read the entire electrical life of your station at a glance across onshore collector rows, offshore substations with subsea export cables, and from-scratch growth bays.</p>
                   <ul class="showcase-highlights">
                     <li><strong>Feeder-Grouped Scaling:</strong> Tracks spinning turbines grouped cleanly by medium-voltage feeder alongside empty growth slots and construction overlays.</li>
-                    <li><strong>Seamless 3-Path BESS &amp; Aux Flows:</strong> Separates wind charging, substation arbitrage, and backup diesel or islanded black-start paths with shape-coded breakers.</li>
+                    <li><strong>Smooth 30 FPS Flows &amp; 3-Path BESS:</strong> Separates wind charging, substation arbitrage, and backup diesel or islanded black-start paths with shape-coded breakers and fluid high-speed rendering.</li>
                     <li><strong>Zoom, Pan &amp; Pop-Out Wallboard:</strong> Zoom up to 300% inline or pop out a dedicated multi-monitor fullscreen wallboard window.</li>
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 2 / 8</span>
+                  <span class="showcase-counter">PANEL 3 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -592,7 +633,7 @@
             </div>
           </div>
 
-          <!-- Panel 3: BESS & Switchgear -->
+          <!-- Panel 4: BESS & Switchgear -->
           <div class="showcase-panel" id="panel-bess" role="tabpanel" aria-labelledby="tab-bess" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -610,7 +651,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Electrical Console // 03 of 08</div>
+                  <div class="showcase-info-tag">Electrical Console // 04 of 09</div>
                   <h3>BESS Arbitrage, Black-Start &amp; Switchyard</h3>
                   <p>Take direct electrical command of your substation, battery yard, and medium-voltage collector feeders to turn wholesale price volatility into profit and survive regional grid blackouts.</p>
                   <ul class="showcase-highlights">
@@ -620,7 +661,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 3 / 8</span>
+                  <span class="showcase-counter">PANEL 4 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -630,7 +671,7 @@
             </div>
           </div>
 
-          <!-- Panel 4: Crew & Resource Status -->
+          <!-- Panel 5: Crew & Resource Status -->
           <div class="showcase-panel" id="panel-crews" role="tabpanel" aria-labelledby="tab-crews" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -648,7 +689,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Workforce Console // 04 of 08</div>
+                  <div class="showcase-info-tag">Workforce Console // 05 of 09</div>
                   <h3>Crew &amp; Emergency Resource Status Report</h3>
                   <p>Balance field technician workload across shifts, manage external contractor retainers, and keep track of local 911, Coast Guard, and mutual-aid responders from one clean report.</p>
                   <ul class="showcase-highlights">
@@ -658,7 +699,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 4 / 8</span>
+                  <span class="showcase-counter">PANEL 5 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -668,7 +709,7 @@
             </div>
           </div>
 
-          <!-- Panel 5: Plant Analytics Dashboards -->
+          <!-- Panel 6: Plant Analytics Dashboards -->
           <div class="showcase-panel" id="panel-dashboards" role="tabpanel" aria-labelledby="tab-dashboards" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -686,7 +727,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Plant Analytics // 05 of 08</div>
+                  <div class="showcase-info-tag">Plant Analytics // 06 of 09</div>
                   <h3>Unified 4-Tab Plant Dashboards</h3>
                   <p>Zoom smoothly from minute-by-minute gusts to 30-day seasonal trends across generation, battery cycling, wholesale prices, and station cashflow.</p>
                   <ul class="showcase-highlights">
@@ -696,7 +737,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 5 / 8</span>
+                  <span class="showcase-counter">PANEL 6 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -706,7 +747,7 @@
             </div>
           </div>
 
-          <!-- Panel 6: Financial Ledger -->
+          <!-- Panel 7: Financial Ledger -->
           <div class="showcase-panel" id="panel-finance" role="tabpanel" aria-labelledby="tab-finance" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -724,7 +765,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Station Economics // 06 of 08</div>
+                  <div class="showcase-info-tag">Station Economics // 07 of 09</div>
                   <h3>Financial Ledger &amp; Lost-MWh Attribution</h3>
                   <p>Turning a utility wind power plant into a profitable business takes disciplined accounting. Track every megawatt-hour exported, every crew payroll dollar, and every source of avoidable downtime.</p>
                   <ul class="showcase-highlights">
@@ -734,7 +775,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 6 / 8</span>
+                  <span class="showcase-counter">PANEL 7 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -744,7 +785,7 @@
             </div>
           </div>
 
-          <!-- Panel 7: Unified Construction & Upgrades Hub -->
+          <!-- Panel 8: Unified Construction & Upgrades Hub -->
           <div class="showcase-panel" id="panel-expansion" role="tabpanel" aria-labelledby="tab-expansion" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -762,7 +803,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Capital Projects // 07 of 08</div>
+                  <div class="showcase-info-tag">Capital Projects // 08 of 09</div>
                   <h3>Unified Construction Hub &amp; 50+ Upgrades</h3>
                   <p>Reinvest hard-earned revenue into mega-scale infrastructure and practical field retrofits. Every project follows authentic engineering stages, LOTO gates, and measurable operational perks.</p>
                   <ul class="showcase-highlights">
@@ -772,7 +813,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 7 / 8</span>
+                  <span class="showcase-counter">PANEL 8 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -782,7 +823,7 @@
             </div>
           </div>
 
-          <!-- Panel 8: Physical Sensor Detail -->
+          <!-- Panel 9: Physical Sensor Detail -->
           <div class="showcase-panel" id="panel-sensor" role="tabpanel" aria-labelledby="tab-sensor" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -800,7 +841,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Instrumentation // 08 of 08</div>
+                  <div class="showcase-info-tag">Instrumentation // 09 of 09</div>
                   <h3>Single-Value Physical Sensor Diagnostics</h3>
                   <p>Every gauge in the plant represents one dedicated physical instrument wired to a tracked controller. Spot drifting probes, verify polling latency, and pair sensors with custom <code>USR-*</code> alert rules.</p>
                   <ul class="showcase-highlights">
@@ -810,7 +851,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 8 / 8</span>
+                  <span class="showcase-counter">PANEL 9 / 9</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>

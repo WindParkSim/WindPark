@@ -95,11 +95,11 @@
         "bottomTab": "WORK_ORDERS",
         "wakeMode": "ALL",
         "selectedTurbineId": "TUR-002",
-        "selectedAlarmIndex": 0
+        "selectedAlarmIndex": 6
       },
-      "description": "High-stakes California Coastal Basin crisis shift showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, severity-coded SCADA Alarms rail with selected detail card, and active CMMS work orders.",
+      "description": "High-stakes California Coastal Basin crisis shift showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, unified Short and Info SCADA alarm cards with clickable entity shortcuts, and active CMMS work orders.",
       "featuredControls": [
-        "Multi-Severity SCADA Alarms Rail & Detail Card",
+        "Unified Severity-Coded SCADA Alarms Rail & 4-Tier Info Drawer",
         "LOTO & Fault Badges on 2D Site Map",
         "Active Work Orders Queue"
       ],
@@ -173,13 +173,42 @@
       "windowSetup": {
         "width": 1920,
         "height": 1080,
-        "selectedAlarmIndex": 0
+        "selectedAlarmIndex": 6
       },
-      "description": "Left-rail SCADA Alarms Annunciator displaying severity-coded active alarms, inline inspection drawer, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher.",
+      "description": "Left-rail SCADA Alarms Annunciator displaying unified severity-coded Short alarm rows, the structured 4-tier Info inspection drawer with clickable Asset, Tier-3 Controller, Sensor, and Work Order shortcuts, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher.",
       "featuredControls": [
-        "Severity-Coded SCADA Alarm Feed",
-        "Inline Alarm Inspection Drawer",
+        "Unified Severity-Coded Short SCADA Alarm Feed",
+        "4-Tier Info Inspection Drawer With Clickable Entity Shortcuts",
         "ACK, Silence, Mute & Alerts Management Controls"
+      ],
+      "tags": [
+        "promo",
+        "website",
+        "element",
+        "alarms"
+      ]
+    },
+    {
+      "id": "promo-bottom-alarms-history",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/elements",
+      "filename": "ui-bottom-alarms-history.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "ALARM_HISTORY",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1
+      },
+      "description": "Bottom control-room Alarms History tab displaying unified Long SCADA alarm cards with severity accent stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset, Sensor, and Work Order shortcuts, and one-click Set Active restoration.",
+      "featuredControls": [
+        "Unified Long SCADA Alarm Cards & Severity Accent Stripes",
+        "Clickable Asset, Sensor & Work Order Shortcuts",
+        "Chronological Alarms History Archive & Set Active Control"
       ],
       "tags": [
         "promo",
