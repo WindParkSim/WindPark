@@ -481,7 +481,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 OverallHealthPct: 100.0,
                 LastServiceDay: currentDay,
                 LastServiceMinuteOfDay: Math.Clamp(weather.MinuteOfDay, 0, 1439),
-                Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true },
+                Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true, CableTwistTurns = 0.0, YawAngleDeg = weather.WindDirectionDeg },
                 LastComplianceInspectionDay: currentDay,
                 NextComplianceDueDay: currentDay + ComplianceIntervalDays,
                 Sensors: initialSensors));
@@ -537,7 +537,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 WindExposureTier: prevUnit.WindExposureTier,
                 LastServiceDay: currentDay,
                 LastServiceMinuteOfDay: Math.Clamp(weather.MinuteOfDay, 0, 1439),
-                Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true },
+                Telemetry: TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true, CableTwistTurns = 0.0, YawAngleDeg = weather.WindDirectionDeg },
                 LastComplianceInspectionDay: currentDay,
                 NextComplianceDueDay: currentDay + ComplianceIntervalDays,
                 PitchAlgorithm: prevUnit.PitchAlgorithm,

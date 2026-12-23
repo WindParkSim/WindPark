@@ -367,20 +367,72 @@ public sealed class YawUntwistStagedSequenceTests
     }
 
     [Fact]
-    public void TexasStarterMap_SeedsGentleVariedNonZeroCableTwistsBelowWarningThreshold()
+    public async Task AllMaps_SeedWindCalibratedStarterCableTwists_AndNewlyCommissionedTurbinesStartAtZero()
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
-        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
-        var world = MapPresetLoader.CreateInitialWorld(bundle);
 
-        Assert.Equal(6, world.TurbineFleet.Turbines.Count);
-        var twists = world.TurbineFleet.Turbines.Select(t => t.SafeTelemetry.CableTwistTurns).ToList();
-        Assert.All(twists, tw =>
+        // Maps with pre-built fleets that should start varied and cleanly below +/-2.20 YAW-202 warning
+        string[] belowWarningMaps =
+        [
+            "texas-high-plains",
+            "nebraska-great-plains",
+            "virginia-atlantic-offshore",
+            "michigan-upper-peninsula",
+            "utah-redrock-canyon",
+            "colorado-front-range"
+        ];
+        foreach (string mapId in belowWarningMaps)
         {
-            Assert.True(Math.Abs(tw) >= 0.50, $"Expected gentle visible starter twist on Texas map (got {tw}).");
-            Assert.True(Math.Abs(tw) < 2.20, $"Starter twist must stay below YAW-202 warning threshold (got {tw}).");
-        });
-        Assert.Contains(twists, tw => tw > 0.0);
-        Assert.Contains(twists, tw => tw < 0.0);
+            var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+            var world = MapPresetLoader.CreateInitialWorld(bundle);
+            var twists = world.TurbineFleet.Turbines.Select(t => t.SafeTelemetry.CableTwistTurns).ToList();
+            Assert.NotEmpty(twists);
+            Assert.All(twists, tw =>
+            {
+                Assert.True(Math.Abs(tw) >= 0.50, $"{mapId}: expected visible starter twist (got {tw}).");
+                Assert.True(Math.Abs(tw) < 2.20, $"{mapId}: starter twist must stay below YAW-202 warning (got {tw}).");
+            });
+            Assert.Contains(twists, tw => tw > 0.0);
+            Assert.Contains(twists, tw => tw < 0.0);
+        }
+
+        // California Legacy (Extreme, 18 units): 3 aging units start in YAW-202 warning (+/-2.20..2.50), none at critical >= 3.00
+        var caBundle = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
+        var caWorld = MapPresetLoader.CreateInitialWorld(caBundle);
+        var caTwists = caWorld.TurbineFleet.Turbines.Select(t => t.SafeTelemetry.CableTwistTurns).ToList();
+        Assert.Equal(18, caTwists.Count);
+        Assert.Equal(3, caTwists.Count(tw => Math.Abs(tw) >= 2.20 && Math.Abs(tw) < 2.60));
+        Assert.All(caTwists, tw => Assert.True(Math.Abs(tw) < 2.80));
+
+        // Nevada Greenfield: 0 starter turbines, and commissioning a brand-new turbine yields exact 0.00 twist
+        var nvBundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var nvWorld = MapPresetLoader.CreateInitialWorld(nvBundle);
+        Assert.Empty(nvWorld.TurbineFleet.Turbines);
+
+        var engine = new TurbineSubsystemsEngine(turbineModels: nvBundle.TurbineModels);
+        var commissionedEv = new EventEnvelope(
+            EventId: "ev-nv-comm-1",
+            Tick: 1,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "TUR-001",
+            EventType: "TURBINE_COMMISSIONED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Commissioned TUR-001",
+            Metadata: new Dictionary<string, string>
+            {
+                ["turbineId"] = "TUR-001",
+                ["modelId"] = "ge-3.0-127",
+                ["feederId"] = "FDR-001",
+                ["posX"] = "100",
+                ["posY"] = "100"
+            });
+        var tickOut = await engine.ExecuteTickAsync(
+            new EngineTickInput(1, 1, nvWorld, [], [commissionedEv], new WindPark.Core.Rng.DeterministicRng(125999UL, "turbine-subsystems", 1)),
+            CancellationToken.None);
+        var afterNv = tickOut.StatePatch!(nvWorld);
+        var newUnit = Assert.Single(afterNv.TurbineFleet.Turbines);
+        Assert.Equal(0.0, newUnit.SafeTelemetry.CableTwistTurns);
     }
 }
