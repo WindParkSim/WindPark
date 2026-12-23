@@ -181,7 +181,7 @@
   .scada-btn.sm { padding: 3px 8px; font-size: 10.5px; }
   .scada-btn.full { width: 100%; text-align: center; }
 
-  /* Subtle Power-User Clickable Sensor ID (Option P1) */
+  /* Subtle Power-User Clickable SCADA Entity Tokens (Option P1) */
   .sensor-link {
     color: #93C5FD;
     cursor: pointer;
@@ -189,10 +189,26 @@
     border-bottom: 1px dotted transparent;
     transition: color 120ms, border-color 120ms;
   }
-  .sensor-link:hover {
-    color: #FFFFFF;
-    border-bottom-color: #93C5FD;
+  .sensor-link:hover { color: #FFFFFF; border-bottom-color: #93C5FD; }
+
+  .asset-link {
+    color: #2DD4BF;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
   }
+  .asset-link:hover { color: #FFFFFF; border-bottom-color: #2DD4BF; }
+
+  .ctrl-link {
+    color: #C4B5FD;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .ctrl-link:hover { color: #FFFFFF; border-bottom-color: #C4B5FD; }
 
   /* Rule Strip */
   .rule-strip {
@@ -527,7 +543,7 @@
       <span class="spec-chip">Time: <strong>T2 (D01 02:22)</strong></span>
       <span class="spec-chip">Long: <strong>L2 + H1 (4-Field)</strong></span>
       <span class="spec-chip">Info: <strong>I2 (4-Tier Grid)</strong></span>
-      <span class="spec-chip">Power-User: <strong>P1 Click Sensor ID</strong></span>
+      <span class="spec-chip">Power-User: <strong>P1 Click Asset / Tier-3 / Sensor</strong></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;">
       <a class="scada-btn sm active" href="scada-alarm-audit.html" style="text-decoration:none;">Open Page 2: Every-Alarm Audit (301) &rarr;</a>
@@ -546,7 +562,7 @@
       <p class="subtitle">
         Authoritative visual, layout, interaction, and copy contract across
         <span class="mono">MainWindow</span>, <span class="mono">SensorDetailWindow</span>, <span class="mono">TurbineDetailWindow</span>,
-        and <span class="mono">AlertsManagementWindow</span>. Click any blue monospace Sensor ID in a <span class="mono">Long</span> or <span class="mono">Info</span> card below to try the <strong>Option P1</strong> power-user shortcut.
+        and <span class="mono">AlertsManagementWindow</span>. Click any <strong>Teal Asset ID</strong> (<span class="mono">TUR-004</span>, <span class="mono">SUB-001</span>), <strong>Violet Tier-3 Controller</strong> (<span class="mono">TUR-004-IO-DRVT</span>), or <strong>Blue Sensor ID</strong> (<span class="mono">TUR-004-OIL-LVL</span>) below to test the <strong>Option P1</strong> power-user console shortcuts.
       </p>
     </div>
     <div class="companion-card">
@@ -559,7 +575,7 @@
   <div class="rule-strip">
     <strong>Locked Contract Invariants:</strong>
     (1) Strictly factual Technical voice with zero redundant Asset IDs or Source/Sensor IDs inside descriptions (Asset and Source live in their structured metadata slots).
-    (2) <strong>Option P1 Power-User Shortcut:</strong> Clicking any real Tier-4 Sensor ID in <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> opens <span class="mono">SensorDetailWindow</span> directly (subtle hover underline, zero extra buttons); non-sensor/command sources (<span class="mono">CMD: UNIT EMERGENCY</span>) remain plain text.
+    (2) <strong>Option P1 Power-User Entity Shortcuts:</strong> Clicking any real SCADA entity token in <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> opens its matching WPF console directly (subtle hover underline, zero extra buttons): <strong>Tier-2 Asset</strong> (<span class="mono">TUR-*</span> &rarr; <span class="mono">TurbineDetailWindow</span>; <span class="mono">SUB-*</span>/<span class="mono">BES-*</span>/<span class="mono">FDR-*</span>/<span class="mono">GEN-*</span> &rarr; <span class="mono">BessGridControlWindow</span>), <strong>Tier-3 Controller</strong> (&rarr; Sensors Matrix filtered to that controller), and <strong>Tier-4 Sensor</strong> (&rarr; <span class="mono">SensorDetailWindow</span>). Non-console entities (<span class="mono">CMD: UNIT EMERGENCY</span>, <span class="mono">SITE</span>, <span class="mono">FNC-001</span>) remain plain text.
     (3) Unintended non-operator events changing grid power output are <span class="mono">CRITICAL</span>.
     (4) Explicit <span class="mono">Breaker automatically opened to isolate ...</span> and <span class="mono">interlock engaged</span> wording (zero <span class="mono">latched</span> or <span class="mono">locked out</span>).
     (5) Raw engine/event-bus metadata hidden unless <span class="mono">-debug-ui</span> is active.
@@ -828,14 +844,17 @@
 
 </div>
 
-<!-- SIMULATED SENSORDETAILWINDOW MODAL (OPTION P1 LIVE PREVIEW) -->
+<!-- MOCK-UP PLACEHOLDER MODAL (DEMONSTRATES REAL WPF CONSOLE ROUTING FOR OPTION P1) -->
 <div class="modal-backdrop" id="sensor-modal-backdrop" onclick="if(event.target===this) closeSensorModal()">
   <div class="sensor-modal">
-    <div style="font-family:Consolas,monospace;font-size:10px;color:var(--teal);font-weight:700;margin-bottom:8px;">
-      OPTION P1 POWER-USER PREVIEW // OPENED DIRECTLY FROM CLICKED SENSOR ID
+    <div style="background:#2C210E;border:1px solid #F59E0B;border-radius:3px;padding:5px 9px;margin-bottom:10px;font-family:Consolas,monospace;font-size:10.5px;font-weight:700;color:#FDE047;">
+      MOCK-UP PLACEHOLDER POP-UP &bull; NOT A NEW GAME DIALOG
+    </div>
+    <div id="sm-target-banner" style="font-family:Consolas,monospace;font-size:11px;color:var(--teal);font-weight:700;margin-bottom:8px;">
+      IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow
     </div>
     <div class="sensor-modal-head">
-      <div class="sensor-status-box" id="sm-status">ALARM</div>
+      <div class="sensor-status-box" id="sm-status">SENSOR</div>
       <div>
         <div id="sm-name" style="font-size:15px;font-weight:700;color:#F8FAFC;">Gearbox Oil Sump Level Sensor</div>
         <div id="sm-sub" class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">TUR-004-OIL-LVL &bull; TUR-004-IO-DRVT &bull; TUR-004</div>
@@ -843,22 +862,14 @@
       <button class="scada-btn sm" onclick="closeSensorModal()">&times;</button>
     </div>
     <div class="sensor-modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;">
-        <div>
-          <div style="font-size:10px;font-weight:700;color:var(--muted);">LIVE TELEMETRY READING</div>
-          <div id="sm-reading" class="mono" style="font-size:17px;font-weight:700;color:#F8FAFC;margin-top:2px;">14.2 %</div>
-        </div>
-        <div style="text-align:right;">
-          <div style="font-size:10px;font-weight:700;color:var(--muted);">POLLING LATENCY</div>
-          <div class="mono" style="font-size:15px;font-weight:700;color:var(--teal);margin-top:2px;">250 ms</div>
-        </div>
-      </div>
+      <div style="font-size:10px;font-weight:700;color:var(--muted);" id="sm-field-label">TARGET WPF CONSOLE &amp; CONTEXT</div>
+      <div id="sm-reading" class="mono" style="font-size:13.5px;font-weight:700;color:#F8FAFC;margin-top:3px;">SensorDetailWindow (src/ui/SensorDetailWindow.xaml)</div>
     </div>
-    <div class="sensor-modal-card" style="font-size:11.5px;color:var(--muted);">
-      In WPF, clicking any real Tier-4 Sensor ID token on a <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> alarm card opens <span class="mono">SensorDetailWindow</span> directly for that sensor (zero extra buttons; subtle hover underline). Non-sensor sources (<span class="mono">CMD: UNIT EMERGENCY</span>, crew reports) remain plain non-clickable text.
+    <div class="sensor-modal-card" id="sm-desc" style="font-size:11.5px;color:var(--muted);">
+      This HTML pop-up is strictly a browser mock-up placeholder. In the live WindPark WPF app, this click opens the existing standard console window directly (zero new dialogs, zero extra card buttons).
     </div>
     <div class="sensor-modal-footer">
-      <span class="mono" style="font-size:10.5px;color:var(--muted);">4-Tier Path Verified in SensorCatalog</span>
+      <span class="mono" style="font-size:10.5px;color:var(--muted);" id="sm-footer-note">Option P1 Power-User Shortcut</span>
       <button class="scada-btn" onclick="closeSensorModal()">CLOSE</button>
     </div>
   </div>
@@ -963,6 +974,25 @@
     }
   }
 
+  function hasAssetConsole(asset) {
+    return /^(TUR|BES|SUB|FDR|GEN)-\d{3}$/.test(asset);
+  }
+  function isTrackedController(ctrl) {
+    return /^(TUR|BES|SUB|FDR|GEN|MET|CLV|FNC|GAT|ADM)-\d{3}-/.test(ctrl);
+  }
+  function renderAssetToken(asset) {
+    if (hasAssetConsole(asset)) {
+      const target = asset.startsWith('TUR-') ? 'TurbineDetailWindow' : 'BessGridControlWindow';
+      return `<span class="asset-link" title="Click to open ${target} for ${asset}" onclick="event.stopPropagation();openEntityModal('ASSET','${asset}')">${asset}</span>`;
+    }
+    return `<span style="color:#2DD4BF;font-weight:700;">${asset}</span>`;
+  }
+  function renderControllerToken(ctrl, asset) {
+    if (isTrackedController(ctrl)) {
+      return `<span class="ctrl-link" title="Click to open Sensors Matrix filtered to Tier-3 controller ${ctrl}" onclick="event.stopPropagation();openEntityModal('CONTROLLER','${ctrl}','${asset}')">${ctrl}</span>`;
+    }
+    return `<span>${ctrl}</span>`;
+  }
   function renderSourceToken(a) {
     if (a.isSensor) {
       return `<span class="sensor-link" title="Click to open SensorDetailWindow for ${a.source}" onclick="event.stopPropagation();openSensorModal('${a.source}')">${a.source}</span>`;
@@ -988,7 +1018,7 @@
           <span class="code-pill">${a.code}</span>
           <span class="sev-label">${tier}</span>
           <span style="color:#64748B;">&bull;</span>
-          <span style="color:#2DD4BF;font-weight:700;">${a.asset}</span>
+          ${renderAssetToken(a.asset)}
           <span style="color:#64748B;">&bull;</span>
           ${renderSourceToken(a)}
           <span style="color:#64748B;">&bull;</span>
@@ -1019,8 +1049,8 @@
       </div>
       <div class="info-spec-grid">
         <div class="k">Time</div><div class="v">${longTime(a)}</div>
-        <div class="k">Asset</div><div class="v asset">${a.asset}</div>
-        <div class="k">Tier-3</div><div class="v">${a.controller}</div>
+        <div class="k">Asset</div><div class="v asset">${renderAssetToken(a.asset)}</div>
+        <div class="k">Tier-3</div><div class="v">${renderControllerToken(a.controller, a.asset)}</div>
         <div class="k">Source</div><div class="v">${renderSourceToken(a)}</div>
         <div class="k">Reading</div><div class="v">${a.condition}</div>
       </div>
@@ -1034,16 +1064,53 @@
     </div>`;
   }
 
+  function openEntityModal(kind, id, parentAsset) {
+    const st = document.getElementById('sm-status');
+    const banner = document.getElementById('sm-target-banner');
+    const nameEl = document.getElementById('sm-name');
+    const subEl = document.getElementById('sm-sub');
+    const readEl = document.getElementById('sm-reading');
+    const descEl = document.getElementById('sm-desc');
+    const footEl = document.getElementById('sm-footer-note');
+
+    if (kind === 'ASSET') {
+      const isTur = id.startsWith('TUR-');
+      const winName = isTur ? 'TurbineDetailWindow' : 'BessGridControlWindow';
+      const xaml = isTur ? 'src/ui/TurbineDetailWindow.xaml' : 'src/ui/BessGridControlWindow.xaml';
+      st.textContent = isTur ? 'TURBINE' : 'PLANT';
+      st.style.color = '#2DD4BF'; st.style.borderColor = '#2DD4BF'; st.style.background = '#0F3435';
+      banner.textContent = `IN REAL WPF APP, THIS CLICK OPENS: ${winName}`;
+      nameEl.textContent = isTur ? `${id} - Standard Turbine Detail Console` : `${id} - Standard BESS & Switchyard Console`;
+      subEl.textContent = `Tier-2 Asset Token  •  ${id}`;
+      readEl.textContent = `${winName} (${xaml})`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} directly opens the existing standard ${winName} focused on ${id}.`;
+      footEl.textContent = 'Option P1: Tier-2 Asset Console Shortcut';
+    } else if (kind === 'CONTROLLER') {
+      st.textContent = 'TIER-3 OT';
+      st.style.color = '#C4B5FD'; st.style.borderColor = '#A855F7'; st.style.background = '#25193B';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: MainWindow -> Sensors Tab (Filtered to Controller)';
+      nameEl.textContent = `${id} - Tracked Tier-3 OT Controller`;
+      subEl.textContent = `Tier-3 PLC/RTU/IED  •  Host Asset: ${parentAsset || id.slice(0, 7)}`;
+      readEl.textContent = `WP_TAB_SENSORS filtered to ControllerModuleId = ${id}`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} switches to the standard Sensors Matrix filtered to all Tier-4 child sensors wired to ${id} (with live controller supervision status).`;
+      footEl.textContent = 'Option P1: Tier-3 OT Controller Filter Shortcut';
+    }
+    document.getElementById('sensor-modal-backdrop').classList.add('open');
+  }
+
   function openSensorModal(sid) {
-    const info = SENSOR_DIRECTORY[sid] || { name: 'SCADA Telemetry Sensor', asset: sid.slice(0, 7), ctrl: 'OT-CTRL', reading: 'ACTIVE', status: 'ACTIVE', color: '#2DD4BF', bg: '#0F3435' };
+    const info = SENSOR_DIRECTORY[sid] || { name: 'SCADA Telemetry Sensor', asset: sid.slice(0, 7), ctrl: 'OT-CTRL', reading: 'ACTIVE', status: 'SENSOR', color: '#38BDF8', bg: '#0E2F4D' };
     const st = document.getElementById('sm-status');
     st.textContent = info.status;
     st.style.color = info.color;
     st.style.borderColor = info.color;
     st.style.background = info.bg;
-    document.getElementById('sm-name').textContent = info.name;
-    document.getElementById('sm-sub').textContent = `${sid}  •  ${info.ctrl}  •  ${info.asset}`;
-    document.getElementById('sm-reading').textContent = info.reading;
+    document.getElementById('sm-target-banner').textContent = 'IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow (Standard Sensor Details Page)';
+    document.getElementById('sm-name').textContent = `${sid} - ${info.name}`;
+    document.getElementById('sm-sub').textContent = `Tier-4 Sensor  •  Controller: ${info.ctrl}  •  Asset: ${info.asset}`;
+    document.getElementById('sm-reading').textContent = `SensorDetailWindow (src/ui/SensorDetailWindow.xaml)  |  Live: ${info.reading}`;
+    document.getElementById('sm-desc').textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${sid} opens the existing standard SensorDetailWindow directly (history graph, polling latency, OEM/USR monitors, and alerts history).`;
+    document.getElementById('sm-footer-note').textContent = 'Option P1: Tier-4 Sensor Details Shortcut';
     document.getElementById('sensor-modal-backdrop').classList.add('open');
   }
 

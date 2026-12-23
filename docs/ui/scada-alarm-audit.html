@@ -336,6 +336,10 @@
     transition: color 120ms, border-color 120ms;
   }
   .sensor-link:hover { color: #FFFFFF; border-bottom-color: #93C5FD; }
+  .asset-link { color: #2DD4BF; font-weight: 700; cursor: pointer; border-bottom: 1px dotted transparent; transition: color 120ms, border-color 120ms; }
+  .asset-link:hover { color: #FFFFFF; border-bottom-color: #2DD4BF; }
+  .ctrl-link { color: #C4B5FD; cursor: pointer; border-bottom: 1px dotted transparent; transition: color 120ms, border-color 120ms; }
+  .ctrl-link:hover { color: #FFFFFF; border-bottom-color: #C4B5FD; }
 
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(6, 10, 15, 0.78);
@@ -439,21 +443,27 @@
 
 <div class="modal-backdrop" id="sensor-modal-backdrop" onclick="if(event.target===this) closeAuditSensorModal()">
   <div class="sensor-modal">
-    <div style="font-family:Consolas,monospace;font-size:10px;color:var(--teal);font-weight:700;margin-bottom:8px;">OPTION P1 POWER-USER PREVIEW // SENSORDETAILWINDOW</div>
+    <div style="background:#2C210E;border:1px solid #F59E0B;border-radius:3px;padding:5px 9px;margin-bottom:10px;font-family:Consolas,monospace;font-size:10.5px;font-weight:700;color:#FDE047;">
+      MOCK-UP PLACEHOLDER POP-UP &bull; NOT A NEW GAME DIALOG
+    </div>
+    <div id="sm-banner" style="font-family:Consolas,monospace;font-size:11px;color:var(--teal);font-weight:700;margin-bottom:8px;">IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow</div>
     <div class="sensor-modal-head">
-      <div class="sensor-status-box" id="sm-status">ALARM</div>
+      <div class="sensor-status-box" id="sm-status">SENSOR</div>
       <div>
-        <div id="sm-title" style="font-size:14.5px;font-weight:700;color:#F8FAFC;">Sensor</div>
+        <div id="sm-title" style="font-size:14.5px;font-weight:700;color:#F8FAFC;">Entity</div>
         <div id="sm-sub" class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;"></div>
       </div>
       <button class="scada-btn" onclick="closeAuditSensorModal()">&times;</button>
     </div>
     <div class="sensor-modal-card">
-      <div style="font-size:10px;font-weight:700;color:var(--muted);">MEASURED / CONDITION</div>
-      <div id="sm-reading" class="mono" style="font-size:15px;font-weight:700;color:#F8FAFC;margin-top:2px;"></div>
+      <div style="font-size:10px;font-weight:700;color:var(--muted);">TARGET STANDARD WPF CONSOLE</div>
+      <div id="sm-reading" class="mono" style="font-size:13px;font-weight:700;color:#F8FAFC;margin-top:3px;"></div>
+    </div>
+    <div class="sensor-modal-card" id="sm-desc" style="font-size:11.5px;color:var(--muted);">
+      Browser mock-up placeholder only. In the live WindPark WPF app, this click opens the standard console window directly.
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <span class="mono" style="font-size:10.5px;color:var(--muted);">Verified Real Sensor in SensorCatalog</span>
+      <span class="mono" style="font-size:10.5px;color:var(--muted);">Option P1 Power-User Entity Shortcut</span>
       <button class="scada-btn" onclick="closeAuditSensorModal()">CLOSE</button>
     </div>
   </div>
@@ -625,9 +635,9 @@
               <span class="code-pill">${escHtml(a.code)}</span>
               <span class="sev-label">${tier}</span>
               <span style="color:#64748B;">&bull;</span>
-              <span style="color:#2DD4BF;font-weight:700;">${escHtml(a.asset)}</span>
+              ${/^(TUR|BES|SUB|FDR|GEN)-\d3$/.test(a.asset) ? `<span class="asset-link" title="Click to open standard console for ${escHtml(a.asset)}" onclick="openAuditEntityModal('ASSET','${a.id}')">${escHtml(a.asset)}</span>` : `<span style="color:#2DD4BF;font-weight:700;">${escHtml(a.asset)}</span>`}
               <span style="color:#64748B;">&bull;</span>
-              ${a.isSensor ? `<span class="sensor-link" title="Click to open SensorDetailWindow (Option P1)" onclick="openAuditSensorModal('${a.id}')">${escHtml(a.sensor)}</span>` : `<span style="color:#CBD5E1;">${escHtml(a.sensor)}</span>`}
+              ${a.isSensor ? `<span class="sensor-link" title="Click to open SensorDetailWindow (Option P1)" onclick="openAuditEntityModal('SENSOR','${a.id}')">${escHtml(a.sensor)}</span>` : `<span style="color:#CBD5E1;">${escHtml(a.sensor)}</span>`}
               <span style="color:#64748B;">&bull;</span>
               <span style="color:#8B9EB0;">${dLong}</span>
             </div>
@@ -639,7 +649,7 @@
         <!-- WHY IT READS THIS WAY + PAIRED COMPLETION CALLOUT -->
         <div class="context-box">
           <div class="context-meta">
-            <span><strong>Tier-3 Controller:</strong> ${escHtml(a.controller)}</span>
+            <span><strong>Tier-3 Controller:</strong> ${/^(TUR|BES|SUB|FDR|GEN|MET|CLV|FNC|GAT|ADM)-\d3-/.test(a.controller) ? `<span class="ctrl-link" title="Click to filter Sensors Matrix to ${escHtml(a.controller)}" onclick="openAuditEntityModal('CONTROLLER','${a.id}')">${escHtml(a.controller)}</span>` : escHtml(a.controller)}</span>
             <span><strong>Source:</strong> ${escHtml(a.sensor)}</span>
             <span><strong>Condition / Reading:</strong> ${escHtml(a.reading)}</span>
             <span><strong>Code Location:</strong> ${escHtml(a.sourceFile)}</span>
@@ -756,15 +766,44 @@
     showToast(flagged.length === 0 ? 'Copied clean sign-off summary.' : `Copied ${flagged.length} flagged item(s) to clipboard.`);
   }
 
-  function openAuditSensorModal(alarmId) {
+  function openAuditEntityModal(kind, alarmId) {
     const a = ALARMS.find(x => x.id === alarmId);
     if (!a) return;
-    const tier = tierOf(a);
     const st = document.getElementById('sm-status');
-    st.textContent = tier;
-    document.getElementById('sm-title').textContent = a.sensor;
-    document.getElementById('sm-sub').textContent = `${a.sensor}  •  ${a.controller}  •  ${a.asset}`;
-    document.getElementById('sm-reading').textContent = a.reading;
+    const banner = document.getElementById('sm-banner');
+    const title = document.getElementById('sm-title');
+    const sub = document.getElementById('sm-sub');
+    const read = document.getElementById('sm-reading');
+    const desc = document.getElementById('sm-desc');
+    if (kind === 'ASSET') {
+      const isTur = a.asset.startsWith('TUR-');
+      const win = isTur ? 'TurbineDetailWindow' : 'BessGridControlWindow';
+      const xaml = isTur ? 'src/ui/TurbineDetailWindow.xaml' : 'src/ui/BessGridControlWindow.xaml';
+      st.textContent = isTur ? 'TURBINE' : 'PLANT';
+      st.style.color = '#2DD4BF'; st.style.borderColor = '#2DD4BF'; st.style.background = '#0F3435';
+      banner.textContent = `IN REAL WPF APP, THIS CLICK OPENS: ${win}`;
+      title.textContent = `${a.asset} - Standard ${isTur ? 'Turbine Detail' : 'BESS & Switchyard'} Console`;
+      sub.textContent = `Tier-2 Asset Token  •  ${a.asset}`;
+      read.textContent = `${win} (${xaml})`;
+      desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.asset} opens the existing standard ${win} focused on ${a.asset}.`;
+    } else if (kind === 'CONTROLLER') {
+      st.textContent = 'TIER-3 OT';
+      st.style.color = '#C4B5FD'; st.style.borderColor = '#A855F7'; st.style.background = '#25193B';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: MainWindow -> Sensors Tab (Filtered to Controller)';
+      title.textContent = `${a.controller} - Tracked Tier-3 OT Controller`;
+      sub.textContent = `Tier-3 PLC/RTU/IED  •  Host Asset: ${a.asset}`;
+      read.textContent = `WP_TAB_SENSORS filtered to ControllerModuleId = ${a.controller}`;
+      desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.controller} opens the standard Sensors Matrix filtered to all Tier-4 sensors wired to ${a.controller}.`;
+    } else {
+      const tier = tierOf(a);
+      st.textContent = tier;
+      st.style.color = '#38BDF8'; st.style.borderColor = '#38BDF8'; st.style.background = '#0E2F4D';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow (Standard Sensor Details Page)';
+      title.textContent = `${a.sensor} - Standard Sensor Details Page`;
+      sub.textContent = `Tier-4 Sensor  •  ${a.controller}  •  ${a.asset}`;
+      read.textContent = `SensorDetailWindow (src/ui/SensorDetailWindow.xaml)  |  ${a.reading}`;
+      desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.sensor} opens the existing standard SensorDetailWindow directly (telemetry history, latency, OEM/USR monitors, and alerts history).`;
+    }
     document.getElementById('sensor-modal-backdrop').classList.add('open');
   }
   function closeAuditSensorModal() { document.getElementById('sensor-modal-backdrop').classList.remove('open'); }
