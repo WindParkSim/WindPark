@@ -7,6 +7,7 @@ using WindPark.Contracts.Presets;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
+using WindPark.UI.Audio;
 using WindPark.UI.ViewModels;
 using Xunit;
 
@@ -507,7 +508,8 @@ public sealed class Bl100ConstructionUiTests
 
             if (!string.IsNullOrWhiteSpace(captureDir))
             {
-                var mainWin = new MainWindow(txSession);
+                using var silentAudio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+                var mainWin = new MainWindow(txSession, audioService: silentAudio);
                 try
                 {
                     var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out("04-mainwindow-unified-headers.png"));

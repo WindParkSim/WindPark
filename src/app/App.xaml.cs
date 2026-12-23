@@ -85,7 +85,8 @@ public partial class App : Application
             bool automatedHeadlessAudio = _launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets;
             _audioService = new ScadaAudioService(
                 enableDispatcherTimer: !automatedHeadlessAudio,
-                suppressAllPlayback: automatedHeadlessAudio);
+                suppressAllPlayback: automatedHeadlessAudio,
+                startMuted: _launchOptions.StartMuted);
 
             if (_launchOptions.ListCaptureTargets)
             {

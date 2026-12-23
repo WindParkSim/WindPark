@@ -25,7 +25,8 @@ public sealed record LaunchOptions(
     int StressTestSpeed = 100,
     bool StressTestOpenMimic = false,
     int? FixedScreenWidth = null,
-    int? FixedScreenHeight = null)
+    int? FixedScreenHeight = null,
+    bool StartMuted = false)
 {
     public bool HasFixedScreenSize => FixedScreenWidth.HasValue && FixedScreenHeight.HasValue;
 
@@ -51,6 +52,7 @@ public sealed record LaunchOptions(
         bool stressOpenMimic = false;
         int? fixedScreenWidth = null;
         int? fixedScreenHeight = null;
+        bool? startMutedOverride = null;
 
         if (args is not null)
         {
@@ -222,6 +224,16 @@ public sealed record LaunchOptions(
                         fixedScreenHeight = parsedH;
                     }
                 }
+                else if (string.Equals(arg, "--start-muted", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-start-muted", StringComparison.OrdinalIgnoreCase))
+                {
+                    startMutedOverride = true;
+                }
+                else if (string.Equals(arg, "--no-start-muted", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-no-start-muted", StringComparison.OrdinalIgnoreCase))
+                {
+                    startMutedOverride = false;
+                }
             }
         }
 
@@ -246,6 +258,16 @@ public sealed record LaunchOptions(
             }
         }
 
+        if (startMutedOverride is null)
+        {
+            string? mutedEnv = envGetter("WINDPARK_START_MUTED");
+            if (string.Equals(mutedEnv, "1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(mutedEnv, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                startMutedOverride = true;
+            }
+        }
+
         return new LaunchOptions(
             EnableDebugTags: debugOverride == true,
             CleanStart: cleanStart,
@@ -265,7 +287,8 @@ public sealed record LaunchOptions(
             StressTestSpeed: stressSpeed,
             StressTestOpenMimic: stressOpenMimic,
             FixedScreenWidth: fixedScreenWidth,
-            FixedScreenHeight: fixedScreenHeight);
+            FixedScreenHeight: fixedScreenHeight,
+            StartMuted: startMutedOverride == true);
     }
 
     /// <summary>

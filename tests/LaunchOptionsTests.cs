@@ -133,4 +133,32 @@ public sealed class LaunchOptionsTests
         var triple = LaunchOptions.Parse(["--fixed-screen-size=1920x1080x60"], _ => null);
         Assert.False(triple.HasFixedScreenSize);
     }
+
+    [Theory]
+    [InlineData("--start-muted")]
+    [InlineData("-start-muted")]
+    public void Parse_EnablesStartMutedFromCliFlag(string flag)
+    {
+        var opts = LaunchOptions.Parse([flag], _ => null);
+        Assert.True(opts.StartMuted);
+    }
+
+    [Fact]
+    public void Parse_SupportsStartMutedEnvVarAndExplicitNoStartMutedOverride()
+    {
+        var defaultOpts = LaunchOptions.Parse(Array.Empty<string>(), _ => null);
+        Assert.False(defaultOpts.StartMuted);
+
+        var envOne = LaunchOptions.Parse(Array.Empty<string>(), name => name == "WINDPARK_START_MUTED" ? "1" : null);
+        Assert.True(envOne.StartMuted);
+
+        var envTrue = LaunchOptions.Parse(Array.Empty<string>(), name => name == "WINDPARK_START_MUTED" ? "true" : null);
+        Assert.True(envTrue.StartMuted);
+
+        var cliOverridesEnv = LaunchOptions.Parse(["--no-start-muted"], name => name == "WINDPARK_START_MUTED" ? "1" : null);
+        Assert.False(cliOverridesEnv.StartMuted);
+
+        var cliLastFlagWins = LaunchOptions.Parse(["--start-muted", "-no-start-muted"], _ => null);
+        Assert.False(cliLastFlagWins.StartMuted);
+    }
 }

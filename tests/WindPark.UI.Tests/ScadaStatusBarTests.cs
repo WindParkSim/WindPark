@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.UI.Audio;
 using WindPark.UI.Controls;
 using Xunit;
 
@@ -96,7 +97,8 @@ public sealed class ScadaStatusBarTests
         WpfTestStaRunner.Run(() =>
         {
             var standbySession = new WindPark.Adapters.Session.StandbySimulationSessionHost(debugUiEnabled: false);
-            var win = new MainWindow(standbySession, false)
+            using var silentAudio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var win = new MainWindow(standbySession, false, audioService: silentAudio)
             {
                 Width = 1260,
                 Height = 720,

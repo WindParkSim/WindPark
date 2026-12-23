@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `83` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `85` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -24,11 +24,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (25)
+## 📋 Planned (23)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-124`](docs/backlog/BL-124.md) | 🔴 Critical | Low | **Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
 | [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** | Deps: `BL-093` |
 | [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | — |
@@ -45,7 +44,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
 | [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** | — |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
-| [`BL-132`](docs/backlog/BL-132.md) | 🔵 Medium | Low | **Add --start-muted CLI Flag & Suppress Audio Playback Across Build/UI Tests** | — |
 | [`BL-133`](docs/backlog/BL-133.md) | 🔵 Medium | High | **Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
@@ -60,6 +58,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-132`](docs/backlog/BL-132.md) | 🔵 Medium | Low | **Add --start-muted CLI Flag & Suppress Audio Playback Across Build/UI Tests** |
+| [`BL-124`](docs/backlog/BL-124.md) | 🔴 Critical | Low | **Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID** |
 | [`BL-131`](docs/backlog/BL-131.md) | 🔵 Medium | Low | **Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up** |
 | [`BL-130`](docs/backlog/BL-130.md) | 🟠 High | Medium | **Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests** |
 | [`BL-129`](docs/backlog/BL-129.md) | 🔵 Medium | Low | **Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)** |
@@ -83,10 +83,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-092`](docs/backlog/BL-092.md) | 🔵 Medium | Medium | **Unified Reusable Status Bar Component & Cross-Console Visual Audit** |
 | [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** |
 | [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** |
-| [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** |
-| [`BL-103`](docs/backlog/BL-103.md) | 🔴 Critical | Medium | **Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill** |
 
-> **Archived History:** `83` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `85` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

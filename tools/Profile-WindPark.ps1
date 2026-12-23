@@ -259,7 +259,7 @@ try {
             throw "WindPark executable not found at '$AppExe'. Re-run without -NoBuild."
         }
 
-        $launchArgParts = @()
+        $launchArgParts = @("--start-muted")
         if ($Mode -eq "Stress") {
             New-Item -ItemType Directory -Force -Path $stressReportDir | Out-Null
             $launchArgParts += "--stress-test"

@@ -46,7 +46,8 @@ public sealed class ScadaAudioService : IDisposable
         IScadaAudioBackend? backend = null,
         Func<DateTimeOffset>? clock = null,
         bool enableDispatcherTimer = true,
-        bool suppressAllPlayback = false)
+        bool suppressAllPlayback = false,
+        bool startMuted = false)
     {
         _settingsStore = settingsStore ?? new UserSettingsStore();
         _assetResolver = assetResolver ?? new ScadaAudioAssetResolver();
@@ -54,6 +55,11 @@ public sealed class ScadaAudioService : IDisposable
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _suppressAllPlayback = suppressAllPlayback;
         _settingsDocument = _settingsStore.Load();
+        if (startMuted)
+        {
+            // Session-only mute (--start-muted / WINDPARK_START_MUTED=1): never overwrite persisted user-settings.json.
+            _settingsDocument.Audio.MasterVolumePct = 0;
+        }
 
         if (enableDispatcherTimer && !suppressAllPlayback)
         {
@@ -357,7 +363,7 @@ public sealed class ScadaAudioService : IDisposable
 
     public void PreviewSound(ScadaAudioSoundId soundId)
     {
-        if (_disposed) return;
+        if (_disposed || _suppressAllPlayback) return;
 
         var resolved = _assetResolver.Resolve(soundId);
         // Preview still works cleanly even if the user is adjusting volume before enabling,
@@ -563,7 +569,7 @@ public sealed class ScadaAudioService : IDisposable
 
     private void PlayChannelBCue(ScadaAudioSoundId cueId)
     {
-        if (_disposed) return;
+        if (_disposed || _suppressAllPlayback) return;
         // Per operator preference (A1): MUTE ALARMS mutes Channel A alarms only, keeping tactile Channel B cues
         // (respecting Master Audio Enable and per-sound Enable/Volume settings).
         if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(cueId)) return;

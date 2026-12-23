@@ -43,6 +43,8 @@ dotnet run -c Release --project src/app/WindPark.App.csproj -- <flags>
 | `--no-debug-ui`, `-no-debug-ui`, `--no-debug-tags` | — | Explicitly disables debug UI mode (overrides saved user settings). |
 | `--clean-start`, `--start-clean` | `WINDPARK_CLEAN_START=1` | Purges local `%LOCALAPPDATA%\WindPark\` saves/settings/logs on startup for fresh first-run testing (ignored in `--demo-mode`). |
 | `--no-clean-start`, `--no-start-clean` | — | Cancels a prior `--clean-start` flag. |
+| `--start-muted`, `-start-muted` | `WINDPARK_START_MUTED=1` | Starts the active session with Master Audio volume at `0%` without overwriting persisted `user-settings.json` (used by default in `Profile-WindPark.ps1` `Stress`/`Launch` runs). |
+| `--no-start-muted`, `-no-start-muted` | — | Explicitly disables `--start-muted` (overrides `WINDPARK_START_MUTED=1` or an earlier `--start-muted` flag). |
 | `--fixed-screen-size=WxH` (or `--fixed-screen-size WxH`) | — | Locks initial centered window size (e.g., `1920x1080` or `1600x900`) without overwriting saved window bounds on close. |
 
 ### Stress-Test & Benchmark Flags (Developer-Only)
