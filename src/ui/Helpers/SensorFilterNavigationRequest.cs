@@ -9,4 +9,5 @@ public sealed record SensorFilterNavigationRequest(
     string HostEntityId,
     string? ComponentKey = null,
     string? Category = null,
-    string? SearchText = null);
+    string? SearchText = null,
+    string? ControllerModuleId = null);

@@ -34,7 +34,12 @@ public sealed record SensorAlertRecord(
     string AlarmCode,
     AlarmSeverity Severity,
     string Summary,
-    string SensorSource);
+    string SensorSource,
+    string? HostEntityId = null,
+    string? ControllerModuleId = null,
+    string? WorkOrderId = null,
+    string? ReadingDisplay = null,
+    bool IsLoto = false);
 
 public sealed record SensorAlertHistorySummary(
     string SensorId,

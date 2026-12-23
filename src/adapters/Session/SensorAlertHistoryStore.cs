@@ -43,6 +43,18 @@ public sealed class SensorAlertHistoryStore
             && !string.IsNullOrWhiteSpace(src)
                 ? src
                 : ev.SourceEngine.ToString();
+        string? controllerId = ev.Metadata is not null && ev.Metadata.TryGetValue("controllerModuleId", out var ctrl) && !string.IsNullOrWhiteSpace(ctrl)
+            ? ctrl.Trim()
+            : null;
+        string? workOrderId = ev.Metadata is not null && ev.Metadata.TryGetValue("workOrderId", out var wo) && !string.IsNullOrWhiteSpace(wo)
+            ? wo.Trim()
+            : null;
+        string? readingDisplay = ev.Metadata is not null && ev.Metadata.TryGetValue("readingDisplay", out var rdg) && !string.IsNullOrWhiteSpace(rdg)
+            ? rdg.Trim()
+            : null;
+        bool isLoto = ev.Metadata is not null
+            && ev.Metadata.TryGetValue("isLoto", out var lotoFlag)
+            && string.Equals(lotoFlag, "true", StringComparison.OrdinalIgnoreCase);
 
         var record = new SensorAlertRecord(
             EventId: ev.EventId,
@@ -52,7 +64,12 @@ public sealed class SensorAlertHistoryStore
             AlarmCode: code,
             Severity: ev.Severity,
             Summary: ev.Summary,
-            SensorSource: source);
+            SensorSource: source,
+            HostEntityId: ev.TargetEntityId,
+            ControllerModuleId: controllerId,
+            WorkOrderId: workOrderId,
+            ReadingDisplay: readingDisplay,
+            IsLoto: isLoto);
 
         lock (_lock)
         {
