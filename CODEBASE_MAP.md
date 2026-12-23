@@ -44,7 +44,7 @@ Quick lookup mapping major WindPark subsystems and features to their canonical f
 - **JSON Schemas (Source of Truth):** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`
 - **Markdown-First Catalog → JSON Presets:** `docs/catalog/{maps,events,wrenches}/` → `uv run tools/catalog-generator/generate_presets.py` → `data/`
 - **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
-- **Validators, Visual Capture, Performance Harness, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `docs/dev/performance-profiling.md`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
+- **Validators, Visual Capture, Performance Harness, Offline Diagnostics & Packaging:** `uv run tools/schema-validator/validate.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, `docs/dev/performance-profiling.md`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`, `docs/ui/action-btn-reference.html` (frozen visual reference)
 
 ## 8. Lean Build & Test Iteration Commands
 - **Fast targeted loop during active edits:**
