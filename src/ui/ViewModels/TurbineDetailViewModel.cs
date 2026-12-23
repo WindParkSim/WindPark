@@ -34,7 +34,8 @@ public sealed record TurbineActiveAlarmRowItem(
     string SeverityLabel,
     Brush SeverityBrush,
     string Summary,
-    string TimeDisplay);
+    string TimeDisplay,
+    ScadaAlarmCardModel Card);
 
 public sealed record TurbineWorkOrderRowItem(
     string WorkOrderId,
@@ -493,6 +494,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public IReadOnlyList<PitchAlgorithmSpec> AvailablePitchAlgorithms => PitchAlgorithmCatalog.All;
 
     public string TurbineId => _turbineId;
+    public bool IsDebugUiEnabled => _session.DebugUiEnabled;
+    public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
     public ObservableCollection<TurbineComponentDetailRow> Components { get; } = new();
     public ObservableCollection<TurbineSensorRowItem> TurbineSensors { get; } = new();
     public ObservableCollection<TurbineActiveAlarmRowItem> UnitActiveAlarms { get; } = new();

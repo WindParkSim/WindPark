@@ -71,6 +71,7 @@ public sealed class AlarmRowItem : ObservableBase
         Brush readCodeForegroundBrush,
         Brush readTickForegroundBrush,
         EventEnvelope rawEvent,
+        ScadaAlarmCardModel card,
         bool isRead = false)
     {
         EventId = eventId;
@@ -93,6 +94,7 @@ public sealed class AlarmRowItem : ObservableBase
         _readCodeForegroundBrush = readCodeForegroundBrush;
         _readTickForegroundBrush = readTickForegroundBrush;
         RawEvent = rawEvent;
+        Card = card;
         _isRead = isRead;
     }
 
@@ -108,6 +110,7 @@ public sealed class AlarmRowItem : ObservableBase
     public string Summary { get; }
     public string MetadataDisplay { get; }
     public EventEnvelope RawEvent { get; }
+    public ScadaAlarmCardModel Card { get; }
 
     public bool IsRead
     {
@@ -151,7 +154,8 @@ public sealed record AlarmHistoryRowItem(
     Brush RowBackgroundBrush,
     Brush RowBorderBrush,
     Brush CodeForegroundBrush,
-    RelayCommand ReactivateCommand);
+    RelayCommand ReactivateCommand,
+    ScadaAlarmCardModel Card);
 
 public sealed record ScadaSensorRowItem(
     string SensorId,
@@ -863,6 +867,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         ApplySnapshot(session.CurrentSnapshot);
     }
 
+    public bool IsDebugUiEnabled => _session.DebugUiEnabled;
+    public Visibility DebugUiVisibility => _session.DebugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
+    public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }
     public Func<FleetSupervisoryConfirmRequest, bool>? ConfirmFleetEmergencyStop { get; set; }

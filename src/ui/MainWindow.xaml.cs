@@ -12,6 +12,7 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
+using WindPark.UI.Controls;
 using WindPark.UI.Debug;
 using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
@@ -897,12 +898,100 @@ public partial class MainWindow : Window
     {
         var dialog = new SensorDetailWindow(_session, sensorId, _debugUiEnabled)
         {
+            Owner = this,
+            OpenAlarmEntityRequested = HandleAlarmEntityNavigation
+        };
+        dialog.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        {
+            _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void OpenWorkOrderDetailDialog(string workOrderId)
+    {
+        if (string.IsNullOrWhiteSpace(workOrderId)) return;
+        var dialog = new WorkOrderDetailWindow(_session, workOrderId)
+        {
             Owner = this
         };
         dialog.ShowDialog();
         if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
         {
             _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void AlarmInfoAssetLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsAssetClickable) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, card.AssetDisplay, card.AssetDisplay));
+    }
+
+    private void AlarmInfoControllerLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsControllerClickable || string.IsNullOrWhiteSpace(card.ControllerModuleId)) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.CONTROLLER, card.ControllerModuleId, card.AssetDisplay));
+    }
+
+    private void AlarmInfoSourceLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsSourceClickable || string.IsNullOrWhiteSpace(card.SourceLinkEntityId)) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(card.SourceLinkKind, card.SourceLinkEntityId, card.AssetDisplay));
+    }
+
+    private void AlarmLongCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is AlarmEntityLinkRoutedEventArgs args)
+        {
+            HandleAlarmEntityNavigation(args.Request);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Option P1 unified power-user shortcut router for clickable Asset, Tier-3 Controller,
+    /// Tier-4 Sensor, and Work Order (WO-XXXX) tokens in Info (I2) and Long (L2 + H1) alarm cards.
+    /// </summary>
+    public void HandleAlarmEntityNavigation(AlarmEntityLinkRequest request)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.EntityId)) return;
+        string id = request.EntityId.Trim();
+
+        switch (request.Kind)
+        {
+            case AlarmEntityLinkKind.ASSET:
+                if (id.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+                {
+                    _viewModel.SelectTurbineById(id);
+                    DrawSiteWakeMap();
+                    OpenTurbineDetailWindow(id);
+                }
+                else if (id.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
+                {
+                    OpenBessGridControlButton_Click(this, new RoutedEventArgs());
+                }
+                break;
+
+            case AlarmEntityLinkKind.CONTROLLER:
+                OpenFilteredSensors(new SensorFilterNavigationRequest(
+                    HostEntityId: string.Empty,
+                    ControllerModuleId: id));
+                break;
+
+            case AlarmEntityLinkKind.SENSOR:
+                OpenSensorDetailDialog(id);
+                break;
+
+            case AlarmEntityLinkKind.WORK_ORDER:
+                OpenWorkOrderDetailDialog(id);
+                break;
         }
     }
 

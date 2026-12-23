@@ -17,7 +17,8 @@ public sealed record SensorAlertRowItem(
     string Summary,
     Brush RowBackgroundBrush,
     Brush RowBorderBrush,
-    Brush CodeForegroundBrush);
+    Brush CodeForegroundBrush,
+    ScadaAlarmCardModel Card);
 
 public sealed record OemSensorAlertRowItem(
     string MonitorKey,
@@ -89,6 +90,8 @@ public sealed class SensorDetailViewModel : ObservableBase
     }
 
     public string SensorId => _canonicalSensorId;
+    public bool IsDebugUiEnabled => _debugUiEnabled;
+    public Visibility DebugUiVisibility => _debugUiEnabled ? Visibility.Visible : Visibility.Collapsed;
     public ScadaSensorStatusItem? CurrentSensor => _sensor;
     public IReadOnlyList<SensorHistoryPoint> HistoryPoints => _history;
     public ObservableCollection<SensorAlertRowItem> AlertHistory { get; } = new();
@@ -315,12 +318,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         foreach (var def in definitions)
         {
             bool silenced = _session.IsOemSensorAlertSilenced(_canonicalSensorId, def.AlarmCode);
-            Brush sevBrush = def.Severity switch
-            {
-                AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY => CriticalBrush,
-                AlarmSeverity.WARNING => WarningBrush,
-                _ => InfoBrush
-            };
+            Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(def.Severity);
 
             rows.Add(new OemSensorAlertRowItem(
                 MonitorKey: def.MonitorKey,
@@ -373,12 +371,7 @@ public sealed class SensorDetailViewModel : ObservableBase
         foreach (var r in _session.GetUserAlarmRules(_canonicalSensorId))
         {
             string opStr = r.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? ">=" : "<=";
-            Brush sevBrush = r.Severity switch
-            {
-                AlarmSeverity.CRITICAL => CriticalBrush,
-                AlarmSeverity.WARNING => WarningBrush,
-                _ => InfoBrush
-            };
+            Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(r.Severity);
             (string stateText, Brush stateBrush) = !r.Enabled
                 ? ("DISABLED", MutedBrush)
                 : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ARMED", NominalBrush));
@@ -566,40 +559,35 @@ public sealed class SensorDetailViewModel : ObservableBase
         }
         else if (hasCritical)
         {
-            AlertCountBrush = CriticalBrush;
-            AlertCountBg = CriticalBg;
+            AlertCountBrush = ScadaAlarmPalette.CriticalBorderBrush;
+            AlertCountBg = ScadaAlarmPalette.CriticalUnreadBgBrush;
         }
         else if (hasWarning)
         {
-            AlertCountBrush = WarningBrush;
-            AlertCountBg = WarningBg;
+            AlertCountBrush = ScadaAlarmPalette.WarningBorderBrush;
+            AlertCountBg = ScadaAlarmPalette.WarningUnreadBgBrush;
         }
         else
         {
-            AlertCountBrush = InfoBrush;
-            AlertCountBg = InfoBg;
+            AlertCountBrush = ScadaAlarmPalette.InfoBorderBrush;
+            AlertCountBg = ScadaAlarmPalette.InfoUnreadBgBrush;
         }
 
+        string hostEntity = _sensor?.HostEntityId ?? string.Empty;
+        string? ctrlId = _sensor?.ControllerModuleId;
         var rows = new List<SensorAlertRowItem>(summary.RecentAlerts.Count);
         foreach (var alert in summary.RecentAlerts)
         {
-            var (bg, border, codeFg) = alert.Severity switch
-            {
-                AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY => (CriticalBg, CriticalBrush, WhiteBrush),
-                AlarmSeverity.WARNING => (WarningBg, WarningBrush, WarningBrush),
-                _ => (InfoBg, InfoBrush, InfoBrush)
-            };
-
-            int mins = Math.Clamp(alert.MinuteOfDay, 0, 1439);
-            string clock = $"Day {alert.DayNumber} {mins / 60:D2}:{mins % 60:D2} (T+{alert.Tick:D4})";
+            var card = ScadaAlarmPresentation.FromSensorAlertRecord(alert, _canonicalSensorId, hostEntity, ctrlId);
             rows.Add(new SensorAlertRowItem(
                 EventId: alert.EventId,
-                AlarmCode: alert.AlarmCode,
-                HeaderLineDisplay: $"{clock}  •  {alert.Severity}  •  {alert.SensorSource}",
-                Summary: alert.Summary,
-                RowBackgroundBrush: bg,
-                RowBorderBrush: border,
-                CodeForegroundBrush: codeFg));
+                AlarmCode: card.AlarmCode,
+                HeaderLineDisplay: $"{card.LongTimeDisplay}  •  {card.SeverityLabel}  •  {card.SourceDisplay}",
+                Summary: card.Summary,
+                RowBackgroundBrush: card.Palette.UnreadBackground,
+                RowBorderBrush: card.Palette.UnreadBorder,
+                CodeForegroundBrush: card.Palette.UnreadCodeForeground,
+                Card: card));
         }
 
         SyncAlertRowsInPlace(rows);

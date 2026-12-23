@@ -61,7 +61,23 @@ public sealed record ScadaAlarmCardModel(
 
     public bool IsAssetClickable => AssetLinkKind == AlarmEntityLinkKind.ASSET;
     public bool IsSourceClickable => SourceLinkKind is AlarmEntityLinkKind.SENSOR or AlarmEntityLinkKind.WORK_ORDER;
+    public Visibility AssetLinkVisibility => IsAssetClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility AssetPlainVisibility => IsAssetClickable ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility ControllerLinkVisibility => IsControllerClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ControllerPlainVisibility => IsControllerClickable ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SourceLinkVisibility => IsSourceClickable ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SourcePlainVisibility => IsSourceClickable ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ReadingVisibility => string.IsNullOrWhiteSpace(ReadingDisplay) ? Visibility.Collapsed : Visibility.Visible;
+    public string AssetLinkToolTip => AssetDisplay.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase)
+        ? $"Open Turbine Details for {AssetDisplay}"
+        : $"Open BESS & Switchyard Console for {AssetDisplay}";
+    public string ControllerLinkToolTip => $"Open Sensors Matrix filtered to {ControllerModuleId}";
+    public string SourceLinkToolTip => SourceLinkKind switch
+    {
+        AlarmEntityLinkKind.SENSOR => $"Open Sensor Details for {SourceLinkEntityId}",
+        AlarmEntityLinkKind.WORK_ORDER => $"Open Work Order Details for {SourceLinkEntityId}",
+        _ => string.Empty
+    };
 }
 
 /// <summary>

@@ -1134,30 +1134,29 @@ public sealed partial class TurbineDetailViewModel
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
     {
         var nextAlarms = new List<TurbineActiveAlarmRowItem>();
+        AlarmSeverity highestSev = AlarmSeverity.INFO;
+        bool allLoto = true;
         foreach (var ev in snapshot.ActiveAlarms)
         {
             if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            Brush sevBrush = ev.Severity switch
-            {
-                AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => CriticalBrush,
-                AlarmSeverity.WARNING => WarningBrush,
-                AlarmSeverity.ADVISORY => NominalBrush,
-                _ => InfoBrush
-            };
+            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
+            if (ev.Severity > highestSev) highestSev = ev.Severity;
+            if (!card.IsLoto) allLoto = false;
             nextAlarms.Add(new TurbineActiveAlarmRowItem(
                 EventId: ev.EventId,
-                AlarmCode: ev.AlarmCode ?? "ALM",
-                SeverityLabel: ev.Severity.ToString(),
-                SeverityBrush: sevBrush,
-                Summary: ev.Summary,
-                TimeDisplay: $"T{ev.Tick}"));
+                AlarmCode: card.AlarmCode,
+                SeverityLabel: card.SeverityLabel,
+                SeverityBrush: card.AccentBrush,
+                Summary: card.Summary,
+                TimeDisplay: card.LongTimeDisplay,
+                Card: card));
         }
         SyncListInPlace(UnitActiveAlarms, nextAlarms);
         ActiveUnitAlarmCount = UnitActiveAlarms.Count;
         ActiveUnitAlarmBadgeText = ActiveUnitAlarmCount == 1 ? "1 ALARM" : $"{ActiveUnitAlarmCount} ALARMS";
-        ActiveUnitAlarmBadgeBrush = UnitActiveAlarms.Any(static a => a.SeverityLabel is "CRITICAL" or "EMERGENCY")
-            ? CriticalBrush
-            : (ActiveUnitAlarmCount > 0 ? WarningBrush : NominalBrush);
+        ActiveUnitAlarmBadgeBrush = ActiveUnitAlarmCount == 0
+            ? NominalBrush
+            : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
         OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
 
         var nextWos = new List<TurbineWorkOrderRowItem>();

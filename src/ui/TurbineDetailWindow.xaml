@@ -332,24 +332,15 @@
                                     <Border Visibility="{Binding UnitAlarmsEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10">
                                         <TextBlock Text="No active SCADA alarms on this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
                                     </Border>
-                                    <ItemsControl ItemsSource="{Binding UnitActiveAlarms}">
+                                    <ItemsControl x:Name="WP_TDET_UNIT_ALARMS_LIST" ItemsSource="{Binding UnitActiveAlarms}"
+                                                  debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-LIST] Active Unit SCADA Alarms (Unified Long L2 + H1, Option A Read-Only)">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="#0E151E" BorderBrush="{Binding SeverityBrush}" BorderThickness="1" CornerRadius="3" Padding="7,5" Margin="0,0,0,4">
-                                                    <StackPanel>
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto" />
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="{Binding AlarmCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding SeverityBrush}" Margin="0,0,8,0" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding SeverityLabel}" FontFamily="Consolas" FontSize="10" Foreground="{Binding SeverityBrush}" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="2" Text="{Binding TimeDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
-                                                        </Grid>
-                                                        <TextBlock Text="{Binding Summary}" FontSize="10.5" Foreground="#E6EDF3" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                </Border>
+                                                <controls:ScadaAlarmLongCard Card="{Binding Card}"
+                                                                             ShowReactivateAction="False"
+                                                                             ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                             SelfAssetId="{Binding DataContext.TurbineId, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                             EntityLinkClicked="UnitAlarmCard_EntityLinkClicked" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

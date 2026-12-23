@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
@@ -45,6 +46,26 @@ public partial class SensorDetailWindow : Window
     }
 
     public string? LastActionStatus { get; private set; }
+    public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
+
+    private void SensorAlertCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is not AlarmEntityLinkRoutedEventArgs args) return;
+        var req = args.Request;
+        if (req.Kind == AlarmEntityLinkKind.WORK_ORDER && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            var dialog = new WorkOrderDetailWindow(_session, req.EntityId) { Owner = this };
+            dialog.ShowDialog();
+            e.Handled = true;
+            return;
+        }
+
+        if (req.Kind == AlarmEntityLinkKind.ASSET && OpenAlarmEntityRequested is not null)
+        {
+            OpenAlarmEntityRequested.Invoke(req);
+            e.Handled = true;
+        }
+    }
 
     private void OnWatchedSensorsChanged()
     {

@@ -130,7 +130,7 @@ public sealed partial class ScadaMainViewModel
         var nextAlarms = new List<AlarmRowItem>(snapshot.ActiveAlarms.Count);
         foreach (var alarm in snapshot.ActiveAlarms)
         {
-            nextAlarms.Add(BuildAlarmRowItem(alarm, turbineIds, _readAlarmEventIds.Contains(alarm.EventId)));
+            nextAlarms.Add(BuildAlarmRowItem(alarm, snapshot, turbineIds, _readAlarmEventIds.Contains(alarm.EventId)));
         }
         SyncAlarmsInPlace(ActiveAlarms, nextAlarms);
 
@@ -149,27 +149,32 @@ public sealed partial class ScadaMainViewModel
         {
             foreach (var ack in snapshot.AcknowledgedAlarms)
             {
-                string sensorSrc = ResolveSensorSource(ack.Alarm);
-                string code = string.IsNullOrWhiteSpace(ack.Alarm.AlarmCode) ? "EVT-000" : ack.Alarm.AlarmCode;
-                string unit = string.IsNullOrWhiteSpace(ack.Alarm.TargetEntityId) ? "PLANT-WIDE" : ack.Alarm.TargetEntityId;
-                var palette = ResolveAlarmPalette(ack.Alarm, code);
                 string capturedEventId = ack.Alarm.EventId;
-                string capturedCode = code;
+                string capturedCode = string.IsNullOrWhiteSpace(ack.Alarm.AlarmCode) ? "EVT-000" : ack.Alarm.AlarmCode.Trim().ToUpperInvariant();
+                var reactivateCmd = new RelayCommand(_ => ReactivateAlarm(capturedEventId, capturedCode));
+                var card = ScadaAlarmPresentation.FromEventEnvelope(ack.Alarm, snapshot, reactivateCmd);
+                var (ackDay, ackMin) = ScadaAlarmPresentation.ResolveEventClock(
+                    ack.AcknowledgedAtTick,
+                    snapshot.Tick,
+                    snapshot.WeatherSite.DayNumber,
+                    snapshot.WeatherSite.MinuteOfDay);
+                string ackClock = ScadaAlarmPresentation.FormatLongTimestamp(ackDay, ackMin);
 
                 nextAckAlarms.Add(new AlarmHistoryRowItem(
                     EventId: ack.Alarm.EventId,
-                    RaisedTickDisplay: $"T+{ack.Alarm.Tick:D4}",
-                    AckTickDisplay: $"T+{ack.AcknowledgedAtTick:D4}",
-                    AlarmCode: code,
-                    Severity: ack.Alarm.Severity.ToString(),
-                    Unit: unit,
-                    SensorSource: sensorSrc,
-                    HeaderLineDisplay: $"Raised T+{ack.Alarm.Tick:D4}  •  Ack T+{ack.AcknowledgedAtTick:D4}  •  Unit: {unit}  •  {sensorSrc}",
-                    Summary: ack.Alarm.Summary,
-                    RowBackgroundBrush: palette.UnreadBg,
-                    RowBorderBrush: palette.UnreadBorder,
-                    CodeForegroundBrush: palette.UnreadCodeFg,
-                    ReactivateCommand: new RelayCommand(_ => ReactivateAlarm(capturedEventId, capturedCode))));
+                    RaisedTickDisplay: card.LongTimeDisplay,
+                    AckTickDisplay: ackClock,
+                    AlarmCode: card.AlarmCode,
+                    Severity: card.SeverityLabel,
+                    Unit: card.AssetDisplay,
+                    SensorSource: card.SourceDisplay,
+                    HeaderLineDisplay: $"{card.AlarmCode}  •  {card.SeverityLabel}  •  {card.AssetDisplay}  •  {card.SourceDisplay}  •  {card.LongTimeDisplay}",
+                    Summary: card.Summary,
+                    RowBackgroundBrush: card.Palette.UnreadBackground,
+                    RowBorderBrush: card.Palette.UnreadBorder,
+                    CodeForegroundBrush: card.Palette.UnreadCodeForeground,
+                    ReactivateCommand: reactivateCmd,
+                    Card: card));
             }
         }
         SyncAlarmHistoryInPlace(AcknowledgedAlarms, nextAckAlarms);
@@ -290,73 +295,6 @@ public sealed partial class ScadaMainViewModel
         };
     }
 
-    private readonly record struct AlarmRowPalette(
-        Brush UnreadBg,
-        Brush UnreadBorder,
-        Brush UnreadCodeFg,
-        Brush UnreadTickFg,
-        Brush ReadBg,
-        Brush ReadBorder,
-        Brush ReadCodeFg,
-        Brush ReadTickFg);
-
-    private static AlarmRowPalette ResolveAlarmPalette(EventEnvelope ev, string code)
-    {
-        bool isCriticalOrSevere = ev.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY
-            || code.StartsWith("ELEC-4", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("SYS-", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("WX-4", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("GEAR-4", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("GEAR-5", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("FIRE-9", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("EMS-9", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("AUTH-4", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("SENS-4", StringComparison.OrdinalIgnoreCase);
-
-        bool isCautionOrWarning = !isCriticalOrSevere
-            && (ev.Severity == AlarmSeverity.WARNING
-                || code.StartsWith("WX-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("GEAR-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("MAINT-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("AUTH-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("CREW-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("SENS-2", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("WO-3", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(code, "LOTO-200", StringComparison.OrdinalIgnoreCase));
-
-        if (isCriticalOrSevere)
-        {
-            return new AlarmRowPalette(
-                UnreadCriticalBgBrush, UnreadCriticalBorderBrush, WhiteBrush, UnreadCriticalTickBrush,
-                ReadCriticalBgBrush, ReadCriticalBorderBrush, ReadCriticalCodeBrush, ReadCriticalTickBrush);
-        }
-        if (isCautionOrWarning)
-        {
-            return new AlarmRowPalette(
-                UnreadWarningBgBrush, UnreadWarningBorderBrush, UnreadWarningCodeBrush, UnreadWarningTickBrush,
-                ReadWarningBgBrush, ReadWarningBorderBrush, ReadWarningCodeBrush, ReadWarningTickBrush);
-        }
-        if (code.StartsWith("LOTO-", StringComparison.OrdinalIgnoreCase))
-        {
-            return new AlarmRowPalette(
-                UnreadLotoBgBrush, UnreadLotoBorderBrush, WhiteBrush, UnreadLotoTickBrush,
-                ReadLotoBgBrush, ReadLotoBorderBrush, ReadLotoCodeBrush, ReadLotoTickBrush);
-        }
-        if (ev.Severity == AlarmSeverity.INFO
-            || code.StartsWith("WX-1", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("MAINT-1", StringComparison.OrdinalIgnoreCase)
-            || code.StartsWith("USR-", StringComparison.OrdinalIgnoreCase))
-        {
-            return new AlarmRowPalette(
-                UnreadInfoBgBrush, UnreadInfoBorderBrush, UnreadInfoCodeBrush, UnreadInfoTickBrush,
-                ReadInfoBgBrush, ReadInfoBorderBrush, ReadInfoCodeBrush, ReadInfoTickBrush);
-        }
-
-        return new AlarmRowPalette(
-            UnreadAdvisoryBgBrush, UnreadAdvisoryBorderBrush, UnreadAdvisoryCodeBrush, UnreadAdvisoryTickBrush,
-            ReadAdvisoryBgBrush, ReadAdvisoryBorderBrush, ReadAdvisoryCodeBrush, ReadAdvisoryTickBrush);
-    }
-
     private void ReactivateAlarm(string eventId, string alarmCode)
     {
         var res = _session.SubmitCommand(new CommandEnvelope(
@@ -373,14 +311,14 @@ public sealed partial class ScadaMainViewModel
             : (res.RejectionReason ?? "Unable to reactivate alarm.");
     }
 
-    private static AlarmRowItem BuildAlarmRowItem(EventEnvelope ev, HashSet<string> turbineIds, bool isRead)
+    private static AlarmRowItem BuildAlarmRowItem(EventEnvelope ev, ScadaSnapshot snapshot, HashSet<string> turbineIds, bool isRead)
     {
-        string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode;
-        var palette = ResolveAlarmPalette(ev, code);
+        var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
+        var palette = card.Palette;
 
-        string sensorSource = ResolveSensorSource(ev);
         var extraMeta = ev.Metadata?
-            .Where(kv => !string.Equals(kv.Key, "sensorSource", StringComparison.OrdinalIgnoreCase))
+            .Where(kv => !string.Equals(kv.Key, "sensorSource", StringComparison.OrdinalIgnoreCase)
+                && !kv.Key.StartsWith("chaos", StringComparison.OrdinalIgnoreCase))
             .Select(kv => $"{kv.Key}: {kv.Value}")
             .ToList();
         string metadataText = extraMeta is { Count: > 0 } ? string.Join(" • ", extraMeta) : "None";
@@ -391,25 +329,26 @@ public sealed partial class ScadaMainViewModel
 
         return new AlarmRowItem(
             eventId: ev.EventId,
-            tickDisplay: $"T+{ev.Tick:D4}",
-            alarmCodeDisplay: code,
-            severityLabel: ev.Severity.ToString(),
+            tickDisplay: card.ShortTimeDisplay,
+            alarmCodeDisplay: card.AlarmCode,
+            severityLabel: card.SeverityLabel,
             sourceEngineLabel: ev.SourceEngine.ToString(),
-            sensorSourceDisplay: sensorSource,
-            impactedUnitDisplay: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
+            sensorSourceDisplay: card.SourceDisplay,
+            impactedUnitDisplay: card.AssetDisplay,
             targetTurbineId: matchingTurbineId,
             eventType: ev.EventType,
-            summary: ev.Summary,
+            summary: card.Summary,
             metadataDisplay: metadataText,
-            unreadBackgroundBrush: palette.UnreadBg,
+            unreadBackgroundBrush: palette.UnreadBackground,
             unreadBorderBrush: palette.UnreadBorder,
-            unreadCodeForegroundBrush: palette.UnreadCodeFg,
-            unreadTickForegroundBrush: palette.UnreadTickFg,
-            readBackgroundBrush: palette.ReadBg,
+            unreadCodeForegroundBrush: palette.UnreadCodeForeground,
+            unreadTickForegroundBrush: palette.UnreadMetaForeground,
+            readBackgroundBrush: palette.ReadBackground,
             readBorderBrush: palette.ReadBorder,
-            readCodeForegroundBrush: palette.ReadCodeFg,
-            readTickForegroundBrush: palette.ReadTickFg,
+            readCodeForegroundBrush: palette.ReadCodeForeground,
+            readTickForegroundBrush: palette.ReadMetaForeground,
             rawEvent: ev,
+            card: card,
             isRead: isRead);
     }
 
@@ -628,23 +567,28 @@ public sealed partial class ScadaMainViewModel
         SelectedTurbineHeaderPrefix = $"TURBINE // {unit.TurbineId.ToUpperInvariant()}";
         SelectedTurbineHeaderName = $"- {resolvedUnitName}";
 
-        // Exception-only active unit alarm badge
+        // Exception-only active unit alarm badge (driven by canonical ScadaAlarmPalette)
         int unitAlarmCount = 0;
-        bool unitHasCriticalAlarm = false;
+        AlarmSeverity highestSev = AlarmSeverity.INFO;
+        bool allLoto = true;
         foreach (var alarm in snapshot.ActiveAlarms)
         {
             if (string.Equals(alarm.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase))
             {
                 unitAlarmCount++;
-                if (alarm.Severity >= AlarmSeverity.CRITICAL)
+                if (alarm.Severity > highestSev)
                 {
-                    unitHasCriticalAlarm = true;
+                    highestSev = alarm.Severity;
+                }
+                if (!ScadaAlarmPalette.ResolveIsLoto(alarm.Severity, alarm.AlarmCode, alarm.Metadata))
+                {
+                    allLoto = false;
                 }
             }
         }
         SelectedUnitAlarmBadgeText = unitAlarmCount > 0 ? $"⚠ {unitAlarmCount}" : string.Empty;
         SelectedUnitAlarmBadgeVisibility = unitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        SelectedUnitAlarmBadgeBrush = unitHasCriticalAlarm ? CriticalBrush : WarningBrush;
+        SelectedUnitAlarmBadgeBrush = ScadaAlarmPalette.ResolveAccentBrush(highestSev, unitAlarmCount > 0 && allLoto);
 
         // Active Output vs. Rated Max (NO Health %, NO Wear multiplier)
         bool plcOk = unit.PlcHeartbeatOk;

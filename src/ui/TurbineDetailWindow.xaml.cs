@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
@@ -147,6 +148,22 @@ public partial class TurbineDetailWindow : Window
         if (WP_TDET_SENSORS_GRID.SelectedItem is TurbineSensorRowItem row)
         {
             OpenSensorDetail(row.SensorId);
+        }
+    }
+
+    private void UnitAlarmCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is not AlarmEntityLinkRoutedEventArgs args) return;
+        var req = args.Request;
+        if (req.Kind == AlarmEntityLinkKind.SENSOR && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            OpenSensorDetail(req.EntityId);
+            e.Handled = true;
+        }
+        else if (req.Kind == AlarmEntityLinkKind.WORK_ORDER && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            OpenWorkOrderDetail(req.EntityId);
+            e.Handled = true;
         }
     }
 

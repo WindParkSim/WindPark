@@ -200,24 +200,41 @@
                                         SnapsToDevicePixels="True"
                                         Cursor="Hand"
                                         debug:DebugTag.PlayerTip="Click to view full alarm details (dims once read)"
-                                        debug:DebugTag.Info="[WP-ALARM-ROW] Compact SCADA Alarm Row (Color-Coded Unread Outline + Dimmed Read State)">
-                                    <DockPanel LastChildFill="False">
-                                        <TextBlock Text="{Binding TickDisplay}"
+                                        debug:DebugTag.Info="[WP-ALARM-ROW] Compact Short (S2) SCADA Alarm Row: D## HH:MM | Asset | Code">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding TickDisplay}"
                                                    Typography.NumeralAlignment="Tabular"
                                                    FontFamily="Consolas"
-                                                   FontSize="11"
+                                                   FontSize="10.5"
                                                    FontWeight="{Binding RowFontWeight}"
                                                    Foreground="{Binding TickForegroundBrush}"
-                                                   DockPanel.Dock="Left"
                                                    VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding AlarmCodeDisplay}"
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding ImpactedUnitDisplay}"
+                                                   Typography.NumeralAlignment="Tabular"
                                                    FontFamily="Consolas"
-                                                   FontSize="11.5"
+                                                   FontSize="10.5"
+                                                   FontWeight="{Binding RowFontWeight}"
+                                                   Foreground="{Binding TickForegroundBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Margin="4,0"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding AlarmCodeDisplay}"
+                                                   Typography.NumeralAlignment="Tabular"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10.5"
                                                    FontWeight="{Binding RowFontWeight}"
                                                    Foreground="{Binding CodeForegroundBrush}"
-                                                   DockPanel.Dock="Right"
                                                    VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    </Grid>
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -266,143 +283,231 @@
                                 debug:DebugTag.Info="[WP-ALARMS-MANAGE-BTN] Open Central Custom Alerts Management Console (USR-*)" />
                     </StackPanel>
 
-                    <!-- CLICK-TO-OPEN ALARM DETAILS PANEL AT BOTTOM OF VERTICAL ALARMS RAIL -->
+                    <!-- CLICK-TO-OPEN INFO (I2) ALARM DETAILS PANEL AT BOTTOM OF VERTICAL ALARMS RAIL -->
                     <Border x:Name="WP_ALARM_DETAIL_CARD"
                             Grid.Row="3"
                             Visibility="{Binding AlarmDetailVisibility}"
-                            Background="{StaticResource ScadaPanelAltBrush}"
-                            BorderBrush="{Binding SelectedAlarm.RowBorderBrush}"
+                            Background="#131B24"
+                            BorderBrush="{Binding SelectedAlarm.Card.AccentBrush}"
                             BorderThickness="1.5"
                             CornerRadius="4"
-                            Padding="10"
                             Margin="0,8,0,0"
-                            MaxHeight="340"
-                            debug:DebugTag.Info="[WP-ALARM-DETAIL-CARD] Selected Alarm Details Drawer: Time, Severity, Unit, Sensor Source &amp; Full Description">
+                            MaxHeight="360"
+                            ClipToBounds="True"
+                            debug:DebugTag.Info="[WP-ALARM-DETAIL-CARD] Locked Info (I2) Alarm Details Drawer: 4-Tier Spec Grid, Option P1 Entity Shortcuts &amp; Factual Summary">
+                        <Border.Resources>
+                            <Style x:Key="InfoEntityLinkButtonStyle" TargetType="Button">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderThickness" Value="0" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="HorizontalAlignment" Value="Left" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="FontFamily" Value="Consolas" />
+                                <Setter Property="FontSize" Value="10.5" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="UnderlineBorder" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1" Padding="0,0,0,0.5">
+                                                <ContentPresenter VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="UnderlineBorder" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Border.Resources>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <Grid Margin="0,0,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="8" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="WP_ALARM_DETAIL_CODE"
-                                               Grid.Column="0"
-                                               Text="{Binding SelectedAlarm.AlarmCodeDisplay}"
-                                               FontFamily="Consolas"
-                                               FontSize="16"
-                                               FontWeight="Bold"
-                                               Foreground="{Binding SelectedAlarm.CodeForegroundBrush}"
-                                               VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               debug:DebugTag.Info="[WP-ALARM-DETAIL-CODE] Selected Alarm Code" />
-                                    <Button x:Name="WP_ALARM_DETAIL_CLOSE"
-                                            Grid.Column="2"
-                                            Content="✕"
-                                            Style="{StaticResource ScadaButtonStyle}"
-                                            Width="24"
-                                            Height="22"
-                                            Padding="0"
-                                            FontSize="11"
-                                            HorizontalAlignment="Right"
-                                            VerticalAlignment="Top"
-                                            HorizontalContentAlignment="Center"
-                                            VerticalContentAlignment="Center"
-                                            Command="{Binding CloseAlarmDetailCommand}"
-                                            debug:DebugTag.PlayerTip="Close alarm details"
-                                            debug:DebugTag.Info="[WP-ALARM-DETAIL-CLOSE] Close Alarm Details Panel" />
-                                </Grid>
-
-                                <TextBlock x:Name="WP_ALARM_DETAIL_META"
-                                           FontFamily="Consolas"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource ScadaTextBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,6"
-                                           debug:DebugTag.Info="[WP-ALARM-DETAIL-META] Alarm Timestamp &amp; Severity Level">
-                                    <Run Text="{Binding SelectedAlarm.TickDisplay, Mode=OneWay}" />
-                                    <Run Text="  •  " Foreground="#64748B" />
-                                    <Run Text="{Binding SelectedAlarm.SeverityLabel, Mode=OneWay}" />
-                                </TextBlock>
-
-                                <TextBlock x:Name="WP_ALARM_DETAIL_UNIT"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="{StaticResource ScadaNominalBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,5"
-                                           debug:DebugTag.Info="[WP-ALARM-DETAIL-UNIT] Impacted / Triggering Unit or Site Zone">
-                                    <Run Text="Unit: " Foreground="#8B9EB0" FontWeight="Normal" />
-                                    <Run Text="{Binding SelectedAlarm.ImpactedUnitDisplay, Mode=OneWay}" />
-                                </TextBlock>
-
-                                <TextBlock x:Name="WP_ALARM_DETAIL_SENSOR"
-                                           FontSize="12.5"
-                                           Foreground="{StaticResource ScadaTextBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,6"
-                                           debug:DebugTag.Info="[WP-ALARM-DETAIL-SENSOR] Sensor, Monitor, or Manual Report That Triggered the Alarm">
-                                    <Run Text="Source: " Foreground="#8B9EB0" />
-                                    <Run Text="{Binding SelectedAlarm.SensorSourceDisplay, Mode=OneWay}" FontWeight="SemiBold" />
-                                </TextBlock>
-
-                                <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="8" Margin="0,0,0,6">
-                                    <TextBlock x:Name="WP_ALARM_DETAIL_SUMMARY"
-                                               Text="{Binding SelectedAlarm.Summary}"
-                                               FontSize="12.5"
-                                               LineHeight="17"
-                                               Foreground="#F8FAFC"
-                                               TextWrapping="Wrap"
-                                               debug:DebugTag.Info="[WP-ALARM-DETAIL-SUMMARY] Full Alarm Description &amp; Operational Context" />
+                                <!-- SEVERITY-TINTED HEADER BAND -->
+                                <Border Background="{Binding SelectedAlarm.Card.InfoHeaderBackgroundBrush}"
+                                        BorderBrush="{Binding SelectedAlarm.Card.AccentBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="9,7">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="6" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="WP_ALARM_DETAIL_CODE"
+                                                       Text="{Binding SelectedAlarm.Card.AlarmCode}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="14"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding SelectedAlarm.Card.CodeForegroundBrush}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       debug:DebugTag.Info="[WP-ALARM-DETAIL-CODE] Selected Alarm Code" />
+                                            <TextBlock x:Name="WP_ALARM_DETAIL_META"
+                                                       Text="{Binding SelectedAlarm.Card.SeverityLabel}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding SelectedAlarm.Card.AccentBrush}"
+                                                       Margin="0,1,0,0"
+                                                       debug:DebugTag.Info="[WP-ALARM-DETAIL-META] Alarm Severity Tier" />
+                                        </StackPanel>
+                                        <Button x:Name="WP_ALARM_DETAIL_CLOSE"
+                                                Grid.Column="2"
+                                                Content="✕"
+                                                Style="{StaticResource ScadaButtonStyle}"
+                                                Width="22"
+                                                Height="22"
+                                                Padding="0"
+                                                FontSize="10.5"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding CloseAlarmDetailCommand}"
+                                                debug:DebugTag.PlayerTip="Close alarm details"
+                                                debug:DebugTag.Info="[WP-ALARM-DETAIL-CLOSE] Close Alarm Details Panel" />
+                                    </Grid>
                                 </Border>
 
-                                <TextBlock x:Name="WP_ALARM_DETAIL_EVENT_TYPE"
-                                           FontFamily="Consolas"
-                                           FontSize="11"
-                                           Foreground="{StaticResource ScadaMutedBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,4"
-                                           debug:DebugTag.Info="[WP-ALARM-DETAIL-EVENT-TYPE] Engine &amp; Canonical Event Bus Type">
-                                    <Run Text="{Binding SelectedAlarm.SourceEngineLabel, Mode=OneWay}" />
-                                    <Run Text=" / " />
-                                    <Run Text="{Binding SelectedAlarm.EventType, Mode=OneWay}" />
-                                </TextBlock>
+                                <!-- BODY: 2-COLUMN 4-TIER SPEC GRID + SUMMARY + ACK ONLY -->
+                                <StackPanel Margin="9,8,9,9">
+                                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="7,6" Margin="0,0,0,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="54" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
 
-                                <TextBlock x:Name="WP_ALARM_DETAIL_EXTRA"
-                                           FontFamily="Consolas"
-                                           FontSize="11"
-                                           Foreground="{StaticResource ScadaMutedBrush}"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,8"
-                                           debug:DebugTag.Info="[WP-ALARM-DETAIL-EXTRA] Additional Event Telemetry Metadata">
-                                    <Run Text="Telemetry: " />
-                                    <Run Text="{Binding SelectedAlarm.MetadataDisplay, Mode=OneWay}" />
-                                </TextBlock>
+                                            <!-- TIME -->
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="TIME" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedAlarm.Card.LongTimeDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="#E6EDF3" VerticalAlignment="Center" Margin="0,0,0,4" />
 
-                                <Button x:Name="WP_ALARM_DETAIL_SELECT_UNIT"
-                                        Content="Inspect Impacted Unit"
-                                        Style="{StaticResource ScadaButtonStyle}"
-                                        Visibility="{Binding SelectedAlarmHasUnitVisibility}"
-                                        Command="{Binding SelectImpactedUnitCommand}"
-                                        HorizontalAlignment="Stretch"
-                                        FontSize="12"
-                                        Padding="8,5"
-                                        Margin="0,0,0,5"
-                                        debug:DebugTag.PlayerTip="Select the impacted turbine in the Detail Drawer and open its Turbine Detail dialog"
-                                        debug:DebugTag.Info="[WP-ALARM-DETAIL-SELECT-UNIT] Select Impacted Turbine in Detail Drawer &amp; Open Turbine Detail Dialog" />
+                                            <!-- ASSET (Option P1 Clickable Teal) -->
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="ASSET" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                            <Grid x:Name="WP_ALARM_DETAIL_UNIT" Grid.Row="1" Grid.Column="1" Margin="0,0,0,4"
+                                                  debug:DebugTag.Info="[WP-ALARM-DETAIL-UNIT] Tier-2 Asset Token (Option P1 Clickable When Console-Backed)">
+                                                <Button x:Name="WP_ALARM_INFO_ASSET_BTN"
+                                                        Content="{Binding SelectedAlarm.Card.AssetDisplay}"
+                                                        Style="{StaticResource InfoEntityLinkButtonStyle}"
+                                                        Foreground="{x:Static theme:ScadaAlarmPalette.AssetLinkBrush}"
+                                                        FontWeight="Bold"
+                                                        Visibility="{Binding SelectedAlarm.Card.AssetLinkVisibility}"
+                                                        ToolTip="{Binding SelectedAlarm.Card.AssetLinkToolTip}"
+                                                        Click="AlarmInfoAssetLink_Click" />
+                                                <TextBlock Text="{Binding SelectedAlarm.Card.AssetDisplay}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="{x:Static theme:ScadaAlarmPalette.AssetLinkBrush}"
+                                                           Visibility="{Binding SelectedAlarm.Card.AssetPlainVisibility}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
 
-                                <Button x:Name="WP_ALARM_DETAIL_ACK_ONE"
-                                        Content="Acknowledge This Alarm"
-                                        Style="{StaticResource ScadaButtonStyle}"
-                                        theme:ActionButton.Tag="ACTION_BTN:ALARMS:ACK"
-                                        theme:ActionButton.Kind="ONE_SHOT"
-                                        Command="{Binding AcknowledgeSelectedAlarmCommand}"
-                                        HorizontalAlignment="Stretch"
-                                        FontSize="12"
-                                        Padding="8,5"
-                                        debug:DebugTag.PlayerTip="Acknowledge only this alarm and move it to Alarms History"
-                                        debug:DebugTag.Info="[WP-ALARM-DETAIL-ACK-ONE] Acknowledge Selected Alarm Only &amp; Archive to Alarms History" />
+                                            <!-- TIER-3 CONTROLLER (Option P1 Clickable Violet) -->
+                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="TIER-3" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                            <Grid x:Name="WP_ALARM_DETAIL_CONTROLLER" Grid.Row="2" Grid.Column="1" Margin="0,0,0,4"
+                                                  debug:DebugTag.Info="[WP-ALARM-DETAIL-CONTROLLER] Tracked Tier-3 OT Controller Token (Option P1 Click Filters Sensors Matrix)">
+                                                <Button x:Name="WP_ALARM_INFO_CTRL_BTN"
+                                                        Content="{Binding SelectedAlarm.Card.ControllerModuleId}"
+                                                        Style="{StaticResource InfoEntityLinkButtonStyle}"
+                                                        Foreground="{x:Static theme:ScadaAlarmPalette.ControllerLinkBrush}"
+                                                        Visibility="{Binding SelectedAlarm.Card.ControllerLinkVisibility}"
+                                                        ToolTip="{Binding SelectedAlarm.Card.ControllerLinkToolTip}"
+                                                        Click="AlarmInfoControllerLink_Click" />
+                                                <TextBlock Text="{Binding SelectedAlarm.Card.ControllerModuleId}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10.5"
+                                                           Foreground="#8B9EB0"
+                                                           Visibility="{Binding SelectedAlarm.Card.ControllerPlainVisibility}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Grid>
+
+                                            <!-- SOURCE (Option P1 Clickable Sky Blue Sensor ID / WO-XXXX or Plain CMD:) -->
+                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="SOURCE" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="0,0,0,4" />
+                                            <Grid x:Name="WP_ALARM_DETAIL_SENSOR" Grid.Row="3" Grid.Column="1" Margin="0,0,0,4"
+                                                  debug:DebugTag.Info="[WP-ALARM-DETAIL-SENSOR] Tier-4 Sensor ID, Work Order ID, Command, or Non-Sensor Source">
+                                                <Button x:Name="WP_ALARM_INFO_SOURCE_BTN"
+                                                        Content="{Binding SelectedAlarm.Card.SourceDisplay}"
+                                                        Style="{StaticResource InfoEntityLinkButtonStyle}"
+                                                        Foreground="{x:Static theme:ScadaAlarmPalette.SensorLinkBrush}"
+                                                        Visibility="{Binding SelectedAlarm.Card.SourceLinkVisibility}"
+                                                        ToolTip="{Binding SelectedAlarm.Card.SourceLinkToolTip}"
+                                                        Click="AlarmInfoSourceLink_Click" />
+                                                <TextBlock Text="{Binding SelectedAlarm.Card.SourceDisplay}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="10.5"
+                                                           Foreground="{Binding SelectedAlarm.Card.SourceBrush}"
+                                                           Visibility="{Binding SelectedAlarm.Card.SourcePlainVisibility}"
+                                                           TextWrapping="Wrap" />
+                                            </Grid>
+
+                                            <!-- READING (Hidden When N/A) -->
+                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="READING" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center"
+                                                       Visibility="{Binding SelectedAlarm.Card.ReadingVisibility}" />
+                                            <TextBlock x:Name="WP_ALARM_DETAIL_READING" Grid.Row="4" Grid.Column="1"
+                                                       Text="{Binding SelectedAlarm.Card.ReadingDisplay}"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10.5"
+                                                       Foreground="#F8FAFC"
+                                                       TextWrapping="Wrap"
+                                                       Visibility="{Binding SelectedAlarm.Card.ReadingVisibility}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- FACTUAL SUMMARY BOX -->
+                                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="8,7" Margin="0,0,0,7">
+                                        <TextBlock x:Name="WP_ALARM_DETAIL_SUMMARY"
+                                                   Text="{Binding SelectedAlarm.Card.Summary}"
+                                                   FontSize="12"
+                                                   LineHeight="16.5"
+                                                   Foreground="#F8FAFC"
+                                                   TextWrapping="Wrap"
+                                                   debug:DebugTag.Info="[WP-ALARM-DETAIL-SUMMARY] Full Factual Alarm Description" />
+                                    </Border>
+
+                                    <!-- -debug-ui ONLY ENGINE / EVENT-BUS METADATA -->
+                                    <Border x:Name="WP_ALARM_DETAIL_DEBUG_BOX"
+                                            Visibility="{Binding DebugUiVisibility}"
+                                            Background="#0B1016"
+                                            BorderBrush="#3A2D12"
+                                            BorderThickness="1"
+                                            CornerRadius="3"
+                                            Padding="6,5"
+                                            Margin="0,0,0,7"
+                                            debug:DebugTag.Info="[WP-ALARM-DETAIL-DEBUG-BOX] Engine &amp; Event-Bus Internals (Visible Only With -debug-ui)">
+                                        <TextBlock x:Name="WP_ALARM_DETAIL_EVENT_TYPE"
+                                                   Text="{Binding SelectedAlarm.Card.DebugLineDisplay}"
+                                                   FontFamily="Consolas"
+                                                   FontSize="10"
+                                                   Foreground="{x:Static theme:ScadaAlarmPalette.DebugLineBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <!-- ACKNOWLEDGE ONLY (ZERO NAVIGATION BUTTONS PER LOCKED BL-093 SPEC) -->
+                                    <Button x:Name="WP_ALARM_DETAIL_ACK_ONE"
+                                            Content="Acknowledge This Alarm"
+                                            Style="{StaticResource ScadaButtonStyle}"
+                                            theme:ActionButton.Tag="ACTION_BTN:ALARMS:ACK"
+                                            theme:ActionButton.Kind="ONE_SHOT"
+                                            Command="{Binding AcknowledgeSelectedAlarmCommand}"
+                                            HorizontalAlignment="Stretch"
+                                            FontSize="11.5"
+                                            Padding="8,5"
+                                            debug:DebugTag.PlayerTip="Acknowledge only this alarm and move it to Alarms History"
+                                            debug:DebugTag.Info="[WP-ALARM-DETAIL-ACK-ONE] Acknowledge Selected Alarm Only &amp; Archive to Alarms History" />
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Border>
@@ -1582,85 +1687,16 @@
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="#0E141C" Padding="6">
                                     <ItemsControl x:Name="WP_ALARM_HISTORY_LIST"
                                                   ItemsSource="{Binding AcknowledgedAlarmsView}"
-                                              debug:DebugTag.Info="[WP-ALARM-HISTORY-LIST] Acknowledged SCADA Alarms Card Feed (Bounded to Latest 200 Entries)">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{StaticResource ScadaPanelAltBrush}"
-                                                    BorderBrush="{Binding RowBorderBrush}"
-                                                    BorderThickness="1.2"
-                                                    CornerRadius="4"
-                                                    Padding="8"
-                                                    Margin="0,0,0,7"
-                                                    debug:DebugTag.Info="[WP-ALARM-HISTORY-CARD] Two-Line Color-Coded Acknowledged Alarm Card With Wrapped Description &amp; Set Active Button">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="106" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-
-                                                    <!-- LEFT COLOR-CODED ALARM CODE & SEVERITY BADGE -->
-                                                    <Border Grid.Column="0"
-                                                            Background="{Binding RowBackgroundBrush}"
-                                                            BorderBrush="{Binding RowBorderBrush}"
-                                                            BorderThickness="1.5"
-                                                            CornerRadius="4"
-                                                            Padding="6,6"
-                                                            VerticalAlignment="Stretch"
-                                                            debug:DebugTag.Info="[WP-HIST-CARD-BADGE] Color-Coded Alarm Code &amp; Severity Badge">
-                                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                            <TextBlock Text="{Binding AlarmCode}"
-                                                                       FontFamily="Consolas"
-                                                                       FontSize="12"
-                                                                       FontWeight="Bold"
-                                                                       Foreground="{Binding CodeForegroundBrush}"
-                                                                       HorizontalAlignment="Center" />
-                                                            <TextBlock Text="{Binding Severity}"
-                                                                       FontFamily="Consolas"
-                                                                       FontSize="9.5"
-                                                                       Foreground="{Binding CodeForegroundBrush}"
-                                                                       Opacity="0.9"
-                                                                       HorizontalAlignment="Center"
-                                                                       Margin="0,2,0,0" />
-                                                        </StackPanel>
-                                                    </Border>
-
-                                                    <!-- CENTER TWO-LINE LAYOUT (LINE 1: META / SOURCE, LINE 2: FULL WRAPPED DESCRIPTION) -->
-                                                    <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding HeaderLineDisplay}"
-                                                                   FontFamily="Consolas"
-                                                                   FontSize="11"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{Binding RowBorderBrush}"
-                                                                   TextWrapping="Wrap"
-                                                                   Margin="0,0,0,4"
-                                                                   debug:DebugTag.Info="[WP-HIST-CARD-LINE1] Alarm Raised/Ack Timestamps, Impacted Unit &amp; Sensor Source" />
-                                                        <TextBlock Text="{Binding Summary}"
-                                                                   FontSize="12"
-                                                                   LineHeight="16"
-                                                                   Foreground="#F8FAFC"
-                                                                   TextWrapping="Wrap"
-                                                                   debug:DebugTag.Info="[WP-HIST-CARD-LINE2] Full Wrapped Alarm Description" />
-                                                    </StackPanel>
-
-                                                    <!-- RIGHT RE-ACTIVATE BUTTON -->
-                                                    <Button Grid.Column="2"
-                                                            Content="Set Active"
-                                                            Style="{StaticResource ScadaButtonStyle}"
-                                                            theme:ActionButton.Tag="ACTION_BTN:ALARMS:REACTIVATE"
-                                                            theme:ActionButton.Kind="ONE_SHOT"
-                                                            Command="{Binding ReactivateCommand}"
-                                                            VerticalAlignment="Center"
-                                                            Padding="10,6"
-                                                            FontSize="11.5"
-                                                            FontWeight="SemiBold"
-                                                            debug:DebugTag.PlayerTip="Restore this alarm back to Active SCADA Alarms for tracking"
-                                                            debug:DebugTag.Info="[WP-HIST-CARD-REACTIVATE-BTN] Move Acknowledged Alarm Back to Active SCADA Alarms Rail" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                                  debug:DebugTag.Info="[WP-ALARM-HISTORY-LIST] Acknowledged SCADA Alarms Feed (Unified Long L2 + H1 Cards, Bounded to Latest 200 Entries)">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <controls:ScadaAlarmLongCard Card="{Binding Card}"
+                                                                             ShowReactivateAction="True"
+                                                                             ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                             EntityLinkClicked="AlarmLongCard_EntityLinkClicked" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </ScrollViewer>
                             </Grid>
                         </TabItem>

@@ -253,13 +253,17 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SelectedSensorComponent));
         SensorsAlertsOnly = false;
         SensorsWatchedOnly = false;
-        SensorsFilterText = request.SearchText?.Trim() ?? string.Empty;
+        SensorsFilterText = !string.IsNullOrWhiteSpace(request.ControllerModuleId)
+            ? request.ControllerModuleId.Trim()
+            : (request.SearchText?.Trim() ?? string.Empty);
         ResetSensorsFiltersCommand.RaiseCanExecuteChanged();
         RefreshSensorsViewAndCount();
 
-        string scopeLabel = string.Equals(targetComponent, "All Components", StringComparison.OrdinalIgnoreCase)
-            ? targetLocation
-            : $"{targetLocation} / {targetComponent}";
+        string scopeLabel = !string.IsNullOrWhiteSpace(request.ControllerModuleId)
+            ? request.ControllerModuleId.Trim().ToUpperInvariant()
+            : (string.Equals(targetComponent, "All Components", StringComparison.OrdinalIgnoreCase)
+                ? targetLocation
+                : $"{targetLocation} / {targetComponent}");
         LastCommandStatus = $"Opened Sensors tab filtered to {scopeLabel} ({SensorsMatchCountDisplay}).";
     }
 
