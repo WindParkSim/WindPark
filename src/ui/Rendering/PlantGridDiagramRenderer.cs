@@ -1056,13 +1056,28 @@ public sealed class PlantGridDiagramRenderer
         // 7. STATION AUX & EMERGENCY BACKUP POWER BUS (INTERNAL FLOWS)
         // =====================================================================
         var aux = m.AuxBus;
-        bool auxAbnormal = aux.Source != AuxBusSource.GRID_STATION_SERVICE || aux.DieselStartFailed;
-        Brush auxBorder = (aux.IsDeadBus || aux.DieselStartFailed || (aux.Source == AuxBusSource.UPS_BATTERY && aux.UpsChargePct < 25.0))
-            ? RedBrush
-            : (auxAbnormal ? AmberBrush : BorderNominalBrush);
+        bool auxUnbuilt = !m.Substation.IsBuilt;
+        bool auxAbnormal = !auxUnbuilt
+            && (aux.IsDeadBus
+                || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE
+                || aux.DieselStartFailed);
+        Brush auxBorder = auxUnbuilt
+            ? BorderNominalBrush
+            : (aux.IsDeadBus || aux.DieselStartFailed || (aux.AtsPower.UpsFeedLive && aux.UpsChargePct < 25.0))
+                ? RedBrush
+                : (auxAbnormal ? AmberBrush : BorderNominalBrush);
 
-        AddRect(root, subX, auxY, subW, auxH, 5, aux.IsDeadBus ? DeadBusBgBrush : CardBrush, auxBorder, auxAbnormal ? 1.7 : 1.0);
-        AddText(root, subX + 10, auxY + 6, aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS", 9.4, aux.IsDeadBus ? RedBrush : TextMutedBrush, FontWeights.Bold);
+        AddRect(root, subX, auxY, subW, auxH, 5, aux.IsDeadBus ? DeadBusBgBrush : CardBrush, auxBorder, auxAbnormal ? 1.7 : 1.0, auxUnbuilt ? [4, 3] : null);
+        AddText(
+            root,
+            subX + 10,
+            auxY + 6,
+            auxUnbuilt
+                ? "STATION AUX & BLACK-START BUS (TIER 0 UNBUILT)"
+                : (aux.IsDeadBus ? "STATION AUX BUS [DEAD BUS]" : "STATION AUX & BLACK-START BUS"),
+            9.4,
+            aux.IsDeadBus ? RedBrush : TextMutedBrush,
+            FontWeights.Bold);
 
         const double padA = 8.0, innerGap = 14.0, bh3 = 66.0;
         double bw3 = (subW - (padA * 2.0) - (innerGap * 2.0)) / 3.0;
@@ -1073,7 +1088,7 @@ public sealed class PlantGridDiagramRenderer
         double busMidY = by3 + (bh3 * 0.5);
 
         DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], AmberBrush, aux.DieselToAtsFlowActive, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
-        if (aux.DieselLotoLocked || !aux.DieselBreakerClosed)
+        if (!auxUnbuilt && (aux.DieselLotoLocked || !aux.DieselBreakerClosed))
         {
             double genSwX = xAts + bw3 + (innerGap * 0.5);
             DrawSwitchIndicator(
@@ -1087,18 +1102,40 @@ public sealed class PlantGridDiagramRenderer
         }
         Brush upsLinkBrush = aux.UpsToAtsFlowActive
             ? (aux.UpsChargePct <= 30.0 ? RedBrush : AmberBrush)
-            : (aux.Source == AuxBusSource.GRID_STATION_SERVICE ? SkyBrush : AmberBrush);
+            : (aux.AtsPower.ActiveInputFeed == MimicAtsInputFeed.GRID_STATION_SERVICE ? SkyBrush : AmberBrush);
         DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, aux.AtsToUpsFlowActive || aux.UpsToAtsFlowActive, 2.4, reverse: aux.UpsToAtsFlowActive, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
 
-        bool upsCrit = aux.Source == AuxBusSource.UPS_BATTERY && aux.UpsChargePct <= 30.0;
-        DrawAuxTile(root, xUps, by3, bw3, bh3, "125V UPS", $"{aux.UpsChargePct:F0}%", aux.UpsSubLabel, aux.UpsToAtsFlowActive || aux.IsDeadBus, (upsCrit || aux.IsDeadBus) ? RedBrush : AmberBrush);
-        DrawAuxTile(root, xAts, by3, bw3, bh3, "ATS BUS", aux.AtsLabel, aux.AtsSubLabel, true, aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush));
-        Brush dslTileAccent = aux.DieselLotoLocked
-            ? LotoBorderBrush
-            : (!aux.DieselBreakerClosed
-                ? AmberBrush
-                : (aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush)));
-        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed, dslTileAccent);
+        bool upsCrit = aux.AtsPower.UpsFeedLive && aux.UpsChargePct <= 30.0;
+        DrawAuxTile(
+            root,
+            xUps,
+            by3,
+            bw3,
+            bh3,
+            "125V UPS",
+            auxUnbuilt ? "--" : $"{aux.UpsChargePct:F0}%",
+            aux.UpsSubLabel,
+            !auxUnbuilt && (aux.UpsToAtsFlowActive || aux.IsDeadBus),
+            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : AmberBrush));
+        DrawAuxTile(
+            root,
+            xAts,
+            by3,
+            bw3,
+            bh3,
+            "ATS BUS",
+            aux.AtsLabel,
+            aux.AtsSubLabel,
+            !auxUnbuilt && (aux.AtsPower.IsReceivingPower || aux.IsDeadBus),
+            auxUnbuilt ? TextDimBrush : (aux.IsDeadBus ? RedBrush : (auxAbnormal ? AmberBrush : TealBrush)));
+        Brush dslTileAccent = auxUnbuilt
+            ? TextDimBrush
+            : (aux.DieselLotoLocked
+                ? LotoBorderBrush
+                : (!aux.DieselBreakerClosed
+                    ? AmberBrush
+                    : (aux.DieselStartFailed ? RedBrush : (aux.DieselTestOrSpooling ? SkyBrush : AmberBrush))));
+        DrawAuxTile(root, xDsl, by3, bw3, bh3, "DIESEL", aux.DieselValueLabel, aux.DieselSubLabel, !auxUnbuilt && (aux.DieselRunning || aux.DieselStartFailed || aux.DieselLotoLocked || !aux.DieselBreakerClosed), dslTileAccent);
 
         // =====================================================================
         // 8. 138 kV BUSBAR, POI BREAKER, UTILITY GRID & CONNECTED LOAD + PUSH/PULL BAR
