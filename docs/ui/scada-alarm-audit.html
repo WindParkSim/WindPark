@@ -349,6 +349,7 @@
         <button class="scada-btn" id="btn-debug-ui" onclick="toggleDebugUi()">-debug-ui: OFF</button>
         <button class="scada-btn" onclick="approveVisible()">Approve Visible</button>
         <button class="scada-btn soft-warn" onclick="resetApprovedVisible()">Reset Approved (Visible)</button>
+        <button class="scada-btn soft-warn" onclick="clearFlaggedVisible()">Clear Flagged (Visible)</button>
         <button class="scada-btn active" onclick="copyAuditNotes()">Copy Flagged Notes</button>
       </div>
     </div>
@@ -636,6 +637,19 @@
     saveReview();
     renderList();
     showToast(`Reset ${count} approved visible alarm(s) to unreviewed.`);
+  }
+
+  function clearFlaggedVisible() {
+    let count = 0;
+    getFiltered().forEach(a => {
+      if (reviewState[a.id] && reviewState[a.id].status === 'flagged') {
+        delete reviewState[a.id];
+        count++;
+      }
+    });
+    saveReview();
+    renderList();
+    showToast(`Cleared ${count} flagged visible item(s).`);
   }
 
   function updateProgress() {
