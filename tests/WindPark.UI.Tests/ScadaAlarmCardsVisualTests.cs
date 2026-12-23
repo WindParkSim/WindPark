@@ -228,12 +228,13 @@ public sealed class ScadaAlarmCardsVisualTests
                 debugMain.Close();
             }
 
-            // 5. TurbineDetailWindow: Scroll down to ACTIVE UNIT ALARMS to inspect Read-Only Long (L2 + H1) cards
+            // 5. TurbineDetailWindow: Open dedicated Alarms tab to inspect Read-Only Long (L2 + H1) cards
             var tdet = new TurbineDetailWindow(session, uid);
             try
             {
                 var tvm = (TurbineDetailViewModel)tdet.DataContext;
                 tvm.ApplySnapshot(richSnap);
+                tvm.SelectedTabIndex = TurbineDetailViewModel.AlarmsTabIndex;
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(tdet);
                 var rtb5 = WpfVisualCaptureHelper.ScrollElementIntoViewAndCapture(tdet, "WP_TDET_UNIT_ALARMS_LIST", Out(captureDir, "05-turbine-detail-unit-alarms.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb5, "TurbineDetailWindow Active Unit Alarms Long L2+H1");

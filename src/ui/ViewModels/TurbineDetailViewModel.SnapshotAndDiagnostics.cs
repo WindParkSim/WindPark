@@ -1158,6 +1158,9 @@ public sealed partial class TurbineDetailViewModel
             ? NominalBrush
             : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
         OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
+        OnPropertyChanged(nameof(AlarmsTabHeader));
+        OnPropertyChanged(nameof(AlarmsTabAlertVisibility));
+        OnPropertyChanged(nameof(AlarmsTabAlertBrush));
 
         var nextWos = new List<TurbineWorkOrderRowItem>();
         foreach (var wo in snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
@@ -1178,6 +1181,8 @@ public sealed partial class TurbineDetailViewModel
         }
         SyncListInPlace(UnitOpenWorkOrders, nextWos);
         OnPropertyChanged(nameof(UnitWorkOrdersEmptyVisibility));
+        OnPropertyChanged(nameof(OpenUnitWorkOrderCount));
+        OnPropertyChanged(nameof(WorkOrdersTabHeader));
     }
 
     private void RefreshMaintenanceLedger(TurbineUnitState unit, TurbineComponentTelemetry tel, int currentDay)

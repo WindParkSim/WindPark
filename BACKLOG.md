@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `85` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `87` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -24,16 +24,14 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (23)
+## 📋 Planned (21)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
-| [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** | Deps: `BL-093` |
 | [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | — |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
-| [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
@@ -58,6 +56,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** |
+| [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** |
 | [`BL-132`](docs/backlog/BL-132.md) | 🔵 Medium | Low | **Add --start-muted CLI Flag & Suppress Audio Playback Across Build/UI Tests** |
 | [`BL-124`](docs/backlog/BL-124.md) | 🔴 Critical | Low | **Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID** |
 | [`BL-131`](docs/backlog/BL-131.md) | 🔵 Medium | Low | **Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up** |
@@ -81,10 +81,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-091`](docs/backlog/BL-091.md) | 🔵 Medium | Medium | **Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler** |
 | [`BL-097`](docs/backlog/BL-097.md) | 🔵 Medium | Medium | **Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)** |
 | [`BL-092`](docs/backlog/BL-092.md) | 🔵 Medium | Medium | **Unified Reusable Status Bar Component & Cross-Console Visual Audit** |
-| [`BL-095`](docs/backlog/BL-095.md) | 🔵 Medium | Low | **Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs** |
-| [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** |
 
-> **Archived History:** `85` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `87` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

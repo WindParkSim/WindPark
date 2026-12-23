@@ -6,6 +6,37 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-095]` Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-21
+- **Details:** Prevent players from accidentally launching a career or advancing into a map via unintended double-clicks during save slot and map selection:
+  - **Explicit Commit Button Required on Mouse:** Remove immediate double-click launch/confirmation from both `GameMenuWindow` (save slot list) and `MapSelectorDialog` (map list) so clicking a card only selects/highlights it (activating the linked Purple commit button: **`Start New Map`** / **`Load Map`** / **`Return to Current`** in `GameMenuWindow`, and **`PROCEED`** in `MapSelectorDialog`), requiring an intentional click on the Purple button to proceed.
+  - **Preserve Keyboard `Enter` Confirmation:** Keep `Enter` key submission working cleanly once a save slot or map card is intentionally selected so keyboard-driven navigation remains smooth.
+- **Technical Notes:** Removed MouseDoubleClick launch handlers from GameMenuWindow and MapSelectorDialog, enabled IsDefault=True and Enter-key submission on both Purple commit buttons, removed double-click launch copy, and added regression tests in MapSelectorViewModelTests.
+
+### ✅ `[BL-102]` Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)
+- **Status:** Complete
+- **Priority:** 🔴 Critical
+- **Approximate Effort:** High
+- **Completed:** 2026-12-21
+- **Details:** Decompose the 7 largest monolithic simulation engine, contract, adapter, and WPF ViewModel C# files into coarse, cohesive `partial class` files (**~800–1,500 lines each**, 3–5 files per giant class — zero new abstractions, zero new DI wiring, zero API/namespace changes, and 100% deterministic tick-by-tick parity). `MainWindow.xaml` / `MainWindow.xaml.cs` `UserControl` extraction is intentionally deferred to Wave 10 (`BL-092`, `BL-093`, `BL-097`) to avoid premature XAML/walkthrough churn:
+  - **Phase 2A — Simulation Engines (Zero Cross-Engine Imports, Deterministic Parity):**
+    - `WorkFleetEmergencyEngine.cs` (7,366 lines / 374 KB) → 4–5 cohesive `partial class` files (Core, WorkOrders, GatesAndLogistics, Emergency, FleetAndCrews).
+    - `TurbineSubsystemsEngine.cs` (5,747 lines / 314 KB) → 4 cohesive `partial class` files (Core/Modules, Commands, AerodynamicsAndPower, ThermalWearAndSensors).
+    - `PlantBessGridEngine.cs` (3,856 lines / 216 KB) → 3 cohesive `partial class` files (Core, BessAndAux, GridAndSettlement).
+  - **Phase 2B — Contracts & Snapshot Adapter:**
+    - `SensorHealthContracts.cs` (3,449 lines / 152 KB) → split into `SensorHealthContracts.cs`, `SensorOemAlertCatalog.cs`, `SensorCatalog.Turbine.cs`, and `SensorCatalog.PlantAndSite.cs` (preserving namespace and API signatures).
+    - `ScadaSensorStatusBuilder.cs` (2,216 lines / 105 KB) → 3 cohesive `partial class` files (Core, Turbine, PlantAndSite).
+  - **Phase 2C — Top 2 WPF ViewModels:**
+    - `ScadaMainViewModel.cs` (3,874 lines / 201 KB) → 4 cohesive `partial class` files (Core, Commands, AlarmsAndSensors, FleetAndOps).
+    - `TurbineDetailViewModel.cs` (2,868 lines / 175 KB) → 3 cohesive `partial class` files (Core, Controls, Diagnostics).
+- **Technical Notes:** - **Pure Structural Refactor Invariants:** Use strictly coarse `partial class` splits (`~800–1,500` lines per file) so compiler output, namespace/API surface, deterministic stage ordering, PRNG substream call order, and Chaos Visibility Firewall boundaries remain 100% unchanged—every existing headless determinism, Chaos, OT/SCADA audit, and UI test MUST pass unmodified after each phase.
+  - **Deferred XAML Extraction:** `MainWindow.xaml` (2,273 lines) and `MainWindow.xaml.cs` (1,867 lines) stay untouched during `BL-102`; reusable `UserControl` extraction happens organically in Wave 10 (`BL-092` `ScadaStatusBar`, `BL-093` `ScadaAlarmCard`, `BL-097` `WP_TOP_BAR`).
+  - **Incremental Delivery With User Verification Stop Gates:** Execute in three verified checkpoints (Phase 2A Engines → Phase 2B Contracts/Adapter → Phase 2C ViewModels), running `dotnet build WindPark.sln -c Release`, full `dotnet test`, and `uv run tools/schema-validator/validate.py`, creating a DCO-signed local checkpoint commit, and pausing after each checkpoint for manual application testing and rollback readiness.
+  - **Delivered & Verified:** Split all 7 targeted C# monoliths into 25 cohesive coarse `partial class` / domain files with zero new abstractions, zero API/namespace changes, and 100% deterministic parity: Phase 2A (`WorkFleetEmergencyEngine` 5 files, `TurbineSubsystemsEngine` 4 files, `PlantBessGridEngine` 2 files), Phase 2B (`SensorHealthContracts`/`SensorOemAlertCatalog`/`SensorCatalog.{Turbine,PlantAndSite}` 4 files, `ScadaSensorStatusBuilder` 3 files), and Phase 2C (`ScadaMainViewModel` 4 files, `TurbineDetailViewModel` 3 files); refreshed `CODEBASE_MAP.md`. Also fixed a pre-existing UI bug caught during Stop Gate 3 (`TurbineComponentDetailRow` in-place property updates + incremental `SyncFilterOptions` preventing dropped `Sensors` button clicks at `1X`–`100X`). Verified with Release build (`0w/0e`), `386/386` `.NET` tests (`277/277` `WindPark.Tests` + `109/109` `WindPark.UI.Tests`), `validate.py`, and `7/7` `tests/backlog` unit tests.
+
 ### ✅ `[BL-101]` Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)
 - **Status:** Complete
 - **Priority:** 🔴 Critical

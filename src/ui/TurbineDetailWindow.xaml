@@ -9,12 +9,12 @@
         Height="720"
         Width="1080"
         MinHeight="600"
-        MinWidth="900"
+        MinWidth="880"
         WindowStartupLocation="CenterOwner"
         PreviewKeyDown="Window_PreviewKeyDown"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-TDET-WINDOW] 6-Tab Turbine SCADA Detail, Power Curve, Sensors &amp; Maintenance Console (BL-066)">
+        debug:DebugTag.Info="[WP-TDET-WINDOW] 8-Tab Turbine SCADA Detail, Power Curve, Sensors, Maintenance, Alarms &amp; Work Orders Console (BL-066 / BL-098)">
     <Grid x:Name="WP_TDET_ROOT" Margin="12"
           debug:DebugTag.Info="[WP-TDET-ROOT] Turbine Detail Console Root Grid">
         <Grid.RowDefinitions>
@@ -92,8 +92,8 @@
                     <!-- Right: Operational State Badge + Clickable Unit Alarm Count Pill -->
                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="WP_TDET_ALARM_PILL" Command="{Binding JumpToAlarmsOverviewCommand}" Style="{StaticResource ScadaButtonStyle}" Padding="8,4" Margin="0,0,6,0"
-                                ToolTip="View active SCADA alarms for this turbine in Overview"
-                                debug:DebugTag.Info="[WP-TDET-ALARM-PILL] Active SCADA Alarm Count For This Turbine">
+                                ToolTip="Jump to active SCADA alarms tab for this turbine"
+                                debug:DebugTag.Info="[WP-TDET-ALARM-PILL] Active SCADA Alarm Count For This Turbine (Click To Open Alarms Tab)">
                             <TextBlock Text="{Binding ActiveUnitAlarmBadgeText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding ActiveUnitAlarmBadgeBrush}" Typography.NumeralAlignment="Tabular" />
                         </Button>
                         <Border Background="#0E151E" BorderBrush="{Binding StateBrush}" BorderThickness="1.5" CornerRadius="4" Padding="10,4" VerticalAlignment="Center">
@@ -247,15 +247,21 @@
             </Grid>
         </Border>
 
-        <!-- ROW 3: 6-TAB OPERATIONAL CONSOLE -->
+        <!-- ROW 3: 8-TAB OPERATIONAL CONSOLE -->
         <TabControl x:Name="WP_TDET_TABS" Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" Background="{StaticResource ScadaPanelBrush}" BorderBrush="{StaticResource ScadaBorderBrush}" BorderThickness="1" Padding="0"
-                    debug:DebugTag.Info="[WP-TDET-TABS] 6-Tab Turbine SCADA Console (Overview &amp; Curve, Power/Pitch/Grid, Thermal &amp; Env, Components &amp; CMS, Sensors, Maintenance &amp; Retrofits)">
+                    debug:DebugTag.Info="[WP-TDET-TABS] 8-Tab Turbine SCADA Console (Overview &amp; Curve, Power &amp; Pitch, Thermal &amp; Env, Components, Sensors, Maintenance, Alarms, Work Orders)">
+            <TabControl.Resources>
+                <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                    <Setter Property="Padding" Value="8,5" />
+                    <Setter Property="FontSize" Value="11" />
+                </Style>
+            </TabControl.Resources>
 
             <!-- TAB 1: OVERVIEW & POWER CURVE -->
             <TabItem x:Name="WP_TDET_TAB_OVERVIEW"
-                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Live OEM Power Curve, Operating Summary, Active Alarms &amp; Open Work Orders">
+                     debug:DebugTag.Info="[WP-TDET-TAB-OVERVIEW] Tab 1: Live OEM Power Curve, Operating Modes &amp; Equipped Hardware Capabilities">
                 <TabItem.Header>
-                    <TextBlock Text="Overview &amp; Curve" FontSize="11.5" FontWeight="SemiBold" />
+                    <TextBlock Text="Overview &amp; Curve" FontSize="11" FontWeight="SemiBold" />
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
                     <StackPanel>
@@ -316,77 +322,6 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
-
-                        <!-- 2-Column Active Unit Alarms & Open Work Orders -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="8" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-
-                            <Border Grid.Column="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
-                                    debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-CARD] Active SCADA Alarms Targeting This Turbine">
-                                <StackPanel>
-                                    <TextBlock Text="ACTIVE UNIT ALARMS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
-                                    <Border Visibility="{Binding UnitAlarmsEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10">
-                                        <TextBlock Text="No active SCADA alarms on this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
-                                    </Border>
-                                    <ItemsControl x:Name="WP_TDET_UNIT_ALARMS_LIST" ItemsSource="{Binding UnitActiveAlarms}"
-                                                  debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-LIST] Active Unit SCADA Alarms (Unified Long L2 + H1, Option A Read-Only)">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <controls:ScadaAlarmLongCard Card="{Binding Card}"
-                                                                             ShowReactivateAction="False"
-                                                                             ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                             SelfAssetId="{Binding DataContext.TurbineId, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                             EntityLinkClicked="UnitAlarmCard_EntityLinkClicked" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
-                            <Border Grid.Column="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
-                                    debug:DebugTag.Info="[WP-TDET-UNIT-WOS-CARD] Open CMMS Work Orders Targeting This Turbine (Double-Click Row To Inspect)">
-                                <StackPanel>
-                                    <TextBlock Text="OPEN UNIT WORK ORDERS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                                    <TextBlock Text="Double-click any work order to open Work Order Details." FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,1,0,6" />
-                                    <Border Visibility="{Binding UnitWorkOrdersEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="10">
-                                        <TextBlock Text="No open CMMS work orders for this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
-                                    </Border>
-                                    <ListBox x:Name="WP_TDET_WOS_LIST" ItemsSource="{Binding UnitOpenWorkOrders}" Background="Transparent" BorderThickness="0" MouseDoubleClick="UnitWorkOrdersList_MouseDoubleClick"
-                                             debug:DebugTag.Info="[WP-TDET-WOS-LIST] Open Work Orders For This Turbine">
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                                <Setter Property="Padding" Value="0" />
-                                                <Setter Property="Margin" Value="0,0,0,4" />
-                                                <Setter Property="Background" Value="Transparent" />
-                                                <Setter Property="BorderThickness" Value="0" />
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                        <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="7,5">
-                                                    <StackPanel>
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" />
-                                                        </Grid>
-                                                        <TextBlock Text="{Binding Title}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListBox.ItemTemplate>
-                                    </ListBox>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -396,8 +331,8 @@
                      debug:DebugTag.Info="[WP-TDET-TAB-POWER] Tab 2: Active Power Limit, Blade Pitch Profile &amp; Yaw Wake Steering Controls">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Power, Pitch &amp; Grid" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding PowerTabAlertBrush}" Visibility="{Binding PowerTabAlertVisibility}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Power &amp; Pitch" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding PowerTabAlertBrush}" Visibility="{Binding PowerTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
@@ -549,8 +484,8 @@
                      debug:DebugTag.Info="[WP-TDET-TAB-THERMAL] Tab 3: Blade Anti-Icing Heaters, Nacelle HVAC Cooling/Dampers &amp; Environmental Status">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Thermal &amp; Env" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding ThermalTabAlertBrush}" Visibility="{Binding ThermalTabAlertVisibility}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Thermal &amp; Env" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding ThermalTabAlertBrush}" Visibility="{Binding ThermalTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
@@ -630,8 +565,8 @@
                      debug:DebugTag.Info="[WP-TDET-TAB-COMPONENTS] Tab 4: Full-Height Tracked PLCs, RTUs, I/O Modules &amp; CMS Telemetry">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Components &amp; CMS" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding ComponentsTabAlertBrush}" Visibility="{Binding ComponentsTabAlertVisibility}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Components" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding ComponentsTabAlertBrush}" Visibility="{Binding ComponentsTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <Border x:Name="WP_TDET_COMPONENTS_CARD" Background="{StaticResource ScadaPanelBrush}" Padding="10"
@@ -781,8 +716,8 @@
                      debug:DebugTag.Info="[WP-TDET-TAB-SENSORS] Tab 5: Dedicated Per-Turbine SCADA Sensors Grid With Inline Watched Shortcut (No Filter Headers)">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Sensors" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding SensorsTabAlertBrush}" Visibility="{Binding SensorsTabAlertVisibility}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Sensors" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding SensorsTabAlertBrush}" Visibility="{Binding SensorsTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <Grid Background="#0E141C">
@@ -866,8 +801,8 @@
                      debug:DebugTag.Info="[WP-TDET-TAB-MAINTENANCE] Tab 6: 30-Day Routine Compliance, Unit Inspection/Test Ledger &amp; OEM Retrofits">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Maintenance &amp; Retrofits" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Ellipse Width="7" Height="7" Fill="{Binding MaintenanceTabAlertBrush}" Visibility="{Binding MaintenanceTabAlertVisibility}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Maintenance" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding MaintenanceTabAlertBrush}" Visibility="{Binding MaintenanceTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
@@ -1064,6 +999,89 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 7: DEDICATED UNIT ALARMS (BL-098 / BL-093 UNIFIED LONG CARDS) -->
+            <TabItem x:Name="WP_TDET_TAB_ALARMS"
+                     debug:DebugTag.Info="[WP-TDET-TAB-ALARMS] Tab 7: Active SCADA Alarms Targeting This Turbine (Unified Long Alarm Cards)">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding AlarmsTabHeader}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Ellipse Width="7" Height="7" Fill="{Binding AlarmsTabAlertBrush}" Visibility="{Binding AlarmsTabAlertVisibility}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <Border x:Name="WP_TDET_UNIT_ALARMS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
+                            debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-CARD] Active SCADA Alarms Targeting This Turbine">
+                        <StackPanel>
+                            <TextBlock Text="ACTIVE UNIT ALARMS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                            <Border x:Name="WP_TDET_UNIT_ALARMS_EMPTY" Visibility="{Binding UnitAlarmsEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="12">
+                                <TextBlock Text="No active SCADA alarms on this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                            <ItemsControl x:Name="WP_TDET_UNIT_ALARMS_LIST" ItemsSource="{Binding UnitActiveAlarms}"
+                                          debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-LIST] Active Unit SCADA Alarms (Unified Long L2 + H1, Option A Read-Only)">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <controls:ScadaAlarmLongCard Card="{Binding Card}"
+                                                                     ShowReactivateAction="False"
+                                                                     ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     SelfAssetId="{Binding DataContext.TurbineId, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     EntityLinkClicked="UnitAlarmCard_EntityLinkClicked" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 8: DEDICATED OPEN WORK ORDERS (BL-098) -->
+            <TabItem x:Name="WP_TDET_TAB_WORK_ORDERS"
+                     debug:DebugTag.Info="[WP-TDET-TAB-WORK-ORDERS] Tab 8: Open CMMS Work Orders Targeting This Turbine (Double-Click Row To Inspect)">
+                <TabItem.Header>
+                    <TextBlock Text="{Binding WorkOrdersTabHeader}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                    <Border x:Name="WP_TDET_UNIT_WOS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
+                            debug:DebugTag.Info="[WP-TDET-UNIT-WOS-CARD] Open CMMS Work Orders Targeting This Turbine (Double-Click Row To Inspect)">
+                        <StackPanel>
+                            <TextBlock Text="OPEN UNIT WORK ORDERS" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                            <TextBlock Text="Double-click any work order to open Work Order Details." FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,8" />
+                            <Border x:Name="WP_TDET_UNIT_WOS_EMPTY" Visibility="{Binding UnitWorkOrdersEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="12">
+                                <TextBlock Text="No open CMMS work orders for this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                            <ListBox x:Name="WP_TDET_WOS_LIST" ItemsSource="{Binding UnitOpenWorkOrders}" Background="Transparent" BorderThickness="0" MouseDoubleClick="UnitWorkOrdersList_MouseDoubleClick"
+                                     debug:DebugTag.Info="[WP-TDET-WOS-LIST] Open Work Orders For This Turbine">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Margin" Value="0,0,0,4" />
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderThickness" Value="0" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="8,6">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding WorkOrderId}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding StatusLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Title}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
                 </ScrollViewer>
             </TabItem>
         </TabControl>

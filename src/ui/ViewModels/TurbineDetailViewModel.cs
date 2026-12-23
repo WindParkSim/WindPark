@@ -213,6 +213,15 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private bool _hasNoInstalledRetrofits = true;
     private int _commandSeq;
     private string _turbineId;
+    public const int OverviewTabIndex = 0;
+    public const int PowerTabIndex = 1;
+    public const int ThermalTabIndex = 2;
+    public const int ComponentsTabIndex = 3;
+    public const int SensorsTabIndex = 4;
+    public const int MaintenanceTabIndex = 5;
+    public const int AlarmsTabIndex = 6;
+    public const int WorkOrdersTabIndex = 7;
+
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
     private bool _isEditingCustomName;
@@ -412,7 +421,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         CancelRenameCommand = new RelayCommand(_ => CancelRename());
         OpenUnitDispatchCommand = new RelayCommand(_ => OpenGeneralUnitDispatch());
         ToggleWatchSensorCommand = new RelayCommand(p => ToggleWatchSensor(p?.ToString()));
-        JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = 0);
+        JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = AlarmsTabIndex);
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
@@ -584,6 +593,11 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public int ActiveUnitAlarmCount { get => _activeUnitAlarmCount; private set => SetProperty(ref _activeUnitAlarmCount, value); }
     public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
     public Brush ActiveUnitAlarmBadgeBrush { get => _activeUnitAlarmBadgeBrush; private set => SetProperty(ref _activeUnitAlarmBadgeBrush, value); }
+    public int OpenUnitWorkOrderCount => UnitOpenWorkOrders.Count;
+    public string AlarmsTabHeader => UnitActiveAlarms.Count > 0 ? $"Alarms ({UnitActiveAlarms.Count})" : "Alarms";
+    public string WorkOrdersTabHeader => UnitOpenWorkOrders.Count > 0 ? $"Work Orders ({UnitOpenWorkOrders.Count})" : "Work Orders";
+    public Visibility AlarmsTabAlertVisibility => UnitActiveAlarms.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Brush AlarmsTabAlertBrush => ActiveUnitAlarmBadgeBrush;
     public Visibility UnitAlarmsEmptyVisibility => UnitActiveAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
