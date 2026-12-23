@@ -112,4 +112,58 @@ public sealed class PerfOptimizationQuickWinsTests
 
         Assert.True(host.CurrentSnapshot.Tick >= pausedTick + 2, $"Expected rapid tick advance after waking from pause, elapsed={sw.ElapsedMilliseconds}ms");
     }
+
+    [Fact]
+    public async Task SimulationSessionHost_DisableAutoSlowdownOnAlert_Holds100xOnlyWhenOptedIn()
+    {
+        var opts = LaunchOptions.Parse(["--stress-test", "--stress-mimic", "--speed", "100"]);
+        Assert.True(opts.StressTestMode);
+        Assert.True(opts.StressTestOpenMimic);
+        Assert.Equal(100, opts.StressTestSpeed);
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+
+        SimulationSessionHost CreateHost(bool disableAutoSlowdown)
+        {
+            ISimulationEngine[] engines =
+            [
+                new WeatherSiteEngine(),
+                new ChaosEngine(events: bundle.Events.Values, wrenches: bundle.Wrenches.Values, map: bundle.Map),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new PlantBessGridEngine(
+                    economyProfile: bundle.Map.EconomyProfile,
+                    marketProfile: bundle.Map.SafeMarketProfile,
+                    mapMaxPads: bundle.Map.MaxPads)
+            ];
+            var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, bundle.Map.SimulatedMinutesPerTick, world, engines);
+            return new SimulationSessionHost(
+                bundle.Map.DisplayName,
+                orch,
+                bundle.Map.MapId,
+                readOnlyDemoMode: true,
+                disableAutoSlowdownOnAlert: disableAutoSlowdown);
+        }
+
+        var estop = new CommandEnvelope(
+            CommandId: "test-estop-1",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.PLANT_EMERGENCY_STOP,
+            Payload: new Dictionary<string, string>());
+
+        await using var normalHost = CreateHost(disableAutoSlowdown: false);
+        normalHost.SetSpeedMultiplier(100);
+        normalHost.SubmitCommand(estop);
+        Assert.Equal(1, normalHost.SpeedMultiplier);
+
+        await using var stressHost = CreateHost(disableAutoSlowdown: true);
+        stressHost.SetSpeedMultiplier(100);
+        stressHost.SubmitCommand(estop);
+        Assert.Equal(100, stressHost.SpeedMultiplier);
+    }
 }

@@ -23,6 +23,7 @@ public sealed record LaunchOptions(
     int StressTestTicks = 1440,
     ulong? StressTestSeed = null,
     int StressTestSpeed = 100,
+    bool StressTestOpenMimic = false,
     int? FixedScreenWidth = null,
     int? FixedScreenHeight = null)
 {
@@ -47,6 +48,7 @@ public sealed record LaunchOptions(
         int stressTicks = 1440;
         ulong? stressSeed = null;
         int stressSpeed = 100;
+        bool stressOpenMimic = false;
         int? fixedScreenWidth = null;
         int? fixedScreenHeight = null;
 
@@ -164,6 +166,11 @@ public sealed record LaunchOptions(
                 {
                     stressTestMode = true;
                 }
+                else if (string.Equals(arg, "--stress-mimic", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-stress-mimic", StringComparison.OrdinalIgnoreCase))
+                {
+                    stressOpenMimic = true;
+                }
                 else if (string.Equals(arg, "--ticks", StringComparison.OrdinalIgnoreCase))
                 {
                     string? rawTicks = NextValue();
@@ -256,6 +263,7 @@ public sealed record LaunchOptions(
             StressTestTicks: stressTicks,
             StressTestSeed: stressSeed,
             StressTestSpeed: stressSpeed,
+            StressTestOpenMimic: stressOpenMimic,
             FixedScreenWidth: fixedScreenWidth,
             FixedScreenHeight: fixedScreenHeight);
     }

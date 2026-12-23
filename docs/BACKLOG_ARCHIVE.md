@@ -6,6 +6,13 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-079]` Monitor-Aware Maximized Startup, Auto Window State Persistence & `--fixed-screen-size=WxH` CLI Override
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Low
+- **Details:** Replaced the fixed `1540×880` windowed startup with monitor-aware smart defaults, automatic window-state persistence (with zero extra Settings menu clutter), and a CLI troubleshooting override: (1) on first launch or after `--clean-start`, `MainWindow` launches **Maximized** on standard/laptop displays (`<= 2560` DIPs wide) and centered at ~90% height windowed on ultrawide monitors (`> 2560` DIPs wide); (2) on close, interactive launches automatically persist `IsMaximized` and `RestoreBounds` (`Width`, `Height`, `Left`, `Top`) in `user-settings.json` (v1.5.0) and restore them on subsequent launches with multi-monitor off-screen clamping; (3) added `--fixed-screen-size=WxH` (standard Width × Height, e.g., `--fixed-screen-size=1600x900`) so players troubleshooting large/multi-monitor setups can force an exact centered windowed size (clamped >= `1260×720`) without overwriting saved window preferences; and (4) kept `--capture-screenshots` deterministic dimensions completely untouched.
+- **Technical Notes:** Updated `src/adapters/Session/LaunchOptions.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/MainWindow.xaml.cs`, and `src/app/App.xaml.cs`; added `src/ui/Helpers/MainWindowPlacementHelper.cs`. Verified by `LaunchOptionsTests` and `MainWindowPlacementTests` (`345/345` tests passing, `validate.py` clean, Release build `0w/0e`).
+
 ### ✅ `[BL-081]` Plant Emergency Shutdown V2: Top Red Status Banner, ANSI S3.41 Klaxon, Ordered 8-Step Sequence, Global Interlocks & 7-Area Safety Inspection
 - **Status:** Complete
 - **Priority:** 🟠 High

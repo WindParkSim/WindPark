@@ -294,7 +294,8 @@ public partial class App : Application
             activeSaveSlotId: null,
             autosaveIntervalTicks: 0,
             debugUiEnabled: _debugUiModeEnabled,
-            readOnlyDemoMode: true);
+            readOnlyDemoMode: true,
+            disableAutoSlowdownOnAlert: true);
 
         StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
         session.SetSpeedMultiplier(_launchOptions.StressTestSpeed);
@@ -369,6 +370,10 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
+        if (_launchOptions.StressTestOpenMimic)
+        {
+            window.SelectPlantMimicTab();
+        }
         window.Activate();
         session.Start();
     }
@@ -422,6 +427,10 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
+        if (_launchOptions.StressTestOpenMimic)
+        {
+            window.SelectPlantMimicTab();
+        }
         window.Activate();
         session.Start();
     }

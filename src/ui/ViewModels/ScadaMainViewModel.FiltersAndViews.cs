@@ -205,8 +205,32 @@ public sealed partial class ScadaMainViewModel
     /// Applies an equipment-and-component sensor filter emitted by TurbineDetailWindow or any
     /// future equipment detail dialog so WP-TAB-SENSORS immediately focuses on those sensors.
     /// </summary>
+    private bool _isSensorsTabVisible = true;
+    private bool _sensorsRefreshDeferred;
+
+    public void SetSensorsTabVisible(bool visible)
+    {
+        if (_isSensorsTabVisible == visible)
+        {
+            return;
+        }
+
+        _isSensorsTabVisible = visible;
+        if (visible && _sensorsRefreshDeferred)
+        {
+            _sensorsRefreshDeferred = false;
+            RefreshScadaSensors(_session.CurrentSnapshot);
+        }
+    }
+
     public void ApplyEquipmentSensorFilter(SensorFilterNavigationRequest request)
     {
+        _isSensorsTabVisible = true;
+        if (_sensorsRefreshDeferred)
+        {
+            _sensorsRefreshDeferred = false;
+            RefreshScadaSensors(_session.CurrentSnapshot);
+        }
         string targetCategory = string.IsNullOrWhiteSpace(request.Category)
             ? "All Categories"
             : request.Category.Trim();
@@ -481,9 +505,18 @@ public sealed partial class ScadaMainViewModel
 
     public void RefreshScadaSensors(ScadaSnapshot snapshot)
     {
+        if (!_isSensorsTabVisible && ScadaSensors.Count > 0)
+        {
+            _sensorsRefreshDeferred = true;
+            RefreshWatchlist(snapshot);
+            return;
+        }
+
+        _sensorsRefreshDeferred = false;
         var watched = _session.GetWatchedSensorIds();
-        var nextSensorRows = new List<ScadaSensorRowItem>();
-        foreach (var sensor in ScadaSensorStatusBuilder.BuildAllSensors(snapshot))
+        var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
+        var nextSensorRows = new List<ScadaSensorRowItem>(allSensors.Count);
+        foreach (var sensor in allSensors)
         {
             Brush statusBrush = sensor.HealthLevel switch
             {
@@ -513,9 +546,12 @@ public sealed partial class ScadaMainViewModel
                 ControllerModuleId: sensor.ControllerModuleId,
                 ControllerDisplayName: sensor.ControllerDisplayName));
         }
-        SyncCollectionInPlace(ScadaSensors, nextSensorRows);
-        UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
-        RefreshSensorsViewAndCount();
+        bool sensorsChanged = SyncCollectionInPlace(ScadaSensors, nextSensorRows);
+        if (sensorsChanged || SensorCategoryFilters.Count == 0)
+        {
+            UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
+            RefreshSensorsViewAndCount();
+        }
         RefreshWatchlist(snapshot);
     }
 
@@ -880,8 +916,9 @@ public sealed partial class ScadaMainViewModel
         RefreshInspectionsViewAndCount();
     }
 
-    private static void SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
+    private static bool SyncCollectionInPlace<T>(ObservableCollection<T> target, IReadOnlyList<T> next)
     {
+        bool changed = false;
         for (int i = 0; i < next.Count; i++)
         {
             if (i < target.Count)
@@ -889,17 +926,22 @@ public sealed partial class ScadaMainViewModel
                 if (!EqualityComparer<T>.Default.Equals(target[i], next[i]))
                 {
                     target[i] = next[i];
+                    changed = true;
                 }
             }
             else
             {
                 target.Add(next[i]);
+                changed = true;
             }
         }
 
         while (target.Count > next.Count)
         {
             target.RemoveAt(target.Count - 1);
+            changed = true;
         }
+
+        return changed;
     }
 }

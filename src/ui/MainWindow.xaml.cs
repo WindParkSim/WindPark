@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private string? _cachedMimicMapId;
     private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
     private ScadaSnapshot _latestSnapshot;
+    private bool _isApplyingSnapshot;
     private bool _debugUiEnabled;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
@@ -89,6 +90,7 @@ public partial class MainWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
         _viewModel = CreateBoundViewModel(session, enableDebugTags);
+        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS?.IsSelected == true);
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
 
@@ -309,8 +311,10 @@ public partial class MainWindow : Window
     {
         if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
         {
-            DrawSiteWakeMap();
-            DrawPlantDiagram();
+            if (!_isApplyingSnapshot)
+            {
+                DrawSiteWakeMap();
+            }
             _detailWindow?.FocusTurbine(_viewModel.SelectedTurbineId);
         }
     }
@@ -956,7 +960,15 @@ public partial class MainWindow : Window
     private void ApplyCoalescedSnapshot(ScadaSnapshot snapshot)
     {
         _latestSnapshot = snapshot;
-        _viewModel.ApplySnapshot(snapshot);
+        _isApplyingSnapshot = true;
+        try
+        {
+            _viewModel.ApplySnapshot(snapshot);
+        }
+        finally
+        {
+            _isApplyingSnapshot = false;
+        }
         RedrawVisuals();
         CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
     }
@@ -1514,6 +1526,12 @@ public partial class MainWindow : Window
     }
     private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
 
+    private void OperationalTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, WP_TABS_CONTROL) || _viewModel is null || WP_TAB_SENSORS is null) return;
+        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS.IsSelected);
+    }
+
     private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, WP_MAP_TABS_CONTROL)) return;
@@ -1600,11 +1618,13 @@ public partial class MainWindow : Window
     private void DrawPlantDiagram()
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
         var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,
             ResolveCachedMimicMapPreset(),
-            _session.EffectivePlantName);
+            _session.EffectivePlantName,
+            minNumericRebuildIntervalMs: minNumericIntervalMs);
         if (WP_PLANT_DIAG_MAP_PILL is not null)
         {
             WP_PLANT_DIAG_MAP_PILL.Text = model.HeaderMapPillText;
@@ -2054,6 +2074,14 @@ public partial class MainWindow : Window
     }
 
     internal ScadaMainViewModel CaptureViewModel => _viewModel;
+
+    public void SelectPlantMimicTab()
+    {
+        if (WP_MAP_TABS_CONTROL is not null && WP_MAP_TAB_PLANT_DIAGRAM is not null)
+        {
+            WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
+        }
+    }
 
     internal void ApplyCaptureWindowSetup(ScreenshotWindowSetup setup)
     {

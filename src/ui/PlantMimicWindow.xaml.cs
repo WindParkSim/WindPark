@@ -90,11 +90,13 @@ public partial class PlantMimicWindow : Window
             return;
         }
 
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
         var model = _renderer.Render(
             PopoutDiagramCanvas,
             _latestSnapshot,
             ResolveCachedMapPreset(),
-            _session.EffectivePlantName);
+            _session.EffectivePlantName,
+            minNumericRebuildIntervalMs: minNumericIntervalMs);
 
         WP_MIMIC_POPOUT_MAP_PILL.Text = model.HeaderMapPillText;
 

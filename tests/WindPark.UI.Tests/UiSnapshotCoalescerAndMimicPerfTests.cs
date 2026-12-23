@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
@@ -13,6 +15,7 @@ using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Rendering;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -205,6 +208,69 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
                 mainWindow.Close();
                 session.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
+        });
+    }
+
+    [Fact]
+    public void PlantGridDiagramRenderer_UsesBitmapCachedStaticLayer_TranslateTransformPips_AndThrottlesMinorNumericRebuilds()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var (bundle, world) = StressTestScenarioBuilder.BuildPeakScaleWorld(dataDir);
+            var rawSnap = ScadaSnapshotProjector.Project(world, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>());
+            var snap1 = rawSnap with
+            {
+                PlantBessGrid = rawSnap.PlantBessGrid with { PoiExportMw = 20.0 }
+            };
+
+            var hostCanvas = new Canvas { Width = 1280, Height = 520 };
+            hostCanvas.Measure(new Size(1280, 520));
+            hostCanvas.Arrange(new Rect(0, 0, 1280, 520));
+
+            var renderer = new PlantGridDiagramRenderer();
+            renderer.Render(hostCanvas, snap1, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
+
+            var logicalRoot = Assert.IsType<Canvas>(Assert.Single(hostCanvas.Children));
+            Assert.Equal(2, logicalRoot.Children.Count);
+
+            var staticLayer = Assert.IsType<Canvas>(logicalRoot.Children[0]);
+            var animLayer = Assert.IsType<Canvas>(logicalRoot.Children[1]);
+            Assert.IsType<BitmapCache>(staticLayer.CacheMode);
+            Assert.Null(animLayer.CacheMode);
+            Assert.NotEmpty(staticLayer.Children);
+            Assert.NotEmpty(animLayer.Children);
+
+            // Moving pips must animate via TranslateTransform without mutating Canvas.Left/Canvas.Top
+            var pip = animLayer.Children.OfType<Ellipse>().First(static e => Math.Abs(e.Width - 4.8) < 0.05);
+            var pipTransform = Assert.IsType<TranslateTransform>(pip.RenderTransform);
+            double initialLeft = Canvas.GetLeft(pip);
+            double initialTop = Canvas.GetTop(pip);
+            double initialX = pipTransform.X;
+            double initialY = pipTransform.Y;
+
+            renderer.AdvanceAnimationInPlace(0.05, isPaused: false);
+
+            Assert.Equal(initialLeft, Canvas.GetLeft(pip));
+            Assert.Equal(initialTop, Canvas.GetTop(pip));
+            Assert.True(Math.Abs(pipTransform.X - initialX) > 1e-4 || Math.Abs(pipTransform.Y - initialY) > 1e-4,
+                "Expected TranslateTransform to advance pip position with zero layout property mutation.");
+
+            // Minor numeric MW change within 250 ms must preserve existing visual tree without tearing down staticLayer
+            var minorNumericSnap = snap1 with
+            {
+                PlantBessGrid = snap1.PlantBessGrid with { PoiExportMw = snap1.PlantBessGrid.PoiExportMw + 0.35 }
+            };
+            renderer.Render(hostCanvas, minorNumericSnap, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
+            Assert.Same(logicalRoot, hostCanvas.Children[0]);
+
+            // Structural/state change (utility blackout) must rebuild immediately even within 250 ms
+            var blackoutSnap = snap1 with
+            {
+                PlantBessGrid = snap1.PlantBessGrid with { UtilityBlackoutActive = true }
+            };
+            renderer.Render(hostCanvas, blackoutSnap, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
+            Assert.NotSame(logicalRoot, hostCanvas.Children[0]);
         });
     }
 }

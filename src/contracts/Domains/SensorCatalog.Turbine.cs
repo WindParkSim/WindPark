@@ -1031,28 +1031,38 @@ public static partial class SensorCatalog
         IReadOnlyList<SensorHealthRecord> Defaults,
         Dictionary<string, SensorHealthRecord> ById);
 
-    private static readonly ConcurrentDictionary<string, CachedTurbineSensorTemplate> DefaultGearedTemplates =
-        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<(string TurbineId, DrivetrainArchetype Archetype, int CapsMask), CachedTurbineSensorTemplate> CachedTurbineTemplates = new();
 
-    private static readonly ConcurrentDictionary<string, CachedTurbineSensorTemplate> DefaultDirectDriveTemplates =
-        new(StringComparer.OrdinalIgnoreCase);
-
-    private static CachedTurbineSensorTemplate GetOrCreateDefaultTemplate(string turbineId, DrivetrainArchetype archetype)
+    private static int ComputeCapabilitiesMask(TurbineModelCapabilities? capabilities)
     {
-        var cache = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
-            ? DefaultDirectDriveTemplates
-            : DefaultGearedTemplates;
+        if (capabilities is null) return -1;
+        int mask = 0;
+        if (capabilities.HasOilDebrisMonitor) mask |= 1 << 0;
+        if (capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT) mask |= 1 << 1;
+        if (capabilities.HasBladeHeaterSystem) mask |= 1 << 2;
+        if (capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER) mask |= 1 << 3;
+        if (capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE) mask |= 1 << 4;
+        if (capabilities.HasYawBackupBattery) mask |= 1 << 5;
+        return mask;
+    }
 
-        return cache.GetOrAdd(turbineId, static (id, arch) =>
+    private static CachedTurbineSensorTemplate GetOrCreateDefaultTemplate(
+        string turbineId,
+        DrivetrainArchetype archetype,
+        TurbineModelCapabilities? capabilities)
+    {
+        string normalizedId = turbineId.ToUpperInvariant();
+        int capsMask = ComputeCapabilitiesMask(capabilities);
+        return CachedTurbineTemplates.GetOrAdd((normalizedId, archetype, capsMask), static (key, caps) =>
         {
-            var defaults = CreateDefaultTurbineSensors(id, arch, startDay: 1, capabilities: null);
+            var defaults = CreateDefaultTurbineSensors(key.TurbineId, key.Archetype, startDay: 1, capabilities: caps);
             var byId = new Dictionary<string, SensorHealthRecord>(defaults.Count, StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < defaults.Count; i++)
             {
                 byId[defaults[i].SensorId] = defaults[i];
             }
             return new CachedTurbineSensorTemplate(defaults, byId);
-        }, archetype);
+        }, capabilities);
     }
 
     /// <summary>
@@ -1066,9 +1076,9 @@ public static partial class SensorCatalog
         int startDay = 1,
         TurbineModelCapabilities? capabilities = null)
     {
-        if (capabilities is null && existing is { Count: > 0 })
+        if (existing is { Count: > 0 })
         {
-            var template = GetOrCreateDefaultTemplate(turbineId, archetype);
+            var template = GetOrCreateDefaultTemplate(turbineId, archetype, capabilities);
             return EnsureSensorsMergedFast(existing, template.Defaults, template.ById, startDay);
         }
 

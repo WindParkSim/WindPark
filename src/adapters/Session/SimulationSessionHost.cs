@@ -34,6 +34,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly SaveSlotRepository? _saveRepository;
     private readonly string? _activeSaveSlotId;
     private readonly bool _readOnlyDemoMode;
+    private readonly bool _disableAutoSlowdownOnAlert;
     private volatile bool _autosaveEnabled = true;
     private volatile int _autosaveIntervalHours = 6;
     private volatile int _autosaveIntervalTicks;
@@ -82,7 +83,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         int autosaveIntervalTicks = DefaultAutosaveIntervalTicks,
         bool debugUiEnabled = false,
         string? customPlantName = null,
-        bool readOnlyDemoMode = false)
+        bool readOnlyDemoMode = false,
+        bool disableAutoSlowdownOnAlert = false)
     {
         MapTitle = mapTitle;
         MapId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId;
@@ -90,6 +92,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _debugUiEnabled = debugUiEnabled;
         _orchestrator = orchestrator;
         _readOnlyDemoMode = readOnlyDemoMode;
+        _disableAutoSlowdownOnAlert = disableAutoSlowdownOnAlert;
         _saveRepository = readOnlyDemoMode ? null : saveRepository;
         _activeSaveSlotId = readOnlyDemoMode || string.IsNullOrWhiteSpace(activeSaveSlotId) ? null : SaveSlotRepository.NormalizeSlotId(activeSaveSlotId);
         _autosaveIntervalTicks = readOnlyDemoMode ? 0 : Math.Max(0, autosaveIntervalTicks);
@@ -1095,7 +1098,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     _currentSnapshot.WeatherSite.MinuteOfDay);
                 _pendingImmediatePlantEmergencyAlarm = true;
 
-                if (!_isPaused && _speedMultiplier > 1)
+                if (!_disableAutoSlowdownOnAlert && !_isPaused && _speedMultiplier > 1)
                 {
                     _speedMultiplier = 1;
                     slowedTo1xImmediate = true;
@@ -1290,9 +1293,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 opLogCopy = _operationalLog.ToList();
             }
 
-            // Safety auto-slowdown: any player-visible SCADA alert at WARNING or above automatically returns speed to 1X.
+            // Safety auto-slowdown: any player-visible SCADA alert at WARNING or above automatically returns speed to 1X
+            // (suppressed only in developer --stress-test sessions so sustained high-speed benchmarks hold requested speed).
             bool slowedTo1x = false;
-            if (autoSlowTrigger is not null && !_isPaused && _speedMultiplier > 1)
+            if (!_disableAutoSlowdownOnAlert && autoSlowTrigger is not null && !_isPaused && _speedMultiplier > 1)
             {
                 _speedMultiplier = 1;
                 slowedTo1x = true;
@@ -1344,7 +1348,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     opLogCopy = _operationalLog.ToList();
                 }
 
-                if (autoSlowTrigger is not null && !slowedTo1x && !_isPaused && _speedMultiplier > 1)
+                if (!_disableAutoSlowdownOnAlert && autoSlowTrigger is not null && !slowedTo1x && !_isPaused && _speedMultiplier > 1)
                 {
                     _speedMultiplier = 1;
                     slowedTo1x = true;

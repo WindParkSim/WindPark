@@ -654,7 +654,8 @@
                 <!-- TURBINE MATRIX & WORK ORDERS -->
                 <Border x:Name="WP_TABS_CARD" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}"
                         debug:DebugTag.Info="[WP-TABS-CARD] Operational Tables Panel (Turbine Matrix &amp; Work Orders)">
-                    <TabControl x:Name="WP_TABS_CONTROL" Background="Transparent" BorderBrush="{StaticResource ScadaBorderBrush}">
+                    <TabControl x:Name="WP_TABS_CONTROL" Background="Transparent" BorderBrush="{StaticResource ScadaBorderBrush}"
+                                SelectionChanged="OperationalTabs_SelectionChanged">
                         <TabItem x:Name="WP_TAB_MATRIX" Header="Turbine Matrix"
                                  debug:DebugTag.Info="[WP-TAB-MATRIX] Tab: Filterable Turbine Status Matrix">
                             <Grid Background="#0E141C">
