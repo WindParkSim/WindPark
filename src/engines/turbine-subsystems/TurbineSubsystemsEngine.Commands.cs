@@ -1776,6 +1776,8 @@ public sealed partial class TurbineSubsystemsEngine
                         || current.EmergencyStopLockout;
 
                     bool isSafelyParkedForLoto = current.TransitionPhase == TurbineTransitionPhase.NONE
+                        && current.YawUntwistTicksRemaining == 0
+                        && current.OperationalState != TurbineOperationalState.YAW_CABLE_UNTWIST
                         && (current.ParkedByOperator || isCatastrophicOrEmergencySecured);
 
                     if (!isSafelyParkedForLoto)
@@ -1861,6 +1863,16 @@ public sealed partial class TurbineSubsystemsEngine
                     if (current.CatastrophicFailure || current.NacelleFireActive || current.EmergencyStopLockout)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Unit locked out."));
+                        break;
+                    }
+                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
+                        break;
+                    }
+                    if (current.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-up in progress; wait for grid synchronization."));
                         break;
                     }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
@@ -2113,7 +2125,17 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Pitch safety lockout active."));
                         break;
                     }
-                    if (current.ParkedByOperator || !current.BreakerClosed || current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
+                        break;
+                    }
+                    if (current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-down in progress; wait for rotor park."));
+                        break;
+                    }
+                    if (current.ParkedByOperator || !current.BreakerClosed)
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
                         var (brakeRelTicks, syncTicks) = ComputeSpinUpStageTicks(nominalUp);

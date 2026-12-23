@@ -541,7 +541,11 @@ public sealed partial class ScadaMainViewModel
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
-                _ => pendingAction is not null ? pendingAction.BadgeText : unit.OperationalState.ToString()
+                _ => pendingAction is not null
+                    ? pendingAction.BadgeText
+                    : (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                        ? "YAW UNTWIST"
+                        : unit.OperationalState.ToString())
             };
         SelectedStateBrush = isLoto
             ? LotoBrush

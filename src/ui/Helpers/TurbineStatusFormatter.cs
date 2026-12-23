@@ -56,19 +56,26 @@ public static class TurbineStatusFormatter
         if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
             int rem = Math.Max(1, unit.TransitionTicksRemaining);
+            bool forUntwist = unit.YawUntwistTicksRemaining > 0;
             var (badge, text) = unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => (
-                    unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPIN-DOWN PARK",
+                    unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (forUntwist ? "YAW UNTWIST" : "SPIN-DOWN PARK"),
                     unit.SpinDownEmergencyBraking
                         ? $"Emergency spin-down active. Heavy braking and feathering blades (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."
-                        : $"Spin-down active. Feathering blades to stop (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
+                        : (forUntwist
+                            ? $"Yaw cable untwist queued. Feathering blades to park before unwinding (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."
+                            : $"Spin-down active. Feathering blades to stop (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min).")),
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => (
-                    "BREAKER TRIP",
-                    $"Spin-down active. Generator unloaded to 0.0 MW, opening MV unit breaker (Rotor {tel.RotorRpm:F1} RPM)."),
+                    forUntwist ? "YAW UNTWIST" : "BREAKER TRIP",
+                    forUntwist
+                        ? $"Yaw cable untwist queued. Generator unloaded to 0.0 MW, opening MV unit breaker (Rotor {tel.RotorRpm:F1} RPM)."
+                        : $"Spin-down active. Generator unloaded to 0.0 MW, opening MV unit breaker (Rotor {tel.RotorRpm:F1} RPM)."),
                 TurbineTransitionPhase.SPINNING_DOWN_BRAKE => (
-                    "ENGAGING BRAKE",
-                    $"Mechanical holding brake arresting rotor (Rotor {tel.RotorRpm:F1} RPM, Disc {tel.BrakeDiscTempC:F0}°C, ~{rem} min)."),
+                    forUntwist ? "YAW UNTWIST" : "ENGAGING BRAKE",
+                    forUntwist
+                        ? $"Yaw cable untwist queued. Engaging holding brake before unwinding (Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."
+                        : $"Mechanical holding brake arresting rotor (Rotor {tel.RotorRpm:F1} RPM, Disc {tel.BrakeDiscTempC:F0}°C, ~{rem} min)."),
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => (
                     "STARTING UP",
                     $"Startup active. Releasing mechanical brake and pitching out of feather (Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
@@ -111,6 +118,19 @@ public static class TurbineStatusFormatter
                     ? "Electrical ground-fault protection trip. Breaker open."
                     : "Protection fault trip active.");
             return new("FAULT TRIP", cause, CriticalBrush, CriticalBgBrush);
+        }
+
+        if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            int remMin = Math.Max(1, unit.YawUntwistTicksRemaining);
+            string resumeNote = unit.ParkedByOperator
+                ? "Unit will remain parked on completion."
+                : "Staged spin-up and grid resync will follow.";
+            return new(
+                "YAW UNTWIST",
+                $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{remMin} min left). Breaker open, rotor parked. {resumeNote}",
+                NominalBrush,
+                NominalBgBrush);
         }
 
         if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)

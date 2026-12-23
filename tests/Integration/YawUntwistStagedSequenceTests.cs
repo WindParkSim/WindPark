@@ -232,4 +232,102 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Equal(0.0, finalParked.SafeTelemetry.CableTwistTurns);
         Assert.Equal(0.0, finalParked.ActivePowerMw);
     }
+
+    [Fact]
+    public async Task EngineLockouts_RejectSpinUpAndSpinDownDuringYawUntwist_AndRejectOppositeControlDuringTransitions()
+    {
+        // 1. During active yaw untwist, both COMMAND_TURBINE_SPIN_DOWN_PARK and COMMAND_TURBINE_RESTART are rejected.
+        var untwistSim = CreateOrchestrator(out string tid, initialTwistTurns: 2.60, parkedByOperator: true);
+        untwistSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-ut-start",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: tid,
+            CommandType: CommandType.COMMAND_YAW_UNTWIST,
+            Payload: new Dictionary<string, string>()));
+        var t1 = await untwistSim.StepTickAsync();
+        Assert.Equal(TurbineOperationalState.YAW_CABLE_UNTWIST, t1.WorldState.TurbineFleet.Turbines[0].OperationalState);
+        Assert.True(t1.WorldState.TurbineFleet.Turbines[0].YawUntwistTicksRemaining > 0);
+
+        untwistSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-ut-park-blk",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: tid,
+            CommandType: CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK,
+            Payload: new Dictionary<string, string>()));
+        untwistSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-ut-run-blk",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: tid,
+            CommandType: CommandType.COMMAND_TURBINE_RESTART,
+            Payload: new Dictionary<string, string>()));
+        var t2 = await untwistSim.StepTickAsync();
+        Assert.Equal(TurbineOperationalState.YAW_CABLE_UNTWIST, t2.WorldState.TurbineFleet.Turbines[0].OperationalState);
+        Assert.Equal(TurbineTransitionPhase.NONE, t2.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        Assert.Contains(t2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_SPIN_DOWN_PARK-REJECTED", StringComparison.OrdinalIgnoreCase)
+            && e.Summary.Contains("yaw cable untwist", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(t2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_RESTART-REJECTED", StringComparison.OrdinalIgnoreCase)
+            && e.Summary.Contains("yaw cable untwist", StringComparison.OrdinalIgnoreCase));
+
+        // 2. During spin-down, COMMAND_TURBINE_RESTART is rejected.
+        var spinDownSim = CreateOrchestrator(out string sdTid, initialTwistTurns: 0.20, parkedByOperator: false);
+        spinDownSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-sd-start",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: sdTid,
+            CommandType: CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK,
+            Payload: new Dictionary<string, string>()));
+        var sd1 = await spinDownSim.StepTickAsync();
+        Assert.True(sd1.WorldState.TurbineFleet.Turbines[0].TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE);
+
+        spinDownSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-sd-opp-restart",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: sdTid,
+            CommandType: CommandType.COMMAND_TURBINE_RESTART,
+            Payload: new Dictionary<string, string>()));
+        var sd2 = await spinDownSim.StepTickAsync();
+        Assert.NotEqual(TurbineTransitionPhase.STARTING_BRAKE_RELEASE, sd2.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        Assert.Contains(sd2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_RESTART-REJECTED", StringComparison.OrdinalIgnoreCase)
+            && e.Summary.Contains("Spin-down in progress", StringComparison.OrdinalIgnoreCase));
+
+        // 3. During spin-up, COMMAND_TURBINE_SPIN_DOWN_PARK is rejected.
+        var spinUpSim = CreateOrchestrator(out string suTid, initialTwistTurns: 0.20, parkedByOperator: true);
+        spinUpSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-su-start",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: suTid,
+            CommandType: CommandType.COMMAND_TURBINE_RESTART,
+            Payload: new Dictionary<string, string>()));
+        var su1 = await spinUpSim.StepTickAsync();
+        Assert.True(su1.WorldState.TurbineFleet.Turbines[0].TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC);
+
+        spinUpSim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-su-opp-park",
+            IssuedAtTick: 1,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: suTid,
+            CommandType: CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK,
+            Payload: new Dictionary<string, string>()));
+        var su2 = await spinUpSim.StepTickAsync();
+        Assert.NotEqual(TurbineTransitionPhase.SPINNING_DOWN_PITCH, su2.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        Assert.Contains(su2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_SPIN_DOWN_PARK-REJECTED", StringComparison.OrdinalIgnoreCase)
+            && e.Summary.Contains("Spin-up in progress", StringComparison.OrdinalIgnoreCase));
+    }
 }

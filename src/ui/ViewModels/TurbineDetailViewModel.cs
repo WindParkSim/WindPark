@@ -495,6 +495,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<string, bool>? ConfirmRemoveLoto { get; set; }
+    public Func<string, double, double, bool>? ConfirmYawUntwistOffline { get; set; }
     public Action<DispatchPrepopulateRequest>? OpenDispatchDialogRequested { get; set; }
     public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
     public Action<string>? OpenSensorDetailRequested { get; set; }

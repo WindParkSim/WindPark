@@ -251,16 +251,18 @@ public sealed partial class TurbineDetailViewModel
             ? "LOTO (LOCKED OUT)"
             : unit.TransitionPhase switch
             {
-                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPINNING DOWN (PITCH)",
-                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
-                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => "ENGAGING BRAKE",
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRAKE)" : "ENGAGING BRAKE",
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
                 TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "ARMING INTERLOCKS",
                 _ => _pendingUnitAction is not null
                     ? _pendingUnitAction.BadgeText
-                    : unit.OperationalState.ToString()
+                    : (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                        ? "YAW UNTWIST"
+                        : unit.OperationalState.ToString())
             };
         StateBrush = isLoto
             ? LotoBorderBrush
@@ -313,8 +315,8 @@ public sealed partial class TurbineDetailViewModel
             ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}% — elevated thermal & bearing wear)"
             : (unit.BoostAutoBackoffActive ? "  •  AUTO-BACKED OFF TO 100% (Protection Interlock)" : string.Empty);
         PowerRatingSummaryText = $"Active Rating: {unit.DerateCapPct:F0}% ({projectedCapMw:F2} MW)  •  Model Envelope: {modelCaps.FlexibleRatingMinPct:F0}%..{modelCaps.FlexibleRatingMaxBoostPct:F0}%{boostNote}";
-        CanPark = (!isParkPending && eval.CanPark) || isParkedSelected;
-        CanRestart = (!isRestartPending && eval.CanRestart) || isRunningSelected;
+        CanPark = (!isParkPending && !isRestartPending && eval.CanPark) || isParkedSelected;
+        CanRestart = (!isRestartPending && !isParkPending && eval.CanRestart) || isRunningSelected;
         CanEngageLoto = !lotoPending && (eval.CanEngageLoto || isLotoOnSelected);
         CanRemoveLoto = !lotoPending && (eval.CanRemoveLoto || isLotoOffSelected);
         CanRebootPlc = !isRebootPending && eval.CanRebootPlc;
@@ -473,6 +475,12 @@ public sealed partial class TurbineDetailViewModel
             UnitControlBadgeText = "LOTO LOCKED";
             UnitControlBadgeBrush = LotoBorderBrush;
             UnitControlBadgeBg = LotoSurfaceBgBrush;
+        }
+        else if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            UnitControlBadgeText = "UNTWISTING";
+            UnitControlBadgeBrush = NominalBrush;
+            UnitControlBadgeBg = NominalBgBrush;
         }
         else if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
