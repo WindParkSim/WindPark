@@ -1,0 +1,207 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "tools" / "perf"))
+
+import analyze_perf  # noqa: E402
+
+
+class AnalyzePerfTests(unittest.TestCase):
+    def test_sanitize_text_scrubs_windows_and_unix_user_paths(self) -> None:
+        raw = r"Loaded C:\Users\JaneDoe\Desktop\WindPark\trace.nettrace and /home/janedoe/logs"
+        cleaned = analyze_perf.sanitize_text(raw)
+        self.assertNotIn("JaneDoe", cleaned)
+        self.assertNotIn("janedoe", cleaned)
+        self.assertIn("%USERPROFILE%", cleaned)
+        self.assertIn("$HOME", cleaned)
+
+    def test_analyze_evented_speedscope_counters_stress_and_memory_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cap_dir = Path(tmp)
+
+            # 1. Evented Speedscope JSON (matches dotnet-trace --format speedscope output)
+            speedscope = {
+                "shared": {
+                    "frames": [
+                        {"name": 'Process64 WindPark.exe" (1234)'},
+                        {"name": "WindPark!WindPark.App.App.Main()"},
+                        {"name": "WindPark.UI!WindPark.UI.MainWindow.DrawPlantDiagram()"},
+                        {"name": "PresentationCore!System.Windows.Media.Pen.UpdateResource()"},
+                        {"name": "WindowsBase!MS.Win32.UnsafeNativeMethods.GetMessageW()"},
+                        {"name": "CPU_TIME"},
+                        {"name": "UNMANAGED_CODE_TIME"},
+                        {"name": "WindPark.Core!WindPark.Core.Orchestrator.SimulationOrchestrator.StepTickAsync()"},
+                    ]
+                },
+                "profiles": [
+                    {
+                        "type": "evented",
+                        "name": "Thread (100)",
+                        "events": [
+                            # 200 ms active UI work inside DrawPlantDiagram -> Pen.UpdateResource
+                            {"type": "O", "at": 0.0, "frame": 0},
+                            {"type": "O", "at": 0.0, "frame": 1},
+                            {"type": "O", "at": 0.0, "frame": 2},
+                            {"type": "O", "at": 0.0, "frame": 3},
+                            {"type": "O", "at": 0.0, "frame": 5},
+                            {"type": "C", "at": 200.0, "frame": 5},
+                            {"type": "C", "at": 200.0, "frame": 3},
+                            {"type": "C", "at": 200.0, "frame": 2},
+                            # 9800 ms idle blocked in GetMessageW (must be filtered out)
+                            {"type": "O", "at": 200.0, "frame": 4},
+                            {"type": "O", "at": 200.0, "frame": 6},
+                            {"type": "C", "at": 10000.0, "frame": 6},
+                            {"type": "C", "at": 10000.0, "frame": 4},
+                            {"type": "C", "at": 10000.0, "frame": 1},
+                            {"type": "C", "at": 10000.0, "frame": 0},
+                        ],
+                    },
+                    {
+                        "type": "evented",
+                        "name": "Thread (200)",
+                        "events": [
+                            {"type": "O", "at": 0.0, "frame": 0},
+                            {"type": "O", "at": 0.0, "frame": 7},
+                            {"type": "O", "at": 0.0, "frame": 5},
+                            {"type": "C", "at": 100.0, "frame": 5},
+                            {"type": "C", "at": 100.0, "frame": 7},
+                            {"type": "C", "at": 100.0, "frame": 0},
+                        ],
+                    },
+                ],
+            }
+            (cap_dir / "trace.speedscope.json").write_text(json.dumps(speedscope), encoding="utf-8")
+
+            # 2. dotnet-counters JSON
+            counters = {
+                "Events": [
+                    {"name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.25},
+                    {"name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.55},
+                    {"name": "dotnet.gc.heap.total_allocated (By / 1 sec)", "value": 60 * 1024 * 1024},
+                    {"name": "dotnet.gc.pause.time (s / 1 sec)", "value": 0.03},
+                    {"name": "dotnet.process.memory.working_set (By)", "value": 256 * 1024 * 1024},
+                ]
+            }
+            (cap_dir / "counters.json").write_text(json.dumps(counters), encoding="utf-8")
+
+            # 3. StressTestProfiler JSON with UTF-8 BOM
+            stress_dir = cap_dir / "stress-report"
+            stress_dir.mkdir()
+            stress_doc = {
+                "mapId": "nebraska-great-plains",
+                "totalTicksProfiled": 90,
+                "effectiveTicksPerSecond": 9.0,
+                "maxTurbineCount": 48,
+                "maxSensorCount": 2638,
+                "maxControllerCount": 420,
+                "allRingBuffersBounded": True,
+                "uiFrameLatencyMs": {"p50": 15.0, "p95": 16.2, "p99": 18.0, "max": 20.5},
+            }
+            (stress_dir / "stress-ui-test.json").write_text(json.dumps(stress_doc), encoding="utf-8-sig")
+
+            # 4. Before / After dotnet-gcdump report text
+            (cap_dir / "mem-before.gcdump.txt").write_text(
+                "     20,000,000  GC Heap bytes\n"
+                "        100,000  GC Heap objects\n\n"
+                "   Object Bytes     Count  Type\n"
+                "      1,000,000       100  System.String  [System.Private.CoreLib.dll]\n",
+                encoding="utf-8",
+            )
+            (cap_dir / "mem-after.gcdump.txt").write_text(
+                "     35,000,000  GC Heap bytes\n"
+                "        150,000  GC Heap objects\n\n"
+                "   Object Bytes     Count  Type\n"
+                "     16,000,000       600  System.String  [System.Private.CoreLib.dll]\n",
+                encoding="utf-8",
+            )
+
+            rc = analyze_perf.main([
+                "analyze",
+                "--dir", str(cap_dir),
+                "--duration", "10",
+                "--mode", "Stress",
+                "--label", "unit-test-run",
+                "--note", r"Checked C:\Users\TestUser\save.json",
+                "--git-commit", "abc1234",
+            ])
+            self.assertEqual(rc, 0)
+
+            report = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
+            summary = (cap_dir / "summary.md").read_text(encoding="utf-8")
+
+            # Verify idle GetMessageW was filtered out: UI managed = 200ms / 10s = 20 ms/s
+            self.assertAlmostEqual(report["trace"]["uiManagedMsPerSec"], 20.0, places=1)
+            self.assertAlmostEqual(report["trace"]["bgManagedMsPerSec"], 10.0, places=1)
+            self.assertEqual(report["stressReport"]["maxTurbineCount"], 48)
+            self.assertEqual(report["memory"]["mode"], "diff")
+            self.assertGreater(report["memory"]["deltaHeapMb"], 14.0)
+            self.assertEqual(report["memory"]["topGrowingTypes"][0]["deltaBytes"], 15_000_000)
+
+            # Verify triage signals & PII scrubbing
+            joined_signals = " ".join(report["triageSignals"])
+            self.assertIn("HIGH_ALLOC_SPIKE", joined_signals)
+            self.assertIn("GC_PAUSE_SPIKE", joined_signals)
+            self.assertIn("HEAP_GROWTH", joined_signals)
+            self.assertNotIn("TestUser", summary)
+            self.assertIn("%USERPROFILE%", summary)
+
+    def test_compare_reports_computes_metric_and_method_deltas(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = {
+                "meta": {"label": "before"},
+                "counters": {
+                    "cpuCores": {"avg": 0.50, "max": 1.00},
+                    "allocRateMbPerSec": {"avg": 100.0, "max": 150.0},
+                    "gcPauseMsPerSec": {"avg": 40.0, "max": 50.0},
+                },
+                "trace": {
+                    "uiManagedMsPerSec": 300.0,
+                    "uiUnmanagedWpfMsPerSec": 10.0,
+                    "bgManagedMsPerSec": 50.0,
+                    "allWindParkInclusive": {
+                        "WindPark.UI.MainWindow.DrawPlantDiagram()": 45.0,
+                        "WindPark.Core.Step()": 20.0,
+                    },
+                },
+                "stressReport": {"effectiveTicksPerSecond": 8.5, "uiFrameLatencyMs": {"p50": 15.0, "p95": 25.0}},
+            }
+            after = {
+                "meta": {"label": "after"},
+                "counters": {
+                    "cpuCores": {"avg": 0.25, "max": 0.60},
+                    "allocRateMbPerSec": {"avg": 40.0, "max": 60.0},
+                    "gcPauseMsPerSec": {"avg": 15.0, "max": 20.0},
+                },
+                "trace": {
+                    "uiManagedMsPerSec": 150.0,
+                    "uiUnmanagedWpfMsPerSec": 8.0,
+                    "bgManagedMsPerSec": 45.0,
+                    "allWindParkInclusive": {
+                        "WindPark.UI.MainWindow.DrawPlantDiagram()": 18.0,
+                        "WindPark.Core.Step()": 24.0,
+                    },
+                },
+                "stressReport": {"effectiveTicksPerSecond": 9.0, "uiFrameLatencyMs": {"p50": 15.0, "p95": 16.5}},
+            }
+            b_path = root / "before.json"
+            a_path = root / "after.json"
+            out_md = root / "diff.md"
+            b_path.write_text(json.dumps(before), encoding="utf-8")
+            a_path.write_text(json.dumps(after), encoding="utf-8")
+
+            rc = analyze_perf.main(["compare", "--before", str(b_path), "--after", str(a_path), "--out", str(out_md)])
+            self.assertEqual(rc, 0)
+            self.assertTrue(out_md.is_file())
+            diff_json = json.loads(out_md.with_suffix(".json").read_text(encoding="utf-8"))
+            self.assertEqual(diff_json["topImprovements"][0]["method"], "WindPark.UI.MainWindow.DrawPlantDiagram()")
+            self.assertAlmostEqual(diff_json["topImprovements"][0]["deltaMsPerSec"], -27.0, places=1)
+            self.assertEqual(diff_json["topRegressions"][0]["method"], "WindPark.Core.Step()")
+
+
+if __name__ == "__main__":
+    unittest.main()
