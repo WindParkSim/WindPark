@@ -737,12 +737,12 @@ public static partial class ScadaSensorStatusBuilder
 
         if (healthMap.ContainsKey($"{uid}-AIR-FILT"))
         {
-            var airFiltLevel = unit.HvacDamperJammed || tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
+            var airFiltLevel = tel.IntakeFilterDeltaPPa >= 340.0 ? ScadaSensorHealthLevel.CRITICAL
                 : (tel.IntakeFilterDeltaPPa >= 220.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
             list.Add(MakeSensor(
                 $"{uid}-AIR-FILT", "Safety",
                 $"Nacelle Intake Air Filter ΔP Monitor ({uid})",
-                airFiltLevel, unit.HvacDamperJammed ? "DAMPER JAM" : airFiltLevel.ToString(),
+                airFiltLevel, airFiltLevel.ToString(),
                 baseMs: 196, jitterMs: 22, tick,
                 owner: EngineId.TURBINE_SUBSYSTEMS,
                 hostEntityId: uid,
@@ -752,15 +752,32 @@ public static partial class ScadaSensorStatusBuilder
                 componentKey: "seal"));
         }
 
+        if (healthMap.ContainsKey($"{uid}-DAMP-POS"))
+        {
+            var dampLevel = unit.HvacDamperJammed ? ScadaSensorHealthLevel.CRITICAL : ScadaSensorHealthLevel.ONLINE;
+            string dampVal = unit.HvacDamperJammed ? "JAMMED" : unit.HvacRecirculationMode.ToString();
+            list.Add(MakeSensor(
+                $"{uid}-DAMP-POS", "Safety",
+                $"Nacelle Intake Louver Damper Position ({uid})",
+                dampLevel, unit.HvacDamperJammed ? "JAMMED" : "ONLINE",
+                baseMs: 198, jitterMs: 22, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.HvacDamperJammed ? 2.0 : (unit.HvacRecirculationMode == HvacRecirculationMode.SMOKE_RECIRC ? 1.0 : 0.0),
+                valDisplay: dampVal,
+                healthMap,
+                componentKey: "seal"));
+        }
+
         if (healthMap.ContainsKey($"{uid}-HVAC-HRS"))
         {
-            var hvacHrsLevel = unit.HvacCoolingFaulted || unit.HvacRuntimeHours >= 1440.0
+            var hvacHrsLevel = unit.HvacRuntimeHours >= 1440.0
                 ? ScadaSensorHealthLevel.CRITICAL
                 : (unit.HvacRuntimeHours >= 720.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
             list.Add(MakeSensor(
                 $"{uid}-HVAC-HRS", "Safety",
                 $"Nacelle HVAC Chiller Runtime Hours ({uid})",
-                hvacHrsLevel, unit.HvacCoolingFaulted ? "CHILLER FAULT" : hvacHrsLevel.ToString(),
+                hvacHrsLevel, hvacHrsLevel.ToString(),
                 baseMs: 204, jitterMs: 24, tick,
                 owner: EngineId.TURBINE_SUBSYSTEMS,
                 hostEntityId: uid,
@@ -769,6 +786,53 @@ public static partial class ScadaSensorStatusBuilder
                 healthMap,
                 componentKey: "seal"));
         }
+
+        if (healthMap.ContainsKey($"{uid}-HVAC-RUN"))
+        {
+            var hvacRunLevel = unit.HvacCoolingFaulted ? ScadaSensorHealthLevel.CRITICAL : ScadaSensorHealthLevel.ONLINE;
+            bool running = !unit.HvacCoolingFaulted && unit.HvacDrawMw > 0.001;
+            list.Add(MakeSensor(
+                $"{uid}-HVAC-RUN", "Safety",
+                $"Nacelle HVAC Chiller Run Status ({uid})",
+                hvacRunLevel, unit.HvacCoolingFaulted ? "FAULT" : (running ? "RUNNING" : "STANDBY"),
+                baseMs: 206, jitterMs: 24, tick,
+                owner: EngineId.TURBINE_SUBSYSTEMS,
+                hostEntityId: uid,
+                numericVal: unit.HvacCoolingFaulted ? 2.0 : (running ? 1.0 : 0.0),
+                valDisplay: unit.HvacCoolingFaulted ? "OFF (FAULT)" : (running ? "RUNNING" : "STANDBY"),
+                healthMap,
+                componentKey: "seal"));
+        }
+
+        var iceDetLevel = unit.BladeIceAccumulationPct >= 60.0 ? ScadaSensorHealthLevel.CRITICAL
+            : (unit.BladeIceAccumulationPct >= 25.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            $"{uid}-ICE-DET", "Safety",
+            $"Blade Ice Accretion Detector ({uid})",
+            iceDetLevel, iceDetLevel.ToString(),
+            baseMs: 132, jitterMs: 18, tick,
+            owner: EngineId.TURBINE_SUBSYSTEMS,
+            hostEntityId: uid,
+            numericVal: unit.BladeIceAccumulationPct,
+            valDisplay: $"{unit.BladeIceAccumulationPct:F0}%",
+            healthMap,
+            componentKey: "rotor"));
+
+        double yawDelta = Math.Abs(((tel.YawAngleDeg - wx.WindDirectionDeg + 540.0) % 360.0) - 180.0);
+        var yawErrLevel = unit.StormBroadsideDamageActive || yawDelta >= 35.0
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (yawDelta >= 20.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            $"{uid}-YAW-ERR", "Mechanical",
+            $"Nacelle Yaw Heading Error Sensor ({uid})",
+            yawErrLevel, unit.StormBroadsideDamageActive ? "ALIGN FAULT" : yawErrLevel.ToString(),
+            baseMs: 78, jitterMs: 14, tick,
+            owner: EngineId.TURBINE_SUBSYSTEMS,
+            hostEntityId: uid,
+            numericVal: yawDelta,
+            valDisplay: $"{yawDelta:F0}°",
+            healthMap,
+            componentKey: "yaw"));
 
         if (healthMap.ContainsKey($"{uid}-CONV-MVAR"))
         {

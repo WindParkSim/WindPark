@@ -443,6 +443,21 @@ public static partial class ScadaSensorStatusBuilder
             valDisplay: $"{subTel.PoiPowerFactor:F3} PF",
             plantHealthMap));
 
+        double poiPu = plant.UtilityBlackoutActive ? 0.0 : plant.PoiVoltagePu;
+        var poiKvLevel = poiPu <= 0.90 || poiPu >= 1.10
+            ? ScadaSensorHealthLevel.CRITICAL
+            : (poiPu < 0.95 || poiPu > 1.05 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
+        list.Add(MakeSensor(
+            "SUB-001-POI-KV", "Grid / BESS",
+            "138 kV POI Bus Voltage Sensor",
+            poiKvLevel, poiPu <= 0.01 ? "DE-ENERGIZED" : poiKvLevel.ToString(),
+            baseMs: 26, jitterMs: 6, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: poiPu,
+            valDisplay: $"{poiPu:F3} p.u.",
+            plantHealthMap));
+
         var faLevel = feederAAsset is not null && (feederAAsset.Faulted || feederAAsset.FireActive)
             ? ScadaSensorHealthLevel.CRITICAL
             : (feederAAsset is not null && (!feederAAsset.BreakerClosed || feederAAsset.LotoLocked) ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
@@ -509,6 +524,20 @@ public static partial class ScadaSensorStatusBuilder
             hostEntityId: "SUB-001",
             numericVal: subTel.StationDcBusVoltageV,
             valDisplay: $"{subTel.StationDcBusVoltageV:F1} V DC",
+            plantHealthMap));
+
+        bool auxDeEnergized = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        double auxBusV = auxDeEnergized ? 0.0 : 480.0;
+        list.Add(MakeSensor(
+            "SUB-001-AUX-BUSV", "Electrical",
+            "Station Auxiliary 480 V Bus Voltage",
+            auxDeEnergized ? ScadaSensorHealthLevel.CRITICAL : ScadaSensorHealthLevel.ONLINE,
+            auxDeEnergized ? "DE-ENERGIZED" : "ENERGIZED",
+            baseMs: 84, jitterMs: 14, tick,
+            owner: EngineId.PLANT_BESS_GRID,
+            hostEntityId: "SUB-001",
+            numericVal: auxBusV,
+            valDisplay: $"{auxBusV:F0} V AC",
             plantHealthMap));
 
         var dieselLevel = subTel.DieselFuelReservePct <= 12.0

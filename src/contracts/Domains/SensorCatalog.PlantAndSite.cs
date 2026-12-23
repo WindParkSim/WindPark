@@ -874,6 +874,26 @@ public static partial class SensorCatalog
             ComponentKey: "substation-poi",
             ControllerModuleId: "SUB-001-IED-POI"),
 
+        // BL-126: 138 kV POI Bus Voltage p.u. Transducer
+        new(
+            SensorId: "SUB-001-POI-KV",
+            HostEntityId: "SUB-001",
+            Category: "Grid / BESS",
+            DisplayName: "138 kV POI Bus Voltage Sensor",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 365,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: true,
+            HighMechanicalStrain: false,
+            Unit: "p.u.",
+            WarningThreshold: 0.95,
+            CriticalThreshold: 0.90,
+            ThresholdIsLowerBound: true,
+            StrainDescription: "138 kV POI Capacitive Voltage Transformer (CVT) Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "substation-poi",
+            ControllerModuleId: "SUB-001-IED-POI"),
+
         new(
             SensorId: "FDR-001-PWR",
             HostEntityId: "FDR-001",
@@ -961,6 +981,26 @@ public static partial class SensorCatalog
             CriticalThreshold: 108.0,
             ThresholdIsLowerBound: true,
             StrainDescription: "Control-House Protection Relay 125 V DC Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "station-aux",
+            ControllerModuleId: "SUB-001-RTU-AUX"),
+
+        // BL-126: Station Auxiliary 480 V AC Bus Voltage Sensor
+        new(
+            SensorId: "SUB-001-AUX-BUSV",
+            HostEntityId: "SUB-001",
+            Category: "Electrical",
+            DisplayName: "Station Auxiliary 480 V Bus Voltage",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 365,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: true,
+            HighMechanicalStrain: false,
+            Unit: "V AC",
+            WarningThreshold: 430.0,
+            CriticalThreshold: 100.0,
+            ThresholdIsLowerBound: true,
+            StrainDescription: "Station Service 480 V AC Auxiliary Bus Potential Transformer (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "station-aux",
             ControllerModuleId: "SUB-001-RTU-AUX"),

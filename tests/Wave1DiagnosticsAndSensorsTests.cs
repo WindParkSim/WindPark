@@ -443,7 +443,11 @@ public sealed class Wave1DiagnosticsAndSensorsTests
         Assert.Contains(rainOem, a => a.AlarmCode == "WX-201");
         Assert.Contains(rainOem, a => a.AlarmCode == "WX-402");
 
-        Assert.Empty(SensorOemAlertCatalog.GetPredefinedAlertsForSensor("TUR-001-STAT-RTD"));
+        var statOem = SensorOemAlertCatalog.GetPredefinedAlertsForSensor("TUR-001-STAT-RTD");
+        Assert.Contains(statOem, a => a.AlarmCode == "THERM-201");
+        Assert.Contains(statOem, a => a.AlarmCode == "THERM-401");
+
+        Assert.Empty(SensorOemAlertCatalog.GetPredefinedAlertsForSensor("TUR-001-GEN-COOL"));
         Assert.Empty(SensorOemAlertCatalog.GetPredefinedAlertsForSensor("TUR-001-NAC-ANEM"));
         Assert.Empty(SensorOemAlertCatalog.GetPredefinedAlertsForSensor("BES-101-CELL-DV"));
 

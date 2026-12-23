@@ -973,6 +973,82 @@ public static partial class SensorCatalog
                 ComponentKey: "converter",
                 ControllerModuleId: $"{turbineId}-PLC-CONV"),
 
+            // BL-126: Blade Ice Accretion Detector (all turbines)
+            new(
+                SensorId: $"{turbineId}-ICE-DET",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Blade Ice Accretion Detector ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 260,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "%",
+                WarningThreshold: 25.0,
+                CriticalThreshold: 60.0,
+                StrainDescription: "Capacitive Blade-Surface Ice Accretion Probe (~8–9 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "rotor",
+                ControllerModuleId: $"{turbineId}-PLC-PTCH"),
+
+            // BL-126: Nacelle Yaw Heading Error Sensor (all turbines)
+            new(
+                SensorId: $"{turbineId}-YAW-ERR",
+                HostEntityId: turbineId,
+                Category: "Mechanical",
+                DisplayName: $"Nacelle Yaw Heading Error Sensor ({turbineId})",
+                HealthPct: 97.5,
+                ExpectedLifespanDays: 220,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "deg",
+                WarningThreshold: 20.0,
+                CriticalThreshold: 35.0,
+                StrainDescription: "Nacelle Vane-to-Azimuth Yaw Misalignment Comparator (~7 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "yaw",
+                ControllerModuleId: $"{turbineId}-PLC-YAWN"),
+
+            // BL-126: Nacelle Intake Louver Damper Position Feedback Switch (non-passive-vent models)
+            new(
+                SensorId: $"{turbineId}-DAMP-POS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle Intake Louver Damper Position ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 280,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "STATE",
+                WarningThreshold: 1.0,
+                CriticalThreshold: 2.0,
+                StrainDescription: "Intake Louver Actuator End-Switch Position Sensor (~9 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
+            // BL-126: Active Nacelle HVAC Chiller Run/Status Contact (ACTIVE_HVAC_CHILLER models only)
+            new(
+                SensorId: $"{turbineId}-HVAC-RUN",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle HVAC Chiller Run Status ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 290,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "STATE",
+                WarningThreshold: 2.0,
+                CriticalThreshold: 2.0,
+                StrainDescription: "Active Nacelle Chiller Compressor Contactor Run-Status Auxiliary Contact (~9–10 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
             // BL-074: External Yaw Control Storm Backup Battery SoC Monitor (equipped/retrofitted models only)
             new(
                 SensorId: $"{turbineId}-YAW-BATT",
@@ -1001,7 +1077,8 @@ public static partial class SensorCatalog
 
         if (!includeIntakeFilter)
         {
-            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
+            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase)
+                || s.SensorId.EndsWith("-DAMP-POS", StringComparison.OrdinalIgnoreCase));
         }
 
         if (!includeBladeHeaters)
@@ -1011,7 +1088,8 @@ public static partial class SensorCatalog
 
         if (!includeActiveHvac)
         {
-            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase));
+            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase)
+                || s.SensorId.EndsWith("-HVAC-RUN", StringComparison.OrdinalIgnoreCase));
         }
 
         if (!includeReactiveMvar)
