@@ -340,8 +340,8 @@
   .asset-link:hover { color: #FFFFFF; border-bottom-color: #2DD4BF; }
   .ctrl-link { color: #C4B5FD; cursor: pointer; border-bottom: 1px dotted transparent; transition: color 120ms, border-color 120ms; }
   .ctrl-link:hover { color: #FFFFFF; border-bottom-color: #C4B5FD; }
-  .wo-link { color: #FCD34D; font-weight: 700; cursor: pointer; border-bottom: 1px dotted transparent; transition: color 120ms, border-color 120ms; }
-  .wo-link:hover { color: #FFFFFF; border-bottom-color: #FCD34D; }
+  .wo-link { color: #93C5FD; cursor: pointer; border-bottom: 1px dotted transparent; transition: color 120ms, border-color 120ms; }
+  .wo-link:hover { color: #FFFFFF; border-bottom-color: #93C5FD; }
 
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(6, 10, 15, 0.78);
@@ -800,7 +800,7 @@
       desc.textContent = `Mock-up placeholder only. In live WindPark, clicking ${a.controller} opens the standard Sensors Matrix filtered to all Tier-4 sensors wired to ${a.controller}.`;
     } else if (kind === 'WORK_ORDER') {
       st.textContent = 'WORK ORDER';
-      st.style.color = '#FCD34D'; st.style.borderColor = '#F59E0B'; st.style.background = '#2C210E';
+      st.style.color = '#93C5FD'; st.style.borderColor = '#38BDF8'; st.style.background = '#0E2F4D';
       banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: WorkOrderDetailWindow (Standard Work Order Details)';
       title.textContent = `${a.sensor} - Standard Work Order Details`;
       sub.textContent = `Work Order Source  •  Target Asset: ${a.asset}  •  Alarm: ${a.displayCode}`;
