@@ -337,6 +337,15 @@
         },
         "transitionPhase": { "$ref": "#/$defs/TurbineTransitionPhase" },
         "transitionTicksRemaining": { "type": "integer", "minimum": 0 },
+        "transitionTotalTicks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Total ticks scheduled for the current physical transition phase (pitch spin-down, mechanical braking, or staged startup) for smooth RPM/pitch interpolation."
+        },
+        "spinDownEmergencyBraking": {
+          "type": "boolean",
+          "description": "True when the active spin-down uses heavy emergency braking (~2x faster deceleration with accelerated brake pad and rotor/drivetrain wear, e.g. Plant Emergency Step 5)."
+        },
         "acousticNoiseDba": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/DecibelsA",
           "description": "Live A-weighted acoustic noise emission (dBA) scaled by rotor RPM, wind speed, leading-edge erosion, vibration, and prop feathering algorithm."

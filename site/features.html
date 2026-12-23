@@ -273,14 +273,14 @@
     </section>
 
     <!-- ZONE 02: SCADA Alarms & Annunciator Audio -->
-    <section id="zone-alarms" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="02 SCADA Alarms Annunciator Audio Watchlist Triage Sound Packs">
+    <section id="zone-alarms" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="02 SCADA Alarms Annunciator Cards Clickable Shortcuts Audio Watchlist Triage Sound Packs 1:1 Hardware Parity">
       <div class="container">
         <div class="zone-header">
           <div class="zone-header-copy">
-            <div class="section-index">UI Zone 02 // Left-Rail SCADA Alarms Annunciator</div>
-            <h2>SCADA Alarms Annunciator, Triage Drawer, and Dual-Channel Control-Room Audio</h2>
+            <div class="section-index">UI Zone 02 // Unified SCADA Alarm Cards &amp; Annunciator Audio</div>
+            <h2>Unified SCADA Alarm Cards, 4-Tier Inspection Drawer, Clickable Shortcuts, and Dual-Channel Audio</h2>
             <p>
-              Modelled on real industrial control-room annunciators, the left rail surfaces every active equipment fault, safety hold, weather bulletin, and custom threshold trigger with strict operator accountability.
+              Modelled on real utility control-room annunciators, every alarm surface across WindPark shares one consistent five-tier card system: compact one-line rows on the left rail, a structured 4-tier inspection drawer, and full-width archive cards in Alarms History, Turbine Detail, and Sensor Detail.
             </p>
           </div>
         </div>
@@ -290,7 +290,7 @@
             <div class="shot-bar">
               <span class="shot-bar-label">
                 <span class="shot-bar-pill shot-bar-pill--red">ANNUNCIATOR</span>
-                <span>ALARM RAIL</span>
+                <span>SHORT &amp; INFO CARDS</span>
               </span>
               <span>Zoom</span>
             </div>
@@ -298,11 +298,11 @@
               type="button"
               class="shot-trigger"
               data-lightbox-src="assets/images/ui-scada-alarms-rail.webp"
-              data-lightbox-title="Left-Rail SCADA Alarms Annunciator & Inspection Drawer"
-              data-lightbox-caption="Severity-coded active alarm list, operator acknowledgement controls, horn silence and mute buttons, custom Alerts Management launcher, and inline source-controller inspection card."
+              data-lightbox-title="Left-Rail SCADA Alarms Annunciator & 4-Tier Info Inspection Drawer"
+              data-lightbox-caption="Unified five-tier severity alarm rows with unread-to-read tracking, ACK/Silence/Mute controls, Alerts Management launcher, and the 4-tier Info inspection drawer showing Time, clickable Asset, Tier-3 Controller, Tier-4 Sensor, and live Reading."
               aria-label="Inspect SCADA Alarms Annunciator screenshot at full resolution"
             >
-              <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark left-rail SCADA Alarms Annunciator showing severity-coded alarm pills, Acknowledge, Silence, Mute, Alerts Management button, and inline alarm inspection drawer." width="268" height="908" loading="lazy">
+              <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark left-rail SCADA Alarms Annunciator showing unified five-tier severity rows, Acknowledge, Silence, Mute, Alerts Management button, and the 4-tier GEAR-201 Info inspection drawer." width="268" height="908" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
             </button>
           </figure>
@@ -310,14 +310,38 @@
           <div class="feature-cards feature-cards--two">
             <article class="feature-card" data-feature-card>
               <div class="feature-card-head">
-                <h3>Severity-Coded Active Queue</h3>
+                <h3>Unified Five-Tier Alarm Cards</h3>
                 <span class="feature-tag">TRIAGE</span>
               </div>
               <ul class="feature-bullets">
-                <li><strong>Instant Visual Hierarchy:</strong> Color-coded severity pills distinguish Critical trips, Warnings, LOTO safety states, and Informational bulletins at a glance.</li>
-                <li><strong>No Silent Auto-Clear:</strong> Unread alarms stay visually bold until you click them to inspect the details, ensuring nothing slips past during busy shifts.</li>
-                <li><strong>Inline Inspection Drawer:</strong> Clicking any alarm opens a pinned detail drawer showing timestamp, affected unit, exact parent PLC/RTU/IED source, measured condition, and one-click jump to the impacted asset.</li>
-                <li><strong>Targeted or Batch Ack:</strong> Acknowledge individual alarms after inspection or clear reviewed items with <code>ACK ALARMS</code> while active physical faults remain tracked until resolved.</li>
+                <li><strong>Consistent Five-Tier Palette:</strong> Unified color language across Emergency/Critical Red, Warning Amber, Advisory Teal, Info Sky Blue, and LOTO Grey on every alarm screen in the console.</li>
+                <li><strong>Compact Rail Rows &amp; Accountable Read State:</strong> Scannable 3-column rail rows (<code>D## HH:MM</code>, Asset ID, Alarm Code) stay bold until you inspect them, then step down to a calm read border so active shifts stay clear.</li>
+                <li><strong>Structured 4-Tier Inspection Drawer:</strong> Clicking any active alarm opens a severity-tinted detail card presenting timestamp, Tier-2 Asset, parent Tier-3 PLC/RTU/IED controller, Tier-4 Sensor or Work Order source, live measured reading, factual summary, and targeted acknowledgement.</li>
+                <li><strong>Targeted or Batch Ack:</strong> Acknowledge alarms individually after review or clear inspected items with <code>ACK ALARMS</code> while ongoing physical faults stay tracked.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>Clickable Entity Shortcuts &amp; Archive Cards</h3>
+                <span class="feature-tag">NAVIGATION</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>Quiet Clickable Entity Links:</strong> Click any Tier-2 Asset (<code>TUR-XXX</code>, <code>SUB-001</code>, <code>BES-001</code>), Tier-3 Controller, physical Sensor ID, or Work Order ID (<code>WO-XXXX</code>) directly inside an alarm card to open its matching control-room dialog or filtered Sensors view.</li>
+                <li><strong>Full-Width Archive &amp; Unit Feeds:</strong> Alarms History, Turbine Detail active alarms, and Sensor Detail alert history all share one full-width card layout with left-edge severity stripes, compact 4-field metadata headers, and one-click <code>Set Active</code> restoration in Alarms History.</li>
+                <li><strong>Strictly Factual Copy &amp; Completion Pairs:</strong> Alarms state observed readings, thresholds, breaker isolation states, and paired start/completion notices without coaching or spoiling root causes.</li>
+              </ul>
+            </article>
+
+            <article class="feature-card" data-feature-card>
+              <div class="feature-card-head">
+                <h3>1:1 Physical Sensor Hardware Parity</h3>
+                <span class="feature-tag">OT REALISM</span>
+              </div>
+              <ul class="feature-bullets">
+                <li><strong>Zero Ghost Alarms:</strong> Every equipment-triggered OEM alarm maps 1:1 to a real single-value physical sensor installed on that turbine model or plant asset, including dedicated nacelle HVAC chiller status, intake louver damper position, blade ice accretion, yaw heading error, 138 kV POI bus voltage, and station auxiliary bus voltage probes.</li>
+                <li><strong>Controller-to-Sensor Cascading:</strong> When an upstream PLC, RTU, or I/O module loses communications, downstream sensors report authentic <code>COMMS_LOSS</code> so you diagnose upstream hardware drops accurately.</li>
+                <li><strong>Operational vs. Sensor Separation:</strong> Field crew work tickets (<code>WO-XXXX</code>), National Weather Service bulletins, regulatory notices, and LOTO interlock events remain cleanly separated from physical instrument alarms.</li>
               </ul>
             </article>
 
@@ -329,35 +353,33 @@
               <ul class="feature-bullets">
                 <li><strong>Alarm Horns &amp; Tactile Mechanical Cues:</strong> Separate Channel A alarm horns (fires, breaker trips, security intrusions, evacuation klaxons, advisories) and Channel B subtle control-room mechanical cues with individual volume sliders and live previews.</li>
                 <li><strong>Silence vs. Mute Controls:</strong> Press <code>SILENCE</code> (<code>F9</code>) to quiet active horns while letting new alarms ring in, or toggle <code>MUTE ALARMS</code> (<code>Ctrl+M</code>) when you want a silent console.</li>
-                <li><strong>Custom <code>.wav</code> Sound Packs &amp; Export:</strong> Export all 11 built-in synthesized default <code>.wav</code> files as a reference kit, or upload custom local <code>.wav</code> overrides per alert straight from Settings.</li>
-                <li><strong>Life-Safety Protection:</strong> Critical life-safety, LOTO breach, and emergency alerts remain permanently protected so operator alert filters can never mask a dangerous condition.</li>
-              </ul>
-            </article>
-
-            <article class="feature-card" data-feature-card>
-              <div class="feature-card-head">
-                <h3>Strict Hardware Alert Alignment</h3>
-                <span class="feature-tag">OT REALISM</span>
-              </div>
-              <ul class="feature-bullets">
-                <li><strong>1:1 Physical Sensor Mapping:</strong> Hardware alerts originate strictly from real physical sensors installed on that specific turbine model or plant asset, with zero ghost alarms for unequipped options.</li>
-                <li><strong>Controller-to-Sensor Cascading:</strong> When an upstream PLC, RTU, or I/O module loses communications, downstream sensors report authentic <code>COMMS_LOSS</code> so you diagnose upstream faults accurately.</li>
-                <li><strong>Operational vs. Sensor Separation:</strong> Field crew reports, National Weather Service bulletins, regulatory notices, and LOTO interlock events are kept cleanly distinct from physical instrument alarms.</li>
-              </ul>
-            </article>
-
-            <article class="feature-card" data-feature-card>
-              <div class="feature-card-head">
-                <h3>Alarms History &amp; Alerts Launcher</h3>
-                <span class="feature-tag">ARCHIVE</span>
-              </div>
-              <ul class="feature-bullets">
-                <li><strong>Full Chronological Archive:</strong> Every acknowledged and cleared alarm is retained in the bounded <strong>Alarms History</strong> tab for post-incident correlation and trend investigation.</li>
-                <li><strong>Direct Custom Alerts Access:</strong> Launch the <strong>Alerts Management</strong> dialog straight from the left rail to arm or edit personal <code>USR-*</code> sensor thresholds.</li>
-                <li><strong>Clue Correlation Workflow:</strong> Pair alarm timestamps with weather shifts, maintenance history, and sensor trends to trace multi-layered faults to their true mechanical, electrical, or environmental source.</li>
+                <li><strong>Custom <code>.wav</code> Sound Packs &amp; Life-Safety Lock:</strong> Export all 11 built-in synthesized <code>.wav</code> defaults or drop in custom local overrides from Settings, while critical life-safety and LOTO breach alerts remain permanently protected from silencing.</li>
               </ul>
             </article>
           </div>
+        </div>
+
+        <div class="zone-shot-banner" style="margin-top: 22px; margin-bottom: 0;">
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">LONG ALARM CARDS</span>
+                <span>ALARMS HISTORY ARCHIVE // WARNING, ADVISORY &amp; CRITICAL CARDS WITH CLICKABLE SENSOR LINKS</span>
+              </span>
+              <span>Click to inspect</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/ui-bottom-alarms-history.webp"
+              data-lightbox-title="Alarms History: Unified Full-Width SCADA Alarm Cards"
+              data-lightbox-caption="Unified full-width alarm cards showing left-edge severity stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset and Tier-4 Sensor links, factual annunciator copy, and Set Active restoration."
+              aria-label="Inspect Unified Alarms History Long Cards screenshot at full resolution"
+            >
+              <img src="assets/images/ui-bottom-alarms-history.webp" alt="WindPark Alarms History tab displaying unified full-width SCADA alarm cards across Warning, Advisory, and Critical tiers with clickable Asset and Sensor IDs and Set Active buttons." width="963" height="425" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
         </div>
       </div>
     </section>
@@ -485,7 +507,7 @@
             <ul class="feature-bullets">
               <li><strong>Map-Adaptive Electrical Topology:</strong> Dynamically adapts for onshore collector networks, Virginia's Offshore Collector Substation and Subsea Export Cable, and Nevada's From-Scratch growth bays as you build out the plant.</li>
               <li><strong>Feeder-Grouped Spinning Turbines &amp; 3-Path BESS:</strong> Scales cleanly from starter sites to massive multi-feeder arrays with live individual spinning rotors, empty growth slots, hazard construction overlays, and three distinct BESS flow paths (wind charge, substation arbitrage, and backup diesel / islanded black-start).</li>
-              <li><strong>Shape-Coded Breakers &amp; Seamless 30 FPS Flows:</strong> Unmistakable flow arrows, closed-idle diamonds, open hollow squares, fault red slashes, and LOTO grey badges eliminate guesswork alongside fluid directional power animations.</li>
+              <li><strong>Shape-Coded Breakers &amp; Optimized 30 FPS Flows:</strong> Unmistakable flow arrows, closed-idle diamonds, open hollow squares, fault red slashes, and LOTO grey badges eliminate guesswork alongside an optimized 30 FPS directional animation engine that stays silky smooth across massive multi-feeder arrays and sustained high simulation speeds.</li>
               <li><strong>Viewport Zoom/Pan &amp; Multi-Monitor Wallboard:</strong> Zoom up to <code>300%</code> and drag-pan right inside the tab, or click <strong>Pop Out</strong> to launch an independent multi-monitor SCADA Wallboard with live clock, wind telemetry, and <code>F11</code> fullscreen mode.</li>
             </ul>
           </article>
@@ -718,7 +740,7 @@
             <ul class="feature-bullets">
               <li><strong>Calm Compliance Tracker (<code>Inspections</code>):</strong> Automatically projects capability-gated 30-day routine, 90-day heater/HVAC/battery/diesel, and 720-hour service schedules with zero nuisance alarms, plus fleet-sweep grouping and custom user trackers (<code>+</code>).</li>
               <li><strong>Pre-Filtered Dispatch Launch:</strong> Double-click any inspection row to inspect fleet unit breakdown and jump straight into pre-filtered CMMS dispatch; completed matching work orders auto-reset due timers.</li>
-              <li><strong>Alarms History:</strong> Searchable, bounded historical archive of every past SCADA event and cleared alarm across your career.</li>
+              <li><strong>Alarms History:</strong> Searchable, bounded archive rendered with unified full-width SCADA alarm cards, severity accent stripes, clickable Asset/Sensor/Work Order links, and one-click <code>Set Active</code> restoration.</li>
             </ul>
           </article>
         </div>
@@ -726,7 +748,7 @@
     </section>
 
     <!-- ZONE 06: 6-Tab Turbine Detail Console -->
-    <section id="zone-turbine-detail" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="06 Six Tab Turbine Detail OEM Capabilities Power Curve Boost HWRT Stopped Rotor STATCOM Oil Debris CMS Retrofits">
+    <section id="zone-turbine-detail" class="feature-zone feature-zone--alt" data-feature-zone data-zone-title="06 Six Tab Turbine Detail OEM Capabilities Power Curve Rotor Inertia Spin Up Spin Down Emergency Braking Boost HWRT Stopped Rotor STATCOM Oil Debris CMS Retrofits">
       <div class="container">
         <div class="zone-header">
           <div class="zone-header-copy">
@@ -764,14 +786,14 @@
         <div class="feature-cards">
           <article class="feature-card" data-feature-card>
             <div class="feature-card-head">
-              <h3>Overview &amp; Live OEM Power Curve</h3>
+              <h3>Overview, Power Curve &amp; Rotor Inertia</h3>
               <span class="feature-tag">AERODYNAMICS</span>
             </div>
             <ul class="feature-bullets">
               <li><strong>Live Operating Envelope Plot:</strong> Plots real-time local wind speed and megawatt output directly against the OEM's cut-in, rated plateau, re-cut-in hysteresis, and high-wind cut-out curve.</li>
-              <li><strong>Direct Unit Command Deck:</strong> Execute <strong>Spin-Down / Park</strong>, <strong>Spin-Up / Run</strong>, mechanical <strong>LOTO Lock</strong>, remote <strong>PLC Reboot</strong>, or immediate <strong>Unit Emergency Stop</strong> with live motion pulses.</li>
-              <li><strong>Custom Turbine Naming:</strong> Rename individual turbines to match your own site naming conventions while retaining canonical SCADA unit IDs.</li>
-              <li><strong>Capability-Gated Architecture:</strong> Equipped hardware badges show exactly what each OEM machine carries (geared DFIG vs. direct-drive permanent magnet, rotor diameter, cooling class, and installed retrofits).</li>
+              <li><strong>Per-Model Rotor Inertia &amp; Staged Spin-Up / Spin-Down:</strong> Every OEM turbine class carries distinct rotational mass, stepping cleanly through aerodynamic blade pitch feathering, generator breaker opening, and hydraulic holding brake arrest on spin-down, and brake release, aerodynamic acceleration, and smooth generator grid synchronization on spin-up.</li>
+              <li><strong>Natural Coast-Down &amp; 2x Emergency Braking:</strong> Wind lulls and high-wind cut-outs let rotors coast down naturally under inertia, worn brake pads measurably extend stopping time and heat brake discs, and Unit or Plant Emergency stops engage 2x emergency braking for rapid arrest at the cost of real brake pad wear and drivetrain stress.</li>
+              <li><strong>Custom Naming &amp; Capability-Gated Hardware:</strong> Rename individual units while retaining canonical SCADA IDs, and inspect equipped hardware badges (geared DFIG vs. direct-drive, rotor diameter, cooling class, and installed retrofits).</li>
             </ul>
           </article>
 

@@ -11,6 +11,7 @@ public partial class GlobalFeatheringWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly GlobalFeatheringViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public GlobalFeatheringWindow(ISimulationSessionHost session, FeatheringProfileStore store)
     {
@@ -20,9 +21,14 @@ public partial class GlobalFeatheringWindow : Window
         _viewModel = new GlobalFeatheringViewModel(session, store);
         _viewModel.ConfirmFleetSupervisoryAction = ConfirmFleetAction;
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
     private bool ConfirmFleetAction(FleetSupervisoryConfirmRequest req)
@@ -38,10 +44,7 @@ public partial class GlobalFeatheringWindow : Window
         return dialog.ShowDialog() == true;
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

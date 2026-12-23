@@ -67,9 +67,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
-            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps);
+            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps, _turbineModels);
 
-            // BL-081 Step 5: Controlled Plant Emergency Spin-Down / Park (zero E-Stop lockout, zero yaw change, strict LOTO preservation).
+            // BL-081 Step 5: Heavy-Braking Plant Emergency Spin-Down / Park (~2x faster with accelerated brake & rotor wear; zero E-Stop lockout, zero yaw change, strict LOTO preservation).
             if (parkTurbinesNow)
             {
                 if (!workingTurbine.LotoLocked && !workingTurbine.CatastrophicFailure && !workingTurbine.NacelleFireActive && !workingTurbine.EmergencyStopLockout)
@@ -82,16 +82,36 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                             ParkedByOperator = true,
                             BreakerClosed = false,
                             TransitionPhase = TurbineTransitionPhase.NONE,
-                            TransitionTicksRemaining = 0
+                            TransitionTicksRemaining = 0,
+                            TransitionTotalTicks = 0,
+                            SpinDownEmergencyBraking = false
                         };
                     }
-                    else if (workingTurbine.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
+                    else if (workingTurbine.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
                     {
+                        if (!workingTurbine.SpinDownEmergencyBraking)
+                        {
+                            int boostedRem = Math.Max(1, (int)Math.Ceiling(workingTurbine.TransitionTicksRemaining * 0.5));
+                            workingTurbine = workingTurbine with
+                            {
+                                BreakerClosed = false,
+                                TransitionTicksRemaining = boostedRem,
+                                TransitionTotalTicks = Math.Max(boostedRem, workingTurbine.TransitionTotalTicks),
+                                SpinDownEmergencyBraking = true
+                            };
+                        }
+                    }
+                    else
+                    {
+                        var (nominalDown, _) = ResolveNominalInertiaTicks(workingTurbine, _turbineModels);
+                        var (pitchTicks, _) = ComputeSpinDownStageTicks(workingTurbine, localWind.EffectiveWindSpeedMps, nominalDown, isEmergencyBraking: true);
                         workingTurbine = workingTurbine with
                         {
                             BreakerClosed = false,
                             TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
-                            TransitionTicksRemaining = 2
+                            TransitionTicksRemaining = pitchTicks,
+                            TransitionTotalTicks = pitchTicks,
+                            SpinDownEmergencyBraking = true
                         };
                     }
                 }

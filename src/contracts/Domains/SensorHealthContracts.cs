@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -33,7 +34,12 @@ public sealed record SensorAlertRecord(
     string AlarmCode,
     AlarmSeverity Severity,
     string Summary,
-    string SensorSource);
+    string SensorSource,
+    string? HostEntityId = null,
+    string? ControllerModuleId = null,
+    string? WorkOrderId = null,
+    string? ReadingDisplay = null,
+    bool IsLoto = false);
 
 public sealed record SensorAlertHistorySummary(
     string SensorId,
@@ -219,6 +225,16 @@ public static class ControllerModuleCatalog
             "SCADA OT Firewall & IDS Gateway", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.WEATHER_SITE)
     ];
 
+    private static readonly Dictionary<string, ControllerModuleDefinition> StaticModulesById =
+        PlantModules.Concat(WeatherModules)
+            .ToDictionary(static m => m.ControllerModuleId, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, ControllerModuleDefinition?> GearedModuleCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, ControllerModuleDefinition?> DirectDriveModuleCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
     public static ControllerModuleDefinition? ResolveByModuleId(
         string? controllerModuleId,
         DrivetrainArchetype turbineArchetype = DrivetrainArchetype.GEARED_DFIG)
@@ -226,12 +242,20 @@ public static class ControllerModuleCatalog
         if (string.IsNullOrWhiteSpace(controllerModuleId)) return null;
         string trimmed = controllerModuleId.Trim();
 
-        var plantMatch = PlantModules.FirstOrDefault(m => string.Equals(m.ControllerModuleId, trimmed, StringComparison.OrdinalIgnoreCase));
-        if (plantMatch is not null) return plantMatch;
+        if (StaticModulesById.TryGetValue(trimmed, out var staticMatch))
+        {
+            return staticMatch;
+        }
 
-        var wxMatch = WeatherModules.FirstOrDefault(m => string.Equals(m.ControllerModuleId, trimmed, StringComparison.OrdinalIgnoreCase));
-        if (wxMatch is not null) return wxMatch;
+        var cache = turbineArchetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? DirectDriveModuleCache
+            : GearedModuleCache;
 
+        return cache.GetOrAdd(trimmed, static (key, arch) => ResolveDynamicModule(key, arch), turbineArchetype);
+    }
+
+    private static ControllerModuleDefinition? ResolveDynamicModule(string trimmed, DrivetrainArchetype turbineArchetype)
+    {
         if (trimmed.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase)
             && trimmed.EndsWith("-IO-CELL", StringComparison.OrdinalIgnoreCase))
         {

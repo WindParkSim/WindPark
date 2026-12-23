@@ -207,10 +207,11 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.ADVISORY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "PLC-101",
-                    Summary: $"{turbine.TurbineId}: Local PLC reboot complete. Soft protection trip reset, grid resync initiated.",
+                    Summary: $"Local PLC reboot complete on {turbine.TurbineId}-PLC-CONV. Soft protection fault cleared; grid resync in progress.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = $"Turbine {turbine.TurbineId} Local PLC Controller"
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
+                        ["sensorSource"] = "Local Turbine PLC"
                     }));
                 events.Add(ActionButtonCatalog.CreateReceiptEvent(
                     tick,
@@ -257,36 +258,81 @@ public sealed partial class TurbineSubsystemsEngine
 
         bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
         bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
+        var (nominalSpinDownTicks, nominalSpinUpTicks) = ResolveNominalInertiaTicks(turbine, models);
+        double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
+        bool isDirectDriveUnit = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
 
         // Execute realistic staged physical spin-down & park sequence (pitch -> breaker trip -> holding brake -> parked)
+        // scaled per OEM model inertia, live rotor RPM/wind load, brake pad wear, and 2x emergency braking
         // BEFORE non-catastrophic FAULT_TRIP short-circuits so operators can always spin down & park faulted units (e.g., ELEC-402) before engaging LOTO!
         if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_PITCH)
         {
-            int rem = turbine.TransitionTicksRemaining - 1;
-            double rampFrac = rem > 0 ? 0.50 : 0.18;
-            double pitchVal = rem > 0 ? 48.0 : 74.0;
-            double nextRpm = Math.Round(Math.Max(2.2, tel.RotorRpm * (rem > 0 ? 0.58 : 0.45)), 2);
-            double nextMw = hasNonCatastrophicTrip ? 0.0 : Math.Round(turbine.ActivePowerMw * rampFrac, 3);
+            int totalPitch = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
+            int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            double progress = Math.Clamp(1.0 - (rem / (double)totalPitch), 0.0, 1.0);
+            double pitchVal = Math.Round(Math.Clamp(Math.Max(tel.PitchAngleDeg, 20.0 + (56.0 * progress)), 20.0, 76.0), 1);
+
+            double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
+            int stepsLeft = rem + 1;
+            double nextRpm = tel.RotorRpm <= 0.1
+                ? 0.0
+                : (tel.RotorRpm <= handoffRpm
+                    ? Math.Round(Math.Max(0.5, tel.RotorRpm * 0.80), 2)
+                    : Math.Round(Math.Max(handoffRpm, tel.RotorRpm - ((tel.RotorRpm - handoffRpm) / stepsLeft)), 2));
+            double nextGenRpm = nextRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 104.5, 0);
+            double nextMw = (hasNonCatastrophicTrip || !turbine.BreakerClosed)
+                ? 0.0
+                : Math.Round(Math.Max(0.0, turbine.ActivePowerMw * (rem > 0 ? (rem / (double)(rem + 1)) : 0.20)), 3);
+
+            double pitchBrakeWear = tel.BrakePadWearPct;
+            double pitchBrakeDiscTemp = tel.BrakeDiscTempC;
+            double pitchRotorErosion = tel.LeadingEdgeErosionPct;
+            double pitchGearWear = tel.GearboxWearPct;
+            double pitchHealth = turbine.OverallHealthPct;
+
+            if (turbine.SpinDownEmergencyBraking && tel.RotorRpm > 0.2)
+            {
+                double inertiaFactor = Math.Clamp(nominalSpinDownTicks / 5.0, 0.7, 3.0) / Math.Max(1, totalPitch);
+                pitchBrakeWear = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + (1.15 * inertiaFactor), 2));
+                pitchRotorErosion = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + (0.45 * inertiaFactor), 2));
+                if (!isDirectDriveUnit)
+                {
+                    pitchGearWear = Math.Min(100.0, Math.Round(tel.GearboxWearPct + (0.85 * inertiaFactor), 2));
+                }
+                pitchBrakeDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, weather.AmbientTempC + 55.0 + (progress * 30.0)), 1);
+                pitchHealth = Math.Max(15.0, Math.Round(turbine.OverallHealthPct - (0.25 * inertiaFactor), 2));
+            }
+
             var nextPhase = rem > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BREAKER;
             return turbine with
             {
                 TransitionPhase = nextPhase,
                 TransitionTicksRemaining = rem > 0 ? rem : 1,
+                TransitionTotalTicks = rem > 0 ? totalPitch : 1,
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = nextMw,
+                OverallHealthPct = pitchHealth,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
                 {
                     RotorRpm = nextRpm,
-                    GeneratorRpm = Math.Round(tel.GeneratorRpm * 0.5, 0),
+                    GeneratorRpm = nextGenRpm,
                     PitchAngleDeg = pitchVal,
-                    HoldingBrakeEngaged = false
+                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking,
+                    BrakePadWearPct = pitchBrakeWear,
+                    BrakeDiscTempC = pitchBrakeDiscTemp,
+                    LeadingEdgeErosionPct = pitchRotorErosion,
+                    GearboxWearPct = pitchGearWear
                 }
             };
         }
 
         if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BREAKER)
         {
+            int brakeTicks = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, turbine.SpinDownEmergencyBraking);
+            double coastRpm = tel.RotorRpm <= 0.1
+                ? 0.0
+                : Math.Round(Math.Min(tel.RotorRpm, Math.Max(1.2, tel.RotorRpm * 0.72)), 2);
             events.Add(new EventEnvelope(
                 EventId: $"park-brk-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -296,27 +342,86 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                 AlarmCode: null,
-                Summary: $"{turbine.TurbineId}: Generator unloaded to 0.0 MW. MV unit breaker opened, rotor coasting to stop."));
+                Summary: $"{turbine.TurbineId}: Generator unloaded to 0.0 MW. MV unit breaker opened, rotor coasting to stop (~{brakeTicks} min braking)."));
             return turbine with
             {
                 TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
-                TransitionTicksRemaining = 1,
+                TransitionTicksRemaining = brakeTicks,
+                TransitionTotalTicks = brakeTicks,
                 BreakerClosed = false,
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
                 {
-                    RotorRpm = 1.4,
+                    RotorRpm = coastRpm,
                     GeneratorRpm = 0.0,
                     PitchAngleDeg = 85.0,
-                    HoldingBrakeEngaged = false
+                    HoldingBrakeEngaged = turbine.SpinDownEmergencyBraking
                 }
             };
         }
 
         if (!hasCatastrophicOrEmergencyLock && turbine.TransitionPhase == TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
         {
+            int totalBrake = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
+            int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            double wearRatio = Math.Clamp((tel.BrakePadWearPct - 20.0) / 80.0, 0.0, 1.0);
+            double inertiaScale = Math.Clamp(nominalSpinDownTicks / 5.0, 0.7, 3.0);
+
+            double padWearStep = turbine.SpinDownEmergencyBraking
+                ? Math.Round((2.2 * inertiaScale) / totalBrake, 2)
+                : Math.Round(0.08 + (0.14 * wearRatio), 2);
+            double stopBrakeWear = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + padWearStep, 2));
+            double targetDiscTemp = turbine.SpinDownEmergencyBraking
+                ? weather.AmbientTempC + 80.0 + (22.0 * inertiaScale)
+                : weather.AmbientTempC + 20.0 + (38.0 * wearRatio);
+            double stopDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, targetDiscTemp), 1);
+
+            double stopRotorErosion = tel.LeadingEdgeErosionPct;
+            double stopGearWear = tel.GearboxWearPct;
+            double stopHealth = turbine.OverallHealthPct;
+            if (turbine.SpinDownEmergencyBraking && tel.RotorRpm > 0.1)
+            {
+                double arrestFactor = inertiaScale / totalBrake;
+                stopRotorErosion = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + (0.55 * arrestFactor), 2));
+                if (!isDirectDriveUnit)
+                {
+                    stopGearWear = Math.Min(100.0, Math.Round(tel.GearboxWearPct + (0.95 * arrestFactor), 2));
+                }
+                stopHealth = Math.Max(15.0, Math.Round(turbine.OverallHealthPct - (0.30 * arrestFactor), 2));
+            }
+
+            if (rem > 0)
+            {
+                double nextRpm = tel.RotorRpm <= 0.1
+                    ? 0.0
+                    : Math.Round(Math.Max(0.15, tel.RotorRpm * (rem / (double)(rem + 1))), 2);
+                double nextPitch = Math.Round(Math.Min(88.0, tel.PitchAngleDeg + (3.0 / totalBrake)), 1);
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                    TransitionTicksRemaining = rem,
+                    TransitionTotalTicks = totalBrake,
+                    BreakerClosed = false,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                    ActivePowerMw = 0.0,
+                    OverallHealthPct = stopHealth,
+                    WindExposureTier = exposureTier,
+                    Telemetry = tel with
+                    {
+                        RotorRpm = nextRpm,
+                        GeneratorRpm = 0.0,
+                        PitchAngleDeg = nextPitch,
+                        HoldingBrakeEngaged = true,
+                        BrakePadWearPct = stopBrakeWear,
+                        BrakeDiscTempC = stopDiscTemp,
+                        LeadingEdgeErosionPct = stopRotorErosion,
+                        GearboxWearPct = stopGearWear
+                    }
+                };
+            }
+
             events.Add(new EventEnvelope(
                 EventId: $"park-done-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -331,21 +436,88 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 TransitionPhase = TurbineTransitionPhase.NONE,
                 TransitionTicksRemaining = 0,
+                TransitionTotalTicks = 0,
+                SpinDownEmergencyBraking = false,
                 ParkedByOperator = true,
                 BreakerClosed = false,
                 OperationalState = hasNonCatastrophicTrip ? TurbineOperationalState.FAULT_TRIP : TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
+                OverallHealthPct = stopHealth,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false)
+                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                {
+                    BrakePadWearPct = stopBrakeWear,
+                    BrakeDiscTempC = stopDiscTemp,
+                    LeadingEdgeErosionPct = stopRotorErosion,
+                    GearboxWearPct = stopGearWear
+                }
             };
         }
 
         if (hasCatastrophicOrEmergencyLock || hasNonCatastrophicTrip)
         {
+            // Unit E-Stop (non-seized, non-fire): heavy 2x emergency braking decelerates high-inertia rotors over ticks with slip wear & heat!
+            if (turbine.EmergencyStopLockout
+                && !turbine.CatastrophicFailure
+                && !turbine.NacelleFireActive
+                && tel.RotorRpm > 0.05)
+            {
+                double wearFade = 1.0 - (Math.Clamp((tel.BrakePadWearPct - 20.0) / 80.0, 0.0, 1.0) * 0.45);
+                double emergStopTicks = Math.Max(1.2, (nominalSpinDownTicks * 0.50) / Math.Max(0.55, wearFade));
+                double decelPerTick = Math.Max(1.6, ratedRpm / emergStopTicks);
+                double nextRpm = tel.RotorRpm <= decelPerTick + 0.15
+                    ? 0.0
+                    : Math.Round(tel.RotorRpm - decelPerTick, 2);
+
+                double inertiaScale = Math.Clamp(nominalSpinDownTicks / 5.0, 0.7, 3.0);
+                double slipBrakeWear = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + (0.85 * inertiaScale), 2));
+                double slipRotorWear = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + (0.35 * inertiaScale), 2));
+                double slipGearWear = isDirectDriveUnit
+                    ? tel.GearboxWearPct
+                    : Math.Min(100.0, Math.Round(tel.GearboxWearPct + (0.65 * inertiaScale), 2));
+                double nextDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, weather.AmbientTempC + 78.0 + (15.0 * inertiaScale)), 1);
+
+                var emergTel = nextRpm <= 0.05
+                    ? UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
+                    {
+                        BrakePadWearPct = slipBrakeWear,
+                        BrakeDiscTempC = nextDiscTemp,
+                        LeadingEdgeErosionPct = slipRotorWear,
+                        GearboxWearPct = slipGearWear
+                    }
+                    : tel with
+                    {
+                        RotorRpm = nextRpm,
+                        GeneratorRpm = 0.0,
+                        PitchAngleDeg = Math.Round(Math.Min(88.0, Math.Max(tel.PitchAngleDeg + 20.0, 74.0)), 1),
+                        HoldingBrakeEngaged = true,
+                        BrakePadWearPct = slipBrakeWear,
+                        BrakeDiscTempC = nextDiscTemp,
+                        LeadingEdgeErosionPct = slipRotorWear,
+                        GearboxWearPct = slipGearWear
+                    };
+
+                return turbine with
+                {
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    SpinDownEmergencyBraking = nextRpm > 0.05,
+                    OperationalState = TurbineOperationalState.FAULT_TRIP,
+                    ActivePowerMw = 0.0,
+                    BreakerClosed = false,
+                    PlcHeartbeatOk = !anySubsystemFaulted,
+                    WindExposureTier = exposureTier,
+                    Telemetry = emergTel
+                };
+            }
+
             return turbine with
             {
                 TransitionPhase = TurbineTransitionPhase.NONE,
                 TransitionTicksRemaining = 0,
+                TransitionTotalTicks = 0,
+                SpinDownEmergencyBraking = false,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
                 BreakerClosed = !turbine.ParkedByOperator && !(turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || posture == PlantPosture.EMERGENCY_PLANT_TRIP) && turbine.BreakerClosed,
@@ -397,22 +569,31 @@ public sealed partial class TurbineSubsystemsEngine
             };
         }
 
-        // Execute realistic staged startup sequence (release brake -> freewheel & sync breaker -> ramp up)!
+        // Execute realistic staged startup sequence scaled by per-model rotor inertia (release brake -> freewheel & sync breaker -> ramp up)!
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_BRAKE_RELEASE)
         {
+            var (_, syncTicks) = ComputeSpinUpStageTicks(nominalSpinUpTicks);
+            int totalRel = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
+            int remRel = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            double relProgress = Math.Clamp(1.0 - (remRel / (double)totalRel), 0.0, 1.0);
+            double nextRpm = Math.Round(Math.Max(tel.RotorRpm, 1.4 + (1.6 * relProgress)), 2);
+            double nextPitch = Math.Round(Math.Clamp(82.0 - (40.0 * relProgress), 42.0, 82.0), 1);
+            double nextGenRpm = Math.Round(isDirectDriveUnit ? nextRpm : nextRpm * 85.0, 0);
+
             return turbine with
             {
-                TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
-                TransitionTicksRemaining = 2,
+                TransitionPhase = remRel > 0 ? TurbineTransitionPhase.STARTING_BRAKE_RELEASE : TurbineTransitionPhase.STARTING_GRID_SYNC,
+                TransitionTicksRemaining = remRel > 0 ? remRel : syncTicks,
+                TransitionTotalTicks = remRel > 0 ? totalRel : syncTicks,
                 ParkedByOperator = false,
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
                 {
-                    RotorRpm = 2.8,
-                    GeneratorRpm = 240.0,
-                    PitchAngleDeg = 42.0,
+                    RotorRpm = nextRpm,
+                    GeneratorRpm = nextGenRpm,
+                    PitchAngleDeg = nextPitch,
                     HoldingBrakeEngaged = false
                 }
             };
@@ -421,14 +602,18 @@ public sealed partial class TurbineSubsystemsEngine
         double startupRampFactor = 1.0;
         if (turbine.TransitionPhase == TurbineTransitionPhase.STARTING_GRID_SYNC)
         {
-            int rem = turbine.TransitionTicksRemaining - 1;
+            bool fromPlcReboot = turbine.TransitionTotalTicks == 0;
+            int totalSync = Math.Max(1, turbine.TransitionTotalTicks > 0 ? turbine.TransitionTotalTicks : turbine.TransitionTicksRemaining);
+            int rem = Math.Max(0, turbine.TransitionTicksRemaining - 1);
+            double syncProgress = Math.Clamp(1.0 - (rem / (double)totalSync), 0.0, 1.0);
             turbine = turbine with
             {
                 BreakerClosed = true,
                 TransitionPhase = rem > 0 ? TurbineTransitionPhase.STARTING_GRID_SYNC : TurbineTransitionPhase.NONE,
-                TransitionTicksRemaining = Math.Max(0, rem)
+                TransitionTicksRemaining = rem,
+                TransitionTotalTicks = rem > 0 ? totalSync : 0
             };
-            startupRampFactor = rem > 0 ? 0.42 : 0.85;
+            startupRampFactor = Math.Clamp(0.28 + (0.62 * syncProgress), 0.28, 0.90);
             if (rem <= 0)
             {
                 events.Add(new EventEnvelope(
@@ -441,6 +626,24 @@ public sealed partial class TurbineSubsystemsEngine
                     Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                     AlarmCode: null,
                     Summary: $"{turbine.TurbineId}: Unit breaker closed. Generator synchronized to grid."));
+                if (fromPlcReboot)
+                {
+                    events.Add(new EventEnvelope(
+                        EventId: $"tur-105-resync-{turbine.TurbineId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: turbine.TurbineId,
+                        EventType: "TURBINE_GRID_RESYNC_COMPLETED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "TUR-105",
+                        Summary: "Grid resynchronization complete. Unit breaker closed and online.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
+                            ["sensorSource"] = "Local Turbine PLC"
+                        }));
+                }
             }
         }
 
@@ -563,10 +766,15 @@ public sealed partial class TurbineSubsystemsEngine
                     SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                     TargetEntityId: turbine.TurbineId,
                     EventType: "TURBINE_HWRT_ACTIVE",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "WIND-105",
-                    Summary: $"{turbine.TurbineId}: High-Wind Ride-Through active ({wind.EffectiveWindSpeedMps:F1} m/s). Progressively tapering output to {taperRatio * 100.0:F0}% rated."));
+                    Summary: $"High-Wind Ride-Through active at {wind.EffectiveWindSpeedMps:F1} m/s. Active power output automatically tapered to {taperRatio * 100.0:F0} % rated.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                        ["sensorSource"] = "HWRT Pitch Controller"
+                    }));
             }
         }
 
@@ -598,6 +806,7 @@ public sealed partial class TurbineSubsystemsEngine
         {
             double nextGearWearOverspeed = Math.Min(100.0, Math.Round(tel.GearboxWearPct + 40.0, 2));
             double nextHealthOverspeed = Math.Max(5.0, Math.Round(turbine.OverallHealthPct - 35.0, 2));
+            double overspeedRpm = Math.Max(22.5, Math.Round(Math.Max(tel.RotorRpm, ComputeRatedRotorRpm(turbine.Archetype)) * 1.45, 1));
             events.Add(new EventEnvelope(
                 EventId: $"rotor-501-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -607,15 +816,17 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.EMERGENCY,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "ROTOR-501",
-                Summary: $"{turbine.TurbineId}: Uncontrolled rotor overspeed detected. Pitch backup reserve ({tel.PitchReservePct:F0}%) failed to feather during {(utilityBlackoutActive ? "utility blackout load rejection" : $"high-wind cut-out ({wind.EffectiveWindSpeedMps:F1} m/s)")}. Drivetrain damage and hard lockout active.",
+                Summary: $"Rotor overspeed detected ({overspeedRpm:F1} RPM; limit >= 21.0 RPM). Automated protective shutdown in progress; drivetrain fault interlock engaged, remote restart disabled.",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
                     ["sensorId"] = $"{turbine.TurbineId}-GEAR-SPD",
-                    ["sensorSource"] = $"High-Speed Shaft Overspeed Tachometer & Pitch PLC ({turbine.TurbineId}-PLC-PTCH)",
+                    ["readingDisplay"] = $"{overspeedRpm:F1} RPM (limit >= 21.0)",
+                    ["sensorSource"] = $"Shaft Speed Encoder ({turbine.TurbineId}-IO-DRVT)",
                     ["pitchReservePct"] = $"{tel.PitchReservePct:F1}%",
                     ["trigger"] = utilityBlackoutActive ? "UTILITY_BLACKOUT" : "HIGH_WIND_CUTOUT"
                 }));
+            EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "rotor-501");
 
             return turbine with
             {
@@ -639,7 +850,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || nextHighWindLatched || wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
             double cutOutQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
-            var cutOutTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            var cutOutTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
             if (Math.Abs(cutOutQ) > 0.01)
             {
                 cutOutTel = cutOutTel with
@@ -706,7 +917,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (wind.EffectiveWindSpeedMps < cutIn)
         {
             double lullQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
-            var lullTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false);
+            var lullTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
             if (Math.Abs(lullQ) > 0.01)
             {
                 lullTel = lullTel with
@@ -761,10 +972,15 @@ public sealed partial class TurbineSubsystemsEngine
                     SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                     TargetEntityId: turbine.TurbineId,
                     EventType: "POWER_BOOST_AUTO_BACKOFF",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "PWR-206",
-                    Summary: $"{turbine.TurbineId}: Power Boost automatically backed off to 100% Rated due to thermal/health protection margin."));
+                    Summary: "Active power output automatically reduced from Power Boost to 100 % rated due to thermal protection margin.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
+                        ["sensorSource"] = "Turbine PLC Interlock"
+                    }));
             }
         }
         else if (turbine.DerateCapPct <= 100.0 && boostBackedOff && !turbine.ThermalDerateActive && turbine.OverallHealthPct >= 75.0)
@@ -820,12 +1036,13 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "ICE-201",
-                Summary: $"{turbine.TurbineId}: Blade ice accretion reached {nextIcePct:F0}%. Aerodynamic drag and rotor imbalance vibration elevated.",
+                Summary: $"Blade ice accretion at {nextIcePct:F0} % (warning threshold >= 20 %).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
-                    ["sensorId"] = $"{turbine.TurbineId}-BLD-STRAIN",
-                    ["sensorSource"] = $"Hub Pitch PLC & Blade Root Strain ({turbine.TurbineId}-PLC-PTCH)"
+                    ["sensorId"] = $"{turbine.TurbineId}-ICE-DET",
+                    ["readingDisplay"] = $"{nextIcePct:F0}% (warn >= 20%)",
+                    ["sensorSource"] = $"Blade Ice Accretion Detector ({turbine.TurbineId}-PLC-PTCH)"
                 }));
         }
         else if (prevIcePct < 45.0 && nextIcePct >= 45.0)
@@ -839,12 +1056,13 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "ICE-401",
-                Summary: $"{turbine.TurbineId}: Heavy blade icing ({nextIcePct:F0}%) exceeded in-flight melt capacity.",
+                Summary: $"Blade ice accretion at {nextIcePct:F0} % (critical threshold >= 45 %).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
-                    ["sensorId"] = $"{turbine.TurbineId}-BLD-STRAIN",
-                    ["sensorSource"] = $"Hub Pitch PLC & Blade Root Strain ({turbine.TurbineId}-PLC-PTCH)"
+                    ["sensorId"] = $"{turbine.TurbineId}-ICE-DET",
+                    ["readingDisplay"] = $"{nextIcePct:F0}% (crit >= 45%)",
+                    ["sensorSource"] = $"Blade Ice Accretion Detector ({turbine.TurbineId}-PLC-PTCH)"
                 }));
         }
 
@@ -935,7 +1153,7 @@ public sealed partial class TurbineSubsystemsEngine
         bool nextThermalDerate = ambientThermalDeratePct >= 1.0;
         bool thermalTripOccurred = false;
 
-        if ((tel.StatorWindingTempC < 95.0 && nextStatorTempC >= 95.0) || (tel.ConverterTempC < 82.0 && nextConvTempC >= 82.0))
+        if (tel.StatorWindingTempC < 95.0 && nextStatorTempC >= 95.0)
         {
             events.Add(new EventEnvelope(
                 EventId: $"therm-201-{turbine.TurbineId}-t{tick}",
@@ -946,12 +1164,33 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "THERM-201",
-                Summary: $"{turbine.TurbineId}: Winding/converter temperatures elevated (Stator {nextStatorTempC:F1} °C, Conv {nextConvTempC:F1} °C).",
+                Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (warning threshold >= 95.0 C).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-IO-GENR",
+                    ["sensorId"] = $"{turbine.TurbineId}-STAT-RTD",
+                    ["readingDisplay"] = $"{nextStatorTempC:F1} C (warn >= 95.0 C)",
+                    ["sensorSource"] = $"Generator Stator Winding RTD ({turbine.TurbineId}-IO-GENR)"
+                }));
+        }
+        if (tel.ConverterTempC < 82.0 && nextConvTempC >= 82.0)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"conv-201-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_CONVERTER_THERMAL_WARNING",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "CONV-201",
+                Summary: $"Converter IGBT junction temperature at {nextConvTempC:F1} C (warning threshold >= 82.0 C).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
-                    ["sensorId"] = $"{turbine.TurbineId}-CONV-COOL",
-                    ["sensorSource"] = $"Converter & Stator Cooling Loop Monitor ({turbine.TurbineId}-PLC-CONV)"
+                    ["sensorId"] = $"{turbine.TurbineId}-CONV-TMP",
+                    ["readingDisplay"] = $"{nextConvTempC:F1} C (warn >= 82.0 C)",
+                    ["sensorSource"] = $"Converter IGBT Junction Temp RTD ({turbine.TurbineId}-PLC-CONV)"
                 }));
         }
 
@@ -960,22 +1199,47 @@ public sealed partial class TurbineSubsystemsEngine
             thermalTripOccurred = true;
             finalPowerMw = 0.0;
             loadRatio = 0.0;
-            events.Add(new EventEnvelope(
-                EventId: $"therm-401-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_OVERTEMP_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "THERM-401",
-                Summary: $"{turbine.TurbineId}: Over-temperature protective trip (Stator {nextStatorTempC:F1} °C, Conv {nextConvTempC:F1} °C, filter fouling {nextFoulingPct:F0}%). Breaker opened.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
-                    ["sensorId"] = $"{turbine.TurbineId}-CONV-COOL",
-                    ["sensorSource"] = $"Converter & Stator Cooling Loop Monitor ({turbine.TurbineId}-PLC-CONV)"
-                }));
+            if (nextStatorTempC >= 112.0)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"therm-401-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_OVERTEMP_TRIP",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "THERM-401",
+                    Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (critical limit >= 112.0 C). Automated protective shutdown in progress.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-GENR",
+                        ["sensorId"] = $"{turbine.TurbineId}-STAT-RTD",
+                        ["readingDisplay"] = $"{nextStatorTempC:F1} C (crit >= 112.0 C)",
+                        ["sensorSource"] = $"Generator Stator Winding RTD ({turbine.TurbineId}-IO-GENR)"
+                    }));
+            }
+            if (nextConvTempC >= 96.0)
+            {
+                events.Add(new EventEnvelope(
+                    EventId: $"conv-401-{turbine.TurbineId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: turbine.TurbineId,
+                    EventType: "TURBINE_CONVERTER_OVERTEMP_TRIP",
+                    Severity: AlarmSeverity.CRITICAL,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "CONV-401",
+                    Summary: $"Converter IGBT junction temperature at {nextConvTempC:F1} C (critical limit >= 96.0 C). Automated protective shutdown in progress.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-CONV",
+                        ["sensorId"] = $"{turbine.TurbineId}-CONV-TMP",
+                        ["readingDisplay"] = $"{nextConvTempC:F1} C (crit >= 96.0 C)",
+                        ["sensorSource"] = $"Converter IGBT Junction Temp RTD ({turbine.TurbineId}-PLC-CONV)"
+                    }));
+            }
+            EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "therm-401");
         }
         else if (nextStatorTempC >= 102.0 || nextConvTempC >= 88.0)
         {
@@ -1066,10 +1330,13 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.EMERGENCY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "FIRE-901",
-                    Summary: $"{turbine.TurbineId}: Nacelle/gearbox fire detected. Thermal runaway from exhausted lubrication oil.",
+                    Summary: "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = $"Nacelle Optical Smoke & Thermal Fire Detector (FD-901 @ {turbine.TurbineId})",
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
+                        ["sensorId"] = $"{turbine.TurbineId}-SMOKE-OPT",
+                        ["readingDisplay"] = "SMOKE / FLAME ALARM",
+                        ["sensorSource"] = $"Nacelle Optical Smoke Detector ({turbine.TurbineId}-PLC-YAWN)",
                         ["gearboxOilPct"] = $"{nextOilPct:F1}%",
                         ["subsystem"] = "DRIVETRAIN_GEARBOX"
                     }));
@@ -1077,6 +1344,7 @@ public sealed partial class TurbineSubsystemsEngine
             else
             {
                 nextHealthPct = Math.Min(nextHealthPct, 12.0);
+                double seizureVib = Math.Max(tel.GearboxVibrationMmS, 9.4);
                 events.Add(new EventEnvelope(
                     EventId: $"gear-501-{turbine.TurbineId}-t{tick}",
                     Tick: tick,
@@ -1086,10 +1354,13 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.EMERGENCY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GEAR-501",
-                    Summary: $"{turbine.TurbineId}: Catastrophic drivetrain seizure. Lubrication oil exhausted ({nextOilPct:F1}%). Unit offline.",
+                    Summary: $"Drivetrain CMS vibration limit exceeded ({seizureVib:F1} mm/s; critical limit >= 8.0 mm/s). Breaker automatically opened to isolate unit. Drivetrain fault interlock engaged; remote restart disabled.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = $"Gearbox Bearing Thermal & CMS Vibration Trip (VT-501 @ {turbine.TurbineId})",
+                        ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
+                        ["sensorId"] = $"{turbine.TurbineId}-CMS-VIB",
+                        ["readingDisplay"] = $"{seizureVib:F1} mm/s (crit >= 8.0)",
+                        ["sensorSource"] = $"Drivetrain CMS Vibration ({turbine.TurbineId}-IO-DRVT)",
                         ["gearboxOilPct"] = $"{nextOilPct:F1}%",
                         ["subsystem"] = "DRIVETRAIN_GEARBOX"
                     }));
@@ -1147,11 +1418,12 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "GEAR-205",
-                Summary: $"{turbine.TurbineId}: Gearbox oil ferrous wear debris reached {nextOilDebrisPpm:F1} ppm (threshold >= 65 ppm). Early bearing micro-pitting detected — dispatch Gearbox Oil Flush before CMS vibration escalates.",
+                Summary: $"Gearbox oil ferrous wear debris at {nextOilDebrisPpm:F1} ppm (warning threshold >= 65.0 ppm).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-IO-DRVT",
                     ["sensorId"] = $"{turbine.TurbineId}-OIL-DEBRIS",
+                    ["readingDisplay"] = $"{nextOilDebrisPpm:F1} ppm (warn >= 65.0)",
                     ["sensorSource"] = $"Gearbox Oil Ferrous Wear Debris ({turbine.TurbineId}-IO-DRVT)"
                 }));
         }
@@ -1300,11 +1572,12 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "YAW-401",
-                Summary: $"{turbine.TurbineId}: Maximum yaw cable twist limit reached ({nextCableTwist:+0.00;-0.00;0.00} turns).",
+                Summary: $"Yaw cable twist limit reached ({nextCableTwist:+0.00;-0.00;0.00} turns; critical limit >= 3.00 turns). Automated rotor park and cable untwist cycle in progress.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Yaw Cable Twist Counter ({turbine.TurbineId})",
                     ["sensorId"] = $"{turbine.TurbineId}-YAW-TWIST",
+                    ["readingDisplay"] = $"{nextCableTwist:+0.00;-0.00;0.00} turns (crit >= 3.00)",
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN"
                 }));
         }
@@ -1371,15 +1644,16 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "PITCH-201",
-                Summary: $"{turbine.TurbineId}: Pitch backup accumulator/battery reserve dropped to {nextPitchReserve:F1}% (limit: 75.0%).",
+                Summary: $"Pitch backup accumulator reserve at {nextPitchReserve:F1} % (warning threshold <= 75.0 %).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
                     ["sensorId"] = $"{turbine.TurbineId}-PITCH-RESV",
-                    ["sensorSource"] = $"Hub Pitch Backup Battery/Accumulator Reserve ({turbine.TurbineId}-PLC-PTCH)"
+                    ["readingDisplay"] = $"{nextPitchReserve:F1}% (warn <= 75.0%)",
+                    ["sensorSource"] = $"Hub Pitch Backup Reserve ({turbine.TurbineId}-PLC-PTCH)"
                 }));
         }
-        else if ((prevPitchReserve > 50.0 && nextPitchReserve <= 50.0) || (tel.BladePitchDeltaDeg < 3.0 && nextBladePitchDelta >= 3.0))
+        else if (prevPitchReserve > 50.0 && nextPitchReserve <= 50.0)
         {
             nextPitchLockout = true;
             opState = TurbineOperationalState.FAULT_TRIP;
@@ -1393,12 +1667,36 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "PITCH-401",
-                Summary: $"{turbine.TurbineId}: Pitch safety lockout engaged (Reserve {nextPitchReserve:F1}%, Blade Asymmetry {nextBladePitchDelta:F2}°). Remote restart blocked.",
+                Summary: $"Pitch safety limit reached (reserve {nextPitchReserve:F1} %; critical limit <= 50.0 %). Pitch protection interlock engaged; remote restart disabled.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
                     ["sensorId"] = $"{turbine.TurbineId}-PITCH-RESV",
-                    ["sensorSource"] = $"Hub Pitch Backup Battery/Accumulator Reserve ({turbine.TurbineId}-PLC-PTCH)"
+                    ["readingDisplay"] = $"{nextPitchReserve:F1}% (crit <= 50.0%)",
+                    ["sensorSource"] = $"Hub Pitch Backup Reserve ({turbine.TurbineId}-PLC-PTCH)"
+                }));
+        }
+        else if (tel.BladePitchDeltaDeg < 3.0 && nextBladePitchDelta >= 3.0)
+        {
+            nextPitchLockout = true;
+            opState = TurbineOperationalState.FAULT_TRIP;
+            finalPowerMw = 0.0;
+            events.Add(new EventEnvelope(
+                EventId: $"pitch-402-asym-{turbine.TurbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbine.TurbineId,
+                EventType: "TURBINE_PITCH_ASYMMETRY_LOCKOUT",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "PITCH-402",
+                Summary: $"Blade pitch asymmetry limit reached ({nextBladePitchDelta:F2} deg; critical limit >= 3.00 deg). Pitch protection interlock engaged; remote restart disabled.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-PTCH",
+                    ["sensorId"] = $"{turbine.TurbineId}-PITCH-ASYM",
+                    ["readingDisplay"] = $"{nextBladePitchDelta:F2} deg (crit >= 3.00)",
+                    ["sensorSource"] = $"Per-Blade Pitch Encoder Asymmetry ({turbine.TurbineId}-PLC-PTCH)"
                 }));
         }
 

@@ -15,6 +15,7 @@ public partial class PlantDashboardsWindow : Window
     private readonly Action? _openFleetPolicies;
     private readonly Action? _openBessSwitchyard;
     private readonly Action? _openFinancialLedger;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public PlantDashboardsWindow(
         ISimulationSessionHost session,
@@ -35,12 +36,14 @@ public partial class PlantDashboardsWindow : Window
 
         _viewModel = new PlantDashboardsViewModel(session, initialTab);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
 
         _viewModel.ChartDataChanged += RenderActiveChart;
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Loaded += (_, _) => RenderActiveChart();
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.ChartDataChanged -= RenderActiveChart;
         };
@@ -49,7 +52,7 @@ public partial class PlantDashboardsWindow : Window
     public void SelectTab(PlantDashboardTab tab) => _viewModel.ActiveTab = tab;
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshFromSnapshot(snapshot));
+        _snapshotCoalescer.Post(snapshot);
 
     private void TabButton_Click(object sender, RoutedEventArgs e)
     {

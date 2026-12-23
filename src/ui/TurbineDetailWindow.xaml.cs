@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
@@ -11,6 +12,7 @@ public partial class TurbineDetailWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly TurbineDetailViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public TurbineDetailWindow(ISimulationSessionHost session, string turbineId)
     {
@@ -26,10 +28,12 @@ public partial class TurbineDetailWindow : Window
         _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
         _viewModel.ActiveTurbineChanged = id => ActiveTurbineChanged?.Invoke(id);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _viewModel.Cleanup();
         };
@@ -108,10 +112,7 @@ public partial class TurbineDetailWindow : Window
         _viewModel.SwitchTurbine(turbineId, _session.CurrentSnapshot);
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -147,6 +148,22 @@ public partial class TurbineDetailWindow : Window
         if (WP_TDET_SENSORS_GRID.SelectedItem is TurbineSensorRowItem row)
         {
             OpenSensorDetail(row.SensorId);
+        }
+    }
+
+    private void UnitAlarmCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is not AlarmEntityLinkRoutedEventArgs args) return;
+        var req = args.Request;
+        if (req.Kind == AlarmEntityLinkKind.SENSOR && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            OpenSensorDetail(req.EntityId);
+            e.Handled = true;
+        }
+        else if (req.Kind == AlarmEntityLinkKind.WORK_ORDER && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            OpenWorkOrderDetail(req.EntityId);
+            e.Handled = true;
         }
     }
 

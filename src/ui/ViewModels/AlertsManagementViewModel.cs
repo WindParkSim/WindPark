@@ -7,6 +7,7 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -102,12 +103,7 @@ public sealed class AlertsManagementViewModel : ObservableBase
             string location = sens?.LocationDisplay ?? "Site";
             string unit = sens?.Unit ?? string.Empty;
             string opStr = r.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? ">=" : "<=";
-            Brush sevBrush = r.Severity switch
-            {
-                AlarmSeverity.CRITICAL => CriticalBrush,
-                AlarmSeverity.WARNING => WarningBrush,
-                _ => InfoBrush
-            };
+            Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(r.Severity);
             (string stateText, Brush stateBrush) = !r.Enabled
                 ? ("DISABLED", MutedBrush)
                 : (r.IsTriggered ? ("TRIGGERED", WarningBrush) : ("ARMED", NominalBrush));

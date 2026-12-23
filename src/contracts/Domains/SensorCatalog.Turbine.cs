@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -972,6 +973,82 @@ public static partial class SensorCatalog
                 ComponentKey: "converter",
                 ControllerModuleId: $"{turbineId}-PLC-CONV"),
 
+            // BL-126: Blade Ice Accretion Detector (all turbines)
+            new(
+                SensorId: $"{turbineId}-ICE-DET",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Blade Ice Accretion Detector ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 260,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "%",
+                WarningThreshold: 25.0,
+                CriticalThreshold: 60.0,
+                StrainDescription: "Capacitive Blade-Surface Ice Accretion Probe (~8–9 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "rotor",
+                ControllerModuleId: $"{turbineId}-PLC-PTCH"),
+
+            // BL-126: Nacelle Yaw Heading Error Sensor (all turbines)
+            new(
+                SensorId: $"{turbineId}-YAW-ERR",
+                HostEntityId: turbineId,
+                Category: "Mechanical",
+                DisplayName: $"Nacelle Yaw Heading Error Sensor ({turbineId})",
+                HealthPct: 97.5,
+                ExpectedLifespanDays: 220,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "deg",
+                WarningThreshold: 20.0,
+                CriticalThreshold: 35.0,
+                StrainDescription: "Nacelle Vane-to-Azimuth Yaw Misalignment Comparator (~7 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "yaw",
+                ControllerModuleId: $"{turbineId}-PLC-YAWN"),
+
+            // BL-126: Nacelle Intake Louver Damper Position Feedback Switch (non-passive-vent models)
+            new(
+                SensorId: $"{turbineId}-DAMP-POS",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle Intake Louver Damper Position ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 280,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "STATE",
+                WarningThreshold: 1.0,
+                CriticalThreshold: 2.0,
+                StrainDescription: "Intake Louver Actuator End-Switch Position Sensor (~9 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
+            // BL-126: Active Nacelle HVAC Chiller Run/Status Contact (ACTIVE_HVAC_CHILLER models only)
+            new(
+                SensorId: $"{turbineId}-HVAC-RUN",
+                HostEntityId: turbineId,
+                Category: "Safety",
+                DisplayName: $"Nacelle HVAC Chiller Run Status ({turbineId})",
+                HealthPct: 98.5,
+                ExpectedLifespanDays: 290,
+                LastServicedDay: startDay,
+                IsCriticalControlSensor: false,
+                HighMechanicalStrain: false,
+                Unit: "STATE",
+                WarningThreshold: 2.0,
+                CriticalThreshold: 2.0,
+                StrainDescription: "Active Nacelle Chiller Compressor Contactor Run-Status Auxiliary Contact (~9–10 mo service life)",
+                RecommendedServiceIntervalDays: 180,
+                ComponentKey: "seal",
+                ControllerModuleId: $"{turbineId}-IO-NENV"),
+
             // BL-074: External Yaw Control Storm Backup Battery SoC Monitor (equipped/retrofitted models only)
             new(
                 SensorId: $"{turbineId}-YAW-BATT",
@@ -1000,7 +1077,8 @@ public static partial class SensorCatalog
 
         if (!includeIntakeFilter)
         {
-            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase));
+            list.RemoveAll(s => s.SensorId.EndsWith("-AIR-FILT", StringComparison.OrdinalIgnoreCase)
+                || s.SensorId.EndsWith("-DAMP-POS", StringComparison.OrdinalIgnoreCase));
         }
 
         if (!includeBladeHeaters)
@@ -1010,7 +1088,8 @@ public static partial class SensorCatalog
 
         if (!includeActiveHvac)
         {
-            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase));
+            list.RemoveAll(s => s.SensorId.EndsWith("-HVAC-HRS", StringComparison.OrdinalIgnoreCase)
+                || s.SensorId.EndsWith("-HVAC-RUN", StringComparison.OrdinalIgnoreCase));
         }
 
         if (!includeReactiveMvar)
@@ -1026,6 +1105,44 @@ public static partial class SensorCatalog
         return list;
     }
 
+    private sealed record CachedTurbineSensorTemplate(
+        IReadOnlyList<SensorHealthRecord> Defaults,
+        Dictionary<string, SensorHealthRecord> ById);
+
+    private static readonly ConcurrentDictionary<(string TurbineId, DrivetrainArchetype Archetype, int CapsMask), CachedTurbineSensorTemplate> CachedTurbineTemplates = new();
+
+    private static int ComputeCapabilitiesMask(TurbineModelCapabilities? capabilities)
+    {
+        if (capabilities is null) return -1;
+        int mask = 0;
+        if (capabilities.HasOilDebrisMonitor) mask |= 1 << 0;
+        if (capabilities.NacelleCoolingType != NacelleCoolingType.PASSIVE_VENT) mask |= 1 << 1;
+        if (capabilities.HasBladeHeaterSystem) mask |= 1 << 2;
+        if (capabilities.NacelleCoolingType == NacelleCoolingType.ACTIVE_HVAC_CHILLER) mask |= 1 << 3;
+        if (capabilities.ReactivePowerCapability != ReactivePowerCapability.NONE) mask |= 1 << 4;
+        if (capabilities.HasYawBackupBattery) mask |= 1 << 5;
+        return mask;
+    }
+
+    private static CachedTurbineSensorTemplate GetOrCreateDefaultTemplate(
+        string turbineId,
+        DrivetrainArchetype archetype,
+        TurbineModelCapabilities? capabilities)
+    {
+        string normalizedId = turbineId.ToUpperInvariant();
+        int capsMask = ComputeCapabilitiesMask(capabilities);
+        return CachedTurbineTemplates.GetOrAdd((normalizedId, archetype, capsMask), static (key, caps) =>
+        {
+            var defaults = CreateDefaultTurbineSensors(key.TurbineId, key.Archetype, startDay: 1, capabilities: caps);
+            var byId = new Dictionary<string, SensorHealthRecord>(defaults.Count, StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < defaults.Count; i++)
+            {
+                byId[defaults[i].SensorId] = defaults[i];
+            }
+            return new CachedTurbineSensorTemplate(defaults, byId);
+        }, capabilities);
+    }
+
     /// <summary>
     /// Ensures all canonical turbine sensors exist without overwriting existing persisted health records
     /// (preserving forward-compatibility when loading older save slots and backfilling missing ComponentKey values).
@@ -1035,6 +1152,14 @@ public static partial class SensorCatalog
         string turbineId,
         DrivetrainArchetype archetype,
         int startDay = 1,
-        TurbineModelCapabilities? capabilities = null) =>
-        EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
+        TurbineModelCapabilities? capabilities = null)
+    {
+        if (existing is { Count: > 0 })
+        {
+            var template = GetOrCreateDefaultTemplate(turbineId, archetype, capabilities);
+            return EnsureSensorsMergedFast(existing, template.Defaults, template.ById, startDay);
+        }
+
+        return EnsureSensorsMerged(existing, CreateDefaultTurbineSensors(turbineId, archetype, startDay, capabilities));
+    }
 }

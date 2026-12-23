@@ -874,6 +874,26 @@ public static partial class SensorCatalog
             ComponentKey: "substation-poi",
             ControllerModuleId: "SUB-001-IED-POI"),
 
+        // BL-126: 138 kV POI Bus Voltage p.u. Transducer
+        new(
+            SensorId: "SUB-001-POI-KV",
+            HostEntityId: "SUB-001",
+            Category: "Grid / BESS",
+            DisplayName: "138 kV POI Bus Voltage Sensor",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 365,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: true,
+            HighMechanicalStrain: false,
+            Unit: "p.u.",
+            WarningThreshold: 0.95,
+            CriticalThreshold: 0.90,
+            ThresholdIsLowerBound: true,
+            StrainDescription: "138 kV POI Capacitive Voltage Transformer (CVT) Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "substation-poi",
+            ControllerModuleId: "SUB-001-IED-POI"),
+
         new(
             SensorId: "FDR-001-PWR",
             HostEntityId: "FDR-001",
@@ -961,6 +981,26 @@ public static partial class SensorCatalog
             CriticalThreshold: 108.0,
             ThresholdIsLowerBound: true,
             StrainDescription: "Control-House Protection Relay 125 V DC Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays: 365,
+            ComponentKey: "station-aux",
+            ControllerModuleId: "SUB-001-RTU-AUX"),
+
+        // BL-126: Station Auxiliary 480 V AC Bus Voltage Sensor
+        new(
+            SensorId: "SUB-001-AUX-BUSV",
+            HostEntityId: "SUB-001",
+            Category: "Electrical",
+            DisplayName: "Station Auxiliary 480 V Bus Voltage",
+            HealthPct: 99.0,
+            ExpectedLifespanDays: 365,
+            LastServicedDay: startDay,
+            IsCriticalControlSensor: true,
+            HighMechanicalStrain: false,
+            Unit: "V AC",
+            WarningThreshold: 430.0,
+            CriticalThreshold: 100.0,
+            ThresholdIsLowerBound: true,
+            StrainDescription: "Station Service 480 V AC Auxiliary Bus Potential Transformer (~12 mo service life)",
             RecommendedServiceIntervalDays: 365,
             ComponentKey: "station-aux",
             ControllerModuleId: "SUB-001-RTU-AUX"),
@@ -1467,6 +1507,61 @@ public static partial class SensorCatalog
         ["SUB-001-DSL-RUN"] = "GEN-001-DSL-RUN",
         ["SUB-001-DSL-HRS"] = "GEN-001-DSL-HRS"
     };
+
+    private static List<SensorHealthRecord> EnsureSensorsMergedFast(
+        IReadOnlyList<SensorHealthRecord> existing,
+        IReadOnlyList<SensorHealthRecord> defaults,
+        Dictionary<string, SensorHealthRecord> defaultsById,
+        int startDay)
+    {
+        var result = new List<SensorHealthRecord>(Math.Max(existing.Count, defaults.Count));
+        var seen = new HashSet<string>(Math.Max(existing.Count, defaults.Count), StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var rec = existing[i];
+            string canonicalId = LegacySensorIdAliases.TryGetValue(rec.SensorId, out string? mapped) ? mapped : rec.SensorId;
+            if (!seen.Add(canonicalId))
+            {
+                continue;
+            }
+            if (defaultsById.TryGetValue(canonicalId, out var def))
+            {
+                if (string.Equals(rec.SensorId, def.SensorId, StringComparison.Ordinal)
+                    && string.Equals(rec.HostEntityId, def.HostEntityId, StringComparison.Ordinal)
+                    && string.Equals(rec.ComponentKey, def.ComponentKey, StringComparison.Ordinal)
+                    && string.Equals(rec.ControllerModuleId, def.ControllerModuleId, StringComparison.Ordinal))
+                {
+                    result.Add(rec);
+                }
+                else
+                {
+                    result.Add(rec with
+                    {
+                        SensorId = def.SensorId,
+                        HostEntityId = def.HostEntityId,
+                        ComponentKey = def.ComponentKey,
+                        ControllerModuleId = def.ControllerModuleId
+                    });
+                }
+            }
+            else
+            {
+                result.Add(rec);
+            }
+        }
+
+        for (int i = 0; i < defaults.Count; i++)
+        {
+            var def = defaults[i];
+            if (seen.Add(def.SensorId))
+            {
+                result.Add(def.LastServicedDay == startDay ? def : def with { LastServicedDay = startDay });
+            }
+        }
+
+        return result;
+    }
 
     private static List<SensorHealthRecord> EnsureSensorsMerged(
         IReadOnlyList<SensorHealthRecord>? existing,

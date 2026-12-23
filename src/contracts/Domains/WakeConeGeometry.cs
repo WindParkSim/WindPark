@@ -90,6 +90,12 @@ public static class WakeConeGeometry
             return false;
         }
 
+        if (upstream.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.STARTING_GRID_SYNC
+            && upstream.ActivePowerMw > 0.05)
+        {
+            return true;
+        }
+
         return upstream.OperationalState is not (
             TurbineOperationalState.FAULT_TRIP
             or TurbineOperationalState.LOTO_MAINTENANCE

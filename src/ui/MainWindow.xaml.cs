@@ -12,6 +12,7 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
+using WindPark.UI.Controls;
 using WindPark.UI.Debug;
 using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
@@ -31,10 +32,12 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly DispatcherTimer _diagramAnimationTimer;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private long _lastDiagramAnimTimestamp;
     private string? _cachedMimicMapId;
     private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
     private ScadaSnapshot _latestSnapshot;
+    private bool _isApplyingSnapshot;
     private bool _debugUiEnabled;
     private ScadaBootHydrationSequencer? _bootHydrationSequencer;
     private TurbineDetailWindow? _detailWindow;
@@ -88,6 +91,7 @@ public partial class MainWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
         _viewModel = CreateBoundViewModel(session, enableDebugTags);
+        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS?.IsSelected == true);
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
 
@@ -101,6 +105,7 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(33)
         };
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, ApplyCoalescedSnapshot);
         _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         _diagramAnimationTimer.Tick += (_, _) =>
         {
@@ -134,6 +139,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _diagramAnimationTimer.Stop();
             StopAndDisposeBootHydration();
             UnsubscribeFromSession(_session);
@@ -306,8 +312,10 @@ public partial class MainWindow : Window
     {
         if (args.PropertyName == nameof(ScadaMainViewModel.SelectedTurbineId))
         {
-            DrawSiteWakeMap();
-            DrawPlantDiagram();
+            if (!_isApplyingSnapshot)
+            {
+                DrawSiteWakeMap();
+            }
             _detailWindow?.FocusTurbine(_viewModel.SelectedTurbineId);
         }
     }
@@ -890,12 +898,100 @@ public partial class MainWindow : Window
     {
         var dialog = new SensorDetailWindow(_session, sensorId, _debugUiEnabled)
         {
+            Owner = this,
+            OpenAlarmEntityRequested = HandleAlarmEntityNavigation
+        };
+        dialog.ShowDialog();
+        if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
+        {
+            _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void OpenWorkOrderDetailDialog(string workOrderId)
+    {
+        if (string.IsNullOrWhiteSpace(workOrderId)) return;
+        var dialog = new WorkOrderDetailWindow(_session, workOrderId)
+        {
             Owner = this
         };
         dialog.ShowDialog();
         if (!string.IsNullOrWhiteSpace(dialog.LastActionStatus))
         {
             _viewModel.SetStatusMessage(dialog.LastActionStatus);
+        }
+    }
+
+    private void AlarmInfoAssetLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsAssetClickable) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, card.AssetDisplay, card.AssetDisplay));
+    }
+
+    private void AlarmInfoControllerLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsControllerClickable || string.IsNullOrWhiteSpace(card.ControllerModuleId)) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.CONTROLLER, card.ControllerModuleId, card.AssetDisplay));
+    }
+
+    private void AlarmInfoSourceLink_Click(object sender, RoutedEventArgs e)
+    {
+        var card = _viewModel.SelectedAlarm?.Card;
+        if (card is null || !card.IsSourceClickable || string.IsNullOrWhiteSpace(card.SourceLinkEntityId)) return;
+        HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(card.SourceLinkKind, card.SourceLinkEntityId, card.AssetDisplay));
+    }
+
+    private void AlarmLongCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is AlarmEntityLinkRoutedEventArgs args)
+        {
+            HandleAlarmEntityNavigation(args.Request);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// Option P1 unified power-user shortcut router for clickable Asset, Tier-3 Controller,
+    /// Tier-4 Sensor, and Work Order (WO-XXXX) tokens in Info (I2) and Long (L2 + H1) alarm cards.
+    /// </summary>
+    public void HandleAlarmEntityNavigation(AlarmEntityLinkRequest request)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.EntityId)) return;
+        string id = request.EntityId.Trim();
+
+        switch (request.Kind)
+        {
+            case AlarmEntityLinkKind.ASSET:
+                if (id.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+                {
+                    _viewModel.SelectTurbineById(id);
+                    DrawSiteWakeMap();
+                    OpenTurbineDetailWindow(id);
+                }
+                else if (id.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
+                {
+                    OpenBessGridControlButton_Click(this, new RoutedEventArgs());
+                }
+                break;
+
+            case AlarmEntityLinkKind.CONTROLLER:
+                OpenFilteredSensors(new SensorFilterNavigationRequest(
+                    HostEntityId: string.Empty,
+                    ControllerModuleId: id));
+                break;
+
+            case AlarmEntityLinkKind.SENSOR:
+                OpenSensorDetailDialog(id);
+                break;
+
+            case AlarmEntityLinkKind.WORK_ORDER:
+                OpenWorkOrderDetailDialog(id);
+                break;
         }
     }
 
@@ -947,13 +1043,23 @@ public partial class MainWindow : Window
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
     {
+        _snapshotCoalescer.Post(snapshot);
+    }
+
+    private void ApplyCoalescedSnapshot(ScadaSnapshot snapshot)
+    {
         _latestSnapshot = snapshot;
-        Dispatcher.BeginInvoke(() =>
+        _isApplyingSnapshot = true;
+        try
         {
             _viewModel.ApplySnapshot(snapshot);
-            RedrawVisuals();
-            CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
-        });
+        }
+        finally
+        {
+            _isApplyingSnapshot = false;
+        }
+        RedrawVisuals();
+        CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
     }
 
     private void CheckAndShowAuthorityFineDialog(AuthorityFineNotice? notice)
@@ -1509,6 +1615,12 @@ public partial class MainWindow : Window
     }
     private void MarketForecastCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => DrawMarketForecast();
 
+    private void OperationalTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Source, WP_TABS_CONTROL) || _viewModel is null || WP_TAB_SENSORS is null) return;
+        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS.IsSelected);
+    }
+
     private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, WP_MAP_TABS_CONTROL)) return;
@@ -1595,11 +1707,13 @@ public partial class MainWindow : Window
     private void DrawPlantDiagram()
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
         var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,
             ResolveCachedMimicMapPreset(),
-            _session.EffectivePlantName);
+            _session.EffectivePlantName,
+            minNumericRebuildIntervalMs: minNumericIntervalMs);
         if (WP_PLANT_DIAG_MAP_PILL is not null)
         {
             WP_PLANT_DIAG_MAP_PILL.Text = model.HeaderMapPillText;
@@ -1631,6 +1745,7 @@ public partial class MainWindow : Window
 
     private void DrawSiteWakeMap()
     {
+        if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
         double w = SiteWakeCanvas.ActualWidth;
         double h = SiteWakeCanvas.ActualHeight;
         if (w < 40 || h < 40) return;
@@ -1949,6 +2064,7 @@ public partial class MainWindow : Window
 
     private void DrawHistorianSparkline()
     {
+        if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
         double w = HistorianSparkCanvas.ActualWidth;
         double h = HistorianSparkCanvas.ActualHeight;
         if (w < 40 || h < 16) return;
@@ -2047,6 +2163,14 @@ public partial class MainWindow : Window
     }
 
     internal ScadaMainViewModel CaptureViewModel => _viewModel;
+
+    public void SelectPlantMimicTab()
+    {
+        if (WP_MAP_TABS_CONTROL is not null && WP_MAP_TAB_PLANT_DIAGRAM is not null)
+        {
+            WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
+        }
+    }
 
     internal void ApplyCaptureWindowSetup(ScreenshotWindowSetup setup)
     {

@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Presets;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Diagnostics;
 using WindPark.Core.Orchestrator;
@@ -292,7 +294,8 @@ public partial class App : Application
             activeSaveSlotId: null,
             autosaveIntervalTicks: 0,
             debugUiEnabled: _debugUiModeEnabled,
-            readOnlyDemoMode: true);
+            readOnlyDemoMode: true,
+            disableAutoSlowdownOnAlert: true);
 
         StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
         session.SetSpeedMultiplier(_launchOptions.StressTestSpeed);
@@ -367,6 +370,10 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
+        if (_launchOptions.StressTestOpenMimic)
+        {
+            window.SelectPlantMimicTab();
+        }
         window.Activate();
         session.Start();
     }
@@ -420,6 +427,10 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
+        if (_launchOptions.StressTestOpenMimic)
+        {
+            window.SelectPlantMimicTab();
+        }
         window.Activate();
         session.Start();
     }
@@ -641,7 +652,8 @@ public partial class App : Application
                 : null;
 
             string mapId = doc?.MapId ?? selection.MapId;
-            var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+            var bundle = MapCatalogAdapter.LoadMapBundle(mapId, dataDir);
+            _ = UpgradeCatalog.LoadDefault();
             var worldState = doc?.State ?? MapPresetLoader.CreateInitialWorld(bundle);
             ulong seed = doc?.MasterSeed ?? selection.CustomSeed ?? bundle.Map.DefaultSeed;
             int minutesPerTick = doc?.SimulatedMinutesPerTick ?? bundle.Map.SimulatedMinutesPerTick;

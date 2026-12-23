@@ -133,11 +133,47 @@ public static class SensorOemAlertCatalog
             ];
         }
 
+        if (lower == "SUB-001-POI-KV")
+        {
+            return
+            [
+                Make(canonical, "GRID-210", AlarmSeverity.WARNING, "< 0.95 or > 1.05 p.u.", "138 kV POI bus voltage outside nominal band (0.950 to 1.050 p.u.)")
+            ];
+        }
+
+        if (lower == "SUB-001-AUX-BUSV")
+        {
+            return
+            [
+                Make(canonical, "AUX-403", AlarmSeverity.CRITICAL, "0 V AC", "Station auxiliary bus de-energized; remote SCADA switching disabled")
+            ];
+        }
+
+        if (lower == "GEN-001-AUX-DSL")
+        {
+            return
+            [
+                Make(canonical, "AUX-401", AlarmSeverity.CRITICAL, "<= 0.0 % fuel", "Backup diesel fuel tank depleted; generator shut down")
+            ];
+        }
+
+        // Strict BL-116 gameplay invariant: GEN-001-BATT-V intentionally has ZERO predefined OEM alerts
+        // (idle decay stays silent unless the operator configures a custom USR-* threshold or tests GEN-001).
+
+        if (lower == "GEN-001-DSL-HRS")
+        {
+            return
+            [
+                Make(canonical, "AUX-404", AlarmSeverity.CRITICAL, ">= 720.0 hr", "Backup diesel continuous service hour limit reached; automated shutdown complete")
+            ];
+        }
+
         if (lower == "SUB-001-XFMR-OIL")
         {
             return
             [
-                Make(canonical, "XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer elevated top-oil / winding temperature")
+                Make(canonical, "XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer top-oil temperature elevated"),
+                Make(canonical, "XFMR-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
             ];
         }
 
@@ -145,7 +181,8 @@ public static class SensorOemAlertCatalog
         {
             return
             [
-                Make(canonical, "XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer elevated dissolved gas (DGA H₂) / Buchholz advisory")
+                Make(canonical, "XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
+                Make(canonical, "XFMR-402", AlarmSeverity.CRITICAL, ">= 250 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
             ];
         }
 
@@ -381,7 +418,15 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "GEAR-205", AlarmSeverity.WARNING, ">= 65.0 ppm", "Gearbox oil ferrous wear debris advisory — early bearing micro-pitting detected ahead of CMS vibration spike")
+                    Make(canonical, "GEAR-205", AlarmSeverity.WARNING, ">= 65.0 ppm", "Gearbox oil ferrous wear debris concentration elevated")
+                ];
+            }
+
+            if (lower.EndsWith("-OIL-TEMP", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "GBX-204", AlarmSeverity.WARNING, ">= 85.0 °C", "Gearbox sump oil temperature elevated")
                 ];
             }
 
@@ -389,8 +434,60 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "VIB-201", AlarmSeverity.WARNING, ">= 2.8 mm/s", "Elevated rotor / drivetrain CMS vibration amplitude"),
-                    Make(canonical, "GEAR-501", AlarmSeverity.EMERGENCY, "Seizure Trip", "Catastrophic drivetrain bearing thermal & CMS vibration seizure trip")
+                    Make(canonical, "VIB-201", AlarmSeverity.WARNING, ">= 2.8 mm/s", "Drivetrain CMS vibration amplitude elevated"),
+                    Make(canonical, "GEAR-501", AlarmSeverity.EMERGENCY, ">= 8.0 mm/s", "Drivetrain CMS vibration critical limit exceeded")
+                ];
+            }
+
+            if (lower.EndsWith("-GEAR-SPD", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "ROTOR-501", AlarmSeverity.CRITICAL, ">= 21.0 RPM", "Rotor overspeed detected; automated protective shutdown in progress")
+                ];
+            }
+
+            if (lower.EndsWith("-STAT-RTD", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "THERM-201", AlarmSeverity.WARNING, ">= 95.0 °C", "Generator stator winding temperature elevated"),
+                    Make(canonical, "THERM-401", AlarmSeverity.CRITICAL, ">= 112.0 °C", "Generator stator winding temperature critical limit exceeded")
+                ];
+            }
+
+            if (lower.EndsWith("-CONV-TMP", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "CONV-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Converter IGBT junction temperature elevated"),
+                    Make(canonical, "CONV-401", AlarmSeverity.CRITICAL, ">= 96.0 °C", "Converter IGBT junction temperature critical limit exceeded")
+                ];
+            }
+
+            if (lower.EndsWith("-PITCH-RESV", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "PITCH-201", AlarmSeverity.WARNING, "<= 75.0 %", "Pitch backup accumulator reserve low"),
+                    Make(canonical, "PITCH-401", AlarmSeverity.CRITICAL, "<= 50.0 %", "Pitch backup accumulator reserve critical limit reached")
+                ];
+            }
+
+            if (lower.EndsWith("-PITCH-ASYM", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "PITCH-402", AlarmSeverity.CRITICAL, ">= 3.0 deg Δ", "Blade pitch asymmetry limit exceeded")
+                ];
+            }
+
+            if (lower.EndsWith("-ICE-DET", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "ICE-201", AlarmSeverity.WARNING, ">= 25 %", "Blade ice accretion warning threshold reached"),
+                    Make(canonical, "ICE-401", AlarmSeverity.CRITICAL, ">= 60 %", "Blade ice accretion critical threshold reached")
                 ];
             }
 
@@ -398,8 +495,8 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "FIRE-901", AlarmSeverity.EMERGENCY, "Smoke / Fire", "Nacelle / gearbox thermal runaway fire detected"),
-                    Make(canonical, "FIRE-902", AlarmSeverity.EMERGENCY, "E-Stop Fire", "High-wind emergency stop nacelle brake fire detected")
+                    Make(canonical, "FIRE-901", AlarmSeverity.EMERGENCY, "Smoke / Fire", "Nacelle optical smoke or flame detected"),
+                    Make(canonical, "FIRE-902", AlarmSeverity.EMERGENCY, "E-Stop Fire", "Nacelle fire detected following emergency stop")
                 ];
             }
 
@@ -407,7 +504,7 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "ELEC-402", AlarmSeverity.CRITICAL, "Ground Fault", "Electrical ground / insulation fault protective trip")
+                    Make(canonical, "ELEC-402", AlarmSeverity.CRITICAL, "Ground Fault", "Electrical ground fault detected; breaker automatically opened")
                 ];
             }
 
@@ -477,19 +574,19 @@ public static class SensorOemAlertCatalog
                 ];
             }
 
-            if (lower.EndsWith("-HTR-HRS", StringComparison.Ordinal))
+            if (lower.EndsWith("-HEAT-RLY", StringComparison.Ordinal))
             {
                 return
                 [
-                    Make(canonical, "HTR-401", AlarmSeverity.CRITICAL, "Heater Fault", "Electro-thermal blade anti-ice heater element burnout or contactor fault; de-icing disabled until serviced")
+                    Make(canonical, "HTR-401", AlarmSeverity.CRITICAL, "Contactor Fault", "Blade anti-ice heater contactor failed to engage (output 0 kW)")
                 ];
             }
 
-            if (lower.EndsWith("-HVAC-HRS", StringComparison.Ordinal))
+            if (lower.EndsWith("-HVAC-RUN", StringComparison.Ordinal))
             {
                 return
                 [
-                    Make(canonical, "HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "Active nacelle HVAC chiller failed to start or burned out; nacelle thermal penalty active until serviced")
+                    Make(canonical, "HVAC-401", AlarmSeverity.CRITICAL, "Chiller Fault", "Nacelle HVAC chiller failed to run (status OFF, output 0 kW)")
                 ];
             }
 
@@ -497,8 +594,15 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "COOL-201", AlarmSeverity.WARNING, ">= 220 Pa ΔP", "Nacelle intake air filter fouling differential pressure elevated"),
-                    Make(canonical, "HVAC-402", AlarmSeverity.CRITICAL, "Damper Jammed", "Nacelle intake air damper actuator jammed; airflow mode locked until serviced")
+                    Make(canonical, "COOL-201", AlarmSeverity.WARNING, ">= 220 Pa ΔP", "Nacelle intake air filter differential pressure elevated")
+                ];
+            }
+
+            if (lower.EndsWith("-DAMP-POS", StringComparison.Ordinal))
+            {
+                return
+                [
+                    Make(canonical, "HVAC-402", AlarmSeverity.CRITICAL, "Damper Fault", "Nacelle intake louver damper actuator failed to reach commanded position")
                 ];
             }
 
@@ -506,15 +610,15 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "YAW-205", AlarmSeverity.WARNING, "<= 35.0 % SoC", "Low yaw storm backup battery reserve; blackout storm survival endurance reduced")
+                    Make(canonical, "YAW-205", AlarmSeverity.WARNING, "<= 35.0 % SoC", "Yaw storm backup battery state of charge low")
                 ];
             }
 
-            if (lower.EndsWith("-TWR-VIB", StringComparison.Ordinal))
+            if (lower.EndsWith("-YAW-ERR", StringComparison.Ordinal))
             {
                 return
                 [
-                    Make(canonical, "YAW-405", AlarmSeverity.CRITICAL, "Broadside Lockout", "Blackout broadside storm gust structural damage; yaw & tower service required")
+                    Make(canonical, "YAW-405", AlarmSeverity.CRITICAL, ">= 35 deg error", "Yaw heading alignment fault; yaw setting cannot be maintained")
                 ];
             }
 
@@ -522,7 +626,7 @@ public static class SensorOemAlertCatalog
             {
                 return
                 [
-                    Make(canonical, "NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA (Night)", "Onshore nighttime residential acoustic permit exceeded; enable Night Low-Noise or install Serrated Blades")
+                    Make(canonical, "NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA (Night)", "Nighttime rotor acoustic reading exceeded residential permit limit")
                 ];
             }
         }

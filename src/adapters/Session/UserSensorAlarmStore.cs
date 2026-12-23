@@ -248,10 +248,12 @@ public sealed class UserSensorAlarmStore
                         Severity: rule.Severity,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: rule.AlarmCode,
-                        Summary: $"{sensor.HostEntityId}: {sensor.SensorName} reached {val:F1}{unitSuffix} (rule {opText} {rule.ThresholdValue:F1}{unitSuffix}){labelPart}.",
+                        Summary: $"{sensor.SensorName} at {val:F1}{unitSuffix} (rule {opText} {rule.ThresholdValue:F1}{unitSuffix}){labelPart}.",
                         Metadata: new Dictionary<string, string>
                         {
                             ["sensorId"] = sensor.SensorId,
+                            ["controllerModuleId"] = sensor.ControllerModuleId,
+                            ["readingDisplay"] = $"{val:F1}{unitSuffix} ({opText} {rule.ThresholdValue:F1}{unitSuffix})",
                             ["sensorSource"] = $"User Custom SCADA Rule ({rule.AlarmCode})",
                             ["ruleId"] = rule.RuleId
                         }));

@@ -151,10 +151,10 @@ public sealed class PlantEmergencyShutdownTests
         var step1Tick = await orch.StepTickAsync();
         var allEmitted = new List<EventEnvelope>(step1Tick.EmittedEvents);
 
-        // Immediately on Step 1: CRITICAL EMERG-400 fires.
+        // Immediately on Step 1: EMERGENCY EMERG-400 fires.
         Assert.Contains(step1Tick.EmittedEvents, e =>
             e.AlarmCode == "EMERG-400"
-            && e.Severity == AlarmSeverity.CRITICAL
+            && e.Severity == AlarmSeverity.EMERGENCY
             && e.Summary == "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.");
 
         // Next tick (Steps 2 & 3 execute first in WorkFleetEmergencyEngine):

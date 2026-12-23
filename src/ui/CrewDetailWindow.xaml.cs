@@ -12,6 +12,7 @@ public partial class CrewDetailWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly CrewDetailViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public string? LastActionStatus { get; private set; }
 
@@ -21,16 +22,18 @@ public partial class CrewDetailWindow : Window
         _session = session;
         _viewModel = new CrewDetailViewModel(session, crewId);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
         DialogSizeMemory.AttachVariableContentFit(this, WP_CREWDET_SCROLL);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() => _viewModel.ApplySnapshot(snapshot));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void BeginRenameButton_Click(object sender, RoutedEventArgs e)
     {

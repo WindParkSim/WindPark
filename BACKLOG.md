@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `76` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `79` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -24,13 +24,14 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (21)
+## 📋 Planned (22)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-124`](docs/backlog/BL-124.md) | 🔴 Critical | Low | **Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
+| [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** | Deps: `BL-093` |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
-| [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
@@ -40,7 +41,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-110` |
 | [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | — |
 | [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | — |
-| [`BL-118`](docs/backlog/BL-118.md) | 🔵 Medium | Medium | **On-Demand CPU & Memory Performance Profiling Workflow for Live WindPark Instances** | — |
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
 | [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** | — |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
@@ -49,13 +49,18 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
 | [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Medium | **Revisit Hover Tooltip Design, Placement & Contextual Help Concepts** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` |
+| [`BL-118`](docs/backlog/BL-118.md) | ⚪ Low | Medium | **On-Demand CPU & Memory Performance Profiling Workflow for Live WindPark Instances** | — |
 
 ---
 
-## ✅ Complete (24 recent / max 25)
+## ✅ Complete (25 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-126`](docs/backlog/BL-126.md) | 🟠 High | High | **Missing Physical Tier-4 Sensors Audit & 1:1 Alarm Hardware Parity (HVAC, Damper, Ice, Yaw, POI Voltage & Diesel OEM)** |
+| [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** |
+| [`BL-123`](docs/backlog/BL-123.md) | 🟠 High | Medium | **Plant & Grid Mimic 30 FPS Animation Engine Optimization & True Sustained-Speed Stress-Test Mode** |
+| [`BL-122`](docs/backlog/BL-122.md) | 🟠 High | Low | **UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing** |
 | [`BL-117`](docs/backlog/BL-117.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls** |
 | [`BL-116`](docs/backlog/BL-116.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics** |
 | [`BL-115`](docs/backlog/BL-115.md) | 🔵 Medium | Medium | **Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation** |
@@ -77,11 +82,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-086`](docs/backlog/BL-086.md) | 🔵 Medium | Low | **Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)** |
 | [`BL-065`](docs/backlog/BL-065.md) | ⚪ Low | Medium | **Equipment Inspections, Safety Compliance & Maintenance Tracker (`Inspections` Tab)** |
 | [`BL-084`](docs/backlog/BL-084.md) | 🔵 Medium | Low | **Selected Turbine Summary Card (`WP-DETAIL-CARD`) Cleanup & Authentic Telemetry Alignment** |
-| [`BL-068`](docs/backlog/BL-068.md) | 🔵 Medium | Medium | **Plant-Wide Operations Overview Hero KPI Redesign, Live Moving-Pip Power Balance & Unified 4-Tab Plant Dashboards** |
-| [`BL-082`](docs/backlog/BL-082.md) | 🟠 High | Low | **Streamlined Default "Short" Interactive UI Walkthrough Flows & "Disable All Tours" Confirmation** |
-| [`BL-079`](docs/backlog/BL-079.md) | 🔵 Medium | Low | **Monitor-Aware Maximized Startup, Auto Window State Persistence & `--fixed-screen-size=WxH` CLI Override** |
 
-> **Archived History:** `76` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `79` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

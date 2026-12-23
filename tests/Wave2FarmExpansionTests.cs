@@ -166,7 +166,10 @@ public sealed class Wave2FarmExpansionTests
             {
                 orch.EnqueueCommand(new CommandEnvelope($"park-{uid}", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, uid, CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
             }
-            for (int i = 0; i < 6; i++) await orch.StepTickAsync();
+            for (int i = 0; i < 20 && proj.RequiredAdjacentLotoUnitIds.Any(id => !orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == id).ParkedByOperator); i++)
+            {
+                await orch.StepTickAsync();
+            }
             foreach (string uid in proj.RequiredAdjacentLotoUnitIds)
             {
                 orch.EnqueueCommand(new CommandEnvelope($"loto-{uid}", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, uid, CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));

@@ -2,6 +2,7 @@
         x:Name="WP_SENSDET_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Sensor Diagnostics, Service Schedule &amp; Alerts History"
@@ -373,29 +374,14 @@
                                       Padding="0,0,6,0">
                             <ItemsControl x:Name="WP_SENSDET_ALMHIST_LIST"
                                           ItemsSource="{Binding AlertHistory}"
-                                          debug:DebugTag.Info="[WP-SENSDET-ALMHIST-LIST] Chronological Per-Sensor SCADA Alert Cards (Newest First, Bounded To 50)">
+                                          debug:DebugTag.Info="[WP-SENSDET-ALMHIST-LIST] Chronological Per-Sensor SCADA Alert Cards (Unified Long L2 + H1, Bounded To 50)">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{Binding RowBackgroundBrush}"
-                                                BorderBrush="{Binding RowBorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="3"
-                                                Padding="8,6"
-                                                Margin="0,0,0,6"
-                                                debug:DebugTag.Info="[WP-SENSDET-ALMHIST-ROW] Individual Sensor Alert History Card">
-                                            <StackPanel>
-                                                <Grid Margin="0,0,0,3">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="10" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0" Text="{Binding AlarmCode}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding CodeForegroundBrush}" VerticalAlignment="Center" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding HeaderLineDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="#F8FAFC" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Border>
+                                        <controls:ScadaAlarmLongCard Card="{Binding Card}"
+                                                                     ShowReactivateAction="False"
+                                                                     ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     SelfSensorId="{Binding DataContext.SensorId, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     EntityLinkClicked="SensorAlertCard_EntityLinkClicked" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

@@ -53,7 +53,10 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         orch.EnqueueCommand(new CommandEnvelope(
             "park", rEarly.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
-        for (int i = 0; i < 4; i++) await orch.StepTickAsync();
+        for (int i = 0; i < 10 && !orch.CurrentState.TurbineFleet.Turbines[0].ParkedByOperator; i++)
+        {
+            await orch.StepTickAsync();
+        }
 
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-on", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",

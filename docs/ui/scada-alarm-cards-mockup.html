@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WindPark SCADA - Canonical Alarm Cards Reference (BL-093 Final Locked Spec)</title>
+<style>
+  :root {
+    --bg: #0B1016;
+    --panel: #131B24;
+    --panel-alt: #1A2430;
+    --recessed: #0E151E;
+    --rail-well: #090D12;
+    --border: #263445;
+    --border-subtle: #1F2C3B;
+    --btn-bg: #1E2A38;
+    --btn-border: #33465C;
+    --btn-hover-bg: #29394C;
+    --btn-hover-border: #4B637E;
+    --text: #E6EDF3;
+    --text-bright: #F8FAFC;
+    --muted: #8B9EB0;
+    --muted-dim: #64748B;
+
+    /* Canonical SCADA Semantic Colors */
+    --teal: #2DD4BF;
+    --amber: #F59E0B;
+    --amber-bright: #FACC15;
+    --red: #F43F5E;
+    --red-bright: #FF4D6D;
+    --sky: #38BDF8;
+    --loto: #9CA3AF;
+    --loto-bright: #CBD5E1;
+
+    /* LOCKED 1A: Unified Red + 4 Additional Tiers (5 Visual Tiers Total) */
+    --crit-unread-bg: #6E1020;
+    --crit-unread-border: #FF4D6D;
+    --crit-unread-code: #FFFFFF;
+    --crit-unread-tick: #FFE4E6;
+    --crit-read-bg: #1E0C10;
+    --crit-read-border: #4C1D24;
+    --crit-read-code: #9F6B74;
+    --crit-read-tick: #7A4F57;
+
+    --warn-unread-bg: #423309;
+    --warn-unread-border: #FACC15;
+    --warn-unread-code: #FDE047;
+    --warn-unread-tick: #FEF08A;
+    --warn-read-bg: #1A170A;
+    --warn-read-border: #4D4117;
+    --warn-read-code: #8C7E45;
+    --warn-read-tick: #6E6337;
+
+    --adv-unread-bg: #0F3435;
+    --adv-unread-border: #2DD4BF;
+    --adv-unread-code: #5EEAD4;
+    --adv-unread-tick: #CCFBF1;
+    --adv-read-bg: #0D191A;
+    --adv-read-border: #1D403D;
+    --adv-read-code: #52807A;
+    --adv-read-tick: #416661;
+
+    --info-unread-bg: #0E2F4D;
+    --info-unread-border: #38BDF8;
+    --info-unread-code: #BAE6FD;
+    --info-unread-tick: #E0F2FE;
+    --info-read-bg: #0C1722;
+    --info-read-border: #1E3A52;
+    --info-read-code: #5C7E99;
+    --info-read-tick: #48647A;
+
+    --loto-unread-bg: #3B4350;
+    --loto-unread-border: #CBD5E1;
+    --loto-unread-code: #FFFFFF;
+    --loto-unread-tick: #E2E8F0;
+    --loto-read-bg: #171B21;
+    --loto-read-border: #333B47;
+    --loto-read-code: #737D8C;
+    --loto-read-tick: #5B6472;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .mono {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Sticky Locked Spec Bar */
+  .spec-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(11, 16, 22, 0.96);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+  }
+  .spec-bar-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 9px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .spec-pills { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .locked-badge {
+    background: #0F3435;
+    border: 1.5px solid var(--teal);
+    color: #5EEAD4;
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .spec-chip {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .spec-chip strong { color: var(--text-bright); font-weight: 700; }
+
+  .shell { max-width: 1320px; margin: 0 auto; padding: 20px 22px 64px; }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .eyebrow { font-family: Consolas, monospace; font-size: 11px; letter-spacing: 0.08em; color: var(--teal); font-weight: 700; }
+  h1 { margin: 4px 0 6px; font-size: 21px; font-weight: 700; color: var(--text-bright); }
+  .subtitle { margin: 0; color: var(--muted); font-size: 12.5px; max-width: 820px; }
+  .companion-card {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 9px 12px;
+    max-width: 350px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .companion-card .label { font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700; color: var(--sky); margin-bottom: 3px; }
+
+  /* Buttons */
+  .scada-btn {
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--text);
+    border-radius: 3px;
+    padding: 5px 11px;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms;
+    white-space: nowrap;
+  }
+  .scada-btn:hover { background: var(--btn-hover-bg); border-color: var(--btn-hover-border); color: #FFFFFF; }
+  .scada-btn.active { background: #1E444C; border: 1.5px solid var(--teal); color: #FFFFFF; }
+  .scada-btn.sm { padding: 3px 8px; font-size: 10.5px; }
+  .scada-btn.full { width: 100%; text-align: center; }
+
+  /* Subtle Power-User Clickable SCADA Entity Tokens (Option P1) */
+  .sensor-link {
+    color: #93C5FD;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .sensor-link:hover { color: #FFFFFF; border-bottom-color: #93C5FD; }
+
+  .asset-link {
+    color: #2DD4BF;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .asset-link:hover { color: #FFFFFF; border-bottom-color: #2DD4BF; }
+
+  .ctrl-link {
+    color: #C4B5FD;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .ctrl-link:hover { color: #FFFFFF; border-bottom-color: #C4B5FD; }
+
+  .wo-link {
+    color: #93C5FD;
+    cursor: pointer;
+    text-decoration: none;
+    border-bottom: 1px dotted transparent;
+    transition: color 120ms, border-color 120ms;
+  }
+  .wo-link:hover { color: #FFFFFF; border-bottom-color: #93C5FD; }
+
+  /* Rule Strip */
+  .rule-strip {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .rule-strip strong { color: var(--text-bright); }
+
+  /* Sections */
+  .section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+  }
+  .section-kicker { font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700; color: var(--teal); letter-spacing: 0.06em; }
+  .section-title { margin: 2px 0 3px; font-size: 15.5px; font-weight: 700; color: var(--text-bright); }
+  .section-desc { margin: 0; color: var(--muted); font-size: 12px; max-width: 860px; }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1020px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+
+  .spec-box {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .spec-box-title { font-size: 13px; font-weight: 700; color: var(--text-bright); }
+  .spec-box-note { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .spec-kv-list { margin: 0; padding-left: 16px; font-size: 11.5px; color: var(--muted); }
+  .spec-kv-list li { margin-bottom: 3px; }
+  .spec-kv-list strong { color: var(--text); }
+
+  /* Rail Frame (Exact 264px Left Rail) */
+  .rail-frame {
+    width: 264px;
+    max-width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px;
+  }
+  .rail-title { font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 0 0 6px; letter-spacing: 0.04em; }
+  .rail-well {
+    background: var(--rail-well);
+    border: 1px solid var(--border-subtle);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* LOCKED SEVERITY CLASSES (1A: UNIFIED RED, 5 VISUAL TIERS) */
+  .sev-row { border-radius: 3px; cursor: pointer; user-select: none; transition: filter 120ms; }
+  .sev-row:hover { filter: brightness(1.08); }
+  .sev-row.selected-frame { outline: 1.5px solid #CBD5E1; outline-offset: 1px; }
+
+  .sev-EMERGENCY.unread, .sev-CRITICAL.unread { background: var(--crit-unread-bg); border: 2px solid var(--crit-unread-border); color: var(--crit-unread-code); }
+  .sev-EMERGENCY.unread .tick-txt, .sev-CRITICAL.unread .tick-txt { color: var(--crit-unread-tick); }
+  .sev-EMERGENCY.read, .sev-CRITICAL.read { background: var(--crit-read-bg); border: 1px solid var(--crit-read-border); color: var(--crit-read-code); }
+  .sev-EMERGENCY.read .tick-txt, .sev-CRITICAL.read .tick-txt { color: var(--crit-read-tick); }
+
+  .sev-WARNING.unread { background: var(--warn-unread-bg); border: 2px solid var(--warn-unread-border); color: var(--warn-unread-code); }
+  .sev-WARNING.unread .tick-txt { color: var(--warn-unread-tick); }
+  .sev-WARNING.read { background: var(--warn-read-bg); border: 1px solid var(--warn-read-border); color: var(--warn-read-code); }
+  .sev-WARNING.read .tick-txt { color: var(--warn-read-tick); }
+
+  .sev-ADVISORY.unread { background: var(--adv-unread-bg); border: 2px solid var(--adv-unread-border); color: var(--adv-unread-code); }
+  .sev-ADVISORY.unread .tick-txt { color: var(--adv-unread-tick); }
+  .sev-ADVISORY.read { background: var(--adv-read-bg); border: 1px solid var(--adv-read-border); color: var(--adv-read-code); }
+  .sev-ADVISORY.read .tick-txt { color: var(--adv-read-tick); }
+
+  .sev-INFO.unread { background: var(--info-unread-bg); border: 2px solid var(--info-unread-border); color: var(--info-unread-code); }
+  .sev-INFO.unread .tick-txt { color: var(--info-unread-tick); }
+  .sev-INFO.read { background: var(--info-read-bg); border: 1px solid var(--info-read-border); color: var(--info-read-code); }
+  .sev-INFO.read .tick-txt { color: var(--info-read-tick); }
+
+  .sev-LOTO.unread { background: var(--loto-unread-bg); border: 2px solid var(--loto-unread-border); color: var(--loto-unread-code); }
+  .sev-LOTO.unread .tick-txt { color: var(--loto-unread-tick); }
+  .sev-LOTO.read { background: var(--loto-read-bg); border: 1px solid var(--loto-read-border); color: var(--loto-read-code); }
+  .sev-LOTO.read .tick-txt { color: var(--loto-read-tick); }
+
+  /* LOCKED SHORT CARD (S2: 1-Line + Asset ID, T2: D01 02:22) */
+  .short-s2 {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .short-s2.unread { font-weight: 700; padding: 3px 5px; }
+  .short-s2.read { font-weight: 400; padding: 4px 6px; }
+  .short-s2 .unit-col { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.92; }
+
+  /* LOCKED LONG CARD (L2 + H1 4-Field Header: Code | Sev | Asset | Source | Time) */
+  .long-stack { display: flex; flex-direction: column; gap: 7px; }
+  .long-l2 {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-alt);
+    border: 1px solid #263445;
+    border-left: 4px solid var(--card-border);
+    border-radius: 4px;
+    padding: 8px 10px;
+  }
+  .long-l2-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .code-pill {
+    background: var(--badge-bg);
+    border: 1px solid var(--card-border);
+    color: var(--code-fg);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .sev-label { color: var(--meta-fg); font-weight: 700; font-size: 10.5px; }
+  .long-summary { font-size: 12px; color: var(--text-bright); line-height: 1.4; }
+
+  /* LOCKED INFO CARD (I2: Tinted Header Band + 4-Tier Spec Grid, 246px) */
+  .info-card {
+    background: var(--panel-alt);
+    border: 1.5px solid var(--card-border);
+    border-radius: 4px;
+    padding: 10px;
+    width: 100%;
+  }
+  .info-i2-banner {
+    background: var(--badge-bg);
+    border-bottom: 1px solid var(--card-border);
+    margin: -10px -10px 8px;
+    padding: 8px 10px;
+    border-radius: 3px 3px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .info-code { font-family: Consolas, monospace; font-size: 14.5px; font-weight: 700; color: var(--code-fg); line-height: 1.15; }
+  .info-close { width: 24px; height: 22px; padding: 0; font-size: 11px; line-height: 1; }
+  .info-spec-grid {
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    gap: 4px 6px;
+    background: var(--recessed);
+    border: 1px solid #223042;
+    border-radius: 3px;
+    padding: 7px 8px;
+    margin-bottom: 7px;
+    font-size: 10.5px;
+  }
+  .info-spec-grid .k { color: var(--muted); font-family: Consolas, monospace; font-size: 10px; text-transform: uppercase; }
+  .info-spec-grid .v { font-family: Consolas, monospace; color: var(--text-bright); word-break: break-word; }
+  .info-spec-grid .v.asset { color: var(--teal); font-weight: 700; }
+  .info-summary-box {
+    background: var(--recessed);
+    border: 1px solid #263445;
+    border-radius: 3px;
+    padding: 8px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-bright);
+  }
+
+  .debug-box {
+    display: none;
+    background: #0C131C;
+    border: 1px dashed #33465C;
+    border-radius: 3px;
+    padding: 6px 7px;
+    margin-bottom: 8px;
+    font-family: Consolas, monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  body.debug-ui .debug-box { display: block; }
+  .debug-box .dbg-tag { color: var(--amber); font-weight: 700; }
+
+  /* Playground */
+  .playground { display: grid; grid-template-columns: 274px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 920px) { .playground { grid-template-columns: 1fr; } }
+  .surface-panel { background: var(--recessed); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .tab-banner {
+    background: #111923;
+    border-bottom: 1px solid #243447;
+    padding: 8px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .tab-banner-title { font-size: 11.5px; font-weight: 700; color: var(--teal); }
+  .tab-banner-hint { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .count-badge {
+    background: var(--recessed);
+    border: 1px solid #2A3B4F;
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--teal);
+  }
+
+  /* Tables */
+  .scada-table { width: 100%; border-collapse: collapse; font-family: Consolas, monospace; font-size: 11px; }
+  .scada-table th {
+    background: #1B2736;
+    color: var(--text);
+    font-family: "Segoe UI", sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid #2E4057;
+    border-right: 1px solid #2E4057;
+  }
+  .scada-table td { padding: 6px 8px; border-bottom: 1px solid #223042; vertical-align: middle; }
+  .scada-table tbody tr:nth-child(odd) { background: #131B24; }
+  .scada-table tbody tr:nth-child(even) { background: #17202B; }
+  .scada-table tbody tr:hover { background: #1D2836; }
+
+  .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.22); vertical-align: middle; margin-right: 5px; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .alarm-pill { font-family: Consolas, monospace; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 3px; border: 1px solid; }
+  .gov-pill { display: inline-block; font-family: Consolas, monospace; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+  .gov-imp { background: #6E1020; border-color: #FF4D6D; color: #FFFFFF; }
+  .gov-fact { background: #0F3435; border-color: #2DD4BF; color: #5EEAD4; }
+
+  /* Simulated SensorDetailWindow Preview Modal (Option P1 Live Demo) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 15, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .sensor-modal {
+    width: 540px;
+    max-width: 100%;
+    background: var(--bg);
+    border: 1.5px solid #33465C;
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  }
+  .sensor-modal-head {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .sensor-status-box {
+    background: #2A1219;
+    border: 1.5px solid #FF4D6D;
+    border-radius: 4px;
+    padding: 8px 6px;
+    text-align: center;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #FF4D6D;
+  }
+  .sensor-modal-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .sensor-modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+</style>
+</head>
+<body>
+
+<!-- STICKY LOCKED SPEC BAR -->
+<div class="spec-bar">
+  <div class="spec-bar-inner">
+    <div class="spec-pills">
+      <span class="locked-badge">FINAL LOCKED SPEC // REV 3</span>
+      <span class="spec-chip">Palette: <strong>1A Unified Red</strong></span>
+      <span class="spec-chip">Short: <strong>S2 (1-Line + Asset)</strong></span>
+      <span class="spec-chip">Time: <strong>T2 (D01 02:22)</strong></span>
+      <span class="spec-chip">Long: <strong>L2 + H1 (4-Field)</strong></span>
+      <span class="spec-chip">Info: <strong>I2 (4-Tier Grid)</strong></span>
+      <span class="spec-chip">Power-User: <strong>P1 Click Asset / Tier-3 / Sensor / WO</strong></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a class="scada-btn sm active" href="scada-alarm-audit.html" style="text-decoration:none;">Open Page 2: Every-Alarm Audit (301) &rarr;</a>
+      <button class="scada-btn sm" id="btn-debug-toggle" onclick="toggleDebugMode()">-debug-ui: OFF</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div>
+      <div class="eyebrow">WINDPARK SCADA // CANONICAL ALARM CARD DESIGN REFERENCE (BL-093 - PAGE 1 OF 2)</div>
+      <h1>Unified SCADA Alarm Cards: Short, Long &amp; Info Reference</h1>
+      <p class="subtitle">
+        Authoritative visual, layout, interaction, and copy contract across
+        <span class="mono">MainWindow</span>, <span class="mono">SensorDetailWindow</span>, <span class="mono">TurbineDetailWindow</span>,
+        <span class="mono">WorkOrderDetailWindow</span>, and <span class="mono">AlertsManagementWindow</span>. Click any <strong>Teal Asset</strong> (<span class="mono">TUR-004</span>), <strong>Violet Tier-3 Controller</strong> (<span class="mono">TUR-004-IO-DRVT</span>), <strong>Blue Sensor</strong> (<span class="mono">TUR-004-OIL-LVL</span>), or <strong>Amber Work Order</strong> (<span class="mono">WO-0018</span>) below to test the <strong>Option P1</strong> power-user shortcuts.
+      </p>
+    </div>
+    <div class="companion-card">
+      <div class="label">COMPANION PAGE 2 (EXHAUSTIVE AUDIT READY)</div>
+      <a href="scada-alarm-audit.html" style="color:#5EEAD4;font-family:Consolas,monospace;font-weight:700;text-decoration:none;">scada-alarm-audit.html &rarr;</a> renders all <strong>298 unique alarm codes (301 Long-form entries)</strong> across all 4 engines with trigger context and completion pairs for manual review.
+    </div>
+  </div>
+
+  <!-- LOCKED INVARIANTS -->
+  <div class="rule-strip">
+    <strong>Locked Contract Invariants:</strong>
+    (1) Strictly factual Technical voice with zero redundant Asset IDs or Source/Sensor IDs inside descriptions (Asset and Source live in their structured metadata slots).
+    (2) <strong>Option P1 Power-User Entity Shortcuts:</strong> Clicking any real SCADA/CMMS entity token in <span class="mono">Long (L2)</span> or <span class="mono">Info (I2)</span> opens its matching standard WPF console directly (subtle hover underline, zero extra buttons): <strong>Tier-2 Asset</strong> (<span class="mono">TUR-*</span> &rarr; <span class="mono">TurbineDetailWindow</span>; <span class="mono">SUB-*</span>/<span class="mono">BES-*</span>/<span class="mono">FDR-*</span>/<span class="mono">GEN-*</span> &rarr; <span class="mono">BessGridControlWindow</span>), <strong>Tier-3 Controller</strong> (&rarr; Sensors Matrix filtered to controller), <strong>Tier-4 Sensor</strong> (&rarr; <span class="mono">SensorDetailWindow</span>), and <strong>Work Order</strong> (<span class="mono">WO-*</span> used in <span class="mono">Source</span> for field crew tests, inspections, maintenance, security patrols, and dispatches &rarr; <span class="mono">WorkOrderDetailWindow</span>). Non-console sources (<span class="mono">CMD: UNIT EMERGENCY</span>) remain plain text.
+    (3) Unintended non-operator events changing grid power output are <span class="mono">CRITICAL</span>.
+    (4) Explicit <span class="mono">Breaker automatically opened to isolate ...</span> and <span class="mono">interlock engaged</span> wording (zero <span class="mono">latched</span> or <span class="mono">locked out</span>).
+    (5) Raw engine/event-bus metadata hidden unless <span class="mono">-debug-ui</span> is active.
+  </div>
+
+  <!-- SECTION 1: CANONICAL SEVERITY PALETTE -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">SECTION 1 // CANONICAL ISA-18.2 SEVERITY PALETTE (LOCKED: 1A UNIFIED RED)</div>
+        <div class="section-title">Five Visual Tiers Driven Strictly by (Severity, IsLoto)</div>
+        <div class="section-desc">
+          <span class="mono">EMERGENCY</span> and <span class="mono">CRITICAL</span> share one unified Red annunciator tier; the explicit severity label carries the distinction.
+          All legacy alarm-code prefix overrides are retired in favor of one centralized <span class="mono">ScadaAlarmPalette.Resolve(severity, isLoto)</span> helper.
+        </div>
+      </div>
+    </div>
+
+    <table class="scada-table">
+      <thead>
+        <tr>
+          <th style="width:155px;">Visual Tier</th>
+          <th style="width:248px;">Unread Short Preview (2px Outline)</th>
+          <th style="width:248px;">Read Short Preview (Dimmed 1px)</th>
+          <th>Unread Tokens (BG / Border / Code / Time)</th>
+          <th>Read Tokens (BG / Border / Code / Time)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="color:#FF4D6D;font-weight:700;">EMERGENCY / CRITICAL</td>
+          <td><div class="sev-row sev-CRITICAL unread short-s2"><span class="tick-txt">D01 02:18</span><span class="unit-col">TUR-004</span><span>FIRE-901</span></div></td>
+          <td><div class="sev-row sev-CRITICAL read short-s2"><span class="tick-txt">D01 02:18</span><span class="unit-col">TUR-004</span><span>FIRE-901</span></div></td>
+          <td><span class="swatch" style="background:#6E1020;"></span>#6E1020 / <span class="swatch" style="background:#FF4D6D;"></span>#FF4D6D / #FFFFFF / #FFE4E6</td>
+          <td><span class="swatch" style="background:#1E0C10;"></span>#1E0C10 / <span class="swatch" style="background:#4C1D24;"></span>#4C1D24 / #9F6B74 / #7A4F57</td>
+        </tr>
+        <tr>
+          <td style="color:#FACC15;font-weight:700;">WARNING</td>
+          <td><div class="sev-row sev-WARNING unread short-s2"><span class="tick-txt">D01 02:22</span><span class="unit-col">TUR-004</span><span>GEAR-205</span></div></td>
+          <td><div class="sev-row sev-WARNING read short-s2"><span class="tick-txt">D01 02:22</span><span class="unit-col">TUR-004</span><span>GEAR-205</span></div></td>
+          <td><span class="swatch" style="background:#423309;"></span>#423309 / <span class="swatch" style="background:#FACC15;"></span>#FACC15 / #FDE047 / #FEF08A</td>
+          <td><span class="swatch" style="background:#1A170A;"></span>#1A170A / <span class="swatch" style="background:#4D4117;"></span>#4D4117 / #8C7E45 / #6E6337</td>
+        </tr>
+        <tr>
+          <td style="color:#2DD4BF;font-weight:700;">ADVISORY</td>
+          <td><div class="sev-row sev-ADVISORY unread short-s2"><span class="tick-txt">D01 02:25</span><span class="unit-col">PLANT</span><span>GRID-209</span></div></td>
+          <td><div class="sev-row sev-ADVISORY read short-s2"><span class="tick-txt">D01 02:25</span><span class="unit-col">PLANT</span><span>GRID-209</span></div></td>
+          <td><span class="swatch" style="background:#0F3435;"></span>#0F3435 / <span class="swatch" style="background:#2DD4BF;"></span>#2DD4BF / #5EEAD4 / #CCFBF1</td>
+          <td><span class="swatch" style="background:#0D191A;"></span>#0D191A / <span class="swatch" style="background:#1D403D;"></span>#1D403D / #52807A / #416661</td>
+        </tr>
+        <tr>
+          <td style="color:#38BDF8;font-weight:700;">INFO</td>
+          <td><div class="sev-row sev-INFO unread short-s2"><span class="tick-txt">D01 02:30</span><span class="unit-col">MET-001</span><span>WX-102</span></div></td>
+          <td><div class="sev-row sev-INFO read short-s2"><span class="tick-txt">D01 02:30</span><span class="unit-col">MET-001</span><span>WX-102</span></div></td>
+          <td><span class="swatch" style="background:#0E2F4D;"></span>#0E2F4D / <span class="swatch" style="background:#38BDF8;"></span>#38BDF8 / #BAE6FD / #E0F2FE</td>
+          <td><span class="swatch" style="background:#0C1722;"></span>#0C1722 / <span class="swatch" style="background:#1E3A52;"></span>#1E3A52 / #5C7E99 / #48647A</td>
+        </tr>
+        <tr>
+          <td style="color:#CBD5E1;font-weight:700;">LOTO</td>
+          <td><div class="sev-row sev-LOTO unread short-s2"><span class="tick-txt">D01 02:31</span><span class="unit-col">TUR-003</span><span>LOTO-101</span></div></td>
+          <td><div class="sev-row sev-LOTO read short-s2"><span class="tick-txt">D01 02:31</span><span class="unit-col">TUR-003</span><span>LOTO-101</span></div></td>
+          <td><span class="swatch" style="background:#3B4350;"></span>#3B4350 / <span class="swatch" style="background:#CBD5E1;"></span>#CBD5E1 / #FFFFFF / #E2E8F0</td>
+          <td><span class="swatch" style="background:#171B21;"></span>#171B21 / <span class="swatch" style="background:#333B47;"></span>#333B47 / #737D8C / #5B6472</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 2: CANONICAL CARD ANATOMY -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">SECTION 2 // CANONICAL REUSABLE CARD SPECIFICATIONS</div>
+        <div class="section-title">Short (S2), Long (L2 + H1) &amp; Info (I2) Blueprint + Clickable Sensor ID (P1)</div>
+        <div class="section-desc">
+          Exact WPF structure, Option H1 compact 4-field header on <span class="mono">Long (L2)</span>, and interactive Option P1 Sensor ID links (hover &amp; click any blue Sensor ID to test opening <span class="mono">SensorDetailWindow</span>).
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <!-- 1. SHORT CARD (S2) -->
+      <div class="spec-box">
+        <div>
+          <div class="spec-box-title">1. Short Card (<span class="mono">S2</span>) &bull; <span class="mono">WP_ALARMS_LIST</span></div>
+          <div class="spec-box-note">Compact 1-line rail row (click any sample below to toggle Unread / Read).</div>
+        </div>
+        <div class="rail-frame" style="margin:0 auto;">
+          <div class="rail-title">SCADA ALARMS (264px)</div>
+          <div class="rail-well" id="spec-short-demo"></div>
+        </div>
+        <ul class="spec-kv-list">
+          <li><strong>Grid Columns:</strong> <span class="mono">Auto</span> (<span class="mono">D## HH:MM</span>) | <span class="mono">*</span> (Tier-2 Asset, centered) | <span class="mono">Auto</span> (Alarm Code).</li>
+          <li><strong>Typography:</strong> <span class="mono">Consolas 10.5px</span> tabular; Unread = <span class="mono">Bold</span> + <span class="mono">2px</span> border; Read = <span class="mono">Normal</span> + <span class="mono">1px</span> dimmed border.</li>
+        </ul>
+      </div>
+
+      <!-- 2. LONG CARD (L2 + H1) -->
+      <div class="spec-box">
+        <div>
+          <div class="spec-box-title">2. Long Card (<span class="mono">L2 + H1</span>) &bull; All History &amp; Unit Feeds</div>
+          <div class="spec-box-note">Compact 4-field header: <span class="mono">Code | Sev | Asset | Source | Time</span> (click Sensor IDs to test P1).</div>
+        </div>
+        <div class="long-stack" id="spec-long-demo"></div>
+        <ul class="spec-kv-list">
+          <li><strong>Header (H1):</strong> Inline code pill + severity + <span class="mono">Asset</span> (<span class="mono">#2DD4BF</span>) + <span class="mono">Source</span> (clickable if Tier-4 Sensor) + <span class="mono">Day ## HH:MM</span>.</li>
+          <li><strong>Summary Body:</strong> Zero redundant Asset or Source repetition; concise factual readout only.</li>
+          <li><strong>Right Slot:</strong> <span class="mono">MainWindow</span> Alarms History = <span class="mono">Set Active</span>; <span class="mono">SensorDetail</span> &amp; <span class="mono">TurbineDetail</span> = Read-Only.</li>
+        </ul>
+      </div>
+
+      <!-- 3. INFO CARD (I2) -->
+      <div class="spec-box">
+        <div>
+          <div class="spec-box-title">3. Info Card (<span class="mono">I2</span>) &bull; <span class="mono">WP_ALARM_DETAIL_CARD</span></div>
+          <div class="spec-box-note">246px rail drawer with 4-tier spec grid &amp; P1 clickable Sensor ID in SOURCE row.</div>
+        </div>
+        <div style="width:248px;margin:0 auto;" id="spec-info-demo"></div>
+        <ul class="spec-kv-list">
+          <li><strong>4-Tier Spec Grid:</strong> <span class="mono">TIME</span>, <span class="mono">ASSET</span>, <span class="mono">TIER-3</span> (real compact controller ID), <span class="mono">SOURCE</span> (P1 clickable if real sensor), <span class="mono">READING</span>.</li>
+          <li><strong>Actions &amp; Debug:</strong> Only <span class="mono">Acknowledge This Alarm</span> button (zero navigation buttons). Engine/EventType hidden unless <span class="mono">-debug-ui</span> is ON.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: LIVE INTERACTIVE PLAYGROUND -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">SECTION 3 // LIVE INTERACTIVE CONSOLE PLAYGROUND</div>
+        <div class="section-title">Try It Live: Short Rail (S2) &rarr; Info Drawer (I2) &rarr; Long Feeds (L2 + H1) &rarr; P1 Clickable Sensor ID</div>
+        <div class="section-desc">
+          Click any alarm on the left rail to inspect it in <span class="mono">Info (I2)</span>, then click its blue Sensor ID (like <span class="mono">TUR-004-OIL-LVL</span> or <span class="mono">TUR-004-SMOKE-OPT</span>) in either <span class="mono">Info</span> or <span class="mono">Long</span> to open the simulated <span class="mono">SensorDetailWindow</span>. Notice <span class="mono">BRAKE-201</span> (<span class="mono">CMD: UNIT EMERGENCY</span>) and <span class="mono">LOTO-101</span> (<span class="mono">CMD: ENGAGE_LOTO</span>) stay plain non-clickable text.
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="scada-btn sm" onclick="ackAllPlayground()">ACK ALARMS</button>
+        <button class="scada-btn sm" onclick="resetPlayground()">Reset Playground</button>
+      </div>
+    </div>
+
+    <div class="playground">
+      <div class="rail-frame" style="width:274px;">
+        <div class="rail-title">SCADA ALARMS</div>
+        <div class="rail-well" id="pg-rail" style="min-height:220px;"></div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;">
+          <button class="scada-btn full" onclick="ackAllPlayground()">ACK ALARMS</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+            <button class="scada-btn sm">SILENCE (F9)</button>
+            <button class="scada-btn sm">MUTE (Ctrl+M)</button>
+          </div>
+          <button class="scada-btn sm full">Alerts Management...</button>
+        </div>
+        <div id="pg-info-slot" style="margin-top:8px;"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="surface-panel">
+          <div class="tab-banner">
+            <div>
+              <div class="tab-banner-title">MAINWINDOW // ALARMS HISTORY TAB (LONG L2 + H1 + SET ACTIVE)</div>
+              <div class="tab-banner-hint">Click any blue Sensor ID in the header to open SensorDetailWindow directly (Option P1).</div>
+            </div>
+            <div class="count-badge" id="pg-hist-count">0 Archived</div>
+          </div>
+          <div style="padding:10px;" id="pg-hist-list"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="surface-panel">
+            <div class="tab-banner">
+              <div>
+                <div class="tab-banner-title">TURBINEDETAIL // ACTIVE UNIT ALARMS (TUR-004 - READ-ONLY)</div>
+                <div class="tab-banner-hint">Canonical Long L2 + H1 card, Read-Only.</div>
+              </div>
+              <div class="count-badge" id="pg-tur-count">0 Active</div>
+            </div>
+            <div style="padding:10px;" id="pg-tur-list"></div>
+          </div>
+
+          <div class="surface-panel">
+            <div class="tab-banner">
+              <div>
+                <div class="tab-banner-title">SENSORDETAIL // ALERTS HISTORY (TUR-004-OIL-LVL - READ-ONLY)</div>
+                <div class="tab-banner-hint">Canonical Long L2 + H1 card, chronological per-sensor history.</div>
+              </div>
+              <div class="count-badge">2 Recorded</div>
+            </div>
+            <div style="padding:10px;" id="pg-sens-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: SECONDARY SURFACE CONSISTENCY -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">SECTION 4 // SECONDARY ALARM SURFACES</div>
+        <div class="section-title">Unified Pills, Badges &amp; Custom User Alerts Table</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="spec-box">
+        <div>
+          <div class="spec-box-title">Unit Alarm Pills (<span class="mono">WP_DETAIL_ALARM_PILL</span> &amp; <span class="mono">WP_TDET_ALARM_PILL</span>)</div>
+          <div class="spec-box-note">Exception-only coloring tinted by highest active severity; nominal stays neutral slate.</div>
+        </div>
+        <div class="pill-row">
+          <span class="alarm-pill" style="background:#2A1219;border-color:#FF4D6D;color:#FF4D6D;">1 EMERGENCY</span>
+          <span class="alarm-pill" style="background:#2A1219;border-color:#FF4D6D;color:#FF4D6D;">2 CRITICAL</span>
+          <span class="alarm-pill" style="background:#2C210E;border-color:#FACC15;color:#FDE047;">3 WARNING</span>
+          <span class="alarm-pill" style="background:#0F3435;border-color:#2DD4BF;color:#5EEAD4;">1 ADVISORY</span>
+          <span class="alarm-pill" style="background:#0E2F4D;border-color:#38BDF8;color:#BAE6FD;">1 INFO</span>
+          <span class="alarm-pill" style="background:#303742;border-color:#CBD5E1;color:#E2E8F0;">LOTO LOCKED</span>
+          <span class="alarm-pill" style="background:#0E151E;border-color:#263445;color:#8B9EB0;">0 ALARMS</span>
+        </div>
+      </div>
+
+      <div class="spec-box">
+        <div>
+          <div class="spec-box-title"><span class="mono">AlertsManagementWindow</span> (<span class="mono">USR-*</span> Rules Table)</div>
+          <div class="spec-box-note">Standard SCADA DataGrid (<span class="mono">Consolas 11px</span>, zebra striping, canonical severity colors).</div>
+        </div>
+        <table class="scada-table">
+          <thead>
+            <tr><th>Code</th><th>Sensor ID</th><th>Condition</th><th>Severity</th><th>State</th></tr>
+          </thead>
+          <tbody>
+            <tr><td style="color:#38BDF8;font-weight:700;">USR-1</td><td><span class="sensor-link" onclick="openSensorModal('SUB-001-XFMR-OIL')">SUB-001-XFMR-OIL</span></td><td>&gt;= 75.0 &deg;C</td><td style="color:#38BDF8;font-weight:700;">INFO</td><td style="color:#2DD4BF;font-weight:700;">ENABLED</td></tr>
+            <tr><td style="color:#FACC15;font-weight:700;">USR-2</td><td><span class="sensor-link" onclick="openSensorModal('TUR-004-OIL-LVL')">TUR-004-OIL-LVL</span></td><td>&lt;= 40.0 %</td><td style="color:#FACC15;font-weight:700;">WARNING</td><td style="color:#2DD4BF;font-weight:700;">ENABLED</td></tr>
+            <tr><td style="color:#FF4D6D;font-weight:700;">USR-3</td><td><span class="sensor-link" onclick="openSensorModal('BES-001-SYS-TEMP')">BES-001-SYS-TEMP</span></td><td>&gt;= 48.0 &deg;C</td><td style="color:#FF4D6D;font-weight:700;">CRITICAL</td><td style="color:#8B9EB0;font-weight:700;">DISABLED</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: LOCKED COPY GOVERNANCE -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-kicker">SECTION 5 // LOCKED COPY GOVERNANCE &amp; EMERGENCY EXCEPTIONS</div>
+        <div class="section-title">Strictly Factual Baseline &amp; Exhaustive Imperative Exception Registry</div>
+      </div>
+    </div>
+
+    <table class="scada-table">
+      <thead>
+        <tr><th style="width:195px;">Alarm Class</th><th style="width:135px;">Locked Policy</th><th>Canonical Copy Example (Zero Redundant Asset / Sensor Prefix)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="color:#FF4D6D;font-weight:700;">FIRE-901 / FIRE-902 / Substation &amp; BESS Fire</td><td><span class="gov-pill gov-imp">IMPERATIVE (911)</span></td><td>Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).</td></tr>
+        <tr><td style="color:#FF4D6D;font-weight:700;">BESS-401 (LFP Off-Gas H2 Venting)</td><td><span class="gov-pill gov-imp">IMPERATIVE (911)</span></td><td>LFP battery hydrogen off-gas concentration at 29.4 ppm H2 (threshold &gt;= 25.0 ppm H2). Dispatch Emergency Services (Fire / 911).</td></tr>
+        <tr><td style="color:#FF4D6D;font-weight:700;">EMS-901 / SAR-901 (Medical / Crew Injury)</td><td><span class="gov-pill gov-imp">IMPERATIVE (911)</span></td><td>Medical emergency reported on site. Dispatch Emergency Services (EMS / 911).</td></tr>
+        <tr><td style="color:#FF4D6D;font-weight:700;">EMERG-400 / PLANT EMERGENCY &amp; SYS ARM</td><td><span class="gov-pill gov-imp">HARD INTERLOCK</span></td><td>GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN. Mandatory 30-minute hold active.</td></tr>
+        <tr><td style="color:#FF4D6D;font-weight:700;">UNIT EMERGENCY &amp; Unit SYS ARM</td><td><span class="gov-pill gov-imp">HARD INTERLOCK</span></td><td>Post-emergency safety inspection and brake repair complete. SYS ARM required.</td></tr>
+        <tr><td style="color:#FF4D6D;font-weight:700;">SEC-401..418 (Forced Breach / Intrusion)</td><td><span class="gov-pill gov-fact">STRICTLY FACTUAL</span></td><td>West perimeter fence PIDS breach or fiber cut contact active. <em>(Operator evaluates threat vs. benign; zero 911 directive.)</em></td></tr>
+        <tr><td style="color:#E6EDF3;font-weight:700;">All Other Alarms (OEM, OT PLC, USR-*, CMD)</td><td><span class="gov-pill gov-fact">STRICTLY FACTUAL</span></td><td>Gearbox lubrication oil level at 14.2 % (critical threshold &lt;= 15.0 %).</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- MOCK-UP PLACEHOLDER MODAL (DEMONSTRATES REAL WPF CONSOLE ROUTING FOR OPTION P1) -->
+<div class="modal-backdrop" id="sensor-modal-backdrop" onclick="if(event.target===this) closeSensorModal()">
+  <div class="sensor-modal">
+    <div style="background:#2C210E;border:1px solid #F59E0B;border-radius:3px;padding:5px 9px;margin-bottom:10px;font-family:Consolas,monospace;font-size:10.5px;font-weight:700;color:#FDE047;">
+      MOCK-UP PLACEHOLDER POP-UP &bull; NOT A NEW GAME DIALOG
+    </div>
+    <div id="sm-target-banner" style="font-family:Consolas,monospace;font-size:11px;color:var(--teal);font-weight:700;margin-bottom:8px;">
+      IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow
+    </div>
+    <div class="sensor-modal-head">
+      <div class="sensor-status-box" id="sm-status">SENSOR</div>
+      <div>
+        <div id="sm-name" style="font-size:15px;font-weight:700;color:#F8FAFC;">Gearbox Oil Sump Level Sensor</div>
+        <div id="sm-sub" class="mono" style="font-size:11px;color:var(--muted);margin-top:2px;">TUR-004-OIL-LVL &bull; TUR-004-IO-DRVT &bull; TUR-004</div>
+      </div>
+      <button class="scada-btn sm" onclick="closeSensorModal()">&times;</button>
+    </div>
+    <div class="sensor-modal-card">
+      <div style="font-size:10px;font-weight:700;color:var(--muted);" id="sm-field-label">TARGET WPF CONSOLE &amp; CONTEXT</div>
+      <div id="sm-reading" class="mono" style="font-size:13.5px;font-weight:700;color:#F8FAFC;margin-top:3px;">SensorDetailWindow (src/ui/SensorDetailWindow.xaml)</div>
+    </div>
+    <div class="sensor-modal-card" id="sm-desc" style="font-size:11.5px;color:var(--muted);">
+      This HTML pop-up is strictly a browser mock-up placeholder. In the live WindPark WPF app, this click opens the existing standard console window directly (zero new dialogs, zero extra card buttons).
+    </div>
+    <div class="sensor-modal-footer">
+      <span class="mono" style="font-size:10.5px;color:var(--muted);" id="sm-footer-note">Option P1 Power-User Shortcut</span>
+      <button class="scada-btn" onclick="closeSensorModal()">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SENSOR_DIRECTORY = {
+    'TUR-004-SMOKE-OPT': { name: 'Nacelle Optical Smoke / Flame Detector', asset: 'TUR-004', ctrl: 'TUR-004-IO-NENV', reading: 'SMOKE / FIRE ACTIVE', status: 'EMERGENCY', color: '#FF4D6D', bg: '#2A1219' },
+    'TUR-004-OIL-LVL':   { name: 'Gearbox Oil Sump Level Sensor', asset: 'TUR-004', ctrl: 'TUR-004-IO-DRVT', reading: '14.2 %', status: 'CRITICAL', color: '#FF4D6D', bg: '#2A1219' },
+    'TUR-004-OIL-DEBRIS':{ name: 'Gearbox Inline Ferrous Debris Sensor', asset: 'TUR-004', ctrl: 'TUR-004-IO-DRVT', reading: '68.4 ppm', status: 'WARNING', color: '#FACC15', bg: '#2C210E' },
+    'TUR-004-CMS-VIB':   { name: 'Drivetrain CMS Vibration Accelerometer', asset: 'TUR-004', ctrl: 'TUR-004-RTU-CMS', reading: '6.8 mm/s', status: 'CRITICAL', color: '#FF4D6D', bg: '#2A1219' },
+    'FNC-001-PIDS':      { name: 'West Perimeter Fence Fiber-Optic PIDS', asset: 'FNC-001', ctrl: 'FNC-001-PIDS-PNL', reading: 'BREACH CONTACT', status: 'CRITICAL', color: '#FF4D6D', bg: '#2A1219' },
+    'SUB-001-XFMR-OIL':  { name: 'Main 138 kV Transformer Top-Oil Temp Probe', asset: 'SUB-001', ctrl: 'SUB-001-RTU-XFMR', reading: '75.8 C', status: 'INFO', color: '#38BDF8', bg: '#0E2F4D' },
+    'MET-001-RAIN':      { name: 'Site Tipping-Bucket Rain Gauge', asset: 'MET-001', ctrl: 'MET-001-RTU', reading: '1.2 mm/h', status: 'INFO', color: '#38BDF8', bg: '#0E2F4D' },
+    'BES-001-SYS-TEMP':  { name: 'BESS Bank Temperature Sensor', asset: 'BES-001', ctrl: 'BES-001-PLC-BMS', reading: '48.2 C', status: 'WARNING', color: '#FACC15', bg: '#2C210E' }
+  };
+
+  const INITIAL_ALARMS = [
+    {
+      id: 'evt-1', day: 1, hhmm: '02:18', code: 'FIRE-901', severity: 'EMERGENCY', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-IO-NENV', source: 'TUR-004-SMOKE-OPT', isSensor: true,
+      condition: 'Smoke / Fire Active',
+      summary: 'Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'TURBINE_FIRE_DETECTED', rawMeta: 'nacelleTempC: 118.4'
+    },
+    {
+      id: 'evt-2', day: 1, hhmm: '02:19', code: 'SEC-401', severity: 'CRITICAL', isLoto: false,
+      asset: 'FNC-001', controller: 'FNC-001-PIDS-PNL', source: 'FNC-001-PIDS', isSensor: true,
+      condition: 'Fence Breach Contact',
+      summary: 'West perimeter fence PIDS breach or fiber cut contact active.',
+      engine: 'WEATHER_SITE', eventType: 'PERIMETER_PIDS_BREACH', rawMeta: 'zone: WEST_PERIMETER'
+    },
+    {
+      id: 'evt-3', day: 1, hhmm: '02:20', code: 'GEAR-401', severity: 'CRITICAL', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-IO-DRVT', source: 'TUR-004-OIL-LVL', isSensor: true,
+      condition: '14.2 % (<= 15.0 %)',
+      summary: 'Gearbox lubrication oil level at 14.2 % (critical threshold <= 15.0 %).',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'SENSOR_THRESHOLD_CRITICAL', rawMeta: 'oilPct: 14.2'
+    },
+    {
+      id: 'evt-4', day: 1, hhmm: '02:21', code: 'BRAKE-201', severity: 'WARNING', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-IO-BRAK', source: 'CMD: UNIT EMERGENCY', isSensor: false,
+      condition: 'Disc Temp 245.0 C',
+      summary: 'E-Stop activated. Emergency braking engaged (disc temp 245.0 C). Breaker automatically opened to isolate unit. E-Stop safety interlock engaged; remote restart disabled.',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'TURBINE_EMERGENCY_STOP', rawMeta: 'brakeDiscTempC: 245.0'
+    },
+    {
+      id: 'evt-5', day: 1, hhmm: '02:22', code: 'GEAR-205', severity: 'WARNING', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-IO-DRVT', source: 'TUR-004-OIL-DEBRIS', isSensor: true,
+      condition: '68.4 ppm (>= 65.0 ppm)',
+      summary: 'Gearbox oil ferrous wear debris at 68.4 ppm (warning threshold >= 65.0 ppm).',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'SENSOR_THRESHOLD_WARNING', rawMeta: 'debrisPpm: 68.4'
+    },
+    {
+      id: 'evt-6', day: 1, hhmm: '02:25', code: 'VIB-401', severity: 'CRITICAL', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-RTU-CMS', source: 'TUR-004-CMS-VIB', isSensor: true,
+      condition: '6.8 mm/s (>= 6.0 mm/s)',
+      summary: 'Drivetrain CMS vibration at 6.8 mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'TURBINE_HIGH_VIBRATION_TRIP', rawMeta: 'vibMmS: 6.8'
+    },
+    {
+      id: 'evt-7', day: 1, hhmm: '02:27', code: 'USR-1', severity: 'INFO', isLoto: false,
+      asset: 'SUB-001', controller: 'SUB-001-RTU-XFMR', source: 'SUB-001-XFMR-OIL', isSensor: true,
+      condition: '75.8 C (>= 75.0 C)',
+      summary: 'Custom alert USR-1 triggered: measured 75.8 C (operator rule >= 75.0 C).',
+      engine: 'PLANT_BESS_GRID', eventType: 'USER_SENSOR_ALARM', rawMeta: 'ruleId: usr-001'
+    },
+    {
+      id: 'evt-8', day: 1, hhmm: '02:30', code: 'YAW-105', severity: 'INFO', isLoto: false,
+      asset: 'TUR-004', controller: 'TUR-004-PLC-YAWN', source: 'WO-0018', isSensor: false, isWorkOrder: true,
+      condition: 'Load Test PASSED',
+      summary: 'Yaw storm backup battery load test complete (TUR-004-YAW-BATT; SoC 96 %, cell health 91 %; 90-day test window reset).',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'YAW_BATTERY_TEST_COMPLETE', rawMeta: 'workOrderId: WO-0018'
+    },
+    {
+      id: 'evt-9', day: 1, hhmm: '02:31', code: 'LOTO-101', severity: 'LOTO', isLoto: true,
+      asset: 'TUR-003', controller: 'Control Room Interlock', source: 'CMD: ENGAGE_LOTO', isSensor: false,
+      condition: 'LOTO Engaged',
+      summary: 'Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged.',
+      engine: 'TURBINE_SUBSYSTEMS', eventType: 'LOTO_ENGAGED', rawMeta: 'lockState: LOCKED'
+    }
+  ];
+
+  let debugUi = false;
+  const specShortRead = { 'evt-5': true };
+  let pgActive = [];
+  let pgHistory = [];
+  let pgRead = {};
+  let pgSelectedId = 'evt-3';
+
+  function sevTier(a) { return a.isLoto ? 'LOTO' : a.severity; }
+  function shortTime(a) { return `D${String(a.day).padStart(2, '0')} ${a.hhmm}`; }
+  function longTime(a) { return `Day ${String(a.day).padStart(2, '0')} ${a.hhmm}`; }
+
+  function cardVars(tier) {
+    switch (tier) {
+      case 'EMERGENCY': case 'CRITICAL': return '--card-border:#FF4D6D;--badge-bg:#6E1020;--code-fg:#FFFFFF;--meta-fg:#FF4D6D;';
+      case 'WARNING': return '--card-border:#FACC15;--badge-bg:#423309;--code-fg:#FDE047;--meta-fg:#FACC15;';
+      case 'ADVISORY': return '--card-border:#2DD4BF;--badge-bg:#0F3435;--code-fg:#5EEAD4;--meta-fg:#2DD4BF;';
+      case 'INFO': return '--card-border:#38BDF8;--badge-bg:#0E2F4D;--code-fg:#BAE6FD;--meta-fg:#38BDF8;';
+      case 'LOTO': default: return '--card-border:#CBD5E1;--badge-bg:#3B4350;--code-fg:#FFFFFF;--meta-fg:#CBD5E1;';
+    }
+  }
+
+  function hasAssetConsole(asset) {
+    return /^(TUR|BES|SUB|FDR|GEN)-\d{3}$/.test(asset);
+  }
+  function isTrackedController(ctrl) {
+    return /^(TUR|BES|SUB|FDR|GEN|MET|CLV|FNC|GAT|ADM)-\d{3}-/.test(ctrl);
+  }
+  function renderAssetToken(asset) {
+    if (hasAssetConsole(asset)) {
+      const target = asset.startsWith('TUR-') ? 'TurbineDetailWindow' : 'BessGridControlWindow';
+      return `<span class="asset-link" title="Click to open ${target} for ${asset}" onclick="event.stopPropagation();openEntityModal('ASSET','${asset}')">${asset}</span>`;
+    }
+    return `<span style="color:#2DD4BF;font-weight:700;">${asset}</span>`;
+  }
+  function renderControllerToken(ctrl, asset) {
+    if (isTrackedController(ctrl)) {
+      return `<span class="ctrl-link" title="Click to open Sensors Matrix filtered to Tier-3 controller ${ctrl}" onclick="event.stopPropagation();openEntityModal('CONTROLLER','${ctrl}','${asset}')">${ctrl}</span>`;
+    }
+    return `<span>${ctrl}</span>`;
+  }
+  function renderSourceToken(a) {
+    if (a.isSensor) {
+      return `<span class="sensor-link" title="Click to open SensorDetailWindow for ${a.source}" onclick="event.stopPropagation();openSensorModal('${a.source}')">${a.source}</span>`;
+    }
+    if (a.isWorkOrder || /^WO-\d{4}$/.test(a.source)) {
+      return `<span class="wo-link" title="Click to open WorkOrderDetailWindow for ${a.source}" onclick="event.stopPropagation();openEntityModal('WORK_ORDER','${a.source}','${a.asset}')">${a.source}</span>`;
+    }
+    return `<span style="color:#CBD5E1;">${a.source}</span>`;
+  }
+
+  function renderShortS2(a, isRead, isSelected, clickExpr) {
+    const tier = sevTier(a);
+    return `<div class="sev-row sev-${tier} ${isRead ? 'read' : 'unread'}${isSelected ? ' selected-frame' : ''} short-s2" onclick="${clickExpr}">
+      <span class="tick-txt">${shortTime(a)}</span>
+      <span class="unit-col">${a.asset}</span>
+      <span>${a.code}</span>
+    </div>`;
+  }
+
+  function renderLongL2(a, actionHtml) {
+    const tier = sevTier(a);
+    const ackSuffix = a.ackHhmm ? ` | Ack Day ${String(a.day).padStart(2, '0')} ${a.ackHhmm}` : '';
+    return `<div class="long-l2" style="${cardVars(tier)}">
+      <div>
+        <div class="long-l2-head">
+          <span class="code-pill">${a.code}</span>
+          <span class="sev-label">${tier}</span>
+          <span style="color:#64748B;">&bull;</span>
+          ${renderAssetToken(a.asset)}
+          <span style="color:#64748B;">&bull;</span>
+          ${renderSourceToken(a)}
+          <span style="color:#64748B;">&bull;</span>
+          <span style="color:#8B9EB0;">${longTime(a)}${ackSuffix}</span>
+        </div>
+        <div class="long-summary">${a.summary}</div>
+      </div>
+      <div>${actionHtml || ''}</div>
+    </div>`;
+  }
+
+  function renderInfoI2(a, interactive) {
+    const tier = sevTier(a);
+    const closeBtn = interactive
+      ? `<button class="scada-btn info-close" onclick="closePgInfo()">&times;</button>`
+      : `<button class="scada-btn info-close" title="Close alarm details">&times;</button>`;
+    const ackBtn = interactive
+      ? `<button class="scada-btn full" onclick="ackSinglePlayground('${a.id}')">Acknowledge This Alarm</button>`
+      : `<button class="scada-btn full">Acknowledge This Alarm</button>`;
+
+    return `<div class="info-card" style="${cardVars(tier)}">
+      <div class="info-i2-banner">
+        <div>
+          <div class="info-code">${a.code}</div>
+          <div class="mono" style="font-size:10px;color:var(--code-fg);opacity:0.9;">${tier}</div>
+        </div>
+        ${closeBtn}
+      </div>
+      <div class="info-spec-grid">
+        <div class="k">Time</div><div class="v">${longTime(a)}</div>
+        <div class="k">Asset</div><div class="v asset">${renderAssetToken(a.asset)}</div>
+        <div class="k">Tier-3</div><div class="v">${renderControllerToken(a.controller, a.asset)}</div>
+        <div class="k">Source</div><div class="v">${renderSourceToken(a)}</div>
+        <div class="k">Reading</div><div class="v">${a.condition}</div>
+      </div>
+      <div class="info-summary-box">${a.summary}</div>
+      <div class="debug-box">
+        <div class="dbg-tag">[-debug-ui ONLY]</div>
+        <div>${a.engine} / ${a.eventType}</div>
+        <div>${a.rawMeta}</div>
+      </div>
+      ${ackBtn}
+    </div>`;
+  }
+
+  function openEntityModal(kind, id, parentAsset) {
+    const st = document.getElementById('sm-status');
+    const banner = document.getElementById('sm-target-banner');
+    const nameEl = document.getElementById('sm-name');
+    const subEl = document.getElementById('sm-sub');
+    const readEl = document.getElementById('sm-reading');
+    const descEl = document.getElementById('sm-desc');
+    const footEl = document.getElementById('sm-footer-note');
+
+    if (kind === 'ASSET') {
+      const isTur = id.startsWith('TUR-');
+      const winName = isTur ? 'TurbineDetailWindow' : 'BessGridControlWindow';
+      const xaml = isTur ? 'src/ui/TurbineDetailWindow.xaml' : 'src/ui/BessGridControlWindow.xaml';
+      st.textContent = isTur ? 'TURBINE' : 'PLANT';
+      st.style.color = '#2DD4BF'; st.style.borderColor = '#2DD4BF'; st.style.background = '#0F3435';
+      banner.textContent = `IN REAL WPF APP, THIS CLICK OPENS: ${winName}`;
+      nameEl.textContent = isTur ? `${id} - Standard Turbine Detail Console` : `${id} - Standard BESS & Switchyard Console`;
+      subEl.textContent = `Tier-2 Asset Token  •  ${id}`;
+      readEl.textContent = `${winName} (${xaml})`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} directly opens the existing standard ${winName} focused on ${id}.`;
+      footEl.textContent = 'Option P1: Tier-2 Asset Console Shortcut';
+    } else if (kind === 'CONTROLLER') {
+      st.textContent = 'TIER-3 OT';
+      st.style.color = '#C4B5FD'; st.style.borderColor = '#A855F7'; st.style.background = '#25193B';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: MainWindow -> Sensors Tab (Filtered to Controller)';
+      nameEl.textContent = `${id} - Tracked Tier-3 OT Controller`;
+      subEl.textContent = `Tier-3 PLC/RTU/IED  •  Host Asset: ${parentAsset || id.slice(0, 7)}`;
+      readEl.textContent = `WP_TAB_SENSORS filtered to ControllerModuleId = ${id}`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} switches to the standard Sensors Matrix filtered to all Tier-4 child sensors wired to ${id} (with live controller supervision status).`;
+      footEl.textContent = 'Option P1: Tier-3 OT Controller Filter Shortcut';
+    } else if (kind === 'WORK_ORDER') {
+      st.textContent = 'WORK ORDER';
+      st.style.color = '#93C5FD'; st.style.borderColor = '#38BDF8'; st.style.background = '#0E2F4D';
+      banner.textContent = 'IN REAL WPF APP, THIS CLICK OPENS: WorkOrderDetailWindow (Standard Work Order Details Page)';
+      nameEl.textContent = `${id} - Standard CMMS Work Order Details`;
+      subEl.textContent = `CMMS Work Order  •  Target Asset: ${parentAsset || 'SITE'}`;
+      readEl.textContent = `WorkOrderDetailWindow (src/ui/WorkOrderDetailWindow.xaml)`;
+      descEl.textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${id} directly opens the standard WorkOrderDetailWindow showing crew assignment, status, links, cost, and full ticket log (replaces generic "Field Crew Test" labels consistently across tests, inspections, security patrols, and maintenance).`;
+      footEl.textContent = 'Option P1: CMMS Work Order Details Shortcut';
+    }
+    document.getElementById('sensor-modal-backdrop').classList.add('open');
+  }
+
+  function openSensorModal(sid) {
+    const info = SENSOR_DIRECTORY[sid] || { name: 'SCADA Telemetry Sensor', asset: sid.slice(0, 7), ctrl: 'OT-CTRL', reading: 'ACTIVE', status: 'SENSOR', color: '#38BDF8', bg: '#0E2F4D' };
+    const st = document.getElementById('sm-status');
+    st.textContent = info.status;
+    st.style.color = info.color;
+    st.style.borderColor = info.color;
+    st.style.background = info.bg;
+    document.getElementById('sm-target-banner').textContent = 'IN REAL WPF APP, THIS CLICK OPENS: SensorDetailWindow (Standard Sensor Details Page)';
+    document.getElementById('sm-name').textContent = `${sid} - ${info.name}`;
+    document.getElementById('sm-sub').textContent = `Tier-4 Sensor  •  Controller: ${info.ctrl}  •  Asset: ${info.asset}`;
+    document.getElementById('sm-reading').textContent = `SensorDetailWindow (src/ui/SensorDetailWindow.xaml)  |  Live: ${info.reading}`;
+    document.getElementById('sm-desc').textContent = `Mock-up placeholder only. In the live WindPark WPF app, clicking ${sid} opens the existing standard SensorDetailWindow directly (history graph, polling latency, OEM/USR monitors, and alerts history).`;
+    document.getElementById('sm-footer-note').textContent = 'Option P1: Tier-4 Sensor Details Shortcut';
+    document.getElementById('sensor-modal-backdrop').classList.add('open');
+  }
+
+  function closeSensorModal() {
+    document.getElementById('sensor-modal-backdrop').classList.remove('open');
+  }
+
+  function renderStaticBlueprint() {
+    const shortSampleIds = ['evt-1', 'evt-3', 'evt-4', 'evt-5', 'evt-7', 'evt-9'];
+    document.getElementById('spec-short-demo').innerHTML = shortSampleIds.map(id => {
+      const a = INITIAL_ALARMS.find(x => x.id === id);
+      return renderShortS2(a, !!specShortRead[id], id === 'evt-3', `toggleSpecShort('${id}')`);
+    }).join('');
+
+    const histSample = { ...INITIAL_ALARMS[4], ackHhmm: '02:28' };
+    document.getElementById('spec-long-demo').innerHTML = `
+      <div class="mono" style="font-size:10px;color:var(--muted);">SENSOR-TRIGGERED (CLICKABLE SENSOR ID)</div>
+      ${renderLongL2(histSample, `<button class="scada-btn sm">Set Active</button>`)}
+      <div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">WORK ORDER / FIELD CREW TEST (CLICKABLE WO-ID)</div>
+      ${renderLongL2(INITIAL_ALARMS[7], '')}
+      <div class="mono" style="font-size:10px;color:var(--muted);margin-top:3px;">COMMAND-TRIGGERED (PLAIN CMD SOURCE)</div>
+      ${renderLongL2(INITIAL_ALARMS[3], '')}
+    `;
+
+    document.getElementById('spec-info-demo').innerHTML = renderInfoI2(INITIAL_ALARMS[2], false);
+  }
+
+  function toggleSpecShort(id) { specShortRead[id] = !specShortRead[id]; renderStaticBlueprint(); }
+
+  function initPlayground() {
+    pgActive = INITIAL_ALARMS.slice(0, 7).map(a => ({ ...a }));
+    pgHistory = INITIAL_ALARMS.slice(7).map(a => ({ ...a, ackHhmm: '02:34' }));
+    pgRead = { 'evt-3': true, 'evt-5': true };
+    pgSelectedId = 'evt-3';
+  }
+
+  function renderPlayground() {
+    const rail = document.getElementById('pg-rail');
+    rail.innerHTML = pgActive.length === 0
+      ? `<div style="padding:18px 8px;text-align:center;color:var(--muted);font-size:11px;">No active SCADA alarms.</div>`
+      : pgActive.map(a => renderShortS2(a, !!pgRead[a.id], pgSelectedId === a.id, `selectPgAlarm('${a.id}')`)).join('');
+
+    const sel = pgActive.find(a => a.id === pgSelectedId);
+    document.getElementById('pg-info-slot').innerHTML = sel ? renderInfoI2(sel, true) : '';
+
+    document.getElementById('pg-hist-count').textContent = `${pgHistory.length} Archived`;
+    document.getElementById('pg-hist-list').innerHTML = pgHistory.length === 0
+      ? `<div style="padding:14px;text-align:center;color:var(--muted);font-size:11px;">No acknowledged alarms in history.</div>`
+      : `<div class="long-stack">${pgHistory.map(a => renderLongL2(a, `<button class="scada-btn sm" onclick="reactivatePgAlarm('${a.id}')">Set Active</button>`)).join('')}</div>`;
+
+    const turAlarms = pgActive.filter(a => a.asset === 'TUR-004');
+    document.getElementById('pg-tur-count').textContent = `${turAlarms.length} Active`;
+    document.getElementById('pg-tur-list').innerHTML = turAlarms.length === 0
+      ? `<div style="padding:12px;text-align:center;color:var(--muted);font-size:11px;">No active SCADA alarms on TUR-004.</div>`
+      : `<div class="long-stack">${turAlarms.map(a => renderLongL2(a, '')).join('')}</div>`;
+
+    const sensSamples = [
+      INITIAL_ALARMS[2],
+      { ...INITIAL_ALARMS[2], id: 'evt-oil-warn', hhmm: '01:52', code: 'GEAR-201', severity: 'WARNING', condition: '28.6 % (<= 30.0 %)', summary: 'Gearbox lubrication oil level at 28.6 % (warning threshold <= 30.0 %).' }
+    ];
+    document.getElementById('pg-sens-list').innerHTML = `<div class="long-stack">${sensSamples.map(a => renderLongL2(a, '')).join('')}</div>`;
+  }
+
+  function selectPgAlarm(id) { pgRead[id] = true; pgSelectedId = id; renderPlayground(); }
+  function closePgInfo() { pgSelectedId = null; renderPlayground(); }
+  function ackSinglePlayground(id) {
+    const idx = pgActive.findIndex(a => a.id === id);
+    if (idx < 0) return;
+    const [item] = pgActive.splice(idx, 1);
+    item.ackHhmm = '02:35';
+    pgHistory.unshift(item);
+    if (pgSelectedId === id) pgSelectedId = null;
+    renderPlayground();
+  }
+  function ackAllPlayground() {
+    while (pgActive.length > 0) { const item = pgActive.shift(); item.ackHhmm = '02:35'; pgHistory.unshift(item); }
+    pgSelectedId = null;
+    renderPlayground();
+  }
+  function reactivatePgAlarm(id) {
+    const idx = pgHistory.findIndex(a => a.id === id);
+    if (idx < 0) return;
+    const [item] = pgHistory.splice(idx, 1);
+    delete item.ackHhmm;
+    pgRead[item.id] = false;
+    pgActive.unshift(item);
+    pgSelectedId = item.id;
+    renderPlayground();
+  }
+  function resetPlayground() { initPlayground(); renderPlayground(); }
+  function toggleDebugMode() {
+    debugUi = !debugUi;
+    document.body.classList.toggle('debug-ui', debugUi);
+    const btn = document.getElementById('btn-debug-toggle');
+    btn.textContent = debugUi ? '-debug-ui: ON' : '-debug-ui: OFF';
+    btn.classList.toggle('active', debugUi);
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSensorModal(); });
+  initPlayground();
+  renderStaticBlueprint();
+  renderPlayground();
+</script>
+</body>
+</html>

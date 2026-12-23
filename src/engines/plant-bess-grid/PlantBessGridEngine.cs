@@ -496,12 +496,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-403",
-                    Summary: $"SUB-001: Station auxiliary bus de-energized ({causeSummary}). Remote SCADA controls locked out.",
+                    Summary: "Station auxiliary bus de-energized (0 V). Remote SCADA switching disabled.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                        ["sensorId"] = "SUB-001-DC-125V",
-                        ["sensorSource"] = "Station 125 V DC Control Bus Voltage (SUB-001-RTU-AUX)"
+                        ["sensorId"] = "SUB-001-AUX-BUSV",
+                        ["readingDisplay"] = "0 V AC (de-energized)",
+                        ["sensorSource"] = "Station Auxiliary 480 V Bus Voltage (SUB-001-RTU-AUX)"
                     }));
             }
         }
@@ -570,8 +571,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             Severity: AlarmSeverity.CRITICAL,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "MAR-401",
-                            Summary: "FDR-001: Subsea 66 kV collector cable ground-fault / anchor drag protective trip.",
-                            Metadata: new Dictionary<string, string> { ["sensorSource"] = "Feeder A Protection IED (FDR-001-IED-01)" }));
+                            Summary: "Subsea 66 kV collector cable ground fault detected. Feeder breaker automatically opened to isolate feeder; remote reclose disabled.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = "FDR-001-IED",
+                                ["sensorSource"] = "Subsea Feeder Relay"
+                            }));
                     }
                 }
                 else if (string.Equals(eid, "nuclear-baseload-scram-capacity-call", StringComparison.OrdinalIgnoreCase))
@@ -667,13 +672,21 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: isPsps ? "PSPS-401" : "GRID-401",
                         Summary: isPsps
-                            ? "SUB-001: Utility PSPS de-energized 138 kV transmission line. POI breaker opened."
-                            : "SUB-001: Regional 138 kV utility grid blackout. Transmission voltage lost, POI breaker opened.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorSource"] = "POI 138kV Protection & Synchroscope IED (SUB-001-IED-POI)"
-                        }));
+                            ? "Utility Public Safety Power Shutoff (PSPS) active on 138 kV transmission line. Line de-energized; POI breaker automatically opened to isolate substation."
+                            : "138 kV utility transmission voltage lost (0.0 kV). POI breaker automatically opened to isolate substation.",
+                        Metadata: isPsps
+                            ? new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = "SUB-001-IED-POI",
+                                ["sensorSource"] = "Utility Dispatch PSPS"
+                            }
+                            : new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = "SUB-001-IED-POI",
+                                ["sensorId"] = "SUB-001-POI-SYNC",
+                                ["readingDisplay"] = "0.0 kV (Grid Loss)",
+                                ["sensorSource"] = "POI ANSI 25 Synchroscope (SUB-001-IED-POI)"
+                            }));
                 }
             }
             else if (ev.EventType == "INTERNAL_WRENCH_EFFECT" && ev.Metadata!.TryGetValue("targetEntityId", out var wTarget))
@@ -761,20 +774,21 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     targetPosture = null;
                     postureTicksRemaining = 0;
 
-                    // BL-081 Step 1: Immediate GENERAL ALARM CRITICAL alert (triggers ANSI S3.41 klaxon) + crew evacuation broadcast.
+                    // BL-081 Step 1: Immediate GENERAL ALARM EMERGENCY alert (triggers ANSI S3.41 klaxon) + crew evacuation broadcast.
                     emitted.Add(new EventEnvelope(
                         EventId: $"plant-emerg-init-t{input.Tick}",
                         Tick: input.Tick,
                         SourceEngine: EngineId.PLANT_BESS_GRID,
                         TargetEntityId: "SUB-001",
                         EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
-                        Severity: AlarmSeverity.CRITICAL,
+                        Severity: AlarmSeverity.EMERGENCY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "EMERG-400",
                         Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
                         Metadata: new Dictionary<string, string>
                         {
-                            ["sensorSource"] = "Plant Emergency Shutdown Annunciator (SUB-001-IED-POI)",
+                            ["commandSource"] = "PLANT EMERGENCY",
+                            ["sensorSource"] = "CMD: PLANT EMERGENCY",
                             ["controllerModuleId"] = "SUB-001-IED-POI"
                         }));
 
@@ -1033,7 +1047,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "AUX-202",
-                        Summary: "SUB-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS unavailable, locked out, or SoC <= 10%."));
+                        Summary: "Aux bus transfer to BESS Islanded PCS rejected. BESS unavailable, fault interlock engaged, or SoC <= 10.0 %.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["commandSource"] = "SET_AUX_BUS",
+                            ["sensorSource"] = "CMD: SET_AUX_BUS"
+                        }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         input.Tick,
                         EngineId.PLANT_BESS_GRID,
@@ -1678,9 +1697,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-106",
                     Summary: nextManualPoiCap.HasValue
-                        ? $"[SUB-001] Operator Manual POI Export Cap set to {nextManualPoiCap.Value:F1} MW."
-                        : "[SUB-001] Operator Manual POI Export Cap cleared.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)" }));
+                        ? $"Manual POI export ceiling set to {nextManualPoiCap.Value:F1} MW."
+                        : "Manual POI export ceiling cleared.",
+                    Metadata: new Dictionary<string, string>
+                    {
+                        ["commandSource"] = "SET_MANUAL_POI_CAP",
+                        ["sensorSource"] = "CMD: SET_MANUAL_POI_CAP"
+                    }));
             }
             else if (cmd.CommandType == CommandType.EXPAND_BESS_BLOCK)
             {
@@ -1921,14 +1944,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "ISO_AGC_CURTAILMENT_ENGAGED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-206",
-                    Summary: $"SYSOP: Utility AGC active-power curtailment order active. POI export cap: {maxExportMw:F1} MW.",
+                    Summary: $"Utility AGC active-power curtailment order active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
+                        ["sensorSource"] = "Utility AGC Dispatch"
                     }));
             }
             else if (prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
@@ -1960,14 +1983,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "TRANSMISSION_CONGESTION_ENGAGED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GRID-207",
-                    Summary: $"SYSOP: Local 138 kV transmission line congestion active. POI export cap: {maxExportMw:F1} MW.",
+                    Summary: $"Local 138 kV transmission line congestion active. Plant POI export ceiling automatically reduced to {maxExportMw:F1} MW.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = "SUB-001-IED-POI",
-                        ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)"
+                        ["sensorSource"] = "Transmission Congestion"
                     }));
             }
         }
@@ -2406,15 +2429,16 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 SourceEngine: EngineId.PLANT_BESS_GRID,
                 TargetEntityId: "SUB-001",
                 EventType: "POI_RAMP_RATE_VIOLATION",
-                Severity: AlarmSeverity.WARNING,
+                Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "GRID-208",
                 Summary: uncappedTargetPoiMw > prev.PoiExportMw
-                    ? $"SUB-001: POI upward ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. PPC clamped export to {totalMw:F2} MW ($500 utility penalty)."
-                    : $"SUB-001: POI downward ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. Export dropped to {totalMw:F2} MW ($500 utility penalty).",
+                    ? $"POI ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. PPC automatically clamped plant export to {totalMw:F2} MW ($500 utility penalty)."
+                    : $"POI downward ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. Plant export dropped to {totalMw:F2} MW ($500 utility penalty).",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["sensorSource"] = "POI 138kV Protection & PPC Controller (SUB-001-IED-POI)",
+                    ["controllerModuleId"] = "SUB-001-IED-POI",
+                    ["sensorSource"] = "Plant Power Controller",
                     ["costUsd"] = "500"
                 }));
         }
@@ -2783,26 +2807,28 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 ancillaryReactiveRevenueUsd = Math.Round(alignedMvar * 6.50 * tickHours, 2);
             }
 
-            // Utility POI voltage deviation penalty (GRID-209) if outside 0.95..1.05 p.u. during high reactive demand (lull/storm)
+            // Utility POI voltage deviation penalty (GRID-210, resolved collision with ISO Capacity Call GRID-209)
             if ((calmLull || stormHighWind) && Math.Abs(poiVoltagePu - 1.0) >= 0.05)
             {
                 voltageDeviationPenaltyUsd = Math.Round(120.0 * tickHours, 2);
                 if (Math.Abs(prev.PoiVoltagePu - 1.0) < 0.05)
                 {
                     emitted.Add(new EventEnvelope(
-                        EventId: $"grid-209-t{input.Tick}",
+                        EventId: $"grid-210-t{input.Tick}",
                         Tick: input.Tick,
                         SourceEngine: EngineId.PLANT_BESS_GRID,
                         TargetEntityId: "SUB-001",
                         EventType: "POI_VOLTAGE_DEVIATION_PENALTY",
-                        Severity: AlarmSeverity.ADVISORY,
+                        Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-209",
-                        Summary: $"SUB-001: 138 kV POI bus voltage deviated to {poiVoltagePu:F3} p.u. (target 0.95–1.05; reactive deficit {unmetMvar:F1} MVAr). Engage Auto Q(V) or WindFREE™ STATCOM to earn ancillary revenue and avoid penalties.",
+                        AlarmCode: "GRID-210",
+                        Summary: $"138 kV POI bus voltage at {poiVoltagePu:F3} p.u. (nominal band 0.950 to 1.050 p.u.; reactive deficit {unmetMvar:F1} MVAr).",
                         Metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = "SUB-001-IED-POI",
-                            ["sensorSource"] = "138 kV POI Voltage & Reactive Monitor (SUB-001-IED-POI)"
+                            ["sensorId"] = "SUB-001-POI-KV",
+                            ["readingDisplay"] = $"{poiVoltagePu:F3} p.u. (band 0.950..1.050)",
+                            ["sensorSource"] = "138 kV POI Bus Voltage Sensor (SUB-001-IED-POI)"
                         }));
                 }
             }

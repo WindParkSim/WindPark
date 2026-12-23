@@ -15,6 +15,8 @@
   "ratedWindSpeedMps": 11.0,
   "cutOutWindSpeedMps": 25.0,
   "reCutInWindSpeedMps": 20.0,
+  "nominalSpinDownTicks": 5,
+  "nominalSpinUpTicks": 3,
   "capexUsd": 2800000,
   "baseAnnualOpexUsd": 92000,
   "enabledSubsystems": [

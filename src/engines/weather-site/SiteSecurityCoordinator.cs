@@ -636,9 +636,9 @@ internal static class SiteSecurityCoordinator
                         ShelterInPlaceActive = true,
                         ElapsedTicks = inc.ElapsedTicks + 1
                     };
-                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-902", AlarmSeverity.CRITICAL,
+                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-902", AlarmSeverity.EMERGENCY,
                         "SECURITY_ARMED_ASSAULT_LOCKDOWN",
-                        $"{inc.ZoneId}: Facility Security Lockdown activated. Active sentry encountered armed intruder at {inc.ZoneId}.");
+                        "Facility security lockdown active: armed individual reported on site. Field crews sheltering in place.");
                     continue;
                 }
 
@@ -1116,9 +1116,9 @@ internal static class SiteSecurityCoordinator
                     AlarmCode: null,
                     Summary: "Intruder published avian/bat strike footage online (-22 public sentiment).",
                     Metadata: new Dictionary<string, string> { ["delta"] = "-22.0" }));
-                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-209", AlarmSeverity.WARNING,
+                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-309", AlarmSeverity.WARNING,
                     "SECURITY_PUBLIC_SENTIMENT_IMPACT",
-                    $"{inc.ZoneId}: Unintercepted trespasser photographed avian/bat strikes and published media online.");
+                    "Unintercepted trespasser photographed avian/bat strikes and published media online.");
                 return inc with
                 {
                     Stage = SecurityIncidentStage.RESOLVED,
@@ -1142,9 +1142,9 @@ internal static class SiteSecurityCoordinator
                         Summary: "Graffiti defacement (-5 public sentiment).",
                         Metadata: new Dictionary<string, string> { ["delta"] = "-5.0" }));
                     EmitFinancialLoss(emitted, tick, targetId, cleanupUsd, "DEFACEMENT_GRAFFITI");
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-209", AlarmSeverity.WARNING,
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-309", AlarmSeverity.WARNING,
                         "SECURITY_DEFACEMENT_GRAFFITI",
-                        $"{targetId}: Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost).");
+                        $"Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost).");
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,
@@ -1160,9 +1160,9 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = Math.Round(10_000.0 + (rng.NextUnitDouble() * 9_000.0), 0);
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "THEFT");
                     EmitTargetImpact(emitted, tick, targetId, "THEFT_TRIP", inc.ZoneId);
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-409", AlarmSeverity.CRITICAL,
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-429", AlarmSeverity.CRITICAL,
                         "SECURITY_THEFT_LOSS",
-                        $"{targetId}: Copper and equipment theft (${lossUsd:N0} loss). Grounding/feeder cabling cut.");
+                        $"Copper and equipment theft (${lossUsd:N0} loss). Grounding/feeder cabling cut.");
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,
@@ -1178,9 +1178,9 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = Math.Round(12_000.0 + (rng.NextUnitDouble() * 13_000.0), 0);
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "VANDALISM");
                     EmitTargetImpact(emitted, tick, targetId, "VANDALISM_TRIP", inc.ZoneId);
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-409", AlarmSeverity.CRITICAL,
+                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-429", AlarmSeverity.CRITICAL,
                         "SECURITY_VANDALISM_DAMAGE",
-                        $"{targetId}: Vandalism damage (${lossUsd:N0} loss). Control enclosure damaged, {targetId} tripped offline.");
+                        $"Vandalism damage (${lossUsd:N0} loss). Control enclosure damaged; breaker automatically opened to isolate unit.");
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,

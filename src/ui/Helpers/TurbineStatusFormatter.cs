@@ -59,20 +59,22 @@ public static class TurbineStatusFormatter
             var (badge, text) = unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => (
-                    "SPIN-DOWN PARK",
-                    $"Spin-down active. Feathering blades to stop (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
+                    unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPIN-DOWN PARK",
+                    unit.SpinDownEmergencyBraking
+                        ? $"Emergency spin-down active. Heavy braking and feathering blades (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."
+                        : $"Spin-down active. Feathering blades to stop (Pitch {tel.PitchAngleDeg:F0}°, Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => (
                     "BREAKER TRIP",
-                    "Spin-down active. Generator at 0.0 MW, opening MV unit breaker."),
+                    $"Spin-down active. Generator unloaded to 0.0 MW, opening MV unit breaker (Rotor {tel.RotorRpm:F1} RPM)."),
                 TurbineTransitionPhase.SPINNING_DOWN_BRAKE => (
                     "ENGAGING BRAKE",
-                    "Rotor stopped. Engaging mechanical holding brake."),
+                    $"Mechanical holding brake arresting rotor (Rotor {tel.RotorRpm:F1} RPM, Disc {tel.BrakeDiscTempC:F0}°C, ~{rem} min)."),
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => (
                     "STARTING UP",
-                    $"Startup active. Releasing mechanical brake and pitching out of feather (~{rem} min)."),
+                    $"Startup active. Releasing mechanical brake and pitching out of feather (Rotor {tel.RotorRpm:F1} RPM, ~{rem} min)."),
                 TurbineTransitionPhase.STARTING_GRID_SYNC => (
                     "GRID SYNC",
-                    $"Accelerating rotor ({tel.RotorRpm:F1} RPM). Synchronizing phase with {unit.FeederId} breaker."),
+                    $"Accelerating rotor ({tel.RotorRpm:F1} RPM). Synchronizing phase with {unit.FeederId} breaker (~{rem} min)."),
                 TurbineTransitionPhase.PLC_REBOOTING => (
                     "PLC REBOOTING",
                     $"Turbine PLC cycling and running relay self-test (~{rem} min)."),

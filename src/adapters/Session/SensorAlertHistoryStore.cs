@@ -43,6 +43,18 @@ public sealed class SensorAlertHistoryStore
             && !string.IsNullOrWhiteSpace(src)
                 ? src
                 : ev.SourceEngine.ToString();
+        string? controllerId = ev.Metadata is not null && ev.Metadata.TryGetValue("controllerModuleId", out var ctrl) && !string.IsNullOrWhiteSpace(ctrl)
+            ? ctrl.Trim()
+            : null;
+        string? workOrderId = ev.Metadata is not null && ev.Metadata.TryGetValue("workOrderId", out var wo) && !string.IsNullOrWhiteSpace(wo)
+            ? wo.Trim()
+            : null;
+        string? readingDisplay = ev.Metadata is not null && ev.Metadata.TryGetValue("readingDisplay", out var rdg) && !string.IsNullOrWhiteSpace(rdg)
+            ? rdg.Trim()
+            : null;
+        bool isLoto = ev.Metadata is not null
+            && ev.Metadata.TryGetValue("isLoto", out var lotoFlag)
+            && string.Equals(lotoFlag, "true", StringComparison.OrdinalIgnoreCase);
 
         var record = new SensorAlertRecord(
             EventId: ev.EventId,
@@ -52,7 +64,12 @@ public sealed class SensorAlertHistoryStore
             AlarmCode: code,
             Severity: ev.Severity,
             Summary: ev.Summary,
-            SensorSource: source);
+            SensorSource: source,
+            HostEntityId: ev.TargetEntityId,
+            ControllerModuleId: controllerId,
+            WorkOrderId: workOrderId,
+            ReadingDisplay: readingDisplay,
+            IsLoto: isLoto);
 
         lock (_lock)
         {
@@ -146,10 +163,67 @@ public sealed class SensorAlertHistoryStore
 
         if (isTurbine)
         {
-            if (code.StartsWith("GEAR-2", StringComparison.OrdinalIgnoreCase)
+            if (code.Equals("GEAR-205", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-OIL-DEBRIS");
+            }
+            else if (code.Equals("GBX-204", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-OIL-TEMP");
+            }
+            else if (code.StartsWith("GEAR-2", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("GEAR-4", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add($"{target}-OIL-LVL");
+            }
+            else if (code.Equals("ROTOR-501", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-GEAR-SPD");
+            }
+            else if (code.StartsWith("THERM-", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-STAT-RTD");
+            }
+            else if (code.StartsWith("CONV-", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-CONV-TMP");
+            }
+            else if (code.Equals("PITCH-402", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-PITCH-ASYM");
+            }
+            else if (code.StartsWith("PITCH-", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-PITCH-RESV");
+            }
+            else if (code.Equals("ICE-201", StringComparison.OrdinalIgnoreCase)
+                || code.Equals("ICE-401", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-ICE-DET");
+            }
+            else if (code.Equals("HTR-401", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-HEAT-RLY");
+            }
+            else if (code.Equals("HVAC-401", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-HVAC-RUN");
+            }
+            else if (code.Equals("HVAC-402", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-DAMP-POS");
+            }
+            else if (code.Equals("COOL-201", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-AIR-FILT");
+            }
+            else if (code.Equals("YAW-205", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-YAW-BATT");
+            }
+            else if (code.Equals("YAW-405", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add($"{target}-YAW-ERR");
             }
             else if (code.StartsWith("GEAR-5", StringComparison.OrdinalIgnoreCase)
                 || code.StartsWith("VIB-", StringComparison.OrdinalIgnoreCase))
@@ -246,18 +320,43 @@ public sealed class SensorAlertHistoryStore
             {
                 result.Add("BES-001-SYS-SOC");
             }
-            else if (code.Equals("XFMR-201", StringComparison.OrdinalIgnoreCase))
+            else if (code.Equals("XFMR-201", StringComparison.OrdinalIgnoreCase)
+                || code.Equals("XFMR-401", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add("SUB-001-XFMR-OIL");
             }
-            else if (code.Equals("XFMR-202", StringComparison.OrdinalIgnoreCase))
+            else if (code.Equals("XFMR-202", StringComparison.OrdinalIgnoreCase)
+                || code.Equals("XFMR-402", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add("SUB-001-XFMR-DGA");
             }
-            else if (code.StartsWith("GRID-", StringComparison.OrdinalIgnoreCase)
-                || code.StartsWith("POI-", StringComparison.OrdinalIgnoreCase))
+            else if (code.Equals("GRID-210", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("SUB-001-POI-KV");
+            }
+            else if (code.Equals("AUX-403", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("SUB-001-AUX-BUSV");
+            }
+            else if (code.Equals("AUX-401", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("GEN-001-AUX-DSL");
+            }
+            else if (code.Equals("AUX-402", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("GEN-001-BATT-V");
+            }
+            else if (code.Equals("AUX-404", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("GEN-001-DSL-HRS");
+            }
+            else if (code.Equals("GRID-401", StringComparison.OrdinalIgnoreCase))
             {
                 result.Add("SUB-001-POI-SYNC");
+            }
+            else if (code.Equals("GRID-215", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Add("SUB-001-POI-DLR");
             }
             // Strict 1:1 BL-024 Physical Security, Thermal Cam & Lateral OT-IDS OEM monitor attribution
             // (SEC-101, SEC-102, SEC-210, SEC-901, SEC-902, POL-* are intentionally excluded — Non-Sensor Operational Events!)

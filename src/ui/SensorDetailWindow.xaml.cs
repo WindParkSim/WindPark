@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 
@@ -13,6 +14,7 @@ public partial class SensorDetailWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly SensorDetailViewModel _viewModel;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public SensorDetailWindow(ISimulationSessionHost session, string sensorId, bool debugUiEnabled = false)
     {
@@ -22,6 +24,11 @@ public partial class SensorDetailWindow : Window
         _session = session;
         _viewModel = new SensorDetailViewModel(session, sensorId, debugUiEnabled);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snapshot =>
+        {
+            _viewModel.RefreshFromSnapshot(snapshot);
+            RenderHistoryGraph();
+        });
 
         Loaded += (_, _) => RenderHistoryGraph();
         _session.SnapshotUpdated += OnSnapshotUpdated;
@@ -30,6 +37,7 @@ public partial class SensorDetailWindow : Window
         _session.SilencedSensorAlertsChanged += OnSilencedSensorAlertsChanged;
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
@@ -38,6 +46,26 @@ public partial class SensorDetailWindow : Window
     }
 
     public string? LastActionStatus { get; private set; }
+    public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
+
+    private void SensorAlertCard_EntityLinkClicked(object sender, RoutedEventArgs e)
+    {
+        if (e is not AlarmEntityLinkRoutedEventArgs args) return;
+        var req = args.Request;
+        if (req.Kind == AlarmEntityLinkKind.WORK_ORDER && !string.IsNullOrWhiteSpace(req.EntityId))
+        {
+            var dialog = new WorkOrderDetailWindow(_session, req.EntityId) { Owner = this };
+            dialog.ShowDialog();
+            e.Handled = true;
+            return;
+        }
+
+        if (req.Kind == AlarmEntityLinkKind.ASSET && OpenAlarmEntityRequested is not null)
+        {
+            OpenAlarmEntityRequested.Invoke(req);
+            e.Handled = true;
+        }
+    }
 
     private void OnWatchedSensorsChanged()
     {
@@ -131,14 +159,7 @@ public partial class SensorDetailWindow : Window
             : $"Removed sensor {_viewModel.SensorId} from Watched sensors.";
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snapshot)
-    {
-        Dispatcher.BeginInvoke(() =>
-        {
-            _viewModel.RefreshFromSnapshot(snapshot);
-            RenderHistoryGraph();
-        });
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snapshot) => _snapshotCoalescer.Post(snapshot);
 
     private void HistoryCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {

@@ -146,11 +146,12 @@ public sealed partial class PlantBessGridEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
-                Summary: $"GEN-001: Backup diesel generator failed to crank during {contextLabel} (starting battery {nextDieselStarterBattV:F1} V DC < {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V minimum). Start lockout latched.",
+                Summary: $"Starting battery voltage at {nextDieselStarterBattV:F1} V DC during {contextLabel} (minimum {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V DC). Automated start sequence aborted; start fault interlock engaged.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = "GEN-001-RTU-AUX",
                     ["sensorId"] = "GEN-001-BATT-V",
+                    ["readingDisplay"] = $"{nextDieselStarterBattV:F1} V DC (min {DispatchPricingPolicy.DieselStarterBatteryMinCrankV:F1} V)",
                     ["sensorSource"] = "Backup Diesel Starting Battery Voltage (GEN-001-RTU-AUX)"
                 }));
             return false;
@@ -171,12 +172,13 @@ public sealed partial class PlantBessGridEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "AUX-402",
-                Summary: $"SUB-001: Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test; > 90-day test window). Start fault latched.",
+                Summary: $"Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test). Start fault interlock engaged.",
                 Metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
                     ["sensorId"] = "GEN-001-DSL-RUN",
-                    ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
+                    ["readingDisplay"] = "FAILED TO START",
+                    ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
                 }));
             return false;
         }

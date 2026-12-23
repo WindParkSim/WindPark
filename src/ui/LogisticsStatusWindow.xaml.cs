@@ -10,6 +10,7 @@ public partial class LogisticsStatusWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly LogisticsStatusViewModel _vm;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public LogisticsStatusWindow(ISimulationSessionHost session)
     {
@@ -17,16 +18,18 @@ public partial class LogisticsStatusWindow : Window
         _session = session;
         _vm = new LogisticsStatusViewModel(session);
         DataContext = _vm;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _vm.RefreshFromSnapshot);
 
         DialogSizeMemory.Attach(this, "LogisticsStatusWindow");
         _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
 
-    private void OnSnapshotUpdated(ScadaSnapshot snap)
-    {
-        Dispatcher.BeginInvoke(() => _vm.RefreshFromSnapshot(snap));
-    }
+    private void OnSnapshotUpdated(ScadaSnapshot snap) => _snapshotCoalescer.Post(snap);
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -874,6 +874,8 @@ public sealed record TurbineUnitState(
     bool EmergencyRepairCompleted = false,
     TurbineTransitionPhase TransitionPhase = TurbineTransitionPhase.NONE,
     int TransitionTicksRemaining = 0,
+    int TransitionTotalTicks = 0,
+    bool SpinDownEmergencyBraking = false,
     double? TargetDerateCapPct = null,
     PitchFeatherAlgorithm? TargetPitchAlgorithm = null,
     int PitchAlgorithmTransitionTicks = 0,

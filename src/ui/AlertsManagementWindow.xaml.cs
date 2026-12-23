@@ -12,6 +12,7 @@ public partial class AlertsManagementWindow : Window
     private readonly ISimulationSessionHost _session;
     private readonly AlertsManagementViewModel _viewModel;
     private readonly bool _debugUiEnabled;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
 
     public AlertsManagementWindow(ISimulationSessionHost session, bool debugUiEnabled = false)
     {
@@ -22,18 +23,20 @@ public partial class AlertsManagementWindow : Window
         _debugUiEnabled = debugUiEnabled;
         _viewModel = new AlertsManagementViewModel(session);
         DataContext = _viewModel;
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshRules);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;
         Closed += (_, _) =>
         {
+            _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
         };
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot) =>
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshRules(snapshot));
+        _snapshotCoalescer.Post(snapshot);
 
     private void OnUserAlarmRulesChanged() =>
         Dispatcher.BeginInvoke(() => _viewModel.RefreshRules(_session.CurrentSnapshot));

@@ -28,13 +28,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private const int MaxRetainedAlarms = 50;
     private const int MaxRetainedAcknowledgedAlarms = 200;
     private const int MaxOperationalLogEntries = 300;
-    private const int SleepSliceMs = 50;
     public const int DefaultAutosaveIntervalTicks = 360; // Every 6 simulated hours
 
     private readonly SimulationOrchestrator _orchestrator;
     private readonly SaveSlotRepository? _saveRepository;
     private readonly string? _activeSaveSlotId;
     private readonly bool _readOnlyDemoMode;
+    private readonly bool _disableAutoSlowdownOnAlert;
     private volatile bool _autosaveEnabled = true;
     private volatile int _autosaveIntervalHours = 6;
     private volatile int _autosaveIntervalTicks;
@@ -63,6 +63,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly HashSet<string> _processedCompletedMasterOrderIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _silencedSensorAlerts = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource _loopCts = new();
+    private readonly SemaphoreSlim _pacingSignal = new(0, 1);
     private long _logSequence;
     private bool _pendingImmediatePlantEmergencyAlarm;
 
@@ -82,7 +83,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         int autosaveIntervalTicks = DefaultAutosaveIntervalTicks,
         bool debugUiEnabled = false,
         string? customPlantName = null,
-        bool readOnlyDemoMode = false)
+        bool readOnlyDemoMode = false,
+        bool disableAutoSlowdownOnAlert = false)
     {
         MapTitle = mapTitle;
         MapId = string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId;
@@ -90,6 +92,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _debugUiEnabled = debugUiEnabled;
         _orchestrator = orchestrator;
         _readOnlyDemoMode = readOnlyDemoMode;
+        _disableAutoSlowdownOnAlert = disableAutoSlowdownOnAlert;
         _saveRepository = readOnlyDemoMode ? null : saveRepository;
         _activeSaveSlotId = readOnlyDemoMode || string.IsNullOrWhiteSpace(activeSaveSlotId) ? null : SaveSlotRepository.NormalizeSlotId(activeSaveSlotId);
         _autosaveIntervalTicks = readOnlyDemoMode ? 0 : Math.Max(0, autosaveIntervalTicks);
@@ -1095,7 +1098,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     _currentSnapshot.WeatherSite.MinuteOfDay);
                 _pendingImmediatePlantEmergencyAlarm = true;
 
-                if (!_isPaused && _speedMultiplier > 1)
+                if (!_disableAutoSlowdownOnAlert && !_isPaused && _speedMultiplier > 1)
                 {
                     _speedMultiplier = 1;
                     slowedTo1xImmediate = true;
@@ -1153,6 +1156,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _actionButtons.SetPaused(_isPaused);
         if (_speedMultiplier != prevSpeed || _isPaused != prevPaused)
         {
+            SignalPacingChange();
             PlaybackStateChanged?.Invoke();
         }
     }
@@ -1164,7 +1168,27 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         _actionButtons.SetPaused(paused);
         if (changed)
         {
+            SignalPacingChange();
             PlaybackStateChanged?.Invoke();
+        }
+    }
+
+    private void SignalPacingChange()
+    {
+        if (_pacingSignal.CurrentCount == 0 && Volatile.Read(ref _disposed) == 0)
+        {
+            try
+            {
+                _pacingSignal.Release();
+            }
+            catch (SemaphoreFullException)
+            {
+                // Already signaled; another thread woke the pacing loop concurrently.
+            }
+            catch (ObjectDisposedException)
+            {
+                // Session is shutting down.
+            }
         }
     }
 
@@ -1269,9 +1293,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 opLogCopy = _operationalLog.ToList();
             }
 
-            // Safety auto-slowdown: any player-visible SCADA alert at WARNING or above automatically returns speed to 1X.
+            // Safety auto-slowdown: any player-visible SCADA alert at WARNING or above automatically returns speed to 1X
+            // (suppressed only in developer --stress-test sessions so sustained high-speed benchmarks hold requested speed).
             bool slowedTo1x = false;
-            if (autoSlowTrigger is not null && !_isPaused && _speedMultiplier > 1)
+            if (!_disableAutoSlowdownOnAlert && autoSlowTrigger is not null && !_isPaused && _speedMultiplier > 1)
             {
                 _speedMultiplier = 1;
                 slowedTo1x = true;
@@ -1323,7 +1348,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     opLogCopy = _operationalLog.ToList();
                 }
 
-                if (autoSlowTrigger is not null && !slowedTo1x && !_isPaused && _speedMultiplier > 1)
+                if (!_disableAutoSlowdownOnAlert && autoSlowTrigger is not null && !slowedTo1x && !_isPaused && _speedMultiplier > 1)
                 {
                     _speedMultiplier = 1;
                     slowedTo1x = true;
@@ -1695,15 +1720,17 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 int speed = _speedMultiplier;
                 if (_isPaused || speed <= 0)
                 {
-                    await Task.Delay(SleepSliceMs, cancellationToken).ConfigureAwait(false);
+                    // Event-driven wait: zero ThreadPool/TimerQueue wakeups while paused,
+                    // waking instantaneously when SetPaused(false) or SetSpeedMultiplier(>0) signals.
+                    await _pacingSignal.WaitAsync(cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
                 await StepOnceAsync(cancellationToken).ConfigureAwait(false);
                 elapsed.Restart();
 
-                // Sleep in short responsive slices so speed changes (e.g., 1x -> 30x) or pause
-                // take effect immediately instead of waiting out the full 10-second 1x interval.
+                // Sleep for the exact remaining tick delay on the wakeable pacing semaphore
+                // so idle ticks generate zero 50 ms polling wakeups while speed/pause changes wake immediately.
                 while (!cancellationToken.IsCancellationRequested)
                 {
                     int currentSpeed = _speedMultiplier;
@@ -1719,8 +1746,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         break;
                     }
 
-                    int slice = (int)Math.Min(SleepSliceMs, remainingMs);
-                    await Task.Delay(slice, cancellationToken).ConfigureAwait(false);
+                    int waitMs = (int)Math.Min(int.MaxValue, remainingMs);
+                    await _pacingSignal.WaitAsync(waitMs, cancellationToken).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -2152,6 +2179,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
 
         _loopCts.Dispose();
+        _pacingSignal.Dispose();
         _stepLock.Dispose();
         await _orchestrator.DisposeAsync().ConfigureAwait(false);
     }

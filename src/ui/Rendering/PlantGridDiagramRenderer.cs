@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -111,7 +113,13 @@ public sealed class PlantGridDiagramRenderer
     private readonly List<Ellipse> _pulsingHalos = [];
     private readonly List<ConsumerWindowVisual> _consumerWindows = [];
 
+    private static readonly ConcurrentDictionary<(int RadiusHundredths, bool Broken), StreamGeometry> RotorGeometryCache = new();
+
+    private Canvas? _lastHostCanvas;
+    private long _lastFullRebuildTimestamp;
     private Canvas? _logicalRoot;
+    private Canvas? _staticLayer;
+    private Canvas? _animLayer;
     private ScaleTransform? _rootScale;
     private double _currentLogicalWidth = MinLogicalWidth;
     private double _zoomFactor = MinZoomFactor;
@@ -183,20 +191,20 @@ public sealed class PlantGridDiagramRenderer
             dash.Path.StrokeDashOffset = ComputeSeamlessDashOffset(_flowDashPhase * dash.Speed, dash.Period, dash.Reverse);
         }
 
-        // 3. Moving white-cored energy pips along polylines
+        // 3. Moving white-cored energy pips along polylines (zero-layout TranslateTransform updates)
         foreach (var pf in _pipFlows)
         {
-            if (pf.TotalLength <= 1e-3 || pf.Pips.Count == 0) continue;
+            if (pf.TotalLength <= 1e-3 || pf.PipTransforms.Count == 0) continue;
             double norm = ((_flowPipDistance * pf.Speed) % pf.TotalLength) / pf.TotalLength;
-            int count = pf.Pips.Count;
+            int count = pf.PipTransforms.Count;
             for (int i = 0; i < count; i++)
             {
                 double t = (norm + (i / (double)count)) % 1.0;
                 if (pf.Reverse) t = (1.0 - t) % 1.0;
                 var pt = InterpolatePolyline(pf.Segments, t * pf.TotalLength);
-                var pip = pf.Pips[i];
-                Canvas.SetLeft(pip, pt.X - (pip.Width * 0.5));
-                Canvas.SetTop(pip, pt.Y - (pip.Height * 0.5));
+                var tr = pf.PipTransforms[i];
+                tr.X = pt.X;
+                tr.Y = pt.Y;
             }
         }
 
@@ -210,13 +218,16 @@ public sealed class PlantGridDiagramRenderer
             }
         }
 
-        // 5. Brownout window flicker (~180 ms cadence)
-        _flickerAccumSec += dt;
-        if (_flickerAccumSec >= 0.18)
+        // 5. Brownout window flicker (~180 ms cadence, skipped completely when no windows are flickering)
+        if (_consumerWindows.Count > 0)
         {
-            _flickerAccumSec %= 0.18;
-            _flickerFrame = (_flickerFrame + 1) % 64;
-            UpdateConsumerWindowBrushes();
+            _flickerAccumSec += dt;
+            if (_flickerAccumSec >= 0.18)
+            {
+                _flickerAccumSec %= 0.18;
+                _flickerFrame = (_flickerFrame + 1) % 64;
+                UpdateConsumerWindowBrushes();
+            }
         }
     }
 
@@ -344,9 +355,11 @@ public sealed class PlantGridDiagramRenderer
         Canvas hostCanvas,
         ScadaSnapshot snapshot,
         MapPreset? mapPreset = null,
-        string? displayPlantName = null)
+        string? displayPlantName = null,
+        int minNumericRebuildIntervalMs = 0)
     {
         var model = PlantGridMimicModelBuilder.Build(snapshot, mapPreset, displayPlantName);
+        var previousModel = LatestModel;
         LatestModel = model;
 
         double w = hostCanvas.ActualWidth;
@@ -356,7 +369,30 @@ public sealed class PlantGridDiagramRenderer
             return model;
         }
 
-        _currentLogicalWidth = ComputeFluidLogicalWidth(w, h);
+        double desiredLogicalWidth = ComputeFluidLogicalWidth(w, h);
+        bool sameHostAndWidth = ReferenceEquals(_lastHostCanvas, hostCanvas)
+            && hostCanvas.Children.Count > 0
+            && Math.Abs(desiredLogicalWidth - _currentLogicalWidth) < 0.5;
+        if (sameHostAndWidth && ModelsVisuallyEqual(previousModel, model))
+        {
+            UpdateViewportFit(hostCanvas);
+            return model;
+        }
+
+        long nowStamp = Stopwatch.GetTimestamp();
+        if (minNumericRebuildIntervalMs > 0
+            && sameHostAndWidth
+            && _lastFullRebuildTimestamp != 0
+            && !HasStructuralOrStateChange(previousModel, model)
+            && Stopwatch.GetElapsedTime(_lastFullRebuildTimestamp, nowStamp).TotalMilliseconds < minNumericRebuildIntervalMs)
+        {
+            UpdateViewportFit(hostCanvas);
+            return model;
+        }
+
+        _lastHostCanvas = hostCanvas;
+        _lastFullRebuildTimestamp = nowStamp;
+        _currentLogicalWidth = desiredLogicalWidth;
 
         hostCanvas.Children.Clear();
         _dashFlows.Clear();
@@ -378,13 +414,222 @@ public sealed class PlantGridDiagramRenderer
         };
         TextOptions.SetTextRenderingMode(_logicalRoot, TextRenderingMode.Auto);
 
-        RenderLogicalWallboard(_logicalRoot, model, _currentLogicalWidth);
+        // Split into a GPU-cached static layer (cards, borders, text, towers, inactive tracks) and a lean
+        // dynamic animation layer (spinning rotors, TranslateTransform pips, flow dashes, halos) so 30 FPS
+        // animation frames trigger zero layout passes and zero DirectWrite/static re-rasterization (BL-123).
+        _staticLayer = new Canvas
+        {
+            Width = _currentLogicalWidth,
+            Height = LogicalHeight,
+            Background = Brushes.Transparent,
+            IsHitTestVisible = false,
+            CacheMode = new BitmapCache
+            {
+                RenderAtScale = 2.0,
+                EnableClearType = false,
+                SnapsToDevicePixels = true
+            }
+        };
+        _animLayer = new Canvas
+        {
+            Width = _currentLogicalWidth,
+            Height = LogicalHeight,
+            Background = Brushes.Transparent,
+            IsHitTestVisible = false
+        };
+
+        RenderLogicalWallboard(_staticLayer, model, _currentLogicalWidth);
+
+        _logicalRoot.Children.Add(_staticLayer);
+        _logicalRoot.Children.Add(_animLayer);
 
         hostCanvas.Children.Add(_logicalRoot);
         UpdateViewportFit(hostCanvas);
         ApplyCurrentAnimationPositions();
 
         return model;
+    }
+
+    private static bool HasStructuralOrStateChange(PlantGridMimicModel? a, PlantGridMimicModel? b)
+    {
+        if (a is null || b is null) return true;
+        if (a.IsOffshore != b.IsOffshore
+            || a.MaxFeederCount != b.MaxFeederCount
+            || a.BuiltTurbineCount != b.BuiltTurbineCount
+            || a.MaxPadCount != b.MaxPadCount
+            || a.UtilityBlackoutActive != b.UtilityBlackoutActive
+            || a.PlantEmergencyActive != b.PlantEmergencyActive
+            || a.Bus34KvEnergized != b.Bus34KvEnergized
+            || a.ConsumerAssessment.VisualState != b.ConsumerAssessment.VisualState
+            || a.Substation.IsBuilt != b.Substation.IsBuilt
+            || a.Substation.LotoLocked != b.Substation.LotoLocked
+            || a.Substation.CommsLoss != b.Substation.CommsLoss
+            || a.Substation.IsTrippedOrBlackout != b.Substation.IsTrippedOrBlackout
+            || a.Substation.IsThermalWarning != b.Substation.IsThermalWarning
+            || a.Substation.PoiSwitchKind != b.Substation.PoiSwitchKind
+            || a.Substation.PoiBreakerClosed != b.Substation.PoiBreakerClosed
+            || a.Substation.ConstructionOverlay != b.Substation.ConstructionOverlay
+            || a.Bess.IsBuilt != b.Bess.IsBuilt
+            || a.Bess.VisualMode != b.Bess.VisualMode
+            || a.Bess.LotoLocked != b.Bess.LotoLocked
+            || a.Bess.CommsLoss != b.Bess.CommsLoss
+            || a.Bess.TopSwitchKind != b.Bess.TopSwitchKind
+            || a.Bess.ConstructionOverlay != b.Bess.ConstructionOverlay
+            || a.Bess.Racks.Count != b.Bess.Racks.Count
+            || a.AuxBus.Source != b.AuxBus.Source
+            || a.AuxBus.IsDeadBus != b.AuxBus.IsDeadBus
+            || a.AuxBus.DieselRunning != b.AuxBus.DieselRunning
+            || a.AuxBus.DieselBreakerClosed != b.AuxBus.DieselBreakerClosed
+            || a.AuxBus.DieselLotoLocked != b.AuxBus.DieselLotoLocked
+            || a.VisibleFeeders.Count != b.VisibleFeeders.Count)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < a.Bess.Racks.Count; i++)
+        {
+            if (a.Bess.Racks[i].VisualState != b.Bess.Racks[i].VisualState) return true;
+        }
+
+        for (int i = 0; i < a.VisibleFeeders.Count; i++)
+        {
+            var fa = a.VisibleFeeders[i];
+            var fb = b.VisibleFeeders[i];
+            if (!string.Equals(fa.FeederId, fb.FeederId, StringComparison.Ordinal)
+                || fa.BuiltTurbineCount != fb.BuiltTurbineCount
+                || fa.BreakerClosed != fb.BreakerClosed
+                || fa.LotoLocked != fb.LotoLocked
+                || fa.BreakerFaulted != fb.BreakerFaulted
+                || fa.IsExporting != fb.IsExporting
+                || fa.SwitchKind != fb.SwitchKind
+                || fa.ConstructionOverlay != fb.ConstructionOverlay
+                || fa.Slots.Count != fb.Slots.Count)
+            {
+                return true;
+            }
+
+            for (int j = 0; j < fa.Slots.Count; j++)
+            {
+                if (fa.Slots[j].VisualState != fb.Slots[j].VisualState
+                    || !string.Equals(fa.Slots[j].TurbineId, fb.Slots[j].TurbineId, StringComparison.Ordinal)
+                    || Math.Abs(fa.Slots[j].RotorSpeedMultiplier - fb.Slots[j].RotorSpeedMultiplier) > 0.08)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool ModelsVisuallyEqual(PlantGridMimicModel? a, PlantGridMimicModel? b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a is null || b is null) return false;
+
+        if (!string.Equals(a.HeaderMapPillText, b.HeaderMapPillText, StringComparison.Ordinal)
+            || a.IsOffshore != b.IsOffshore
+            || a.MaxFeederCount != b.MaxFeederCount
+            || a.BuiltTurbineCount != b.BuiltTurbineCount
+            || a.MaxPadCount != b.MaxPadCount
+            || a.UtilityBlackoutActive != b.UtilityBlackoutActive
+            || a.PlantEmergencyActive != b.PlantEmergencyActive
+            || a.Bus34KvEnergized != b.Bus34KvEnergized
+            || Math.Abs(a.TotalFeederGenerationMw - b.TotalFeederGenerationMw) > 0.04
+            || Math.Abs(a.WindToSubstationMw - b.WindToSubstationMw) > 0.04
+            || Math.Abs(a.PoiExportMw - b.PoiExportMw) > 0.04
+            || Math.Abs(a.PoiImportMw - b.PoiImportMw) > 0.04
+            || Math.Abs(a.ExternalGridFeedMw - b.ExternalGridFeedMw) > 0.04
+            || Math.Abs(a.GridDemandMw - b.GridDemandMw) > 0.04
+            || Math.Abs(a.SpotPriceUsdPerMwh - b.SpotPriceUsdPerMwh) > 0.04
+            || !Equals(a.ConsumerAssessment, b.ConsumerAssessment)
+            || !Equals(a.PowerBalance, b.PowerBalance)
+            || !Equals(a.Substation, b.Substation)
+            || !Equals(a.AuxBus, b.AuxBus)
+            || !BessVisuallyEqual(a.Bess, b.Bess)
+            || a.VisibleFeeders.Count != b.VisibleFeeders.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.VisibleFeeders.Count; i++)
+        {
+            if (!FeederVisuallyEqual(a.VisibleFeeders[i], b.VisibleFeeders[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool BessVisuallyEqual(MimicBessModel a, MimicBessModel b)
+    {
+        if (a.IsBuilt != b.IsBuilt
+            || a.VisualMode != b.VisualMode
+            || a.ConstructionOverlay != b.ConstructionOverlay
+            || !string.Equals(a.ModeBadgeText, b.ModeBadgeText, StringComparison.Ordinal)
+            || !string.Equals(a.ModeDetailText, b.ModeDetailText, StringComparison.Ordinal)
+            || Math.Abs(a.SocPct - b.SocPct) > 0.09
+            || Math.Abs(a.SohPct - b.SohPct) > 0.09
+            || Math.Abs(a.RatedPowerMw - b.RatedPowerMw) > 0.04
+            || Math.Abs(a.CapacityMwh - b.CapacityMwh) > 0.04
+            || a.LotoLocked != b.LotoLocked
+            || a.CommsLoss != b.CommsLoss
+            || a.TopSwitchKind != b.TopSwitchKind
+            || Math.Abs(a.WindToBessMw - b.WindToBessMw) > 0.04
+            || Math.Abs(a.GridToBessMw - b.GridToBessMw) > 0.04
+            || Math.Abs(a.BessToSubMw - b.BessToSubMw) > 0.04
+            || Math.Abs(a.DieselToBessMw - b.DieselToBessMw) > 0.04
+            || Math.Abs(a.BessToAuxMw - b.BessToAuxMw) > 0.04
+            || a.Racks.Count != b.Racks.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.Racks.Count; i++)
+        {
+            if (!Equals(a.Racks[i], b.Racks[i])) return false;
+        }
+
+        return true;
+    }
+
+    private static bool FeederVisuallyEqual(MimicFeederModel a, MimicFeederModel b)
+    {
+        if (!string.Equals(a.FeederId, b.FeederId, StringComparison.Ordinal)
+            || a.PlannedSlotCount != b.PlannedSlotCount
+            || a.BuiltTurbineCount != b.BuiltTurbineCount
+            || a.OnlineTurbineCount != b.OnlineTurbineCount
+            || a.FaultTurbineCount != b.FaultTurbineCount
+            || a.TimeoutTurbineCount != b.TimeoutTurbineCount
+            || Math.Abs(a.ExportMw - b.ExportMw) > 0.04
+            || a.BreakerClosed != b.BreakerClosed
+            || a.LotoLocked != b.LotoLocked
+            || a.BreakerFaulted != b.BreakerFaulted
+            || a.IsExporting != b.IsExporting
+            || a.ConstructionOverlay != b.ConstructionOverlay
+            || a.SwitchKind != b.SwitchKind
+            || !string.Equals(a.StatusBadgeText, b.StatusBadgeText, StringComparison.Ordinal)
+            || a.Slots.Count != b.Slots.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < a.Slots.Count; i++)
+        {
+            var sa = a.Slots[i];
+            var sb = b.Slots[i];
+            if (!string.Equals(sa.TurbineId, sb.TurbineId, StringComparison.Ordinal)
+                || sa.VisualState != sb.VisualState
+                || Math.Abs(sa.ActivePowerMw - sb.ActivePowerMw) > 0.04
+                || Math.Abs(sa.RotorSpeedMultiplier - sb.RotorSpeedMultiplier) > 0.05)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void RenderLogicalWallboard(Canvas root, PlantGridMimicModel m, double logicalW)
@@ -952,6 +1197,7 @@ public sealed class PlantGridDiagramRenderer
 
         if (!active) return;
 
+        var animTarget = _animLayer ?? root;
         var animPath = new Path
         {
             Data = geom,
@@ -963,7 +1209,7 @@ public sealed class PlantGridDiagramRenderer
             StrokeEndLineCap = PenLineCap.Round,
             StrokeLineJoin = PenLineJoin.Round
         };
-        root.Children.Add(animPath);
+        animTarget.Children.Add(animPath);
         _dashFlows.Add(new AnimatedDashFlow(animPath, HybridDashPeriod, 1.0, reverse));
 
         var segments = new List<PolylineSegment>(points.Count - 1);
@@ -978,21 +1224,26 @@ public sealed class PlantGridDiagramRenderer
         }
 
         int pipCount = Math.Clamp((int)Math.Round(totalLen / 58.0), 1, 5);
-        var pips = new List<Ellipse>(pipCount);
+        var pipTransforms = new List<TranslateTransform>(pipCount);
         for (int i = 0; i < pipCount; i++)
         {
+            var transform = new TranslateTransform();
             var pip = new Ellipse
             {
                 Width = 4.8,
                 Height = 4.8,
                 Fill = WhiteBrush,
                 Stroke = strokeBrush,
-                StrokeThickness = 1.4
+                StrokeThickness = 1.4,
+                RenderTransform = transform
             };
-            root.Children.Add(pip);
-            pips.Add(pip);
+            // Anchor once at (-width/2, -height/2) so RenderTransform (X, Y) maps directly to polyline coordinates with zero layout.
+            Canvas.SetLeft(pip, -2.4);
+            Canvas.SetTop(pip, -2.4);
+            animTarget.Children.Add(pip);
+            pipTransforms.Add(transform);
         }
-        _pipFlows.Add(new AnimatedPipFlow(pips, segments, totalLen, 1.0, reverse));
+        _pipFlows.Add(new AnimatedPipFlow(pipTransforms, segments, totalLen, 1.0, reverse));
 
         if (showChevron)
         {
@@ -1127,7 +1378,7 @@ public sealed class PlantGridDiagramRenderer
             };
             Canvas.SetLeft(halo, cx - hr);
             Canvas.SetTop(halo, cy - hr);
-            root.Children.Add(halo);
+            (_animLayer ?? root).Children.Add(halo);
             _pulsingHalos.Add(halo);
         }
 
@@ -1174,36 +1425,26 @@ public sealed class PlantGridDiagramRenderer
         double startAngle = _rotorAnglesByUnitId.TryGetValue(unitKey, out double savedDeg)
             ? savedDeg
             : (30.0 + defaultPhaseDeg) % 360.0;
+        bool isSpinning = slot.RotorSpeedMultiplier > 0.01;
         var rotTransform = new RotateTransform(startAngle);
-        var rotorHost = new Canvas
+        double bladeW = Math.Max(1.35, r * 0.17);
+        var rotorPath = new Path
         {
-            Width = 0,
-            Height = 0,
+            Data = GetOrCreateRotorBladesGeometry(r, st == MimicTurbineVisualState.CATASTROPHIC_FAILURE),
+            Stroke = bladeBrush,
+            StrokeThickness = bladeW,
+            StrokeDashArray = st == MimicTurbineVisualState.CONSTRUCTION_NO_LOTO ? [2, 2] : null,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
             RenderTransform = rotTransform
         };
-        Canvas.SetLeft(rotorHost, cx);
-        Canvas.SetTop(rotorHost, cy);
+        Canvas.SetLeft(rotorPath, cx);
+        Canvas.SetTop(rotorPath, cy);
 
-        double bladeW = Math.Max(1.35, r * 0.17);
-        for (int b = 0; b < 3; b++)
-        {
-            double rad = (b * 120.0) * (Math.PI / 180.0);
-            double len = (st == MimicTurbineVisualState.CATASTROPHIC_FAILURE && b == 1) ? r * 0.42 : r;
-            rotorHost.Children.Add(new Line
-            {
-                X1 = 0, Y1 = 0,
-                X2 = Math.Sin(rad) * len,
-                Y2 = -Math.Cos(rad) * len,
-                Stroke = bladeBrush,
-                StrokeThickness = bladeW,
-                StrokeDashArray = st == MimicTurbineVisualState.CONSTRUCTION_NO_LOTO ? [2, 2] : null,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round
-            });
-        }
-        root.Children.Add(rotorHost);
+        var rotorTarget = isSpinning ? (_animLayer ?? root) : root;
+        rotorTarget.Children.Add(rotorPath);
 
-        if (slot.RotorSpeedMultiplier > 0.01)
+        if (isSpinning)
         {
             _rotors.Add(new AnimatedRotor(unitKey, rotTransform, slot.RotorSpeedMultiplier));
         }
@@ -1247,7 +1488,7 @@ public sealed class PlantGridDiagramRenderer
             var hub = new Ellipse { Width = hr * 2, Height = hr * 2, Fill = bladeBrush, Stroke = BgBrush, StrokeThickness = 0.6 };
             Canvas.SetLeft(hub, cx - hr);
             Canvas.SetTop(hub, cy - hr);
-            root.Children.Add(hub);
+            rotorTarget.Children.Add(hub);
         }
     }
 
@@ -1319,8 +1560,20 @@ public sealed class PlantGridDiagramRenderer
             {
                 double wx = hx + (wi == 0 ? houseW * 0.16 : houseW * 0.58);
                 double wy = hy + roofH + ((hh - roofH) * 0.24);
-                var win = AddRect(root, wx, wy, houseW * 0.26, (hh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
-                _consumerWindows.Add(new ConsumerWindowVisual(win, (i * 7) + wi, cState));
+                int seed = (i * 7) + wi;
+                bool isFlickering = cState != ConsumerPowerVisualState.NOMINAL_STEADY && cState != ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE;
+                if (isFlickering)
+                {
+                    var win = AddRect(_animLayer ?? root, wx, wy, houseW * 0.26, (hh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
+                    _consumerWindows.Add(new ConsumerWindowVisual(win, seed, cState));
+                }
+                else
+                {
+                    Brush fill = cState == ConsumerPowerVisualState.NOMINAL_STEADY
+                        ? (seed % 2 == 0 ? WindowLitBrightBrush : WindowLitWarmBrush)
+                        : WindowDarkBrush;
+                    AddRect(root, wx, wy, houseW * 0.26, (hh - roofH) * 0.42, 1, fill, WindowStrokeBrush, 0.7);
+                }
             }
         }
 
@@ -1357,12 +1610,27 @@ public sealed class PlantGridDiagramRenderer
             {
                 double bx = fx + 5.0 + (bi * (bw + 1.3));
                 double by = fy + roofH + ((fh - roofH) * 0.25);
-                var win = AddRect(root, bx, by, bw, (fh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
-                _consumerWindows.Add(new ConsumerWindowVisual(win, 31 + (i * 11) + bi, cState));
+                int seed = 31 + (i * 11) + bi;
+                bool isFlickering = cState != ConsumerPowerVisualState.NOMINAL_STEADY && cState != ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE;
+                if (isFlickering)
+                {
+                    var win = AddRect(_animLayer ?? root, bx, by, bw, (fh - roofH) * 0.42, 1, WindowDarkBrush, WindowStrokeBrush, 0.7);
+                    _consumerWindows.Add(new ConsumerWindowVisual(win, seed, cState));
+                }
+                else
+                {
+                    Brush fill = cState == ConsumerPowerVisualState.NOMINAL_STEADY
+                        ? (seed % 2 == 0 ? WindowLitBrightBrush : WindowLitWarmBrush)
+                        : WindowDarkBrush;
+                    AddRect(root, bx, by, bw, (fh - roofH) * 0.42, 1, fill, WindowStrokeBrush, 0.7);
+                }
             }
         }
 
-        UpdateConsumerWindowBrushes();
+        if (_consumerWindows.Count > 0)
+        {
+            UpdateConsumerWindowBrushes();
+        }
     }
 
     private void UpdateConsumerWindowBrushes()
@@ -1399,19 +1667,41 @@ public sealed class PlantGridDiagramRenderer
 
         foreach (var pf in _pipFlows)
         {
-            if (pf.TotalLength <= 1e-3 || pf.Pips.Count == 0) continue;
+            if (pf.TotalLength <= 1e-3 || pf.PipTransforms.Count == 0) continue;
             double norm = ((_flowPipDistance * pf.Speed) % pf.TotalLength) / pf.TotalLength;
-            int count = pf.Pips.Count;
+            int count = pf.PipTransforms.Count;
             for (int i = 0; i < count; i++)
             {
                 double t = (norm + (i / (double)count)) % 1.0;
                 if (pf.Reverse) t = (1.0 - t) % 1.0;
                 var pt = InterpolatePolyline(pf.Segments, t * pf.TotalLength);
-                var pip = pf.Pips[i];
-                Canvas.SetLeft(pip, pt.X - (pip.Width * 0.5));
-                Canvas.SetTop(pip, pt.Y - (pip.Height * 0.5));
+                var tr = pf.PipTransforms[i];
+                tr.X = pt.X;
+                tr.Y = pt.Y;
             }
         }
+    }
+
+    private static StreamGeometry GetOrCreateRotorBladesGeometry(double radius, bool brokenTopBlade)
+    {
+        int keyRadius = (int)Math.Round(radius * 100.0);
+        return RotorGeometryCache.GetOrAdd((keyRadius, brokenTopBlade), static key =>
+        {
+            double r = key.RadiusHundredths / 100.0;
+            var geom = new StreamGeometry();
+            using (var ctx = geom.Open())
+            {
+                for (int b = 0; b < 3; b++)
+                {
+                    double rad = (b * 120.0) * (Math.PI / 180.0);
+                    double len = (key.Broken && b == 1) ? r * 0.42 : r;
+                    ctx.BeginFigure(new Point(0, 0), isFilled: false, isClosed: false);
+                    ctx.LineTo(new Point(Math.Sin(rad) * len, -Math.Cos(rad) * len), isStroked: true, isSmoothJoin: false);
+                }
+            }
+            geom.Freeze();
+            return geom;
+        });
     }
 
     private static void DrawEmptyTurbineSlot(Canvas root, double cx, double cy, double cellW, double cellH)
@@ -1625,7 +1915,7 @@ public sealed class PlantGridDiagramRenderer
 
     private sealed record PolylineSegment(double X1, double Y1, double Dx, double Dy, double Length, double Start);
     private sealed record AnimatedDashFlow(Path Path, double Period, double Speed, bool Reverse);
-    private sealed record AnimatedPipFlow(IReadOnlyList<Ellipse> Pips, IReadOnlyList<PolylineSegment> Segments, double TotalLength, double Speed, bool Reverse);
+    private sealed record AnimatedPipFlow(IReadOnlyList<TranslateTransform> PipTransforms, IReadOnlyList<PolylineSegment> Segments, double TotalLength, double Speed, bool Reverse);
     private sealed record AnimatedRotor(string UnitKey, RotateTransform Transform, double SpeedMult);
     private sealed record ConsumerWindowVisual(Rectangle Rect, int Seed, ConsumerPowerVisualState State);
 }

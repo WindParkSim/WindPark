@@ -249,14 +249,26 @@ public sealed partial class TurbineDetailViewModel
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
-            : (_pendingUnitAction is not null
-                ? _pendingUnitAction.BadgeText
-                : unit.OperationalState.ToString());
+            : unit.TransitionPhase switch
+            {
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPINNING DOWN (PITCH)",
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => "ENGAGING BRAKE",
+                TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
+                TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
+                TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
+                TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "ARMING INTERLOCKS",
+                _ => _pendingUnitAction is not null
+                    ? _pendingUnitAction.BadgeText
+                    : unit.OperationalState.ToString()
+            };
         StateBrush = isLoto
             ? LotoBorderBrush
-            : (_pendingUnitAction is not null
-                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
-                : ScadaMainViewModel.GetStateBrush(unit.OperationalState));
+            : (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                ? (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING ? CriticalBrush : NominalBrush)
+                : (_pendingUnitAction is not null
+                    ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
+                    : ScadaMainViewModel.GetStateBrush(unit.OperationalState)));
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
 
@@ -826,7 +838,8 @@ public sealed partial class TurbineDetailViewModel
         bool isEarlyWindow = unit.ComplianceRequestRaisedDay is null && currentDay < unit.NextComplianceDueDay;
         CanOrderEarlyCompliance = isEarlyWindow;
         int daysUntilDue = unit.NextComplianceDueDay - currentDay;
-        bool isParked = unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER;
+        bool isParked = unit.TransitionPhase == TurbineTransitionPhase.NONE
+            && (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER);
         bool clearWx = snapshot.WeatherSite.PrecipitationMmph < 1.0 && snapshot.WeatherSite.FreeStreamWindSpeedMps < 14.0;
         string kindText = unit.PendingComplianceKind switch
         {
@@ -1121,30 +1134,29 @@ public sealed partial class TurbineDetailViewModel
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
     {
         var nextAlarms = new List<TurbineActiveAlarmRowItem>();
+        AlarmSeverity highestSev = AlarmSeverity.INFO;
+        bool allLoto = true;
         foreach (var ev in snapshot.ActiveAlarms)
         {
             if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            Brush sevBrush = ev.Severity switch
-            {
-                AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => CriticalBrush,
-                AlarmSeverity.WARNING => WarningBrush,
-                AlarmSeverity.ADVISORY => NominalBrush,
-                _ => InfoBrush
-            };
+            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
+            if (ev.Severity > highestSev) highestSev = ev.Severity;
+            if (!card.IsLoto) allLoto = false;
             nextAlarms.Add(new TurbineActiveAlarmRowItem(
                 EventId: ev.EventId,
-                AlarmCode: ev.AlarmCode ?? "ALM",
-                SeverityLabel: ev.Severity.ToString(),
-                SeverityBrush: sevBrush,
-                Summary: ev.Summary,
-                TimeDisplay: $"T{ev.Tick}"));
+                AlarmCode: card.AlarmCode,
+                SeverityLabel: card.SeverityLabel,
+                SeverityBrush: card.AccentBrush,
+                Summary: card.Summary,
+                TimeDisplay: card.LongTimeDisplay,
+                Card: card));
         }
         SyncListInPlace(UnitActiveAlarms, nextAlarms);
         ActiveUnitAlarmCount = UnitActiveAlarms.Count;
         ActiveUnitAlarmBadgeText = ActiveUnitAlarmCount == 1 ? "1 ALARM" : $"{ActiveUnitAlarmCount} ALARMS";
-        ActiveUnitAlarmBadgeBrush = UnitActiveAlarms.Any(static a => a.SeverityLabel is "CRITICAL" or "EMERGENCY")
-            ? CriticalBrush
-            : (ActiveUnitAlarmCount > 0 ? WarningBrush : NominalBrush);
+        ActiveUnitAlarmBadgeBrush = ActiveUnitAlarmCount == 0
+            ? NominalBrush
+            : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
         OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
 
         var nextWos = new List<TurbineWorkOrderRowItem>();

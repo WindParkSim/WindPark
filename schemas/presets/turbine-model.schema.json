@@ -61,6 +61,18 @@
     "ratedWindSpeedMps": { "type": "number", "minimum": 8, "maximum": 18 },
     "cutOutWindSpeedMps": { "type": "number", "minimum": 18, "maximum": 35 },
     "reCutInWindSpeedMps": { "type": "number", "minimum": 14, "maximum": 30 },
+    "nominalSpinDownTicks": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 24,
+      "description": "Nominal controlled spin-down duration in 1-minute simulation ticks from rated RPM with fresh holding brakes; scales dynamically with live rotor RPM, wind load, brake pad wear, and emergency braking."
+    },
+    "nominalSpinUpTicks": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16,
+      "description": "Nominal staged spin-up and grid synchronization duration in 1-minute simulation ticks from parked standstill to synchronized generation."
+    },
     "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
     "baseAnnualOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
     "enabledSubsystems": {

@@ -13,6 +13,7 @@ public partial class FarmExpansionWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly FarmExpansionViewModel _vm;
+    private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private string _lastRetrofitColumnSignature = string.Empty;
 
     public FarmExpansionWindow(ISimulationSessionHost session, string? initialTurbineId = null)
@@ -25,21 +26,23 @@ public partial class FarmExpansionWindow : Window
             _vm.HighlightedTurbineId = initialTurbineId;
         }
         DataContext = _vm;
-
-        RebuildTurbineRetrofitMatrixColumns();
-        DialogSizeMemory.Attach(this, "FarmExpansionWindow");
-        _session.SnapshotUpdated += OnSnapshotUpdated;
-        Closed += (_, _) => _session.SnapshotUpdated -= OnSnapshotUpdated;
-    }
-
-    private void OnSnapshotUpdated(ScadaSnapshot snap)
-    {
-        Dispatcher.BeginInvoke(() =>
+        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snap =>
         {
             _vm.RefreshFromSnapshot(snap);
             RebuildTurbineRetrofitMatrixColumns();
         });
+
+        RebuildTurbineRetrofitMatrixColumns();
+        DialogSizeMemory.Attach(this, "FarmExpansionWindow");
+        _session.SnapshotUpdated += OnSnapshotUpdated;
+        Closed += (_, _) =>
+        {
+            _snapshotCoalescer.Cancel();
+            _session.SnapshotUpdated -= OnSnapshotUpdated;
+        };
     }
+
+    private void OnSnapshotUpdated(ScadaSnapshot snap) => _snapshotCoalescer.Post(snap);
 
     private void RebuildTurbineRetrofitMatrixColumns()
     {

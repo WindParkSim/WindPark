@@ -114,30 +114,55 @@ public static class UpgradeCatalog
         Converters = { new JsonStringEnumConverter() }
     };
 
+    private static readonly object CacheLock = new();
     private static UpgradeCatalogPreset? _cached;
+    private static Dictionary<string, UpgradeCatalogItem>? _cachedById;
 
     public static UpgradeCatalogPreset LoadDefault(string? startDirectory = null)
     {
-        if (_cached is not null && startDirectory is null)
+        if (startDirectory is null)
         {
-            return _cached;
+            var existing = Volatile.Read(ref _cached);
+            if (existing is not null)
+            {
+                return existing;
+            }
         }
 
         string? path = TryLocateCatalogFile(startDirectory);
+        UpgradeCatalogPreset result;
         if (path is not null)
         {
             string json = File.ReadAllText(path);
             var loaded = JsonSerializer.Deserialize<UpgradeCatalogPreset>(json, JsonOptions);
-            if (loaded is not null && loaded.Items.Count > 0)
+            result = loaded is not null && loaded.Items.Count > 0
+                ? loaded
+                : new UpgradeCatalogPreset("0.4.0", "fallback-upgrade-catalog", Array.Empty<UpgradeCatalogItem>());
+        }
+        else
+        {
+            result = new UpgradeCatalogPreset("0.4.0", "fallback-upgrade-catalog", Array.Empty<UpgradeCatalogItem>());
+        }
+
+        if (startDirectory is null)
+        {
+            lock (CacheLock)
             {
-                if (startDirectory is null) _cached = loaded;
-                return loaded;
+                if (_cached is null)
+                {
+                    var index = new Dictionary<string, UpgradeCatalogItem>(result.Items.Count, StringComparer.OrdinalIgnoreCase);
+                    for (int i = 0; i < result.Items.Count; i++)
+                    {
+                        index[result.Items[i].Id] = result.Items[i];
+                    }
+                    _cachedById = index;
+                    Volatile.Write(ref _cached, result);
+                }
+                return _cached;
             }
         }
 
-        var empty = new UpgradeCatalogPreset("0.4.0", "fallback-upgrade-catalog", Array.Empty<UpgradeCatalogItem>());
-        if (startDirectory is null) _cached = empty;
-        return empty;
+        return result;
     }
 
     public static IReadOnlyList<UpgradeCatalogItem> All => LoadDefault().Items;
@@ -145,8 +170,19 @@ public static class UpgradeCatalog
     public static UpgradeCatalogItem? Find(string? upgradeId, UpgradeCatalogPreset? catalog = null)
     {
         if (string.IsNullOrWhiteSpace(upgradeId)) return null;
+        string key = upgradeId.Trim();
+        if (catalog is null)
+        {
+            LoadDefault();
+            var byId = _cachedById;
+            if (byId is not null)
+            {
+                return byId.TryGetValue(key, out var hit) ? hit : null;
+            }
+        }
+
         var items = (catalog ?? LoadDefault()).Items;
-        return items.FirstOrDefault(i => string.Equals(i.Id, upgradeId.Trim(), StringComparison.OrdinalIgnoreCase));
+        return items.FirstOrDefault(i => string.Equals(i.Id, key, StringComparison.OrdinalIgnoreCase));
     }
 
     public static bool IsFactoryEquippedOnUnit(

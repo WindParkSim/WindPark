@@ -46,7 +46,10 @@ public sealed class RoutineMaintenanceComplianceTests
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "park-t1", r1.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
-        for (int i = 0; i < 4; i++) await orchestrator.StepTickAsync();
+        for (int i = 0; i < 10 && !orchestrator.CurrentState.TurbineFleet.Turbines[0].ParkedByOperator; i++)
+        {
+            await orchestrator.StepTickAsync();
+        }
 
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "loto-t1", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
@@ -279,7 +282,10 @@ public sealed class RoutineMaintenanceComplianceTests
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "park-now", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
-        for (int i = 0; i < 4; i++) await orchestrator.StepTickAsync();
+        for (int i = 0; i < 10 && !orchestrator.CurrentState.TurbineFleet.Turbines[0].ParkedByOperator; i++)
+        {
+            await orchestrator.StepTickAsync();
+        }
 
         orchestrator.EnqueueCommand(new CommandEnvelope(
             "loto-now", orchestrator.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",

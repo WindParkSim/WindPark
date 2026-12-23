@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
@@ -52,6 +53,30 @@ public sealed record ScadaSensorStatusItem(
 /// </summary>
 public static partial class ScadaSensorStatusBuilder
 {
+    private static readonly ConditionalWeakTable<ScadaSnapshot, IReadOnlyList<ScadaSensorStatusItem>> AllSensorsCache = new();
+
+    private static IReadOnlyDictionary<string, SupervisionHealthState> BuildSystemHealthMap(ScadaSnapshot? snapshot)
+    {
+        var health = snapshot?.SystemHealth;
+        if (health is not { Count: > 0 })
+        {
+            return EmptyHealthMap;
+        }
+
+        var map = new Dictionary<string, SupervisionHealthState>(health.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < health.Count; i++)
+        {
+            var entry = health[i];
+            if (!string.IsNullOrWhiteSpace(entry.ModuleId))
+            {
+                map.TryAdd(entry.ModuleId, entry.HealthState);
+            }
+        }
+        return map;
+    }
+
+    private static readonly IReadOnlyDictionary<string, SupervisionHealthState> EmptyHealthMap =
+        new Dictionary<string, SupervisionHealthState>(0, StringComparer.OrdinalIgnoreCase);
     public static string NormalizeSensorId(string sensorId)
     {
         if (string.Equals(sensorId, "MET-001-ANEM-90", StringComparison.OrdinalIgnoreCase))
@@ -94,24 +119,34 @@ public static partial class ScadaSensorStatusBuilder
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase))
             ?? snapshot.TurbineFleet.Turbines.FirstOrDefault();
 
+        var systemHealthMap = BuildSystemHealthMap(snapshot);
         var list = new List<ScadaSensorStatusItem>(20);
         if (unit is not null)
         {
-            AppendTurbineSensors(list, snapshot, unit);
+            AppendTurbineSensors(list, snapshot, unit, systemHealthMap);
         }
-        AppendPlantAndSiteSensors(list, snapshot);
+        AppendPlantAndSiteSensors(list, snapshot, systemHealthMap);
         return list;
     }
 
     public static IReadOnlyList<ScadaSensorStatusItem> BuildAllSensors(ScadaSnapshot snapshot)
     {
-        var list = new List<ScadaSensorStatusItem>((snapshot.TurbineFleet.Turbines.Count * 18) + 45);
-        foreach (var unit in snapshot.TurbineFleet.Turbines)
+        if (snapshot is null)
         {
-            AppendTurbineSensors(list, snapshot, unit);
+            return Array.Empty<ScadaSensorStatusItem>();
         }
-        AppendPlantAndSiteSensors(list, snapshot);
-        return list;
+
+        return AllSensorsCache.GetValue(snapshot, static snap =>
+        {
+            var systemHealthMap = BuildSystemHealthMap(snap);
+            var list = new List<ScadaSensorStatusItem>((snap.TurbineFleet.Turbines.Count * 56) + 96);
+            foreach (var unit in snap.TurbineFleet.Turbines)
+            {
+                AppendTurbineSensors(list, snap, unit, systemHealthMap);
+            }
+            AppendPlantAndSiteSensors(list, snap, systemHealthMap);
+            return list.AsReadOnly();
+        });
     }
 
     public static ScadaSensorStatusItem? FindSensorById(ScadaSnapshot snapshot, string sensorId)
@@ -332,14 +367,14 @@ public static partial class ScadaSensorStatusBuilder
     private static void ApplyLiveControllerMetadata(
         List<ScadaSensorStatusItem> list,
         int startIndex,
-        ScadaSnapshot snapshot,
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
         DrivetrainArchetype turbineArchetype)
     {
         for (int i = startIndex; i < list.Count; i++)
         {
             var item = list[i];
             var def = ControllerModuleCatalog.ResolveByModuleId(item.ControllerModuleId, turbineArchetype);
-            var health = ResolveControllerHealth(snapshot, def, item.ControllerModuleId);
+            var health = ResolveControllerHealth(systemHealthMap, def, item.ControllerModuleId);
             string display = def?.DisplayName ?? item.ControllerDisplayName;
             bool controllerDown = health is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
             if (controllerDown && !item.HardwareFaultActive && item.RebootTicksRemaining == 0)
@@ -494,6 +529,31 @@ public static partial class ScadaSensorStatusBuilder
             ControllerModuleId: resolvedControllerId,
             ControllerDisplayName: controllerDisplayName,
             ControllerHealthState: controllerHealth);
+    }
+
+    private static SupervisionHealthState ResolveControllerHealth(
+        IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
+        ControllerModuleDefinition? def,
+        string? controllerModuleId = null)
+    {
+        if (systemHealthMap.Count == 0)
+        {
+            return SupervisionHealthState.ONLINE;
+        }
+
+        string? supId = def?.SupervisionModuleId;
+        if (!string.IsNullOrWhiteSpace(supId) && systemHealthMap.TryGetValue(supId, out var supState))
+        {
+            return supState;
+        }
+
+        string? ctrlId = def?.ControllerModuleId ?? controllerModuleId;
+        if (!string.IsNullOrWhiteSpace(ctrlId) && systemHealthMap.TryGetValue(ctrlId, out var ctrlState))
+        {
+            return ctrlState;
+        }
+
+        return SupervisionHealthState.ONLINE;
     }
 
     public static SupervisionHealthState ResolveControllerHealth(
