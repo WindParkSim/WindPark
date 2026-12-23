@@ -257,9 +257,22 @@ public sealed class ExpansionWorkOrdersTests
         Assert.True(sawCommissionEvent, "Expected EXP-111 commissioning event on Tier 1 completion.");
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveSubstationUpgrade);
         Assert.Equal(1, orch.CurrentState.PlantBessGrid.SubstationTier);
-        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "SUB-001");
-        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "GEN-001");
+        // Contractor hands over newly built greenfield circuits OPEN and IN LOTO; operator must energize!
+        var assets = orch.CurrentState.PlantBessGrid.ElectricalAssets!;
+        Assert.Contains(assets, a => a.AssetId == "SUB-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(assets, a => a.AssetId == "GEN-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(assets, a => a.AssetId == "FDR-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(assets, a => a.AssetId == "FDR-002" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Equal(AuxBusSource.DE_ENERGIZED, orch.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.Equal(4, orch.CurrentState.WorkEmergency.MaxHireablePlantCrews);
+
+        // Operator removes LOTO and closes SUB-001 -> station auxiliary bus energizes cleanly onto Grid Station Service!
+        orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("nv-close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "SUB-001" && a.BreakerClosed && !a.LotoLocked);
 
         var finalOrders = orch.CurrentState.WorkEmergency.WorkOrders!;
         Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T1").Status);

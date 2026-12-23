@@ -1446,7 +1446,7 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-121",
-            Summary: $"{finished.TargetRackId}: BESS rack commissioned ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, integrated DC/AC inverter & AC/DC charger). 12 single-value rack sensors online.",
+            Summary: $"{finished.TargetRackId}: BESS rack installed by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). BES-001 remains open and in LOTO; remove LOTO and close breaker in BESS & Switchyard to bring online.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "External BESS Specialist Commissioning Team",
@@ -1656,8 +1656,8 @@ public sealed partial class WorkFleetEmergencyEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-104",
                     Summary: isRepower
-                        ? $"{project.TurbineId}: Repowering commissioned ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). OT controllers and SCADA instrumentation migrated."
-                        : $"{project.TurbineId}: Commissioned on line ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Full SCADA instrumentation registered.",
+                        ? $"{project.TurbineId}: Repowering installed by contractor ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online."
+                        : $"{project.TurbineId}: Installed by contractor ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Commissioning Team",
@@ -1719,8 +1719,8 @@ public sealed partial class WorkFleetEmergencyEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-111",
             Summary: newTier == 1
-                ? $"SUB-001: Tier 1 Substation commissioned. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
-                : $"SUB-001: Substation upgraded to Tier {newTier}. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
+                ? $"SUB-001: Tier 1 Substation installed by contractor (SUB-001, GEN-001, FDR-001, FDR-002 open and in LOTO). Remove LOTO and close breakers in BESS & Switchyard to energize. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
+                : $"SUB-001: Substation upgraded to Tier {newTier} (SUB-001 remains open and in LOTO; remove LOTO and close breaker to re-energize). Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering",

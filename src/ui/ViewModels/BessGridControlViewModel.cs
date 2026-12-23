@@ -543,6 +543,10 @@ public sealed class BessGridControlViewModel : ObservableBase
             bool canLocalGenBlackStartClose = isStationBlackout
                 && !a.BreakerClosed
                 && string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+            bool canLocalSubGridEnergize = isStationBlackout
+                && !plant.UtilityBlackoutActive
+                && !plant.PlantEmergencyActive
+                && string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase);
             bool isGenRunning = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
                 && (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
                     || plant.DieselSpoolUpTicksRemaining > 0
@@ -552,7 +556,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             {
                 bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBlackStartEmergencyReconnect;
                 bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    && !(pb.TargetClosed && (canLocalBessBlackStartClose || canLocalGenBlackStartClose));
+                    && !(pb.TargetClosed && (canLocalBessBlackStartClose || canLocalGenBlackStartClose || canLocalSubGridEnergize));
                 bool blocked = blockedByBlackout
                     || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
                 bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
@@ -578,7 +582,8 @@ public sealed class BessGridControlViewModel : ObservableBase
             bool lotoRejected = lotoRejectReceipt is not null;
             if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                bool blocked = (snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                        && !(canLocalSubGridEnergize && !pl.TargetLocked))
                     || (pl.TargetLocked && a.BreakerClosed);
                 bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
                     && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
@@ -620,7 +625,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             string actionLabel = pendingBreakerTarget.HasValue
                 ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
                 : (a.BreakerClosed ? "Isolate / Open" : "Restore / Close");
-            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose || canLocalGenBlackStartClose)
+            bool canToggleBreaker = (!isStationBlackout || canLocalBessBlackStartClose || canLocalGenBlackStartClose || (canLocalSubGridEnergize && !a.BreakerClosed))
                 && !pendingBreakerTarget.HasValue
                 && !pendingLotoTarget.HasValue
                 && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive));
