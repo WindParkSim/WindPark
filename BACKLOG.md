@@ -18,11 +18,9 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (1)
+## 🔄 In-progress (0)
 
-| ID | Priority | Effort | Title | Deps |
-| :--- | :--- | :--- | :--- | :--- |
-| [`BL-122`](docs/backlog/BL-122.md) | 🟠 High | Low | **UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing** | — |
+*(None currently active.)*
 
 ---
 
@@ -54,10 +52,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## ✅ Complete (24 recent / max 25)
+## ✅ Complete (25 recent / max 25)
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-122`](docs/backlog/BL-122.md) | 🟠 High | Low | **UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing** |
 | [`BL-117`](docs/backlog/BL-117.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls** |
 | [`BL-116`](docs/backlog/BL-116.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics** |
 | [`BL-115`](docs/backlog/BL-115.md) | 🔵 Medium | Medium | **Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation** |
