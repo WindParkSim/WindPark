@@ -57,7 +57,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 ? mPri
                 : DispatchPriority.SCHEDULE;
 
-            orders.Add(new WorkOrderRecord(
+            var masterWo = new WorkOrderRecord(
                 WorkOrderId: masterId,
                 TargetEntityId: "SITE-WIDE",
                 TargetSubsystem: template.MappedSubsystem,
@@ -76,7 +76,15 @@ public sealed partial class WorkFleetEmergencyEngine
                 ResponderGroup: template.EffectiveResponderGroup,
                 JobActionType: template.EffectiveJobActionType,
                 IsMasterWorkOrder: true,
-                PhaseTotalCount: childTargets.Count));
+                PhaseTotalCount: childTargets.Count);
+
+            RegisterWorkOrder(
+                orders,
+                emitted,
+                input.Tick,
+                masterWo,
+                sourceLabel: "CMMS Hierarchy Dispatch Console",
+                detailSuffix: $" Linked child tickets ({childTargets.Count}): {string.Join(", ", childTargets.Take(6))}{(childTargets.Count > 6 ? ", ..." : string.Empty)}.");
 
             for (int ci = 0; ci < childTargets.Count; ci++)
             {
@@ -98,22 +106,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     childCmd, input, weather, turbines, electricalAssets, orders, roster, shipments, cranes,
                     emitted, currentDay, stepMinutes, clearWeather, otherWarningOrCriticalActive, ref orderIndex, ref fatigueDelta);
             }
-
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-mstr-{masterId}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "SITE-WIDE",
-                EventType: "WORK_ORDER_CREATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-100",
-                Summary: $"SITE-WIDE: Dispatched Master Ticket {masterId} ({template.DisplayName}) with {childTargets.Count} linked child tickets ({string.Join(", ", childTargets.Take(6))}{(childTargets.Count > 6 ? ", ..." : "")}).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "CMMS Hierarchy Dispatch Console",
-                    ["workOrderId"] = masterId
-                }));
             return;
         }
 
@@ -619,7 +611,25 @@ public sealed partial class WorkFleetEmergencyEngine
             };
         }
 
-        orders.Add(created);
+        int totalEtaMin = stagingTicks + travelTicks;
+        string statusHint = initialStatus switch
+        {
+            WorkOrderStatus.SCHEDULED => $" Scheduled for Day {currentDay + (int)((scheduledArrivalTick!.Value - input.Tick) / 1440)}.",
+            WorkOrderStatus.STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} staging" : "Staging")} (~{FormatCompactEta(stagingTicks)}), on-site ETA ~{FormatCompactEta(totalEtaMin)}.",
+            WorkOrderStatus.EN_ROUTE_STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} en route" : "En route")}. ETA ~{FormatCompactEta(travelTicks)}.",
+            WorkOrderStatus.WAITING_PARTS_OR_CRANE => $" Parts shipment ({majorComponentName}) and {(requiresHeavyCrane ? (weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? "Jack-Up Vessel" : "Heavy Crane") : "staging")} booked. Status: WAITING_PARTS_OR_CRANE.",
+            WorkOrderStatus.WAITING_OFFLINE_WINDOW => $" Status: WAITING_OFFLINE_WINDOW ({(lotoScope == LotoScope.ELECTRICAL_ASSET ? "Electrical" : "Turbine")} LOTO not active).",
+            WorkOrderStatus.WAITING_WEATHER_GATE => " Holding for clear weather & zero WARNING/CRITICAL alerts.",
+            _ => string.Empty
+        };
+
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            created,
+            sourceLabel: "Modular Dispatch Console (Operator Command)",
+            detailSuffix: string.IsNullOrEmpty(costNote) ? statusHint : $" ({costNote.TrimStart(',', ' ')}).{statusHint}");
 
         // Apply and reciprocally sync parent/child links (validates non-terminal targets, no self-link, no identical parent/child, no cycles).
         bool hasInitialParent = !string.IsNullOrWhiteSpace(requestedParentWorkOrderId);
@@ -653,40 +663,84 @@ public sealed partial class WorkFleetEmergencyEngine
             }
         }
 
-        int totalEtaMin = stagingTicks + travelTicks;
-        string statusHint = initialStatus switch
-        {
-            WorkOrderStatus.SCHEDULED => $" Scheduled for Day {currentDay + (int)((scheduledArrivalTick!.Value - input.Tick) / 1440)}.",
-            WorkOrderStatus.STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} staging" : "Staging")} (~{FormatCompactEta(stagingTicks)}), on-site ETA ~{FormatCompactEta(totalEtaMin)}.",
-            WorkOrderStatus.EN_ROUTE_STAGING => $" {(assignedCrewName is not null ? $"{assignedCrewName} en route" : "En route")}. ETA ~{FormatCompactEta(travelTicks)}.",
-            WorkOrderStatus.WAITING_PARTS_OR_CRANE => $" Parts shipment ({majorComponentName}) and {(requiresHeavyCrane ? (weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? "Jack-Up Vessel" : "Heavy Crane") : "staging")} booked. Status: WAITING_PARTS_OR_CRANE.",
-            WorkOrderStatus.WAITING_OFFLINE_WINDOW => $" Status: WAITING_OFFLINE_WINDOW ({(lotoScope == LotoScope.ELECTRICAL_ASSET ? "Electrical" : "Turbine")} LOTO not active).",
-            WorkOrderStatus.WAITING_WEATHER_GATE => " Holding for clear weather & zero WARNING/CRITICAL alerts.",
-            _ => string.Empty
-        };
-
-        emitted.Add(new EventEnvelope(
-            EventId: $"wo-created-{woId}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: targetId,
-            EventType: "WORK_ORDER_CREATED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "WO-100",
-            Summary: $"{targetId}: Dispatched {displayTitle} [{resourceType} / {priority}, est. ${finalCost:N0}{costNote}].{statusHint}",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "Modular Dispatch Console (Operator Command)",
-                ["workOrderId"] = woId,
-                ["resourceType"] = resourceType.ToString(),
-                ["priority"] = priority.ToString()
-            }));
-
         if (lotoWarningRaised)
         {
             EmitCrewLotoRequestWarning(emitted, input.Tick, woId, targetId, workType, subsystem, lotoScope);
         }
+    }
+
+    /// <summary>
+    /// Single canonical work-order creation pathway: appends the WorkOrderRecord to the engine state list
+    /// and ALWAYS emits one standardized player-facing WO-100 INFO alarm for every created work order item
+    /// (standalone, master, child, construction phase, retrofit, or auto-spawned inspection/rescue).
+    /// </summary>
+    private static void RegisterWorkOrder(
+        List<WorkOrderRecord> orders,
+        List<EventEnvelope> emitted,
+        long tick,
+        WorkOrderRecord workOrder,
+        string sourceLabel,
+        string? detailSuffix = null,
+        IReadOnlyDictionary<string, string>? extraMetadata = null)
+    {
+        orders.Add(workOrder);
+
+        string title = string.IsNullOrWhiteSpace(workOrder.DisplayTitle)
+            ? $"{workOrder.WorkType} ({workOrder.TargetSubsystem})"
+            : workOrder.DisplayTitle;
+        string kindLabel = workOrder.IsMasterWorkOrder ? "Master work order" : "Work order";
+        string costPart = workOrder.EstimatedCostUsd > 0.0
+            ? $", est. ${workOrder.EstimatedCostUsd:N0}"
+            : string.Empty;
+
+        string trailing;
+        if (!string.IsNullOrWhiteSpace(detailSuffix))
+        {
+            trailing = detailSuffix.StartsWith(' ') ? detailSuffix : $" {detailSuffix}";
+        }
+        else if (!string.IsNullOrWhiteSpace(workOrder.GateBlockedReason))
+        {
+            trailing = $" Status: {workOrder.Status} ({workOrder.GateBlockedReason})";
+        }
+        else
+        {
+            trailing = $" Status: {workOrder.Status}.";
+        }
+
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["sensorSource"] = sourceLabel,
+            ["workOrderId"] = workOrder.WorkOrderId,
+            ["resourceType"] = workOrder.ResourceType.ToString(),
+            ["priority"] = workOrder.Priority.ToString()
+        };
+        if (workOrder.IsMasterWorkOrder)
+        {
+            metadata["isMasterWorkOrder"] = "true";
+        }
+        if (!string.IsNullOrWhiteSpace(workOrder.ParentWorkOrderId))
+        {
+            metadata["parentWorkOrderId"] = workOrder.ParentWorkOrderId!;
+        }
+        if (extraMetadata is not null)
+        {
+            foreach (var kv in extraMetadata)
+            {
+                metadata[kv.Key] = kv.Value;
+            }
+        }
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"wo-created-{workOrder.WorkOrderId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: workOrder.TargetEntityId,
+            EventType: "WORK_ORDER_CREATED",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "WO-100",
+            Summary: $"{workOrder.TargetEntityId}: {kindLabel} {workOrder.WorkOrderId} created: {title} [{workOrder.ResourceType} / {workOrder.Priority}{costPart}].{trailing}",
+            Metadata: metadata));
     }
 
     private static List<string> ResolvePlantWideChildTargets(

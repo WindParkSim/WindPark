@@ -181,46 +181,70 @@ public sealed partial class WorkFleetEmergencyEngine
             or UpgradeLotoGateKind.BESS_LOTO
             or UpgradeLotoGateKind.GEN_LOTO;
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: projectId,
-            TargetEntityId: targetEntityId,
-            TargetSubsystem: ResolveUpgradeWorkSubsystem(spec),
-            WorkType: WorkOrderType.PREVENTIVE,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: gateBlockedReason is null ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: requiresLoto,
-            RemainingWorkTicks: totalTicks,
-            EstimatedCostUsd: capexUsd,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            TemplateId: "ec-plant-upgrade",
-            DisplayTitle: $"[{spec.Code}] {displayName}",
-            AssignedCrewName: spec.Team,
-            LotoScope: requiresLoto ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
-            BaseCostUsd: capexUsd,
-            MajorComponentName: spec.Id,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.SERV,
-            IsCapitalExpansion: true,
-            ExpansionProjectId: projectId,
-            GateBlockedReason: gateBlockedReason,
-            OperatorNotes: operatorNotes,
-            CreatedAtTick: input.Tick,
-            ArrivalSequence: orderIndex));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: projectId,
+                TargetEntityId: targetEntityId,
+                TargetSubsystem: ResolveUpgradeWorkSubsystem(spec),
+                WorkType: WorkOrderType.PREVENTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gateBlockedReason is null ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: requiresLoto,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: capexUsd,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                TemplateId: "ec-plant-upgrade",
+                DisplayTitle: $"[{spec.Code}] {displayName}",
+                AssignedCrewName: spec.Team,
+                LotoScope: requiresLoto ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
+                BaseCostUsd: capexUsd,
+                MajorComponentName: spec.Id,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.SERV,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: projectId,
+                GateBlockedReason: gateBlockedReason,
+                OperatorNotes: operatorNotes,
+                CreatedAtTick: input.Tick,
+                ArrivalSequence: orderIndex),
+            sourceLabel: "Plant Construction & Upgrades Desk",
+            detailSuffix: gateBlockedReason is null
+                ? $" Duration {spec.DurationLabel}; mobilization started."
+                : $" Held: {gateBlockedReason}",
+            extraMetadata: new Dictionary<string, string>
+            {
+                ["projectId"] = projectId,
+                ["upgradeId"] = spec.Id
+            });
 
+        if (gateBlockedReason is not null && requiresLoto)
+        {
+            EmitCrewLotoRequestWarning(
+                emitted,
+                input.Tick,
+                projectId,
+                targetEntityId,
+                WorkOrderType.PREVENTIVE,
+                ResolveUpgradeWorkSubsystem(spec),
+                LotoScope.ELECTRICAL_ASSET);
+        }
+
+        // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
         emitted.Add(new EventEnvelope(
             EventId: $"upgrd-capex-{spec.Id}-t{input.Tick}",
             Tick: input.Tick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: targetEntityId,
             EventType: "PLANT_UPGRADE_CAPEX",
-            Severity: gateBlockedReason is null ? AlarmSeverity.INFO : AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "UPGRD-100",
-            Summary: gateBlockedReason is null
-                ? $"{targetEntityId}: Funded project [{displayName}] (${capexUsd:N0}, {spec.DurationLabel}, WO {projectId})."
-                : $"{targetEntityId}: Funded project [{displayName}] (${capexUsd:N0}, WO {projectId}). Held: {gateBlockedReason}",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"{targetEntityId}: CapEx funded for [{displayName}] (${capexUsd:N0}, WO {projectId}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Plant Construction & Upgrades Desk",
@@ -332,84 +356,89 @@ public sealed partial class WorkFleetEmergencyEngine
             masterWoId = $"RTR-{shortCode}-BATCH-{orderIndex:D3}";
         }
 
+        // Pre-allocate child IDs so the Batch Master WO can be registered first with complete LinkedChildWorkOrderIds.
+        var childSpecs = new List<(TurbineUnitState Unit, string WoId, int Seq)>(eligibleUnits.Count);
         foreach (var targetUnit in eligibleUnits)
         {
             orderIndex++;
             string woId = $"MNT-RTRF-{targetUnit.TurbineId}-{orderIndex:D3}";
             childIds.Add(woId);
-            int leadTicks = Math.Max(1, (int)Math.Ceiling(30.0 / Math.Max(1, input.SimulatedMinutesPerTick)));
-            orders.Add(new WorkOrderRecord(
-                WorkOrderId: woId,
-                TargetEntityId: targetUnit.TurbineId,
-                TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
-                WorkType: WorkOrderType.PREVENTIVE,
-                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-                Status: WorkOrderStatus.SCHEDULED,
-                RequiresLoto: true,
-                RemainingWorkTicks: spec.WorkDurationTicks,
-                EstimatedCostUsd: spec.CapexUsd,
-                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-                Priority: DispatchPriority.NORMAL,
-                EmergencyAgency: EmergencyAgencyType.NONE,
-                EmergencyRole: EmergencyUnitRole.NONE,
-                TemplateId: "ec-turbine-oem-retrofit",
-                DisplayTitle: $"OEM Retrofit: {spec.DisplayName}",
-                ScheduledArrivalTick: input.Tick + leadTicks,
-                LotoScope: LotoScope.TURBINE,
-                BaseCostUsd: spec.CapexUsd,
-                MajorComponentName: spec.RetrofitId,
-                TargetTier: DispatchTargetTier.ASSET_LOCATION,
-                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-                JobActionType: DispatchJobActionType.SERV,
-                ParentWorkOrderId: masterWoId,
-                OperatorNotes: operatorNotes,
-                CreatedAtTick: input.Tick,
-                ArrivalSequence: orderIndex));
-
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-rtrf-queued-{woId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: targetUnit.TurbineId,
-                EventType: "WORK_ORDER_CREATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-100",
-                Summary: $"{targetUnit.TurbineId}: Ordered OEM Hardware Retrofit [{spec.DisplayName}] (${spec.CapexUsd:N0}, LOTO required, WO {woId}).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["workOrderId"] = woId,
-                    ["retrofitId"] = spec.RetrofitId
-                }));
+            childSpecs.Add((targetUnit, woId, orderIndex));
         }
 
         if (masterWoId is not null)
         {
-            orders.Add(new WorkOrderRecord(
-                WorkOrderId: masterWoId,
-                TargetEntityId: "SITE",
-                TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
-                WorkType: WorkOrderType.PREVENTIVE,
-                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-                Status: WorkOrderStatus.IN_PROGRESS,
-                RequiresLoto: true,
-                RemainingWorkTicks: spec.WorkDurationTicks,
-                EstimatedCostUsd: totalCapexUsd,
-                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-                Priority: DispatchPriority.NORMAL,
-                TemplateId: "ec-turbine-oem-retrofit",
-                DisplayTitle: $"Batch OEM Retrofit: {spec.DisplayName} ({eligibleUnits.Count} Turbines)",
-                AssignedCrewName: "External Contractor",
-                BaseCostUsd: totalCapexUsd,
-                MajorComponentName: spec.RetrofitId,
-                TargetTier: DispatchTargetTier.PLANT_WIDE,
-                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-                JobActionType: DispatchJobActionType.SERV,
-                IsMasterWorkOrder: true,
-                LinkedChildWorkOrderIds: childIds,
-                OperatorNotes: operatorNotes,
-                CreatedAtTick: input.Tick,
-                ArrivalSequence: orderIndex));
+            RegisterWorkOrder(
+                orders,
+                emitted,
+                input.Tick,
+                new WorkOrderRecord(
+                    WorkOrderId: masterWoId,
+                    TargetEntityId: "SITE",
+                    TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
+                    WorkType: WorkOrderType.PREVENTIVE,
+                    SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                    Status: WorkOrderStatus.IN_PROGRESS,
+                    RequiresLoto: true,
+                    RemainingWorkTicks: spec.WorkDurationTicks,
+                    EstimatedCostUsd: totalCapexUsd,
+                    ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                    Priority: DispatchPriority.NORMAL,
+                    TemplateId: "ec-turbine-oem-retrofit",
+                    DisplayTitle: $"Batch OEM Retrofit: {spec.DisplayName} ({eligibleUnits.Count} Turbines)",
+                    AssignedCrewName: "External Contractor",
+                    BaseCostUsd: totalCapexUsd,
+                    MajorComponentName: spec.RetrofitId,
+                    TargetTier: DispatchTargetTier.PLANT_WIDE,
+                    ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                    JobActionType: DispatchJobActionType.SERV,
+                    IsMasterWorkOrder: true,
+                    LinkedChildWorkOrderIds: childIds,
+                    OperatorNotes: operatorNotes,
+                    CreatedAtTick: input.Tick,
+                    ArrivalSequence: orderIndex),
+                sourceLabel: "Plant Construction & Upgrades Desk",
+                detailSuffix: $" Linked unit retrofits ({eligibleUnits.Count}): {string.Join(", ", eligibleUnits.Select(static u => u.TurbineId))}.",
+                extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
+        }
+
+        foreach (var (targetUnit, woId, seq) in childSpecs)
+        {
+            int leadTicks = Math.Max(1, (int)Math.Ceiling(30.0 / Math.Max(1, input.SimulatedMinutesPerTick)));
+            RegisterWorkOrder(
+                orders,
+                emitted,
+                input.Tick,
+                new WorkOrderRecord(
+                    WorkOrderId: woId,
+                    TargetEntityId: targetUnit.TurbineId,
+                    TargetSubsystem: WorkOrderSubsystem.CMS_ANCILLARY,
+                    WorkType: WorkOrderType.PREVENTIVE,
+                    SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                    Status: WorkOrderStatus.SCHEDULED,
+                    RequiresLoto: true,
+                    RemainingWorkTicks: spec.WorkDurationTicks,
+                    EstimatedCostUsd: spec.CapexUsd,
+                    ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                    Priority: DispatchPriority.NORMAL,
+                    EmergencyAgency: EmergencyAgencyType.NONE,
+                    EmergencyRole: EmergencyUnitRole.NONE,
+                    TemplateId: "ec-turbine-oem-retrofit",
+                    DisplayTitle: $"OEM Retrofit: {spec.DisplayName}",
+                    ScheduledArrivalTick: input.Tick + leadTicks,
+                    LotoScope: LotoScope.TURBINE,
+                    BaseCostUsd: spec.CapexUsd,
+                    MajorComponentName: spec.RetrofitId,
+                    TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                    ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                    JobActionType: DispatchJobActionType.SERV,
+                    ParentWorkOrderId: masterWoId,
+                    OperatorNotes: operatorNotes,
+                    CreatedAtTick: input.Tick,
+                    ArrivalSequence: seq),
+                sourceLabel: "Plant Construction & Upgrades Desk",
+                detailSuffix: " Turbine LOTO required prior to installation.",
+                extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
         }
 
         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
