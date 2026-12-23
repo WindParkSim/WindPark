@@ -732,4 +732,144 @@ public sealed class PlantGridMimicTests
         Assert.Equal("LOTO", lotoModel.AuxBus.DieselValueLabel);
         Assert.Equal("LOCKED OUT", lotoModel.AuxBus.DieselSubLabel);
     }
+
+    [Fact]
+    public void MimicModel_KeepsRotorDeceleratingDuringSpinDown_Coasting_AndEmergencyBraking_UntilZeroRpm()
+    {
+        var baseSnap = CreateBaseSnapshot(2);
+        var u0 = baseSnap.TurbineFleet.Turbines[0];
+
+        // 1. SPINNING_DOWN_PITCH: OperationalState is PITCH_TO_FEATHER, breaker still closed, MW ramping down, RPM > 0 ->
+        // Mimic MUST keep rotor spinning (DERATED_CURTAILED, NOT PARKED_OFFLINE) and preserve live feeder MW!
+        var pitchSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                        TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                        TransitionTicksRemaining = 2,
+                        BreakerClosed = true,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 1.4,
+                        Telemetry = TurbineComponentTelemetry.Default with { RotorRpm = 8.4, PitchAngleDeg = 46.0 }
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var pitchModel = PlantGridMimicModelBuilder.Build(pitchSnap);
+        var pitchSlot = pitchModel.VisibleFeeders[0].Slots[0];
+        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, pitchSlot.VisualState);
+        Assert.True(pitchSlot.RotorSpeedMultiplier > 0.4, $"Expected positive decelerating rotor speed on Tick 1, got {pitchSlot.RotorSpeedMultiplier}");
+        Assert.InRange(pitchSlot.ActivePowerMw, 1.35, 1.45);
+        Assert.True(WakeConeGeometry.ProducesWake(pitchSnap.TurbineFleet.Turbines[0]));
+
+        // 2. SPINNING_DOWN_BRAKE: breaker open, 0 MW, rotor coasting at 1.4 RPM -> still decelerating, NOT parked yet!
+        var brakeSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                        TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                        TransitionTicksRemaining = 2,
+                        BreakerClosed = false,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 0.0,
+                        Telemetry = TurbineComponentTelemetry.Default with { RotorRpm = 1.4, PitchAngleDeg = 86.0, HoldingBrakeEngaged = true }
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var brakeModel = PlantGridMimicModelBuilder.Build(brakeSnap);
+        var brakeSlot = brakeModel.VisibleFeeders[0].Slots[0];
+        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, brakeSlot.VisualState);
+        Assert.True(brakeSlot.RotorSpeedMultiplier > 0.0 && brakeSlot.RotorSpeedMultiplier < pitchSlot.RotorSpeedMultiplier);
+        Assert.Equal(0.0, brakeSlot.ActivePowerMw);
+
+        // 3. Fully parked (TransitionPhase == NONE, ParkedByOperator == true, RotorRpm == 0.0) -> PARKED_OFFLINE + 0.0 speed!
+        var parkedSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                        TransitionPhase = TurbineTransitionPhase.NONE,
+                        TransitionTicksRemaining = 0,
+                        BreakerClosed = false,
+                        ParkedByOperator = true,
+                        ActivePowerMw = 0.0,
+                        Telemetry = TurbineComponentTelemetry.Default with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true }
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var parkedModel = PlantGridMimicModelBuilder.Build(parkedSnap);
+        var parkedSlot = parkedModel.VisibleFeeders[0].Slots[0];
+        Assert.Equal(MimicTurbineVisualState.PARKED_OFFLINE, parkedSlot.VisualState);
+        Assert.Equal(0.0, parkedSlot.RotorSpeedMultiplier);
+
+        // 4. Unit E-Stop braking coast-down (EmergencyStopLockout == true, RotorRpm == 4.5) -> FAULT_TRIP with non-zero coasting speed!
+        var estopCoastSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.FAULT_TRIP,
+                        EmergencyStopLockout = true,
+                        BreakerClosed = false,
+                        ParkedByOperator = true,
+                        ActivePowerMw = 0.0,
+                        Telemetry = TurbineComponentTelemetry.Default with { RotorRpm = 4.5, PitchAngleDeg = 82.0, HoldingBrakeEngaged = true }
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var estopCoastModel = PlantGridMimicModelBuilder.Build(estopCoastSnap);
+        var estopSlot = estopCoastModel.VisibleFeeders[0].Slots[0];
+        Assert.Equal(MimicTurbineVisualState.FAULT_TRIP, estopSlot.VisualState);
+        Assert.True(estopSlot.RotorSpeedMultiplier > 0.2);
+        Assert.Equal(0.0, estopSlot.ActivePowerMw);
+
+        // 5. High-Wind Cut-Out coast-down (HIGH_WIND_WARN, RotorRpm == 5.0) -> decelerating amber rotor, 0 MW!
+        var hwCoastSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines =
+                [
+                    u0 with
+                    {
+                        OperationalState = TurbineOperationalState.HIGH_WIND_WARN,
+                        BreakerClosed = true,
+                        ParkedByOperator = false,
+                        ActivePowerMw = 0.0,
+                        Telemetry = TurbineComponentTelemetry.Default with { RotorRpm = 5.0, PitchAngleDeg = 80.0 }
+                    },
+                    baseSnap.TurbineFleet.Turbines[1]
+                ]
+            }
+        };
+        var hwModel = PlantGridMimicModelBuilder.Build(hwCoastSnap);
+        var hwSlot = hwModel.VisibleFeeders[0].Slots[0];
+        Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, hwSlot.VisualState);
+        Assert.True(hwSlot.RotorSpeedMultiplier > 0.25);
+        Assert.Equal(0.0, hwSlot.ActivePowerMw);
+    }
 }

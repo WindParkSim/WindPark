@@ -485,6 +485,124 @@ public sealed partial class TurbineSubsystemsEngine
         return turbine with { Sensors = sensors };
     }
 
+    internal static (int SpinDownTicks, int SpinUpTicks) ResolveNominalInertiaTicks(
+        TurbineUnitState turbine,
+        IReadOnlyDictionary<string, TurbineModelPreset>? models)
+    {
+        if (models is not null && models.TryGetValue(turbine.ModelId, out var preset))
+        {
+            return (preset.EffectiveNominalSpinDownTicks, preset.EffectiveNominalSpinUpTicks);
+        }
+
+        int down = TurbineModelPreset.ComputeFallbackNominalSpinDownTicks(
+            turbine.RotorDiameterM,
+            turbine.RatedPowerMw,
+            turbine.Archetype);
+        int up = TurbineModelPreset.ComputeFallbackNominalSpinUpTicks(down);
+        return (down, up);
+    }
+
+    internal static double ComputeRatedRotorRpm(DrivetrainArchetype archetype) =>
+        archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
+
+    internal static (int BrakeReleaseTicks, int SyncTicks) ComputeSpinUpStageTicks(int nominalSpinUpTicks)
+    {
+        int clamped = Math.Clamp(nominalSpinUpTicks, 2, 16);
+        int releaseTicks = clamped >= 6 ? 2 : 1;
+        int syncTicks = Math.Max(1, clamped - releaseTicks);
+        return (releaseTicks, syncTicks);
+    }
+
+    internal static int ComputeSpinDownBrakeTicks(
+        TurbineUnitState turbine,
+        int nominalSpinDownTicks,
+        bool isEmergencyBraking)
+    {
+        double currentRpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
+        if (currentRpm <= 0.15)
+        {
+            return 1;
+        }
+
+        double emergScale = isEmergencyBraking ? 0.50 : 1.0;
+        int baseBrake = nominalSpinDownTicks >= 13 ? 3 : (nominalSpinDownTicks >= 8 ? 2 : 1);
+        if (isEmergencyBraking)
+        {
+            baseBrake = Math.Max(1, (int)Math.Ceiling(baseBrake * 0.5));
+        }
+
+        double wear = Math.Clamp(turbine.SafeTelemetry.BrakePadWearPct, 0.0, 100.0);
+        double wearExcess = Math.Max(0.0, (wear - 20.0) / 80.0);
+        double wearCurve = (0.45 * wearExcess) + (0.55 * wearExcess * wearExcess);
+        int extraBrake = (int)Math.Round(wearCurve * Math.Max(4.0, nominalSpinDownTicks * 0.65) * emergScale);
+        return Math.Max(1, baseBrake + extraBrake);
+    }
+
+    internal static (int PitchTicks, int BrakeTicks) ComputeSpinDownStageTicks(
+        TurbineUnitState turbine,
+        double localWindMps,
+        int nominalSpinDownTicks,
+        bool isEmergencyBraking)
+    {
+        double currentRpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
+        if (currentRpm <= 0.15)
+        {
+            // Already at standstill (e.g., post-fault trip): brief 2-tick feather check + breaker + brake latch.
+            return (isEmergencyBraking ? 1 : 2, 1);
+        }
+
+        double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
+        double rpmRatio = Math.Clamp(currentRpm / ratedRpm, 0.20, 1.35);
+        double windFactor = Math.Clamp((localWindMps - 8.5) / 14.0, -0.15, 0.35);
+        double speedScale = Math.Clamp(0.55 + (0.45 * rpmRatio) + (windFactor * 0.55), 0.50, 1.45);
+        double emergScale = isEmergencyBraking ? 0.50 : 1.0;
+
+        int scaledBaseTotal = Math.Max(3, (int)Math.Round(nominalSpinDownTicks * speedScale * emergScale));
+        int baseBrake = scaledBaseTotal >= 13 ? 3 : (scaledBaseTotal >= 8 ? 2 : 1);
+        if (isEmergencyBraking)
+        {
+            baseBrake = Math.Max(1, (int)Math.Ceiling(baseBrake * 0.5));
+        }
+
+        int pitchTicks = Math.Max(1, scaledBaseTotal - 1 - baseBrake);
+        int brakeTicks = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, isEmergencyBraking);
+        return (pitchTicks, brakeTicks);
+    }
+
+    private static TurbineComponentTelemetry UpdateCoastingOrStoppedTelemetry(
+        TurbineComponentTelemetry tel,
+        WeatherSiteState weather,
+        bool holdingBrake,
+        bool fireActive,
+        int nominalSpinDownTicks,
+        double ratedRpm,
+        bool isDirectDrive)
+    {
+        var stopped = UpdateStoppedTelemetry(tel, weather, holdingBrake, fireActive);
+        if (fireActive || holdingBrake || tel.RotorRpm <= 0.15)
+        {
+            return stopped;
+        }
+
+        double coastStep = Math.Max(0.45, ratedRpm / Math.Max(2.0, nominalSpinDownTicks * 0.85));
+        double nextRpm = tel.RotorRpm <= coastStep + 0.15
+            ? 0.0
+            : Math.Round(tel.RotorRpm - coastStep, 2);
+        if (nextRpm <= 0.05)
+        {
+            return stopped;
+        }
+
+        double nextPitch = Math.Round(Math.Min(88.0, Math.Max(tel.PitchAngleDeg + 14.0, 74.0)), 1);
+        double nextGenRpm = Math.Round(isDirectDrive ? nextRpm : nextRpm * 65.0, 0);
+        return stopped with
+        {
+            RotorRpm = nextRpm,
+            GeneratorRpm = nextGenRpm,
+            PitchAngleDeg = nextPitch
+        };
+    }
+
     private static TurbineComponentTelemetry UpdateStoppedTelemetry(
         TurbineComponentTelemetry tel,
         WeatherSiteState weather,

@@ -511,7 +511,8 @@ public sealed class PlantGridDiagramRenderer
             for (int j = 0; j < fa.Slots.Count; j++)
             {
                 if (fa.Slots[j].VisualState != fb.Slots[j].VisualState
-                    || !string.Equals(fa.Slots[j].TurbineId, fb.Slots[j].TurbineId, StringComparison.Ordinal))
+                    || !string.Equals(fa.Slots[j].TurbineId, fb.Slots[j].TurbineId, StringComparison.Ordinal)
+                    || Math.Abs(fa.Slots[j].RotorSpeedMultiplier - fb.Slots[j].RotorSpeedMultiplier) > 0.08)
                 {
                     return true;
                 }

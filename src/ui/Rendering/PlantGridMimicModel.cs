@@ -272,7 +272,10 @@ public static class PlantGridMimicModelBuilder
                     work.ActiveConstructionProject,
                     openWorkOrders);
 
-                bool isGenerating = !fdrBlocked && tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED && t.ActivePowerMw > FlowActiveThresholdMw;
+                bool isGenerating = !fdrBlocked
+                    && t.BreakerClosed
+                    && tState is MimicTurbineVisualState.NOMINAL or MimicTurbineVisualState.DERATED_CURTAILED
+                    && t.ActivePowerMw > FlowActiveThresholdMw;
                 double unitMw = isGenerating ? Math.Max(0.0, t.ActivePowerMw) : 0.0;
                 feederMw += unitMw;
 
@@ -293,7 +296,7 @@ public static class PlantGridMimicModelBuilder
                     TurbineId: t.TurbineId,
                     VisualState: tState,
                     ActivePowerMw: unitMw,
-                    RotorSpeedMultiplier: isGenerating ? speedMult : 0.0));
+                    RotorSpeedMultiplier: speedMult));
             }
 
             if (hasNewPadHere && activeNewPad is not null)
@@ -503,7 +506,37 @@ public static class PlantGridMimicModelBuilder
             || t.BladeDelaminationDetected
             || t.PitchLockoutActive)
         {
-            return (MimicTurbineVisualState.FAULT_TRIP, 0.0);
+            double faultCoastSpeed = (t.EmergencyStopLockout && t.Telemetry is not null && t.Telemetry.RotorRpm > 0.05)
+                ? ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm)
+                : 0.0;
+            return (MimicTurbineVisualState.FAULT_TRIP, faultCoastSpeed);
+        }
+
+        // Active physical spin-down or spin-up transitions: keep rotor visually rotating proportional to live RPM
+        // instead of snapping straight to grey PARKED_OFFLINE on Tick 1!
+        bool isRotationalTransition = t.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE
+            or TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+        if (isRotationalTransition)
+        {
+            double liveRpm = t.SafeTelemetry.RotorRpm;
+            double transSpeed = liveRpm > 0.05 ? ComputeRpmSpeedMultiplier(t, liveRpm) : 0.0;
+            return (MimicTurbineVisualState.DERATED_CURTAILED, transSpeed);
+        }
+
+        // High-wind cut-out, curtailment, or wind-lull aerodynamic coast-down when live telemetry reports residual RPM.
+        if (!t.ParkedByOperator && t.Telemetry is not null && t.Telemetry.RotorRpm > 0.05)
+        {
+            if (t.OperationalState is TurbineOperationalState.HIGH_WIND_WARN or TurbineOperationalState.CURTAILMENT)
+            {
+                return (MimicTurbineVisualState.DERATED_CURTAILED, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
+            }
+            if (t.OperationalState == TurbineOperationalState.STANDBY)
+            {
+                return (MimicTurbineVisualState.PARKED_OFFLINE, ComputeRpmSpeedMultiplier(t, t.Telemetry.RotorRpm));
+            }
         }
 
         if (feederBlocked
@@ -539,6 +572,13 @@ public static class PlantGridMimicModelBuilder
 
         double nominalSpeed = t.OperationalState == TurbineOperationalState.POWER_MAX ? 1.20 : 1.00;
         return (MimicTurbineVisualState.NOMINAL, Math.Clamp(nominalSpeed * (0.65 + (0.45 * loadFrac)), 0.65, 1.30));
+    }
+
+    private static double ComputeRpmSpeedMultiplier(TurbineUnitState t, double rotorRpm)
+    {
+        if (rotorRpm <= 0.05) return 0.0;
+        double ratedRpm = t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
+        return Math.Round(Math.Clamp((rotorRpm / ratedRpm) * 1.05, 0.08, 1.25), 3);
     }
 
     private static MimicBessModel BuildBessModel(

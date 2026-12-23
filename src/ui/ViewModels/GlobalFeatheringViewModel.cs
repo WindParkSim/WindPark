@@ -1361,7 +1361,8 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
                 else if (effDerate >= 99.5) at100Count++;
 
                 if (unit.OperationalState == TurbineOperationalState.FAULT_TRIP) faultedCount++;
-                else if (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER) parkedCount++;
+                else if (unit.TransitionPhase == TurbineTransitionPhase.NONE
+                    && (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER)) parkedCount++;
                 else activeCount++;
             }
 

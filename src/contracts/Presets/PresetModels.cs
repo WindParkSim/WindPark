@@ -279,13 +279,38 @@ public sealed record TurbineModelPreset(
     string SizeClass = "STANDARD_UTILITY",
     int RequiredSubstationTier = 1,
     double RepowerFoundationSpeedMultiplier = 0.5,
-    TurbineModelCapabilities? Capabilities = null)
+    TurbineModelCapabilities? Capabilities = null,
+    int? NominalSpinDownTicks = null,
+    int? NominalSpinUpTicks = null)
 {
     public TurbineModelCapabilities EffectiveCapabilities =>
         Capabilities ?? TurbineModelCapabilities.DefaultFor(Archetype);
     public bool IsMegaClass =>
         string.Equals(SizeClass, "MEGA_CLASS", StringComparison.OrdinalIgnoreCase)
         || RequiredSubstationTier >= 4;
+
+    public int EffectiveNominalSpinDownTicks =>
+        NominalSpinDownTicks is >= 2 and <= 24
+            ? NominalSpinDownTicks.Value
+            : ComputeFallbackNominalSpinDownTicks(RotorDiameterM, RatedPowerMw, Archetype);
+
+    public int EffectiveNominalSpinUpTicks =>
+        NominalSpinUpTicks is >= 2 and <= 16
+            ? NominalSpinUpTicks.Value
+            : ComputeFallbackNominalSpinUpTicks(EffectiveNominalSpinDownTicks);
+
+    public static int ComputeFallbackNominalSpinDownTicks(
+        double rotorDiameterM,
+        double ratedPowerMw,
+        DrivetrainArchetype archetype)
+    {
+        double ddBonus = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 1.0 : 0.0;
+        double est = 1.4 + ((Math.Max(40.0, rotorDiameterM) - 50.0) * 0.035) + (Math.Max(0.5, ratedPowerMw) * 0.44) + ddBonus;
+        return Math.Clamp((int)Math.Round(est), 3, 18);
+    }
+
+    public static int ComputeFallbackNominalSpinUpTicks(int nominalSpinDownTicks) =>
+        Math.Clamp((int)Math.Round(nominalSpinDownTicks * 0.58), 2, 10);
 
     public string FormatSizeClassLabel() => SizeClass.ToUpperInvariant() switch
     {

@@ -342,17 +342,35 @@ public sealed partial class ScadaMainViewModel
         if (!t.PlcHeartbeatOk) clues.Add("PLC-LOSS");
 
         bool isLoto = t.LotoLocked || t.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        string stateLabel = isLoto
+            ? "LOTO"
+            : t.TransitionPhase switch
+            {
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH
+                    or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+                    or TurbineTransitionPhase.SPINNING_DOWN_BRAKE => t.SpinDownEmergencyBraking ? "EMERG STOP" : "SPINNING DOWN",
+                TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+                    or TurbineTransitionPhase.STARTING_GRID_SYNC => "STARTING UP",
+                TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOT",
+                TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "SYS ARMING",
+                _ => t.OperationalState.ToString()
+            };
+        Brush statusBrush = isLoto
+            ? LotoBrush
+            : (t.TransitionPhase != TurbineTransitionPhase.NONE
+                ? (t.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING ? CriticalBrush : InfoAccentBrush)
+                : GetStateBrush(t.OperationalState));
         return new TurbineRowItem(
             TurbineId: t.TurbineId,
             ModelId: t.ModelId,
             ArchetypeShort: t.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Direct-Drive" : "Geared DFIG",
             FeederId: t.FeederId,
-            StateLabel: isLoto ? "LOTO" : t.OperationalState.ToString(),
+            StateLabel: stateLabel,
             PowerDisplay: $"{t.ActivePowerMw:F2} MW",
             WakeDisplay: $"{wakePct:F1}%",
             DerateDisplay: $"{t.DerateCapPct:F0}%",
             CluesDisplay: clues.Count > 0 ? string.Join(", ", clues) : "Nominal",
-            StatusBrush: isLoto ? LotoBrush : GetStateBrush(t.OperationalState),
+            StatusBrush: statusBrush,
             CluesBrush: clues.Count > 0 ? PrimaryTextBrush : MutedTextBrush,
             RawState: t);
     }
@@ -370,7 +388,10 @@ public sealed partial class ScadaMainViewModel
                 t.OperationalState is TurbineOperationalState.NOMINAL
                     or TurbineOperationalState.POWER_MAX
                     or TurbineOperationalState.DERATED
-                    or TurbineOperationalState.CURTAILMENT);
+                    or TurbineOperationalState.CURTAILMENT
+                || (t.BreakerClosed
+                    && t.ActivePowerMw > 0.01
+                    && t.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.STARTING_GRID_SYNC));
             TurbineMatrixCountDisplay = matrixTotal == 0
                 ? "0 Turbines"
                 : $"{matrixOnline} / {matrixTotal} Online";

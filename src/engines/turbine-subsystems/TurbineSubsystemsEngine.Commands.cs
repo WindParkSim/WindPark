@@ -12,7 +12,8 @@ public sealed partial class TurbineSubsystemsEngine
         EngineTickInput input,
         WeatherSiteState weather,
         List<EventEnvelope> events,
-        TurbineModelCapabilities? capabilities = null)
+        TurbineModelCapabilities? capabilities = null,
+        IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels = null)
     {
         var current = turbine;
         var tel = current.SafeTelemetry;
@@ -1831,10 +1832,18 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
                     {
+                        double localWindMps = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var parkWs)
+                            ? parkWs.EffectiveWindSpeedMps
+                            : weather.FreeStreamWindSpeedMps;
+                        var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
+                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false);
+                        int estTotalMin = pitchTicks + 1 + brakeTicks;
                         current = current with
                         {
                             TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
-                            TransitionTicksRemaining = 2
+                            TransitionTicksRemaining = pitchTicks,
+                            TransitionTotalTicks = pitchTicks,
+                            SpinDownEmergencyBraking = false
                         };
                         events.Add(new EventEnvelope(
                             EventId: $"park-start-{current.TurbineId}-t{input.Tick}",
@@ -1845,7 +1854,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                             AlarmCode: null,
-                            Summary: $"{current.TurbineId}: Spin-down initiated. Pitching blades to feather and ramping RPM down."));
+                            Summary: $"{current.TurbineId}: Spin-down initiated (~{estTotalMin} min). Pitching blades to feather and ramping RPM down."));
                     }
                     break;
 
@@ -1865,9 +1874,19 @@ public sealed partial class TurbineSubsystemsEngine
                             ? Math.Max(ws.EffectiveWindSpeedMps, weather.FreeStreamWindSpeedMps)
                             : weather.FreeStreamWindSpeedMps;
                         bool isHighWind = effectiveWind >= EmergencyStopHighWindThresholdMps;
+                        var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
+                        double ratedRpm = ComputeRatedRotorRpm(current.Archetype);
+                        double rpmRatio = Math.Clamp(tel.RotorRpm / Math.Max(1.0, ratedRpm), 0.15, 1.35);
+                        double inertiaScale = Math.Clamp(nominalDown / 5.0, 0.7, 3.0);
 
-                        double padWearDelta = isHighWind ? 14.0 : 6.0;
-                        double brakeDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, weather.AmbientTempC + (isHighWind ? 120.0 : 65.0)), 1);
+                        double padWearDelta = (isHighWind ? 14.0 : 6.0) * Math.Clamp(0.75 + (0.35 * rpmRatio) + (0.15 * (inertiaScale - 1.0)), 0.75, 2.2);
+                        double rotorStressDelta = tel.RotorRpm > 0.5
+                            ? Math.Round((isHighWind ? 2.6 : 1.2) * rpmRatio * Math.Clamp(0.8 + (0.25 * inertiaScale), 0.8, 2.0), 2)
+                            : 0.0;
+                        double gearStressDelta = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+                            ? 0.0
+                            : Math.Round(rotorStressDelta * 1.45, 2);
+                        double brakeDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, weather.AmbientTempC + (isHighWind ? 120.0 : 65.0) + (inertiaScale * 8.0)), 1);
                         bool fireIgnited = isHighWind && input.Rng.DeriveSubstream($"{current.TurbineId}-estop-fire").NextUnitDouble() < EmergencyStopHighWindFireChance;
 
                         if (fireIgnited)
@@ -1875,7 +1894,12 @@ public sealed partial class TurbineSubsystemsEngine
                             tel = tel with
                             {
                                 HoldingBrakeEngaged = true,
+                                RotorRpm = 0.0,
+                                GeneratorRpm = 0.0,
+                                PitchAngleDeg = 88.0,
                                 BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + padWearDelta + 15.0, 2)),
+                                LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
+                                GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2)),
                                 BrakeDiscTempC = 245.0,
                                 GearboxOilTempC = Math.Max(tel.GearboxOilTempC, 188.0),
                                 SmokeDetected = true
@@ -1886,6 +1910,8 @@ public sealed partial class TurbineSubsystemsEngine
                                 BreakerClosed = false,
                                 TransitionPhase = TurbineTransitionPhase.NONE,
                                 TransitionTicksRemaining = 0,
+                                TransitionTotalTicks = 0,
+                                SpinDownEmergencyBraking = false,
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
@@ -1917,6 +1943,8 @@ public sealed partial class TurbineSubsystemsEngine
                             {
                                 HoldingBrakeEngaged = true,
                                 BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + padWearDelta, 2)),
+                                LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
+                                GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2)),
                                 BrakeDiscTempC = brakeDiscTemp
                             };
                             current = current with
@@ -1925,9 +1953,12 @@ public sealed partial class TurbineSubsystemsEngine
                                 BreakerClosed = false,
                                 TransitionPhase = TurbineTransitionPhase.NONE,
                                 TransitionTicksRemaining = 0,
+                                TransitionTotalTicks = 0,
+                                SpinDownEmergencyBraking = true,
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
+                                OverallHealthPct = Math.Max(15.0, Math.Round(current.OverallHealthPct - (rotorStressDelta * 0.6), 2)),
                                 Telemetry = tel
                             };
                             events.Add(new EventEnvelope(
@@ -1940,8 +1971,8 @@ public sealed partial class TurbineSubsystemsEngine
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "BRAKE-201",
                                 Summary: isHighWind
-                                    ? $"{current.TurbineId}: High-wind E-Stop activated ({effectiveWind:F1} m/s). Holding brake engaged (disc {brakeDiscTemp:F0} °C). Unit locked out."
-                                    : $"{current.TurbineId}: E-Stop activated. Holding brake engaged, breaker opened. Unit locked out.",
+                                    ? $"{current.TurbineId}: High-wind E-Stop activated ({effectiveWind:F1} m/s). Heavy emergency brake engaged (disc {brakeDiscTemp:F0} °C). Unit locked out."
+                                    : $"{current.TurbineId}: E-Stop activated. Heavy emergency brake engaged, breaker opened. Unit locked out.",
                                 Metadata: new Dictionary<string, string>
                                 {
                                     ["sensorSource"] = $"High-Speed Shaft Mechanical Brake Controller ({current.TurbineId})",
@@ -2050,11 +2081,15 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     if (current.ParkedByOperator || !current.BreakerClosed || current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
                     {
+                        var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
+                        var (brakeRelTicks, syncTicks) = ComputeSpinUpStageTicks(nominalUp);
                         current = current with
                         {
                             ParkedByOperator = false,
                             TransitionPhase = TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
-                            TransitionTicksRemaining = 1
+                            TransitionTicksRemaining = brakeRelTicks,
+                            TransitionTotalTicks = brakeRelTicks,
+                            SpinDownEmergencyBraking = false
                         };
                         events.Add(new EventEnvelope(
                             EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
@@ -2065,7 +2100,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.INTERNAL_BUS_ONLY,
                             AlarmCode: null,
-                            Summary: $"{current.TurbineId}: Startup sequence initiated. Releasing holding brake and unwinding blade pitch."));
+                            Summary: $"{current.TurbineId}: Startup sequence initiated (~{brakeRelTicks + syncTicks} min). Releasing holding brake and unwinding blade pitch."));
                     }
                     break;
 
@@ -2255,6 +2290,8 @@ public sealed partial class TurbineSubsystemsEngine
                         AviationBeaconFineLevied = false,
                         TransitionPhase = TurbineTransitionPhase.NONE,
                         TransitionTicksRemaining = 0,
+                        TransitionTotalTicks = 0,
+                        SpinDownEmergencyBraking = false,
                         TargetDerateCapPct = null,
                         TargetPitchAlgorithm = null,
                         PitchAlgorithmTransitionTicks = 0,

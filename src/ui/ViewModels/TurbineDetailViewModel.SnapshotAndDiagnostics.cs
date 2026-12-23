@@ -249,14 +249,26 @@ public sealed partial class TurbineDetailViewModel
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
         StateLabel = isLoto
             ? "LOTO (LOCKED OUT)"
-            : (_pendingUnitAction is not null
-                ? _pendingUnitAction.BadgeText
-                : unit.OperationalState.ToString());
+            : unit.TransitionPhase switch
+            {
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPINNING DOWN (PITCH)",
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => "ENGAGING BRAKE",
+                TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
+                TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
+                TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
+                TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "ARMING INTERLOCKS",
+                _ => _pendingUnitAction is not null
+                    ? _pendingUnitAction.BadgeText
+                    : unit.OperationalState.ToString()
+            };
         StateBrush = isLoto
             ? LotoBorderBrush
-            : (_pendingUnitAction is not null
-                ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
-                : ScadaMainViewModel.GetStateBrush(unit.OperationalState));
+            : (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                ? (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING ? CriticalBrush : NominalBrush)
+                : (_pendingUnitAction is not null
+                    ? (_pendingUnitAction.IsEmergencyStop ? CriticalBrush : NominalBrush)
+                    : ScadaMainViewModel.GetStateBrush(unit.OperationalState)));
         HeaderBackgroundBrush = isLoto ? LotoSurfaceBgBrush : DefaultCardBgBrush;
         HeaderBorderBrush = isLoto ? LotoBorderBrush : NeutralBorderBrush;
 
@@ -826,7 +838,8 @@ public sealed partial class TurbineDetailViewModel
         bool isEarlyWindow = unit.ComplianceRequestRaisedDay is null && currentDay < unit.NextComplianceDueDay;
         CanOrderEarlyCompliance = isEarlyWindow;
         int daysUntilDue = unit.NextComplianceDueDay - currentDay;
-        bool isParked = unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER;
+        bool isParked = unit.TransitionPhase == TurbineTransitionPhase.NONE
+            && (unit.ParkedByOperator || unit.OperationalState == TurbineOperationalState.PITCH_TO_FEATHER);
         bool clearWx = snapshot.WeatherSite.PrecipitationMmph < 1.0 && snapshot.WeatherSite.FreeStreamWindSpeedMps < 14.0;
         string kindText = unit.PendingComplianceKind switch
         {
