@@ -135,7 +135,8 @@ public sealed class ExpansionWorkOrdersTests
             "cmd-sub-loto", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
 
-        for (int i = 0; i < 8; i++)
+        // Tier 2 substation upgrade takes 480 simulated minutes (8 hours) once SUB-001 LOTO is verified.
+        for (int i = 0; i < 485; i++)
         {
             await orch.StepTickAsync();
         }
@@ -146,6 +147,105 @@ public sealed class ExpansionWorkOrdersTests
         Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T2").Status);
         Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T2-P1").Status);
         Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T2-P2").Status);
+    }
+
+    [Fact]
+    public async Task NevadaGreenfield_Tier1SubstationBuildout_ProgressesTwoNoLotoPhasesOver360Minutes_AndCommissionsCleanly()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var nevada = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        // Verify Nevada map narrative reflects true greenfield Tier 0 start (BL-130).
+        Assert.DoesNotContain("freshly energized substation", nevada.Map.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Tier 0 greenfield", nevada.Map.Description, StringComparison.OrdinalIgnoreCase);
+
+        var world = MapPresetLoader.CreateInitialWorld(nevada, initialWindSpeedMps: 8.5);
+        Assert.Equal(0, world.PlantBessGrid.SubstationTier);
+        Assert.Empty(world.PlantBessGrid.ElectricalAssets!);
+        Assert.Equal(0, world.WorkEmergency.MaxHireablePlantCrews);
+
+        await using var orch = new SimulationOrchestrator(
+            850599UL, 1, world,
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new ChaosEngine(events: [], map: nevada.Map),
+                new TurbineSubsystemsEngine(turbineModels: nevada.TurbineModels, enforceSubmoduleWatchdog: false),
+                new WorkFleetEmergencyEngine(activeMap: nevada.Map, turbineModels: nevada.TurbineModels),
+                new PlantBessGridEngine(economyProfile: nevada.Map.EconomyProfile, marketProfile: nevada.Map.SafeMarketProfile, mapMaxPads: nevada.Map.MaxPads)
+            ],
+            enforceWallClockWatchdog: false);
+
+        // Order greenfield Tier 1 Substation construction.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "cmd-nv-sub-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            CommandType.ORDER_SUBSTATION_UPGRADE, new Dictionary<string, string> { ["targetTier"] = "1" }));
+
+        var r1 = await orch.StepTickAsync();
+        var active = r1.WorldState.WorkEmergency.ActiveSubstationUpgrade;
+        Assert.NotNull(active);
+        Assert.Equal("SUB-UPG-T1", active!.UpgradeId);
+        Assert.False(active.RequiresFullSubstationLoto);
+        Assert.Null(active.GateBlockedReason);
+        Assert.Equal(359, active.TicksRemaining); // 360 min total minus 1 min on tick 1
+
+        var fundedEvent = Assert.Single(r1.EmittedEvents, e => e.AlarmCode == "EXP-110");
+        Assert.Contains("no LOTO required", fundedEvent.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Awaiting SUB-001", fundedEvent.Summary, StringComparison.OrdinalIgnoreCase);
+
+        var ordersTick1 = r1.WorldState.WorkEmergency.WorkOrders!;
+        var master1 = ordersTick1.Single(o => o.WorkOrderId == "SUB-UPG-T1" && o.IsMasterWorkOrder);
+        var p1Tick1 = ordersTick1.Single(o => o.WorkOrderId == "SUB-UPG-T1-P1");
+        var p2Tick1 = ordersTick1.Single(o => o.WorkOrderId == "SUB-UPG-T1-P2");
+
+        // Must be visibly IN_PROGRESS in Phase 1/2 (never falsely overwritten to WAITING_OFFLINE_WINDOW / Awaiting SUB-001 LOTO).
+        Assert.Equal(WorkOrderStatus.IN_PROGRESS, master1.Status);
+        Assert.Equal(1, master1.PhaseIndex);
+        Assert.Contains("Phase 1/2", master1.DisplayTitle, StringComparison.Ordinal);
+        Assert.Equal("EXT-HV", master1.AssignedUnitCallsign);
+        Assert.Null(master1.GateBlockedReason);
+
+        Assert.Equal(WorkOrderStatus.IN_PROGRESS, p1Tick1.Status);
+        Assert.False(p1Tick1.RequiresLoto);
+        Assert.Equal("EXT-HV", p1Tick1.AssignedUnitCallsign);
+        Assert.Null(p1Tick1.GateBlockedReason);
+
+        Assert.Equal(WorkOrderStatus.QUEUED, p2Tick1.Status);
+        Assert.False(p2Tick1.RequiresLoto);
+
+        // Advance to minute 185 (past Phase 1/2 midpoint of 180 min) -> Phase 1 completed, Phase 2 IN_PROGRESS!
+        for (int i = 0; i < 184; i++)
+        {
+            await orch.StepTickAsync();
+        }
+        var ordersMid = orch.CurrentState.WorkEmergency.WorkOrders!;
+        Assert.Equal(WorkOrderStatus.IN_PROGRESS, ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1").Status);
+        Assert.Equal(2, ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1").PhaseIndex);
+        Assert.Contains("Phase 2/2", ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1").DisplayTitle, StringComparison.Ordinal);
+        Assert.Equal(WorkOrderStatus.COMPLETED, ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1-P1").Status);
+        Assert.Equal(WorkOrderStatus.IN_PROGRESS, ordersMid.Single(o => o.WorkOrderId == "SUB-UPG-T1-P2").Status);
+        Assert.Equal(0, orch.CurrentState.PlantBessGrid.SubstationTier); // Still building until minute 360
+
+        // Finish remaining 175 minutes (+2 buffer ticks) -> Tier 1 Substation commissioned cleanly!
+        bool sawCommissionEvent = false;
+        for (int i = 0; i < 177; i++)
+        {
+            var rep = await orch.StepTickAsync();
+            if (rep.EmittedEvents.Any(e => e.AlarmCode == "EXP-111"))
+            {
+                sawCommissionEvent = true;
+            }
+        }
+
+        Assert.True(sawCommissionEvent, "Expected EXP-111 commissioning event on Tier 1 completion.");
+        Assert.Null(orch.CurrentState.WorkEmergency.ActiveSubstationUpgrade);
+        Assert.Equal(1, orch.CurrentState.PlantBessGrid.SubstationTier);
+        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "SUB-001");
+        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "GEN-001");
+        Assert.Equal(4, orch.CurrentState.WorkEmergency.MaxHireablePlantCrews);
+
+        var finalOrders = orch.CurrentState.WorkEmergency.WorkOrders!;
+        Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T1").Status);
+        Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T1-P1").Status);
+        Assert.Equal(WorkOrderStatus.COMPLETED, finalOrders.Single(o => o.WorkOrderId == "SUB-UPG-T1-P2").Status);
     }
 
     [Fact]

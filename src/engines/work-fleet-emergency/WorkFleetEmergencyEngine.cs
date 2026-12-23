@@ -611,7 +611,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         if (!plantEmergencyActive)
         {
             AdvanceConstructionProject(ref activeConstruction, turbines, electricalAssets, weather, cranes, input.Tick, emitted);
-            AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, input.Tick, emitted, ref effectiveMaxPlantCrews);
+            AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, stepMinutes, input.Tick, emitted, ref effectiveMaxPlantCrews);
             AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
         }
         AdvanceActivePlantUpgrades(activePlantUpgrades, orders, electricalAssets, stepMinutes, input.Tick, plantEmergencyActive, emitted);

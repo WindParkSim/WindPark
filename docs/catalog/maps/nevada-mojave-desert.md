@@ -106,7 +106,7 @@ engineReadiness: "PARTIAL_SHIPPED"
 # Map: Nevada - Mojave High Desert Mesa (Nevada)
 
 ## 1. Overview & State Narrative
-Build a utility-scale wind power plant completely from scratch on an arid southern Nevada plateau. You arrive with a freshly energized substation, an arbitrage-ready battery yard, an operations building, and serious development capital, but not a single turbine standing. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.
+Build a utility-scale wind power plant completely from scratch on an arid southern Nevada plateau. You arrive at an undeveloped Tier 0 greenfield site with serious development capital, ready to commission your Tier 1 substation, expand modular battery storage, hire your field crew, and erect turbines pad by pad. Pick the right fleet mix, manage blistering summer heat and dust, and capture dramatic evening price spikes as regional solar output fades at sunset.
 
 ## 2. Geometry, Terrain & Physical Connections
 Open **rectangular N/S/E/W desert mesa grid** (`~3,000 m × 2,600 m` across 42 pads) surrounded by flat caliche hardpan and desert scrub. A single long highway spur enters from the South Gate, crossing a dry desert arroyo culvert (`CLV-001`) that stays bone-dry 98% of the year—until a rare monsoon cloudburst turns it into a flash-flood torrent.

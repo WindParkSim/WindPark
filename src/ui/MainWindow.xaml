@@ -151,7 +151,7 @@
                     </Grid.RowDefinitions>
 
                     <!-- HEADER -->
-                    <TextBlock x:Name="WP_ALARMS_HEADER" Grid.Row="0" Text="SCADA ALARMS" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,6"
+                    <TextBlock x:Name="WP_ALARMS_HEADER" Grid.Row="0" Text="SCADA ALARMS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6"
                                debug:DebugTag.Info="[WP-ALARMS-HEADER] Vertical SCADA Alarms Section Header" />
 
                     <!-- COMPACT TIME + COLOR-CODED ALARM CODE LIST -->
@@ -777,7 +777,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="TURBINE FLEET STATUS MATRIX" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                            <TextBlock Text="TURBINE FLEET STATUS MATRIX" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                             <TextBlock Text="Click any turbine to inspect quick telemetry. Double-click any row to open Turbine Details."
                                                        FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
@@ -901,7 +901,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
-                                                <TextBlock Text="PLANT-WIDE SCADA INSTRUMENTATION &amp; SENSORS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                                <TextBlock Text="PLANT-WIDE SCADA INSTRUMENTATION &amp; SENSORS" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                                 <TextBlock Text="Double-click any sensor for live telemetry, polling latency, service intervals, alert history, remote reboot, or crew inspection."
                                                            FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                             </StackPanel>
@@ -1097,7 +1097,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="OPERATOR WATCHLIST // PINNED SENSORS &amp; TURBINE COMPONENTS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                            <TextBlock Text="OPERATOR WATCHLIST // PINNED SENSORS &amp; TURBINE COMPONENTS" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                             <TextBlock Text="Pin sensors from the Sensors tab or Sensor Diagnostics to monitor live readings &amp; alert counts. Double-click any row to jump directly to its diagnostics window."
                                                        FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
@@ -1221,7 +1221,7 @@
                                             <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="210" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="OPERATIONAL LOG // FILTER BY CATEGORY, UNIT, OR TEXT" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="OPERATIONAL LOG // FILTER BY CATEGORY, UNIT, OR TEXT" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
                                         <TextBox x:Name="WP_OPLOG_FILTER_BOX" Grid.Column="2" Text="{Binding OperationalLogFilterText, UpdateSourceTrigger=PropertyChanged}" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" Padding="6,3" FontSize="11" ToolTip="Filter operational log entries"
                                                  debug:DebugTag.Info="[WP-OPLOG-FILTER-BOX] Search / Filter Operational Log Entries" />
                                     </Grid>
@@ -1319,7 +1319,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="WORK ORDERS &amp; MODULAR DISPATCH QUEUE" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                            <TextBlock Text="WORK ORDERS &amp; MODULAR DISPATCH QUEUE" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                             <TextBlock Text="Newest orders on top. Double-click any row for full scope, cost, priority edit, or cancellation."
                                                        FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                         </StackPanel>
@@ -1494,7 +1494,7 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
-                                                <TextBlock Text="EQUIPMENT INSPECTIONS, SAFETY COMPLIANCE &amp; MAINTENANCE TRACKER" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                                <TextBlock Text="EQUIPMENT INSPECTIONS, SAFETY COMPLIANCE &amp; MAINTENANCE TRACKER" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                                 <TextBlock Text="Operator tracking logbook (generates no alarms). Double-click any row for details, completion log, or crew dispatch."
                                                            FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                             </StackPanel>
@@ -1679,7 +1679,7 @@
                                             <ColumnDefinition Width="12" />
                                             <ColumnDefinition Width="210" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="ACKNOWLEDGED ALARMS ARCHIVE // FILTER BY CODE, UNIT, SOURCE, OR TEXT" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="0" Text="ACKNOWLEDGED ALARMS ARCHIVE // FILTER BY CODE, UNIT, SOURCE, OR TEXT" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
                                         <TextBox x:Name="WP_ALMHIST_FILTER_BOX" Grid.Column="2" Text="{Binding AlarmsHistoryFilterText, UpdateSourceTrigger=PropertyChanged}" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" Padding="6,3" FontSize="11" ToolTip="Filter acknowledged alarms"
                                                  debug:DebugTag.Info="[WP-ALMHIST-FILTER-BOX] Search / Filter Acknowledged Alarms History" />
                                     </Grid>
@@ -1744,7 +1744,7 @@
                                             <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="WP_PLANT_STATS_TITLE" Grid.Column="0" Text="PLANT-WIDE OPERATIONS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                        <TextBlock x:Name="WP_PLANT_STATS_TITLE" Grid.Column="0" Text="PLANT-WIDE OPERATIONS" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                    debug:DebugTag.Info="[WP-PLANT-STATS-TITLE] Plant-Wide Operations Overview Header" />
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border Background="#0E151E" BorderBrush="{Binding PlantOverviewBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,6,0" VerticalAlignment="Center">
@@ -2220,7 +2220,7 @@
                                 <Border x:Name="WP_WO_DISPATCH_CARD" Background="#0E141C" Padding="9,8"
                                         debug:DebugTag.Info="[WP-WO-DISPATCH-CARD] Modular Dispatch Console, Crew Resource Status Report &amp; Emergency Services Launcher">
                                     <StackPanel>
-                                        <TextBlock x:Name="WP_WO_DISPATCH_LABEL" Text="WORKFORCE, CONTRACTOR &amp; EMERGENCY DISPATCH" Foreground="{StaticResource ScadaMutedBrush}" FontSize="10.5" FontWeight="SemiBold" Margin="0,0,0,4"
+                                        <TextBlock x:Name="WP_WO_DISPATCH_LABEL" Text="WORKFORCE, CONTRACTOR &amp; EMERGENCY DISPATCH" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="0,0,0,4"
                                                    debug:DebugTag.Info="[WP-WO-DISPATCH-LABEL] Dispatch &amp; Crew Resources Section Header" />
                                         <Border Background="#0E151E" BorderBrush="{Binding PlantCrewSummaryBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,7">
                                             <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding PlantCrewSummaryDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding PlantCrewSummaryBrush}" TextWrapping="Wrap"
@@ -2250,7 +2250,7 @@
                                 <Border x:Name="WP_SYS_GRID_BESS_CARD" Background="#0E141C" Padding="9,8"
                                         debug:DebugTag.Info="[WP-SYS-GRID-BESS-CARD] Switchyard &amp; BESS Quick Modes and Switchyard / Electrical LOTO Launcher">
                                     <StackPanel>
-                                        <TextBlock x:Name="WP_SYS_BESS_LABEL" Text="Switchyard &amp; BESS Control" Foreground="{StaticResource ScadaNominalBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,5"
+                                        <TextBlock x:Name="WP_SYS_BESS_LABEL" Text="SWITCHYARD &amp; BESS CONTROL" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="0,0,0,5"
                                                    debug:DebugTag.Info="[WP-SYS-BESS-LABEL] Switchyard &amp; Battery Energy Storage System Control Header" />
                                         <Border Background="#0E151E" BorderBrush="{Binding BessSystemBrush}" BorderThickness="1" CornerRadius="3" Padding="7,4" Margin="0,0,0,6">
                                             <TextBlock x:Name="WP_SYS_BESS_STATUS" Text="{Binding BessSystemSummaryDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding BessSystemBrush}" TextWrapping="Wrap"

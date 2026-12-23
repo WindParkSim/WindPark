@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `79` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `83` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -13,7 +13,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 - **Workforce, Maintenance & Turbine Wear:** `BL-110` (Crew Experience & Recruitment) ↔ `BL-111` (Yaw Brake/Motor) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` (Turbine Bearings); `BL-108` (Economy/Contracts) shares payroll/OpEx tuning.
 - **Blackout, Switchyard & Diesel Aux:** `BL-107` (HV Breaker Timing/Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-120` (`UPS-001` Breaker & LOTO) ↔ `BL-127` (Zero-Crew `AUX-403` Dark-Blackout Recovery).
-- **Construction, Greenfield Build-Out & UI Consistency:** `BL-130` (Nevada Tier 1 Substation Build-Out Audit) ↔ `BL-128` (New Project `Next Step` Bug) ↔ `BL-131` (Buildable Filter Rename, Layout & Help Mock-Up) · `BL-129` (Unified Card Header Title Styling).
 - **Alarms, Sensors & Dashboards:** `BL-115` (Sensor Matrix Cascading Filters & `GEN-001` Parity) → `BL-116` (Diesel Sensors) · `BL-093` (Alarm Cards Mock-up) → `BL-094` (`SensorDetailWindow`) → `BL-099` (Custom Dashboards) + `BL-098` (`TurbineDetailWindow` Tabs).
 - **UI Walkthrough, Help & Catalog Parity:** `BL-090` (Tooltip Revisit) · `BL-083` (`HOLD`: Help Hub — keep XAML `x:Name` & `UiWalkthroughCatalog` parity); `BL-088` (Event/Wrench Catalog Audit).
 
@@ -25,7 +24,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (27)
+## 📋 Planned (23)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -33,8 +32,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
 | [`BL-125`](docs/backlog/BL-125.md) | 🟠 High | Low | **Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug** | Deps: `BL-093` |
 | [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | — |
-| [`BL-128`](docs/backlog/BL-128.md) | 🟠 High | Low | **Fix NewProjectWalkthroughWindow 'Next Step' Button Stuck Disabled on Substation Tier Expansion & Filter Toggle** | — |
-| [`BL-130`](docs/backlog/BL-130.md) | 🟠 High | Medium | **Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests** | — |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** | Deps: `BL-093` |
@@ -48,8 +45,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
 | [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** | — |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
-| [`BL-129`](docs/backlog/BL-129.md) | 🔵 Medium | Low | **Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)** | — |
-| [`BL-131`](docs/backlog/BL-131.md) | 🔵 Medium | Low | **Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
@@ -63,6 +58,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-131`](docs/backlog/BL-131.md) | 🔵 Medium | Low | **Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up** |
+| [`BL-130`](docs/backlog/BL-130.md) | 🟠 High | Medium | **Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests** |
+| [`BL-129`](docs/backlog/BL-129.md) | 🔵 Medium | Low | **Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)** |
+| [`BL-128`](docs/backlog/BL-128.md) | 🟠 High | Low | **Fix NewProjectWalkthroughWindow 'Next Step' Button Stuck Disabled on Substation Tier Expansion & Filter Toggle** |
 | [`BL-126`](docs/backlog/BL-126.md) | 🟠 High | High | **Missing Physical Tier-4 Sensors Audit & 1:1 Alarm Hardware Parity (HVAC, Damper, Ice, Yaw, POI Voltage & Diesel OEM)** |
 | [`BL-093`](docs/backlog/BL-093.md) | 🔵 Medium | Medium | **Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)** |
 | [`BL-123`](docs/backlog/BL-123.md) | 🟠 High | Medium | **Plant & Grid Mimic 30 FPS Animation Engine Optimization & True Sustained-Speed Stress-Test Mode** |
@@ -84,12 +83,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-102`](docs/backlog/BL-102.md) | 🔴 Critical | High | **Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)** |
 | [`BL-101`](docs/backlog/BL-101.md) | 🔴 Critical | Low | **Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)** |
 | [`BL-103`](docs/backlog/BL-103.md) | 🔴 Critical | Medium | **Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill** |
-| [`BL-087`](docs/backlog/BL-087.md) | 🔵 Medium | Medium | **Crew & Emergency Resource Status Report Redesign: Variant A KPI Strip, 3-Tab DataGrids, Plant Crew Renaming, Clickable WO Tags & Crew Detail History** |
-| [`BL-086`](docs/backlog/BL-086.md) | 🔵 Medium | Low | **Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)** |
-| [`BL-065`](docs/backlog/BL-065.md) | ⚪ Low | Medium | **Equipment Inspections, Safety Compliance & Maintenance Tracker (`Inspections` Tab)** |
-| [`BL-084`](docs/backlog/BL-084.md) | 🔵 Medium | Low | **Selected Turbine Summary Card (`WP-DETAIL-CARD`) Cleanup & Authentic Telemetry Alignment** |
 
-> **Archived History:** `79` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `83` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

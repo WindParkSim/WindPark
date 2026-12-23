@@ -903,18 +903,21 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool isGreenfieldBuild = currentTier <= 0;
+        int totalTicks = ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(targetTier);
+        int greenfieldP1Ticks = totalTicks / 2;
+        int greenfieldP2Ticks = totalTicks - greenfieldP1Ticks;
         string upgradeId = $"SUB-UPG-T{targetTier}";
         activeUpgrade = new SubstationUpgradeProjectRecord(
             UpgradeId: upgradeId,
             TargetTier: targetTier,
             CapexUsd: capexUsd,
-            TicksRemaining: 5,
+            TicksRemaining: totalTicks,
             RequiresFullSubstationLoto: !isGreenfieldBuild,
             GateBlockedReason: isGreenfieldBuild
                 ? null
                 : "Awaiting SUB-001 breaker open + Electrical LOTO for transformer tie-in.");
 
-        // BL-050: Spawn Master Capital Work Order + 2 linked per-phase child orders for Substation Tier Construction/Upgrade!
+        // BL-050 / BL-130: Spawn Master Capital Work Order + 2 linked per-phase child orders for Substation Tier Construction/Upgrade!
         orders.Add(new WorkOrderRecord(
             WorkOrderId: upgradeId,
             TargetEntityId: "SUB-001",
@@ -923,14 +926,15 @@ public sealed partial class WorkFleetEmergencyEngine
             SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
             Status: isGreenfieldBuild ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
             RequiresLoto: !isGreenfieldBuild,
-            RemainingWorkTicks: 5,
+            RemainingWorkTicks: totalTicks,
             EstimatedCostUsd: capexUsd,
             ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
             Priority: DispatchPriority.NORMAL,
             DisplayTitle: isGreenfieldBuild
-                ? $"Build Tier {targetTier} Substation (SUB-001) | Greenfield"
-                : $"Substation Tier {targetTier} Upgrade (SUB-001) | Awaiting LOTO",
+                ? $"Build Tier {targetTier} Substation (SUB-001) | Phase 1/2 (Site Prep & Grounding)"
+                : $"Substation Tier {targetTier} Upgrade (SUB-001) | Stage 1/2 (Awaiting SUB-001 LOTO)",
             AssignedCrewName: "HV Switchyard Engineering Contractor",
+            AssignedUnitCallsign: "EXT-HV",
             LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
             BaseCostUsd: capexUsd,
             TargetTier: DispatchTargetTier.ASSET_LOCATION,
@@ -947,18 +951,19 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderId: $"{upgradeId}-P1",
             TargetEntityId: "SUB-001",
             TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.CORRECTIVE,
+            WorkType: isGreenfieldBuild ? WorkOrderType.MAJOR_COMPONENT_SWAP : WorkOrderType.CORRECTIVE,
             SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: isGreenfieldBuild ? WorkOrderStatus.COMPLETED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+            Status: isGreenfieldBuild ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
             RequiresLoto: !isGreenfieldBuild,
-            RemainingWorkTicks: isGreenfieldBuild ? 0 : 1,
+            RemainingWorkTicks: isGreenfieldBuild ? greenfieldP1Ticks : 1,
             EstimatedCostUsd: 0.0,
             ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
             Priority: DispatchPriority.NORMAL,
             DisplayTitle: isGreenfieldBuild
-                ? "Phase 1/2: Greenfield Substation Pad & Grounding Complete"
+                ? "Phase 1/2: Greenfield Substation Pad, Civil Prep & Grounding Grid"
                 : "Phase 1/2: Switchyard Isolation & SUB-001 Electrical LOTO Gate",
             AssignedCrewName: isGreenfieldBuild ? "HV Switchyard Engineering Contractor" : "Operator Isolation Required",
+            AssignedUnitCallsign: isGreenfieldBuild ? "EXT-HV" : null,
             LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
             TargetTier: DispatchTargetTier.ASSET_LOCATION,
             ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
@@ -968,7 +973,7 @@ public sealed partial class WorkFleetEmergencyEngine
             ExpansionProjectId: upgradeId,
             PhaseIndex: 1,
             PhaseTotalCount: 2,
-            GateBlockedReason: "Required LOTO safety clearance is not verified."));
+            GateBlockedReason: isGreenfieldBuild ? null : "Required LOTO safety clearance is not verified."));
 
         orders.Add(new WorkOrderRecord(
             WorkOrderId: $"{upgradeId}-P2",
@@ -977,14 +982,17 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
             SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
             Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: true,
-            RemainingWorkTicks: 5,
+            RequiresLoto: !isGreenfieldBuild,
+            RemainingWorkTicks: isGreenfieldBuild ? greenfieldP2Ticks : totalTicks,
             EstimatedCostUsd: 0.0,
             ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
             Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 2/2: Busbar, 138kV Transformer & Tier {targetTier} Re-Commissioning",
+            DisplayTitle: isGreenfieldBuild
+                ? $"Phase 2/2: 138 kV Transformer, Switchgear & Tier {targetTier} Commissioning"
+                : $"Phase 2/2: Busbar, 138kV Transformer & Tier {targetTier} Re-Commissioning",
             AssignedCrewName: "HV Switchyard Engineering Contractor",
-            LotoScope: LotoScope.ELECTRICAL_ASSET,
+            AssignedUnitCallsign: "EXT-HV",
+            LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
             TargetTier: DispatchTargetTier.ASSET_LOCATION,
             ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
             JobActionType: DispatchJobActionType.OVHL,
@@ -993,7 +1001,9 @@ public sealed partial class WorkFleetEmergencyEngine
             ExpansionProjectId: upgradeId,
             PhaseIndex: 2,
             PhaseTotalCount: 2,
-            GateBlockedReason: "Queued: waiting for Phase 1/2 LOTO safety clearance."));
+            GateBlockedReason: isGreenfieldBuild
+                ? "Queued: waiting for Phase 1/2 site prep & grounding to complete."
+                : "Queued: waiting for Phase 1/2 LOTO safety clearance."));
 
         emitted.Add(new EventEnvelope(
             EventId: $"exp-sub-start-t{input.Tick}",
@@ -1001,10 +1011,12 @@ public sealed partial class WorkFleetEmergencyEngine
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: "SUB-001",
             EventType: "SUBSTATION_UPGRADE_CAPEX",
-            Severity: AlarmSeverity.WARNING,
+            Severity: isGreenfieldBuild ? AlarmSeverity.INFO : AlarmSeverity.WARNING,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-110",
-            Summary: $"SUB-001: Substation Tier {targetTier} upgrade funded (${capexUsd:N0}). Awaiting SUB-001 electrical LOTO for tie-in.",
+            Summary: isGreenfieldBuild
+                ? $"SUB-001: Greenfield Tier {targetTier} Substation construction funded (${capexUsd:N0}, ~{totalTicks / 60} hr). External HV contractor mobilized; no LOTO required."
+                : $"SUB-001: Substation Tier {targetTier} upgrade funded (${capexUsd:N0}, ~{totalTicks / 60} hr). Awaiting SUB-001 breaker open + Electrical LOTO for tie-in.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
@@ -1521,6 +1533,7 @@ public sealed partial class WorkFleetEmergencyEngine
         IReadOnlyList<ElectricalAssetState> electricalAssets,
         int mapMaxPads,
         int? startingTurbineCount,
+        int stepMinutes,
         long tick,
         List<EventEnvelope> emitted,
         ref int effectiveMaxPlantCrews)
@@ -1535,7 +1548,7 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        int rem = Math.Max(0, upgrade.TicksRemaining - 1);
+        int rem = Math.Max(0, upgrade.TicksRemaining - Math.Max(1, stepMinutes));
         if (rem > 0)
         {
             upgrade = upgrade with { TicksRemaining = rem, GateBlockedReason = null };
@@ -1691,6 +1704,44 @@ public sealed partial class WorkFleetEmergencyEngine
                 if (activeSubstationUpgrade is null || !string.Equals(activeSubstationUpgrade.UpgradeId, projId, StringComparison.OrdinalIgnoreCase))
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    continue;
+                }
+
+                if (!activeSubstationUpgrade.RequiresFullSubstationLoto)
+                {
+                    // Greenfield Tier 1 build (no LOTO gate): Phase 1/2 Site Prep & Grounding -> Phase 2/2 Transformer & Commissioning.
+                    int totalTicks = Math.Max(2, ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(activeSubstationUpgrade.TargetTier));
+                    int p2Ticks = totalTicks - (totalTicks / 2);
+                    bool inPhase1 = activeSubstationUpgrade.TicksRemaining > p2Ticks;
+                    int gfPhase = inPhase1 ? 1 : 2;
+                    int p1Rem = Math.Max(0, activeSubstationUpgrade.TicksRemaining - p2Ticks);
+                    int p2Rem = Math.Min(p2Ticks, activeSubstationUpgrade.TicksRemaining);
+
+                    if (wo.IsMasterWorkOrder)
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.IN_PROGRESS,
+                            RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining,
+                            PhaseIndex = gfPhase,
+                            DisplayTitle = inPhase1
+                                ? $"Build Tier {activeSubstationUpgrade.TargetTier} Substation (SUB-001) | Phase 1/2 (Site Prep & Grounding)"
+                                : $"Build Tier {activeSubstationUpgrade.TargetTier} Substation (SUB-001) | Phase 2/2 (Transformer & Commissioning)",
+                            GateBlockedReason = null
+                        };
+                    }
+                    else if (wo.PhaseIndex == 1)
+                    {
+                        orders[i] = inPhase1
+                            ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p1Rem, GateBlockedReason = null }
+                            : wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    }
+                    else if (wo.PhaseIndex == 2)
+                    {
+                        orders[i] = inPhase1
+                            ? wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = p2Ticks, GateBlockedReason = "Queued: waiting for Phase 1/2 site prep & grounding to complete." }
+                            : wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p2Rem, GateBlockedReason = null };
+                    }
                     continue;
                 }
 

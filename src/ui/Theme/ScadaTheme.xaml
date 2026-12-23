@@ -124,6 +124,13 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <!-- Canonical Primary Card & Panel Section Header Title style (BL-129: Teal #2DD4BF, Bold, ALL CAPS) -->
+    <Style x:Key="ScadaCardHeaderTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{StaticResource ScadaNominalBrush}" />
+    </Style>
+
     <!-- Standardized dark SCADA DataGrid template: extends the column header bar cleanly over the
          vertical scrollbar gutter (Row 0, Col 2) so there is never an unpainted dark gap above the
          scrollbar thumb that makes scroll position 0 look partially scrolled down. -->

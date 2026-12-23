@@ -90,6 +90,11 @@ public sealed class BessGridControlViewModel : ObservableBase
     private bool _pendingRampIn;
     private long _pendingRampInIssuedTick = -1;
     private bool _canEnableAutoPlantBalance = true;
+    private bool _canOperateSubstationAux = true;
+    private Visibility _switchyardEmptyVisibility = Visibility.Collapsed;
+    private string _switchyardEmptyTitle = string.Empty;
+    private string _switchyardEmptyMessage = string.Empty;
+    private Visibility _bessRacksEmptyVisibility = Visibility.Collapsed;
 
     public BessGridControlViewModel(ISimulationSessionHost session)
     {
@@ -230,6 +235,36 @@ public sealed class BessGridControlViewModel : ObservableBase
         private set => SetProperty(ref _canEnableAutoPlantBalance, value);
     }
 
+    public bool CanOperateSubstationAux
+    {
+        get => _canOperateSubstationAux;
+        private set => SetProperty(ref _canOperateSubstationAux, value);
+    }
+
+    public Visibility SwitchyardEmptyVisibility
+    {
+        get => _switchyardEmptyVisibility;
+        private set => SetProperty(ref _switchyardEmptyVisibility, value);
+    }
+
+    public string SwitchyardEmptyTitle
+    {
+        get => _switchyardEmptyTitle;
+        private set => SetProperty(ref _switchyardEmptyTitle, value);
+    }
+
+    public string SwitchyardEmptyMessage
+    {
+        get => _switchyardEmptyMessage;
+        private set => SetProperty(ref _switchyardEmptyMessage, value);
+    }
+
+    public Visibility BessRacksEmptyVisibility
+    {
+        get => _bessRacksEmptyVisibility;
+        private set => SetProperty(ref _bessRacksEmptyVisibility, value);
+    }
+
     public ActionButtonLifecycleState AutoArbitrageEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AutoArbitrageDisableActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState ApplyEmsRulesActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
@@ -272,8 +307,11 @@ public sealed class BessGridControlViewModel : ObservableBase
         {
             _pendingAutoBalance = false;
         }
+        bool hasSubstation = plant.SubstationTier >= 1;
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
-        CanEnableAutoPlantBalance = hasBess
+        CanOperateSubstationAux = hasSubstation;
+        CanEnableAutoPlantBalance = hasSubstation
+            && hasBess
             && !plant.PlantEmergencyActive
             && plant.AuxBusSource is not (AuxBusSource.BESS_ISLANDED_PCS or AuxBusSource.DE_ENERGIZED);
         bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
@@ -439,14 +477,42 @@ public sealed class BessGridControlViewModel : ObservableBase
         OnPropertyChanged(nameof(AuxBessVisualState));
         OnPropertyChanged(nameof(RampInVisualState));
 
-        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, GEN-001, FDR-001..FDR-008)
-        var rawAssets = plant.ElectricalAssets is { Count: > 0 }
-            ? plant.ElectricalAssets
-            : DispatchPricingPolicy.CreateDefaultElectricalAssets();
+        // Unified Switchyard, Electrical Isolation & 2-Step LOTO list (SUB-001, BES-001, GEN-001, FDR-001..FDR-008).
+        // Greenfield Tier 0 sites have no commissioned substation yet; never synthesize phantom breakers that fail with "Unknown switchyard asset".
+        var rawAssets = !hasSubstation
+            ? Array.Empty<ElectricalAssetState>()
+            : (plant.ElectricalAssets is { Count: > 0 }
+                ? plant.ElectricalAssets
+                : DispatchPricingPolicy.CreateDefaultElectricalAssets());
         var assets = rawAssets
             .OrderBy(static a => a.AssetId == "SUB-001" ? 0 : (a.AssetId == "BES-001" ? 1 : (a.AssetId == "GEN-001" ? 2 : 3)))
             .ThenBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        if (!hasSubstation)
+        {
+            var activeSub = snapshot.WorkEmergency.ActiveSubstationUpgrade;
+            SwitchyardEmptyVisibility = Visibility.Visible;
+            if (activeSub is not null)
+            {
+                string etaStr = activeSub.TicksRemaining >= 60
+                    ? $"~{activeSub.TicksRemaining / 60.0:F1} hr"
+                    : $"~{activeSub.TicksRemaining} min";
+                SwitchyardEmptyTitle = $"TIER {activeSub.TargetTier} SUBSTATION UNDER CONSTRUCTION ({activeSub.UpgradeId})";
+                SwitchyardEmptyMessage = $"External HV Contractor is building SUB-001 ({etaStr} remaining). No switchyard LOTO is required for greenfield commissioning; breakers and auxiliary bus controls unlock automatically once Tier 1 is energized.";
+            }
+            else
+            {
+                SwitchyardEmptyTitle = "NO SUBSTATION COMMISSIONED YET (TIER 0 GREENFIELD)";
+                SwitchyardEmptyMessage = "Open Construction... and order Substation Sequential Tier Expansion (Tier 1) to commission SUB-001, unlock switchyard breakers, hire plant crews, and build BESS racks or turbines.";
+            }
+        }
+        else
+        {
+            SwitchyardEmptyVisibility = Visibility.Collapsed;
+            SwitchyardEmptyTitle = string.Empty;
+            SwitchyardEmptyMessage = string.Empty;
+        }
 
         var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
         var nextFeeders = new List<DynamicFeederBreakerItem>(assets.Count);
@@ -627,6 +693,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                 HealthCycleLine: $"Cell Health: {r.CellHealthPct:F1}%  •  Cycles: {r.EquivalentChargeCycles:F0} / {BessRackTelemetry.FullLifeThermalCycles:F0}  •  Cell ΔV: {r.DeltaCellMv:F1} mV  •  Coolant: {r.CoolantFlowPct:F0}%"));
         }
         SyncInPlace(Racks, nextRacks);
+        BessRacksEmptyVisibility = nextRacks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // Rigid 4-Tier OT/SCADA "COMPONENTS DETAIL, PLCs, RTUs" list (includes dynamic BES-10N-IO-CELL for every commissioned rack)
         var healthMap = snapshot.SystemHealth.ToDictionary(static h => h.ModuleId, StringComparer.OrdinalIgnoreCase);
@@ -880,9 +947,13 @@ public sealed class BessGridControlViewModel : ObservableBase
         }
 
         var snap = _session.CurrentSnapshot;
-        var assets = snap.PlantBessGrid.ElectricalAssets is { Count: > 0 }
-            ? snap.PlantBessGrid.ElectricalAssets
-            : DispatchPricingPolicy.CreateDefaultElectricalAssets();
+        if (snap.PlantBessGrid.SubstationTier <= 0)
+        {
+            StatusMessage = "No substation commissioned yet (Tier 0). Build Tier 1 Substation in Construction... first.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+        var assets = snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
         if (asset is null) return;
 
@@ -916,9 +987,13 @@ public sealed class BessGridControlViewModel : ObservableBase
         }
 
         var snap = _session.CurrentSnapshot;
-        var assets = snap.PlantBessGrid.ElectricalAssets is { Count: > 0 }
-            ? snap.PlantBessGrid.ElectricalAssets
-            : DispatchPricingPolicy.CreateDefaultElectricalAssets();
+        if (snap.PlantBessGrid.SubstationTier <= 0)
+        {
+            StatusMessage = "No substation commissioned yet (Tier 0). Build Tier 1 Substation in Construction... first.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+        var assets = snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
         var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
         if (asset is null) return;
 

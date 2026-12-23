@@ -297,7 +297,7 @@
                         <!-- Active Modes & Equipped Hardware Capabilities Strip -->
                         <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="10,7" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="ACTIVE UNIT OPERATING MODES &amp; EQUIPPED HARDWARE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                <TextBlock Text="ACTIVE UNIT OPERATING MODES &amp; EQUIPPED HARDWARE" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                                 <TextBlock Text="{Binding OverviewModesSummary}" FontFamily="Consolas" FontSize="11" Foreground="#E6EDF3" Margin="0,3,0,5" TextWrapping="Wrap" />
                                 <ItemsControl x:Name="WP_TDET_CAPS_LIST" ItemsSource="{Binding InstalledCapabilityBadges}"
                                               debug:DebugTag.Info="[WP-TDET-CAPS-LIST] Equipped OEM Hardware Capabilities For This Turbine Model">

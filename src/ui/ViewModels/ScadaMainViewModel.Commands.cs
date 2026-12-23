@@ -498,9 +498,14 @@ public sealed partial class ScadaMainViewModel
             ? $"[MASTER] {baseTitle}"
             : baseTitle;
 
-        bool hasAssignedUnit = !wo.IsMasterWorkOrder && !string.IsNullOrWhiteSpace(wo.AssignedUnitCallsign);
-        string assignedUnitDisplay = hasAssignedUnit ? wo.AssignedUnitCallsign! : "Pending";
-        Brush assignedUnitBrush = hasAssignedUnit ? PrimaryTextBrush : MutedTextBrush;
+        bool hasAssignedUnit = !string.IsNullOrWhiteSpace(wo.AssignedUnitCallsign);
+        bool isCapitalContractor = wo.IsCapitalExpansion && wo.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR;
+        string assignedUnitDisplay = hasAssignedUnit
+            ? wo.AssignedUnitCallsign!
+            : (isCapitalContractor ? "Ext. Contractor" : "Pending");
+        Brush assignedUnitBrush = hasAssignedUnit
+            ? (isCapitalContractor ? InfoAccentBrush : PrimaryTextBrush)
+            : (isCapitalContractor ? InfoAccentBrush : MutedTextBrush);
 
         bool isTerminal = wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED;
 

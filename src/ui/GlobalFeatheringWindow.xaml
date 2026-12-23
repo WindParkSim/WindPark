@@ -295,7 +295,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                    <TextBlock Text="FLEET FEATHERING ALGORITHMS &amp; HYDRAULIC ACTUATION STATUS" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="FLEET FEATHERING ALGORITHMS &amp; HYDRAULIC ACTUATION STATUS" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                     <TextBlock Text="TUR-000 sets all active units  •  Active hydraulic pitch &amp; yaw slewing updates live per unit"
                                FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                 </StackPanel>

@@ -89,12 +89,12 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="LIVE TELEMETRY READING" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                            <TextBlock Text="LIVE TELEMETRY READING" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                             <TextBlock x:Name="WP_SENSDET_READING" Text="{Binding CurrentValueDisplay}" FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0"
                                        debug:DebugTag.Info="[WP-SENSDET-READING] Current Measured Engineering Value" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                            <TextBlock Text="SCADA POLLING LATENCY" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Text="SCADA POLLING LATENCY" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" HorizontalAlignment="Right" />
                             <TextBlock x:Name="WP_SENSDET_LATENCY" Text="{Binding LatencyDisplay}" FontFamily="Consolas" FontSize="16" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" HorizontalAlignment="Right" Margin="0,3,0,0"
                                        debug:DebugTag.Info="[WP-SENSDET-LATENCY] Real-World Telemetry Transport Latency (Exposed Only In Sensor Diagnostics)" />
                         </StackPanel>
@@ -113,7 +113,7 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="SERVICE SCHEDULE &amp; DIAGNOSTICS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="SERVICE SCHEDULE &amp; DIAGNOSTICS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" VerticalAlignment="Center" />
                             <!-- HIDDEN BY DEFAULT: VISIBLE ONLY WHEN LAUNCHED WITH -debug-ui -->
                             <Border x:Name="WP_SENSOR_STRAIN_BADGE"
                                     Grid.Column="2"

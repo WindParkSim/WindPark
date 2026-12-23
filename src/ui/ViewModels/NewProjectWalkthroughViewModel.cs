@@ -84,7 +84,8 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     private int _step = 1;
     private string _categoryFilter = "ALL";
     private string _searchText = string.Empty;
-    private bool _readyOnly;
+    private bool _buildReadyOnly = true;
+    private bool _rebuildingRows;
     private CatalogRowViewModel? _selectedRow;
     private string? _selectedModelId;
     private string? _selectedRepowerUnitId;
@@ -174,17 +175,29 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         if (!string.IsNullOrWhiteSpace(initialUpgradeId))
         {
             var match = Step1Rows.FirstOrDefault(r => string.Equals(r.Item.Id, initialUpgradeId, StringComparison.OrdinalIgnoreCase));
+            if (match is null && _buildReadyOnly)
+            {
+                // Deep-link targets an item that is currently installed/locked/unavailable: uncheck Build Ready so it remains inspectable.
+                _buildReadyOnly = false;
+                OnPropertyChanged(nameof(BuildReadyOnly));
+                RebuildStep1Rows();
+                match = Step1Rows.FirstOrDefault(r => string.Equals(r.Item.Id, initialUpgradeId, StringComparison.OrdinalIgnoreCase));
+            }
             if (match is not null)
             {
                 _selectedRow = match;
+                OnPropertyChanged(nameof(SelectedRow));
                 RebuildStep2Options(preselectedUnitId, selectAllEligibleForRetrofit);
                 _step = match.CanOrder ? 2 : 1;
+                NotifySelectedItemBindings();
             }
         }
         else
         {
             _selectedRow = Step1Rows.FirstOrDefault(static r => r.CanOrder) ?? Step1Rows.FirstOrDefault();
+            OnPropertyChanged(nameof(SelectedRow));
             RebuildStep2Options();
+            NotifySelectedItemBindings();
         }
 
         EvaluateStepAndRefreshTicket();
@@ -233,12 +246,12 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         }
     }
 
-    public bool ReadyOnly
+    public bool BuildReadyOnly
     {
-        get => _readyOnly;
+        get => _buildReadyOnly;
         set
         {
-            if (SetProperty(ref _readyOnly, value))
+            if (SetProperty(ref _buildReadyOnly, value))
             {
                 RebuildStep1Rows();
             }
@@ -250,6 +263,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         get => _selectedRow;
         set
         {
+            if (_rebuildingRows) return;
             if (SetProperty(ref _selectedRow, value))
             {
                 RebuildStep2Options();
@@ -308,7 +322,11 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     public string SelectedItemTierLine => SelectedRow is not null ? $"Min Substation Tier: T{SelectedRow.Item.MinSubstationTier}" : string.Empty;
     public string SelectedItemEffect => SelectedRow?.Item.Effect ?? string.Empty;
     public IReadOnlyList<string> SelectedItemPerks => SelectedRow?.Item.Perks ?? Array.Empty<string>();
-    public string SelectedItemLoto => SelectedRow?.Item.LotoSummary ?? string.Empty;
+    public string SelectedItemLoto => SelectedRow is null
+        ? string.Empty
+        : (SelectedRow.Item.ScopeKind == UpgradeScopeKind.SUB_TIER && _snap.PlantBessGrid.SubstationTier <= 0
+            ? "No LOTO required (Greenfield Tier 1 build; Tiers 2-4 require SUB-001 Electrical LOTO)"
+            : SelectedRow.Item.LotoSummary);
     public string SelectedItemOtNote => SelectedRow?.Item.OtSensorNote ?? "No new Tier-4 OT sensors required";
     public string SelectedItemStatusLabel => SelectedRow?.StatusLabel ?? string.Empty;
     public Brush SelectedItemStatusFg => SelectedRow?.StatusFg ?? MutedBrush;
@@ -343,52 +361,65 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     {
         var access = _snap.WeatherSite.SiteAccessMode;
         string? prevId = _selectedRow?.Item.Id;
-        Step1Rows.Clear();
-
-        foreach (var item in UpgradeCatalog.All)
+        _rebuildingRows = true;
+        try
         {
-            if (!item.IsApplicableToMap(access)) continue;
-            if (_categoryFilter != "ALL" && !string.Equals(item.Category.ToString(), _categoryFilter, StringComparison.OrdinalIgnoreCase)) continue;
-            var st = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle);
-            if (_readyOnly && !st.CanOrder) continue;
+            Step1Rows.Clear();
 
-            string displayName = item.GetDisplayName(access);
-            if (!string.IsNullOrWhiteSpace(_searchText))
+            foreach (var item in UpgradeCatalog.All)
             {
-                string q = _searchText.Trim();
-                if (!displayName.Contains(q, StringComparison.OrdinalIgnoreCase)
-                    && !item.Code.Contains(q, StringComparison.OrdinalIgnoreCase)
-                    && !item.Effect.Contains(q, StringComparison.OrdinalIgnoreCase))
+                if (!item.IsApplicableToMap(access)) continue;
+                if (_categoryFilter != "ALL" && !string.Equals(item.Category.ToString(), _categoryFilter, StringComparison.OrdinalIgnoreCase)) continue;
+                var st = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle);
+                if (_buildReadyOnly && !st.CanOrder) continue;
+
+                string displayName = item.GetDisplayName(access);
+                if (!string.IsNullOrWhiteSpace(_searchText))
                 {
-                    continue;
+                    string q = _searchText.Trim();
+                    if (!displayName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        && !item.Code.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        && !item.Effect.Contains(q, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
                 }
+
+                double capex = FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
+                string durationLabel = item.ScopeKind == UpgradeScopeKind.SUB_TIER
+                    ? $"{ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(Math.Min(ExpansionPricingPolicy.MaxSubstationTier, _snap.PlantBessGrid.SubstationTier + 1)) / 60} hr"
+                    : item.DurationLabel;
+                Step1Rows.Add(new CatalogRowViewModel
+                {
+                    Item = item,
+                    Code = item.Code,
+                    DisplayName = displayName,
+                    Scope = item.Scope,
+                    CapexDisplay = capex > 0.0 ? $"${capex:N0}" : "MAX",
+                    DurationLabel = durationLabel,
+                    StatusLabel = st.Label,
+                    StatusFg = st.BadgeFg,
+                    StatusBg = st.BadgeBg,
+                    StatusBorder = st.BadgeBorder,
+                    CanOrder = st.CanOrder,
+                    Reason = st.Reason
+                });
             }
 
-            double capex = FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
-            Step1Rows.Add(new CatalogRowViewModel
-            {
-                Item = item,
-                Code = item.Code,
-                DisplayName = displayName,
-                Scope = item.Scope,
-                CapexDisplay = capex > 0.0 ? $"${capex:N0}" : "MAX",
-                DurationLabel = item.DurationLabel,
-                StatusLabel = st.Label,
-                StatusFg = st.BadgeFg,
-                StatusBg = st.BadgeBg,
-                StatusBorder = st.BadgeBorder,
-                CanOrder = st.CanOrder,
-                Reason = st.Reason
-            });
+            CatalogRowViewModel? nextSelected = prevId is not null
+                ? Step1Rows.FirstOrDefault(r => string.Equals(r.Item.Id, prevId, StringComparison.OrdinalIgnoreCase))
+                : null;
+            nextSelected ??= Step1Rows.FirstOrDefault(static r => r.CanOrder) ?? Step1Rows.FirstOrDefault();
+            _selectedRow = nextSelected;
+        }
+        finally
+        {
+            _rebuildingRows = false;
         }
 
-        if (prevId is not null)
-        {
-            var found = Step1Rows.FirstOrDefault(r => string.Equals(r.Item.Id, prevId, StringComparison.OrdinalIgnoreCase));
-            if (found is not null) _selectedRow = found;
-        }
-        _selectedRow ??= Step1Rows.FirstOrDefault();
         OnPropertyChanged(nameof(SelectedRow));
+        RebuildStep2Options();
+        EvaluateStepAndRefreshTicket();
         NotifySelectedItemBindings();
     }
 
@@ -667,6 +698,49 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                     $"Work ~{item.DurationLabel}", "Planned Window • External Contractor + LOTO",
                     item.Effect, item.Team, "External Contractor", "LOTO REQUIRED", item.LotoSummary, true, links));
             }
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.SUB_TIER)
+        {
+            int currentTier = _snap.PlantBessGrid.SubstationTier;
+            int nextTier = Math.Min(ExpansionPricingPolicy.MaxSubstationTier, currentTier + 1);
+            bool isGreenfield = currentTier <= 0;
+            double capex = FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
+            int totalTicks = ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(nextTier);
+            int totalHours = Math.Max(1, totalTicks / 60);
+            string masterId = $"SUB-UPG-T{nextTier}";
+            string p1Title = isGreenfield
+                ? "Greenfield Substation Pad, Civil Prep & Grounding Grid"
+                : "Switchyard Isolation & SUB-001 Electrical LOTO Gate";
+            string p2Title = isGreenfield
+                ? $"138 kV Transformer, Switchgear & Tier {nextTier} Commissioning"
+                : $"Busbar, 138 kV Transformer & Tier {nextTier} Re-Commissioning";
+            string masterName = isGreenfield
+                ? $" - Build Tier {nextTier} Substation (SUB-001)"
+                : $" - Substation Tier {nextTier} Upgrade (SUB-001)";
+            string lotoBadge = isGreenfield ? "NO LOTO" : "SUB-001 LOTO";
+            string lotoBody = isGreenfield
+                ? "Greenfield Tier 1 build: no existing switchyard to isolate. External HV contractor mobilizes immediately."
+                : "Requires SUB-001 breaker open + Electrical LOTO before HV transformer tie-in.";
+
+            var childLinks = new List<(string, string, string)>
+            {
+                ("CHILD", $"{masterId}-P1", $"Phase 1/2: {p1Title}"),
+                ("CHILD", $"{masterId}-P2", $"Phase 2/2: {p2Title}")
+            };
+
+            drafts.Add(new("MASTER", masterId, "CONSTR", "SUB-001", "[INF-SUB]", masterName, capex,
+                "Funded immediately on PROCEED (Planned Window)", $"Build ~{totalHours} hr (2 Phases)",
+                isGreenfield ? "Immediate HV contractor mobilization (no LOTO)" : "Phase 1 awaits SUB-001 breaker open + LOTO",
+                item.Effect, item.Team, "External HV Contractor", lotoBadge, lotoBody, !isGreenfield, childLinks));
+            drafts.Add(new("PHASE 1/2", $"{masterId}-P1", "CONSTR", "SUB-001", "[PHASE-1]", $" - {p1Title}", 0.0,
+                "Included in Master Project CapEx", isGreenfield ? $"~{totalHours / 2} hr (Phase 1 of 2)" : "Operator Safety Gate",
+                isGreenfield ? "Starts immediately upon funding" : "Open SUB-001 breaker & engage Electrical LOTO",
+                lotoBody, item.Team, isGreenfield ? "External HV Contractor" : "Operator Safety Gate", lotoBadge, lotoBody, !isGreenfield,
+                [("PARENT", masterId, masterName.TrimStart(' ', '-'))]));
+            drafts.Add(new("PHASE 2/2", $"{masterId}-P2", "CONSTR", "SUB-001", "[PHASE-2]", $" - {p2Title}", 0.0,
+                "Included in Master Project CapEx", isGreenfield ? $"~{totalHours - (totalHours / 2)} hr (Phase 2 of 2)" : $"~{totalHours} hr",
+                "Auto-starts when Phase 1/2 completes", item.Effect, item.Team, "External HV Contractor", lotoBadge, lotoBody, !isGreenfield,
+                [("PARENT", masterId, masterName.TrimStart(' ', '-'))]));
         }
         else
         {
