@@ -80,7 +80,7 @@ public sealed class YawUntwistUiAndLockoutTests
         Assert.Equal("YAW UNTWIST", b2.BadgeText);
         Assert.Contains("Down-tower cable untwist active", b2.StatusText);
         Assert.Contains("12 min left", b2.StatusText);
-        Assert.Contains("grid resync", b2.StatusText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("remain parked", b2.StatusText, StringComparison.OrdinalIgnoreCase);
 
         // 3. Actively unwinding on an operator-parked unit (must NOT fall into PARKED / SAFE)
         var unwindingParked = MakeUnit(

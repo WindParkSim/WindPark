@@ -114,7 +114,7 @@ public partial class TurbineDetailWindow : Window
             title: "CONFIRM YAW CABLE UNTWIST",
             targetLine: $"YAW CABLE UNTWIST  ->  {turbineId.ToUpperInvariant()}",
             impactSummary:
-                $"Initiating a down-tower cable untwist on {turbineId} will automatically spin down the rotor, open the unit breaker, and take the turbine offline (dropping current output of {activePowerMw:F2} MW to 0.00 MW) while unwinding {cableTwistTurns:+0.00;-0.00;0.00} turns to 0.00. Once unwound, the unit will automatically spin back up and resynchronize to the grid.",
+                $"Initiating a down-tower cable untwist on {turbineId} will automatically spin down the rotor, open the unit breaker, and take the turbine offline (dropping current output of {activePowerMw:F2} MW to 0.00 MW) while unwinding {cableTwistTurns:+0.00;-0.00;0.00} turns to 0.00. Once unwound, the unit will remain parked until you command Spin-Up / Run.",
             isHighRisk: false)
         {
             Owner = this

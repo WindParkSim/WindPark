@@ -200,7 +200,7 @@ public static class MapPresetLoader
                 BrakeLastServiceDay: 1,
                 YawAngleDeg: map.SiteModifiers.PrevailingWindDeg,
                 YawErrorDeg: 0.6,
-                CableTwistTurns: ((i % 6) - 2) * 0.15,
+                CableTwistTurns: ComputeInitialCableTwistTurns(map.MapId, i),
                 TowerVibrationMmS: 0.85,
                 YawWearPct: 5.0 + (i % 6 * 0.6),
                 YawLastServiceDay: 1,
@@ -527,6 +527,19 @@ public static class MapPresetLoader
         }
 
         throw new DirectoryNotFoundException("Unable to locate WindPark 'data/maps' directory from application base path.");
+    }
+
+    private static double ComputeInitialCableTwistTurns(string mapId, int turbineIndex)
+    {
+        if (string.Equals(mapId, DefaultMapId, StringComparison.OrdinalIgnoreCase))
+        {
+            // Seed gentle, varied non-zero starter twists on the Texas map (safely below the +/-2.2 turn YAW-202 warning)
+            // so new operators can immediately inspect and practice the down-tower cable untwist cycle.
+            ReadOnlySpan<double> texasStarterTwists = [1.45, -1.10, 0.85, 1.75, -0.70, 1.25];
+            return texasStarterTwists[turbineIndex % texasStarterTwists.Length];
+        }
+
+        return ((turbineIndex % 6) - 2) * 0.15;
     }
 
     private static T Deserialize<T>(string filePath)

@@ -93,9 +93,7 @@ public sealed class YawUntwistStagedSequenceTests
         bool sawBreakerOpenPhase = false;
         bool sawSpinDownBrakePhase = false;
         bool sawYawUntwistParked = false;
-        bool sawStartingBrakeRelease = false;
-        bool sawStartingGridSync = false;
-        bool returnedToOnlineNominal = false;
+        bool sawYaw104 = false;
 
         // Tick 1 triggers YAW-401 + YAW-103 and enters SPINNING_DOWN_PITCH (NOT instant 0.0 MW / breaker open!)
         var r1 = await sim.StepTickAsync();
@@ -108,7 +106,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-401" && e.TargetEntityId == tid);
 
-        for (int i = 0; i < 50; i++)
+        for (int i = 0; i < 40; i++)
         {
             var res = await sim.StepTickAsync();
             allEvents.AddRange(res.EmittedEvents);
@@ -137,18 +135,9 @@ public sealed class YawUntwistStagedSequenceTests
                 Assert.True(u.SafeTelemetry.HoldingBrakeEngaged);
                 Assert.True(u.SafeTelemetry.PitchAngleDeg >= 85.0);
             }
-            if (u.TransitionPhase == TurbineTransitionPhase.STARTING_BRAKE_RELEASE)
+            if (res.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == tid))
             {
-                sawStartingBrakeRelease = true;
-                Assert.Equal(0.0, u.SafeTelemetry.CableTwistTurns);
-            }
-            if (u.TransitionPhase == TurbineTransitionPhase.STARTING_GRID_SYNC)
-            {
-                sawStartingGridSync = true;
-            }
-            if (sawStartingGridSync && u.TransitionPhase == TurbineTransitionPhase.NONE && u.BreakerClosed && u.ActivePowerMw > 0.5)
-            {
-                returnedToOnlineNominal = true;
+                sawYaw104 = true;
                 break;
             }
         }
@@ -157,7 +146,48 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.True(sawBreakerOpenPhase, "Expected SPINNING_DOWN_BREAKER stage.");
         Assert.True(sawSpinDownBrakePhase, "Expected SPINNING_DOWN_BRAKE stage.");
         Assert.True(sawYawUntwistParked, "Expected parked/feathered YAW_CABLE_UNTWIST unwind stage.");
-        Assert.True(sawStartingBrakeRelease, "Expected staged STARTING_BRAKE_RELEASE after untwist.");
+        Assert.True(sawYaw104, "Expected YAW-104 INFO completion alert.");
+
+        // After YAW-104, turbine MUST remain parked across subsequent ticks until operator commands Spin-Up / Run.
+        for (int i = 0; i < 5; i++)
+        {
+            var idleRes = await sim.StepTickAsync();
+            var uIdle = idleRes.WorldState.TurbineFleet.Turbines[0];
+            Assert.True(uIdle.ParkedByOperator, "Unit must remain parked after untwist until operator commands restart.");
+            Assert.False(uIdle.BreakerClosed);
+            Assert.Equal(0.0, uIdle.ActivePowerMw);
+            Assert.Equal(0.0, uIdle.SafeTelemetry.CableTwistTurns);
+            Assert.Equal(TurbineTransitionPhase.NONE, uIdle.TransitionPhase);
+        }
+
+        // Operator manually commands Spin-Up / Run -> staged brake release -> grid sync -> nominal generation.
+        sim.EnqueueCommand(new CommandEnvelope(
+            CommandId: "cmd-restart-after-auto-untwist",
+            IssuedAtTick: sim.CurrentState.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: tid,
+            CommandType: CommandType.COMMAND_TURBINE_RESTART,
+            Payload: new Dictionary<string, string>()));
+
+        bool sawStartupInitiated = false;
+        bool sawStartingGridSync = false;
+        bool returnedToOnlineNominal = false;
+        for (int i = 0; i < 20; i++)
+        {
+            var res = await sim.StepTickAsync();
+            allEvents.AddRange(res.EmittedEvents);
+            var u = res.WorldState.TurbineFleet.Turbines[0];
+            if (res.EmittedEvents.Any(e => e.EventType == "TURBINE_STARTUP_INITIATED" && e.TargetEntityId == tid)) sawStartupInitiated = true;
+            if (u.TransitionPhase == TurbineTransitionPhase.STARTING_GRID_SYNC) sawStartingGridSync = true;
+            if (sawStartingGridSync && u.TransitionPhase == TurbineTransitionPhase.NONE && u.BreakerClosed && u.ActivePowerMw > 0.5)
+            {
+                returnedToOnlineNominal = true;
+                break;
+            }
+        }
+
+        Assert.True(sawStartupInitiated, "Expected TURBINE_STARTUP_INITIATED on operator restart.");
         Assert.True(sawStartingGridSync, "Expected staged STARTING_GRID_SYNC before full nominal generation.");
         Assert.True(returnedToOnlineNominal, "Expected turbine to resynchronize and resume generation cleanly.");
 
@@ -188,22 +218,27 @@ public sealed class YawUntwistStagedSequenceTests
 
         bool sawUntwist = false;
         bool sawYaw104 = false;
-        bool sawResync = false;
-        for (int i = 0; i < 50; i++)
+        for (int i = 0; i < 40; i++)
         {
             var r = await runningSim.StepTickAsync();
             var u = r.WorldState.TurbineFleet.Turbines[0];
             if (u.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST) sawUntwist = true;
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == tid)) sawYaw104 = true;
-            if (sawYaw104 && u.TransitionPhase == TurbineTransitionPhase.NONE && u.BreakerClosed && u.ActivePowerMw > 0.5)
+            if (r.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == tid))
             {
-                sawResync = true;
+                sawYaw104 = true;
                 break;
             }
         }
         Assert.True(sawUntwist);
         Assert.True(sawYaw104);
-        Assert.True(sawResync);
+
+        // Must remain parked after YAW-104 until operator explicitly commands restart.
+        await runningSim.StepTickAsync();
+        var afterRunningUntwist = runningSim.CurrentState.TurbineFleet.Turbines[0];
+        Assert.True(afterRunningUntwist.ParkedByOperator);
+        Assert.False(afterRunningUntwist.BreakerClosed);
+        Assert.Equal(0.0, afterRunningUntwist.ActivePowerMw);
+        Assert.Equal(0.0, afterRunningUntwist.SafeTelemetry.CableTwistTurns);
 
         // 2. Already parked unit: COMMAND_YAW_UNTWIST unwinds directly without bogus spin-down and stays parked afterwards.
         var parkedSim = CreateOrchestrator(out string parkedTid, initialTwistTurns: -2.10, parkedByOperator: true);
@@ -329,5 +364,23 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Contains(su2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
             && e.EventId.Contains("COMMAND_TURBINE_SPIN_DOWN_PARK-REJECTED", StringComparison.OrdinalIgnoreCase)
             && e.Summary.Contains("Spin-up in progress", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TexasStarterMap_SeedsGentleVariedNonZeroCableTwistsBelowWarningThreshold()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+
+        Assert.Equal(6, world.TurbineFleet.Turbines.Count);
+        var twists = world.TurbineFleet.Turbines.Select(t => t.SafeTelemetry.CableTwistTurns).ToList();
+        Assert.All(twists, tw =>
+        {
+            Assert.True(Math.Abs(tw) >= 0.50, $"Expected gentle visible starter twist on Texas map (got {tw}).");
+            Assert.True(Math.Abs(tw) < 2.20, $"Starter twist must stay below YAW-202 warning threshold (got {tw}).");
+        });
+        Assert.Contains(twists, tw => tw > 0.0);
+        Assert.Contains(twists, tw => tw < 0.0);
     }
 }

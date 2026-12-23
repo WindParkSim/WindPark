@@ -181,8 +181,23 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         var tUnwound = world.TurbineFleet.Turbines[0];
         Assert.Equal(0, tUnwound.YawUntwistTicksRemaining);
         Assert.True(Math.Abs(tUnwound.SafeTelemetry.CableTwistTurns) < 0.15, $"Expected cables unwound near 0.0, got {tUnwound.SafeTelemetry.CableTwistTurns}");
-        Assert.True(tUnwound.BreakerClosed);
+        Assert.True(tUnwound.ParkedByOperator);
+        Assert.False(tUnwound.BreakerClosed);
         Assert.Contains(events, e => e.AlarmCode == "YAW-104" && e.TargetEntityId == "TUR-001");
+
+        // 3. Operator explicitly commands Spin-Up / Run -> turbine stages back online and closes breaker cleanly.
+        var restartCmd = new CommandEnvelope(
+            "cmd-restart-after-untwist", 7, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>());
+        for (int t = 7; t <= 12; t++)
+        {
+            CommandEnvelope[] stepCmds = t == 7 ? [restartCmd] : [];
+            var outStep = await engine.ExecuteTickAsync(
+                new EngineTickInput(t, 5, world, stepCmds, [], new DeterministicRng(75039UL, "turbine-subsystems", t)),
+                CancellationToken.None);
+            world = outStep.StatePatch!(world);
+        }
+        Assert.True(world.TurbineFleet.Turbines[0].BreakerClosed);
     }
 
     [Fact]

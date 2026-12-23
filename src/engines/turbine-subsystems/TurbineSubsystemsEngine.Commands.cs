@@ -1689,6 +1689,9 @@ public sealed partial class TurbineSubsystemsEngine
                         break;
                     }
                     {
+                        // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
+                        // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
+                        // unwind duration scales naturally with twist magnitude (removing the hardcoded 15-min floor).
                         int untwistMinutes = Math.Max(15, (int)Math.Ceiling(Math.Abs(current.SafeTelemetry.CableTwistTurns) * 5.0));
                         bool needsSpinDown = (current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01)
                             && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH

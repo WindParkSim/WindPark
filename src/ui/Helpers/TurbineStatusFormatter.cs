@@ -123,12 +123,9 @@ public static class TurbineStatusFormatter
         if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
         {
             int remMin = Math.Max(1, unit.YawUntwistTicksRemaining);
-            string resumeNote = unit.ParkedByOperator
-                ? "Unit will remain parked on completion."
-                : "Staged spin-up and grid resync will follow.";
             return new(
                 "YAW UNTWIST",
-                $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{remMin} min left). Breaker open, rotor parked. {resumeNote}",
+                $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{remMin} min left). Breaker open, rotor parked. Unit will remain parked on completion.",
                 NominalBrush,
                 NominalBgBrush);
         }

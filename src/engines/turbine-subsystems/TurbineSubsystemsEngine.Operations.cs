@@ -441,7 +441,7 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTicksRemaining = 0,
                 TransitionTotalTicks = 0,
                 SpinDownEmergencyBraking = false,
-                ParkedByOperator = enteringYawUntwist ? turbine.ParkedByOperator : true,
+                ParkedByOperator = true,
                 BreakerClosed = false,
                 OperationalState = enteringYawUntwist
                     ? TurbineOperationalState.YAW_CABLE_UNTWIST
@@ -559,12 +559,6 @@ public sealed partial class TurbineSubsystemsEngine
             double unwoundTwist = remUntwist == 0 ? 0.0 : Math.Round(tel.CableTwistTurns * fracLeft, 3);
             if (remUntwist == 0)
             {
-                bool shouldAutoRestart = !turbine.ParkedByOperator
-                    && !turbine.LotoLocked
-                    && !hasCatastrophicOrEmergencyLock
-                    && !hasNonCatastrophicTrip
-                    && posture != PlantPosture.EMERGENCY_PLANT_TRIP
-                    && !plantEmergencyActive;
                 events.Add(new EventEnvelope(
                     EventId: $"yaw-untwist-done-{turbine.TurbineId}-t{tick}",
                     Tick: tick,
@@ -574,9 +568,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "YAW-104",
-                    Summary: shouldAutoRestart
-                        ? $"{turbine.TurbineId}: Down-tower cable untwist complete (0.00 turns). Initiating staged spin-up and grid resynchronization."
-                        : $"{turbine.TurbineId}: Down-tower cable untwist complete (0.00 turns). Unit remains parked.",
+                    Summary: $"{turbine.TurbineId}: Down-tower cable untwist complete (0.00 turns). Unit remains parked; command Spin-Up / Run to resynchronize.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN",
@@ -584,30 +576,12 @@ public sealed partial class TurbineSubsystemsEngine
                         ["sensorSource"] = $"Yaw Cable Twist Counter ({turbine.TurbineId}-PLC-YAWN)"
                     }));
 
-                if (shouldAutoRestart)
-                {
-                    var (relTicks, _) = ComputeSpinUpStageTicks(nominalSpinUpTicks);
-                    return turbine with
-                    {
-                        YawUntwistTicksRemaining = 0,
-                        TransitionPhase = TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
-                        TransitionTicksRemaining = relTicks,
-                        TransitionTotalTicks = relTicks,
-                        OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
-                        ActivePowerMw = 0.0,
-                        BreakerClosed = false,
-                        WindExposureTier = exposureTier,
-                        Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
-                        {
-                            CableTwistTurns = 0.0,
-                            YawAngleDeg = Math.Round((weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg + 360.0) % 360.0, 1)
-                        }
-                    };
-                }
-
+                // Always remain parked after untwist (consistent across both manual and automatic untwist cycles)
+                // so the operator explicitly authorizes Spin-Up / Run back onto the grid.
                 return turbine with
                 {
                     YawUntwistTicksRemaining = 0,
+                    ParkedByOperator = true,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
                     BreakerClosed = false,
@@ -1589,6 +1563,9 @@ public sealed partial class TurbineSubsystemsEngine
             }
             else
             {
+                // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
+                // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
+                // unwind duration scales naturally with twist magnitude and rotates YawAngleDeg each tick.
                 autoUntwistTicks = Math.Max(15, (int)Math.Ceiling(nextAbsTwist * 5.0));
                 bool needsSpinDown = turbine.BreakerClosed || finalPowerMw > 0.01 || tel.RotorRpm > 0.1;
                 if (needsSpinDown)
