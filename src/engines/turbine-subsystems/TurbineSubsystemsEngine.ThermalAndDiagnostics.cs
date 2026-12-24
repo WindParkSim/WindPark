@@ -975,7 +975,8 @@ public sealed partial class TurbineSubsystemsEngine
             double prevSoc = turbine.YawBackupBatterySocPct;
             double nextSoc = Math.Round(Math.Clamp(prevSoc - drain, 0.0, 100.0), 2);
 
-            if (prevSoc > 35.0 && nextSoc <= 35.0)
+            if (prevSoc > TurbineSensorDescriptors.YawBackupBatteryWarningSocPct
+                && nextSoc <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct)
             {
                 events.Add(new EventEnvelope(
                     EventId: $"yaw-205-{turbine.TurbineId}-t{tick}",

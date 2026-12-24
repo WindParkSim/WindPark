@@ -71,6 +71,14 @@ public sealed class Wave3ExpandedTurbineSensorsTests
             {
                 string sid = $"{turbine.TurbineId}-{suffix}";
                 var item = allSensors.FirstOrDefault(s => s.SensorId == sid);
+
+                // Direct-drive gearless models omit gearbox OIL-DEBRIS per BL-069 TurbineModelCapabilities.
+                if (suffix == "OIL-DEBRIS" && turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+                {
+                    Assert.Null(item);
+                    continue;
+                }
+
                 Assert.NotNull(item);
                 Assert.Contains(item!.ControllerModuleId, expectedControllers);
                 Assert.False(string.IsNullOrWhiteSpace(item.CurrentValueDisplay));

@@ -1468,7 +1468,10 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
         }
 
-        if (nextMicroPitting > 45.0 && tel.GearboxVibrationMmS < 2.8 && gearVibMmS >= 2.8 && !nextCatastrophic)
+        if (nextMicroPitting > 45.0
+            && tel.GearboxVibrationMmS < TurbineSensorDescriptors.DrivetrainVibWarningMmS
+            && gearVibMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS
+            && !nextCatastrophic)
         {
             events.Add(new EventEnvelope(
                 EventId: $"vib-201-{turbine.TurbineId}-t{tick}",
@@ -1624,7 +1627,8 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
         }
 
-        if (prevAbsTwist < 3.0 && nextAbsTwist >= 3.0)
+        if (prevAbsTwist < TurbineSensorDescriptors.YawTwistCriticalTurns
+            && nextAbsTwist >= TurbineSensorDescriptors.YawTwistCriticalTurns)
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-401-{turbine.TurbineId}-t{tick}",
@@ -1644,7 +1648,8 @@ public sealed partial class TurbineSubsystemsEngine
                     ["controllerModuleId"] = $"{turbine.TurbineId}-PLC-YAWN"
                 }));
         }
-        if (tel.BrakePadWearPct < 65.0 && nextBrakeWearRounded >= 65.0)
+        if (tel.BrakePadWearPct < TurbineSensorDescriptors.BrakePadWearWarningPct
+            && nextBrakeWearRounded >= TurbineSensorDescriptors.BrakePadWearWarningPct)
         {
             events.Add(new EventEnvelope(
                 EventId: $"brake-202-{turbine.TurbineId}-t{tick}",
@@ -1664,7 +1669,9 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
         }
 
-        if (tel.NacelleAmbientTempC < 45.0 && nextNacelleTempC >= 45.0 && !nextFire)
+        if (tel.NacelleAmbientTempC < TurbineSensorDescriptors.NacelleAmbientTempWarningC
+            && nextNacelleTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC
+            && !nextFire)
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-201-{turbine.TurbineId}-t{tick}",

@@ -461,7 +461,8 @@ public sealed partial class PlantBessGridEngine
             : Math.Round(Math.Clamp(prevSubTel.MainXfmrDgaH2Ppm + dgaDelta, 18.0, 500.0), 1);
         bool nextXfmrThermalDerate = !substationCoolingServiced && nextXfmrOilC >= 95.0;
 
-        if (prevSubTel.MainXfmrTopOilTempC < 82.0 && nextXfmrOilC >= 82.0)
+        if (prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
+            && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC)
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"xfmr-201-t{input.Tick}",
@@ -481,7 +482,8 @@ public sealed partial class PlantBessGridEngine
                 }));
         }
 
-        if (prevSubTel.MainXfmrDgaH2Ppm < 120.0 && nextDgaPpm >= 120.0)
+        if (prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm
+            && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm)
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"xfmr-202-t{input.Tick}",

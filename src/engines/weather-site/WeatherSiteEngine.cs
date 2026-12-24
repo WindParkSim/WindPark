@@ -15,11 +15,11 @@ namespace WindPark.Engines.WeatherSite;
 public sealed class WeatherSiteEngine : ISimulationEngine
 {
     public const double LightRainThresholdMmph = 1.0;
-    public const double CautionRainThresholdMmph = 5.0;
-    public const double SevereRainThresholdMmph = 12.0;
-    public const double ExtremeFloodThresholdMmph = 18.0;
-    public const double CautionWindThresholdMps = 14.0;
-    public const double SevereWindThresholdMps = 22.0;
+    public const double CautionRainThresholdMmph = WeatherAndSecuritySensorDescriptors.RainWarningMmph;
+    public const double SevereRainThresholdMmph = WeatherAndSecuritySensorDescriptors.RainCriticalMmph;
+    public const double ExtremeFloodThresholdMmph = WeatherAndSecuritySensorDescriptors.CulvertFloodCriticalMmph;
+    public const double CautionWindThresholdMps = WeatherAndSecuritySensorDescriptors.HighWindAdvisoryMps;
+    public const double SevereWindThresholdMps = WeatherAndSecuritySensorDescriptors.SevereWindGaleMps;
 
     public const int MinForecastLeadTicks = 720;  // 12 game hours at 1 min/tick
     public const int MaxForecastLeadTicks = 2880; // 48 game hours at 1 min/tick
