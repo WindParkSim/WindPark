@@ -90,6 +90,102 @@ function Format-ByteSize {
     return "$Bytes B"
 }
 
+function Assert-ValidWindParkExecutable {
+    param(
+        [string]$ExecutablePath,
+        [string]$ExpectedNumericVersion,
+        [string]$ExpectedSemVer,
+        [string]$PackageMode
+    )
+
+    if (-not (Test-Path -LiteralPath $ExecutablePath -PathType Leaf)) {
+        throw "Executable verification failed: file not found at '$ExecutablePath'."
+    }
+
+    $fileInfo = Get-Item -LiteralPath $ExecutablePath
+    $minBytes = if ($PackageMode -eq "Portable") { 20MB } else { 100KB }
+    if ($fileInfo.Length -lt $minBytes) {
+        throw "Executable verification failed: '$ExecutablePath' is $($fileInfo.Length) bytes, below minimum expected $minBytes bytes for $PackageMode mode."
+    }
+
+    $stream = [System.IO.File]::OpenRead($ExecutablePath)
+    $reader = New-Object System.IO.BinaryReader($stream)
+    try {
+        if ($stream.Length -lt 64) {
+            throw "Executable verification failed: '$ExecutablePath' is too small to contain a valid PE header."
+        }
+        $mz = $reader.ReadUInt16()
+        if ($mz -ne 0x5A4D) {
+            throw ("Executable verification failed: invalid DOS signature 0x{0:X4} (expected 0x5A4D 'MZ') in '$ExecutablePath'." -f $mz)
+        }
+        $stream.Seek(0x3C, [System.IO.SeekOrigin]::Begin) | Out-Null
+        $peOffset = $reader.ReadInt32()
+        if ($peOffset -lt 64 -or ($peOffset + 6) -gt $stream.Length) {
+            throw "Executable verification failed: invalid PE header offset $peOffset in '$ExecutablePath'."
+        }
+        $stream.Seek($peOffset, [System.IO.SeekOrigin]::Begin) | Out-Null
+        $peSig = $reader.ReadUInt32()
+        if ($peSig -ne 0x00004550) {
+            throw ("Executable verification failed: invalid PE signature 0x{0:X8} (expected 0x00004550) in '$ExecutablePath'." -f $peSig)
+        }
+        $machine = $reader.ReadUInt16()
+        if ($machine -ne 0x8664) {
+            throw ("Executable verification failed: unexpected PE machine architecture 0x{0:X4} (expected 0x8664 AMD64/x64) in '$ExecutablePath'." -f $machine)
+        }
+    }
+    finally {
+        $reader.Dispose()
+        $stream.Dispose()
+    }
+
+    $verInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($ExecutablePath)
+    if ($verInfo.ProductName -ne "WindPark") {
+        throw "Executable verification failed: unexpected ProductName '$($verInfo.ProductName)' (expected 'WindPark') in '$ExecutablePath'."
+    }
+    if ($verInfo.FileVersion -ne $ExpectedNumericVersion) {
+        throw "Executable verification failed: unexpected FileVersion '$($verInfo.FileVersion)' (expected '$ExpectedNumericVersion') in '$ExecutablePath'."
+    }
+    if (-not $verInfo.ProductVersion -or -not $verInfo.ProductVersion.StartsWith($ExpectedSemVer, [System.StringComparison]::Ordinal)) {
+        throw "Executable verification failed: unexpected ProductVersion '$($verInfo.ProductVersion)' (expected prefix '$ExpectedSemVer') in '$ExecutablePath'."
+    }
+
+    if ($PackageMode -eq "SteamPipe") {
+        $companionDll = Join-Path (Split-Path -Path $ExecutablePath -Parent) "WindPark.dll"
+        if (-not (Test-Path -LiteralPath $companionDll -PathType Leaf)) {
+            throw "Executable verification failed: missing companion assembly '$companionDll' for SteamPipe multi-file build."
+        }
+    }
+
+    Write-Host "    Binary integrity OK: PE64 x64, $(Format-ByteSize -Bytes $fileInfo.Length), FileVersion $($verInfo.FileVersion), Product '$($verInfo.ProductName)'." -ForegroundColor Green
+}
+
+function Assert-ZipContainsExecutable {
+    param(
+        [string]$ZipArchivePath,
+        [string]$ExpectedEntryPath,
+        [long]$MinUncompressedBytes
+    )
+
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($ZipArchivePath)
+    try {
+        $entry = $zip.Entries | Where-Object { ($_.FullName -replace '\\', '/') -ceq $ExpectedEntryPath } | Select-Object -First 1
+        if (-not $entry) {
+            throw "ZIP integrity check failed: expected entry '$ExpectedEntryPath' was not found in '$ZipArchivePath'."
+        }
+        if ($entry.Length -lt $MinUncompressedBytes) {
+            throw "ZIP integrity check failed: '$ExpectedEntryPath' is $($entry.Length) bytes uncompressed (minimum expected $MinUncompressedBytes bytes)."
+        }
+        if ($entry.CompressedLength -le 0) {
+            throw "ZIP integrity check failed: '$ExpectedEntryPath' has invalid compressed length $($entry.CompressedLength)."
+        }
+        Write-Host "    ZIP entry check OK: '$ExpectedEntryPath' ($(Format-ByteSize -Bytes $entry.Length) uncompressed, $(Format-ByteSize -Bytes $entry.CompressedLength) compressed)." -ForegroundColor Green
+    }
+    finally {
+        $zip.Dispose()
+    }
+}
+
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $NumericVersion = Resolve-NumericAssemblyVersion -SemVer $Version
 $OutputRootFull = if ([System.IO.Path]::IsPathRooted($OutputRoot)) { $OutputRoot } else { Join-Path $RepoRoot $OutputRoot }
@@ -339,6 +435,12 @@ $QuickStartTemplate = @'
      Defender SmartScreen displays "Windows protected your PC":
        1) Click "More info"
        2) Click "Run anyway"
+   - Missing WindPark.exe after extracting?
+       * Verify you downloaded WindPark-v__VERSION__-__RUNTIME__.zip
+         from Releases Assets (not "Source code (zip)").
+       * If your antivirus quarantined the unsigned WindPark.exe on
+         extraction, restore/allow it and verify its SHA-256 hash
+         against RELEASE-MANIFEST.txt.
 
 4. FIRST-SHIFT ORIENTATION
    - New operators start in Texas (Beginner default), with seven
@@ -402,12 +504,14 @@ $QuickStartContent = $QuickStartTemplate.
     Replace('__GIT_COMMIT__', $GitCommit)
 Set-Content -Path $QuickStartPath -Value $QuickStartContent -Encoding UTF8
 
-# 6. Strict Prohibited-File Audit
-Write-Host "==> Running prohibited-file release audit" -ForegroundColor Cyan
+# 6. Strict Prohibited-File & Binary Integrity Audit
+Write-Host "==> Running prohibited-file & binary integrity release audit" -ForegroundColor Cyan
 $ExePath = Join-Path $PublishDir $ExeFileName
-if (-not (Test-Path $ExePath)) {
-    throw "Expected published executable not found: $ExePath"
-}
+Assert-ValidWindParkExecutable `
+    -ExecutablePath $ExePath `
+    -ExpectedNumericVersion $NumericVersion `
+    -ExpectedSemVer $Version `
+    -PackageMode $PackageMode
 
 $ProhibitedExtensions = @(".pdb", ".xml", ".cs", ".csproj", ".sln", ".md", ".py", ".vdf", ".suo", ".user")
 $ProhibitedSegments = @("schemas", "docs", "tests", "tools", ".git", ".agents", "obj", "bin", "demo", "demo-screenshots", "demo-saves", "screenshots")
@@ -499,12 +603,18 @@ if (-not $SkipZip) {
     Set-Content -Path $ChecksumsPath -Value $ChecksumLines -Encoding ASCII
 }
 
-# 10. Optional isolated temp-directory ZIP extraction & 1:1 SHA-256 manifest verification
+# 10. Optional isolated temp-directory ZIP extraction, 1:1 SHA-256 manifest verification & live boot smoke test
 if ($SmokeTest) {
     $TempSmokeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("windpark-smoke-" + [System.Guid]::NewGuid().ToString("N"))
     try {
         New-Item -ItemType Directory -Path $TempSmokeDir -Force | Out-Null
         if (-not $SkipZip -and (Test-Path $ZipPath)) {
+            $minExeBytes = if ($PackageMode -eq "Portable") { 20MB } else { 100KB }
+            Write-Host "==> Verifying $ExeFileName entry inside $ZipFileName" -ForegroundColor Cyan
+            Assert-ZipContainsExecutable `
+                -ZipArchivePath $ZipPath `
+                -ExpectedEntryPath "$FolderName/$ExeFileName" `
+                -MinUncompressedBytes $minExeBytes
             Write-Host "==> Extracting $ZipFileName into isolated smoke directory: $TempSmokeDir" -ForegroundColor Cyan
             Expand-Archive -Path $ZipPath -DestinationPath $TempSmokeDir -Force
             $SmokeRoot = Join-Path $TempSmokeDir $FolderName
@@ -521,6 +631,7 @@ if ($SmokeTest) {
 
         $RequiredSmokeFiles = @(
             $ExeFileName,
+            "Collect-WindParkDiagnostics.ps1",
             "Playtest-QuickStart.txt",
             "RELEASE-MANIFEST.txt",
             "LICENSE",
@@ -581,6 +692,46 @@ if ($SmokeTest) {
         }
 
         Write-Host "    Isolated ZIP extraction & 1:1 SHA-256 manifest verification PASSED ($VerifiedCount/$VerifiedCount files)." -ForegroundColor Green
+
+        $ExtractedExePath = Join-Path $SmokeRoot $ExeFileName
+        Write-Host "==> Verifying extracted executable binary integrity" -ForegroundColor Cyan
+        Assert-ValidWindParkExecutable `
+            -ExecutablePath $ExtractedExePath `
+            -ExpectedNumericVersion $NumericVersion `
+            -ExpectedSemVer $Version `
+            -PackageMode $PackageMode
+
+        $SmokeLogDir = Join-Path $TempSmokeDir "smoke-run"
+        New-Item -ItemType Directory -Path $SmokeLogDir -Force | Out-Null
+        Write-Host "==> Running live boot smoke test: $ExeFileName --release-smoke-test" -ForegroundColor Cyan
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $ExtractedExePath
+        $psi.WorkingDirectory = $SmokeRoot
+        $psi.Arguments = "--release-smoke-test --out `"$SmokeLogDir`""
+        $psi.UseShellExecute = $false
+        $proc = [System.Diagnostics.Process]::Start($psi)
+        if (-not $proc) {
+            throw "Isolated boot smoke test failed: Process.Start returned null for '$ExtractedExePath'."
+        }
+        try {
+            if (-not $proc.WaitForExit(90000)) {
+                try { $proc.Kill() } catch { }
+                throw "Isolated boot smoke test timed out after 90 seconds for '$ExtractedExePath'."
+            }
+            $smokeLogPath = Join-Path $SmokeLogDir "release-smoke-test.log"
+            $smokeOutput = if (Test-Path -LiteralPath $smokeLogPath) { Get-Content -LiteralPath $smokeLogPath -Raw } else { "(no release-smoke-test.log written)" }
+            if ($proc.ExitCode -ne 0) {
+                throw "Isolated boot smoke test failed with exit code $($proc.ExitCode). Output:`n$smokeOutput"
+            }
+            if ($smokeOutput -notmatch 'RELEASE-SMOKE-OK') {
+                throw "Isolated boot smoke test did not emit RELEASE-SMOKE-OK. Output:`n$smokeOutput"
+            }
+            $smokeSummary = ($smokeOutput -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join " | "
+            Write-Host "    Live boot smoke test PASSED: $smokeSummary" -ForegroundColor Green
+        }
+        finally {
+            $proc.Dispose()
+        }
     }
     finally {
         if (Test-Path $TempSmokeDir) {

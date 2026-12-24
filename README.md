@@ -54,9 +54,9 @@ Anticipate diurnal consumer demand, Power Purchase Agreement (PPA) splits, and v
 
 WindPark is in active playtesting on Windows 11 (and Windows 10 64-bit), and we would love to have you on shift. No `.NET` install, Git, or developer tools are required:
 
-1. Download the latest **`WindPark-v<version>-win-x64.zip`** from **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)**.
+1. Download the latest **`WindPark-v<version>-win-x64.zip`** under **Assets** from **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)** (do not download `Source code (zip)` or use `Code -> Download ZIP`, which only contain developer source code and have no `WindPark.exe`).
 2. Right-click the ZIP file and select **Extract All...** to a folder of your choice (for example, `C:\Games\WindPark\`).
-3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
+3. Open the extracted folder and double-click **`WindPark.exe`** to launch. If `WindPark.exe` is missing after extracting, confirm you downloaded the `win-x64.zip` release asset and check your antivirus quarantine history for the unsigned executable.
 
 Start in West Texas or take on a tougher US-state grid, and let us know what works, what trips you up, and what real-world wind or SCADA details you want to see next:
 

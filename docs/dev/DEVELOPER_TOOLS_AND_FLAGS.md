@@ -56,7 +56,8 @@ dotnet run -c Release --project src/app/WindPark.App.csproj -- <flags>
 | `--load-slot=<slotId>` / `--load-slot <slotId>` | off | Dev-only reproducible save-slot launch bypassing `GameMenuWindow` in read-only mode (sanitized via `SaveSlotRepository.NormalizeSlotId`; rejects path traversal). |
 | `--stress-mimic` | off | Auto-selects the **Plant & Grid Mimic** tab (`WP_MAP_TAB_PLANT_DIAGRAM`) on `--stress-test` startup. |
 | `--seed <ulong>` | `57048` | Deterministic PRNG seed override for `--stress-test`. |
-| `--out <dir>` | `dist/stress-reports` | Output folder for `StressTestProfiler` JSON/CSV reports (or screenshots when capturing screenshots). |
+| `--out <dir>` | `dist/stress-reports` | Output folder for `StressTestProfiler` JSON/CSV reports, screenshots, or `--release-smoke-test` logs (`release-smoke-test.log`). |
+| `--release-smoke-test` | off | Runs the isolated release verification self-check (verifies adjacent `data/` maps, upgrade and dispatch catalogs without parent-directory fallback, steps 5 deterministic ticks, asserts live controllers/sensors, constructs offscreen `MainWindow` layout, emits `RELEASE-SMOKE-OK`, suppresses audio and blocking dialogs, and exits `0`/`1`). |
 | `--ticks <10..100000>` | `1440` | Tick count used by `WindPark.Headless --stress-test`. |
 
 ### Demo Save & Automated Screenshot Capture Flags

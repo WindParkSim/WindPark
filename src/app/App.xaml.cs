@@ -50,6 +50,7 @@ public partial class App : Application
             DiagnosticLogger.Default.LogInfo("STARTUP", $"WindPark starting (version={DiagnosticExportHelper.ResolveAppVersion()}, args={e.Args.Length}).");
             bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
                 || _launchOptions.ListCaptureTargets
+                || _launchOptions.ReleaseSmokeTest
                 || _launchOptions.DemoMode
                 || _launchOptions.StressTestMode
                 || _launchOptions.HasLoadSlot;
@@ -83,11 +84,19 @@ public partial class App : Application
 
             _saveRepository = new SaveSlotRepository();
             ScadaTooltipController.Initialize();
-            bool automatedHeadlessAudio = _launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets;
+            bool automatedHeadlessAudio = _launchOptions.CaptureScreenshots
+                || _launchOptions.ListCaptureTargets
+                || _launchOptions.ReleaseSmokeTest;
             _audioService = new ScadaAudioService(
                 enableDispatcherTimer: !automatedHeadlessAudio,
                 suppressAllPlayback: automatedHeadlessAudio,
                 startMuted: _launchOptions.StartMuted);
+
+            if (_launchOptions.ReleaseSmokeTest)
+            {
+                _ = RunReleaseSmokeTestAsync();
+                return;
+            }
 
             if (_launchOptions.ListCaptureTargets)
             {
@@ -124,9 +133,9 @@ public partial class App : Application
         catch (Exception ex)
         {
             string? crashFile = CaptureCrashReport("OnStartup", ex);
-            if (_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets)
+            if (_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets || _launchOptions.ReleaseSmokeTest)
             {
-                Console.Error.WriteLine($"WindPark capture startup error: {ex}");
+                Console.Error.WriteLine($"WindPark startup error: {ex}");
             }
             else
             {
@@ -141,9 +150,13 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             string? crashFile = CaptureCrashReport("DispatcherUnhandledException", args.Exception);
-            if (!(_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets))
+            if (!(_launchOptions.CaptureScreenshots || _launchOptions.ListCaptureTargets || _launchOptions.ReleaseSmokeTest))
             {
                 ShowOfflineCrashNotice("WindPark encountered an unexpected user-interface error.", args.Exception, crashFile);
+            }
+            else
+            {
+                Console.Error.WriteLine($"RELEASE-SMOKE-FAILED: DispatcherUnhandledException: {args.Exception}");
             }
             args.Handled = true;
             Shutdown(1);
@@ -565,6 +578,164 @@ public partial class App : Application
         catch (Exception ex)
         {
             Console.Error.WriteLine($"Automated screenshot capture FAILED: {ex}");
+            Shutdown(1);
+        }
+    }
+
+    private async Task RunReleaseSmokeTestAsync()
+    {
+        string? outDir = _launchOptions.ScreenshotOutputDir;
+        void WriteSmokeLog(string content, bool isError)
+        {
+            if (isError)
+            {
+                Console.Error.WriteLine(content);
+            }
+            else
+            {
+                Console.WriteLine(content);
+            }
+
+            if (!string.IsNullOrWhiteSpace(outDir))
+            {
+                Directory.CreateDirectory(outDir);
+                File.WriteAllText(Path.Combine(outDir, "release-smoke-test.log"), content);
+            }
+        }
+
+        try
+        {
+            string baseDir = AppContext.BaseDirectory;
+            string dataDir = Path.Combine(baseDir, "data");
+            string mapsDir = Path.Combine(dataDir, "maps");
+            string upgradeCatalogPath = Path.Combine(dataDir, "upgrades", "upgrade-catalog.json");
+            string dispatchCatalogPath = Path.Combine(dataDir, "dispatch", "dispatch-catalog.json");
+
+            if (!Directory.Exists(dataDir) || !Directory.Exists(mapsDir))
+            {
+                throw new DirectoryNotFoundException($"Bundled data/maps directory missing beside executable at '{mapsDir}'.");
+            }
+            if (!File.Exists(upgradeCatalogPath))
+            {
+                throw new FileNotFoundException($"Bundled upgrade catalog missing beside executable at '{upgradeCatalogPath}'.");
+            }
+            if (!File.Exists(dispatchCatalogPath))
+            {
+                throw new FileNotFoundException($"Bundled dispatch catalog missing beside executable at '{dispatchCatalogPath}'.");
+            }
+
+            var discoveredMaps = MapPresetLoader.DiscoverAllMaps(dataDir);
+            if (discoveredMaps.Count == 0)
+            {
+                throw new InvalidOperationException($"No map presets discovered under '{mapsDir}'.");
+            }
+
+            WindPark.Contracts.Presets.LoadedMapBundle? defaultBundle = null;
+            foreach (var map in discoveredMaps)
+            {
+                var loaded = MapPresetLoader.LoadMap(dataDir, map.MapId);
+                if (string.Equals(map.MapId, MapPresetLoader.DefaultMapId, StringComparison.OrdinalIgnoreCase))
+                {
+                    defaultBundle = loaded;
+                }
+            }
+
+            defaultBundle ??= MapPresetLoader.LoadMap(dataDir, discoveredMaps[0].MapId);
+
+            var upgrades = UpgradeCatalog.LoadDefault(baseDir);
+            if (upgrades.Items.Count == 0)
+            {
+                throw new InvalidOperationException("Upgrade catalog loaded zero items.");
+            }
+
+            var world = MapPresetLoader.CreateInitialWorld(defaultBundle);
+            var orchestrator = CreateOrchestrator(
+                bundle: defaultBundle,
+                worldState: world,
+                seed: defaultBundle.Map.DefaultSeed,
+                minutesPerTick: defaultBundle.Map.SimulatedMinutesPerTick,
+                bypassChaosHolds: false);
+
+            await using var session = new SimulationSessionHost(
+                mapTitle: defaultBundle.Map.DisplayName,
+                orchestrator: orchestrator,
+                mapId: defaultBundle.Map.MapId,
+                saveRepository: null,
+                activeSaveSlotId: null,
+                autosaveIntervalTicks: 0,
+                debugUiEnabled: false,
+                readOnlyDemoMode: true);
+
+            for (int i = 0; i < 5; i++)
+            {
+                await session.StepOnceAsync();
+            }
+
+            var snapshot = session.CurrentSnapshot;
+            if (snapshot.Tick != 5)
+            {
+                throw new InvalidOperationException($"Expected tick 5 after smoke stepping, got {snapshot.Tick}.");
+            }
+            if (snapshot.TurbineFleet.Turbines.Count == 0)
+            {
+                throw new InvalidOperationException("Default map produced zero turbines.");
+            }
+            if (snapshot.SystemHealth.Count == 0)
+            {
+                throw new InvalidOperationException("Snapshot SystemHealth reported zero Tier-3 OT controllers.");
+            }
+
+            int sensorCount = ScadaSensorStatusBuilder.BuildAllSensors(snapshot).Count;
+            if (sensorCount == 0)
+            {
+                throw new InvalidOperationException("ScadaSensorStatusBuilder returned zero sensors.");
+            }
+
+            int wpElementCount;
+            var mainWindow = new MainWindow(session, enableDebugTags: false, audioService: _audioService)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -3200,
+                Top = 0,
+                ShowInTaskbar = false,
+                ShowActivated = false
+            };
+
+            try
+            {
+                mainWindow.Show();
+                mainWindow.UpdateLayout();
+                wpElementCount = ScreenshotCalloutOverlay.DiscoverWpElementNames(mainWindow).Count;
+                if (wpElementCount == 0)
+                {
+                    throw new InvalidOperationException("MainWindow exposed zero WP_* elements after layout.");
+                }
+            }
+            finally
+            {
+                mainWindow.Close();
+            }
+
+            string summary = string.Join(
+                Environment.NewLine,
+                "RELEASE-SMOKE-OK",
+                $"appVersion={DiagnosticExportHelper.ResolveAppVersion()}",
+                $"baseDir={baseDir}",
+                $"dataDir={dataDir}",
+                $"mapCount={discoveredMaps.Count}",
+                $"upgradeCount={upgrades.Items.Count}",
+                $"tick={snapshot.Tick}",
+                $"turbineCount={snapshot.TurbineFleet.Turbines.Count}",
+                $"controllerCount={snapshot.SystemHealth.Count}",
+                $"sensorCount={sensorCount}",
+                $"wpElementCount={wpElementCount}");
+
+            WriteSmokeLog(summary, isError: false);
+            Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            WriteSmokeLog($"RELEASE-SMOKE-FAILED: {ex}", isError: true);
             Shutdown(1);
         }
     }

@@ -39,6 +39,17 @@ public sealed class PropertyBasedFuzzTests
             && (!parsed.ListCaptureTargets || parsed.DemoMode);
     }
 
+    [Fact]
+    public void LaunchOptions_Parse_ReleaseSmokeTest_DoesNotImplyCleanStart()
+    {
+        var parsed = LaunchOptions.Parse(["--release-smoke-test", "--out", @"C:\temp\smoke"]);
+
+        Assert.True(parsed.ReleaseSmokeTest);
+        Assert.False(parsed.CleanStart);
+        Assert.False(parsed.DemoMode);
+        Assert.Equal(@"C:\temp\smoke", parsed.ScreenshotOutputDir);
+    }
+
     [Property(MaxTest = 200)]
     public bool LocalUserDataCleaner_IsSafePath_NeverAcceptsRootsOrNonWindParkLeaves(string? rawSegment)
     {
