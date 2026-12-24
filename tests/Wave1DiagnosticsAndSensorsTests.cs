@@ -317,7 +317,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
         Assert.True(snap.PlantBessGrid.SafeSubstationTelemetry.BessBankDcCurrentA > 100.0, "Discharging BESS should draw positive DC current");
 
         // Force blackout onto Backup Diesel and verify diesel fuel gauge drops deterministically.
-        double fuelBefore = snap.PlantBessGrid.SafeSubstationTelemetry.DieselFuelReservePct;
+        double fuelBefore = snap.PlantBessGrid.DieselFuelReservePct;
         session.SubmitCommand(new CommandEnvelope(
             CommandId: "dbg-blackout-diesel",
             IssuedAtTick: snap.Tick,
@@ -328,7 +328,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
             Payload: new Dictionary<string, string> { ["action"] = "FORCE_GRID_BLACKOUT" }));
         var afterBlackout = await session.DebugJumpTicksAsync(20);
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, afterBlackout.PlantBessGrid.AuxBusSource);
-        Assert.True(afterBlackout.PlantBessGrid.SafeSubstationTelemetry.DieselFuelReservePct < fuelBefore);
+        Assert.True(afterBlackout.PlantBessGrid.DieselFuelReservePct < fuelBefore);
     }
 
     [Fact]

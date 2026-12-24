@@ -102,7 +102,8 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, u1.TransitionPhase);
         Assert.True(u1.BreakerClosed, "Unit breaker must NOT snap open on the triggering tick before aerodynamic spin-down.");
         Assert.True(u1.ActivePowerMw > 0.1, $"ActivePowerMw must NOT drop instantaneously to 0.0 MW on trigger tick (got {u1.ActivePowerMw}).");
-        Assert.True(u1.YawUntwistTicksRemaining >= 15);
+        Assert.True(u1.YawUntwistAfterSpinDown);
+        Assert.True(u1.ActiveYawUntwistTicksRemaining >= 15);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-401" && e.TargetEntityId == tid);
 
@@ -283,7 +284,8 @@ public sealed class YawUntwistStagedSequenceTests
             Payload: new Dictionary<string, string>()));
         var t1 = await untwistSim.StepTickAsync();
         Assert.Equal(TurbineOperationalState.YAW_CABLE_UNTWIST, t1.WorldState.TurbineFleet.Turbines[0].OperationalState);
-        Assert.True(t1.WorldState.TurbineFleet.Turbines[0].YawUntwistTicksRemaining > 0);
+        Assert.Equal(TurbineTransitionPhase.YAW_UNTWISTING, t1.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        Assert.True(t1.WorldState.TurbineFleet.Turbines[0].TransitionTicksRemaining > 0);
 
         untwistSim.EnqueueCommand(new CommandEnvelope(
             CommandId: "cmd-ut-park-blk",
@@ -303,7 +305,7 @@ public sealed class YawUntwistStagedSequenceTests
             Payload: new Dictionary<string, string>()));
         var t2 = await untwistSim.StepTickAsync();
         Assert.Equal(TurbineOperationalState.YAW_CABLE_UNTWIST, t2.WorldState.TurbineFleet.Turbines[0].OperationalState);
-        Assert.Equal(TurbineTransitionPhase.NONE, t2.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        Assert.Equal(TurbineTransitionPhase.YAW_UNTWISTING, t2.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
         Assert.Contains(t2.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
             && e.EventId.Contains("COMMAND_TURBINE_SPIN_DOWN_PARK-REJECTED", StringComparison.OrdinalIgnoreCase)
             && e.Summary.Contains("yaw cable untwist", StringComparison.OrdinalIgnoreCase));

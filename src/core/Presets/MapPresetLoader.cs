@@ -226,13 +226,10 @@ public static class MapPresetLoader
                 OperationalState: TurbineOperationalState.NOMINAL,
                 ActivePowerMw: 0.0,
                 DerateCapPct: 100.0,
-                LotoLocked: false,
                 BreakerClosed: true,
                 HousingSealIntegrityPct: initialSealPct,
-                GroundFaultAlarm: false,
                 PlcHeartbeatOk: true,
                 NacelleMoistureAlert: false,
-                ParkedByOperator: false,
                 InspectedSealIntegrityPct: null,
                 InspectionBoostTicksRemaining: 0,
                 RotorDiameterM: model.RotorDiameterM,
@@ -240,8 +237,6 @@ public static class MapPresetLoader
                 OverallHealthPct: overallHealth,
                 WearRateMultiplier: map.ModifierProfile.LegacyAgingWearRisk,
                 WindExposureTier: WindExposureTier.LEADING_EDGE,
-                CatastrophicFailure: false,
-                NacelleFireActive: false,
                 LastServiceDay: 1,
                 LastServiceMinuteOfDay: 360,
                 Telemetry: initialTelemetry,
@@ -421,7 +416,6 @@ public static class MapPresetLoader
 
         double initSysCapKwh = Math.Round(initialRacks.Sum(static r => r.EffectiveCapacityKwh), 1);
         double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
-        double initSysAvgTempC = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackTempC), 1) : 22.0;
         double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
         double initDieselFuelPct = Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
         double initDieselHours = isFromScratch ? 0.0 : (isAgedLegacy ? 142.0 : 12.0);
@@ -431,11 +425,9 @@ public static class MapPresetLoader
             BessRacks = initialRacks,
             BessBankDcVoltageV = initSysAvgVoltV,
             BessBankDcCurrentA = 0.0,
-            DieselFuelReservePct = initDieselFuelPct,
             DieselTempC = initDieselTempC,
             DieselOilPressureBar = 0.0,
-            DieselRunState = 0,
-            DieselTotalRuntimeHours = initDieselHours
+            DieselRunState = 0
         };
 
         var plant = new PlantBessGridState(
@@ -472,7 +464,6 @@ public static class MapPresetLoader
             SystemStoredEnergyKwh: initSysStoredKwh,
             SystemChargeCurrentA: 0.0,
             SystemDischargeCurrentA: 0.0,
-            SystemAvgTempC: initSysAvgTempC,
             SystemAvgVoltageV: initSysAvgVoltV,
             DieselTankCapacityGal: DispatchPricingPolicy.DieselTankCapacityGal,
             DieselTotalRuntimeHours: initDieselHours,

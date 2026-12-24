@@ -287,6 +287,29 @@ public sealed class DieselExpandedSensorsAndAtsTests
         var loaded = SaveGameSerializer.Deserialize(root.ToJsonString());
 
         Assert.Equal(DispatchPricingPolicy.DieselStarterBatteryNominalV, loaded.State.PlantBessGrid.DieselStarterBatteryVoltageV);
-        Assert.Equal(DispatchPricingPolicy.DieselStarterBatteryNominalV, loaded.State.PlantBessGrid.SafeSubstationTelemetry.DieselStarterBatteryVoltageV);
+
+        // Also verify BL-135 Wave 3A fallback lift when legacy 0.4.0/0.5.0 saves only populated bessSubstationTelemetry shadow fields.
+        var fallbackRoot = JsonNode.Parse(json)!.AsObject();
+        var fbPlant = fallbackRoot["state"]!["plantBessGrid"]!.AsObject();
+        fbPlant.Remove("dieselFuelReservePct");
+        fbPlant.Remove("dieselTotalRuntimeHours");
+        fbPlant["dieselStarterBatteryVoltageV"] = 0.0;
+        fbPlant["systemAvgTempC"] = 99.9;
+        var fbTel = fbPlant["bessSubstationTelemetry"]!.AsObject();
+        fbTel["dieselFuelReservePct"] = 63.5;
+        fbTel["dieselTotalRuntimeHours"] = 214.25;
+        fbTel["dieselStarterBatteryVoltageV"] = 24.8;
+
+        var fbLoaded = SaveGameSerializer.Deserialize(fallbackRoot.ToJsonString());
+        Assert.Equal(63.5, fbLoaded.State.PlantBessGrid.DieselFuelReservePct);
+        Assert.Equal(214.25, fbLoaded.State.PlantBessGrid.DieselTotalRuntimeHours);
+        Assert.Equal(24.8, fbLoaded.State.PlantBessGrid.DieselStarterBatteryVoltageV);
+
+        string reserialized = SaveGameSerializer.Serialize(fbLoaded);
+        Assert.DoesNotContain("\"systemAvgTempC\"", reserialized, StringComparison.OrdinalIgnoreCase);
+        var reserializedTel = JsonNode.Parse(reserialized)!["state"]!["plantBessGrid"]!["bessSubstationTelemetry"]!.AsObject();
+        Assert.False(reserializedTel.ContainsKey("dieselFuelReservePct"));
+        Assert.False(reserializedTel.ContainsKey("dieselTotalRuntimeHours"));
+        Assert.False(reserializedTel.ContainsKey("dieselStarterBatteryVoltageV"));
     }
 }

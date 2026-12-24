@@ -117,8 +117,8 @@ internal static class TestWorldFactory
             Tick: 0,
             Turbines:
             [
-                new TurbineUnitState("TUR-001", "geared-dfig-3mw", DrivetrainArchetype.GEARED_DFIG, "FDR-001", new Point2D(0, 0), TurbineOperationalState.NOMINAL, 0, 100, false, true, turbine1SealIntegrityPct, false, true, false),
-                new TurbineUnitState("TUR-002", "direct-drive-6mw", DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS, "FDR-002", new Point2D(850, 1180), TurbineOperationalState.NOMINAL, 0, 100, false, true, 96.0, false, true, false)
+                new TurbineUnitState("TUR-001", "geared-dfig-3mw", DrivetrainArchetype.GEARED_DFIG, "FDR-001", new Point2D(0, 0), TurbineOperationalState.NOMINAL, 0, 100, true, turbine1SealIntegrityPct, true, false),
+                new TurbineUnitState("TUR-002", "direct-drive-6mw", DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS, "FDR-002", new Point2D(850, 1180), TurbineOperationalState.NOMINAL, 0, 100, true, 96.0, true, false)
             ]);
 
         var plant = new PlantBessGridState(

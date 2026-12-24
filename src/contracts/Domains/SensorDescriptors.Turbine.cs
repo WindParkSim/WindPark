@@ -1713,10 +1713,8 @@ public static class TurbineSensorDescriptors
             OperationalState: TurbineOperationalState.STANDBY,
             ActivePowerMw: 0.0,
             DerateCapPct: 100.0,
-            LotoLocked: false,
             BreakerClosed: false,
             HousingSealIntegrityPct: 100.0,
-            GroundFaultAlarm: false,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false);
         var ctx = new TurbineSensorContext(

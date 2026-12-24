@@ -16,7 +16,7 @@ Compact lookup mapping major WindPark subsystems and features to their canonical
 - **Engine 5 — Hidden Chaos Engine (`INTERNAL_ONLY`):** `src/engines/chaos-engine/ChaosEngine.cs`
 
 ## 3. Contracts, 4-Tier OT/SCADA Sensors & Chaos Firewall
-- **Canonical Units, IDs & Envelopes:** `src/contracts/Common/UnitsAndIds.cs`, `src/contracts/Common/Envelopes.cs`, `src/contracts/Domains/DomainStates.cs`, `src/contracts/Presets/PresetModels.cs`
+- **Canonical Units, IDs & Envelopes:** `src/contracts/Common/UnitsAndIds.cs`, `src/contracts/Common/Envelopes.cs`, `src/contracts/Domains/DomainStates.cs`, `src/contracts/Domains/TurbineLockoutContracts.cs`, `src/contracts/Presets/PresetModels.cs`
 - **4-Tier Controllers, Sensors & OEM Alerts:** `src/contracts/Domains/SensorHealthContracts.cs` (Records & `ControllerModuleCatalog`), `SensorDescriptors.cs` (`.Turbine.cs`, `.PlantAndBess.cs`, `.WeatherAndSecurity.cs`), `SensorOemAlertCatalog.cs`, `SensorCatalog.Turbine.cs`, `SensorCatalog.PlantAndSite.cs`
 - **Player-Safe Snapshot & Sensor Projection (Chaos Firewall):** `src/contracts/Runtime/ScadaSnapshot.cs`, `src/adapters/SnapshotProjector/ScadaSnapshotProjector.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs` (Core), `.DescriptorEvaluator.cs`, `.Turbine.cs`, `.PlantAndSite.cs`
 

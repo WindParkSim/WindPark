@@ -26,6 +26,16 @@ public sealed class YawUntwistUiAndLockoutTests
         double activePowerMw = 2.10,
         double rotorRpm = 11.5)
     {
+        bool isSpinDown = phase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+        var effectivePhase = yawUntwistTicks > 0 && phase == TurbineTransitionPhase.NONE
+            ? TurbineTransitionPhase.YAW_UNTWISTING
+            : phase;
+        int effectiveTicks = yawUntwistTicks > 0 && phase == TurbineTransitionPhase.NONE
+            ? yawUntwistTicks
+            : (effectivePhase == TurbineTransitionPhase.NONE ? 0 : 2);
+
         return TemplateUnit with
         {
             TurbineId = id,
@@ -38,9 +48,9 @@ public sealed class YawUntwistUiAndLockoutTests
             BreakerClosed = breakerClosed,
             PlcHeartbeatOk = true,
             ParkedByOperator = parkedByOperator,
-            TransitionPhase = phase,
-            TransitionTicksRemaining = phase == TurbineTransitionPhase.NONE ? 0 : 2,
-            YawUntwistTicksRemaining = yawUntwistTicks,
+            TransitionPhase = effectivePhase,
+            TransitionTicksRemaining = effectiveTicks,
+            YawUntwistAfterSpinDown = yawUntwistTicks > 0 && isSpinDown,
             Telemetry = TemplateUnit.SafeTelemetry with
             {
                 CableTwistTurns = cableTwist,

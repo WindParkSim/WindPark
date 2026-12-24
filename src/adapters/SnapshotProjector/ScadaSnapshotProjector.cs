@@ -133,7 +133,7 @@ public static class ScadaSnapshotProjector
                         $"{scope}:EMERGENCY",
                         ActuatorProgressState.EXECUTING,
                         tick,
-                        EstimatedTicksRemaining: Math.Max(1, t.EmergencySysArmTicksRemaining)));
+                        EstimatedTicksRemaining: Math.Max(1, t.TransitionTicksRemaining)));
                     break;
             }
 
@@ -164,7 +164,7 @@ public static class ScadaSnapshotProjector
                     EstimatedTicksRemaining: t.PitchAlgorithmTransitionTicks));
             }
 
-            if (t.YawUntwistTicksRemaining > 0)
+            if (t.IsYawUntwistSequenceActive && t.ActiveYawUntwistTicksRemaining > 0)
             {
                 list.Add(new ActiveActuatorRecord(
                     "ACTION_BTN:TURBINE:YAW_UNTWIST",
@@ -174,7 +174,7 @@ public static class ScadaSnapshotProjector
                     $"{scope}:YAW_UNTWIST",
                     ActuatorProgressState.EXECUTING,
                     tick,
-                    EstimatedTicksRemaining: t.YawUntwistTicksRemaining));
+                    EstimatedTicksRemaining: Math.Max(1, t.ActiveYawUntwistTicksRemaining)));
             }
 
             if (t.TargetWakeSteeringOffsetDeg.HasValue)

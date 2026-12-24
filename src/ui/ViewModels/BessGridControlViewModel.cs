@@ -426,7 +426,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? "OFF-GAS EMERGENCY"
             : (plant.BessThermalLockoutActive ? "BMS THERMAL LOCKOUT" : (plant.BessHvacFaulted ? "HVAC CHILLER FAULT" : "HVAC NOMINAL"));
         BessThermalSafetySummary =
-            $"Rack Temp: {plant.BessRackTempC:F1} °C  •  Status: {thermalFlag}  •  Off-Gas: {tel.BessOffGasPpm:F1} ppm  •  " +
+            $"Peak Rack Temp: {plant.BessRackTempC:F1} °C  •  Status: {thermalFlag}  •  Off-Gas: {tel.BessOffGasPpm:F1} ppm  •  " +
             $"Main XFMR Oil: {tel.MainXfmrTopOilTempC:F1} °C  •  Substation Tier {plant.SubstationTier}";
         BessThermalBrush = (plant.BessOffGasDetected || plant.BessThermalLockoutActive)
             ? CriticalBrush
@@ -444,7 +444,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             ? "  •  Ramp-In: Staging Export"
             : (_pendingRampIn ? "  •  Ramp-In: Queued" : string.Empty);
         BlackStartSummary =
-            $"{gridStatus}  •  Aux Bus: {auxText}{rampStatusTag}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({tel.DieselTotalRuntimeHours:F1} hr)  •  " +
+            $"{gridStatus}  •  Aux Bus: {auxText}{rampStatusTag}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({plant.DieselTotalRuntimeHours:F1} hr)  •  " +
             $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync ΔHz: {tel.PoiSyncDeltaHz:F2}";
         BlackStartBrush = (plant.UtilityBlackoutActive || isStationBlackout) ? CriticalBrush : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush);
 
@@ -715,7 +715,7 @@ public sealed class BessGridControlViewModel : ObservableBase
             string detail = mod.ComponentKey switch
             {
                 "bess-bank" => $"SoC {plant.BessSocPct:F1}% | SoH {plant.BessSohPct:F1}% | Bank {tel.BessBankDcVoltageV:F0} V / {tel.BessBankDcCurrentA:F0} A",
-                "bess-racks" => $"Rack Temp {plant.BessRackTempC:F1} °C | HVAC {(plant.BessHvacFaulted ? "FAULTED" : "OK")}",
+                "bess-racks" => $"Peak Rack Temp {plant.BessRackTempC:F1} °C (Avg {plant.SystemAvgTempC:F1} °C) | HVAC {(plant.BessHvacFaulted ? "FAULTED" : "OK")}",
                 "bess-pcs" => $"Mode {plant.BessPcsMode} | IGBT {tel.BessPcsIgbtTempC:F1} °C | Rated {plant.BessRatedPowerMw:F1} MW",
                 "bess-safety" => $"Off-Gas {tel.BessOffGasPpm:F1} ppm | IMD {tel.BessInsulationMohm:F0} MΩ | Thermal Cam {tel.BessThermalCamMaxTempC:F1} °C",
                 "substation-xfmr" => $"Top-Oil {tel.MainXfmrTopOilTempC:F1} °C | DGA H₂ {tel.MainXfmrDgaH2Ppm:F1} ppm | Buchholz {(tel.MainXfmrBuchholzNormal ? "OK" : "TRIP")}",
@@ -723,7 +723,7 @@ public sealed class BessGridControlViewModel : ObservableBase
                     ? $"Import {plant.PoiImportMw:F2} MW (BESS) | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}"
                     : $"Export {plant.PoiExportMw:F2} MW | SF₆ {tel.PoiBreakerSf6PressureBar:F2} bar | Sync ΔHz {tel.PoiSyncDeltaHz:F2}",
                 "station-aux" => $"Aux {plant.AuxBusSource} | 125V DC {tel.StationDcBusVoltageV:F1} V | PTP {tel.PtpSyncOffsetNs:F0} ns",
-                "diesel-gen" => $"Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? $"{tel.DieselActivePowerKw:F0} kW, {tel.DieselRpm:F0} RPM" : "OFF")}, {tel.DieselTempC:F0}°C, Batt {tel.DieselStarterBatteryVoltageV:F1} V, {tel.DieselTotalRuntimeHours:F1}h)",
+                "diesel-gen" => $"Diesel {plant.DieselFuelReservePct:F1}% ({(tel.DieselRunState == 1 ? $"{tel.DieselActivePowerKw:F0} kW, {tel.DieselRpm:F0} RPM" : "OFF")}, {tel.DieselTempC:F0}°C, Batt {plant.DieselStarterBatteryVoltageV:F1} V, {plant.DieselTotalRuntimeHours:F1}h)",
                 _ => $"Host Asset {mod.HostEntityId} | Live Supervised {mod.Kind}"
             };
 

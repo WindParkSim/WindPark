@@ -179,7 +179,9 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         }
 
         var tUnwound = world.TurbineFleet.Turbines[0];
-        Assert.Equal(0, tUnwound.YawUntwistTicksRemaining);
+        Assert.False(tUnwound.IsYawUntwistSequenceActive);
+        Assert.Equal(TurbineTransitionPhase.NONE, tUnwound.TransitionPhase);
+        Assert.Equal(0, tUnwound.TransitionTicksRemaining);
         Assert.True(Math.Abs(tUnwound.SafeTelemetry.CableTwistTurns) < 0.15, $"Expected cables unwound near 0.0, got {tUnwound.SafeTelemetry.CableTwistTurns}");
         Assert.True(tUnwound.ParkedByOperator);
         Assert.False(tUnwound.BreakerClosed);

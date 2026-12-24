@@ -251,16 +251,17 @@ public sealed partial class TurbineDetailViewModel
             ? "LOTO (LOCKED OUT)"
             : unit.TransitionPhase switch
             {
-                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
-                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
-                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRAKE)" : "ENGAGING BRAKE",
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRAKE)" : "ENGAGING BRAKE",
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
                 TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "ARMING INTERLOCKS",
+                TurbineTransitionPhase.YAW_UNTWISTING => "YAW UNTWIST",
                 _ => _pendingUnitAction is not null
                     ? _pendingUnitAction.BadgeText
-                    : (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                    : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
                         : unit.OperationalState.ToString())
             };
@@ -443,7 +444,7 @@ public sealed partial class TurbineDetailViewModel
                 || (!isLoto && (isPitchActuatingNow
                     || unit.TargetDerateCapPct.HasValue
                     || unit.TargetWakeSteeringOffsetDeg.HasValue
-                    || unit.YawUntwistTicksRemaining > 0)));
+                    || unit.IsYawUntwistSequenceActive)));
 
         if (_pendingUnitAction is not null)
         {
@@ -476,7 +477,7 @@ public sealed partial class TurbineDetailViewModel
             UnitControlBadgeBrush = LotoBorderBrush;
             UnitControlBadgeBg = LotoSurfaceBgBrush;
         }
-        else if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        else if (unit.IsYawUntwistSequenceActive)
         {
             UnitControlBadgeText = "UNTWISTING";
             UnitControlBadgeBrush = NominalBrush;
@@ -800,7 +801,7 @@ public sealed partial class TurbineDetailViewModel
         YawZeroActionState = ResolveYawState(0.0, unit, yawSlewing);
         YawP10ActionState = ResolveYawState(10.0, unit, yawSlewing);
         YawP15ActionState = ResolveYawState(15.0, unit, yawSlewing);
-        YawUntwistActionState = _session.ResolveOneShot("ACTION_BTN:TURBINE:YAW_UNTWIST", _turbineId, unit.YawUntwistTicksRemaining > 0);
+        YawUntwistActionState = _session.ResolveOneShot("ACTION_BTN:TURBINE:YAW_UNTWIST", _turbineId, unit.IsYawUntwistSequenceActive);
         OnPropertyChanged(nameof(YawM15ActionState));
         OnPropertyChanged(nameof(YawM10ActionState));
         OnPropertyChanged(nameof(YawZeroActionState));
@@ -817,12 +818,12 @@ public sealed partial class TurbineDetailViewModel
         string yawSlewNote = yawSlewing
             ? $" (SLEWING → {shownYaw:+0;-0;0}°)"
             : string.Empty;
-        string untwistNote = unit.YawUntwistTicksRemaining > 0
-            ? $"  •  UNTWISTING ({unit.YawUntwistTicksRemaining}m left)"
+        string untwistNote = unit.IsYawUntwistSequenceActive
+            ? $"  •  UNTWISTING ({Math.Max(1, unit.ActiveYawUntwistTicksRemaining)}m left)"
             : (unit.YawTwistHangFault ? "  •  TWIST HANG FAULT" : string.Empty);
         YawStatusText = $"Yaw Wake Steering: {unit.WakeSteeringOffsetDeg:+0;-0;0}°{yawSlewNote}  •  Cable Twist: {tel.CableTwistTurns:+0.00;-0.00;0.00} turns{untwistNote}";
         YawStatusBrush = unit.YawTwistHangFault || unit.StormBroadsideDamageActive ? CriticalBrush
-            : (unit.YawUntwistTicksRemaining > 0 || Math.Abs(tel.CableTwistTurns) >= 2.2 ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
+            : (unit.IsYawUntwistSequenceActive || Math.Abs(tel.CableTwistTurns) >= 2.2 ? WarningBrush : (Math.Abs(shownYaw) >= 0.5 ? InfoBrush : NominalBrush));
 
         if (unit.StormBroadsideDamageActive)
         {

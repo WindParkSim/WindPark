@@ -115,7 +115,7 @@ public sealed partial class TurbineSubsystemsEngine
         // (post-E-Stop units remain LOTO-locked until the operator explicitly removes LOTO after SYS ARM).
         if (turbine.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
         {
-            int remArm = Math.Max(0, (turbine.EmergencySysArmTicksRemaining > 0 ? turbine.EmergencySysArmTicksRemaining : turbine.TransitionTicksRemaining) - 1);
+            int remArm = Math.Max(0, turbine.TransitionTicksRemaining - 1);
             if (remArm <= 0)
             {
                 string scope = turbine.TurbineId.ToUpperInvariant();
@@ -150,7 +150,8 @@ public sealed partial class TurbineSubsystemsEngine
                     EmergencyRepairCompleted = false,
                     TransitionPhase = TurbineTransitionPhase.NONE,
                     TransitionTicksRemaining = 0,
-                    EmergencySysArmTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    YawUntwistAfterSpinDown = false,
                     ParkedByOperator = true,
                     BreakerClosed = false,
                     OperationalState = turbine.LotoLocked
@@ -166,7 +167,6 @@ public sealed partial class TurbineSubsystemsEngine
             return turbine with
             {
                 TransitionTicksRemaining = remArm,
-                EmergencySysArmTicksRemaining = remArm,
                 OperationalState = turbine.LotoLocked
                     ? TurbineOperationalState.LOTO_MAINTENANCE
                     : TurbineOperationalState.FAULT_TRIP,
@@ -179,7 +179,7 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         // Determine stopped / faulted / LOTO states first.
-        if (turbine.LotoLocked)
+        if (TurbineLockoutPolicy.HasLoto(turbine.LockoutReasons))
         {
             return turbine with
             {
@@ -226,10 +226,8 @@ public sealed partial class TurbineSubsystemsEngine
                     $"{turbine.TurbineId}: Local PLC reboot complete."));
                 return turbine with
                 {
-                    GroundFaultAlarm = false,
-                    YawTwistHangFault = false,
+                    LockoutReasons = TurbineLockoutPolicy.ClearPlcRebootResettableTrips(turbine.LockoutReasons),
                     PlcHeartbeatOk = true,
-                    ParkedByOperator = false,
                     TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
                     TransitionTicksRemaining = 1,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
@@ -257,8 +255,11 @@ public sealed partial class TurbineSubsystemsEngine
             && (s.SensorId.EndsWith("-GEAR-SPD", StringComparison.OrdinalIgnoreCase)
                 || s.SensorId.EndsWith("-GND-IED", StringComparison.OrdinalIgnoreCase)));
 
-        bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
-        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
+        bool hasCatastrophicOrEmergencyLock = TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(turbine.LockoutReasons);
+        bool hasNonCatastrophicTrip = criticalTripSensorFailed
+            || TurbineLockoutPolicy.HasNonCatastrophicProtectiveTrip(turbine.LockoutReasons)
+            || anySubsystemFaulted
+            || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
         var (nominalSpinDownTicks, nominalSpinUpTicks) = ResolveNominalInertiaTicks(turbine, models);
         double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
         bool isDirectDriveUnit = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
@@ -423,7 +424,8 @@ public sealed partial class TurbineSubsystemsEngine
                 };
             }
 
-            bool enteringYawUntwist = turbine.YawUntwistTicksRemaining > 0 && !hasNonCatastrophicTrip;
+            bool enteringYawUntwist = turbine.YawUntwistAfterSpinDown && !hasNonCatastrophicTrip;
+            int untwistTicks = enteringYawUntwist ? TurbineUnitState.ComputeYawUntwistDurationTicks(tel.CableTwistTurns) : 0;
             events.Add(new EventEnvelope(
                 EventId: $"park-done-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -438,10 +440,11 @@ public sealed partial class TurbineSubsystemsEngine
                     : $"{turbine.TurbineId}: Mechanical holding brake engaged (0.0 RPM, 88° feather). Unit parked."));
             return turbine with
             {
-                TransitionPhase = TurbineTransitionPhase.NONE,
-                TransitionTicksRemaining = 0,
-                TransitionTotalTicks = 0,
+                TransitionPhase = enteringYawUntwist ? TurbineTransitionPhase.YAW_UNTWISTING : TurbineTransitionPhase.NONE,
+                TransitionTicksRemaining = untwistTicks,
+                TransitionTotalTicks = untwistTicks,
                 SpinDownEmergencyBraking = false,
+                YawUntwistAfterSpinDown = false,
                 ParkedByOperator = true,
                 BreakerClosed = false,
                 OperationalState = enteringYawUntwist
@@ -509,6 +512,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = 0,
                     TransitionTotalTicks = 0,
                     SpinDownEmergencyBraking = nextRpm > 0.05,
+                    YawUntwistAfterSpinDown = false,
                     OperationalState = TurbineOperationalState.FAULT_TRIP,
                     ActivePowerMw = 0.0,
                     BreakerClosed = false,
@@ -524,20 +528,23 @@ public sealed partial class TurbineSubsystemsEngine
                 TransitionTicksRemaining = 0,
                 TransitionTotalTicks = 0,
                 SpinDownEmergencyBraking = false,
+                YawUntwistAfterSpinDown = false,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
-                BreakerClosed = !turbine.ParkedByOperator && !(turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || posture == PlantPosture.EMERGENCY_PLANT_TRIP) && turbine.BreakerClosed,
+                BreakerClosed = (turbine.LockoutReasons & TurbineLockoutPolicy.ForcedOpenBreakerMask) == 0
+                    && posture != PlantPosture.EMERGENCY_PLANT_TRIP
+                    && turbine.BreakerClosed,
                 PlcHeartbeatOk = !anySubsystemFaulted,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)
             };
         }
 
-        // BL-030 / BL-125: Active down-tower cable untwist cycle (requires parked/feathered rotor first,
-        // unwinds nacelle to 0.00 turns, then initiates staged spin-up and grid resynchronization).
-        if (turbine.YawUntwistTicksRemaining > 0)
+        // BL-030 / BL-125 / BL-135 Wave 3C: Active down-tower cable untwist transition phase (requires parked/feathered rotor first,
+        // unwinds nacelle to 0.00 turns, then remains parked until the operator authorizes Spin-Up / Run).
+        if (turbine.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING)
         {
-            // Defensive guard: if untwist is pending on a still-spinning or grid-connected unit (e.g., legacy save),
+            // Defensive guard: if untwist is entered on a still-spinning or grid-connected unit (e.g., hand-crafted state),
             // execute the full staged aerodynamic spin-down before unwinding.
             if (turbine.BreakerClosed || tel.RotorRpm > 0.1 || turbine.ActivePowerMw > 0.01)
             {
@@ -548,15 +555,15 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = pitchTicks,
                     TransitionTotalTicks = pitchTicks,
                     SpinDownEmergencyBraking = false,
+                    YawUntwistAfterSpinDown = true,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     WindExposureTier = exposureTier
                 };
             }
 
-            int remUntwist = Math.Max(0, turbine.YawUntwistTicksRemaining - stepMinutes);
-            double fracLeft = turbine.YawUntwistTicksRemaining > 0
-                ? remUntwist / (double)turbine.YawUntwistTicksRemaining
-                : 0.0;
+            int prevRem = Math.Max(1, turbine.TransitionTicksRemaining);
+            int remUntwist = Math.Max(0, prevRem - stepMinutes);
+            double fracLeft = remUntwist / (double)prevRem;
             double unwoundTwist = remUntwist == 0 ? 0.0 : Math.Round(tel.CableTwistTurns * fracLeft, 3);
             if (remUntwist == 0)
             {
@@ -581,7 +588,10 @@ public sealed partial class TurbineSubsystemsEngine
                 // so the operator explicitly authorizes Spin-Up / Run back onto the grid.
                 return turbine with
                 {
-                    YawUntwistTicksRemaining = 0,
+                    TransitionPhase = TurbineTransitionPhase.NONE,
+                    TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    YawUntwistAfterSpinDown = false,
                     ParkedByOperator = true,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
@@ -597,7 +607,9 @@ public sealed partial class TurbineSubsystemsEngine
 
             return turbine with
             {
-                YawUntwistTicksRemaining = remUntwist,
+                TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING,
+                TransitionTicksRemaining = remUntwist,
+                YawUntwistAfterSpinDown = false,
                 OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST,
                 ActivePowerMw = 0.0,
                 BreakerClosed = false,
@@ -1548,15 +1560,15 @@ public sealed partial class TurbineSubsystemsEngine
         double prevAbsTwist = Math.Abs(tel.CableTwistTurns);
         double nextAbsTwist = Math.Abs(nextCableTwist);
 
-        // BL-030 / BL-125: Automatic PLC cable untwist at >= 2.8 turns (or YAW-301 hang fault if yaw twist encoder hardware is faulted).
-        // Initiates staged aerodynamic pitch-to-feather spin-down -> breaker open -> park -> unwind -> staged spin-up resync.
-        int autoUntwistTicks = turbine.YawUntwistTicksRemaining;
+        // BL-030 / BL-125 / BL-135 Wave 3C: Automatic PLC cable untwist at >= 2.8 turns (or YAW-301 hang fault if yaw twist encoder hardware is faulted).
+        // Initiates staged aerodynamic pitch-to-feather spin-down -> breaker open -> park -> YAW_UNTWISTING.
+        bool nextYawUntwistAfterSpinDown = turbine.YawUntwistAfterSpinDown;
         bool autoTwistHang = turbine.YawTwistHangFault;
         var nextTransitionPhase = turbine.TransitionPhase;
         int nextTransitionTicks = turbine.TransitionTicksRemaining;
         int nextTransitionTotal = turbine.TransitionTotalTicks;
         bool nextSpinDownEmerg = turbine.SpinDownEmergencyBraking;
-        if (nextAbsTwist >= 2.8 && autoUntwistTicks == 0 && !nextCatastrophic)
+        if (nextAbsTwist >= 2.8 && !turbine.IsYawUntwistSequenceActive && !nextCatastrophic)
         {
             bool yawEncFaulted = turbine.Sensors is not null && turbine.Sensors.Any(static s =>
                 s.HardwareFaultActive && s.SensorId.EndsWith("-YAW-TWIST", StringComparison.OrdinalIgnoreCase));
@@ -1571,7 +1583,7 @@ public sealed partial class TurbineSubsystemsEngine
                 // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
                 // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
                 // unwind duration scales naturally with twist magnitude and rotates YawAngleDeg each tick.
-                autoUntwistTicks = Math.Max(15, (int)Math.Ceiling(nextAbsTwist * 5.0));
+                int autoUntwistTicks = TurbineUnitState.ComputeYawUntwistDurationTicks(nextAbsTwist);
                 bool needsSpinDown = turbine.BreakerClosed || finalPowerMw > 0.01 || tel.RotorRpm > 0.1;
                 if (needsSpinDown)
                 {
@@ -1580,10 +1592,15 @@ public sealed partial class TurbineSubsystemsEngine
                     nextTransitionTicks = pitchTicks;
                     nextTransitionTotal = pitchTicks;
                     nextSpinDownEmerg = false;
+                    nextYawUntwistAfterSpinDown = true;
                     opState = TurbineOperationalState.PITCH_TO_FEATHER;
                 }
                 else
                 {
+                    nextTransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING;
+                    nextTransitionTicks = autoUntwistTicks;
+                    nextTransitionTotal = autoUntwistTicks;
+                    nextYawUntwistAfterSpinDown = false;
                     opState = TurbineOperationalState.YAW_CABLE_UNTWIST;
                     finalPowerMw = 0.0;
                 }
@@ -1842,7 +1859,7 @@ public sealed partial class TurbineSubsystemsEngine
             CatastrophicFailure = nextCatastrophic,
             NacelleFireActive = nextFire,
             PitchLockoutActive = nextPitchLockout,
-            YawUntwistTicksRemaining = autoUntwistTicks,
+            YawUntwistAfterSpinDown = !nextCatastrophic && !nextPitchLockout && !thermalTripOccurred && !autoTwistHang && nextYawUntwistAfterSpinDown,
             YawTwistHangFault = autoTwistHang,
             IntakeFilterFoulingPct = nextFoulingPct,
             ThermalDerateActive = nextThermalDerate,

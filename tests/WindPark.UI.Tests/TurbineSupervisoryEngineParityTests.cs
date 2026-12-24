@@ -55,7 +55,7 @@ public sealed class TurbineSupervisoryEngineParityTests
         {
             OperationalState = lotoLocked
                 ? TurbineOperationalState.LOTO_MAINTENANCE
-                : (yawUntwistTicks > 0
+                : (yawUntwistTicks > 0 || phase == TurbineTransitionPhase.YAW_UNTWISTING
                     ? TurbineOperationalState.YAW_CABLE_UNTWIST
                     : (catastrophicFailure || emergencyStopLockout || pitchLockout || nacelleFireActive
                         ? TurbineOperationalState.FAULT_TRIP
@@ -68,9 +68,9 @@ public sealed class TurbineSupervisoryEngineParityTests
             PitchLockoutActive = pitchLockout,
             CatastrophicFailure = catastrophicFailure,
             NacelleFireActive = nacelleFireActive,
-            TransitionPhase = phase,
-            TransitionTicksRemaining = phase == TurbineTransitionPhase.NONE ? 0 : 2,
-            YawUntwistTicksRemaining = yawUntwistTicks,
+            TransitionPhase = yawUntwistTicks > 0 && phase == TurbineTransitionPhase.NONE ? TurbineTransitionPhase.YAW_UNTWISTING : phase,
+            TransitionTicksRemaining = yawUntwistTicks > 0 && phase == TurbineTransitionPhase.NONE ? yawUntwistTicks : (phase == TurbineTransitionPhase.NONE ? 0 : 2),
+            YawUntwistAfterSpinDown = yawUntwistTicks > 0 && phase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
             Telemetry = baseUnit.SafeTelemetry with
             {
                 RotorRpm = breakerClosed ? 12.0 : 0.0,
@@ -137,6 +137,7 @@ public sealed class TurbineSupervisoryEngineParityTests
     [InlineData(TurbineTransitionPhase.STARTING_GRID_SYNC, false, false, false)]
     [InlineData(TurbineTransitionPhase.EMERGENCY_SYS_ARMING, false, false, false)]
     [InlineData(TurbineTransitionPhase.PLC_REBOOTING, false, false, false)]
+    [InlineData(TurbineTransitionPhase.YAW_UNTWISTING, false, false, false)]
     public void SupervisoryEligibility_ActiveTransitionPhases_BlockConflictingRunParkAndLotoEngage(
         TurbineTransitionPhase phase,
         bool expectedCanPark,
@@ -185,5 +186,33 @@ public sealed class TurbineSupervisoryEngineParityTests
             Assert.True(vm.CanEngageLoto, "Unit in Emergency Stop Lockout must allow engaging LOTO for inspection/repair.");
             Assert.Contains("Active state: LOTO isolation is off", vm.RemoveLotoToolTip, StringComparison.OrdinalIgnoreCase);
         });
+    }
+
+    [Theory]
+    [InlineData(TurbineLockoutReason.PitchSafetyLockout, "pitch safety locked")]
+    [InlineData(TurbineLockoutReason.StormBroadsideLockout, "storm yaw damage")]
+    [InlineData(TurbineLockoutReason.YawBrakeDepletedLockout, "yaw brake depleted")]
+    public void SupervisoryEligibility_HardwareFaultLockouts_BlockRestartWithCanonicalSkipBucket_WhileAllowingDerateAndLotoWhenParked(
+        TurbineLockoutReason hwFault,
+        string expectedSkipBucket)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        var unit = baseUnit with
+        {
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            LockoutReasons = TurbineLockoutReason.OperatorParked | hwFault
+        };
+
+        var eval = TurbineSupervisoryEligibility.Evaluate(unit);
+        Assert.False(eval.CanRestart);
+        Assert.Equal(expectedSkipBucket, eval.RestartSkipBucket);
+        Assert.DoesNotContain("\u2014", eval.RestartDisabledReason);
+        Assert.True(eval.CanDerate70);
+        Assert.True(eval.CanEngageLoto);
     }
 }

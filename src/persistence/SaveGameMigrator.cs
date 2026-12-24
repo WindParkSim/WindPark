@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.5.0";
+    public const string CurrentSchemaVersion = "0.6.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -184,18 +184,13 @@ public static class SaveGameMigrator
         double normalizedBattV = dieselPlant.DieselStarterBatteryVoltageV <= 0.0
             ? DispatchPricingPolicy.DieselStarterBatteryNominalV
             : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
-        var dieselSubTel = dieselPlant.BessSubstationTelemetry;
-        bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
-        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6 || subTelBattNeedsBackfill)
+        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6)
         {
             nextState = nextState with
             {
                 PlantBessGrid = dieselPlant with
                 {
-                    DieselStarterBatteryVoltageV = normalizedBattV,
-                    BessSubstationTelemetry = subTelBattNeedsBackfill
-                        ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
-                        : dieselSubTel
+                    DieselStarterBatteryVoltageV = normalizedBattV
                 }
             };
         }
@@ -252,7 +247,7 @@ public static class SaveGameMigrator
         nextState = nextState with
         {
             DomainInternal = new DomainInternalState(
-                SchemaVersion: "0.5.0",
+                SchemaVersion: CurrentSchemaVersion,
                 Tick: nextState.Tick,
                 VisibilityClassification: "INTERNAL_ONLY",
                 Weather: normalizedWxInternal,
@@ -326,7 +321,7 @@ public static class SaveGameMigrator
 
         if (!ContainsKeyIgnoreCase(domainObj, "schemaVersion"))
         {
-            domainObj["schemaVersion"] = "0.5.0";
+            domainObj["schemaVersion"] = CurrentSchemaVersion;
         }
         if (!ContainsKeyIgnoreCase(domainObj, "tick"))
         {
@@ -365,6 +360,37 @@ public static class SaveGameMigrator
         }
 
         TryGetObject(stateObj, "plantBessGrid", out var plantObj);
+        if (plantObj is not null)
+        {
+            // BL-135 Wave 3A: One-home-per-fact lift & cleanup for duplicate diesel shadow fields on bessSubstationTelemetry
+            // and computed SystemAvgTempC rollup on plantBessGrid.
+            RemoveCaseInsensitive(plantObj, "systemAvgTempC");
+            if (TryGetObject(plantObj, "bessSubstationTelemetry", out var subTelObj))
+            {
+                if (!ContainsKeyIgnoreCase(plantObj, "dieselFuelReservePct")
+                    && TryGetDouble(subTelObj, "dieselFuelReservePct", out double telFuel))
+                {
+                    plantObj["dieselFuelReservePct"] = Math.Clamp(telFuel, 0.0, 100.0);
+                }
+
+                if (!ContainsKeyIgnoreCase(plantObj, "dieselTotalRuntimeHours")
+                    && TryGetDouble(subTelObj, "dieselTotalRuntimeHours", out double telHours))
+                {
+                    plantObj["dieselTotalRuntimeHours"] = Math.Max(0.0, telHours);
+                }
+
+                if ((!TryGetDouble(plantObj, "dieselStarterBatteryVoltageV", out double plantBattV) || plantBattV <= 0.0)
+                    && TryGetDouble(subTelObj, "dieselStarterBatteryVoltageV", out double telBattV)
+                    && telBattV > 0.0)
+                {
+                    plantObj["dieselStarterBatteryVoltageV"] = Math.Clamp(telBattV, 0.0, 32.0);
+                }
+
+                RemoveCaseInsensitive(subTelObj, "dieselFuelReservePct");
+                RemoveCaseInsensitive(subTelObj, "dieselTotalRuntimeHours");
+                RemoveCaseInsensitive(subTelObj, "dieselStarterBatteryVoltageV");
+            }
+        }
         if (!ContainsKeyIgnoreCase(plantIntObj, "dieselHealthPct"))
         {
             double health = plantObj is not null && TryGetDouble(plantObj, "dieselHealthPct", out double h) ? h : 100.0;
@@ -399,6 +425,10 @@ public static class SaveGameMigrator
                     continue;
                 }
 
+                // BL-135 Wave 3B & 3C: Lift legacy 0.4.0/0.5.0 top-level lockout booleans and competing transition timers.
+                LiftLegacyTurbineLockoutBooleans(tObj);
+                LiftLegacyTurbineTransitionTimers(tObj);
+
                 string tid = rawTid.Trim();
                 if (ContainsKeyIgnoreCase(turbinesIntObj, tid))
                 {
@@ -414,6 +444,150 @@ public static class SaveGameMigrator
                     ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0
                 };
             }
+        }
+    }
+
+    private static readonly (string LegacyBoolKey, TurbineLockoutReason Flag)[] LegacyTurbineLockoutMap =
+    [
+        ("lotoLocked", TurbineLockoutReason.Loto),
+        ("emergencyStopLockout", TurbineLockoutReason.EmergencyStop),
+        ("catastrophicFailure", TurbineLockoutReason.CatastrophicFailure),
+        ("nacelleFireActive", TurbineLockoutReason.NacelleFire),
+        ("pitchLockoutActive", TurbineLockoutReason.PitchSafetyLockout),
+        ("stormBroadsideDamageActive", TurbineLockoutReason.StormBroadsideLockout),
+        ("yawTwistHangFault", TurbineLockoutReason.YawTwistHang),
+        ("groundFaultAlarm", TurbineLockoutReason.GroundFaultTrip),
+        ("parkedByOperator", TurbineLockoutReason.OperatorParked),
+        ("highWindCutOutLatched", TurbineLockoutReason.HighWindCutOut)
+    ];
+
+    private static void LiftLegacyTurbineLockoutBooleans(JsonObject tObj)
+    {
+        TurbineLockoutReason lifted = TurbineLockoutReason.None;
+        bool hadExistingArray = false;
+
+        if (TryGetArray(tObj, "lockoutReasons", out var existingArr))
+        {
+            hadExistingArray = true;
+            foreach (var elem in existingArr)
+            {
+                if (elem is JsonValue val
+                    && val.TryGetValue<string>(out string? s)
+                    && TurbineLockoutReasonJsonConverter.TryParseToken(s, out var parsed))
+                {
+                    lifted |= parsed;
+                }
+            }
+        }
+
+        bool foundLegacyBool = false;
+        for (int i = 0; i < LegacyTurbineLockoutMap.Length; i++)
+        {
+            var (legacyKey, flag) = LegacyTurbineLockoutMap[i];
+            if (ContainsKeyIgnoreCase(tObj, legacyKey))
+            {
+                foundLegacyBool = true;
+                if (TryGetBool(tObj, legacyKey, out bool active) && active)
+                {
+                    lifted |= flag;
+                }
+                RemoveCaseInsensitive(tObj, legacyKey);
+            }
+        }
+
+        if (TryGetObject(tObj, "securityPacs", out var pacsObj)
+            && TryGetBool(pacsObj, "intrusionLockoutActive", out bool intrusion)
+            && intrusion)
+        {
+            lifted |= TurbineLockoutReason.SecurityIntrusion;
+        }
+
+        if (!hadExistingArray || foundLegacyBool || (lifted & TurbineLockoutReason.SecurityIntrusion) != 0)
+        {
+            var nextArr = new JsonArray();
+            var ordered = TurbineLockoutReasonJsonConverter.OrderedTokens;
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var (flag, token) = ordered[i];
+                if ((lifted & flag) != 0)
+                {
+                    nextArr.Add(token);
+                }
+            }
+            RemoveCaseInsensitive(tObj, "lockoutReasons");
+            tObj["lockoutReasons"] = nextArr;
+        }
+    }
+
+    private static void LiftLegacyTurbineTransitionTimers(JsonObject tObj)
+    {
+        if (ContainsKeyIgnoreCase(tObj, "emergencySysArmTicksRemaining"))
+        {
+            int legacyArm = TryGetInt64(tObj, "emergencySysArmTicksRemaining", out long armL) ? (int)Math.Max(0L, armL) : 0;
+            if (legacyArm > 0)
+            {
+                string? curPhase = TryGetString(tObj, "transitionPhase", out string? p) ? p : null;
+                if (string.IsNullOrWhiteSpace(curPhase)
+                    || string.Equals(curPhase, "NONE", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "EMERGENCY_SYS_ARMING", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["transitionPhase"] = "EMERGENCY_SYS_ARMING";
+                    if (!TryGetInt64(tObj, "transitionTicksRemaining", out long curRem) || curRem <= 0)
+                    {
+                        tObj["transitionTicksRemaining"] = legacyArm;
+                        tObj["transitionTotalTicks"] = legacyArm;
+                    }
+                }
+            }
+            RemoveCaseInsensitive(tObj, "emergencySysArmTicksRemaining");
+        }
+
+        if (ContainsKeyIgnoreCase(tObj, "yawUntwistTicksRemaining"))
+        {
+            int legacyUntwist = TryGetInt64(tObj, "yawUntwistTicksRemaining", out long utL) ? (int)Math.Max(0L, utL) : 0;
+            if (legacyUntwist > 0)
+            {
+                string? curPhase = TryGetString(tObj, "transitionPhase", out string? p) ? p : null;
+                if (string.Equals(curPhase, "SPINNING_DOWN_PITCH", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "SPINNING_DOWN_BREAKER", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "SPINNING_DOWN_BRAKE", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["yawUntwistAfterSpinDown"] = true;
+                }
+                else if (string.IsNullOrWhiteSpace(curPhase)
+                    || string.Equals(curPhase, "NONE", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "YAW_UNTWISTING", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["transitionPhase"] = "YAW_UNTWISTING";
+                    tObj["transitionTicksRemaining"] = legacyUntwist;
+                    tObj["transitionTotalTicks"] = legacyUntwist;
+                    tObj["yawUntwistAfterSpinDown"] = false;
+                }
+            }
+            RemoveCaseInsensitive(tObj, "yawUntwistTicksRemaining");
+        }
+    }
+
+    private static void RemoveCaseInsensitive(JsonObject obj, string key)
+    {
+        if (obj.Remove(key))
+        {
+            return;
+        }
+
+        string? matched = null;
+        foreach (var kv in obj)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                matched = kv.Key;
+                break;
+            }
+        }
+
+        if (matched is not null)
+        {
+            obj.Remove(matched);
         }
     }
 

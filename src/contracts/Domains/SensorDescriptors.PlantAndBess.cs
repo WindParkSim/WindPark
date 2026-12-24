@@ -101,12 +101,10 @@ public static class PlantAndBessSensorDescriptors
         return new SensorEvaluationResult(sev, lbl, ValueDisplayOverride: lbl);
     }
 
-    private static double ResolveDieselStarterBatteryV(PlantBessGridState plant, PlantBessSubstationTelemetry subTel) =>
-        subTel.DieselStarterBatteryVoltageV > 0.0
-            ? subTel.DieselStarterBatteryVoltageV
-            : (plant.DieselStarterBatteryVoltageV > 0.0
-                ? plant.DieselStarterBatteryVoltageV
-                : DispatchPricingPolicy.DieselStarterBatteryNominalV);
+    private static double ResolveDieselStarterBatteryV(PlantBessGridState plant) =>
+        plant.DieselStarterBatteryVoltageV > 0.0
+            ? Math.Round(plant.DieselStarterBatteryVoltageV, 2)
+            : DispatchPricingPolicy.DieselStarterBatteryNominalV;
 
     /// <summary>
     /// All 49 always-installed singleton Plant/Substation/BESS/Diesel/Security sensors plus the
@@ -920,7 +918,7 @@ public static class PlantAndBessSensorDescriptors
             JitterLatencyMs = 110,
             NumericFormat = "F1",
             DisplayUnitSuffix = "%",
-            ReadValue = static (_, ctx) => ctx.SubTel.DieselFuelReservePct,
+            ReadValue = static (plant, _) => plant.DieselFuelReservePct,
             EvaluateStatus = static (_, ctx, fuelPct) =>
             {
                 var sev = fuelPct <= DieselFuelCriticalPct
@@ -1044,7 +1042,7 @@ public static class PlantAndBessSensorDescriptors
             JitterLatencyMs = 100,
             NumericFormat = "F1",
             DisplayUnitSuffix = " hr",
-            ReadValue = static (_, ctx) => ctx.SubTel.DieselTotalRuntimeHours,
+            ReadValue = static (plant, _) => Math.Round(plant.DieselTotalRuntimeHours, 2),
             EvaluateStatus = static (_, _, _) => new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "LOGGED"),
             OemAlerts =
             [
@@ -1247,7 +1245,7 @@ public static class PlantAndBessSensorDescriptors
             JitterLatencyMs = 90,
             NumericFormat = "F2",
             DisplayUnitSuffix = " V DC",
-            ReadValue = static (plant, ctx) => ResolveDieselStarterBatteryV(plant, ctx.SubTel),
+            ReadValue = static (plant, _) => ResolveDieselStarterBatteryV(plant),
             EvaluateStatus = static (_, _, battV) =>
             {
                 var sev = battV <= DispatchPricingPolicy.DieselStarterBatteryMinCrankV

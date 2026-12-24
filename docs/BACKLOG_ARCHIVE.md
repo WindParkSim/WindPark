@@ -6,6 +6,17 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-097]` Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-21
+- **Details:** Revisit and optimize the entire `WP_TOP_BAR` control strip in a single cohesive mock-up and implementation so this prime screen real estate delivers maximum plant-wide situational awareness with **zero vertical layout jitter** across every operating state:
+  - **Remove Redundant `WP_TOP_KPI_POI`:** Retire the `WP_TOP_KPI_POI` pill now that `WP_PLANT_STATS_CARD` (`BL-068` / `BL-086`) provides a superior live Generation vs. Demand, Moving-Pip Power Balance, and Cash Balance overview.
+  - **Audit & Maximize Top-Bar Data Density:** Re-evaluate every remaining item in `WP_TOP_BAR` (`MENU`, `SAVE`, brand, clock, Pause + separator + `1X`–`100X`, Wind, Weather Summary, Rain, `?` Help) at both `1260 px` minimum width and ultrawide displays so every pixel earns its place cleanly.
+  - **Permanent Plant-Wide Status Bar (Zero Startup & Emergency Jitter):** Add a dedicated, fixed-height **Plant-Wide Status Bar** inside `WP_TOP_BAR` (using `BL-092`'s reusable status bar component) that exclusively displays plant-wide status—relocating **both** the **Offline Standby / SCADA Link-Up** startup banner (`WP_STANDBY_STATUS_BANNER`) **and** the **Plant Emergency `GENERAL ALARM`** banner (`WP_EMERGENCY_BANNER`) into this permanent slot so the console never jumps vertically during startup hydration, nominal ops, or emergency shutdown.
+- **Technical Notes:** Removed WP_TOP_KPI_POI and collapsible startup/emergency banner stack from MainWindow.xaml; added permanent fixed-height (30 px) WP_TOP_PLANT_STATUS_BAR inside WP_TOP_BAR using ScadaStatusBar with strict priority resolution (GENERAL ALARM -> Standby/Link-Up -> Plant Condition -> Nominal), updated UiWalkthroughCatalog, and verified 0 px height delta in ScadaStatusBarTests and ImmediateUiFeedbackTests.
+
 ### ✅ `[BL-092]` Unified Reusable Status Bar Component & Cross-Console Visual Audit
 - **Status:** Complete
 - **Priority:** 🔵 Medium

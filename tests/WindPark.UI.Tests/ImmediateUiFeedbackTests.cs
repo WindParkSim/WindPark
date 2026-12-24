@@ -87,10 +87,8 @@ public sealed class ImmediateUiFeedbackTests
             OperationalState: TurbineOperationalState.NOMINAL,
             ActivePowerMw: 2.4,
             DerateCapPct: 100.0,
-            LotoLocked: false,
             BreakerClosed: true,
             HousingSealIntegrityPct: 100.0,
-            GroundFaultAlarm: false,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false,
             Sensors: SensorCatalog.CreateDefaultTurbineSensors("TUR-001", DrivetrainArchetype.GEARED_DFIG));

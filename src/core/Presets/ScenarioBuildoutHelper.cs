@@ -198,7 +198,6 @@ public static class ScenarioBuildoutHelper
         double totalStoredKwh = Math.Round(racks.Sum(static r => r.StoredEnergyKwh), 1);
         double totalBessCapMwh = racks.Count > 0 ? Math.Round(totalEffKwh / 1000.0, 2) : baseWorld.PlantBessGrid.BessCapacityMwh;
         double avgSoh = racks.Count > 0 ? Math.Round(racks.Average(static r => r.CellHealthPct), 2) : baseWorld.PlantBessGrid.BessSohPct;
-        double avgTemp = racks.Count > 0 ? Math.Round(racks.Average(static r => r.RackTempC), 1) : baseWorld.PlantBessGrid.SystemAvgTempC;
         double avgVolt = racks.Count > 0 ? Math.Round(racks.Average(static r => r.RackVoltageV), 1) : baseWorld.PlantBessGrid.SystemAvgVoltageV;
         double effectiveSoc = totalEffKwh > 0.1 ? Math.Round(Math.Clamp((totalStoredKwh / totalEffKwh) * 100.0, 0.0, 100.0), 1) : baseWorld.PlantBessGrid.BessSocPct;
 
@@ -240,7 +239,6 @@ public static class ScenarioBuildoutHelper
             BessUseCaseProfile = BessSizingCatalog.ClassifyUseCase(totalBessPowerMw, totalBessCapMwh),
             SystemCapacityKwh = totalEffKwh,
             SystemStoredEnergyKwh = totalStoredKwh,
-            SystemAvgTempC = avgTemp,
             SystemAvgVoltageV = avgVolt
         };
 
@@ -398,13 +396,10 @@ public static class ScenarioBuildoutHelper
             OperationalState: TurbineOperationalState.NOMINAL,
             ActivePowerMw: 0.0,
             DerateCapPct: 100.0,
-            LotoLocked: false,
             BreakerClosed: true,
             HousingSealIntegrityPct: 97.0,
-            GroundFaultAlarm: false,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false,
-            ParkedByOperator: false,
             InspectedSealIntegrityPct: null,
             InspectionBoostTicksRemaining: 0,
             RotorDiameterM: model.RotorDiameterM,
@@ -412,8 +407,6 @@ public static class ScenarioBuildoutHelper
             OverallHealthPct: overallHealth,
             WearRateMultiplier: map.ModifierProfile.LegacyAgingWearRisk,
             WindExposureTier: WindExposureTier.LEADING_EDGE,
-            CatastrophicFailure: false,
-            NacelleFireActive: false,
             LastServiceDay: 1,
             LastServiceMinuteOfDay: 360,
             Telemetry: telemetry,

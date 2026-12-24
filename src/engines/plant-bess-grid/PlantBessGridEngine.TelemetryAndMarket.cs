@@ -43,7 +43,6 @@ public sealed partial class PlantBessGridEngine
         double ActiveTotalPowerMw,
         double TotalMw,
         double TickHours,
-        double NextDieselFuelPct,
         double NextDieselHealthPct,
         double NextDieselLifespanPct,
         double DieselBessChargeLoadRatio,
@@ -51,8 +50,6 @@ public sealed partial class PlantBessGridEngine
         double DieselTankCapGal,
         double DieselBurnScale,
         double DieselFuelLoadMultiplier,
-        double NextDieselStarterBattV,
-        double NextDieselTotalHours,
         int NextDieselTestTicks,
         int NextDieselSpoolUpTicks,
         double NextUpsChargePct,
@@ -74,7 +71,6 @@ public sealed partial class PlantBessGridEngine
         double SysStoredKwh,
         double SysChargeA,
         double SysDischargeA,
-        double SysAvgTempC,
         double SysAvgVoltV);
 
     private static PlantTelemetryResult EvaluatePlantTelemetryAndSecurity(PlantTelemetryInputs p)
@@ -106,7 +102,6 @@ public sealed partial class PlantBessGridEngine
         double activeTotalPowerMw = p.ActiveTotalPowerMw;
         double totalMw = p.TotalMw;
         double tickHours = p.TickHours;
-        double nextDieselFuelPct = p.NextDieselFuelPct;
         double nextDieselHealthPct = p.NextDieselHealthPct;
         double nextDieselLifespanPct = p.NextDieselLifespanPct;
         double dieselBessChargeLoadRatio = p.DieselBessChargeLoadRatio;
@@ -114,8 +109,6 @@ public sealed partial class PlantBessGridEngine
         double dieselTankCapGal = p.DieselTankCapGal;
         double dieselBurnScale = p.DieselBurnScale;
         double dieselFuelLoadMultiplier = p.DieselFuelLoadMultiplier;
-        double nextDieselStarterBattV = Math.Round(p.NextDieselStarterBattV, 2);
-        double nextDieselTotalHours = p.NextDieselTotalHours;
         int nextDieselTestTicks = p.NextDieselTestTicks;
         int nextDieselSpoolUpTicks = p.NextDieselSpoolUpTicks;
         double nextUpsChargePct = p.NextUpsChargePct;
@@ -422,7 +415,6 @@ public sealed partial class PlantBessGridEngine
         double sysStoredKwh = Math.Round(activeNextRacks.Sum(static r => r.StoredEnergyKwh), 1);
         double sysChargeA = Math.Round(nextRacks.Sum(static r => r.ChargeCurrentA), 1);
         double sysDischargeA = Math.Round(nextRacks.Sum(static r => r.DischargeCurrentA), 1);
-        double sysAvgTempC = nextRacks.Count > 0 ? Math.Round(nextRacks.Average(static r => r.RackTempC), 1) : Math.Round(ambTempC, 1);
         double sysAvgVoltV = nextRacks.Count > 0 ? Math.Round(nextRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
         nextBessRatedPowerMw = Math.Round(activeNextRacks.Sum(static r => r.NominalPowerMw), 3);
         nextBessCapacityMwh = Math.Round(sysCapKwh / 1000.0, 3);
@@ -950,7 +942,6 @@ public sealed partial class PlantBessGridEngine
             PoiSyncDeltaHz: nextSyncDeltaHz,
             PoiPowerFactor: nextPoiPf,
             StationDcBusVoltageV: nextStationDcV,
-            DieselFuelReservePct: nextDieselFuelPct,
             PtpSyncOffsetNs: nextPtpNs,
             SubstationSecurityStatus: nextSubSec,
             BessSecurityStatus: nextBessSec,
@@ -964,14 +955,12 @@ public sealed partial class PlantBessGridEngine
             DieselTempC: nextDieselTempC,
             DieselOilPressureBar: nextDieselOilPressureBar,
             DieselRunState: nextDieselRunState,
-            DieselTotalRuntimeHours: Math.Round(nextDieselTotalHours, 2),
             DieselActivePowerKw: nextDieselActivePowerKw,
             DieselStatorWindingTempC: nextDieselStatorTempC,
             DieselPadVibrationMms: nextDieselPadVibMms,
             DieselLubeOilTempC: nextDieselLubeOilTempC,
             DieselFuelFlowRateGph: nextDieselFuelFlowGph,
-            DieselRpm: nextDieselRpm,
-            DieselStarterBatteryVoltageV: nextDieselStarterBattV);
+            DieselRpm: nextDieselRpm);
 
         return new PlantTelemetryResult(
             PlantSensors: plantSensors,
@@ -987,7 +976,6 @@ public sealed partial class PlantBessGridEngine
             SysStoredKwh: sysStoredKwh,
             SysChargeA: sysChargeA,
             SysDischargeA: sysDischargeA,
-            SysAvgTempC: sysAvgTempC,
             SysAvgVoltV: sysAvgVoltV);
     }
 
