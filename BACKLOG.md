@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `89` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `90` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -21,11 +21,9 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (1)
+## 🔄 In-progress (0)
 
-| ID | Priority | Effort | Title | Deps |
-| :--- | :--- | :--- | :--- | :--- |
-| [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
+*(None currently active.)*
 
 ---
 
@@ -65,6 +63,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** |
 | [`BL-135`](docs/backlog/BL-135.md) | 🔴 Critical | High | **Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation** |
 | [`BL-118`](docs/backlog/BL-118.md) | ⚪ Low | Medium | **On-Demand CPU & Memory Performance Profiling Workflow for Live WindPark Instances** |
 | [`BL-098`](docs/backlog/BL-098.md) | 🔵 Medium | Low | **Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`** |
@@ -89,9 +88,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-100`](docs/backlog/BL-100.md) | 🔵 Medium | High | **Unified `Construction...` Project Hub & Expanded Real-World Retrofit / Upgrade Catalog (BESS, Substation, Workforce & Plant Equipment)** |
 | [`BL-096`](docs/backlog/BL-096.md) | 🔵 Medium | Medium | **`DispatchOrderWindow` Live Ticket Details Preview Sidebar (Mock-up, Implementation & Offline Help Reference)** |
 | [`BL-085`](docs/backlog/BL-085.md) | 🟠 High | High | **Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations** |
-| [`BL-091`](docs/backlog/BL-091.md) | 🔵 Medium | Medium | **Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler** |
 
-> **Archived History:** `89` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `90` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 
