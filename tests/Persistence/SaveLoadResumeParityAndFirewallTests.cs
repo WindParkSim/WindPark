@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -28,11 +30,12 @@ public sealed class SaveLoadResumeParityAndFirewallTests
     private static SimulationOrchestrator CreateFiveEngineOrchestrator(
         LoadedMapBundle bundle,
         SimulationWorldState world,
-        ulong seed = 119301UL)
+        ulong seed = 119301UL,
+        bool enableDynamicRainFronts = false)
     {
         ISimulationEngine[] engines =
         [
-            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new WeatherSiteEngine(enableDynamicRainFronts: enableDynamicRainFronts),
             new ChaosEngine(events: bundle.Events.Values, wrenches: [], map: bundle.Map),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
             new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
@@ -218,7 +221,6 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 TargetPlantPosture = PlantPosture.CURTAILMENT_GRID_HOLD,
                 PlantEmergencyActive = false,
                 InstalledPlantUpgrades = null,
-                DieselLifespanPct = 0.0,
                 DieselTotalRuntimeHours = 0.0,
                 DieselStarterBatteryVoltageV = 0.0
             },
@@ -229,6 +231,10 @@ public sealed class SaveLoadResumeParityAndFirewallTests
             ChaosInternal = world.ChaosInternal with
             {
                 DayOneTriggerFired = false
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = world.SafeDomainInternal.SafePlantBessGrid with { DieselLifespanPct = 0.0 }
             }
         };
 
@@ -256,7 +262,8 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.True(migrated.State.ChaosInternal.DayOneTriggerFired, "Day > 1 migrated saves must not re-fire Day-1 challenge.");
         Assert.NotNull(migrated.State.PlantBessGrid.InstalledPlantUpgrades);
         Assert.NotNull(migrated.State.WorkEmergency.ActivePlantUpgrades);
-        Assert.True(migrated.State.PlantBessGrid.DieselLifespanPct > 0.0);
+        Assert.Equal("0.5.0", migrated.SchemaVersion);
+        Assert.True(migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct > 0.0);
         Assert.True(migrated.State.PlantBessGrid.DieselStarterBatteryVoltageV >= 20.0);
 
         await using var orch = CreateFiveEngineOrchestrator(bundle, migrated.State, seed: migrated.MasterSeed);
@@ -277,32 +284,11 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         var t0 = baseWorld.TurbineFleet.Turbines[0] with
         {
             BladeHeaterHoursSinceService = 77.777,
-            HvacHoursSinceLastService = 88.888,
-            BearingMicroPittingStage = 0.666,
-            YawBackupBatteryHealthPct = 44.444
+            HvacHoursSinceLastService = 88.888
         };
 
         var worldWithSentinels = baseWorld with
         {
-            WeatherSite = baseWorld.WeatherSite with
-            {
-                InternalWeatherQueue =
-                [
-                    new ScheduledWeatherQueueEntry(
-                        EntryId: "SENTINEL_INTERNAL_WX_QUEUE",
-                        HazardKind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM,
-                        SourceEventOrWrenchId: "SENTINEL_SECRET_FRONT",
-                        IsMajorStorm: true,
-                        StartTick: 500,
-                        EndTick: 560,
-                        PeakWindMps: 20.0,
-                        PeakGustMps: 26.0,
-                        PeakPrecipMmph: 15.0,
-                        TempDeltaC: -4.0,
-                        HumidityPct: 90.0,
-                        CloudCoverPct: 95.0)
-                ]
-            },
             TurbineFleet = baseWorld.TurbineFleet with
             {
                 Turbines = baseWorld.TurbineFleet.Turbines.Select((t, i) => i == 0 ? t0 : t).ToList()
@@ -322,7 +308,42 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                         "SENTINEL_SURFACE_TEXT",
                         false)
                 ]
-            }
+            },
+            DomainInternal = new DomainInternalState(
+                SchemaVersion: "0.5.0",
+                Tick: 1,
+                VisibilityClassification: "INTERNAL_ONLY",
+                Weather: new WeatherInternalState(
+                    InternalWeatherQueue:
+                    [
+                        new ScheduledWeatherQueueEntry(
+                            EntryId: "SENTINEL_DOMAIN_WX_QUEUE",
+                            HazardKind: NwsWeatherHazardKind.TORNADO,
+                            SourceEventOrWrenchId: "SENTINEL_DOMAIN_SECRET_FRONT",
+                            IsMajorStorm: true,
+                            StartTick: 600,
+                            EndTick: 660,
+                            PeakWindMps: 30.0,
+                            PeakGustMps: 38.0,
+                            PeakPrecipMmph: 22.0,
+                            TempDeltaC: -8.0,
+                            HumidityPct: 95.0,
+                            CloudCoverPct: 100.0)
+                    ],
+                    SynopticWindOffsetMps: 1.234567),
+                PlantBessGrid: new PlantBessGridInternalState(
+                    DieselHealthPct: 33.333,
+                    DieselLifespanPct: 22.222,
+                    DemandNoiseOffsetRatio: 0.03987),
+                Turbines: new Dictionary<string, TurbineInternalState>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [t0.TurbineId] = new TurbineInternalState(
+                        BearingMicroPittingStage: 0.666,
+                        YawBackupBatteryHealthPct: 44.444,
+                        SubsurfaceDelaminationLatent: true,
+                        PitchSealSeepageRate: 0.1919,
+                        LpsReceptorIntegrityPct: 51.515)
+                })
         };
 
         var chaosEvent = new EventEnvelope(
@@ -338,38 +359,126 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         // Zero sentinel leakage into player-facing SCADA JSON
         Assert.DoesNotContain("SENTINEL_INTERNAL_WX_QUEUE", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_SECRET_FRONT", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_DOMAIN_WX_QUEUE", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_DOMAIN_SECRET_FRONT", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_TRUE_ROOT_CAUSE", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_CHAOS_ALARM_TEXT", snapJson, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("77.777", snapJson, StringComparison.Ordinal);
-        Assert.DoesNotContain("88.888", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("domainInternal", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1.234567", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("33.333", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("22.222", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.03987", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("0.666", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("44.444", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.1919", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("51.515", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("999.123", snapJson, StringComparison.Ordinal);
 
-        // Verify projected turbine fields are stripped cleanly while live world remains unmutated
+        // Public CMMS runtime hour-meters remain intact for InspectionTrackerCatalog (fixing live 0 hr run bug),
+        // while hidden wear/health fields are strictly omitted at compile time!
         var projT0 = snapshot.TurbineFleet.Turbines[0];
-        Assert.Equal(0.0, projT0.BladeHeaterHoursSinceService);
-        Assert.Equal(0.0, projT0.HvacHoursSinceLastService);
-        Assert.Equal(0.0, projT0.BearingMicroPittingStage);
-        Assert.Equal(100.0, projT0.YawBackupBatteryHealthPct);
-        Assert.Null(snapshot.WeatherSite.InternalWeatherQueue);
+        Assert.Equal(77.777, projT0.BladeHeaterHoursSinceService, 3);
+        Assert.Equal(88.888, projT0.HvacHoursSinceLastService, 3);
+        Assert.Same(worldWithSentinels.WeatherSite, snapshot.WeatherSite);
+        Assert.Same(worldWithSentinels.TurbineFleet, snapshot.TurbineFleet);
 
         // Live world state MUST remain untouched by projection
         Assert.Equal(77.777, worldWithSentinels.TurbineFleet.Turbines[0].BladeHeaterHoursSinceService);
-        Assert.NotNull(worldWithSentinels.WeatherSite.InternalWeatherQueue);
+        Assert.NotEmpty(worldWithSentinels.SafeDomainInternal.SafeWeather.SafeInternalWeatherQueue);
     }
 
     [Fact]
-    public async Task SaveReloadMidRun_PreservesCoreSimulationDeterminismParity_WhenWeatherFrontsDisabled()
+    public void ReflectionTypeGraphFirewall_ScadaSnapshotNeverReachablyReferencesChaosOrDomainInternalTypesOrHiddenProperties()
+    {
+        Type[] forbiddenTypes =
+        [
+            typeof(ChaosInternalState),
+            typeof(DomainInternalState),
+            typeof(WeatherInternalState),
+            typeof(PlantBessGridInternalState),
+            typeof(TurbineInternalState),
+            typeof(ScheduledWeatherQueueEntry),
+            typeof(ActiveHiddenRootCause),
+            typeof(HiddenPropertyRecord),
+            typeof(EventRuntimeTracker),
+            typeof(WrenchHistoryRecord)
+        ];
+
+        string[] forbiddenPropertyNames =
+        [
+            "ChaosInternal",
+            "DomainInternal",
+            "SafeDomainInternal",
+            "InternalWeatherQueue",
+            "SafeInternalWeatherQueue",
+            "DieselHealthPct",
+            "DieselLifespanPct",
+            "DemandNoiseOffsetRatio",
+            "BearingMicroPittingStage",
+            "YawBackupBatteryHealthPct",
+            "SubsurfaceDelaminationLatent",
+            "PitchSealSeepageRate",
+            "LpsReceptorIntegrityPct"
+        ];
+
+        var forbiddenTypeSet = forbiddenTypes.ToHashSet();
+        var forbiddenPropSet = forbiddenPropertyNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<Type>();
+        var queue = new Queue<(Type Type, string Path)>();
+        queue.Enqueue((typeof(ScadaSnapshot), nameof(ScadaSnapshot)));
+
+        while (queue.Count > 0)
+        {
+            var (current, path) = queue.Dequeue();
+            if (!visited.Add(current))
+            {
+                continue;
+            }
+
+            Assert.False(forbiddenTypeSet.Contains(current), $"Forbidden internal type '{current.Name}' is reachable from ScadaSnapshot at '{path}'.");
+
+            if (current.IsArray && current.GetElementType() is { } elemType)
+            {
+                queue.Enqueue((elemType, $"{path}[]"));
+            }
+
+            if (current.IsGenericType)
+            {
+                foreach (var arg in current.GetGenericArguments())
+                {
+                    queue.Enqueue((arg, $"{path}<{arg.Name}>"));
+                }
+            }
+
+            // Only traverse WindPark contract/domain/runtime types (skip BCL primitives like string/DateTime)
+            if (current.Namespace is null || !current.Namespace.StartsWith("WindPark.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (var prop in current.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                Assert.False(
+                    forbiddenPropSet.Contains(prop.Name),
+                    $"Forbidden internal property '{prop.Name}' found on '{current.Name}' reachable from ScadaSnapshot at '{path}.{prop.Name}'.");
+                queue.Enqueue((prop.PropertyType, $"{path}.{prop.Name}"));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveReloadMidRun_PreservesExactZeroDriftSimulationDeterminismParity(bool enableDynamicRainFronts)
     {
         // Compares 20 continuous ticks vs. 10 ticks -> Save -> Reload into brand-new Orchestrator + fresh engines -> 10 ticks.
-        // Guards against unpersisted mutable engine fields breaking save/load determinism.
+        // Guards against unpersisted mutable engine fields breaking save/load determinism (even with dynamic rain fronts enabled!).
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
         var initial = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
 
         SimulationWorldState continuousFinal;
-        await using (var refOrch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL))
+        await using (var refOrch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL, enableDynamicRainFronts: enableDynamicRainFronts))
         {
             for (int i = 0; i < 20; i++)
             {
@@ -379,7 +488,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         }
 
         string savedJson;
-        await using (var part1Orch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL))
+        await using (var part1Orch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL, enableDynamicRainFronts: enableDynamicRainFronts))
         {
             for (int i = 0; i < 10; i++)
             {
@@ -402,7 +511,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
 
         var reloaded = SaveGameMigrator.MigrateToCurrent(SaveGameSerializer.Deserialize(savedJson)!);
         SimulationWorldState resumedFinal;
-        await using (var part2Orch = CreateFiveEngineOrchestrator(bundle, reloaded.State, seed: reloaded.MasterSeed))
+        await using (var part2Orch = CreateFiveEngineOrchestrator(bundle, reloaded.State, seed: reloaded.MasterSeed, enableDynamicRainFronts: enableDynamicRainFronts))
         {
             for (int i = 0; i < 10; i++)
             {
@@ -414,19 +523,109 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.Equal(continuousFinal.Tick, resumedFinal.Tick);
         Assert.Equal(continuousFinal.TurbineFleet.Turbines.Count, resumedFinal.TurbineFleet.Turbines.Count);
 
-        // Bounded trajectory parity guard: WeatherSiteEngine currently holds unpersisted synoptic/gust/diurnal
-        // private fields (causing ~0.10 m/s wind drift over 10 ticks on reload). Once BL-135 Phase 2 / BL-136
-        // moves those into WeatherInternalState, tighten these tolerances to exact equality (6 decimal places).
-        Assert.InRange(
-            Math.Abs(continuousFinal.WeatherSite.FreeStreamWindSpeedMps - resumedFinal.WeatherSite.FreeStreamWindSpeedMps),
-            0.0, 0.5);
-        Assert.InRange(
-            Math.Abs(continuousFinal.PlantBessGrid.CashBalanceUsd - resumedFinal.PlantBessGrid.CashBalanceUsd),
-            0.0, 250.0);
+        // Exact zero-drift trajectory parity (BL-135 Phase 2): all 10 WeatherSiteEngine synoptic/gust/diurnal/front
+        // fields and PlantBessGridEngine demand noise are persisted in DomainInternalState!
+        Assert.Equal(continuousFinal.WeatherSite.FreeStreamWindSpeedMps, resumedFinal.WeatherSite.FreeStreamWindSpeedMps, 6);
+        Assert.Equal(continuousFinal.WeatherSite.GustWindSpeedMps, resumedFinal.WeatherSite.GustWindSpeedMps, 6);
+        Assert.Equal(continuousFinal.WeatherSite.WindDirectionDeg, resumedFinal.WeatherSite.WindDirectionDeg, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.SpotPriceUsdPerMwh, resumedFinal.PlantBessGrid.SpotPriceUsdPerMwh, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.PoiExportMw, resumedFinal.PlantBessGrid.PoiExportMw, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.CashBalanceUsd, resumedFinal.PlantBessGrid.CashBalanceUsd, 6);
         for (int i = 0; i < continuousFinal.TurbineFleet.Turbines.Count; i++)
         {
             Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].OperationalState, resumedFinal.TurbineFleet.Turbines[i].OperationalState);
             Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].BreakerClosed, resumedFinal.TurbineFleet.Turbines[i].BreakerClosed);
+            Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].ActivePowerMw, resumedFinal.TurbineFleet.Turbines[i].ActivePowerMw, 6);
         }
+    }
+
+    [Fact]
+    public void Raw040SaveWithoutDomainInternal_PreMigratesAllHiddenFieldsIntoDomainInternalState()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0) with { Tick = 240 };
+        string tid = world.TurbineFleet.Turbines[0].TurbineId;
+
+        var docBase = new SaveGameDocument(
+            SchemaVersion: "0.4.0",
+            SaveId: "slot-040-migration",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-02-01T00:00:00Z",
+            MasterSeed: 135201UL,
+            CurrentTick: 240,
+            State: world,
+            HistorianSummary: new SaveHistorianSummary(60, 0),
+            MapTitle: bundle.Map.DisplayName);
+
+        // Build an authentic on-disk 0.4.0 JSON payload: remove domainInternal and place the 8 legacy hidden properties
+        // in their original 0.4.0 JSON locations (which no longer exist on the 0.5.0 public C# records!).
+        var jsonObj = JsonNode.Parse(SaveGameSerializer.Serialize(docBase))!.AsObject();
+        var stateObj = jsonObj["state"]!.AsObject();
+        stateObj.Remove("domainInternal");
+
+        stateObj["weatherSite"]!.AsObject()["internalWeatherQueue"] = new JsonArray
+        {
+            new JsonObject
+            {
+                ["entryId"] = "wx-front-040",
+                ["hazardKind"] = nameof(NwsWeatherHazardKind.HIGH_WIND_GALE),
+                ["sourceEventOrWrenchId"] = "ev-gale-1",
+                ["isMajorStorm"] = true,
+                ["startTick"] = 300,
+                ["endTick"] = 420,
+                ["peakWindMps"] = 23.5,
+                ["peakGustMps"] = 29.0,
+                ["peakPrecipMmph"] = 6.5,
+                ["tempDeltaC"] = -5.0,
+                ["humidityPct"] = 82.0,
+                ["cloudCoverPct"] = 88.0
+            }
+        };
+
+        var plantObj = stateObj["plantBessGrid"]!.AsObject();
+        plantObj["dieselHealthPct"] = 73.25;
+        plantObj["dieselLifespanPct"] = 61.5;
+        plantObj["dieselTotalRuntimeHours"] = 148.0;
+
+        var t0Obj = stateObj["turbineFleet"]!["turbines"]!.AsArray()[0]!.AsObject();
+        t0Obj["bearingMicroPittingStage"] = 38.4;
+        t0Obj["yawBackupBatteryHealthPct"] = 79.5;
+        t0Obj["subsurfaceDelaminationLatent"] = true;
+        t0Obj["pitchSealSeepageRate"] = 0.045;
+        t0Obj["lpsReceptorIntegrityPct"] = 64.0;
+
+        string raw040Json = jsonObj.ToJsonString();
+        Assert.DoesNotContain("domainInternal", raw040Json, StringComparison.OrdinalIgnoreCase);
+
+        var loaded = SaveGameSerializer.Deserialize(raw040Json);
+        Assert.Equal("0.5.0", loaded.SchemaVersion);
+        var dom = loaded.State.DomainInternal;
+        Assert.NotNull(dom);
+        Assert.Equal("INTERNAL_ONLY", dom!.VisibilityClassification);
+        Assert.Equal(240, dom.Tick);
+
+        // 1. Weather internal queue lifted
+        var liftedQueue = dom.SafeWeather.SafeInternalWeatherQueue;
+        Assert.Single(liftedQueue);
+        Assert.Equal("wx-front-040", liftedQueue[0].EntryId);
+        Assert.Equal(23.5, liftedQueue[0].PeakWindMps, 4);
+
+        // 2. Plant diesel health & lifespan lifted
+        Assert.Equal(73.25, dom.SafePlantBessGrid.DieselHealthPct, 4);
+        Assert.Equal(61.5, dom.SafePlantBessGrid.DieselLifespanPct, 4);
+
+        // 3. Per-turbine hidden fields lifted with case-insensitive lookup
+        var tInt = dom.GetTurbine(tid.ToLowerInvariant());
+        Assert.Equal(38.4, tInt.BearingMicroPittingStage, 4);
+        Assert.Equal(79.5, tInt.YawBackupBatteryHealthPct, 4);
+        Assert.True(tInt.SubsurfaceDelaminationLatent);
+        Assert.Equal(0.045, tInt.PitchSealSeepageRate, 5);
+        Assert.Equal(64.0, tInt.LpsReceptorIntegrityPct, 4);
+
+        // 4. ScadaSnapshot JSON must NEVER expose domainInternal
+        var snapshot = ScadaSnapshotProjector.Project(loaded.State, [], []);
+        string snapJson = JsonSerializer.Serialize(snapshot);
+        Assert.DoesNotContain("domainInternal", snapJson, StringComparison.OrdinalIgnoreCase);
     }
 }

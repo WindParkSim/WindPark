@@ -84,7 +84,8 @@ public sealed class MultiMapSoakInvariantTests
             Assert.InRange(plant.BessSocPct, 0.0, 100.0);
             Assert.InRange(plant.BessSohPct, 0.0, 100.0);
             Assert.InRange(plant.DieselFuelReservePct, 0.0, 100.0);
-            Assert.InRange(plant.DieselLifespanPct, 0.0, 100.0);
+            Assert.InRange(s.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct, 0.0, 100.0);
+            Assert.InRange(s.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct, 0.0, 100.0);
             Assert.InRange(s.WorkEmergency.CrewFatiguePct, 0.0, 100.0);
             foreach (var crew in s.WorkEmergency.CrewRoster ?? Array.Empty<CrewUnitState>())
             {

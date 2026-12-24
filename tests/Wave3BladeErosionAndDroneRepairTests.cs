@@ -35,13 +35,15 @@ public sealed class Wave3BladeErosionAndDroneRepairTests
                     ParkedByOperator = true,
                     BreakerClosed = false,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
-                    SubsurfaceDelaminationLatent = true,
                     Telemetry = t.SafeTelemetry with { LeadingEdgeErosionPct = 48.0 }
                 }
                 : t).ToList();
         world = world with
         {
-            TurbineFleet = world.TurbineFleet with { Turbines = updatedTurbines }
+            TurbineFleet = world.TurbineFleet with { Turbines = updatedTurbines },
+            DomainInternal = world.SafeDomainInternal.WithTurbine(
+                "TUR-001",
+                world.SafeDomainInternal.GetTurbine("TUR-001") with { SubsurfaceDelaminationLatent = true })
         };
 
         await using var orch = new SimulationOrchestrator(
@@ -154,6 +156,6 @@ public sealed class Wave3BladeErosionAndDroneRepairTests
         Assert.True(tAfterRope.SafeTelemetry.LeadingEdgeErosionPct <= 2.0, $"Expected Rope-Access repair to resurface LEE (got {tAfterRope.SafeTelemetry.LeadingEdgeErosionPct:F1}%)");
         Assert.True(tAfterRope.LepCoatingActive, "Expected protective LEP tape coating active after rope-access repair");
         Assert.False(tAfterRope.BladeDelaminationDetected);
-        Assert.False(tAfterRope.SubsurfaceDelaminationLatent);
+        Assert.False(orch.CurrentState.SafeDomainInternal.GetTurbine("TUR-001").SubsurfaceDelaminationLatent);
     }
 }

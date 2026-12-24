@@ -284,7 +284,7 @@ public sealed class AutonomousRoadmapTests
                 SessionBuffers = null
             };
             var normalized = SaveGameMigrator.MigrateToCurrent(unbufferedDoc);
-            Assert.Equal("0.4.0", normalized.SchemaVersion);
+            Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, normalized.SchemaVersion);
             Assert.NotNull(normalized.SessionBuffers);
             Assert.Equal("nebraska-great-plains", normalized.MapTitle);
 

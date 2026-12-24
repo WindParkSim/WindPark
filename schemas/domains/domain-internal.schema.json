@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/domains/domain-internal.schema.json",
+  "title": "WindPark Domain-Engine Internal State Schema",
+  "description": "INTERNAL_ONLY. Compile-time firewalled hidden physical wear, latent defect, diesel health/lifespan, and deterministic weather/market generator state owned by WEATHER_SITE, PLANT_BESS_GRID, and TURBINE_SUBSYSTEMS. Persisted in save-game.schema.json for zero-drift save/load parity and strictly omitted from scada-snapshot.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tick",
+    "visibilityClassification",
+    "weather",
+    "plantBessGrid",
+    "turbines"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "visibilityClassification": {
+      "const": "INTERNAL_ONLY",
+      "description": "Static marker verified by Visibility Firewall contract tests."
+    },
+    "weather": { "$ref": "#/$defs/WeatherInternalState" },
+    "plantBessGrid": { "$ref": "#/$defs/PlantBessGridInternalState" },
+    "turbines": {
+      "type": "object",
+      "description": "INTERNAL_ONLY map of turbineId -> per-turbine hidden wear, latent defect, seepage, LPS receptor, and yaw battery capacity state.",
+      "additionalProperties": { "$ref": "#/$defs/TurbineInternalState" }
+    }
+  },
+  "$defs": {
+    "WeatherEventMode": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "FORECAST_PENDING",
+        "LIGHT_RAIN",
+        "HIGH_WIND_CAUTION",
+        "RAIN_FRONT",
+        "SEVERE_RAIN",
+        "SEVERE_FLOOD",
+        "SEVERE_GALE"
+      ]
+    },
+    "ScheduledWeatherQueueEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "hazardKind",
+        "isMajorStorm",
+        "startTick",
+        "endTick",
+        "peakWindMps",
+        "peakGustMps",
+        "peakPrecipMmph",
+        "tempDeltaC",
+        "humidityPct",
+        "cloudCoverPct"
+      ],
+      "properties": {
+        "entryId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+        "hazardKind": {
+          "type": "string",
+          "enum": [
+            "TORNADO",
+            "HURRICANE_NOR_EASTER",
+            "SEVERE_THUNDERSTORM",
+            "WINTER_BLIZZARD_ICE",
+            "EXCESSIVE_HEAT_WAVE",
+            "HABOOB_DUST_STORM",
+            "FLASH_FLOOD",
+            "WILDFIRE_SMOKE_RED_FLAG",
+            "HIGH_WIND_GALE",
+            "RAIN_FRONT",
+            "CLEAR_SYNOPTIC_WINDOW"
+          ]
+        },
+        "sourceEventOrWrenchId": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "null" }
+          ]
+        },
+        "isMajorStorm": { "type": "boolean" },
+        "startTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+        "endTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+        "peakWindMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "peakGustMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "peakPrecipMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "tempDeltaC": { "type": "number", "minimum": -40, "maximum": 35 },
+        "humidityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "cloudCoverPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+        "watchIssued": { "type": "boolean" },
+        "advisoryIssued": { "type": "boolean" },
+        "warningIssued": { "type": "boolean" }
+      }
+    },
+    "WeatherInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["internalWeatherQueue"],
+      "properties": {
+        "internalWeatherQueue": {
+          "type": "array",
+          "description": "INTERNAL_ONLY 7-day rolling weather queue driving NWS SCADA WX bulletins (72h WATCH / 24h ADVISORY / Arrival WARNING) and 72h Local Weather Bureau briefings.",
+          "items": { "$ref": "#/$defs/ScheduledWeatherQueueEntry" }
+        },
+        "activeEvent": { "$ref": "#/$defs/WeatherEventMode" },
+        "pendingArrivalEvent": { "$ref": "#/$defs/WeatherEventMode" },
+        "eventTicksRemaining": { "type": "integer", "minimum": 0 },
+        "cooldownTicksRemaining": { "type": "integer", "minimum": 0 },
+        "forecastAnnounced": { "type": "boolean" },
+        "synopticWindOffsetMps": {
+          "type": "number",
+          "description": "INTERNAL_ONLY slowly varying synoptic wind speed perturbation in m/s persisted for zero-drift save/load parity."
+        },
+        "gustPerturbationMps": {
+          "type": "number",
+          "description": "INTERNAL_ONLY short-horizon gust perturbation in m/s persisted for zero-drift save/load parity."
+        },
+        "diurnalPhaseShiftHours": {
+          "type": "number",
+          "minimum": -6.0,
+          "maximum": 6.0,
+          "description": "INTERNAL_ONLY daily diurnal wind-cycle phase shift in hours persisted across save/load."
+        },
+        "diurnalAmplitudeScale": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 5.0,
+          "description": "INTERNAL_ONLY daily diurnal wind-cycle amplitude scale persisted across save/load."
+        },
+        "cycleModifiersInitialized": { "type": "boolean" }
+      }
+    },
+    "PlantBessGridInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dieselHealthPct", "dieselLifespanPct", "demandNoiseOffsetRatio"],
+      "properties": {
+        "dieselHealthPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY backup diesel mechanical/lube health (0..100%), revealed only via inspection work orders."
+        },
+        "dieselLifespanPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY permanent cumulative backup diesel engine lifespan remaining (0..100%), revealed only via inspection work orders."
+        },
+        "demandNoiseOffsetRatio": {
+          "type": "number",
+          "minimum": -0.1,
+          "maximum": 0.1,
+          "description": "INTERNAL_ONLY AR(1) diurnal grid demand noise ratio (-0.04..0.04) persisted for zero-drift save/load parity."
+        }
+      }
+    },
+    "TurbineInternalState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bearingMicroPittingStage",
+        "yawBackupBatteryHealthPct",
+        "subsurfaceDelaminationLatent",
+        "pitchSealSeepageRate",
+        "lpsReceptorIntegrityPct"
+      ],
+      "properties": {
+        "bearingMicroPittingStage": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY latent bearing micro-pitting progression (0..100%) driving leading-indicator ferrous oil debris ahead of CMS vibration spikes."
+        },
+        "yawBackupBatteryHealthPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY yaw storm backup battery capacity health (0..100%), revealed via battery load test / inspection reports."
+        },
+        "subsurfaceDelaminationLatent": {
+          "type": "boolean",
+          "description": "INTERNAL_ONLY latent subsurface blade composite delamination flag, detected via drone inspection before surfacing."
+        },
+        "pitchSealSeepageRate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "INTERNAL_ONLY hydraulic pitch accumulator seal seepage rate per simulated minute (0.0..0.25)."
+        },
+        "lpsReceptorIntegrityPct": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
+          "description": "INTERNAL_ONLY blade lightning protection receptor integrity (0..100%), revealed via LPS continuity inspection."
+        }
+      }
+    }
+  }
+}

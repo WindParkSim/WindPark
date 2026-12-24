@@ -28,31 +28,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
     public const long NwsWatchLeadTicks = 4_320L;         // 72 simulated hours out
     public const long NwsAdvisoryLeadTicks = 1_440L;      // 24 simulated hours out
 
-    private enum WeatherEventMode
-    {
-        NONE,
-        FORECAST_PENDING,
-        LIGHT_RAIN,
-        HIGH_WIND_CAUTION,
-        RAIN_FRONT,
-        SEVERE_RAIN,
-        SEVERE_FLOOD,
-        SEVERE_GALE
-    }
-
     private readonly bool _enableDynamicRainFronts;
-    private WeatherEventMode _activeEvent = WeatherEventMode.NONE;
-    private WeatherEventMode _pendingArrivalEvent = WeatherEventMode.NONE;
-    private int _eventTicksRemaining;
-    private int _cooldownTicksRemaining = 90;
-    private bool _forecastAnnounced;
-
-    // Slowly varying deterministic synoptic & diurnal unpredictability modifiers.
-    private double _synopticWindOffsetMps;
-    private double _gustPerturbationMps;
-    private double _diurnalPhaseShiftHours;
-    private double _diurnalAmplitudeScale = 1.0;
-    private bool _cycleModifiersInitialized;
 
     public string ModuleId => "engine-weather-site";
     public EngineId EngineId => EngineId.WEATHER_SITE;
@@ -75,6 +51,18 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         cancellationToken.ThrowIfCancellationRequested();
 
         var prev = input.ReadOnlyWorld.WeatherSite;
+        var prevWxInt = input.ReadOnlyWorld.SafeDomainInternal.SafeWeather;
+        var activeEvent = prevWxInt.ActiveEvent;
+        var pendingArrivalEvent = prevWxInt.PendingArrivalEvent;
+        int eventTicksRemaining = prevWxInt.EventTicksRemaining;
+        int cooldownTicksRemaining = prevWxInt.CooldownTicksRemaining;
+        bool forecastAnnounced = prevWxInt.ForecastAnnounced;
+        double synopticWindOffsetMps = prevWxInt.SynopticWindOffsetMps;
+        double gustPerturbationMps = prevWxInt.GustPerturbationMps;
+        double diurnalPhaseShiftHours = prevWxInt.DiurnalPhaseShiftHours;
+        double diurnalAmplitudeScale = prevWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : prevWxInt.DiurnalAmplitudeScale;
+        bool cycleModifiersInitialized = prevWxInt.CycleModifiersInitialized;
+        var prevInternalQueue = prevWxInt.SafeInternalWeatherQueue;
         var emitted = new List<EventEnvelope>();
 
         // 0. Advance 24-hour simulation clock (1 tick = SimulatedMinutesPerTick, default 1 min).
@@ -85,21 +73,21 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         double hourOfDay = nextMinuteOfDay / 60.0;
 
         // Initialize or subtly perturb daily wind-cycle modifiers at midnight for realistic day-to-day variation.
-        if (!_cycleModifiersInitialized)
+        if (!cycleModifiersInitialized)
         {
-            _diurnalPhaseShiftHours = input.Rng.NextRange(-0.9, 0.9);
-            _diurnalAmplitudeScale = input.Rng.NextRange(0.90, 1.12);
-            _cycleModifiersInitialized = true;
+            diurnalPhaseShiftHours = input.Rng.NextRange(-0.9, 0.9);
+            diurnalAmplitudeScale = input.Rng.NextRange(0.90, 1.12);
+            cycleModifiersInitialized = true;
         }
         else if (nextDay > prev.DayNumber)
         {
-            _diurnalPhaseShiftHours = Math.Clamp(_diurnalPhaseShiftHours + input.Rng.NextRange(-0.45, 0.45), -1.5, 1.5);
-            _diurnalAmplitudeScale = Math.Clamp(_diurnalAmplitudeScale + input.Rng.NextRange(-0.08, 0.08), 0.82, 1.18);
+            diurnalPhaseShiftHours = Math.Clamp(diurnalPhaseShiftHours + input.Rng.NextRange(-0.45, 0.45), -1.5, 1.5);
+            diurnalAmplitudeScale = Math.Clamp(diurnalAmplitudeScale + input.Rng.NextRange(-0.08, 0.08), 0.82, 1.18);
         }
 
         // Update slow synoptic wind drift + responsive per-minute turbulent fluctuation.
-        _synopticWindOffsetMps = Math.Clamp(
-            (_synopticWindOffsetMps * 0.985) + input.Rng.NextRange(-0.07, 0.07),
+        synopticWindOffsetMps = Math.Clamp(
+            (synopticWindOffsetMps * 0.985) + input.Rng.NextRange(-0.07, 0.07),
             -1.5,
             1.5);
         var regime = prev.SafeWindRegimeProfile;
@@ -151,26 +139,26 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         double nextSynopticBearing = (prevSynopticBearing + Math.Clamp(bearingDelta, -maxBearingStep, maxBearingStep) + 360.0) % 360.0;
 
         double gustScale = Math.Clamp(regime.GustVariabilityScale, 0.4, 2.5);
-        _gustPerturbationMps = Math.Clamp(
-            (_gustPerturbationMps * 0.80) + input.Rng.NextRange(-0.38 * gustScale, 0.38 * gustScale),
+        gustPerturbationMps = Math.Clamp(
+            (gustPerturbationMps * 0.80) + input.Rng.NextRange(-0.38 * gustScale, 0.38 * gustScale),
             -1.2 * gustScale,
             1.2 * gustScale);
 
         double regimeDiurnalFactor = Math.Clamp(regime.DiurnalSpeedAmplitudeMps / 2.4, 0.75, 1.25);
-        double diurnalTargetWind = ComputeDiurnalWindTargetMps(hourOfDay, _diurnalPhaseShiftHours, _diurnalAmplitudeScale * regimeDiurnalFactor)
-            + _synopticWindOffsetMps
-            + _gustPerturbationMps;
+        double diurnalTargetWind = ComputeDiurnalWindTargetMps(hourOfDay, diurnalPhaseShiftHours, diurnalAmplitudeScale * regimeDiurnalFactor)
+            + synopticWindOffsetMps
+            + gustPerturbationMps;
         if (regime.RegimeType == WindRegimeType.MARINE_HIGH_CAPACITY)
         {
             diurnalTargetWind += 1.4;
         }
         else if (nextDesertLull)
         {
-            diurnalTargetWind = Math.Clamp(2.2 + (_gustPerturbationMps * 0.35), 1.2, 3.2);
+            diurnalTargetWind = Math.Clamp(2.2 + (gustPerturbationMps * 0.35), 1.2, 3.2);
         }
         else if (nextSustainedGale)
         {
-            diurnalTargetWind = Math.Clamp(16.8 + (_gustPerturbationMps * 0.9), 14.5, 20.5);
+            diurnalTargetWind = Math.Clamp(16.8 + (gustPerturbationMps * 0.9), 14.5, 20.5);
         }
         diurnalTargetWind = nextDesertLull
             ? Math.Clamp(diurnalTargetWind, 1.2, 3.4)
@@ -338,66 +326,66 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             switch (preset.ToUpperInvariant())
             {
                 case "LIGHT_RAIN_FORECAST":
-                    _activeEvent = WeatherEventMode.FORECAST_PENDING;
-                    _pendingArrivalEvent = WeatherEventMode.LIGHT_RAIN;
-                    _eventTicksRemaining = MinForecastLeadTicks; // 720 sim min (12 game hr)
-                    _forecastAnnounced = false;
+                    activeEvent = WeatherEventMode.FORECAST_PENDING;
+                    pendingArrivalEvent = WeatherEventMode.LIGHT_RAIN;
+                    eventTicksRemaining = MinForecastLeadTicks; // 720 sim min (12 game hr)
+                    forecastAnnounced = false;
                     nextPrecip = 0.0;
                     break;
                 case "LIGHT_RAIN":
-                    _activeEvent = WeatherEventMode.LIGHT_RAIN;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 110;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.LIGHT_RAIN;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 110;
+                    forecastAnnounced = true;
                     nextPrecip = 2.0;
                     break;
                 case "RAIN":
-                    _activeEvent = WeatherEventMode.RAIN_FRONT;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 95;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.RAIN_FRONT;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 95;
+                    forecastAnnounced = true;
                     nextPrecip = 6.2;
                     break;
                 case "SEVERE_RAIN":
-                    _activeEvent = WeatherEventMode.SEVERE_RAIN;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 65;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.SEVERE_RAIN;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 65;
+                    forecastAnnounced = true;
                     nextPrecip = 14.0;
                     break;
                 case "FLOOD":
-                    _activeEvent = WeatherEventMode.SEVERE_FLOOD;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 60;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.SEVERE_FLOOD;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 60;
+                    forecastAnnounced = true;
                     nextPrecip = 19.5;
                     break;
                 case "HIGH_WIND":
-                    _activeEvent = WeatherEventMode.HIGH_WIND_CAUTION;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 90;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.HIGH_WIND_CAUTION;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 90;
+                    forecastAnnounced = true;
                     nextWind = 16.5;
                     break;
                 case "SEVERE_GALE":
-                    _activeEvent = WeatherEventMode.SEVERE_GALE;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 50;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.SEVERE_GALE;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 50;
+                    forecastAnnounced = true;
                     nextWind = 25.5;
                     break;
                 case "FREEZING_RAIN":
-                    _activeEvent = WeatherEventMode.RAIN_FRONT;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 120;
-                    _forecastAnnounced = true;
+                    activeEvent = WeatherEventMode.RAIN_FRONT;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 120;
+                    forecastAnnounced = true;
                     nextPrecip = 4.5;
                     freezingEventForced = true;
                     break;
                 case "HEAT_WAVE":
-                    _activeEvent = WeatherEventMode.NONE;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 180;
+                    activeEvent = WeatherEventMode.NONE;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 180;
                     heatWaveForced = true;
                     nextPrecip = 0.0;
                     break;
@@ -414,13 +402,13 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                     break;
                 case "CLEAR":
                     clearOverrideApplied = true;
-                    _activeEvent = WeatherEventMode.NONE;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = 0;
-                    _cooldownTicksRemaining = 180;
-                    _forecastAnnounced = false;
-                    _synopticWindOffsetMps = 0.0;
-                    _gustPerturbationMps = 0.0;
+                    activeEvent = WeatherEventMode.NONE;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = 0;
+                    cooldownTicksRemaining = 180;
+                    forecastAnnounced = false;
+                    synopticWindOffsetMps = 0.0;
+                    gustPerturbationMps = 0.0;
                     nextWind = 9.5;
                     nextPrecip = 0.0;
                     nextSmokePlume = 0.0;
@@ -450,9 +438,15 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         // 2. Advance active weather event timers & natural slow-paced weather transitions.
         if (!manualOverrideApplied)
         {
-            AdvanceActiveEventTimers(input.Rng);
+            AdvanceActiveEventTimers(
+                input.Rng,
+                ref activeEvent,
+                ref pendingArrivalEvent,
+                ref eventTicksRemaining,
+                ref cooldownTicksRemaining,
+                ref forecastAnnounced);
 
-            switch (_activeEvent)
+            switch (activeEvent)
             {
                 case WeatherEventMode.FORECAST_PENDING:
                     // Weather front is still approaching (0.5 - 2.0h away): follow dynamic diurnal wind, stay dry.
@@ -468,7 +462,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
                 case WeatherEventMode.HIGH_WIND_CAUTION:
                     // Elevated wind corridor (14.6-18.2 m/s): yellow caution + elevated wear, stays online.
-                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, 16.2 + (_gustPerturbationMps * 1.15), 0.42);
+                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, 16.2 + (gustPerturbationMps * 1.15), 0.42);
                     nextPrecip = Math.Max(0.0, Math.Round(prev.PrecipitationMmph - 0.25, 2));
                     break;
 
@@ -492,7 +486,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
                 case WeatherEventMode.SEVERE_GALE:
                     // Very rare station-level gale (23.2-26.2 m/s): red critical alert & cut-out risk.
-                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, 24.8 + (_gustPerturbationMps * 1.25), 0.65);
+                    nextWind = MoveToward(prev.FreeStreamWindSpeedMps, 24.8 + (gustPerturbationMps * 1.25), 0.65);
                     nextPrecip = Math.Max(0.0, Math.Round(prev.PrecipitationMmph - 0.20, 2));
                     break;
 
@@ -508,10 +502,10 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         }
 
         // Emit advance forecast alert (12 - 48 game hours before arrival) once on entering FORECAST_PENDING.
-        if (_activeEvent == WeatherEventMode.FORECAST_PENDING && !_forecastAnnounced)
+        if (activeEvent == WeatherEventMode.FORECAST_PENDING && !forecastAnnounced)
         {
-            _forecastAnnounced = true;
-            EmitAdvanceForecastAlert(emitted, input.Tick, nextDay, nextMinuteOfDay, _pendingArrivalEvent, _eventTicksRemaining * stepMinutes);
+            forecastAnnounced = true;
+            EmitAdvanceForecastAlert(emitted, input.Tick, nextDay, nextMinuteOfDay, pendingArrivalEvent, eventTicksRemaining * stepMinutes);
         }
 
         // BL-052: Map-specific wind direction anchored to PrevailingWindCorridorDeg + synoptic fronts / diurnal coastal swings / regional spread.
@@ -531,18 +525,19 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             double pullToCorridor = (diurnalBreezeShift - offsetFromCorridor) * (regime.RegimeType == WindRegimeType.DIURNAL_COASTAL_BREEZE ? 0.25 : 0.12);
             double veerScale = Math.Clamp(regime.DirectionalSpreadDeg / 17.5, 0.55, 2.8);
             double veerJitter = input.Rng.NextRange(-1.15 * veerScale, 1.15 * veerScale);
-            double maxCorridorSpread = _activeEvent == WeatherEventMode.SEVERE_GALE
+            double maxCorridorSpread = activeEvent == WeatherEventMode.SEVERE_GALE
                 ? Math.Max(26.0, regime.DirectionalSpreadDeg + 10.0)
                 : regime.DirectionalSpreadDeg;
             double clampedOffset = Math.Clamp(offsetFromCorridor + pullToCorridor + veerJitter, -maxCorridorSpread, maxCorridorSpread);
             nextDir = (baseBearing + clampedOffset + 360.0) % 360.0;
         }
 
-        // 2B. Maintain hidden 7-day rolling InternalWeatherQueue (INTERNAL_ONLY, stripped from ScadaSnapshot).
+        // 2B. Maintain hidden 7-day rolling InternalWeatherQueue (INTERNAL_ONLY, persisted in DomainInternal.Weather).
         //     Ingest Chaos weather queue pushes, deterministically replenish out to +7 days (10,080 min),
         //     apply active queued storm effects, and emit standardized <=360-char NWS WATCH/ADVISORY/WARNING bulletins.
         var weatherQueue = MaintainAndEvaluate7DayWeatherQueue(
             prev: prev,
+            prevInternalQueue: prevInternalQueue,
             input: input,
             nextDay: nextDay,
             nextMinuteOfDay: nextMinuteOfDay,
@@ -623,7 +618,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 : MoveToward(prev.CloudCoverPct, Math.Clamp(targetCloudPct, 0.0, 100.0), 0.90),
             1);
 
-        double gustSpread = (_activeEvent == WeatherEventMode.SEVERE_GALE
+        double gustSpread = (activeEvent == WeatherEventMode.SEVERE_GALE
             ? input.Rng.NextRange(1.8, 4.4)
             : input.Rng.NextRange(0.7, 2.3)) * gustScale;
         double nextGust = Math.Max(nextWind, nextWind + gustSpread);
@@ -1303,7 +1298,6 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             RelativeHumidityPct = nextHumidityPct,
             CloudCoverPct = nextCloudCoverPct,
             MapId = prev.MapId,
-            InternalWeatherQueue = weatherQueue,
             ActiveSynopticBearingDeg = Math.Round(nextSynopticBearing, 2),
             SynopticFrontFlipped = nextFrontFlipped,
             RegimePhaseMinutesRemaining = nextRegimePhaseMin,
@@ -1331,12 +1325,33 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                 LastFaultSummary: modState == SupervisionHealthState.ONLINE ? null : $"{mod.DisplayName} reporting {modState}"));
         }
 
+        var nextWeatherInternal = new WeatherInternalState(
+            InternalWeatherQueue: weatherQueue,
+            ActiveEvent: activeEvent,
+            PendingArrivalEvent: pendingArrivalEvent,
+            EventTicksRemaining: Math.Max(0, eventTicksRemaining),
+            CooldownTicksRemaining: Math.Max(0, cooldownTicksRemaining),
+            ForecastAnnounced: forecastAnnounced,
+            SynopticWindOffsetMps: synopticWindOffsetMps,
+            GustPerturbationMps: gustPerturbationMps,
+            DiurnalPhaseShiftHours: diurnalPhaseShiftHours,
+            DiurnalAmplitudeScale: diurnalAmplitudeScale,
+            CycleModifiersInitialized: cycleModifiersInitialized);
+
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,
             OwnerEngine: EngineId,
             ProducedAtTick: input.Tick,
             DeliverAtTick: input.Tick + SimulatedLatencyTicks,
-            StatePatch: world => world with { WeatherSite = nextWeather },
+            StatePatch: world => world with
+            {
+                WeatherSite = nextWeather,
+                DomainInternal = world.SafeDomainInternal with
+                {
+                    Tick = input.Tick,
+                    Weather = nextWeatherInternal
+                }
+            },
             EmittedEvents: emitted,
             ChildSupervisionRecords: wxControllerRecords));
     }
@@ -1434,19 +1449,25 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             }));
     }
 
-    private void AdvanceActiveEventTimers(ISeededRng rng)
+    private void AdvanceActiveEventTimers(
+        ISeededRng rng,
+        ref WeatherEventMode activeEvent,
+        ref WeatherEventMode pendingArrivalEvent,
+        ref int eventTicksRemaining,
+        ref int cooldownTicksRemaining,
+        ref bool forecastAnnounced)
     {
-        if (_activeEvent != WeatherEventMode.NONE)
+        if (activeEvent != WeatherEventMode.NONE)
         {
-            _eventTicksRemaining--;
-            if (_eventTicksRemaining <= 0)
+            eventTicksRemaining--;
+            if (eventTicksRemaining <= 0)
             {
-                if (_activeEvent == WeatherEventMode.FORECAST_PENDING && _pendingArrivalEvent != WeatherEventMode.NONE)
+                if (activeEvent == WeatherEventMode.FORECAST_PENDING && pendingArrivalEvent != WeatherEventMode.NONE)
                 {
                     // Forecast lead time elapsed -> weather system arrives on site!
-                    _activeEvent = _pendingArrivalEvent;
-                    _pendingArrivalEvent = WeatherEventMode.NONE;
-                    _eventTicksRemaining = _activeEvent switch
+                    activeEvent = pendingArrivalEvent;
+                    pendingArrivalEvent = WeatherEventMode.NONE;
+                    eventTicksRemaining = activeEvent switch
                     {
                         WeatherEventMode.LIGHT_RAIN => NextInt(rng, 90, 175),
                         WeatherEventMode.HIGH_WIND_CAUTION => NextInt(rng, 85, 165),
@@ -1459,11 +1480,11 @@ public sealed class WeatherSiteEngine : ISimulationEngine
                     return;
                 }
 
-                var finished = _activeEvent;
-                _activeEvent = WeatherEventMode.NONE;
-                _pendingArrivalEvent = WeatherEventMode.NONE;
-                _forecastAnnounced = false;
-                _cooldownTicksRemaining = finished switch
+                var finished = activeEvent;
+                activeEvent = WeatherEventMode.NONE;
+                pendingArrivalEvent = WeatherEventMode.NONE;
+                forecastAnnounced = false;
+                cooldownTicksRemaining = finished switch
                 {
                     WeatherEventMode.SEVERE_FLOOD => 2880, // ~2 full game days minimum calm after extreme flood
                     WeatherEventMode.SEVERE_RAIN or WeatherEventMode.SEVERE_GALE => 1440, // ~1 full game day
@@ -1480,9 +1501,9 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             return;
         }
 
-        if (_cooldownTicksRemaining > 0)
+        if (cooldownTicksRemaining > 0)
         {
-            _cooldownTicksRemaining--;
+            cooldownTicksRemaining--;
             return;
         }
 
@@ -1508,10 +1529,10 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
         if (nextPending is not null)
         {
-            _activeEvent = WeatherEventMode.FORECAST_PENDING;
-            _pendingArrivalEvent = nextPending.Value;
-            _eventTicksRemaining = NextInt(rng, MinForecastLeadTicks, MaxForecastLeadTicks + 1);
-            _forecastAnnounced = false;
+            activeEvent = WeatherEventMode.FORECAST_PENDING;
+            pendingArrivalEvent = nextPending.Value;
+            eventTicksRemaining = NextInt(rng, MinForecastLeadTicks, MaxForecastLeadTicks + 1);
+            forecastAnnounced = false;
         }
     }
 
@@ -1537,6 +1558,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
 
     private List<ScheduledWeatherQueueEntry> MaintainAndEvaluate7DayWeatherQueue(
         WeatherSiteState prev,
+        IReadOnlyList<ScheduledWeatherQueueEntry> prevInternalQueue,
         EngineTickInput input,
         int nextDay,
         int nextMinuteOfDay,
@@ -1562,7 +1584,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         queuedRoadMultiplier = 1.0;
         approachingStormCloudBoost = 0.0;
 
-        var queue = prev.SafeInternalWeatherQueue
+        var queue = prevInternalQueue
             .Where(e => e.EndTick >= input.Tick - 60L)
             .ToList();
 

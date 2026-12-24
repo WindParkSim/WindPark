@@ -302,6 +302,48 @@ public sealed class InspectionTrackerTests
         });
     }
 
+    [Fact]
+    public void ProjectedLiveWorld_PreservesHeaterHvacAndDieselCmmsRuntimeHourMeters_InInspectionTrackerCatalog()
+    {
+        string dataDir = WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory();
+        var bundle = WindPark.Core.Presets.MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var baseWorld = WindPark.Core.Presets.MapPresetLoader.CreateInitialWorld(bundle);
+        var megaModel = bundle.TurbineModels["mega-onshore-7p5mw"]; // HasBladeHeaterSystem + ACTIVE_HVAC_CHILLER
+
+        var t0 = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            ModelId = megaModel.ModelId,
+            BladeHeaterHoursSinceService = 142.0,
+            HvacHoursSinceLastService = 318.0
+        };
+        var world = baseWorld with
+        {
+            TurbineFleet = baseWorld.TurbineFleet with
+            {
+                Turbines = baseWorld.TurbineFleet.Turbines.Select((t, i) => i == 0 ? t0 : t).ToList()
+            },
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                DieselHoursSinceLastService = 85.0
+            }
+        };
+
+        var projected = WindPark.Adapters.SnapshotProjector.ScadaSnapshotProjector.Project(world, [], []);
+        var rows = InspectionTrackerCatalog.BuildRows(
+            projected,
+            Array.Empty<CustomInspectionTracker>(),
+            bundle.TurbineModels,
+            groupFleetSweeps: false);
+
+        var htrSvc = Assert.Single(rows, r => r.RowKey == $"builtin:{t0.TurbineId}:blade-heater-service");
+        var hvacSvc = Assert.Single(rows, r => r.RowKey == $"builtin:{t0.TurbineId}:hvac-service");
+        var dieselSvc = Assert.Single(rows, r => r.RowKey == "builtin:SUB-001:diesel-service");
+
+        Assert.Equal("142 hr run", htrSvc.LastTestDisplay);
+        Assert.Equal("318 hr run", hvacSvc.LastTestDisplay);
+        Assert.Equal("85 hr run", dieselSvc.LastTestDisplay);
+    }
+
     private static TurbineModelPreset BuildModelPreset(string modelId, TurbineModelCapabilities caps) =>
         new(
             SchemaVersion: "0.1.0",

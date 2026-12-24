@@ -324,64 +324,6 @@
           "description": "True during an extremely rare armed assault emergency until Police declare all-clear."
         }
       }
-    },
-    "internalWeatherQueue": {
-      "type": "array",
-      "description": "INTERNAL_ONLY 7-day rolling weather queue persisted for determinism and strictly stripped from ScadaSnapshot by ScadaSnapshotProjector. Portions are revealed to the player solely via NWS SCADA WX alarms (72h WATCH / 24h ADVISORY / Arrival WARNING) or a Local Weather Bureau 72-Hour Forecast briefing.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "entryId",
-          "hazardKind",
-          "isMajorStorm",
-          "startTick",
-          "endTick",
-          "peakWindMps",
-          "peakGustMps",
-          "peakPrecipMmph",
-          "tempDeltaC",
-          "humidityPct",
-          "cloudCoverPct"
-        ],
-        "properties": {
-          "entryId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
-          "hazardKind": {
-            "type": "string",
-            "enum": [
-              "TORNADO",
-              "HURRICANE_NOR_EASTER",
-              "SEVERE_THUNDERSTORM",
-              "WINTER_BLIZZARD_ICE",
-              "EXCESSIVE_HEAT_WAVE",
-              "HABOOB_DUST_STORM",
-              "FLASH_FLOOD",
-              "WILDFIRE_SMOKE_RED_FLAG",
-              "HIGH_WIND_GALE",
-              "RAIN_FRONT",
-              "CLEAR_SYNOPTIC_WINDOW"
-            ]
-          },
-          "sourceEventOrWrenchId": {
-            "oneOf": [
-              { "type": "string" },
-              { "type": "null" }
-            ]
-          },
-          "isMajorStorm": { "type": "boolean" },
-          "startTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
-          "endTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
-          "peakWindMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-          "peakGustMps": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-          "peakPrecipMmph": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-          "tempDeltaC": { "type": "number", "minimum": -40, "maximum": 35 },
-          "humidityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
-          "cloudCoverPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
-          "watchIssued": { "type": "boolean" },
-          "advisoryIssued": { "type": "boolean" },
-          "warningIssued": { "type": "boolean" }
-        }
-      }
     }
   }
 }

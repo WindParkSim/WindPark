@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
@@ -9,11 +10,20 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.4.0";
+    public const string CurrentSchemaVersion = "0.5.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if (document.State is null
+            || document.State.WeatherSite is null
+            || document.State.TurbineFleet?.Turbines is null
+            || document.State.PlantBessGrid is null
+            || document.State.WorkEmergency is null
+            || document.State.ChaosInternal is null)
+        {
+            throw new InvalidDataException("Save file is missing required simulation world state slices.");
+        }
 
         var wx = document.State.WeatherSite;
         var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
@@ -165,25 +175,23 @@ public static class SaveGameMigrator
 
         // BL-104 & BL-116: Normalize cumulative backup diesel lifespan & starting battery voltage on legacy saves cleanly.
         var dieselPlant = nextState.PlantBessGrid;
-        double normalizedLifespan = dieselPlant.DieselLifespanPct <= 0.0
+        double rawDieselLifespan = nextState.DomainInternal?.PlantBessGrid?.DieselLifespanPct ?? 100.0;
+        double normalizedLifespan = rawDieselLifespan <= 0.0
             && dieselPlant.DieselTotalRuntimeHours <= 0.0
             && !dieselPlant.DieselFailedToStartLocked
             ? 100.0
-            : Math.Clamp(dieselPlant.DieselLifespanPct, 0.0, 100.0);
+            : Math.Clamp(rawDieselLifespan, 0.0, 100.0);
         double normalizedBattV = dieselPlant.DieselStarterBatteryVoltageV <= 0.0
             ? DispatchPricingPolicy.DieselStarterBatteryNominalV
             : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
         var dieselSubTel = dieselPlant.BessSubstationTelemetry;
         bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
-        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6
-            || Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6
-            || subTelBattNeedsBackfill)
+        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6 || subTelBattNeedsBackfill)
         {
             nextState = nextState with
             {
                 PlantBessGrid = dieselPlant with
                 {
-                    DieselLifespanPct = normalizedLifespan,
                     DieselStarterBatteryVoltageV = normalizedBattV,
                     BessSubstationTelemetry = subTelBattNeedsBackfill
                         ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
@@ -191,6 +199,66 @@ public static class SaveGameMigrator
                 }
             };
         }
+
+        // BL-135 Phase 2: Normalize compile-time firewalled DomainInternalState (0.4.0 JSON saves are pre-lifted by PreMigrateRawJsonNode).
+        var existingDom = nextState.DomainInternal;
+        var existingWxInt = existingDom?.Weather;
+        var normalizedWxInternal = existingWxInt is not null
+            ? existingWxInt with
+            {
+                InternalWeatherQueue = existingWxInt.InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>(),
+                EventTicksRemaining = Math.Max(0, existingWxInt.EventTicksRemaining),
+                CooldownTicksRemaining = Math.Max(0, existingWxInt.CooldownTicksRemaining),
+                DiurnalAmplitudeScale = existingWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : existingWxInt.DiurnalAmplitudeScale
+            }
+            : WeatherInternalState.Default;
+
+        double rawDieselHealth = existingDom?.PlantBessGrid?.DieselHealthPct ?? 100.0;
+        double rawDemandNoise = existingDom?.PlantBessGrid?.DemandNoiseOffsetRatio ?? 0.0;
+        var normalizedPlantInternal = new PlantBessGridInternalState(
+            DieselHealthPct: Math.Clamp(rawDieselHealth, 0.0, 100.0),
+            DieselLifespanPct: normalizedLifespan,
+            DemandNoiseOffsetRatio: Math.Clamp(rawDemandNoise, -0.05, 0.05));
+
+        var normalizedTurbineInternal = new Dictionary<string, TurbineInternalState>(
+            nextState.TurbineFleet.Turbines.Count,
+            StringComparer.OrdinalIgnoreCase);
+        if (existingDom?.Turbines is not null)
+        {
+            foreach (var kv in existingDom.Turbines)
+            {
+                if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value is null)
+                {
+                    continue;
+                }
+
+                normalizedTurbineInternal[kv.Key.Trim()] = new TurbineInternalState(
+                    BearingMicroPittingStage: Math.Clamp(kv.Value.BearingMicroPittingStage, 0.0, 100.0),
+                    YawBackupBatteryHealthPct: Math.Clamp(kv.Value.YawBackupBatteryHealthPct, 0.0, 100.0),
+                    SubsurfaceDelaminationLatent: kv.Value.SubsurfaceDelaminationLatent,
+                    PitchSealSeepageRate: Math.Clamp(kv.Value.PitchSealSeepageRate, 0.0, 1.0),
+                    LpsReceptorIntegrityPct: Math.Clamp(kv.Value.LpsReceptorIntegrityPct, 0.0, 100.0));
+            }
+        }
+
+        foreach (var t in nextState.TurbineFleet.Turbines)
+        {
+            if (!normalizedTurbineInternal.ContainsKey(t.TurbineId))
+            {
+                normalizedTurbineInternal[t.TurbineId] = TurbineInternalState.Default;
+            }
+        }
+
+        nextState = nextState with
+        {
+            DomainInternal = new DomainInternalState(
+                SchemaVersion: "0.5.0",
+                Tick: nextState.Tick,
+                VisibilityClassification: "INTERNAL_ONLY",
+                Weather: normalizedWxInternal,
+                PlantBessGrid: normalizedPlantInternal,
+                Turbines: normalizedTurbineInternal)
+        };
 
         // BL-115: Reconcile plant sensor 4-tier linkage (migrating legacy SUB-001 diesel sensors to GEN-001 / GEN-001-RTU-AUX).
         var sensorPlant = nextState.PlantBessGrid;
@@ -231,6 +299,230 @@ public static class SaveGameMigrator
         };
 
         return current;
+    }
+
+    /// <summary>
+    /// Pre-deserialization JSON AST forward-migrator (0.4.0 -> 0.5.0, BL-135 Phase 2).
+    /// Lifts legacy hidden fields from public domain JSON objects into <c>state.domainInternal</c>
+    /// before <see cref="System.Text.Json.JsonSerializer"/> binds strongly typed C# records,
+    /// guaranteeing 0.4.0 saves remain loadable even after legacy hidden properties are removed at compile time.
+    /// </summary>
+    public static void PreMigrateRawJsonNode(JsonNode? root)
+    {
+        if (root is not JsonObject rootObj || !TryGetObject(rootObj, "state", out var stateObj))
+        {
+            return;
+        }
+
+        long tick = TryGetInt64(stateObj, "tick", out long stTick)
+            ? stTick
+            : (TryGetInt64(rootObj, "currentTick", out long curTick) ? curTick : 0L);
+
+        if (!TryGetObject(stateObj, "domainInternal", out var domainObj))
+        {
+            domainObj = new JsonObject();
+            stateObj["domainInternal"] = domainObj;
+        }
+
+        if (!ContainsKeyIgnoreCase(domainObj, "schemaVersion"))
+        {
+            domainObj["schemaVersion"] = "0.5.0";
+        }
+        if (!ContainsKeyIgnoreCase(domainObj, "tick"))
+        {
+            domainObj["tick"] = Math.Max(0L, tick);
+        }
+        if (!ContainsKeyIgnoreCase(domainObj, "visibilityClassification"))
+        {
+            domainObj["visibilityClassification"] = "INTERNAL_ONLY";
+        }
+
+        // 1. Lift state.weatherSite.internalWeatherQueue -> state.domainInternal.weather.internalWeatherQueue
+        if (!TryGetObject(domainObj, "weather", out var wxIntObj))
+        {
+            wxIntObj = new JsonObject();
+            domainObj["weather"] = wxIntObj;
+        }
+
+        if (!ContainsKeyIgnoreCase(wxIntObj, "internalWeatherQueue"))
+        {
+            if (TryGetObject(stateObj, "weatherSite", out var wxObj)
+                && TryGetArray(wxObj, "internalWeatherQueue", out var legacyQueue))
+            {
+                wxIntObj["internalWeatherQueue"] = legacyQueue.DeepClone();
+            }
+            else
+            {
+                wxIntObj["internalWeatherQueue"] = new JsonArray();
+            }
+        }
+
+        // 2. Lift state.plantBessGrid.{dieselHealthPct, dieselLifespanPct} -> state.domainInternal.plantBessGrid
+        if (!TryGetObject(domainObj, "plantBessGrid", out var plantIntObj))
+        {
+            plantIntObj = new JsonObject();
+            domainObj["plantBessGrid"] = plantIntObj;
+        }
+
+        TryGetObject(stateObj, "plantBessGrid", out var plantObj);
+        if (!ContainsKeyIgnoreCase(plantIntObj, "dieselHealthPct"))
+        {
+            double health = plantObj is not null && TryGetDouble(plantObj, "dieselHealthPct", out double h) ? h : 100.0;
+            plantIntObj["dieselHealthPct"] = health;
+        }
+        if (!ContainsKeyIgnoreCase(plantIntObj, "dieselLifespanPct"))
+        {
+            double lifespan = plantObj is not null && TryGetDouble(plantObj, "dieselLifespanPct", out double l) ? l : 100.0;
+            plantIntObj["dieselLifespanPct"] = lifespan;
+        }
+        if (!ContainsKeyIgnoreCase(plantIntObj, "demandNoiseOffsetRatio"))
+        {
+            plantIntObj["demandNoiseOffsetRatio"] = 0.0;
+        }
+
+        // 3. Lift per-turbine hidden wear/defect/seepage/LPS/yaw-battery fields -> state.domainInternal.turbines[turbineId]
+        if (!TryGetObject(domainObj, "turbines", out var turbinesIntObj))
+        {
+            turbinesIntObj = new JsonObject();
+            domainObj["turbines"] = turbinesIntObj;
+        }
+
+        if (TryGetObject(stateObj, "turbineFleet", out var fleetObj)
+            && TryGetArray(fleetObj, "turbines", out var turbinesArr))
+        {
+            foreach (var item in turbinesArr)
+            {
+                if (item is not JsonObject tObj
+                    || !TryGetString(tObj, "turbineId", out string? rawTid)
+                    || string.IsNullOrWhiteSpace(rawTid))
+                {
+                    continue;
+                }
+
+                string tid = rawTid.Trim();
+                if (ContainsKeyIgnoreCase(turbinesIntObj, tid))
+                {
+                    continue;
+                }
+
+                turbinesIntObj[tid] = new JsonObject
+                {
+                    ["bearingMicroPittingStage"] = TryGetDouble(tObj, "bearingMicroPittingStage", out double bmp) ? bmp : 0.0,
+                    ["yawBackupBatteryHealthPct"] = TryGetDouble(tObj, "yawBackupBatteryHealthPct", out double ybh) ? ybh : 100.0,
+                    ["subsurfaceDelaminationLatent"] = TryGetBool(tObj, "subsurfaceDelaminationLatent", out bool sdl) && sdl,
+                    ["pitchSealSeepageRate"] = TryGetDouble(tObj, "pitchSealSeepageRate", out double pssr) ? pssr : 0.0,
+                    ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0
+                };
+            }
+        }
+    }
+
+    private static bool ContainsKeyIgnoreCase(JsonObject obj, string key)
+    {
+        if (obj.ContainsKey(key)) return true;
+        foreach (var kv in obj)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool TryGetNodeCaseInsensitive(JsonObject obj, string key, out JsonNode? value)
+    {
+        if (obj.TryGetPropertyValue(key, out value))
+        {
+            return value is not null;
+        }
+
+        foreach (var kv in obj)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                value = kv.Value;
+                return value is not null;
+            }
+        }
+
+        value = null;
+        return false;
+    }
+
+    private static bool TryGetObject(JsonObject parent, string key, out JsonObject result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node) && node is JsonObject obj)
+        {
+            result = obj;
+            return true;
+        }
+        result = null!;
+        return false;
+    }
+
+    private static bool TryGetArray(JsonObject parent, string key, out JsonArray result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node) && node is JsonArray arr)
+        {
+            result = arr;
+            return true;
+        }
+        result = null!;
+        return false;
+    }
+
+    private static bool TryGetString(JsonObject parent, string key, out string? result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node)
+            && node is JsonValue val
+            && val.TryGetValue<string>(out string? s))
+        {
+            result = s;
+            return true;
+        }
+        result = null;
+        return false;
+    }
+
+    private static bool TryGetDouble(JsonObject parent, string key, out double result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node)
+            && node is JsonValue val
+            && val.TryGetValue<double>(out double d)
+            && double.IsFinite(d))
+        {
+            result = d;
+            return true;
+        }
+        result = 0.0;
+        return false;
+    }
+
+    private static bool TryGetInt64(JsonObject parent, string key, out long result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node)
+            && node is JsonValue val
+            && val.TryGetValue<long>(out long l))
+        {
+            result = l;
+            return true;
+        }
+        result = 0L;
+        return false;
+    }
+
+    private static bool TryGetBool(JsonObject parent, string key, out bool result)
+    {
+        if (TryGetNodeCaseInsensitive(parent, key, out var node)
+            && node is JsonValue val
+            && val.TryGetValue<bool>(out bool b))
+        {
+            result = b;
+            return true;
+        }
+        result = false;
+        return false;
     }
 
     public static SaveSessionBuffers CreateEmptySessionBuffers() =>

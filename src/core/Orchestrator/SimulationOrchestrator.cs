@@ -95,7 +95,11 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         Dictionary<EngineId, double>? engineTimings = _enableTickProfiling ? new Dictionary<EngineId, double>(5) : null;
 
         long nextTick = _store.Snapshot.Tick + 1;
-        _store.Commit(s => s with { Tick = nextTick });
+        _store.Commit(s => s with
+        {
+            Tick = nextTick,
+            DomainInternal = s.SafeDomainInternal with { Tick = nextTick }
+        });
 
         // Stage 2: Drain queued commands for this tick.
         var tickCommands = new List<CommandEnvelope>();

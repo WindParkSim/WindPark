@@ -53,26 +53,14 @@ public static class ScadaSnapshotProjector
             ActiveAlarmCount: playerAlarms.Count,
             CriticalAlarmCount: playerAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY));
 
-        // Strip INTERNAL_ONLY 7-day weather queue before projecting to player-visible SCADA snapshot!
-        var projectedWeather = world.WeatherSite.InternalWeatherQueue is null
-            ? world.WeatherSite
-            : world.WeatherSite with { InternalWeatherQueue = null };
-
-        // Strip INTERNAL_ONLY hidden subsystem wear counters before projecting to player-visible SCADA snapshot!
-        var projectedFleet = world.TurbineFleet with
-        {
-            Turbines = world.TurbineFleet.Turbines
-                .Select(static t => t.BladeHeaterHoursSinceService > 0.0 || t.HvacHoursSinceLastService > 0.0 || t.BearingMicroPittingStage > 0.0 || t.YawBackupBatteryHealthPct < 100.0
-                    ? t with { BladeHeaterHoursSinceService = 0.0, HvacHoursSinceLastService = 0.0, BearingMicroPittingStage = 0.0, YawBackupBatteryHealthPct = 100.0 }
-                    : t)
-                .ToList()
-        };
-
+        // Compile-time Visibility Firewall (BL-135 Phase 2): ChaosInternalState and DomainInternalState
+        // live strictly on SimulationWorldState outside ScadaSnapshot, so public domain slices project
+        // directly with zero per-tick 48-turbine cloning!
         return new ScadaSnapshot(
             SchemaVersion: "0.2.0",
             Tick: world.Tick,
-            WeatherSite: projectedWeather,
-            TurbineFleet: projectedFleet,
+            WeatherSite: world.WeatherSite,
+            TurbineFleet: world.TurbineFleet,
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
             ActiveAlarms: playerAlarms,

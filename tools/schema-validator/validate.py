@@ -26,9 +26,11 @@ DEMO_SCREENSHOTS_DIR = REPO_ROOT / "tools" / "demo-screenshots"
 EXPECTED_DRAFT = "https://json-schema.org/draft/2020-12/schema"
 FORBIDDEN_SCADA_TOKENS = (
     "chaos-engine.schema.json",
+    "domain-internal.schema.json",
     "event.schema.json",
     "wrench.schema.json",
     "chaosInternal",
+    "domainInternal",
     "trueRootCause",
     "pacingBudget",
     "causalGraphId",
@@ -279,9 +281,15 @@ def validate_chaos_firewall(schema_cache: dict[Path, Any], errs: ValidationError
             errs.add("Chaos Firewall violation: CHAOS_ENGINE must not appear in command-envelope targetEngine enum")
 
     if chaos_path in schema_cache:
-        vis = schema_cache[chaos_path].get("properties", {}).get("visibilityClassification", {}).get("const")
-        if vis != "INTERNAL_ONLY":
+        vis = chaos_path_vis = schema_cache[chaos_path].get("properties", {}).get("visibilityClassification", {}).get("const")
+        if chaos_path_vis != "INTERNAL_ONLY":
             errs.add("Chaos Firewall violation: chaos-engine.schema.json must declare visibilityClassification const INTERNAL_ONLY")
+
+    domain_internal_path = (SCHEMAS_DIR / "domains" / "domain-internal.schema.json").resolve()
+    if domain_internal_path in schema_cache:
+        dom_vis = schema_cache[domain_internal_path].get("properties", {}).get("visibilityClassification", {}).get("const")
+        if dom_vis != "INTERNAL_ONLY":
+            errs.add("Chaos Firewall violation: domain-internal.schema.json must declare visibilityClassification const INTERNAL_ONLY")
 
 
 def validate_skills(errs: ValidationErrorList) -> int:

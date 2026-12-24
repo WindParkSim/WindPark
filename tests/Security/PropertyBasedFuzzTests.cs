@@ -188,7 +188,7 @@ public sealed class PropertyBasedFuzzTests
     public bool DiagnosticSanitizer_NeverLeaksProfilePathsOrChaosTokens(NonEmptyString suffix)
     {
         string safeUser = "PlaytesterFuzzUser";
-        string sample = $"C:\\Users\\{safeUser}\\{suffix.Get}\nchaosInternal={suffix.Get}\ntrueRootCause={suffix.Get}";
+        string sample = $"C:\\Users\\{safeUser}\\{suffix.Get}\nchaosInternal={suffix.Get}\ndomainInternal={suffix.Get}\ntrueRootCause={suffix.Get}";
         string scrubbed = DiagnosticSanitizer.SanitizeText(
             sample,
             userProfileOverride: $@"C:\Users\{safeUser}",
@@ -197,6 +197,7 @@ public sealed class PropertyBasedFuzzTests
 
         return !scrubbed.Contains(safeUser, StringComparison.OrdinalIgnoreCase)
             && !scrubbed.Contains("chaosInternal", StringComparison.OrdinalIgnoreCase)
+            && !scrubbed.Contains("domainInternal", StringComparison.OrdinalIgnoreCase)
             && !scrubbed.Contains("trueRootCause", StringComparison.OrdinalIgnoreCase);
     }
 

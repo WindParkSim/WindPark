@@ -15,6 +15,7 @@ public static partial class DiagnosticSanitizer
     private static readonly string[] ForbiddenChaosTokens =
     [
         "chaosInternal",
+        "domainInternal",
         "trueRootCause",
         "pacingBudget",
         "causalGraphId"

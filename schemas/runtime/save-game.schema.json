@@ -25,13 +25,14 @@
     "state": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["weatherSite", "turbineFleet", "plantBessGrid", "workEmergency", "chaosInternal"],
+      "required": ["weatherSite", "turbineFleet", "plantBessGrid", "workEmergency", "chaosInternal", "domainInternal"],
       "properties": {
         "weatherSite": { "$ref": "../domains/weather-site.schema.json" },
         "turbineFleet": { "$ref": "../domains/turbine.schema.json" },
         "plantBessGrid": { "$ref": "../domains/plant-bess-grid.schema.json" },
         "workEmergency": { "$ref": "../domains/work-emergency.schema.json" },
-        "chaosInternal": { "$ref": "../domains/chaos-engine.schema.json" }
+        "chaosInternal": { "$ref": "../domains/chaos-engine.schema.json" },
+        "domainInternal": { "$ref": "../domains/domain-internal.schema.json" }
       }
     },
     "historianSummary": {

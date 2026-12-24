@@ -51,12 +51,16 @@ public sealed class DieselGenBreakerAndLotoTests
                 UtilityBlackoutActive = utilityBlackout,
                 AuxBusSource = auxBusSource,
                 DieselFuelReservePct = 100.0,
-                DieselLifespanPct = dieselLifespanPct,
-                DieselHealthPct = dieselHealthPct,
                 DieselHoursSinceLastService = dieselServiceHours,
                 DieselFailedToStartLocked = dieselLocked,
                 DieselStarterBatteryVoltageV = dieselStarterBattV,
                 ElectricalAssets = assets
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = new PlantBessGridInternalState(
+                    DieselHealthPct: dieselHealthPct,
+                    DieselLifespanPct: dieselLifespanPct)
             }
         };
 
@@ -204,7 +208,7 @@ public sealed class DieselGenBreakerAndLotoTests
         Assert.True(wo.RequiresLoto);
         Assert.Equal(LotoScope.ELECTRICAL_ASSET, wo.LotoScope);
         Assert.NotEqual(WorkOrderStatus.COMPLETED, wo.Status);
-        Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.DieselLifespanPct);
+        Assert.Equal(0.0, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);
 
         // Isolate + engage Electrical LOTO on GEN-001 -> overhaul proceeds and restores full lifespan/health/battery
         orch.EnqueueCommand(new CommandEnvelope(
@@ -224,8 +228,8 @@ public sealed class DieselGenBreakerAndLotoTests
 
         Assert.NotNull(overhaulDone);
         Assert.Equal("AUX-106", overhaulDone!.AlarmCode);
-        Assert.Equal(100.0, orch.CurrentState.PlantBessGrid.DieselLifespanPct);
-        Assert.Equal(100.0, orch.CurrentState.PlantBessGrid.DieselHealthPct);
+        Assert.Equal(100.0, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);
+        Assert.Equal(100.0, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct);
         Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.DieselHoursSinceLastService);
         Assert.False(orch.CurrentState.PlantBessGrid.DieselFailedToStartLocked);
         Assert.True(orch.CurrentState.PlantBessGrid.DieselStarterBatteryVoltageV >= 26.0);

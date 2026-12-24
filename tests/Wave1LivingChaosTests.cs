@@ -189,7 +189,7 @@ public sealed class Wave1LivingChaosTests
         var saveDoc = session.BuildSaveDocument("slot-3");
         string serialized = SaveGameSerializer.Serialize(saveDoc);
         var deserialized = SaveGameSerializer.Deserialize(serialized);
-        Assert.Equal("0.4.0", deserialized.SchemaVersion);
+        Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, deserialized.SchemaVersion);
         Assert.Equal("nebraska-great-plains", deserialized.MapId);
         Assert.NotNull(deserialized.State.ChaosInternal.EventTrackers);
         Assert.Contains(deserialized.State.ChaosInternal.EventTrackers!, t => t.EventId == "brush-wildfire-front" && t.TriggerCount == 1);

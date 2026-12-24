@@ -79,10 +79,10 @@ public sealed class PredictiveOilDebrisCmsTests
         Assert.NotNull(vib201Tick);
         Assert.True(gear205Tick < vib201Tick, $"Expected leading GEAR-205 (tick {gear205Tick}) strictly earlier than VIB-201 (tick {vib201Tick})");
 
-        // Snapshot projector MUST strip INTERNAL_ONLY BearingMicroPittingStage
+        // Compile-time firewall: BearingMicroPittingStage lives strictly in DomainInternalState and never in ScadaSnapshot
         var snap = ScadaSnapshotProjector.Project(world, [], []);
-        Assert.True(world.TurbineFleet.Turbines[0].BearingMicroPittingStage > 45.0);
-        Assert.Equal(0.0, snap.TurbineFleet.Turbines[0].BearingMicroPittingStage);
+        Assert.True(world.SafeDomainInternal.GetTurbine("TUR-001").BearingMicroPittingStage > 45.0);
+        Assert.DoesNotContain("bearingMicroPittingStage", System.Text.Json.JsonSerializer.Serialize(snap), StringComparison.OrdinalIgnoreCase);
 
         // Preventive pw-gearbox-oil-flush resets micro-pitting & ferrous debris
         var flushEv = new EventEnvelope(
@@ -105,8 +105,9 @@ public sealed class PredictiveOilDebrisCmsTests
         var flushOut = await engine.ExecuteTickAsync(
             new EngineTickInput(99, 10, world with { TurbineFleet = world.TurbineFleet with { Turbines = [world.TurbineFleet.Turbines[0] with { ParkedByOperator = true }] } }, [], [flushEv], new DeterministicRng(73099UL, "engine-turbine-subsystems", 99)),
             CancellationToken.None);
-        var flushed = flushOut.StatePatch!(world).TurbineFleet.Turbines[0];
-        Assert.Equal(0.0, flushed.BearingMicroPittingStage);
+        var flushedWorld = flushOut.StatePatch!(world);
+        var flushed = flushedWorld.TurbineFleet.Turbines[0];
+        Assert.Equal(0.0, flushedWorld.SafeDomainInternal.GetTurbine("TUR-001").BearingMicroPittingStage);
         Assert.Equal(8.0, flushed.SafeTelemetry.OilDebrisPpm);
         Assert.Equal(0.35, flushed.SafeTelemetry.LubeFilterDeltaPBar);
         Assert.Contains(flushOut.EmittedEvents, e => e.AlarmCode == "GEAR-105");
