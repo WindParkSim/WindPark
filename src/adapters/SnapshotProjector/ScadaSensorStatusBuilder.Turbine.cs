@@ -503,15 +503,14 @@ public static partial class ScadaSensorStatusBuilder
         list.Add(MakeSensor(
             $"{uid}-NAC-ANEM", "Weather",
             $"Nacelle Ultrasonic Anemometer ({uid})",
-            converterCommsLost ? ScadaSensorHealthLevel.COMMS_LOSS : nacWindLevel,
-            converterCommsLost ? "COMMS LOSS" : nacWindLevel.ToString(),
+            nacWindLevel,
+            nacWindLevel.ToString(),
             baseMs: 420, jitterMs: 65, tick,
             owner: EngineId.TURBINE_SUBSYSTEMS,
             hostEntityId: uid,
             numericVal: localWind,
             valDisplay: $"{localWind:F1} m/s",
             healthMap,
-            forceTimeout: converterCommsLost,
             componentKey: "rotor"));
 
         // --- CONVERTER DC-LINK, POWER FACTOR, SYNCHROSCOPE, LIQUID COOLING & PAD-MOUNT XFMR ---

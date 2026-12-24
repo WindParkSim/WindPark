@@ -16,6 +16,11 @@ public static class CommandRouter
             return new CommandValidationResult(false, "CommandId is required.");
         }
 
+        if (command.IssuedAtTick < 0)
+        {
+            return new CommandValidationResult(false, "IssuedAtTick must be non-negative.");
+        }
+
         if (command.TargetEngine == EngineId.CHAOS_ENGINE)
         {
             return new CommandValidationResult(false, "CHAOS_ENGINE is hidden and cannot be commanded.");
