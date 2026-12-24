@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
@@ -24,11 +25,15 @@ public partial class SensorDetailWindow : Window
         _session = session;
         _viewModel = new SensorDetailViewModel(session, sensorId, debugUiEnabled);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snapshot =>
-        {
-            _viewModel.RefreshFromSnapshot(snapshot);
-            RenderHistoryGraph();
-        });
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            snapshot =>
+            {
+                _viewModel.RefreshFromSnapshot(snapshot);
+                RenderHistoryGraph();
+            },
+            perfMetric: WindParkPerfMetric.UiRefreshSensorDetailMs,
+            trackOpenConsoleWindow: true);
 
         Loaded += (_, _) => RenderHistoryGraph();
         _session.SnapshotUpdated += OnSnapshotUpdated;

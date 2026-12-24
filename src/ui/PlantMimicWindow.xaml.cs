@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
@@ -44,14 +45,19 @@ public partial class PlantMimicWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(33)
         };
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snapshot =>
-        {
-            _latestSnapshot = snapshot;
-            RenderLatest();
-        });
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            snapshot =>
+            {
+                _latestSnapshot = snapshot;
+                RenderLatest();
+            },
+            perfMetric: WindParkPerfMetric.UiRefreshMimicMs,
+            trackOpenConsoleWindow: true);
         _lastAnimTimestamp = Stopwatch.GetTimestamp();
         _animationTimer.Tick += (_, _) =>
         {
+            using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMimicAnimMs);
             long now = Stopwatch.GetTimestamp();
             double dt = (now - _lastAnimTimestamp) / (double)Stopwatch.Frequency;
             _lastAnimTimestamp = now;

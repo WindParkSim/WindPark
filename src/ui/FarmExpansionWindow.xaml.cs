@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -26,11 +27,15 @@ public partial class FarmExpansionWindow : Window
             _vm.HighlightedTurbineId = initialTurbineId;
         }
         DataContext = _vm;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, snap =>
-        {
-            _vm.RefreshFromSnapshot(snap);
-            RebuildTurbineRetrofitMatrixColumns();
-        });
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            snap =>
+            {
+                _vm.RefreshFromSnapshot(snap);
+                RebuildTurbineRetrofitMatrixColumns();
+            },
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
 
         RebuildTurbineRetrofitMatrixColumns();
         DialogSizeMemory.Attach(this, "FarmExpansionWindow");

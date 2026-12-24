@@ -24,6 +24,10 @@
     Captures before/after dotnet-gcdump heap snapshots across a 60s manual sequence and reports top growing retained types.
 
 .EXAMPLE
+    .\tools\Profile-WindPark.ps1 -Mode Launch -LoadSlot slot-1 -Speed 50 -DurationSeconds 25 -Label "slot1-50x-baseline"
+    Launches WindPark directly into save slot-1 (read-only, zero save mutation) at 50x speed, captures CPU stacks + System.Runtime + WindPark-Perf counters, and exits cleanly.
+
+.EXAMPLE
     .\tools\Profile-WindPark.ps1 -Mode Compare -Before dist/perf-reports/<before> -After dist/perf-reports/<after>
     Prints and saves a side-by-side Before vs. After Markdown + JSON performance delta report.
 #>
@@ -49,11 +53,14 @@ param(
     # Freeform description of what scenario or manual actions you performed during the capture.
     [string]$Note = "",
 
-    # Stress mode parameters (uses --stress-test which locks requested speed without alarm auto-slowdown).
+    # Stress / Launch mode parameters (--stress-test locks requested speed without alarm auto-slowdown).
     [ValidateSet(1, 10, 50, 100)]
     [int]$Speed = 100,
     [switch]$Mimic,
     [string]$Seed = "",
+
+    # Dev-only reproducible save-slot launch target for -Mode Launch (read-only; passes --load-slot=<id>).
+    [string]$LoadSlot = "",
 
     # Optional build configuration and extra CLI arguments for -Mode Launch.
     [ValidateSet("Release", "Debug")]
@@ -78,7 +85,7 @@ param(
     [string]$After = "",
     [string]$CompareOut = "",
 
-    # Automatically install missing global dotnet-trace / dotnet-counters / dotnet-gcdump tools.
+    # Automatically restore local manifest tools or install missing global diagnostic tools.
     [switch]$InstallTools
 )
 
@@ -90,6 +97,9 @@ $AnalyzerScript = Join-Path $RepoRoot "tools\perf\analyze_perf.py"
 $AppProject = Join-Path $RepoRoot "src\app\WindPark.App.csproj"
 $AppExe = Join-Path $RepoRoot "src\app\bin\$Configuration\net10.0-windows\WindPark.exe"
 $DotnetToolsDir = Join-Path $env:USERPROFILE ".dotnet\tools"
+$LocalToolManifest = Join-Path $RepoRoot ".config\dotnet-tools.json"
+$script:LocalToolsRestored = $false
+$script:LocalToolsAvailable = $false
 
 function Format-TraceDuration {
     param([int]$Seconds)
@@ -97,19 +107,68 @@ function Format-TraceDuration {
     return "{0:D2}:{1:D2}:{2:D2}:{3:D2}" -f $ts.Days, $ts.Hours, $ts.Minutes, $ts.Seconds
 }
 
+function Ensure-LocalToolManifestRestored {
+    if ($script:LocalToolsRestored) {
+        return $script:LocalToolsAvailable
+    }
+    $script:LocalToolsRestored = $true
+    if (-not (Test-Path $LocalToolManifest)) {
+        $script:LocalToolsAvailable = $false
+        return $false
+    }
+
+    Push-Location $RepoRoot
+    try {
+        $null = & dotnet tool list 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            # Attempt lazy local restore so repo-pinned versions are always ready without polluting global PATH.
+            & dotnet tool restore --verbosity quiet 2>$null | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                $script:LocalToolsAvailable = $true
+                return $true
+            }
+        }
+    }
+    catch {
+        $script:LocalToolsAvailable = $false
+    }
+    finally {
+        Pop-Location
+    }
+
+    $script:LocalToolsAvailable = $false
+    return $false
+}
+
 function Resolve-DiagnosticTool {
     param(
         [string]$ToolName,
         [switch]$AllowInstall
     )
+    if (Ensure-LocalToolManifestRestored) {
+        return @{
+            FilePath   = "dotnet"
+            PrefixArgs = @("tool", "run", $ToolName, "--")
+            Display    = "dotnet tool run $ToolName"
+        }
+    }
+
     $exeName = "$ToolName.exe"
     $inToolsDir = Join-Path $DotnetToolsDir $exeName
     if (Test-Path $inToolsDir) {
-        return $inToolsDir
+        return @{
+            FilePath   = $inToolsDir
+            PrefixArgs = @()
+            Display    = $inToolsDir
+        }
     }
     $cmd = Get-Command $ToolName -ErrorAction SilentlyContinue
     if ($cmd) {
-        return $cmd.Source
+        return @{
+            FilePath   = $cmd.Source
+            PrefixArgs = @()
+            Display    = $cmd.Source
+        }
     }
     if ($AllowInstall) {
         Write-Host "==> Installing global .NET diagnostic tool '$ToolName'..." -ForegroundColor Yellow
@@ -118,16 +177,36 @@ function Resolve-DiagnosticTool {
             throw "Failed to install '$ToolName' (exit code $LASTEXITCODE)."
         }
         if (Test-Path $inToolsDir) {
-            return $inToolsDir
+            return @{
+                FilePath   = $inToolsDir
+                PrefixArgs = @()
+                Display    = $inToolsDir
+            }
         }
     }
     throw @"
-Required .NET diagnostic tool '$ToolName' was not found in PATH or '$DotnetToolsDir'.
-Install the official Microsoft tools once (or re-run with -InstallTools):
+Required .NET diagnostic tool '$ToolName' was not found via .config/dotnet-tools.json or '$DotnetToolsDir'.
+Run 'dotnet tool restore' from the repo root, or install the official Microsoft tools globally:
   dotnet tool install -g dotnet-trace
   dotnet tool install -g dotnet-counters
   dotnet tool install -g dotnet-gcdump
 "@
+}
+
+function Invoke-DiagnosticTool {
+    param(
+        [hashtable]$Tool,
+        [string[]]$Arguments
+    )
+    $allArgs = @($Tool.PrefixArgs) + @($Arguments)
+    Push-Location $RepoRoot
+    try {
+        & $Tool.FilePath @allArgs | Out-Host
+        return $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
 }
 
 function Invoke-PythonAnalyzer {
@@ -146,19 +225,26 @@ function Invoke-PythonAnalyzer {
 
 function Capture-GcDump {
     param(
-        [string]$GcDumpExe,
+        [hashtable]$GcDumpTool,
         [int]$ProcessId,
         [string]$DumpPath,
         [string]$TextPath
     )
     Write-Host "==> Capturing managed heap dump: $(Split-Path -Leaf $DumpPath)" -ForegroundColor Cyan
-    & $GcDumpExe collect -p $ProcessId -o $DumpPath
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet-gcdump collect failed with exit code $LASTEXITCODE."
+    $rc = Invoke-DiagnosticTool -Tool $GcDumpTool -Arguments @("collect", "-p", "$ProcessId", "-o", $DumpPath)
+    if ($rc -ne 0) {
+        throw "dotnet-gcdump collect failed with exit code $rc."
     }
-    & $GcDumpExe report $DumpPath | Out-File -FilePath $TextPath -Encoding utf8
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet-gcdump report failed with exit code $LASTEXITCODE."
+    $reportArgs = @($GcDumpTool.PrefixArgs) + @("report", $DumpPath)
+    Push-Location $RepoRoot
+    try {
+        & $GcDumpTool.FilePath @reportArgs | Out-File -FilePath $TextPath -Encoding utf8
+        if ($LASTEXITCODE -ne 0) {
+            throw "dotnet-gcdump report failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Pop-Location
     }
 }
 
@@ -176,11 +262,11 @@ if ($Mode -eq "Compare") {
 }
 
 # Resolve required diagnostic tools.
-$TraceExe = Resolve-DiagnosticTool -ToolName "dotnet-trace" -AllowInstall:$InstallTools
-$CountersExe = Resolve-DiagnosticTool -ToolName "dotnet-counters" -AllowInstall:$InstallTools
-$GcDumpExe = ""
+$TraceTool = Resolve-DiagnosticTool -ToolName "dotnet-trace" -AllowInstall:$InstallTools
+$CountersTool = Resolve-DiagnosticTool -ToolName "dotnet-counters" -AllowInstall:$InstallTools
+$GcDumpTool = $null
 if ($IncludeMemory -or $MemoryDiff) {
-    $GcDumpExe = Resolve-DiagnosticTool -ToolName "dotnet-gcdump" -AllowInstall:$InstallTools
+    $GcDumpTool = Resolve-DiagnosticTool -ToolName "dotnet-gcdump" -AllowInstall:$InstallTools
 }
 
 # Resolve git commit SHA for report metadata.
@@ -200,6 +286,10 @@ if ([string]::IsNullOrWhiteSpace($Label)) {
     if ($Mode -eq "Stress") {
         $mimicSuffix = if ($Mimic) { "-mimic" } else { "" }
         $Label = "stress-${Speed}x${mimicSuffix}-${DurationSeconds}s"
+    }
+    elseif ($Mode -eq "Launch" -and (-not [string]::IsNullOrWhiteSpace($LoadSlot))) {
+        $speedSuffix = if ($PSBoundParameters.ContainsKey("Speed")) { "-${Speed}x" } else { "" }
+        $Label = "slot-${LoadSlot}${speedSuffix}-${DurationSeconds}s"
     }
     else {
         $Label = "$($Mode.ToLowerInvariant())-${DurationSeconds}s"
@@ -275,6 +365,18 @@ try {
             $launchArgParts += "--out"
             $launchArgParts += "`"$stressReportDir`""
         }
+        elseif ($Mode -eq "Launch") {
+            if (-not [string]::IsNullOrWhiteSpace($LoadSlot)) {
+                $launchArgParts += "--load-slot=$LoadSlot"
+            }
+            if ($PSBoundParameters.ContainsKey("Speed")) {
+                $launchArgParts += "--speed"
+                $launchArgParts += "$Speed"
+            }
+            if ($Mimic) {
+                $launchArgParts += "--stress-mimic"
+            }
+        }
         if (-not [string]::IsNullOrWhiteSpace($AppArgs)) {
             $launchArgParts += $AppArgs
         }
@@ -309,7 +411,7 @@ try {
     }
 
     if ($MemoryDiff) {
-        Capture-GcDump -GcDumpExe $GcDumpExe -ProcessId $TargetPid `
+        Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem-before.gcdump") `
             -TextPath (Join-Path $ReportDir "mem-before.gcdump.txt")
     }
@@ -318,15 +420,16 @@ try {
     $countersPath = Join-Path $ReportDir "counters.json"
     $nettracePath = Join-Path $ReportDir "trace.nettrace"
 
-    Write-Host "==> Capturing CPU stacks + runtime counters for ${DurationSeconds}s (perform your test sequence in WindPark now)..." -ForegroundColor Green
+    Write-Host "==> Capturing CPU stacks + System.Runtime & WindPark-Perf counters for ${DurationSeconds}s..." -ForegroundColor Green
 
-    $countersArgLine = "collect -p $TargetPid --duration $durationFormatted --refresh-interval 1 --format json -o `"$countersPath`""
-    $countersProc = Start-Process -FilePath $CountersExe -ArgumentList $countersArgLine -NoNewWindow -PassThru
+    $countersPrefix = if ($CountersTool.PrefixArgs.Count -gt 0) { ($CountersTool.PrefixArgs -join " ") + " " } else { "" }
+    $countersArgLine = "${countersPrefix}collect -p $TargetPid --counters System.Runtime,WindPark-Perf --duration $durationFormatted --refresh-interval 1 --format json -o `"$countersPath`""
+    $countersProc = Start-Process -FilePath $CountersTool.FilePath -ArgumentList $countersArgLine -WorkingDirectory $RepoRoot -NoNewWindow -PassThru
     $null = $countersProc.Handle
 
-    & $TraceExe collect --process-id $TargetPid --duration $durationFormatted --format NetTrace -o $nettracePath
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet-trace collect failed with exit code $LASTEXITCODE."
+    $traceRc = Invoke-DiagnosticTool -Tool $TraceTool -Arguments @("collect", "--process-id", "$TargetPid", "--duration", $durationFormatted, "--format", "NetTrace", "-o", $nettracePath)
+    if ($traceRc -ne 0) {
+        throw "dotnet-trace collect failed with exit code $traceRc."
     }
 
     $countersProc.WaitForExit()
@@ -335,18 +438,18 @@ try {
     }
 
     Write-Host "==> Converting trace.nettrace to Speedscope JSON for analysis..." -ForegroundColor Cyan
-    & $TraceExe convert $nettracePath --format Speedscope
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet-trace convert failed with exit code $LASTEXITCODE."
+    $convertRc = Invoke-DiagnosticTool -Tool $TraceTool -Arguments @("convert", $nettracePath, "--format", "Speedscope")
+    if ($convertRc -ne 0) {
+        throw "dotnet-trace convert failed with exit code $convertRc."
     }
 
     if ($MemoryDiff) {
-        Capture-GcDump -GcDumpExe $GcDumpExe -ProcessId $TargetPid `
+        Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem-after.gcdump") `
             -TextPath (Join-Path $ReportDir "mem-after.gcdump.txt")
     }
     elseif ($IncludeMemory) {
-        Capture-GcDump -GcDumpExe $GcDumpExe -ProcessId $TargetPid `
+        Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem.gcdump") `
             -TextPath (Join-Path $ReportDir "mem.gcdump.txt")
     }

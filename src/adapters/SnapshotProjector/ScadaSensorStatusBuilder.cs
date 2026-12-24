@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
@@ -116,6 +117,7 @@ public static partial class ScadaSensorStatusBuilder
 
     public static IReadOnlyList<ScadaSensorStatusItem> Build(ScadaSnapshot snapshot, string selectedTurbineId)
     {
+        using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.SensorBuilderMs);
         var unit = snapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, selectedTurbineId, StringComparison.OrdinalIgnoreCase))
             ?? snapshot.TurbineFleet.Turbines.FirstOrDefault();
 
@@ -138,6 +140,7 @@ public static partial class ScadaSensorStatusBuilder
 
         return AllSensorsCache.GetValue(snapshot, static snap =>
         {
+            using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.SensorBuilderMs);
             var systemHealthMap = BuildSystemHealthMap(snap);
             var list = new List<ScadaSensorStatusItem>((snap.TurbineFleet.Turbines.Count * 56) + 96);
             foreach (var unit in snap.TurbineFleet.Turbines)

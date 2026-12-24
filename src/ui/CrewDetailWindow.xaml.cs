@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -22,7 +23,11 @@ public partial class CrewDetailWindow : Window
         _session = session;
         _viewModel = new CrewDetailViewModel(session, crewId);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.ApplySnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
         DialogSizeMemory.AttachVariableContentFit(this, WP_CREWDET_SCROLL);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;

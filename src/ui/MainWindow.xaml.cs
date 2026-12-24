@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Persistence;
@@ -34,6 +35,10 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _diagramAnimationTimer;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private long _lastDiagramAnimTimestamp;
+    private bool _perfRenderHookAttached;
+    private long _lastPerfRenderTimestamp;
+    private long _lastDispatcherProbeTimestamp;
+    private int _dispatcherLagProbePending;
     private string? _cachedMimicMapId;
     private WindPark.Contracts.Presets.MapPreset? _cachedMimicMapPreset;
     private ScadaSnapshot _latestSnapshot;
@@ -105,10 +110,14 @@ public partial class MainWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(33)
         };
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, ApplyCoalescedSnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            ApplyCoalescedSnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshMainMs);
         _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         _diagramAnimationTimer.Tick += (_, _) =>
         {
+            using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMainDiagramMs);
             long now = System.Diagnostics.Stopwatch.GetTimestamp();
             double dt = (now - _lastDiagramAnimTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency;
             _lastDiagramAnimTimestamp = now;
@@ -118,6 +127,12 @@ public partial class MainWindow : Window
                 _plantDiagramRenderer.AdvanceAnimationInPlace(dt, isPaused: _session.IsPaused);
             }
         };
+
+        WindParkPerfEventSource.Log.ProfilingStateChanged += OnProfilingStateChanged;
+        if (WindParkPerfEventSource.Log.IsProfilingActive)
+        {
+            SetPerfRenderSamplingAttached(true);
+        }
 
         SubscribeToSession(_session);
         Loaded += (_, _) => RedrawVisuals();
@@ -139,6 +154,8 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            WindParkPerfEventSource.Log.ProfilingStateChanged -= OnProfilingStateChanged;
+            SetPerfRenderSamplingAttached(false);
             _snapshotCoalescer.Cancel();
             _diagramAnimationTimer.Stop();
             StopAndDisposeBootHydration();
@@ -1060,6 +1077,70 @@ public partial class MainWindow : Window
         }
         RedrawVisuals();
         CheckAndShowAuthorityFineDialog(snapshot.WorkEmergency.PendingAuthorityFine);
+    }
+
+    private void OnProfilingStateChanged(bool active)
+    {
+        if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(() => SetPerfRenderSamplingAttached(active));
+        }
+    }
+
+    private void SetPerfRenderSamplingAttached(bool attach)
+    {
+        if (attach && !_perfRenderHookAttached)
+        {
+            _lastPerfRenderTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            _lastDispatcherProbeTimestamp = _lastPerfRenderTimestamp;
+            Volatile.Write(ref _dispatcherLagProbePending, 0);
+            CompositionTarget.Rendering += OnPerfRenderFrame;
+            _perfRenderHookAttached = true;
+        }
+        else if (!attach && _perfRenderHookAttached)
+        {
+            CompositionTarget.Rendering -= OnPerfRenderFrame;
+            _perfRenderHookAttached = false;
+            _lastPerfRenderTimestamp = 0;
+            Volatile.Write(ref _dispatcherLagProbePending, 0);
+        }
+    }
+
+    private void OnPerfRenderFrame(object? sender, EventArgs e)
+    {
+        if (!WindParkPerfEventSource.Log.IsProfilingActive)
+        {
+            SetPerfRenderSamplingAttached(false);
+            return;
+        }
+
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_lastPerfRenderTimestamp != 0)
+        {
+            double frameMs = System.Diagnostics.Stopwatch.GetElapsedTime(_lastPerfRenderTimestamp, now).TotalMilliseconds;
+            WindParkPerfEventSource.Log.RecordMetric(WindParkPerfMetric.UiRenderFrameMs, frameMs);
+        }
+        _lastPerfRenderTimestamp = now;
+
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(_lastDispatcherProbeTimestamp, now).TotalMilliseconds >= 250.0
+            && Interlocked.Exchange(ref _dispatcherLagProbePending, 1) == 0)
+        {
+            _lastDispatcherProbeTimestamp = now;
+            long probeSent = now;
+            if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+                {
+                    double lagMs = System.Diagnostics.Stopwatch.GetElapsedTime(probeSent).TotalMilliseconds;
+                    Volatile.Write(ref _dispatcherLagProbePending, 0);
+                    WindParkPerfEventSource.Log.RecordMetric(WindParkPerfMetric.UiDispatcherLagMs, lagMs);
+                });
+            }
+            else
+            {
+                Volatile.Write(ref _dispatcherLagProbePending, 0);
+            }
+        }
     }
 
     private void CheckAndShowAuthorityFineDialog(AuthorityFineNotice? notice)

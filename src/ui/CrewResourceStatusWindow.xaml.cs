@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -22,7 +23,11 @@ public partial class CrewResourceStatusWindow : Window
         _session = session;
         _viewModel = new CrewResourceStatusViewModel(session.CurrentSnapshot, session);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.ApplySnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
 using WindPark.Core.Rng;
@@ -88,7 +89,9 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
 
     public async Task<TickExecutionReport> StepTickAsync(CancellationToken cancellationToken = default)
     {
-        long tickStartStamp = _enableTickProfiling ? Stopwatch.GetTimestamp() : 0L;
+        bool emitPerfCounters = WindParkPerfEventSource.Log.IsProfilingActive;
+        bool measureTimings = _enableTickProfiling || emitPerfCounters;
+        long tickStartStamp = measureTimings ? Stopwatch.GetTimestamp() : 0L;
         Dictionary<EngineId, double>? engineTimings = _enableTickProfiling ? new Dictionary<EngineId, double>(5) : null;
 
         long nextTick = _store.Snapshot.Tick + 1;
@@ -122,11 +125,20 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
                 IncomingEvents: _previousTickEvents.Concat(tickEvents).ToList(),
                 Rng: rng);
 
-            long engStartStamp = _enableTickProfiling ? Stopwatch.GetTimestamp() : 0L;
+            long engStartStamp = measureTimings ? Stopwatch.GetTimestamp() : 0L;
             var result = await host.DispatchAsync(nextTick, input, cancellationToken).ConfigureAwait(false);
-            if (engineTimings is not null)
+            if (measureTimings)
             {
-                engineTimings[engineId] = Stopwatch.GetElapsedTime(engStartStamp).TotalMilliseconds;
+                double engineElapsedMs = Stopwatch.GetElapsedTime(engStartStamp).TotalMilliseconds;
+                if (engineTimings is not null)
+                {
+                    engineTimings[engineId] = engineElapsedMs;
+                }
+
+                if (emitPerfCounters)
+                {
+                    WindParkPerfEventSource.Log.RecordEngineTickMs(engineId, engineElapsedMs);
+                }
             }
             supervisionRecords.Add(result.SupervisionRecord);
 
@@ -161,16 +173,20 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         _previousTickEvents.Clear();
         _previousTickEvents.AddRange(tickEvents);
 
-        double totalTickMs = _enableTickProfiling
+        double totalTickMs = measureTimings
             ? Stopwatch.GetElapsedTime(tickStartStamp).TotalMilliseconds
             : 0.0;
+        if (emitPerfCounters)
+        {
+            WindParkPerfEventSource.Log.RecordMetric(WindParkPerfMetric.TickTotalMs, totalTickMs);
+        }
 
         return new TickExecutionReport(
             Tick: nextTick,
             WorldState: _store.Snapshot,
             EmittedEvents: tickEvents,
             SupervisionRecords: supervisionRecords,
-            TotalTickMs: totalTickMs,
+            TotalTickMs: _enableTickProfiling ? totalTickMs : 0.0,
             EngineTimingsMs: engineTimings);
     }
 

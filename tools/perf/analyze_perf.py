@@ -58,9 +58,49 @@ DOTNET_FRAME_MARKERS = (
 
 USER_PATH_RE = re.compile(r"[A-Za-z]:\\Users\\[^\\/\s\"']+", re.IGNORECASE)
 UNIX_USER_PATH_RE = re.compile(r"/(?:home|Users)/[^/\s\"']+")
+CHAOS_INTERNAL_RE = re.compile(r"\b(?:chaosInternal\w*|trueRootCause|pacingBudget|causalGraphId)\b", re.IGNORECASE)
+COUNTER_UNIT_SUFFIX_RE = re.compile(r"\s*\([^)]*\)\s*$")
 GCDUMP_ROW_RE = re.compile(r"^\s*([\d,]+)\s+([\d,]+)\s+(.+?)\s*$")
 GCDUMP_TOTAL_BYTES_RE = re.compile(r"^\s*([\d,]+)\s+GC Heap bytes\s*$", re.IGNORECASE)
 GCDUMP_TOTAL_OBJECTS_RE = re.compile(r"^\s*([\d,]+)\s+GC Heap objects\s*$", re.IGNORECASE)
+
+WINDPARK_TIMING_COUNTERS = (
+    "tick-total-ms",
+    "engine-weather-ms",
+    "engine-chaos-ms",
+    "engine-turbine-ms",
+    "engine-work-ms",
+    "engine-plant-ms",
+    "snapshot-project-ms",
+    "sensor-builder-ms",
+    "timer-main-diagram-ms",
+    "timer-mimic-anim-ms",
+    "timer-audio-cadence-ms",
+    "ui-render-frame-ms",
+    "ui-dispatcher-lag-ms",
+    "ui-refresh-main-ms",
+    "ui-refresh-mimic-ms",
+    "ui-refresh-turbine-detail-ms",
+    "ui-refresh-sensor-detail-ms",
+    "ui-refresh-other-consoles-ms",
+)
+
+WINDPARK_GAUGE_COUNTERS = (
+    "sim-speed-multiplier",
+    "sim-paused",
+    "sim-tick",
+    "active-turbines",
+    "active-sensors",
+    "active-controllers",
+    "active-alarms",
+    "open-work-orders",
+    "open-console-windows",
+    "historian-samples",
+    "oplog-entries",
+)
+
+WINDPARK_TIMING_SET = set(WINDPARK_TIMING_COUNTERS)
+WINDPARK_GAUGE_SET = set(WINDPARK_GAUGE_COUNTERS)
 
 
 def sanitize_text(value: str) -> str:
@@ -69,6 +109,7 @@ def sanitize_text(value: str) -> str:
         return value
     cleaned = USER_PATH_RE.sub("%USERPROFILE%", value)
     cleaned = UNIX_USER_PATH_RE.sub("$HOME", cleaned)
+    cleaned = CHAOS_INTERNAL_RE.sub("[REDACTED]", cleaned)
     user_profile = os.environ.get("USERPROFILE")
     if user_profile:
         cleaned = cleaned.replace(user_profile, "%USERPROFILE%")
@@ -137,6 +178,12 @@ def _short_method(name: str) -> str:
     return rest
 
 
+def _normalize_windpark_counter_key(raw_name: str) -> str:
+    cleaned = sanitize_text(raw_name).strip()
+    cleaned = COUNTER_UNIT_SUFFIX_RE.sub("", cleaned).strip()
+    return cleaned
+
+
 def parse_counters_json(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
@@ -144,11 +191,22 @@ def parse_counters_json(path: Path) -> dict[str, Any]:
         data = json.load(f)
 
     by_name: dict[str, list[float]] = defaultdict(list)
+    wp_by_name: dict[str, list[float]] = defaultdict(list)
     for ev in data.get("Events", []):
+        provider = str(ev.get("provider") or "")
         name = ev.get("name")
         val = ev.get("value")
-        if isinstance(name, str) and isinstance(val, (int, float)):
-            by_name[name].append(float(val))
+        if not isinstance(name, str) or not isinstance(val, (int, float)):
+            continue
+        fval = float(val)
+        if math.isnan(fval) or math.isinf(fval):
+            continue
+        by_name[name].append(fval)
+
+        norm_key = _normalize_windpark_counter_key(name)
+        is_wp_provider = provider.strip().lower() == "windpark-perf"
+        if is_wp_provider or norm_key in WINDPARK_TIMING_SET or norm_key in WINDPARK_GAUGE_SET:
+            wp_by_name[norm_key].append(fval)
 
     def summarize(raw_key: str, scale: float = 1.0) -> dict[str, float] | None:
         vals = by_name.get(raw_key)
@@ -181,18 +239,39 @@ def parse_counters_json(path: Path) -> dict[str, Any]:
         if summary is not None:
             metrics[out_key] = summary
 
-    # Capture any custom WindPark-Perf counters if present in future captures.
-    custom: dict[str, Any] = {}
-    for raw_key, vals in sorted(by_name.items()):
-        if "windpark" in raw_key.lower():
-            custom[sanitize_text(raw_key)] = {
-                "avg": round(sum(vals) / len(vals), 3),
-                "p95": round(_percentile(vals, 95.0), 3),
-                "max": round(max(vals), 3),
-                "samples": len(vals),
-            }
-    if custom:
-        metrics["customWindParkCounters"] = custom
+    # Parse structured WindPark-Perf EventSource timings and session gauges.
+    wp_timings: dict[str, Any] = {}
+    wp_gauges: dict[str, Any] = {}
+    ordered_timing_keys = [k for k in WINDPARK_TIMING_COUNTERS if k in wp_by_name] + sorted(
+        k for k in wp_by_name if k not in WINDPARK_TIMING_SET and k not in WINDPARK_GAUGE_SET and k.endswith("-ms")
+    )
+    for key in ordered_timing_keys:
+        vals = wp_by_name[key]
+        wp_timings[key] = {
+            "avg": round(sum(vals) / len(vals), 3),
+            "p95": round(_percentile(vals, 95.0), 3),
+            "max": round(max(vals), 3),
+            "min": round(min(vals), 3),
+            "samples": len(vals),
+        }
+
+    ordered_gauge_keys = [k for k in WINDPARK_GAUGE_COUNTERS if k in wp_by_name] + sorted(
+        k for k in wp_by_name if k not in WINDPARK_TIMING_SET and k not in WINDPARK_GAUGE_SET and not k.endswith("-ms")
+    )
+    for key in ordered_gauge_keys:
+        vals = wp_by_name[key]
+        wp_gauges[key] = {
+            "avg": round(sum(vals) / len(vals), 2),
+            "min": round(min(vals), 2),
+            "max": round(max(vals), 2),
+            "last": round(vals[-1], 2),
+            "samples": len(vals),
+        }
+
+    if wp_timings:
+        metrics["windParkPerfTimings"] = wp_timings
+    if wp_gauges:
+        metrics["windParkPerfGauges"] = wp_gauges
 
     return metrics
 
@@ -336,7 +415,7 @@ def parse_speedscope_json(path: Path, duration_seconds: float) -> dict[str, Any]
             for name, ms in rows
         ]
 
-    total_active = ui_managed_ms + bg_managed_ms
+    total_active = sum(category_ms.values())
     cat_summary = {
         cat: {
             "msPerSec": round(ms / dur, 2),
@@ -571,6 +650,30 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
             if m:
                 lines.append(f"| {label} | {m['avg']:.2f} | {m['p95']:.2f} | {m['max']:.2f} |")
 
+        wp_timings = counters.get("windParkPerfTimings") or {}
+        wp_gauges = counters.get("windParkPerfGauges") or {}
+        if wp_timings or wp_gauges:
+            lines.extend(["", "## In-App Counters (`WindPark-Perf`)", ""])
+            if wp_timings:
+                lines.extend([
+                    "### Domain Timing Buckets (ms)",
+                    "",
+                    "| Counter | Avg (ms) | P95 (ms) | Max (ms) |",
+                    "| :--- | ---: | ---: | ---: |",
+                ])
+                for key, m in wp_timings.items():
+                    lines.append(f"| `{key}` | {m['avg']:.3f} | {m['p95']:.3f} | {m['max']:.3f} |")
+                lines.append("")
+            if wp_gauges:
+                lines.extend([
+                    "### Session & Ring-Buffer Gauges",
+                    "",
+                    "| Gauge | Min | Max | Last |",
+                    "| :--- | ---: | ---: | ---: |",
+                ])
+                for key, g in wp_gauges.items():
+                    lines.append(f"| `{key}` | {g['min']:.0f} | {g['max']:.0f} | {g['last']:.0f} |")
+
     if trace:
         lines.extend([
             "",
@@ -694,10 +797,21 @@ def compare_reports(before_path: Path, after_path: Path) -> tuple[dict[str, Any]
             })
     method_deltas.sort(key=lambda r: r["deltaMsPerSec"])
 
+    # WindPark-Perf in-app timing counter deltas (when both runs captured WindPark-Perf)
+    b_wp = bc.get("windParkPerfTimings") or {}
+    a_wp = ac.get("windParkPerfTimings") or {}
+    wp_deltas = []
+    for key in WINDPARK_TIMING_COUNTERS:
+        if key in b_wp and key in a_wp:
+            row = metric_row(key, b_wp[key].get("avg"), a_wp[key].get("avg"), "ms")
+            if row is not None and (abs(row["before"]) > 1e-6 or abs(row["after"]) > 1e-6):
+                wp_deltas.append(row)
+
     diff_obj = {
         "beforeLabel": b.get("meta", {}).get("label", str(before_path)),
         "afterLabel": a.get("meta", {}).get("label", str(after_path)),
         "metrics": rows,
+        "windParkPerfDeltas": wp_deltas,
         "topImprovements": [m for m in method_deltas if m["deltaMsPerSec"] < 0][:12],
         "topRegressions": list(reversed([m for m in method_deltas if m["deltaMsPerSec"] > 0]))[:10],
     }
@@ -711,6 +825,11 @@ def compare_reports(before_path: Path, after_path: Path) -> tuple[dict[str, Any]
     for r in rows:
         unit = f" {r['unit']}" if r["unit"] else ""
         md.append(f"| {r['metric']} | {r['before']:.2f}{unit} | {r['after']:.2f}{unit} | {r['delta']:+.2f}{unit} | {r['pctChange']:+.1f}% |")
+
+    if wp_deltas:
+        md.extend(["", "## `WindPark-Perf` In-App Timing Deltas (Avg ms)", "", "| Counter | Before | After | Delta | % Change |", "| :--- | ---: | ---: | ---: | ---: |"])
+        for r in wp_deltas:
+            md.append(f"| `{r['metric']}` | {r['before']:.3f} ms | {r['after']:.3f} ms | {r['delta']:+.3f} ms | {r['pctChange']:+.1f}% |")
 
     if diff_obj["topImprovements"]:
         md.extend(["", "## Biggest `WindPark.*` Improvements (ms/s)", "", "| Before | After | Delta | Method |", "| ---: | ---: | ---: | :--- |"])

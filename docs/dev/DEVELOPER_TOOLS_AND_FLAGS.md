@@ -52,7 +52,8 @@ dotnet run -c Release --project src/app/WindPark.App.csproj -- <flags>
 | Flag | Default | Effect |
 | :--- | :---: | :--- |
 | `--stress-test` | off | Bypasses startup menus and autosave, booting the 48-turbine Nebraska peak-scale scenario (8 MV feeders, 420+ controllers, 2,560+ sensors, Tier-4 substation, full BESS, 16 crews, active storm, work orders, 25 `USR-*` alerts, Chaos holds bypassed). Exports `StressTestProfiler` JSON/CSV reports on close and **locks requested speed** (`disableAutoSlowdownOnAlert: true`) so alarms do not reset speed to `1x`. |
-| `--speed <1\|10\|50\|100>` | `100` | Initial simulation speed multiplier for `--stress-test`. |
+| `--speed <1\|10\|50\|100>` / `--speed=<N>` | `100` (`--stress-test`) | Initial simulation speed multiplier for `--stress-test` or `--load-slot`. |
+| `--load-slot=<slotId>` / `--load-slot <slotId>` | off | Dev-only reproducible save-slot launch bypassing `GameMenuWindow` in read-only mode (sanitized via `SaveSlotRepository.NormalizeSlotId`; rejects path traversal). |
 | `--stress-mimic` | off | Auto-selects the **Plant & Grid Mimic** tab (`WP_MAP_TAB_PLANT_DIAGRAM`) on `--stress-test` startup. |
 | `--seed <ulong>` | `57048` | Deterministic PRNG seed override for `--stress-test`. |
 | `--out <dir>` | `dist/stress-reports` | Output folder for `StressTestProfiler` JSON/CSV reports (or screenshots when capturing screenshots). |
@@ -96,7 +97,7 @@ dotnet run -c Release --project src/headless/WindPark.Headless.csproj -- --gener
 | `tools/schema-validator/validate.py` | Validates JSON schemas, presets, catalog parity, Chaos Firewall, backlog & `docs/dev/CODEBASE_MAP.md` | `uv run tools/schema-validator/validate.py` |
 | `tools/catalog-generator/generate_presets.py` | Regenerates `data/` JSON presets from Markdown specs in `docs/catalog/` | `uv run tools/catalog-generator/generate_presets.py` |
 | `tools/backlog/backlog.py` | Modular backlog CLI (`BACKLOG.md` + `docs/backlog/` + archive) | `uv run tools/backlog/backlog.py list --status Planned --no-hold` |
-| `tools/Profile-WindPark.ps1` | Live-attach, stress, memory-diff, and compare performance profiler | `powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -Speed 100 -Mimic -DurationSeconds 20` |
+| `tools/Profile-WindPark.ps1` | Live-attach, save-slot launch, stress, memory-diff, and compare performance profiler (`System.Runtime` + `WindPark-Perf`, pinned via `.config/dotnet-tools.json`) | `powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -Speed 100 -Mimic -DurationSeconds 20` |
 | `tools/perf/analyze_perf.py` | Trace, counter, gcdump & stress report analyzer/diff CLI | `uv run tools/perf/analyze_perf.py compare --before <dirA> --after <dirB>` |
 | `tools/capture-screenshots.ps1` | Generates demo saves and captures release/promo/help screenshots | `powershell -ExecutionPolicy Bypass -File .\tools\capture-screenshots.ps1` |
 | `tools/Collect-WindParkDiagnostics.ps1` | Offline player diagnostic ZIP collector (shipped in releases) | `powershell -ExecutionPolicy Bypass -File .\tools\Collect-WindParkDiagnostics.ps1` |
