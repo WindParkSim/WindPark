@@ -186,4 +186,32 @@ public sealed class TurbineSupervisoryEngineParityTests
             Assert.Contains("Active state: LOTO isolation is off", vm.RemoveLotoToolTip, StringComparison.OrdinalIgnoreCase);
         });
     }
+
+    [Theory]
+    [InlineData(TurbineLockoutReason.PitchSafetyLockout, "pitch safety locked")]
+    [InlineData(TurbineLockoutReason.StormBroadsideLockout, "storm yaw damage")]
+    [InlineData(TurbineLockoutReason.YawBrakeDepletedLockout, "yaw brake depleted")]
+    public void SupervisoryEligibility_HardwareFaultLockouts_BlockRestartWithCanonicalSkipBucket_WhileAllowingDerateAndLotoWhenParked(
+        TurbineLockoutReason hwFault,
+        string expectedSkipBucket)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        var unit = baseUnit with
+        {
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            LockoutReasons = TurbineLockoutReason.OperatorParked | hwFault
+        };
+
+        var eval = TurbineSupervisoryEligibility.Evaluate(unit);
+        Assert.False(eval.CanRestart);
+        Assert.Equal(expectedSkipBucket, eval.RestartSkipBucket);
+        Assert.DoesNotContain("\u2014", eval.RestartDisabledReason);
+        Assert.True(eval.CanDerate70);
+        Assert.True(eval.CanEngageLoto);
+    }
 }

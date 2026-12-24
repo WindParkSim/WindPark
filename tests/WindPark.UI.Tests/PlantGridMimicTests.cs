@@ -608,10 +608,8 @@ public sealed class PlantGridMimicTests
                 OperationalState: TurbineOperationalState.NOMINAL,
                 ActivePowerMw: 2.5,
                 DerateCapPct: 100.0,
-                LotoLocked: false,
                 BreakerClosed: true,
                 HousingSealIntegrityPct: 98.0,
-                GroundFaultAlarm: false,
                 PlcHeartbeatOk: true,
                 NacelleMoistureAlert: false,
                 RatedPowerMw: 3.0));

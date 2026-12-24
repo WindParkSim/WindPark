@@ -175,8 +175,8 @@ public static class TurbineSupervisoryEligibility
                 CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "under construction");
         }
 
-        bool isLoto = pendingLotoLocked ?? (unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
-        bool isHardLocked = unit.EmergencyStopLockout || pendingEmergencyStop || unit.CatastrophicFailure || unit.NacelleFireActive;
+        bool isLoto = pendingLotoLocked ?? (TurbineLockoutPolicy.HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
+        bool isHardLocked = TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(unit.LockoutReasons) || pendingEmergencyStop;
 
         bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
             or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
@@ -217,12 +217,10 @@ public static class TurbineSupervisoryEligibility
                 IsLotoOnSelected: true);
         }
 
-        string hardLockLabel = unit.NacelleFireActive
-            ? "active nacelle fire"
-            : (unit.CatastrophicFailure ? "catastrophic failure lockout" : "emergency-stop lockout");
-        string hardLockBucket = unit.NacelleFireActive
-            ? "fire-locked"
-            : (unit.CatastrophicFailure ? "catastrophic-locked" : "E-Stop locked");
+        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(
+            unit.LockoutReasons,
+            out string hardLockLabel,
+            out string hardLockBucket);
 
         // 1. Derate 70% & Full 100% (enabled on non-LOTO, non-hard-locked units including parked units to allow pre-staging caps)
         double effectiveDerate = pendingDeratePct ?? unit.DerateCapPct;
@@ -345,11 +343,17 @@ public static class TurbineSupervisoryEligibility
             restartReason = $"Spin-Up / Run locked while {unit.TurbineId} spin-down sequence is in progress.";
             restartBucket = "spinning down";
         }
-        else if (unit.PitchLockoutActive)
+        else if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
+            unit.LockoutReasons,
+            unit.TurbineId,
+            out _,
+            out _,
+            out string hwDisabledReason,
+            out string hwSkipBucket))
         {
             canRestart = false;
-            restartReason = $"Spin-Up / Run disabled while pitch safety lockout is active on {unit.TurbineId}.";
-            restartBucket = "pitch safety locked";
+            restartReason = hwDisabledReason;
+            restartBucket = hwSkipBucket;
         }
         else if (isStarting)
         {

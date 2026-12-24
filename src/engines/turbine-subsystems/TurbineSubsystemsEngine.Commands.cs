@@ -2104,37 +2104,39 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Plant Emergency active."));
                         break;
                     }
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (current.HasLockout(TurbineLockoutReason.EmergencyStop))
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
-                    if (current.PitchLockoutActive)
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"pitch-401-blk-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "PITCH_LOCKOUT_COMMAND_BLOCKED",
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "PITCH-401",
-                            Summary: $"{current.TurbineId}: Remote restart blocked. Pitch safety lockout active.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = $"{current.TurbineId}-PLC-PTCH",
-                                ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
-                                ["sensorSource"] = $"Hub Pitch PLC ({current.TurbineId}-PLC-PTCH)"
-                            }));
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Pitch safety lockout active."));
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string hardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {hardLabel} active."));
+                        break;
+                    }
+                    if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
+                        current.LockoutReasons,
+                        current.TurbineId,
+                        out var blockingHwFault,
+                        out string hwAlarmCode,
+                        out _,
+                        out _))
+                    {
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, blockingHwFault, hwAlarmCode, isBreakerClose: false, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: {hwAlarmCode} safety lockout active."));
                         break;
                     }
                     if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
@@ -2173,16 +2175,22 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.REBOOT_TURBINE_CONTROLLER:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (current.HasLockout(TurbineLockoutReason.EmergencyStop))
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        break;
+                    }
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
+                    {
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string hardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {hardLabel} active."));
                         break;
                     }
                     // Abort any in-progress turbine actuators cleanly when PLC goes offline for reboot (Offline Systems Rule).
@@ -2208,37 +2216,28 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.CLOSE_ELECTRICAL_BREAKER:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (current.HasLockout(TurbineLockoutReason.EmergencyStop))
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
                         break;
                     }
-                    if (current.PitchLockoutActive)
+                    if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(
+                        current.LockoutReasons,
+                        current.TurbineId,
+                        out var brkHwFault,
+                        out string brkHwCode,
+                        out _,
+                        out _))
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"pitch-401-brk-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "PITCH_LOCKOUT_COMMAND_BLOCKED",
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "PITCH-401",
-                            Summary: $"{current.TurbineId}: Breaker close blocked. Pitch safety lockout active.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = $"{current.TurbineId}-PLC-PTCH",
-                                ["sensorId"] = $"{current.TurbineId}-PITCH-RESV",
-                                ["sensorSource"] = $"Hub Pitch PLC ({current.TurbineId}-PLC-PTCH)"
-                            }));
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, brkHwCode, isBreakerClose: true, input.Tick);
                         break;
                     }
-                    if (!current.CatastrophicFailure && !current.NacelleFireActive)
+                    if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))
                     {
                         current = current with { BreakerClosed = true };
                     }
@@ -2319,13 +2318,9 @@ public sealed partial class TurbineSubsystemsEngine
                     };
                     current = current with
                     {
-                        GroundFaultAlarm = false,
+                        LockoutReasons = TurbineLockoutReason.None,
                         NacelleMoistureAlert = false,
-                        CatastrophicFailure = false,
-                        NacelleFireActive = false,
-                        LotoLocked = false,
                         BreakerClosed = true,
-                        ParkedByOperator = false,
                         PlcHeartbeatOk = true,
                         DerateCapPct = 100.0,
                         HousingSealIntegrityPct = 100.0,
@@ -2338,11 +2333,9 @@ public sealed partial class TurbineSubsystemsEngine
                         PendingComplianceKind = null,
                         OperatedWithoutCompliance = false,
                         ComplianceFineLeviedForCycle = false,
-                        EmergencyStopLockout = false,
                         EmergencyInspectionCompleted = false,
                         EmergencyRepairCompleted = false,
                         PitchTripCount = 0,
-                        PitchLockoutActive = false,
                         HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
                         IntakeFilterFoulingPct = 0.0,
                         ThermalDerateActive = false,
@@ -2350,7 +2343,6 @@ public sealed partial class TurbineSubsystemsEngine
                         WakeSteeringOffsetDeg = 0.0,
                         TargetWakeSteeringOffsetDeg = null,
                         YawUntwistTicksRemaining = 0,
-                        YawTwistHangFault = false,
                         YawBrakeDragActive = false,
                         AviationBeaconFaultTick = null,
                         AviationBeaconFineLevied = false,
@@ -2374,6 +2366,75 @@ public sealed partial class TurbineSubsystemsEngine
         current = ApplyTurbineSecurityEventsAndDebug(current, input, events);
 
         return current;
+    }
+
+    private static void EmitHardwareFaultRestartOrBreakerBlockedAdvisory(
+        List<EventEnvelope> events,
+        string turbineId,
+        TurbineLockoutReason fault,
+        string alarmCode,
+        bool isBreakerClose,
+        long tick)
+    {
+        string verb = isBreakerClose ? "Breaker close blocked" : "Remote restart blocked";
+        string suffix = isBreakerClose ? "brk" : "blk";
+        if (fault == TurbineLockoutReason.PitchSafetyLockout)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"pitch-401-{suffix}-{turbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbineId,
+                EventType: "PITCH_LOCKOUT_COMMAND_BLOCKED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: alarmCode,
+                Summary: $"{turbineId}: {verb}. Pitch safety lockout active.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbineId}-PLC-PTCH",
+                    ["sensorId"] = $"{turbineId}-PITCH-RESV",
+                    ["sensorSource"] = $"Hub Pitch PLC ({turbineId}-PLC-PTCH)"
+                }));
+            return;
+        }
+
+        if (fault == TurbineLockoutReason.StormBroadsideLockout)
+        {
+            events.Add(new EventEnvelope(
+                EventId: $"yaw-405-{suffix}-{turbineId}-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: turbineId,
+                EventType: "STORM_BROADSIDE_LOCKOUT_COMMAND_BLOCKED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: alarmCode,
+                Summary: $"{turbineId}: {verb}. Storm broadside yaw damage lockout active until yaw service completes.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = $"{turbineId}-PLC-YAWN",
+                    ["sensorId"] = $"{turbineId}-YAW-ERR",
+                    ["sensorSource"] = $"Yaw & Nacelle Safety PLC ({turbineId}-PLC-YAWN)"
+                }));
+            return;
+        }
+
+        events.Add(new EventEnvelope(
+            EventId: $"hw-lock-{suffix}-{turbineId}-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            TargetEntityId: turbineId,
+            EventType: "HARDWARE_LOCKOUT_COMMAND_BLOCKED",
+            Severity: AlarmSeverity.ADVISORY,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: alarmCode,
+            Summary: $"{turbineId}: {verb}. Yaw brake pad depletion lockout active until brake service completes.",
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = $"{turbineId}-PLC-YAWN",
+                ["sensorSource"] = $"Yaw & Nacelle Safety PLC ({turbineId}-PLC-YAWN)"
+            }));
     }
 
     private static TurbineUnitState ApplyTurbineSecurityEventsAndDebug(

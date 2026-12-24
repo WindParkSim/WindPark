@@ -425,6 +425,9 @@ public static class SaveGameMigrator
                     continue;
                 }
 
+                // BL-135 Wave 3B: Lift legacy 0.4.0/0.5.0 top-level lockout booleans into canonical lockoutReasons[] array.
+                LiftLegacyTurbineLockoutBooleans(tObj);
+
                 string tid = rawTid.Trim();
                 if (ContainsKeyIgnoreCase(turbinesIntObj, tid))
                 {
@@ -440,6 +443,78 @@ public static class SaveGameMigrator
                     ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0
                 };
             }
+        }
+    }
+
+    private static readonly (string LegacyBoolKey, TurbineLockoutReason Flag)[] LegacyTurbineLockoutMap =
+    [
+        ("lotoLocked", TurbineLockoutReason.Loto),
+        ("emergencyStopLockout", TurbineLockoutReason.EmergencyStop),
+        ("catastrophicFailure", TurbineLockoutReason.CatastrophicFailure),
+        ("nacelleFireActive", TurbineLockoutReason.NacelleFire),
+        ("pitchLockoutActive", TurbineLockoutReason.PitchSafetyLockout),
+        ("stormBroadsideDamageActive", TurbineLockoutReason.StormBroadsideLockout),
+        ("yawTwistHangFault", TurbineLockoutReason.YawTwistHang),
+        ("groundFaultAlarm", TurbineLockoutReason.GroundFaultTrip),
+        ("parkedByOperator", TurbineLockoutReason.OperatorParked),
+        ("highWindCutOutLatched", TurbineLockoutReason.HighWindCutOut)
+    ];
+
+    private static void LiftLegacyTurbineLockoutBooleans(JsonObject tObj)
+    {
+        TurbineLockoutReason lifted = TurbineLockoutReason.None;
+        bool hadExistingArray = false;
+
+        if (TryGetArray(tObj, "lockoutReasons", out var existingArr))
+        {
+            hadExistingArray = true;
+            foreach (var elem in existingArr)
+            {
+                if (elem is JsonValue val
+                    && val.TryGetValue<string>(out string? s)
+                    && TurbineLockoutReasonJsonConverter.TryParseToken(s, out var parsed))
+                {
+                    lifted |= parsed;
+                }
+            }
+        }
+
+        bool foundLegacyBool = false;
+        for (int i = 0; i < LegacyTurbineLockoutMap.Length; i++)
+        {
+            var (legacyKey, flag) = LegacyTurbineLockoutMap[i];
+            if (ContainsKeyIgnoreCase(tObj, legacyKey))
+            {
+                foundLegacyBool = true;
+                if (TryGetBool(tObj, legacyKey, out bool active) && active)
+                {
+                    lifted |= flag;
+                }
+                RemoveCaseInsensitive(tObj, legacyKey);
+            }
+        }
+
+        if (TryGetObject(tObj, "securityPacs", out var pacsObj)
+            && TryGetBool(pacsObj, "intrusionLockoutActive", out bool intrusion)
+            && intrusion)
+        {
+            lifted |= TurbineLockoutReason.SecurityIntrusion;
+        }
+
+        if (!hadExistingArray || foundLegacyBool || (lifted & TurbineLockoutReason.SecurityIntrusion) != 0)
+        {
+            var nextArr = new JsonArray();
+            var ordered = TurbineLockoutReasonJsonConverter.OrderedTokens;
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                var (flag, token) = ordered[i];
+                if ((lifted & flag) != 0)
+                {
+                    nextArr.Add(token);
+                }
+            }
+            RemoveCaseInsensitive(tObj, "lockoutReasons");
+            tObj["lockoutReasons"] = nextArr;
         }
     }
 

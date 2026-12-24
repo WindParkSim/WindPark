@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using WindPark.Contracts.Domains;
 
 namespace WindPark.Persistence;
 
@@ -11,7 +12,11 @@ public static class SaveGameSerializer
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
+        Converters =
+        {
+            new TurbineLockoutReasonJsonConverter(),
+            new JsonStringEnumConverter()
+        }
     };
 
     public static string Serialize(SaveGameDocument document) =>

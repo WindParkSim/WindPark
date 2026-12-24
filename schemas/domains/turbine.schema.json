@@ -71,6 +71,25 @@
       ],
       "description": "Physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, or PLC reboots."
     },
+    "TurbineLockoutReason": {
+      "type": "string",
+      "enum": [
+        "LOTO",
+        "EMERGENCY_STOP",
+        "CATASTROPHIC_FAILURE",
+        "NACELLE_FIRE",
+        "SECURITY_INTRUSION",
+        "PITCH_SAFETY_LOCKOUT",
+        "STORM_BROADSIDE_LOCKOUT",
+        "YAW_BRAKE_DEPLETED_LOCKOUT",
+        "YAW_TWIST_HANG",
+        "GROUND_FAULT_TRIP",
+        "BEARING_OVERRIDABLE_TRIP",
+        "OPERATOR_PARKED",
+        "HIGH_WIND_CUT_OUT"
+      ],
+      "description": "Canonical 4-tier turbine safety, hardware-fault, soft/overridable-trip, and operational hold bitmask flags unified on lockoutReasons (BL-135 Wave 3B)."
+    },
     "SubsystemHealth": {
       "type": "object",
       "additionalProperties": false,
@@ -101,7 +120,7 @@
         "reactivePowerMvar",
         "derateCapPct",
         "wakeSteeringOffsetDeg",
-        "lotoLocked",
+        "lockoutReasons",
         "breakerClosed",
         "subsystems"
       ],
@@ -145,10 +164,6 @@
           "enum": ["STANDARD_CUTOUT", "HIGH_WIND_RIDE_THROUGH"],
           "description": "High-wind protection curve selection: abrupt nominal cut-out vs. progressive High-Wind Ride-Through tapering on capable models (BL-071)."
         },
-        "highWindCutOutLatched": {
-          "type": "boolean",
-          "description": "True while unit is latched in high-wind cut-out awaiting local wind to subside below reCutInWindSpeedMps hysteresis threshold (BL-071)."
-        },
         "hwrtActive": {
           "type": "boolean",
           "description": "True while turbine is actively tapering power across its High-Wind Ride-Through band (BL-071)."
@@ -169,10 +184,6 @@
           "type": "integer",
           "minimum": 0,
           "description": "Last calendar day the yaw storm backup battery was tested or serviced (BL-074)."
-        },
-        "stormBroadsideDamageActive": {
-          "type": "boolean",
-          "description": "True when blackout broadside storm gusts (>35 deg yaw misalignment at >=18 m/s) caused structural damage and YAW-405 lockout until yaw service completes (BL-074)."
         },
         "environmentalOverrides": {
           "type": "object",
@@ -208,11 +219,14 @@
           },
           "uniqueItems": true
         },
-        "lotoLocked": { "type": "boolean" },
+        "lockoutReasons": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/TurbineLockoutReason" },
+          "description": "Active [Flags] TurbineLockoutReason bitmask serialized as canonical SCREAMING_SNAKE_CASE flag tokens (BL-135 Wave 3B; single authoritative home for LOTO, E-Stop, catastrophic/fire, hardware-fault, soft-trip, parked, and high-wind cut-out holds)."
+        },
         "breakerClosed": { "type": "boolean" },
         "windExposureTier": { "$ref": "#/$defs/WindExposureTier" },
-        "catastrophicFailure": { "type": "boolean" },
-        "nacelleFireActive": { "type": "boolean" },
         "lastServiceDay": { "type": "integer", "minimum": 0 },
         "lastServiceMinuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
         "lastComplianceInspectionDay": { "type": "integer", "minimum": 0 },
@@ -270,7 +284,6 @@
         "lepCoatingActive": { "type": "boolean" },
         "bladeDelaminationDetected": { "type": "boolean" },
         "pitchTripCount": { "type": "integer", "minimum": 0 },
-        "pitchLockoutActive": { "type": "boolean" },
         "hvacRecirculationMode": {
           "type": "string",
           "enum": ["FRESH_AIR", "SMOKE_RECIRC"]
@@ -319,7 +332,6 @@
           ]
         },
         "aviationBeaconFineLevied": { "type": "boolean" },
-        "emergencyStopLockout": { "type": "boolean" },
         "emergencyInspectionCompleted": { "type": "boolean" },
         "emergencyRepairCompleted": { "type": "boolean" },
         "emergencySysArmTicksRemaining": {

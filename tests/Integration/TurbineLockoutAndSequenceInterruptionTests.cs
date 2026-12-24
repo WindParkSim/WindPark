@@ -319,4 +319,111 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
         var rClose = await orch.StepTickAsync();
         Assert.True(rClose.WorldState.TurbineFleet.Turbines[0].BreakerClosed);
     }
+
+    [Theory]
+    [InlineData(TurbineLockoutReason.StormBroadsideLockout, "YAW-405")]
+    [InlineData(TurbineLockoutReason.YawBrakeDepletedLockout, "YAW-406")]
+    public async Task HardwareFaultLockouts_BlockRestartAndBreakerClose_AndSurvivePlcReboot(
+        TurbineLockoutReason hwLockout,
+        string expectedAlarmCode)
+    {
+        await using var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+        {
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            LockoutReasons = TurbineLockoutReason.OperatorParked | hwLockout,
+            Telemetry = t.SafeTelemetry with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true }
+        }));
+
+        string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+
+        // 1. Restart must be rejected with canonical hardware fault advisory code
+        orch.EnqueueCommand(new CommandEnvelope(
+            $"restart-{hwLockout}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
+        var r1 = await orch.StepTickAsync();
+        Assert.False(r1.WorldState.TurbineFleet.Turbines[0].BreakerClosed);
+        Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == expectedAlarmCode && e.TargetEntityId == tid);
+
+        // 2. Direct CLOSE_ELECTRICAL_BREAKER must also be blocked
+        orch.EnqueueCommand(new CommandEnvelope(
+            $"close-brk-{hwLockout}", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.CLOSE_ELECTRICAL_BREAKER, new Dictionary<string, string>()));
+        var r2 = await orch.StepTickAsync();
+        Assert.False(r2.WorldState.TurbineFleet.Turbines[0].BreakerClosed);
+        Assert.Contains(r2.EmittedEvents, e => e.AlarmCode == expectedAlarmCode && e.TargetEntityId == tid);
+
+        // 3. Local PLC Reboot clears soft trips (GroundFaultTrip, YawTwistHang), NOT physical hardware fault lockouts
+        Assert.True(TurbineLockoutPolicy.ClearPlcRebootResettableTrips(
+            hwLockout | TurbineLockoutReason.GroundFaultTrip | TurbineLockoutReason.YawTwistHang).HasFlag(hwLockout));
+
+        // 4. Reserved BL-114 BearingOverridableTrip allows explicit operator restart override when no hard/hardware lockout is set
+        Assert.True(TurbineLockoutPolicy.AllowsRestartAsExplicitOverride(TurbineLockoutReason.BearingOverridableTrip));
+        Assert.False(TurbineLockoutPolicy.AllowsRestartAsExplicitOverride(TurbineLockoutReason.BearingOverridableTrip | hwLockout));
+    }
+
+    [Fact]
+    public void SaveMigrator_LiftsLegacyBooleanLockoutFields_IntoCanonicalJsonArrayWithZeroStandaloneBooleanKeys()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+
+        var doc = new WindPark.Persistence.SaveGameDocument(
+            SchemaVersion: "0.5.0",
+            SaveId: "wave3b-lockout-lift",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-01-01T00:00:00Z",
+            MasterSeed: bundle.Map.DefaultSeed,
+            CurrentTick: 10,
+            State: world,
+            HistorianSummary: new WindPark.Persistence.SaveHistorianSummary(120, 0),
+            MapTitle: bundle.Map.DisplayName,
+            SimulatedMinutesPerTick: 1);
+
+        string serialized = WindPark.Persistence.SaveGameSerializer.Serialize(doc);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(serialized)!.AsObject();
+        var t0Obj = root["state"]!["turbineFleet"]!["turbines"]!.AsArray()[0]!.AsObject();
+
+        // Simulate pre-Wave-3B save JSON carrying standalone boolean lockout properties instead of lockoutReasons[]
+        t0Obj.Remove("lockoutReasons");
+        t0Obj["lotoLocked"] = true;
+        t0Obj["emergencyStopLockout"] = true;
+        t0Obj["pitchLockoutActive"] = true;
+        t0Obj["stormBroadsideDamageActive"] = true;
+        t0Obj["groundFaultAlarm"] = true;
+        t0Obj["parkedByOperator"] = true;
+        t0Obj["highWindCutOutLatched"] = false;
+
+        var migrated = WindPark.Persistence.SaveGameSerializer.Deserialize(root.ToJsonString());
+        var mUnit = migrated.State.TurbineFleet.Turbines[0];
+
+        Assert.True(mUnit.LotoLocked);
+        Assert.True(mUnit.EmergencyStopLockout);
+        Assert.True(mUnit.PitchLockoutActive);
+        Assert.True(mUnit.StormBroadsideDamageActive);
+        Assert.True(mUnit.GroundFaultAlarm);
+        Assert.True(mUnit.ParkedByOperator);
+        Assert.False(mUnit.HighWindCutOutLatched);
+
+        var expectedMask = TurbineLockoutReason.Loto
+            | TurbineLockoutReason.EmergencyStop
+            | TurbineLockoutReason.PitchSafetyLockout
+            | TurbineLockoutReason.StormBroadsideLockout
+            | TurbineLockoutReason.GroundFaultTrip
+            | TurbineLockoutReason.OperatorParked;
+        Assert.Equal(expectedMask, mUnit.LockoutReasons);
+
+        string reserialized = WindPark.Persistence.SaveGameSerializer.Serialize(migrated);
+        var reserializedT0 = System.Text.Json.Nodes.JsonNode.Parse(reserialized)!["state"]!["turbineFleet"]!["turbines"]!.AsArray()[0]!.AsObject();
+        Assert.True(reserializedT0.ContainsKey("lockoutReasons"));
+        Assert.False(reserializedT0.ContainsKey("lotoLocked"));
+        Assert.False(reserializedT0.ContainsKey("emergencyStopLockout"));
+        Assert.False(reserializedT0.ContainsKey("pitchLockoutActive"));
+        Assert.False(reserializedT0.ContainsKey("stormBroadsideDamageActive"));
+        Assert.False(reserializedT0.ContainsKey("groundFaultAlarm"));
+        Assert.False(reserializedT0.ContainsKey("parkedByOperator"));
+        Assert.False(reserializedT0.ContainsKey("highWindCutOutLatched"));
+    }
 }

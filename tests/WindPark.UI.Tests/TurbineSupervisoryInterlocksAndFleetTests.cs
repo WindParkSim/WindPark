@@ -83,6 +83,15 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         bool groundFault = false,
         TurbineTransitionPhase transition = TurbineTransitionPhase.NONE)
     {
+        TurbineLockoutReason lockouts = TurbineLockoutReason.None;
+        if (loto) lockouts |= TurbineLockoutReason.Loto;
+        if (parked) lockouts |= TurbineLockoutReason.OperatorParked;
+        if (emergencyLockout) lockouts |= TurbineLockoutReason.EmergencyStop;
+        if (catastrophic) lockouts |= TurbineLockoutReason.CatastrophicFailure;
+        if (fire) lockouts |= TurbineLockoutReason.NacelleFire;
+        if (pitchSafetyLock) lockouts |= TurbineLockoutReason.PitchSafetyLockout;
+        if (groundFault) lockouts |= TurbineLockoutReason.GroundFaultTrip;
+
         return new TurbineUnitState(
             TurbineId: id,
             ModelId: "wp-3mw-dfig-v1",
@@ -92,18 +101,12 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
             OperationalState: state,
             ActivePowerMw: state == TurbineOperationalState.NOMINAL ? 2.4 * (derateCapPct / 100.0) : 0.0,
             DerateCapPct: derateCapPct,
-            LotoLocked: loto,
             BreakerClosed: breakerClosed,
             HousingSealIntegrityPct: 100.0,
-            GroundFaultAlarm: groundFault,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false,
+            LockoutReasons: lockouts,
             Sensors: SensorCatalog.CreateDefaultTurbineSensors(id, DrivetrainArchetype.GEARED_DFIG),
-            ParkedByOperator: parked,
-            EmergencyStopLockout: emergencyLockout,
-            CatastrophicFailure: catastrophic,
-            NacelleFireActive: fire,
-            PitchLockoutActive: pitchSafetyLock,
             TransitionPhase: transition);
     }
 

@@ -179,7 +179,7 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         // Determine stopped / faulted / LOTO states first.
-        if (turbine.LotoLocked)
+        if (TurbineLockoutPolicy.HasLoto(turbine.LockoutReasons))
         {
             return turbine with
             {
@@ -226,10 +226,8 @@ public sealed partial class TurbineSubsystemsEngine
                     $"{turbine.TurbineId}: Local PLC reboot complete."));
                 return turbine with
                 {
-                    GroundFaultAlarm = false,
-                    YawTwistHangFault = false,
+                    LockoutReasons = TurbineLockoutPolicy.ClearPlcRebootResettableTrips(turbine.LockoutReasons),
                     PlcHeartbeatOk = true,
-                    ParkedByOperator = false,
                     TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
                     TransitionTicksRemaining = 1,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
@@ -257,8 +255,11 @@ public sealed partial class TurbineSubsystemsEngine
             && (s.SensorId.EndsWith("-GEAR-SPD", StringComparison.OrdinalIgnoreCase)
                 || s.SensorId.EndsWith("-GND-IED", StringComparison.OrdinalIgnoreCase)));
 
-        bool hasCatastrophicOrEmergencyLock = turbine.EmergencyStopLockout || turbine.CatastrophicFailure || turbine.NacelleFireActive;
-        bool hasNonCatastrophicTrip = criticalTripSensorFailed || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.StormBroadsideDamageActive || turbine.GroundFaultAlarm || anySubsystemFaulted || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
+        bool hasCatastrophicOrEmergencyLock = TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(turbine.LockoutReasons);
+        bool hasNonCatastrophicTrip = criticalTripSensorFailed
+            || TurbineLockoutPolicy.HasNonCatastrophicProtectiveTrip(turbine.LockoutReasons)
+            || anySubsystemFaulted
+            || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !plantEmergencyActive);
         var (nominalSpinDownTicks, nominalSpinUpTicks) = ResolveNominalInertiaTicks(turbine, models);
         double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
         bool isDirectDriveUnit = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
@@ -526,7 +527,9 @@ public sealed partial class TurbineSubsystemsEngine
                 SpinDownEmergencyBraking = false,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
-                BreakerClosed = !turbine.ParkedByOperator && !(turbine.EmergencyStopLockout || turbine.PitchLockoutActive || turbine.YawTwistHangFault || turbine.CatastrophicFailure || turbine.NacelleFireActive || posture == PlantPosture.EMERGENCY_PLANT_TRIP) && turbine.BreakerClosed,
+                BreakerClosed = (turbine.LockoutReasons & TurbineLockoutPolicy.ForcedOpenBreakerMask) == 0
+                    && posture != PlantPosture.EMERGENCY_PLANT_TRIP
+                    && turbine.BreakerClosed,
                 PlcHeartbeatOk = !anySubsystemFaulted,
                 WindExposureTier = exposureTier,
                 Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, turbine.NacelleFireActive)

@@ -842,13 +842,12 @@ public sealed record TurbineUnitState(
     TurbineOperationalState OperationalState,
     double ActivePowerMw,
     double DerateCapPct,
-    bool LotoLocked,
     bool BreakerClosed,
     double HousingSealIntegrityPct,
-    bool GroundFaultAlarm,
     bool PlcHeartbeatOk,
     bool NacelleMoistureAlert,
-    bool ParkedByOperator = false,
+    [property: JsonConverter(typeof(TurbineLockoutReasonJsonConverter))]
+    TurbineLockoutReason LockoutReasons = TurbineLockoutReason.None,
     double? InspectedSealIntegrityPct = null,
     int InspectionBoostTicksRemaining = 0,
     double RotorDiameterM = 127.0,
@@ -856,8 +855,6 @@ public sealed record TurbineUnitState(
     double OverallHealthPct = 100.0,
     double WearRateMultiplier = 1.0,
     WindExposureTier WindExposureTier = WindExposureTier.LEADING_EDGE,
-    bool CatastrophicFailure = false,
-    bool NacelleFireActive = false,
     int LastServiceDay = 1,
     int LastServiceMinuteOfDay = 360,
     TurbineComponentTelemetry? Telemetry = null,
@@ -868,7 +865,6 @@ public sealed record TurbineUnitState(
     bool OperatedWithoutCompliance = false,
     bool ComplianceFineLeviedForCycle = false,
     PitchFeatherAlgorithm PitchAlgorithm = PitchFeatherAlgorithm.BALANCED_NOMINAL,
-    bool EmergencyStopLockout = false,
     bool EmergencyInspectionCompleted = false,
     bool EmergencyRepairCompleted = false,
     TurbineTransitionPhase TransitionPhase = TurbineTransitionPhase.NONE,
@@ -892,7 +888,6 @@ public sealed record TurbineUnitState(
     bool LepCoatingActive = false,
     bool BladeDelaminationDetected = false,
     int PitchTripCount = 0,
-    bool PitchLockoutActive = false,
     HvacRecirculationMode HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
     HvacCoolingMode HvacCoolingMode = HvacCoolingMode.AUTO,
     double AmbientThermalDeratePct = 0.0,
@@ -908,26 +903,106 @@ public sealed record TurbineUnitState(
     double WakeSteeringOffsetDeg = 0.0,
     double? TargetWakeSteeringOffsetDeg = null,
     int YawUntwistTicksRemaining = 0,
-    bool YawTwistHangFault = false,
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
     bool AviationBeaconFineLevied = false,
     string? CustomName = null,
     bool BoostAutoBackoffActive = false,
     HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
-    bool HighWindCutOutLatched = false,
     bool HwrtActive = false,
     ReactivePowerMode ReactivePowerMode = ReactivePowerMode.UNITY_PF,
     double ReactivePowerTargetMvar = 0.0,
     double ReactivePowerMvar = 0.0,
     double YawBackupBatterySocPct = 100.0,
     int YawBackupBatteryLastTestedDay = 1,
-    bool StormBroadsideDamageActive = false,
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
     IReadOnlyList<string>? InstalledRetrofits = null,
     int EmergencySysArmTicksRemaining = 0)
 {
     public const int MaxCustomNameLength = 40;
+
+    public bool HasLockout(TurbineLockoutReason mask) => (LockoutReasons & mask) != 0;
+    public TurbineUnitState WithLockouts(TurbineLockoutReason add) => this with { LockoutReasons = LockoutReasons | add };
+    public TurbineUnitState WithoutLockouts(TurbineLockoutReason clear) => this with { LockoutReasons = LockoutReasons & ~clear };
+
+    // Compile-time single-source [JsonIgnore] wrappers backed solely by LockoutReasons (zero separate boolean fields in memory or JSON).
+    [JsonIgnore]
+    public bool LotoLocked
+    {
+        get => (LockoutReasons & TurbineLockoutReason.Loto) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.Loto) : (LockoutReasons & ~TurbineLockoutReason.Loto);
+    }
+
+    [JsonIgnore]
+    public bool EmergencyStopLockout
+    {
+        get => (LockoutReasons & TurbineLockoutReason.EmergencyStop) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.EmergencyStop) : (LockoutReasons & ~TurbineLockoutReason.EmergencyStop);
+    }
+
+    [JsonIgnore]
+    public bool CatastrophicFailure
+    {
+        get => (LockoutReasons & TurbineLockoutReason.CatastrophicFailure) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.CatastrophicFailure) : (LockoutReasons & ~TurbineLockoutReason.CatastrophicFailure);
+    }
+
+    [JsonIgnore]
+    public bool NacelleFireActive
+    {
+        get => (LockoutReasons & TurbineLockoutReason.NacelleFire) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.NacelleFire) : (LockoutReasons & ~TurbineLockoutReason.NacelleFire);
+    }
+
+    [JsonIgnore]
+    public bool SecurityIntrusionLockout
+    {
+        get => (LockoutReasons & TurbineLockoutReason.SecurityIntrusion) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.SecurityIntrusion) : (LockoutReasons & ~TurbineLockoutReason.SecurityIntrusion);
+    }
+
+    [JsonIgnore]
+    public bool PitchLockoutActive
+    {
+        get => (LockoutReasons & TurbineLockoutReason.PitchSafetyLockout) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.PitchSafetyLockout) : (LockoutReasons & ~TurbineLockoutReason.PitchSafetyLockout);
+    }
+
+    [JsonIgnore]
+    public bool StormBroadsideDamageActive
+    {
+        get => (LockoutReasons & TurbineLockoutReason.StormBroadsideLockout) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.StormBroadsideLockout) : (LockoutReasons & ~TurbineLockoutReason.StormBroadsideLockout);
+    }
+
+    [JsonIgnore]
+    public bool YawTwistHangFault
+    {
+        get => (LockoutReasons & TurbineLockoutReason.YawTwistHang) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.YawTwistHang) : (LockoutReasons & ~TurbineLockoutReason.YawTwistHang);
+    }
+
+    [JsonIgnore]
+    public bool GroundFaultAlarm
+    {
+        get => (LockoutReasons & TurbineLockoutReason.GroundFaultTrip) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.GroundFaultTrip) : (LockoutReasons & ~TurbineLockoutReason.GroundFaultTrip);
+    }
+
+    [JsonIgnore]
+    public bool ParkedByOperator
+    {
+        get => (LockoutReasons & TurbineLockoutReason.OperatorParked) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.OperatorParked) : (LockoutReasons & ~TurbineLockoutReason.OperatorParked);
+    }
+
+    [JsonIgnore]
+    public bool HighWindCutOutLatched
+    {
+        get => (LockoutReasons & TurbineLockoutReason.HighWindCutOut) != 0;
+        init => LockoutReasons = value ? (LockoutReasons | TurbineLockoutReason.HighWindCutOut) : (LockoutReasons & ~TurbineLockoutReason.HighWindCutOut);
+    }
+
     public TurbineComponentTelemetry SafeTelemetry => Telemetry ?? TurbineComponentTelemetry.Default;
     public TurbineSecurityPacsState SafeSecurityPacs => SecurityPacs ?? TurbineSecurityPacsState.Default;
     public TurbineEnvironmentalOverrides SafeEnvironmentalOverrides => EnvironmentalOverrides ?? TurbineEnvironmentalOverrides.Default;

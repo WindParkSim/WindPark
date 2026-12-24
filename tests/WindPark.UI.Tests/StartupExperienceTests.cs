@@ -126,10 +126,8 @@ public sealed class StartupExperienceTests
             OperationalState: TurbineOperationalState.NOMINAL,
             ActivePowerMw: 1.9,
             DerateCapPct: 100.0,
-            LotoLocked: false,
             BreakerClosed: true,
             HousingSealIntegrityPct: 98.0,
-            GroundFaultAlarm: false,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false)).ToList();
         var savedAlarm = new EventEnvelope(
