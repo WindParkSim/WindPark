@@ -1,10 +1,11 @@
 using System.Globalization;
+using WindPark.Persistence;
 
 namespace WindPark.Adapters.Session;
 
 /// <summary>
 /// Parsed application startup flags controlling optional diagnostic/debug, developer reset,
-/// interactive demo-save inspection, and automated WPF screenshot capture modes.
+/// interactive demo-save inspection, reproducible save-slot profiling, and automated WPF screenshot capture modes.
 /// </summary>
 public sealed record LaunchOptions(
     bool EnableDebugTags,
@@ -26,9 +27,12 @@ public sealed record LaunchOptions(
     bool StressTestOpenMimic = false,
     int? FixedScreenWidth = null,
     int? FixedScreenHeight = null,
-    bool StartMuted = false)
+    bool StartMuted = false,
+    string? LoadSlotId = null,
+    int? RequestedSpeed = null)
 {
     public bool HasFixedScreenSize => FixedScreenWidth.HasValue && FixedScreenHeight.HasValue;
+    public bool HasLoadSlot => !string.IsNullOrWhiteSpace(LoadSlotId);
 
     public static LaunchOptions Parse(
         IEnumerable<string>? args,
@@ -53,6 +57,8 @@ public sealed record LaunchOptions(
         int? fixedScreenWidth = null;
         int? fixedScreenHeight = null;
         bool? startMutedOverride = null;
+        string? loadSlotId = null;
+        int? requestedSpeed = null;
 
         if (args is not null)
         {
@@ -189,18 +195,43 @@ public sealed record LaunchOptions(
                         stressSeed = parsedSeed;
                     }
                 }
+                else if (arg.StartsWith("--speed=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-speed=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawSpeed = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    if (int.TryParse(rawSpeed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedSpeed))
+                    {
+                        stressSpeed = ClampSpeedMultiplier(parsedSpeed);
+                        requestedSpeed = stressSpeed;
+                    }
+                }
                 else if (string.Equals(arg, "--speed", StringComparison.OrdinalIgnoreCase))
                 {
                     string? rawSpeed = NextValue();
                     if (int.TryParse(rawSpeed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedSpeed))
                     {
-                        stressSpeed = parsedSpeed switch
-                        {
-                            <= 1 => 1,
-                            <= 10 => 10,
-                            <= 50 => 50,
-                            _ => 100
-                        };
+                        stressSpeed = ClampSpeedMultiplier(parsedSpeed);
+                        requestedSpeed = stressSpeed;
+                    }
+                }
+                else if (arg.StartsWith("--load-slot=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-load-slot=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawSlot = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    if (TryParseSafeSlotId(rawSlot, out string safeSlot))
+                    {
+                        loadSlotId = safeSlot;
+                    }
+                }
+                else if (string.Equals(arg, "--load-slot", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-load-slot", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawSlot = NextValue();
+                    if (TryParseSafeSlotId(rawSlot, out string safeSlot))
+                    {
+                        loadSlotId = safeSlot;
                     }
                 }
                 else if (arg.StartsWith("--fixed-screen-size=", StringComparison.OrdinalIgnoreCase)
@@ -288,7 +319,39 @@ public sealed record LaunchOptions(
             StressTestOpenMimic: stressOpenMimic,
             FixedScreenWidth: fixedScreenWidth,
             FixedScreenHeight: fixedScreenHeight,
-            StartMuted: startMutedOverride == true);
+            StartMuted: startMutedOverride == true,
+            LoadSlotId: loadSlotId,
+            RequestedSpeed: requestedSpeed);
+    }
+
+    private static int ClampSpeedMultiplier(int parsedSpeed) => parsedSpeed switch
+    {
+        <= 1 => 1,
+        <= 10 => 10,
+        <= 50 => 50,
+        _ => 100
+    };
+
+    /// <summary>
+    /// Sanitizes a developer <c>--load-slot</c> identifier through <see cref="SaveSlotRepository.NormalizeSlotId"/>
+    /// and rejects path-traversal segments, separators, or invalid characters.
+    /// </summary>
+    public static bool TryParseSafeSlotId(string? raw, out string normalizedSlotId)
+    {
+        normalizedSlotId = string.Empty;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        string normalized = SaveSlotRepository.NormalizeSlotId(raw);
+        if (!SaveSlotRepository.IsSafeSlotId(normalized))
+        {
+            return false;
+        }
+
+        normalizedSlotId = normalized;
+        return true;
     }
 
     /// <summary>

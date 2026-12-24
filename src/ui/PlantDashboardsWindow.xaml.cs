@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
@@ -36,7 +37,11 @@ public partial class PlantDashboardsWindow : Window
 
         _viewModel = new PlantDashboardsViewModel(session, initialTab);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.RefreshFromSnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
 
         _viewModel.ChartDataChanged += RenderActiveChart;
         _session.SnapshotUpdated += OnSnapshotUpdated;

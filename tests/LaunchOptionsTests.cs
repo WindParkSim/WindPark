@@ -161,4 +161,42 @@ public sealed class LaunchOptionsTests
         var cliLastFlagWins = LaunchOptions.Parse(["--start-muted", "-no-start-muted"], _ => null);
         Assert.False(cliLastFlagWins.StartMuted);
     }
+
+    [Fact]
+    public void Parse_SupportsLoadSlotAndExplicitSpeedOverride()
+    {
+        var eqForm = LaunchOptions.Parse(["--load-slot=slot-2", "--speed=50"], _ => null);
+        Assert.True(eqForm.HasLoadSlot);
+        Assert.Equal("slot-2", eqForm.LoadSlotId);
+        Assert.Equal(50, eqForm.RequestedSpeed);
+        Assert.Equal(50, eqForm.StressTestSpeed);
+
+        var bareNumberNormalized = LaunchOptions.Parse(["--load-slot", "3", "--speed", "10"], _ => null);
+        Assert.True(bareNumberNormalized.HasLoadSlot);
+        Assert.Equal("slot-3", bareNumberNormalized.LoadSlotId);
+        Assert.Equal(10, bareNumberNormalized.RequestedSpeed);
+
+        var customName = LaunchOptions.Parse(["-load-slot=Benchmark_Nebraska-01"], _ => null);
+        Assert.True(customName.HasLoadSlot);
+        Assert.Equal("benchmark_nebraska-01", customName.LoadSlotId);
+        Assert.Null(customName.RequestedSpeed);
+    }
+
+    [Theory]
+    [InlineData("../slot-1")]
+    [InlineData("..\\slot-1")]
+    [InlineData("../../etc/passwd")]
+    [InlineData("slot/1")]
+    [InlineData("C:\\temp\\slot-1")]
+    [InlineData("slot 1")]
+    [InlineData("slot.1")]
+    [InlineData("")]
+    public void Parse_RejectsPathTraversalAndUnsafeLoadSlotIds(string badSlot)
+    {
+        var opts = LaunchOptions.Parse([$"--load-slot={badSlot}"], _ => null);
+        Assert.False(opts.HasLoadSlot);
+        Assert.Null(opts.LoadSlotId);
+
+        Assert.False(LaunchOptions.TryParseSafeSlotId(badSlot, out _));
+    }
 }

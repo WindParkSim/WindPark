@@ -12,12 +12,15 @@ import analyze_perf  # noqa: E402
 
 class AnalyzePerfTests(unittest.TestCase):
     def test_sanitize_text_scrubs_windows_and_unix_user_paths(self) -> None:
-        raw = r"Loaded C:\Users\JaneDoe\Desktop\WindPark\trace.nettrace and /home/janedoe/logs"
+        raw = r"Loaded C:\Users\JaneDoe\Desktop\WindPark\trace.nettrace and /home/janedoe/logs chaosInternalState trueRootCause"
         cleaned = analyze_perf.sanitize_text(raw)
         self.assertNotIn("JaneDoe", cleaned)
         self.assertNotIn("janedoe", cleaned)
+        self.assertNotIn("chaosInternalState", cleaned)
+        self.assertNotIn("trueRootCause", cleaned)
         self.assertIn("%USERPROFILE%", cleaned)
         self.assertIn("$HOME", cleaned)
+        self.assertIn("[REDACTED]", cleaned)
 
     def test_analyze_evented_speedscope_counters_stress_and_memory_diff(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -76,14 +79,19 @@ class AnalyzePerfTests(unittest.TestCase):
             }
             (cap_dir / "trace.speedscope.json").write_text(json.dumps(speedscope), encoding="utf-8")
 
-            # 2. dotnet-counters JSON
+            # 2. dotnet-counters JSON (System.Runtime + WindPark-Perf)
             counters = {
                 "Events": [
-                    {"name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.25},
-                    {"name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.55},
-                    {"name": "dotnet.gc.heap.total_allocated (By / 1 sec)", "value": 60 * 1024 * 1024},
-                    {"name": "dotnet.gc.pause.time (s / 1 sec)", "value": 0.03},
-                    {"name": "dotnet.process.memory.working_set (By)", "value": 256 * 1024 * 1024},
+                    {"provider": "System.Runtime", "name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.25},
+                    {"provider": "System.Runtime", "name": "dotnet.process.cpu.time (s / 1 sec)", "value": 0.55},
+                    {"provider": "System.Runtime", "name": "dotnet.gc.heap.total_allocated (By / 1 sec)", "value": 60 * 1024 * 1024},
+                    {"provider": "System.Runtime", "name": "dotnet.gc.pause.time (s / 1 sec)", "value": 0.03},
+                    {"provider": "System.Runtime", "name": "dotnet.process.memory.working_set (By)", "value": 256 * 1024 * 1024},
+                    {"provider": "WindPark-Perf", "name": "tick-total-ms (ms)", "value": 2.4},
+                    {"provider": "WindPark-Perf", "name": "tick-total-ms (ms)", "value": 3.6},
+                    {"provider": "WindPark-Perf", "name": "ui-refresh-main-ms (ms)", "value": 4.2},
+                    {"provider": "WindPark-Perf", "name": "active-turbines", "value": 48},
+                    {"provider": "WindPark-Perf", "name": "open-console-windows", "value": 2},
                 ]
             }
             (cap_dir / "counters.json").write_text(json.dumps(counters), encoding="utf-8")
@@ -140,6 +148,12 @@ class AnalyzePerfTests(unittest.TestCase):
             self.assertEqual(report["memory"]["mode"], "diff")
             self.assertGreater(report["memory"]["deltaHeapMb"], 14.0)
             self.assertEqual(report["memory"]["topGrowingTypes"][0]["deltaBytes"], 15_000_000)
+            self.assertAlmostEqual(report["counters"]["windParkPerfTimings"]["tick-total-ms"]["avg"], 3.0, places=2)
+            self.assertAlmostEqual(report["counters"]["windParkPerfTimings"]["ui-refresh-main-ms"]["avg"], 4.2, places=2)
+            self.assertEqual(report["counters"]["windParkPerfGauges"]["active-turbines"]["last"], 48.0)
+            self.assertEqual(report["counters"]["windParkPerfGauges"]["open-console-windows"]["last"], 2.0)
+            self.assertIn("In-App Counters (`WindPark-Perf`)", summary)
+            self.assertIn("`tick-total-ms`", summary)
 
             # Verify triage signals & PII scrubbing
             joined_signals = " ".join(report["triageSignals"])
@@ -158,6 +172,10 @@ class AnalyzePerfTests(unittest.TestCase):
                     "cpuCores": {"avg": 0.50, "max": 1.00},
                     "allocRateMbPerSec": {"avg": 100.0, "max": 150.0},
                     "gcPauseMsPerSec": {"avg": 40.0, "max": 50.0},
+                    "windParkPerfTimings": {
+                        "tick-total-ms": {"avg": 4.0},
+                        "ui-refresh-main-ms": {"avg": 6.0},
+                    },
                 },
                 "trace": {
                     "uiManagedMsPerSec": 300.0,
@@ -176,6 +194,10 @@ class AnalyzePerfTests(unittest.TestCase):
                     "cpuCores": {"avg": 0.25, "max": 0.60},
                     "allocRateMbPerSec": {"avg": 40.0, "max": 60.0},
                     "gcPauseMsPerSec": {"avg": 15.0, "max": 20.0},
+                    "windParkPerfTimings": {
+                        "tick-total-ms": {"avg": 2.5},
+                        "ui-refresh-main-ms": {"avg": 3.0},
+                    },
                 },
                 "trace": {
                     "uiManagedMsPerSec": 150.0,
@@ -201,6 +223,10 @@ class AnalyzePerfTests(unittest.TestCase):
             self.assertEqual(diff_json["topImprovements"][0]["method"], "WindPark.UI.MainWindow.DrawPlantDiagram()")
             self.assertAlmostEqual(diff_json["topImprovements"][0]["deltaMsPerSec"], -27.0, places=1)
             self.assertEqual(diff_json["topRegressions"][0]["method"], "WindPark.Core.Step()")
+            self.assertEqual(len(diff_json["windParkPerfDeltas"]), 2)
+            self.assertEqual(diff_json["windParkPerfDeltas"][0]["metric"], "tick-total-ms")
+            self.assertAlmostEqual(diff_json["windParkPerfDeltas"][0]["delta"], -1.5, places=2)
+            self.assertIn("`WindPark-Perf` In-App Timing Deltas", out_md.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

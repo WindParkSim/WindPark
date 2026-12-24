@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -23,7 +24,11 @@ public partial class AlertsManagementWindow : Window
         _debugUiEnabled = debugUiEnabled;
         _viewModel = new AlertsManagementViewModel(session);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshRules);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.RefreshRules,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         _session.UserAlarmRulesChanged += OnUserAlarmRulesChanged;

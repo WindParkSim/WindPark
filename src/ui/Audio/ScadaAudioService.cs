@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Common;
 
 namespace WindPark.UI.Audio;
@@ -67,7 +68,11 @@ public sealed class ScadaAudioService : IDisposable
             {
                 Interval = TimeSpan.FromMilliseconds(250)
             };
-            _cadenceTimer.Tick += (_, _) => EvaluateRepeatingCadence();
+            _cadenceTimer.Tick += (_, _) =>
+            {
+                using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerAudioCadenceMs);
+                EvaluateRepeatingCadence();
+            };
             _cadenceTimer.Start();
         }
     }

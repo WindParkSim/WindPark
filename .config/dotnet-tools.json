@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotnet-trace": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-trace"
+      ],
+      "rollForward": false
+    },
+    "dotnet-counters": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-counters"
+      ],
+      "rollForward": false
+    },
+    "dotnet-gcdump": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-gcdump"
+      ],
+      "rollForward": false
+    }
+  }
+}

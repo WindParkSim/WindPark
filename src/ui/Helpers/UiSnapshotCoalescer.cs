@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 
 namespace WindPark.UI.Helpers;
@@ -12,6 +13,8 @@ public sealed class UiSnapshotCoalescer
 {
     private readonly Action<Action> _schedule;
     private readonly Action<ScadaSnapshot> _apply;
+    private readonly WindParkPerfMetric? _perfMetric;
+    private readonly bool _trackOpenConsoleWindow;
     private ScadaSnapshot? _pendingSnapshot;
     private int _dispatchScheduled;
     private int _disposed;
@@ -19,7 +22,9 @@ public sealed class UiSnapshotCoalescer
     public UiSnapshotCoalescer(
         Dispatcher dispatcher,
         Action<ScadaSnapshot> apply,
-        DispatcherPriority priority = DispatcherPriority.Normal)
+        DispatcherPriority priority = DispatcherPriority.Normal,
+        WindParkPerfMetric? perfMetric = null,
+        bool trackOpenConsoleWindow = false)
         : this(
             schedule: work =>
             {
@@ -28,14 +33,26 @@ public sealed class UiSnapshotCoalescer
                     dispatcher.BeginInvoke(work, priority);
                 }
             },
-            apply: apply)
+            apply: apply,
+            perfMetric: perfMetric,
+            trackOpenConsoleWindow: trackOpenConsoleWindow)
     {
     }
 
-    public UiSnapshotCoalescer(Action<Action> schedule, Action<ScadaSnapshot> apply)
+    public UiSnapshotCoalescer(
+        Action<Action> schedule,
+        Action<ScadaSnapshot> apply,
+        WindParkPerfMetric? perfMetric = null,
+        bool trackOpenConsoleWindow = false)
     {
         _schedule = schedule ?? throw new ArgumentNullException(nameof(schedule));
         _apply = apply ?? throw new ArgumentNullException(nameof(apply));
+        _perfMetric = perfMetric;
+        _trackOpenConsoleWindow = trackOpenConsoleWindow;
+        if (_trackOpenConsoleWindow)
+        {
+            WindParkPerfEventSource.Log.TrackConsoleWindowOpen();
+        }
     }
 
     public void Post(ScadaSnapshot snapshot)
@@ -54,7 +71,11 @@ public sealed class UiSnapshotCoalescer
 
     public void Cancel()
     {
-        Interlocked.Exchange(ref _disposed, 1);
+        if (Interlocked.Exchange(ref _disposed, 1) == 0 && _trackOpenConsoleWindow)
+        {
+            WindParkPerfEventSource.Log.TrackConsoleWindowClosed();
+        }
+
         Interlocked.Exchange(ref _pendingSnapshot, null);
     }
 
@@ -73,7 +94,10 @@ public sealed class UiSnapshotCoalescer
             return;
         }
 
-        _apply(latest);
+        using (var _ = _perfMetric.HasValue ? WindParkPerfEventSource.Log.BeginScope(_perfMetric.Value) : default)
+        {
+            _apply(latest);
+        }
 
         if (Volatile.Read(ref _disposed) == 0
             && Volatile.Read(ref _pendingSnapshot) is not null

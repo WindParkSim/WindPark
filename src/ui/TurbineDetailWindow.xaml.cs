@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Controls;
 using WindPark.UI.Helpers;
@@ -29,7 +30,11 @@ public partial class TurbineDetailWindow : Window
         _viewModel.OpenWorkOrderDetailRequested = OpenWorkOrderDetail;
         _viewModel.ActiveTurbineChanged = id => ActiveTurbineChanged?.Invoke(id);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.ApplySnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.ApplySnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshTurbineDetailMs,
+            trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>

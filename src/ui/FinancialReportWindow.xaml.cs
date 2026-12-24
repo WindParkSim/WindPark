@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using WindPark.Adapters.Session;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
@@ -27,7 +28,11 @@ public partial class FinancialReportWindow : Window
         }
         _viewModel = new FinancialReportViewModel(session);
         DataContext = _viewModel;
-        _snapshotCoalescer = new UiSnapshotCoalescer(Dispatcher, _viewModel.RefreshFromSnapshot);
+        _snapshotCoalescer = new UiSnapshotCoalescer(
+            Dispatcher,
+            _viewModel.RefreshFromSnapshot,
+            perfMetric: WindParkPerfMetric.UiRefreshOtherConsolesMs,
+            trackOpenConsoleWindow: true);
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
         Closed += (_, _) =>

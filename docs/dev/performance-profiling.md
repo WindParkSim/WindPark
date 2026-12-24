@@ -1,6 +1,6 @@
 # WindPark Performance Profiling & Benchmark Runbook
 
-WindPark includes an offline, developer-only profiling harness (`tools/Profile-WindPark.ps1` + `tools/perf/analyze_perf.py`) built on Microsoft's official `.NET` CLI diagnostics (`dotnet-trace`, `dotnet-counters`, `dotnet-gcdump`).
+WindPark includes an offline, developer-only profiling harness (`tools/Profile-WindPark.ps1` + `tools/perf/analyze_perf.py`) built on Microsoft's official `.NET` CLI diagnostics (`dotnet-trace`, `dotnet-counters`, `dotnet-gcdump`, pinned in `.config/dotnet-tools.json`) paired with WindPark's zero-overhead-when-inactive **`WindPark-Perf`** `EventSource` (`src/contracts/Diagnostics/WindParkPerfEventSource.cs`).
 
 Every capture writes compact, path-sanitized, agent-ready **`summary.md`** and **`report.json`** artifacts under gitignored `dist/perf-reports/<timestamp>_<label>/` while keeping raw `.nettrace`, `.speedscope.json`, and optional `.gcdump` files for optional deep inspection in **PerfView**, **Visual Studio**, or **Speedscope**.
 
@@ -8,17 +8,15 @@ Back to the developer hub: [`docs/dev/README.md`](README.md) · CLI flags & scri
 
 ---
 
-## 1. One-Time Prerequisites
+## 1. Prerequisites (Pinned Local Manifest)
 
-Install Microsoft's official diagnostic CLIs once (or pass `-InstallTools` on your first run):
+The official diagnostic CLIs (`dotnet-trace`, `dotnet-counters`, `dotnet-gcdump`) are pinned in repo-local `.config/dotnet-tools.json` with zero global machine pollution. `tools/Profile-WindPark.ps1` restores them automatically on first run (or you can run once manually):
 
 ```powershell
-dotnet tool install -g dotnet-trace
-dotnet tool install -g dotnet-counters
-dotnet tool install -g dotnet-gcdump
+dotnet tool restore
 ```
 
-*(The script auto-discovers `%USERPROFILE%\.dotnet\tools` even if your current terminal has not refreshed `PATH`.)*
+*(If offline without a local tool cache, `Profile-WindPark.ps1` also falls back to `%USERPROFILE%\.dotnet\tools` automatically.)*
 
 ---
 
@@ -37,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 `
 ```
 
 ### B. Repeatable Automated Stress Benchmarks (`1x` or True Sustained `100x`)
-`-Mode Stress` launches a Release build with `--stress-test` (48 turbines, 2,638 sensors, 420 controllers, speed-locked without warning/critical auto-slowdown), captures CPU stacks + runtime counters + `StressTestProfiler` UI frame percentiles, and exits cleanly:
+`-Mode Stress` launches a Release build with `--stress-test` (48 turbines, 2,638 sensors, 420 controllers, speed-locked without warning/critical auto-slowdown), captures CPU stacks + `System.Runtime` & `WindPark-Perf` counters + `StressTestProfiler` UI frame percentiles, and exits cleanly:
 
 ```powershell
 # 30 FPS Mimic animation baseline at 1x speed (15s)
@@ -48,6 +46,14 @@ powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stre
 ```
 
 *(Pass `-NoBuild` on back-to-back runs if you have not modified code.)*
+
+### B2. Reproducible Real Save-Slot Benchmark (`-Mode Launch -LoadSlot`)
+Launch directly into any existing local career save slot hands-free (bypassing `GameMenuWindow` in read-only benchmark mode so repeated captures never overwrite the save slot):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 `
+  -Mode Launch -LoadSlot slot-1 -Speed 50 -DurationSeconds 25 -Label "slot1-50x-before"
+```
 
 ### C. Managed Memory & Leak Investigation (`-IncludeMemory` / `-MemoryDiff`)
 Capture a before-and-after `dotnet-gcdump` pair across a manual or automated sequence:
@@ -91,7 +97,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 `
 | `-WaitForEnter` | off | Pauses before starting the capture timer so you can load a save or arrange windows first. |
 | `-WarmupSeconds` | `5` | Startup settle wait for `Launch`/`Stress` when `-WaitForEnter` is off. |
 | `-TargetPid` | auto | Explicit PID for `-Mode Attach` (auto-discovers running `WindPark` process when omitted). |
-| `-Speed` / `-Mimic` | `100` / off | Stress-test speed (`1`, `10`, `50`, `100`) and `--stress-mimic` tab selection. |
+| `-Speed` / `-Mimic` | `100` / off | Simulation speed (`1`, `10`, `50`, `100`) and `--stress-mimic` tab selection (`Stress` and `Launch` modes). |
+| `-LoadSlot` | `""` | Dev-only save slot ID (e.g., `slot-1` or `1`) for `-Mode Launch`; passes `--load-slot=<id>` in read-only mode so repeated benchmarks never mutate the save file. |
 | `-IncludeMemory` | off | Captures an end-of-run `dotnet-gcdump` heap snapshot (`mem.gcdump` + `mem.gcdump.txt`). |
 | `-MemoryDiff` | off | Captures before and after `dotnet-gcdump` snapshots and reports top growing retained types. |
 | `-Label` / `-Note` | auto / `""` | Run folder label and scenario note stamped into `summary.md` and `report.json`. |
@@ -117,11 +124,15 @@ uv run python -m unittest discover -s tests/perf -v
 Ad-hoc `.NET` diagnostic one-liners:
 
 ```powershell
-$env:Path = "$env:USERPROFILE\.dotnet\tools;$env:Path"
 $wpPid = (Get-Process -Name WindPark | Select-Object -First 1).Id
 
-dotnet-counters monitor --process-id $wpPid --refresh-interval 1
-dotnet-trace collect --process-id $wpPid --duration 00:00:00:25 --format speedscope -o dist/perf-trial/cpu.nettrace
-dotnet-gcdump collect -p $wpPid -o dist/perf-trial/mem.gcdump
-dotnet-gcdump report dist/perf-trial/mem.gcdump | Select-Object -First 35
+dotnet tool run dotnet-counters -- monitor --process-id $wpPid --counters System.Runtime,WindPark-Perf --refresh-interval 1
+dotnet tool run dotnet-trace -- collect --process-id $wpPid --duration 00:00:00:25 --format speedscope -o dist/perf-trial/cpu.nettrace
+dotnet tool run dotnet-gcdump -- collect -p $wpPid -o dist/perf-trial/mem.gcdump
+dotnet tool run dotnet-gcdump -- report dist/perf-trial/mem.gcdump | Select-Object -First 35
 ```
+
+### In-App `WindPark-Perf` Counters
+When unattached, `WindParkPerfEventSource` does zero work and zero allocations (`IsProfilingActive` is a single boolean check). When `dotnet-counters` attaches over EventPipe (no restart required), it automatically activates:
+- **Timing buckets (`EventCounter`, ms):** `tick-total-ms`, `engine-weather-ms`, `engine-chaos-ms`, `engine-turbine-ms`, `engine-work-ms`, `engine-plant-ms`, `snapshot-project-ms`, `sensor-builder-ms`, `timer-main-diagram-ms`, `timer-mimic-anim-ms`, `timer-audio-cadence-ms`, `ui-render-frame-ms`, `ui-dispatcher-lag-ms`, `ui-refresh-main-ms`, `ui-refresh-mimic-ms`, `ui-refresh-turbine-detail-ms`, `ui-refresh-sensor-detail-ms`, `ui-refresh-other-consoles-ms`.
+- **Session & ring-buffer gauges (`PollingCounter`):** `sim-speed-multiplier`, `sim-paused`, `sim-tick`, `active-turbines`, `active-sensors`, `active-controllers`, `active-alarms`, `open-work-orders`, `open-console-windows`, `historian-samples`, `oplog-entries`.

@@ -51,7 +51,8 @@ public partial class App : Application
             bool isAutomatedCliMode = _launchOptions.CaptureScreenshots
                 || _launchOptions.ListCaptureTargets
                 || _launchOptions.DemoMode
-                || _launchOptions.StressTestMode;
+                || _launchOptions.StressTestMode
+                || _launchOptions.HasLoadSlot;
             UiWalkthroughCoordinator.IsSuppressed = isAutomatedCliMode;
 
             // BL-054 Stage 1: Single-Instance Guard for interactive player launches.
@@ -109,6 +110,12 @@ public partial class App : Application
             if (_launchOptions.DemoMode)
             {
                 StartInteractiveDemoSave();
+                return;
+            }
+
+            if (_launchOptions.HasLoadSlot)
+            {
+                StartLoadedSaveSlot(_launchOptions.LoadSlotId!);
                 return;
             }
 
@@ -396,6 +403,67 @@ public partial class App : Application
         var saveDoc = SaveGameSerializer.Deserialize(File.ReadAllText(savePath));
         var session = CreateSessionFromSave(saveDoc, dataDir, readOnlyDemoMode: true, debugUiEnabled: _debugUiModeEnabled);
         session.SetPaused(true);
+
+        _audioService?.ResetSessionTracking();
+        _sessionHost = session;
+        var window = new MainWindow(
+            session,
+            _debugUiModeEnabled,
+            saveRepository: null,
+            onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
+            audioService: _audioService);
+
+        if (_launchOptions.HasFixedScreenSize)
+        {
+            var fixedPlacement = MainWindowPlacementHelper.ResolveInitialPlacement(
+                saved: null,
+                fixedWidth: _launchOptions.FixedScreenWidth,
+                fixedHeight: _launchOptions.FixedScreenHeight,
+                primaryWorkArea: MainWindowPlacementHelper.GetPrimaryWorkArea(),
+                virtualScreenBounds: MainWindowPlacementHelper.GetVirtualScreenBounds());
+            MainWindowPlacementHelper.ApplyToWindow(window, fixedPlacement);
+        }
+
+        window.Closed += (_, _) =>
+        {
+            if (!_isSwitchingSlots && ReferenceEquals(window, _activeMainWindow))
+            {
+                Shutdown(0);
+            }
+        };
+
+        _activeMainWindow = window;
+        MainWindow = window;
+        window.Show();
+        if (_launchOptions.StressTestOpenMimic)
+        {
+            window.SelectPlantMimicTab();
+        }
+        window.Activate();
+        session.Start();
+    }
+
+    private void StartLoadedSaveSlot(string slotId)
+    {
+        // Suppress DebugTag overlays in dev --load-slot profiling runs unless explicitly requested on CLI.
+        _debugUiModeEnabled = _launchOptions.DebugUiOverride == true;
+        DebugTag.SetEnabled(_debugUiModeEnabled);
+
+        var saveRepo = _saveRepository ??= new SaveSlotRepository();
+        var saveDoc = saveRepo.LoadSlot(slotId);
+        if (saveDoc is null)
+        {
+            throw new FileNotFoundException(
+                $"--load-slot could not find save slot '{slotId}' in '{saveRepo.SavesDirectory}'.");
+        }
+
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        // Open in read-only benchmark mode (autosave disabled) so repeated profiling runs never mutate the player's save slot.
+        var session = CreateSessionFromSave(saveDoc, dataDir, readOnlyDemoMode: true, debugUiEnabled: _debugUiModeEnabled);
+        if (_launchOptions.RequestedSpeed.HasValue)
+        {
+            session.SetSpeedMultiplier(_launchOptions.RequestedSpeed.Value);
+        }
 
         _audioService?.ResetSessionTracking();
         _sessionHost = session;

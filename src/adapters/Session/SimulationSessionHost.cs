@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using WindPark.Adapters.CommandRouter;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
+using WindPark.Contracts.Diagnostics;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
@@ -68,6 +69,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private bool _pendingImmediatePlantEmergencyAlarm;
 
     private Task? _backgroundLoopTask;
+    private IDisposable? _perfGaugeRegistration;
     private volatile int _speedMultiplier = 1;
     private volatile bool _isPaused;
     private int _disposed;
@@ -218,6 +220,33 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         {
             _sensorHistory.RecordSnapshot(_currentSnapshot);
         }
+
+        _perfGaugeRegistration = WindParkPerfEventSource.Log.RegisterSessionGaugeProvider(CapturePerfGaugeSnapshot);
+    }
+
+    private SessionPerfGaugeSnapshot CapturePerfGaugeSnapshot()
+    {
+        var snap = _currentSnapshot;
+        int histCount;
+        int opLogCount;
+        lock (_bufferLock)
+        {
+            histCount = _historian.Count;
+            opLogCount = _operationalLog.Count;
+        }
+
+        int activeSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap).Count;
+        return new SessionPerfGaugeSnapshot(
+            SpeedMultiplier: _speedMultiplier,
+            IsPaused: _isPaused ? 1 : 0,
+            Tick: snap.Tick,
+            ActiveTurbines: snap.TurbineFleet.Turbines.Count,
+            ActiveSensors: activeSensors,
+            ActiveControllers: snap.SystemHealth.Count,
+            ActiveAlarms: snap.ActiveAlarms.Count,
+            OpenWorkOrders: snap.WorkEmergency.ActiveWorkOrderCount,
+            HistorianSamples: histCount,
+            OpLogEntries: opLogCount);
     }
 
     public EventEnvelope? TryInjectStartupWelcomeAlarm(EventEnvelope alarm)
@@ -1302,14 +1331,18 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 slowedTo1x = true;
             }
 
-            var projected = ScadaSnapshotProjector.Project(
-                report.WorldState,
-                alarmsCopy,
-                report.SupervisionRecords,
-                historianCopy,
-                ackCopy,
-                opLogCopy,
-                report.EmittedEvents);
+            ScadaSnapshot projected;
+            using (WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.SnapshotProjectMs))
+            {
+                projected = ScadaSnapshotProjector.Project(
+                    report.WorldState,
+                    alarmsCopy,
+                    report.SupervisionRecords,
+                    historianCopy,
+                    ackCopy,
+                    opLogCopy,
+                    report.EmittedEvents);
+            }
 
             // Evaluate operator-configured custom SCADA sensor alarms (USR-1, USR-2, ...).
             var customAlarmEvents = _userAlarms.Evaluate(projected);
@@ -2152,6 +2185,8 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
             return;
         }
 
+        _perfGaugeRegistration?.Dispose();
+        _perfGaugeRegistration = null;
         _actionButtons.Dispose();
         await _loopCts.CancelAsync().ConfigureAwait(false);
         if (_backgroundLoopTask is not null)
