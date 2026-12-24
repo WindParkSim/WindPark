@@ -181,10 +181,17 @@ public sealed class TurbineSupervisoryEngineParityTests
         WpfTestStaRunner.Run(() =>
         {
             var vm = new TurbineDetailViewModel(session, tid);
-            Assert.False(vm.CanRestart, "TurbineDetailViewModel must block Restart during Unit Emergency Stop Lockout.");
-            Assert.False(vm.CanDerate70, "TurbineDetailViewModel must block Derate during Unit Emergency Stop Lockout.");
-            Assert.True(vm.CanEngageLoto, "Unit in Emergency Stop Lockout must allow engaging LOTO for inspection/repair.");
-            Assert.Contains("Active state: LOTO isolation is off", vm.RemoveLotoToolTip, StringComparison.OrdinalIgnoreCase);
+            try
+            {
+                Assert.False(vm.CanRestart, "TurbineDetailViewModel must block Restart during Unit Emergency Stop Lockout.");
+                Assert.False(vm.CanDerate70, "TurbineDetailViewModel must block Derate during Unit Emergency Stop Lockout.");
+                Assert.True(vm.CanEngageLoto, "Unit in Emergency Stop Lockout must allow engaging LOTO for inspection/repair.");
+                Assert.Contains("Active state: LOTO isolation is off", vm.RemoveLotoToolTip, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
         });
     }
 

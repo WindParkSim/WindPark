@@ -112,11 +112,18 @@ public sealed class TurbineDetailTabsTests
         WpfTestStaRunner.Run(() =>
         {
             var vm = new TurbineDetailViewModel(session, uid);
-            Assert.Equal("Alarms", vm.AlarmsTabHeader);
-            Assert.Equal("Work Orders", vm.WorkOrdersTabHeader);
-            Assert.Equal(Visibility.Visible, vm.UnitAlarmsEmptyVisibility);
-            Assert.Equal(Visibility.Visible, vm.UnitWorkOrdersEmptyVisibility);
-            Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);
+            try
+            {
+                Assert.Equal("Alarms", vm.AlarmsTabHeader);
+                Assert.Equal("Work Orders", vm.WorkOrdersTabHeader);
+                Assert.Equal(Visibility.Visible, vm.UnitAlarmsEmptyVisibility);
+                Assert.Equal(Visibility.Visible, vm.UnitWorkOrdersEmptyVisibility);
+                Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
         });
     }
 
@@ -130,18 +137,25 @@ public sealed class TurbineDetailTabsTests
         WpfTestStaRunner.Run(() =>
         {
             var vm = new TurbineDetailViewModel(session, uid);
-            vm.ApplySnapshot(populatedSnap);
+            try
+            {
+                vm.ApplySnapshot(populatedSnap);
 
-            Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
-            Assert.Equal("Work Orders (1)", vm.WorkOrdersTabHeader);
-            Assert.Equal("2 ALARMS", vm.ActiveUnitAlarmBadgeText);
-            Assert.Equal(Visibility.Collapsed, vm.UnitAlarmsEmptyVisibility);
-            Assert.Equal(Visibility.Collapsed, vm.UnitWorkOrdersEmptyVisibility);
-            Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
+                Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
+                Assert.Equal("Work Orders (1)", vm.WorkOrdersTabHeader);
+                Assert.Equal("2 ALARMS", vm.ActiveUnitAlarmBadgeText);
+                Assert.Equal(Visibility.Collapsed, vm.UnitAlarmsEmptyVisibility);
+                Assert.Equal(Visibility.Collapsed, vm.UnitWorkOrdersEmptyVisibility);
+                Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
 
-            vm.SelectedTabIndex = TurbineDetailViewModel.OverviewTabIndex;
-            vm.JumpToAlarmsOverviewCommand.Execute(null);
-            Assert.Equal(TurbineDetailViewModel.AlarmsTabIndex, vm.SelectedTabIndex);
+                vm.SelectedTabIndex = TurbineDetailViewModel.OverviewTabIndex;
+                vm.JumpToAlarmsOverviewCommand.Execute(null);
+                Assert.Equal(TurbineDetailViewModel.AlarmsTabIndex, vm.SelectedTabIndex);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
         });
     }
 
@@ -232,34 +246,41 @@ public sealed class TurbineDetailTabsTests
         WpfTestStaRunner.Run(() =>
         {
             var vm = new TurbineDetailViewModel(session, uid);
-            Assert.True(vm.HideAlarmHistory);
-            vm.ApplySnapshot(mixedSnap);
+            try
+            {
+                Assert.True(vm.HideAlarmHistory);
+                vm.ApplySnapshot(mixedSnap);
 
-            // Default (HideAlarmHistory=true): only active unacknowledged alarms
-            Assert.Equal(2, vm.UnitActiveAlarms.Count);
-            Assert.Equal(2, vm.ActiveUnitAlarmCount);
-            Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
-            Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
+                // Default (HideAlarmHistory=true): only active unacknowledged alarms
+                Assert.Equal(2, vm.UnitActiveAlarms.Count);
+                Assert.Equal(2, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
 
-            // Unchecked: chronological order (newest first), badge & pip stay strictly on active count (2)
-            vm.HideAlarmHistory = false;
-            Assert.Equal(4, vm.UnitActiveAlarms.Count);
-            Assert.Equal(["YAW-104", "GEAR-201", "YAW-401", "YAW-103"], vm.UnitActiveAlarms.Select(a => a.AlarmCode).ToArray());
-            Assert.Equal(2, vm.ActiveUnitAlarmCount);
-            Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
-            Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
+                // Unchecked: chronological order (newest first), badge & pip stay strictly on active count (2)
+                vm.HideAlarmHistory = false;
+                Assert.Equal(4, vm.UnitActiveAlarms.Count);
+                Assert.Equal(["YAW-104", "GEAR-201", "YAW-401", "YAW-103"], vm.UnitActiveAlarms.Select(a => a.AlarmCode).ToArray());
+                Assert.Equal(2, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
 
-            // History-only snapshot: 0 active alarms -> pip hidden & header "Alarms", while history remains visible
-            vm.ApplySnapshot(mixedSnap with { ActiveAlarms = [] });
-            Assert.Equal(0, vm.ActiveUnitAlarmCount);
-            Assert.Equal("Alarms", vm.AlarmsTabHeader);
-            Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);
-            Assert.Equal(2, vm.UnitActiveAlarms.Count);
-            Assert.Equal(Visibility.Collapsed, vm.UnitAlarmsEmptyVisibility);
+                // History-only snapshot: 0 active alarms -> pip hidden & header "Alarms", while history remains visible
+                vm.ApplySnapshot(mixedSnap with { ActiveAlarms = [] });
+                Assert.Equal(0, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);
+                Assert.Equal(2, vm.UnitActiveAlarms.Count);
+                Assert.Equal(Visibility.Collapsed, vm.UnitAlarmsEmptyVisibility);
 
-            vm.HideAlarmHistory = true;
-            Assert.Empty(vm.UnitActiveAlarms);
-            Assert.Equal(Visibility.Visible, vm.UnitAlarmsEmptyVisibility);
+                vm.HideAlarmHistory = true;
+                Assert.Empty(vm.UnitActiveAlarms);
+                Assert.Equal(Visibility.Visible, vm.UnitAlarmsEmptyVisibility);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
         });
     }
 }

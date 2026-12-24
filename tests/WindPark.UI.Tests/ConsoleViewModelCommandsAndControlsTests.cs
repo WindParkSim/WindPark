@@ -249,40 +249,46 @@ public sealed class ConsoleViewModelCommandsAndControlsTests
         WpfTestStaRunner.Run(() =>
         {
             var vm = new TurbineDetailViewModel(session, baseUnit.TurbineId);
+            try
+            {
+                // 1. Confirmation cancel guards for LOTO OFF and Unit Emergency Stop
+                vm.ConfirmRemoveLoto = _ => false;
+                vm.RemoveLotoCommand.Execute(null);
+                Assert.Contains("cancelled", vm.DispatchStatus, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
 
-            // 1. Confirmation cancel guards for LOTO OFF and Unit Emergency Stop
-            vm.ConfirmRemoveLoto = _ => false;
-            vm.RemoveLotoCommand.Execute(null);
-            Assert.Contains("cancelled", vm.DispatchStatus, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
+                vm.ConfirmRemoveLoto = _ => true;
+                vm.RemoveLotoCommand.Execute(null);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
 
-            vm.ConfirmRemoveLoto = _ => true;
-            vm.RemoveLotoCommand.Execute(null);
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
+                // 2. Heater, HVAC, Cooling, Reactive, Environmental Overrides & Compliance dispatches
+                vm.SetBladeHeaterModeCommand.Execute(nameof(BladeHeaterMode.MANUAL_ON));
+                vm.SetHvacModeCommand.Execute(nameof(HvacRecirculationMode.SMOKE_RECIRC));
+                vm.SetHvacCoolingModeCommand.Execute(nameof(HvacCoolingMode.ECO_OFF));
+                vm.SetReactiveModeCommand.Execute(nameof(ReactivePowerMode.AUTO_VOLTAGE_Q));
+                vm.SetEnvInheritCommand.Execute("false");
+                vm.SetNightLowNoiseCommand.Execute("true");
+                vm.OrderRoutineComplianceCommand.Execute(null);
+                vm.OrderEmergencySafetyCommand.Execute(null);
 
-            // 2. Heater, HVAC, Cooling, Reactive, Environmental Overrides & Compliance dispatches
-            vm.SetBladeHeaterModeCommand.Execute(nameof(BladeHeaterMode.MANUAL_ON));
-            vm.SetHvacModeCommand.Execute(nameof(HvacRecirculationMode.SMOKE_RECIRC));
-            vm.SetHvacCoolingModeCommand.Execute(nameof(HvacCoolingMode.ECO_OFF));
-            vm.SetReactiveModeCommand.Execute(nameof(ReactivePowerMode.AUTO_VOLTAGE_Q));
-            vm.SetEnvInheritCommand.Execute("false");
-            vm.SetNightLowNoiseCommand.Execute("true");
-            vm.OrderRoutineComplianceCommand.Execute(null);
-            vm.OrderEmergencySafetyCommand.Execute(null);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_BLADE_HEATER_MODE);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_HVAC_MODE);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_HVAC_COOLING_MODE);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_REACTIVE_MODE);
+                Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_ENV_OVERRIDES);
+                Assert.Equal(2, session.SubmittedCommands.Count(c => c.CommandType == CommandType.CREATE_WORK_ORDER));
 
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_BLADE_HEATER_MODE);
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_HVAC_MODE);
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_HVAC_COOLING_MODE);
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_REACTIVE_MODE);
-            Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.SET_TURBINE_ENV_OVERRIDES);
-            Assert.Equal(2, session.SubmittedCommands.Count(c => c.CommandType == CommandType.CREATE_WORK_ORDER));
-
-            // 3. OpenDispatchDialogRequested hook routes compliance clicks to dialog instead of direct submit
-            DispatchPrepopulateRequest? captured = null;
-            vm.OpenDispatchDialogRequested = req => captured = req;
-            vm.OrderRoutineComplianceCommand.Execute(null);
-            Assert.NotNull(captured);
-            Assert.Equal("pw-routine-compliance", captured!.TemplateId);
+                // 3. OpenDispatchDialogRequested hook routes compliance clicks to dialog instead of direct submit
+                DispatchPrepopulateRequest? captured = null;
+                vm.OpenDispatchDialogRequested = req => captured = req;
+                vm.OrderRoutineComplianceCommand.Execute(null);
+                Assert.NotNull(captured);
+                Assert.Equal("pw-routine-compliance", captured!.TemplateId);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
         });
     }
 

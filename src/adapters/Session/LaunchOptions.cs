@@ -29,7 +29,8 @@ public sealed record LaunchOptions(
     int? FixedScreenHeight = null,
     bool StartMuted = false,
     string? LoadSlotId = null,
-    int? RequestedSpeed = null)
+    int? RequestedSpeed = null,
+    bool ReleaseSmokeTest = false)
 {
     public bool HasFixedScreenSize => FixedScreenWidth.HasValue && FixedScreenHeight.HasValue;
     public bool HasLoadSlot => !string.IsNullOrWhiteSpace(LoadSlotId);
@@ -59,6 +60,7 @@ public sealed record LaunchOptions(
         bool? startMutedOverride = null;
         string? loadSlotId = null;
         int? requestedSpeed = null;
+        bool releaseSmokeTest = false;
 
         if (args is not null)
         {
@@ -265,6 +267,11 @@ public sealed record LaunchOptions(
                 {
                     startMutedOverride = false;
                 }
+                else if (string.Equals(arg, "--release-smoke-test", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-release-smoke-test", StringComparison.OrdinalIgnoreCase))
+                {
+                    releaseSmokeTest = true;
+                }
             }
         }
 
@@ -321,7 +328,8 @@ public sealed record LaunchOptions(
             FixedScreenHeight: fixedScreenHeight,
             StartMuted: startMutedOverride == true,
             LoadSlotId: loadSlotId,
-            RequestedSpeed: requestedSpeed);
+            RequestedSpeed: requestedSpeed,
+            ReleaseSmokeTest: releaseSmokeTest);
     }
 
     private static int ClampSpeedMultiplier(int parsedSpeed) => parsedSpeed switch

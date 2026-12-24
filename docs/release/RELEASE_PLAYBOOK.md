@@ -9,7 +9,7 @@ WindPark supports two clean, audited standalone Windows 11 (`win-x64`) packaging
 
 ## 1. Publishing a GitHub Release (Automated via GitHub Actions)
 
-The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs exclusively via **`workflow_dispatch`** on `windows-latest` (no tag-push trigger, so publishing a draft release never fires a duplicate build and an accidental local `git push --tags` cannot lock an unintended immutable release). It enforces schema/backlog validation (`tools/schema-validator/validate.py`), locked-mode NuGet restore (`--locked-mode`), both `WindPark.Tests` (including `FsCheck` property-based fuzz tests) and `WindPark.UI.Tests`, portable ZIP packaging with isolated 1:1 SHA-256 smoke testing, Microsoft Defender (`MpCmdRun.exe`) scanning, SLSA Build Provenance attestation, and uploads all four release assets (`WindPark-v<Version>-win-x64.zip`, `WindPark-v<Version>-win-x64.zip.sigstore.json`, `RELEASE-MANIFEST.txt`, and `SHA256SUMS.txt`).
+The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs exclusively via **`workflow_dispatch`** on `windows-latest` (no tag-push trigger, so publishing a draft release never fires a duplicate build and an accidental local `git push --tags` cannot lock an unintended immutable release). It enforces schema/backlog validation (`tools/schema-validator/validate.py`), locked-mode NuGet restore (`--locked-mode`), both `WindPark.Tests` (including `FsCheck` property-based fuzz tests) and `WindPark.UI.Tests`, portable ZIP packaging with PE64/version/size binary checks, isolated 1:1 SHA-256 manifest verification, live extracted-EXE boot smoke testing (`WindPark.exe --release-smoke-test`), Microsoft Defender (`MpCmdRun.exe`) scanning, SLSA Build Provenance attestation, upload of all four release assets (`WindPark-v<Version>-win-x64.zip`, `WindPark-v<Version>-win-x64.zip.sigstore.json`, `RELEASE-MANIFEST.txt`, and `SHA256SUMS.txt`), and a post-upload GitHub Release round-trip verification that re-downloads the uploaded ZIP, verifies its SHA-256 digest, and confirms `WindPark.exe` is present inside the published archive.
 
 ### Recommended Draft-First Immutable Release Flow
 1. **Trigger the release build** from `main`:
@@ -30,7 +30,7 @@ The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.y
 Run from the repository root in Windows PowerShell:
 
 ```powershell
-# Default Portable GitHub Release ZIP + isolated temp-dir ZIP & SHA-256 smoke test
+# Default Portable GitHub Release ZIP + binary integrity, isolated ZIP/SHA-256 & live boot smoke test
 .\tools\publish-release.ps1 -Version "0.6.0-playtest" -SmokeTest
 
 # Dry-run configuration & source path check (writes nothing to dist/)

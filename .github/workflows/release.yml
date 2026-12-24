@@ -191,7 +191,7 @@ jobs:
           $notesTemplate = @'
           ## Quick Install (Windows 11 / Windows 10 x64, No .NET Install Required)
 
-          1. Download **`__ZIP_NAME__`** (__ZIP_SIZE_MB__ MB) from the **Assets** section below.
+          1. Download [**`__ZIP_NAME__`** (__ZIP_SIZE_MB__ MB)](https://github.com/WindParkSim/WindPark/releases/download/v__VERSION__/__ZIP_NAME__) (or select it under **Assets** at the bottom of this page; do **not** download `Source code (zip)`, which only contains developer source code and has no `WindPark.exe`).
           2. Right-click the ZIP file and select **Extract All...** to any folder (for example `C:\Games\WindPark\`). Do not run directly from inside the ZIP preview window.
           3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
           4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to place a **WindPark** shortcut with icon on your Desktop.
@@ -199,13 +199,15 @@ jobs:
           > **Windows SmartScreen Note (Unsigned Playtest Builds):**
           > Early playtest builds are unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*, click **More info** and then **Run anyway**.
 
+          > **Missing `WindPark.exe` after extracting?** Confirm you downloaded **`__ZIP_NAME__`** rather than `Source code (zip)`, and check your local antivirus quarantine history if a security scanner removed the unsigned executable on extraction.
+
           ### Playtester Debug and Test Mode
           To test specific events, weather fronts, faults, or inspect `[WP-...]` UI element IDs without launch flags:
           - Open **MENU -> Settings... -> Plant & Career** and enable **Debug and Test mode**.
           - Manage the **Debug...** panel and **Debug Tags** overlay tooltips directly in the lower-right corner of the main window.
 
           ### Security & Build Verification
-          - **Microsoft Defender Scan (`MpCmdRun`):** **PASSED — 0 threats found** (scanned both `WindPark.exe` and `__ZIP_NAME__` on a clean GitHub `windows-latest` runner; Antivirus Signatures `__DEFENDER_SIG__`, Engine `__DEFENDER_ENGINE__`, scanned `__DEFENDER_SCANNED_AT__`).
+          - **Microsoft Defender Scan (`MpCmdRun`):** **PASSED (0 threats found)** (scanned both `WindPark.exe` and `__ZIP_NAME__` on a clean GitHub `windows-latest` runner; Antivirus Signatures `__DEFENDER_SIG__`, Engine `__DEFENDER_ENGINE__`, scanned `__DEFENDER_SCANNED_AT__`).
           - **Public CI Build & Scan Log:** [View GitHub Actions run](__CI_RUN_URL__) (built from commit `__COMMIT_SHORT__`, passing schema validation, CodeQL SAST, and all unit/fuzz tests).
           - **SLSA Build Provenance & Immutable Release:** Cryptographically attested in CI and locked immutable on GitHub Releases. Verify online with `gh attestation verify __ZIP_NAME__ -R WindParkSim/WindPark` or offline with the attached `__ZIP_NAME__.sigstore.json` bundle.
           - **Manifest:** __FILE_COUNT__. Inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
@@ -272,4 +274,89 @@ jobs:
           gh @ghArgs
           if ($LASTEXITCODE -ne 0) {
             throw "gh release create failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Verify published GitHub Release assets & WindPark.exe integrity
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $version = $env:RELEASE_VERSION
+          $zipName = $env:ZIP_NAME
+          $localZipPath = "dist/$zipName"
+          $localExePath = "dist/WindPark-v$version-win-x64/WindPark.exe"
+          $expectedEntry = "WindPark-v$version-win-x64/WindPark.exe"
+
+          $localZipSize = (Get-Item -LiteralPath $localZipPath).Length
+          $localZipHash = (Get-FileHash -LiteralPath $localZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $localExeSize = (Get-Item -LiteralPath $localExePath).Length
+
+          $releaseJson = gh release view $tag --json tagName,isDraft,url,assets
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to inspect published GitHub Release '$tag'."
+          }
+          $release = $releaseJson | ConvertFrom-Json
+
+          $expectedAssets = @(
+            $zipName,
+            "$zipName.sigstore.json",
+            "RELEASE-MANIFEST.txt",
+            "SHA256SUMS.txt"
+          )
+          $actualAssetNames = @($release.assets | ForEach-Object { $_.name })
+          foreach ($assetName in $expectedAssets) {
+            if ($actualAssetNames -notcontains $assetName) {
+              throw "Published release '$tag' is missing required asset '$assetName'. Found: $($actualAssetNames -join ', ')"
+            }
+          }
+
+          $zipAsset = $release.assets | Where-Object { $_.name -eq $zipName } | Select-Object -First 1
+          if ([long]$zipAsset.size -ne $localZipSize) {
+            throw "Uploaded ZIP asset '$zipName' size mismatch: expected $localZipSize bytes, got $($zipAsset.size) bytes."
+          }
+          if ($zipAsset.PSObject.Properties.Name -contains 'digest' -and $zipAsset.digest) {
+            $expectedDigest = "sha256:$localZipHash"
+            if ("$($zipAsset.digest)".ToLowerInvariant() -ne $expectedDigest) {
+              throw "Uploaded ZIP asset '$zipName' digest mismatch: expected '$expectedDigest', got '$($zipAsset.digest)'."
+            }
+          }
+
+          $verifyDir = Join-Path ([System.IO.Path]::GetTempPath()) ("wp-rel-verify-" + [System.Guid]::NewGuid().ToString("N"))
+          try {
+            New-Item -ItemType Directory -Path $verifyDir -Force | Out-Null
+            gh release download $tag -p $zipName -D $verifyDir --clobber
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to round-trip download '$zipName' from release '$tag'."
+            }
+
+            $downloadedZip = Join-Path $verifyDir $zipName
+            $downloadedHash = (Get-FileHash -LiteralPath $downloadedZip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($downloadedHash -ne $localZipHash) {
+              throw "Round-trip downloaded ZIP SHA-256 mismatch: expected '$localZipHash', got '$downloadedHash'."
+            }
+
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zip = [System.IO.Compression.ZipFile]::OpenRead($downloadedZip)
+            try {
+              $exeEntry = $zip.Entries | Where-Object { ($_.FullName -replace '\\', '/') -ceq $expectedEntry } | Select-Object -First 1
+              if (-not $exeEntry) {
+                throw "Round-trip ZIP verification failed: '$expectedEntry' is missing from uploaded '$zipName'."
+              }
+              if ($exeEntry.Length -ne $localExeSize -or $exeEntry.Length -lt 20MB) {
+                throw "Round-trip ZIP verification failed: '$expectedEntry' length $($exeEntry.Length) bytes (expected $localExeSize bytes, min 20 MB)."
+              }
+              Write-Host "Post-upload verification PASSED for '$tag': all 4 assets present, SHA-256 matched, '$expectedEntry' verified ($($exeEntry.Length) bytes)." -ForegroundColor Green
+            }
+            finally {
+              $zip.Dispose()
+            }
+          }
+          finally {
+            if (Test-Path -LiteralPath $verifyDir) {
+              Remove-Item -LiteralPath $verifyDir -Recurse -Force
+            }
           }

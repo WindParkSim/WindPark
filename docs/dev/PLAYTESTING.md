@@ -8,10 +8,14 @@ Welcome to the WindPark playtest. This guide covers release setup, first-shift s
 
 No .NET SDK, Git, or developer tools are required to run a standalone Windows 11 (or Windows 10 64-bit) playtest build:
 
-1. Open the **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)** page and download the latest **`WindPark-v<version>-win-x64.zip`** archive.
+1. Open the **[GitHub Releases](https://github.com/WindParkSim/WindPark/releases)** page and download **`WindPark-v<version>-win-x64.zip`** from **Assets** (do not download `Source code (zip)` or click `Code -> Download ZIP` on the repository page, because source archives do not contain `WindPark.exe`).
 2. Right-click the ZIP file and select **Extract All...** into a dedicated folder (for example, `C:\Games\WindPark\`). Do not launch WindPark from inside the ZIP preview window, and keep the bundled `data\` folder next to `WindPark.exe`.
 3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
 4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to add a **WindPark** shortcut on your Windows Desktop.
+
+### Missing `WindPark.exe` After Extracting?
+- Confirm you downloaded **`WindPark-v<version>-win-x64.zip`** from **Assets** rather than `Source code (zip)` or `Code -> Download ZIP`.
+- Because early playtest builds ship unsigned, check your antivirus quarantine history if a local security scanner removed `WindPark.exe` on extraction, and verify the SHA-256 hash against `RELEASE-MANIFEST.txt`.
 
 ### Windows SmartScreen Notice (Unsigned Playtest Builds)
 Early playtest builds ship unsigned. If Windows Defender SmartScreen shows *"Windows protected your PC"*:
