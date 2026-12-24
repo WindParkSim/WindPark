@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
@@ -21,9 +22,10 @@ public partial class PlantMimicWindow : Window
 {
     private readonly ISimulationSessionHost _session;
     private readonly PlantGridDiagramRenderer _renderer = new();
-    private readonly DispatcherTimer _animationTimer;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private bool _animHookAttached;
     private long _lastAnimTimestamp;
+    private TimeSpan _lastRenderingTime = TimeSpan.MinValue;
     private ScadaSnapshot _latestSnapshot;
     private string? _cachedMapId;
     private MapPreset? _cachedMapPreset;
@@ -41,10 +43,6 @@ public partial class PlantMimicWindow : Window
         _session = session;
         _latestSnapshot = session.CurrentSnapshot;
 
-        _animationTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(33)
-        };
         _snapshotCoalescer = new UiSnapshotCoalescer(
             Dispatcher,
             snapshot =>
@@ -55,32 +53,89 @@ public partial class PlantMimicWindow : Window
             perfMetric: WindParkPerfMetric.UiRefreshMimicMs,
             trackOpenConsoleWindow: true);
         _lastAnimTimestamp = Stopwatch.GetTimestamp();
-        _animationTimer.Tick += (_, _) =>
-        {
-            using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMimicAnimMs);
-            long now = Stopwatch.GetTimestamp();
-            double dt = (now - _lastAnimTimestamp) / (double)Stopwatch.Frequency;
-            _lastAnimTimestamp = now;
-
-            if (WindowState != WindowState.Minimized && !_session.IsStandbyMode)
-            {
-                _renderer.AdvanceAnimationInPlace(dt, isPaused: _session.IsPaused);
-            }
-        };
 
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.PlaybackStateChanged += OnPlaybackStateChanged;
         Loaded += (_, _) =>
         {
-            _lastAnimTimestamp = Stopwatch.GetTimestamp();
-            _animationTimer.Start();
             RenderLatest();
+            SyncAnimationHook();
         };
+        StateChanged += (_, _) => SyncAnimationHook();
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
-            _animationTimer.Stop();
+            SetAnimationAttached(false);
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.PlaybackStateChanged -= OnPlaybackStateChanged;
         };
+    }
+
+    private void OnPlaybackStateChanged()
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            SyncAnimationHook();
+        }
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(SyncAnimationHook);
+        }
+    }
+
+    private void SyncAnimationHook()
+    {
+        bool shouldAnimate = IsLoaded
+            && WindowState != WindowState.Minimized
+            && !_session.IsStandbyMode
+            && !_session.IsPaused;
+        SetAnimationAttached(shouldAnimate);
+    }
+
+    private void SetAnimationAttached(bool attach)
+    {
+        if (attach && !_animHookAttached)
+        {
+            _lastAnimTimestamp = Stopwatch.GetTimestamp();
+            _lastRenderingTime = TimeSpan.MinValue;
+            CompositionTarget.Rendering += OnAnimationFrame;
+            _animHookAttached = true;
+        }
+        else if (!attach && _animHookAttached)
+        {
+            CompositionTarget.Rendering -= OnAnimationFrame;
+            _animHookAttached = false;
+            _lastRenderingTime = TimeSpan.MinValue;
+        }
+    }
+
+    private void OnAnimationFrame(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized || _session.IsStandbyMode || _session.IsPaused)
+        {
+            SetAnimationAttached(false);
+            return;
+        }
+
+        if (e is RenderingEventArgs rea)
+        {
+            if (rea.RenderingTime == _lastRenderingTime)
+            {
+                return;
+            }
+            _lastRenderingTime = rea.RenderingTime;
+        }
+
+        long now = Stopwatch.GetTimestamp();
+        double dt = Stopwatch.GetElapsedTime(_lastAnimTimestamp, now).TotalSeconds;
+        if (dt < 0.014)
+        {
+            return;
+        }
+        _lastAnimTimestamp = now;
+
+        using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMimicAnimMs);
+        _renderer.AdvanceAnimationInPlace(dt, isPaused: false);
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
@@ -96,7 +151,9 @@ public partial class PlantMimicWindow : Window
             return;
         }
 
-        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 50
+            ? 500
+            : (_session.SpeedMultiplier >= 10 ? 350 : 120);
         var model = _renderer.Render(
             PopoutDiagramCanvas,
             _latestSnapshot,

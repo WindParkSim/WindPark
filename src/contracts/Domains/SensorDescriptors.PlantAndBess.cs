@@ -1,0 +1,1952 @@
+using WindPark.Contracts.Common;
+
+namespace WindPark.Contracts.Domains;
+
+/// <summary>
+/// Stack-allocated evaluation context for Plant, Substation, MV Feeder, Backup Diesel (GEN-001),
+/// BESS System Bank, and Switchyard/BESS Security sensors (zero heap allocation).
+/// </summary>
+public readonly record struct PlantSensorContext(
+    PlantBessSubstationTelemetry SubTel,
+    long Tick,
+    bool HasPoiDlr,
+    double FeederAMw,
+    double FeederBMw,
+    ElectricalAssetState? FeederAAsset,
+    ElectricalAssetState? FeederBAsset,
+    double SysCapKwh,
+    double SysStoredKwh);
+
+/// <summary>
+/// Stack-allocated evaluation context for dynamic per-rack BESS sensors (<c>BES-101..BES-1XX</c>).
+/// </summary>
+public readonly record struct BessRackSensorContext(
+    string RackId,
+    string RackLabel,
+    string ControllerModuleId,
+    int BaseRackMs,
+    int RackJitter)
+{
+    public static BessRackSensorContext Create(string rackId)
+    {
+        string rid = rackId.Trim().ToUpperInvariant();
+        int rackNum = 1;
+        string rackLabel = rid;
+        if (rid.StartsWith("BES-1", StringComparison.Ordinal) && int.TryParse(rid[4..], out int num))
+        {
+            rackNum = Math.Max(1, num - 100);
+            rackLabel = $"#{num - 100}";
+        }
+        else
+        {
+            int dashIdx = rid.LastIndexOf('-');
+            if (dashIdx >= 0 && int.TryParse(rid[(dashIdx + 1)..], out int parsed))
+            {
+                rackNum = Math.Max(1, parsed - 100);
+            }
+        }
+
+        return new BessRackSensorContext(
+            RackId: rid,
+            RackLabel: rackLabel,
+            ControllerModuleId: $"{rid}-IO-CELL",
+            BaseRackMs: 120 + (rackNum * 6),
+            RackJitter: 12 + (rackNum % 5));
+    }
+}
+
+/// <summary>
+/// Single-source declarative registry for all Plant, Substation (138 kV POI &amp; MPT), MV Collector Feeders,
+/// Station Aux, Backup Diesel Generator (<c>GEN-001</c>), BESS Bank, dynamic per-rack BESS (<c>BES-1XX</c>),
+/// and Switchyard/BESS Security &amp; Thermal Camera sensors.
+/// </summary>
+public static class PlantAndBessSensorDescriptors
+{
+    public const double MainXfmrTopOilWarningC = 82.0;
+    public const double MainXfmrTopOilCriticalC = 98.0;
+    public const double MainXfmrDgaWarningPpm = 120.0;
+    public const double MainXfmrDgaCriticalPpm = 300.0;
+    public const double BessHvacWarningC = 34.0;
+    public const double BessHvacCriticalC = 42.0;
+    public const double BessOffGasH2WarningPpm = 25.0;
+    public const double BessOffGasH2CriticalPpm = 100.0;
+    public const double BessOffGasCoWarningPpm = 35.0;
+    public const double BessOffGasCoCriticalPpm = 120.0;
+    public const double DieselFuelWarningPct = 30.0;
+    public const double DieselFuelCriticalPct = 12.0;
+    public const double DieselCoolantWarningC = 96.0;
+    public const double DieselCoolantCriticalC = 105.0;
+    public const double DieselOilPressureWarningBar = 2.6;
+    public const double DieselOilPressureCriticalBar = 1.8;
+    public const double DieselStarterBatteryWarningV = 22.2;
+
+    private static SensorEvaluationResult EvaluateFeederAsset(ElectricalAssetState? asset)
+    {
+        var sev = asset is not null && (asset.Faulted || asset.FireActive)
+            ? SensorThresholdSeverity.CRITICAL
+            : (asset is not null && (!asset.BreakerClosed || asset.LotoLocked)
+                ? SensorThresholdSeverity.WARNING
+                : SensorThresholdSeverity.ONLINE);
+        string lbl = asset?.LotoLocked == true
+            ? "LOTO"
+            : (asset?.BreakerClosed == false
+                ? "OPEN"
+                : SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
+        return new SensorEvaluationResult(sev, lbl);
+    }
+
+    private static SensorEvaluationResult EvaluateSecurityContact(SecuritySensorStatus status)
+    {
+        var (sev, lbl, _) = SecuritySensorStatusMapper.Map(status);
+        return new SensorEvaluationResult(sev, lbl, ValueDisplayOverride: lbl);
+    }
+
+    private static double ResolveDieselStarterBatteryV(PlantBessGridState plant, PlantBessSubstationTelemetry subTel) =>
+        subTel.DieselStarterBatteryVoltageV > 0.0
+            ? subTel.DieselStarterBatteryVoltageV
+            : (plant.DieselStarterBatteryVoltageV > 0.0
+                ? plant.DieselStarterBatteryVoltageV
+                : DispatchPricingPolicy.DieselStarterBatteryNominalV);
+
+    /// <summary>
+    /// All 49 always-installed singleton Plant/Substation/BESS/Diesel/Security sensors plus the
+    /// upgrade-gated <c>SUB-001-POI-DLR</c> sensor (50 descriptors total).
+    /// </summary>
+    public static readonly SensorDescriptor<PlantBessGridState, PlantSensorContext>[] PlantSingletonSensors =
+    [
+        // --- GRID & POI SINGLE-VALUE METERS ---
+        new()
+        {
+            Key = "SUB-001-POI-MW",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "138 kV POI Revenue Meter (MW)",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 360,
+            IsCriticalControlSensor = true,
+            Unit = "MW",
+            Thresholds = SensorThresholdSpec.Upper(22.0, 28.0),
+            StrainDescription = "Substation Control-House Active Power Revenue Meter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 38,
+            JitterLatencyMs = 9,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " MW",
+            ReadValue = static (plant, _) => plant.PoiExportMw,
+            EvaluateStatus = static (plant, _, _) =>
+            {
+                var sev = plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (plant.PlantPosture == PlantPosture.CURTAILMENT_GRID_HOLD
+                        ? SensorThresholdSeverity.WARNING
+                        : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP ? "TRIPPED" : "ONLINE");
+            }
+        },
+
+        new()
+        {
+            Key = "SUB-001-POI-HZ",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "138 kV POI Grid Frequency Meter",
+            DefaultHealthPct = 99.5,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "Hz",
+            Thresholds = SensorThresholdSpec.Upper(60.20, 60.50),
+            StrainDescription = "Substation Precision Grid Frequency Transducer (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 36,
+            JitterLatencyMs = 8,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " Hz",
+            ReadValue = static (plant, ctx) => plant.UtilityBlackoutActive ? 0.0 : Math.Round(60.00 + ((ctx.Tick % 5 - 2) * 0.005), 2),
+            EvaluateStatus = static (plant, _, _) => plant.UtilityBlackoutActive
+                ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "BLACKOUT")
+                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")
+        },
+
+        new()
+        {
+            Key = "SUB-001-POI-DLR",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "138 kV POI Dynamic Line Rating (DLR)",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            IsCriticalControlSensor = false,
+            Unit = "MW",
+            Thresholds = SensorThresholdSpec.Upper(120.0, 165.0),
+            StrainDescription = "HTLS Conductor Dynamic Thermal Line-Rating Sensor (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 42,
+            JitterLatencyMs = 10,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " MW",
+            IsInstalled = static (_, ctx) => ctx.HasPoiDlr,
+            ReadValue = static (plant, ctx) => ctx.SubTel.PoiDynamicLineRatingMw > 0.1
+                ? ctx.SubTel.PoiDynamicLineRatingMw
+                : Math.Round(plant.MaxExportMw, 1),
+            EvaluateStatus = static (plant, _, dlrMw) => plant.PoiExportMw >= dlrMw * 0.95 && dlrMw > 0.1
+                ? new SensorEvaluationResult(SensorThresholdSeverity.WARNING, "HIGH AMPACITY")
+                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
+            OemAlerts =
+            [
+                new("GRID-215", AlarmSeverity.WARNING, ">= 95% DLR Ampacity", "138 kV POI HTLS conductor approaching live Dynamic Line Rating thermal ceiling")
+            ]
+        },
+
+        // --- SINGLE-VALUE BESS SYSTEM SENSORS (STRICTLY 1 VALUE PER SENSOR) ---
+        new()
+        {
+            Key = "BES-001-SYS-CAP",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Usable Capacity",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "kWh",
+            Thresholds = SensorThresholdSpec.None,
+            StrainDescription = "Master BMS Aggregated Usable Rack Capacity Channel (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 110,
+            JitterLatencyMs = 18,
+            NumericFormat = "N0",
+            DisplayUnitSuffix = " kWh",
+            ReadValue = static (_, ctx) => ctx.SysCapKwh
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-STORED",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Stored Energy",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "kWh",
+            Thresholds = SensorThresholdSpec.None,
+            StrainDescription = "Master BMS Aggregated Stored Energy Channel (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 112,
+            JitterLatencyMs = 18,
+            NumericFormat = "N0",
+            DisplayUnitSuffix = " kWh",
+            ReadValue = static (_, ctx) => ctx.SysStoredKwh
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-SOC",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System State of Charge",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 330,
+            IsCriticalControlSensor = true,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(20.0, 10.0, exclusiveWarning: true, exclusiveCritical: true),
+            StrainDescription = "Master BMS Coulomb-Counted System SoC Channel (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 115,
+            JitterLatencyMs = 20,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = "%",
+            ReadValue = static (plant, _) => plant.BessSocPct,
+            EvaluateStatus = static (plant, ctx, soc) =>
+            {
+                if (ctx.SubTel.SafeRacks.Count == 0)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE");
+                }
+
+                var sev = soc < 10.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (soc < 20.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
+            }
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-CHG-A",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Charge Current",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 330,
+            IsCriticalControlSensor = true,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(9000.0, 12000.0),
+            StrainDescription = "Hall-Effect Main DC Bus Charge Shunt (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 68,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " A",
+            ReadValue = static (plant, _) => plant.SystemChargeCurrentA,
+            EvaluateStatus = static (_, _, val) => new SensorEvaluationResult(
+                val >= 12000.0 ? SensorThresholdSeverity.CRITICAL
+                    : (val >= 9000.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE),
+                "ONLINE")
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-DIS-A",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Discharge Current",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 330,
+            IsCriticalControlSensor = true,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(9000.0, 12000.0),
+            StrainDescription = "Hall-Effect Main DC Bus Discharge Shunt (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 70,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " A",
+            ReadValue = static (plant, _) => plant.SystemDischargeCurrentA,
+            EvaluateStatus = static (_, _, val) => new SensorEvaluationResult(
+                val >= 12000.0 ? SensorThresholdSeverity.CRITICAL
+                    : (val >= 9000.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE),
+                "ONLINE")
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-TEMP",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Average Temperature",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 330,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(38.0, 48.0),
+            StrainDescription = "Master BMS Rack Thermal Averaging Channel (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 120,
+            JitterLatencyMs = 18,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (plant, _) => plant.SystemAvgTempC,
+            OemAlerts =
+            [
+                new("BESS-301", AlarmSeverity.CRITICAL, ">= 55.0 °C", "BESS bank temperature exceeded BMS thermal lockout threshold")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-SYS-VOLT",
+            HostEntityId = "BES-001",
+            Category = "Grid / BESS",
+            DisplayName = "BESS System Average Voltage",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 330,
+            IsCriticalControlSensor = true,
+            Unit = "V DC",
+            Thresholds = SensorThresholdSpec.Upper(1450.0, 1500.0),
+            StrainDescription = "Main DC Bus Voltage Transducer (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-bank",
+            ControllerModuleId = "BES-001-PLC-BMS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 72,
+            JitterLatencyMs = 14,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " V DC",
+            ReadValue = static (plant, _) => plant.SystemAvgVoltageV
+        },
+
+        new()
+        {
+            Key = "BES-001-PCS-PF",
+            HostEntityId = "BES-001",
+            Category = "Electrical",
+            DisplayName = "BESS PCS Power Factor Meter",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 300,
+            IsCriticalControlSensor = true,
+            Unit = "PF",
+            Thresholds = SensorThresholdSpec.Lower(0.92, 0.85),
+            StrainDescription = "PCS AC-Side Power Factor Transducer (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-pcs",
+            ControllerModuleId = "BES-001-PLC-PCS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 56,
+            JitterLatencyMs = 11,
+            NumericFormat = "F3",
+            DisplayUnitSuffix = " PF",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessPcsPowerFactor
+        },
+
+        new()
+        {
+            Key = "BES-001-OFFGAS-H2",
+            HostEntityId = "BES-001",
+            Category = "Safety",
+            DisplayName = "BESS Hydrogen (H₂) Off-Gas Detector",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 240,
+            IsCriticalControlSensor = true,
+            Unit = "ppm",
+            Thresholds = SensorThresholdSpec.Upper(BessOffGasH2WarningPpm, BessOffGasH2CriticalPpm),
+            StrainDescription = "Electrochemical Hydrogen Early Venting Detector (~8 mo calibration)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-safety",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 150,
+            JitterLatencyMs = 24,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " ppm",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessOffGasPpm,
+            EvaluateStatus = static (_, _, val) =>
+            {
+                var sev = val >= BessOffGasH2CriticalPpm
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (val >= BessOffGasH2WarningPpm ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, sev == SensorThresholdSeverity.ONLINE ? "ARMED" : "GAS ALERT");
+            },
+            OemAlerts =
+            [
+                new("BESS-401", AlarmSeverity.EMERGENCY, ">= 25 ppm H₂", "LFP battery off-gas hydrogen venting detected in BESS container")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-OFFGAS-CO",
+            HostEntityId = "BES-001",
+            Category = "Safety",
+            DisplayName = "BESS Carbon Monoxide (CO) Off-Gas Detector",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 240,
+            IsCriticalControlSensor = true,
+            Unit = "ppm",
+            Thresholds = SensorThresholdSpec.Upper(BessOffGasCoWarningPpm, BessOffGasCoCriticalPpm),
+            StrainDescription = "Electrochemical Carbon Monoxide Thermal Venting Detector (~8 mo calibration)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-safety",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 154,
+            JitterLatencyMs = 24,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " ppm",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessOffGasCoPpm,
+            EvaluateStatus = static (_, _, val) =>
+            {
+                var sev = val >= BessOffGasCoCriticalPpm
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (val >= BessOffGasCoWarningPpm ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, sev == SensorThresholdSeverity.ONLINE ? "ARMED" : "GAS ALERT");
+            }
+        },
+
+        new()
+        {
+            Key = "BES-001-HVAC-TMP",
+            HostEntityId = "BES-001",
+            Category = "Safety",
+            DisplayName = "BESS Container HVAC Supply Temp",
+            DefaultHealthPct = 97.0,
+            ExpectedLifespanDays = 210,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(BessHvacWarningC, BessHvacCriticalC),
+            StrainDescription = "Container Glycol Chiller Supply Temperature RTD (~7 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-safety",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 480,
+            JitterLatencyMs = 65,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessHvacTempC,
+            OemAlerts =
+            [
+                new("BESS-201", AlarmSeverity.WARNING, ">= 34.0 °C", "BESS container HVAC chiller supply temperature elevated")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-DC-IMD",
+            HostEntityId = "BES-001",
+            Category = "Electrical",
+            DisplayName = "BESS DC Insulation Resistance (IMD)",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 350,
+            IsCriticalControlSensor = true,
+            Unit = "MΩ",
+            Thresholds = SensorThresholdSpec.Lower(100.0, 25.0),
+            StrainDescription = "Active DC Ground-Isolation Relay (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "bess-pcs",
+            ControllerModuleId = "BES-001-PLC-PCS",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 195,
+            JitterLatencyMs = 28,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " MΩ",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessInsulationMohm
+        },
+
+        // --- SUBSTATION, SWITCHYARD, FEEDERS & BLACK-START AUX ---
+        new()
+        {
+            Key = "SUB-001-XFMR-OIL",
+            HostEntityId = "SUB-001",
+            Category = "Electrical",
+            DisplayName = "138 kV Main XFMR Top-Oil Temp RTD",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 340,
+            IsCriticalControlSensor = true,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(MainXfmrTopOilWarningC, MainXfmrTopOilCriticalC),
+            StrainDescription = "Main Step-Up Transformer Top-Oil Immersion RTD (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-xfmr",
+            ControllerModuleId = "SUB-001-RTU-XFMR",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 210,
+            JitterLatencyMs = 32,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrTopOilTempC,
+            OemAlerts =
+            [
+                new("XFMR-201", AlarmSeverity.WARNING, ">= 82.0 °C", "Main 138 kV transformer top-oil temperature elevated"),
+                new("XFMR-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-XFMR-WDG",
+            HostEntityId = "SUB-001",
+            Category = "Electrical",
+            DisplayName = "138 kV Main XFMR Winding Hotspot RTD",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 340,
+            IsCriticalControlSensor = true,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(92.0, 110.0),
+            StrainDescription = "Main Step-Up Transformer Fiber-Optic Winding Hotspot RTD (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-xfmr",
+            ControllerModuleId = "SUB-001-RTU-XFMR",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 214,
+            JitterLatencyMs = 32,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => Math.Round(ctx.SubTel.MainXfmrTopOilTempC + 9.0, 1)
+        },
+
+        new()
+        {
+            Key = "SUB-001-XFMR-DGA",
+            HostEntityId = "SUB-001",
+            Category = "Electrical",
+            DisplayName = "138 kV Main XFMR Dissolved Gas (DGA H₂)",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 300,
+            Unit = "ppm",
+            Thresholds = SensorThresholdSpec.Upper(MainXfmrDgaWarningPpm, MainXfmrDgaCriticalPpm),
+            StrainDescription = "Online Dissolved Hydrogen Gas Analyzer (~10 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "substation-xfmr",
+            ControllerModuleId = "SUB-001-RTU-XFMR",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 1_250,
+            JitterLatencyMs = 180,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " ppm",
+            ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrDgaH2Ppm,
+            OemAlerts =
+            [
+                new("XFMR-202", AlarmSeverity.WARNING, ">= 120 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
+                new("XFMR-402", AlarmSeverity.CRITICAL, ">= 250 ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-XFMR-BUCH",
+            HostEntityId = "SUB-001",
+            Category = "Safety",
+            DisplayName = "138 kV Main XFMR Buchholz Gas Relay",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Conservator Tank Buchholz Gas Accumulation Trip Relay (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-xfmr",
+            ControllerModuleId = "SUB-001-RTU-XFMR",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 120,
+            JitterLatencyMs = 20,
+            ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrBuchholzNormal ? 0.0 : 2.0,
+            EvaluateStatus = static (_, ctx, _) => ctx.SubTel.MainXfmrBuchholzNormal
+                ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "NORMAL", ValueDisplayOverride: "NORMAL")
+                : new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "TRIPPED", ValueDisplayOverride: "TRIPPED")
+        },
+
+        new()
+        {
+            Key = "SUB-001-BRK-SF6",
+            HostEntityId = "SUB-001",
+            Category = "Safety",
+            DisplayName = "138 kV Main Breaker SF₆ Gas Pressure",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "bar",
+            Thresholds = SensorThresholdSpec.Lower(5.5, 5.0),
+            StrainDescription = "HV Circuit-Breaker SF₆ Density Transmitter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 260,
+            JitterLatencyMs = 35,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " bar",
+            ReadValue = static (_, ctx) => ctx.SubTel.PoiBreakerSf6PressureBar
+        },
+
+        new()
+        {
+            Key = "SUB-001-POI-SYNC",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "POI ANSI 25 Synchroscope Delta Hz",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "Hz",
+            Thresholds = SensorThresholdSpec.Upper(0.15, 0.50),
+            StrainDescription = "Substation ANSI 25 Sync-Check Slip Frequency Relay (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 24,
+            JitterLatencyMs = 6,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " Hz",
+            ReadValue = static (_, ctx) => ctx.SubTel.PoiSyncDeltaHz,
+            EvaluateStatus = static (_, _, val) =>
+            {
+                var sev = val >= 0.50
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (val >= 0.15 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, sev == SensorThresholdSeverity.ONLINE ? "IN SYNC" : "OUT OF SYNC");
+            },
+            OemAlerts =
+            [
+                new("GRID-401", AlarmSeverity.CRITICAL, "Grid Loss", "138 kV utility grid blackout / POI interconnection loss")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-POI-PF",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "138 kV POI Power Factor Meter",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "PF",
+            Thresholds = SensorThresholdSpec.Lower(0.92, 0.85),
+            StrainDescription = "Substation 138 kV Interconnection Power Factor Meter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 28,
+            JitterLatencyMs = 6,
+            NumericFormat = "F3",
+            DisplayUnitSuffix = " PF",
+            ReadValue = static (_, ctx) => ctx.SubTel.PoiPowerFactor
+        },
+
+        new()
+        {
+            Key = "SUB-001-POI-KV",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "138 kV POI Bus Voltage Sensor",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "p.u.",
+            Thresholds = SensorThresholdSpec.Band(
+                warningLow: 0.95,
+                warningHigh: 1.05,
+                criticalLow: 0.90,
+                criticalHigh: 1.10,
+                exclusiveWarning: true,
+                exclusiveCritical: false),
+            CatalogThresholdsOverride = SensorThresholdSpec.Lower(0.95, 0.90),
+            StrainDescription = "138 kV POI Capacitive Voltage Transformer (CVT) Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-poi",
+            ControllerModuleId = "SUB-001-IED-POI",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 26,
+            JitterLatencyMs = 6,
+            NumericFormat = "F3",
+            DisplayUnitSuffix = " p.u.",
+            ReadValue = static (plant, _) => plant.UtilityBlackoutActive ? 0.0 : plant.PoiVoltagePu,
+            EvaluateStatus = static (_, _, poiPu) =>
+            {
+                var sev = poiPu <= 0.90 || poiPu >= 1.10
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (poiPu < 0.95 || poiPu > 1.05 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    poiPu <= 0.01 ? "DE-ENERGIZED" : SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("GRID-210", AlarmSeverity.WARNING, "< 0.95 or > 1.05 p.u.", "138 kV POI bus voltage outside nominal band (0.950 to 1.050 p.u.)")
+            ]
+        },
+
+        new()
+        {
+            Key = "FDR-001-PWR",
+            HostEntityId = "FDR-001",
+            Category = "Electrical",
+            DisplayName = "34.5 kV Collector Feeder A Power Meter",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 310,
+            Unit = "MW",
+            Thresholds = SensorThresholdSpec.Upper(18.0, 24.0),
+            StrainDescription = "34.5kV Collector Feeder A Active Power Transducer (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "mv-feeder",
+            ControllerModuleId = "FDR-001-IED",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 46,
+            JitterLatencyMs = 10,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " MW",
+            ReadValue = static (_, ctx) => ctx.FeederAMw,
+            EvaluateStatus = static (_, ctx, _) => EvaluateFeederAsset(ctx.FeederAAsset)
+        },
+
+        new()
+        {
+            Key = "FDR-001-CURR",
+            HostEntityId = "FDR-001",
+            Category = "Electrical",
+            DisplayName = "34.5 kV Collector Feeder A Current CT",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 320,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(320.0, 450.0),
+            StrainDescription = "34.5kV Collector Feeder A Current Transformer (~10–11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "mv-feeder",
+            ControllerModuleId = "FDR-001-IED",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 48,
+            JitterLatencyMs = 10,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " A",
+            ReadValue = static (_, ctx) => Math.Round(ctx.FeederAMw * 16.7, 1),
+            EvaluateStatus = static (_, ctx, _) => EvaluateFeederAsset(ctx.FeederAAsset)
+        },
+
+        new()
+        {
+            Key = "FDR-002-PWR",
+            HostEntityId = "FDR-002",
+            Category = "Electrical",
+            DisplayName = "34.5 kV Collector Feeder B Power Meter",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 310,
+            Unit = "MW",
+            Thresholds = SensorThresholdSpec.Upper(18.0, 24.0),
+            StrainDescription = "34.5kV Collector Feeder B Active Power Transducer (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "mv-feeder",
+            ControllerModuleId = "FDR-002-IED",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 48,
+            JitterLatencyMs = 10,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " MW",
+            ReadValue = static (_, ctx) => ctx.FeederBMw,
+            EvaluateStatus = static (_, ctx, _) => EvaluateFeederAsset(ctx.FeederBAsset)
+        },
+
+        new()
+        {
+            Key = "FDR-002-CURR",
+            HostEntityId = "FDR-002",
+            Category = "Electrical",
+            DisplayName = "34.5 kV Collector Feeder B Current CT",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 320,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(320.0, 450.0),
+            StrainDescription = "34.5kV Collector Feeder B Current Transformer (~10–11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "mv-feeder",
+            ControllerModuleId = "FDR-002-IED",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 50,
+            JitterLatencyMs = 10,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " A",
+            ReadValue = static (_, ctx) => Math.Round(ctx.FeederBMw * 16.7, 1),
+            EvaluateStatus = static (_, ctx, _) => EvaluateFeederAsset(ctx.FeederBAsset)
+        },
+
+        new()
+        {
+            Key = "SUB-001-DC-125V",
+            HostEntityId = "SUB-001",
+            Category = "Electrical",
+            DisplayName = "Station 125 V DC Control Bus Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            IsCriticalControlSensor = true,
+            Unit = "V DC",
+            Thresholds = SensorThresholdSpec.Lower(118.0, 108.0),
+            StrainDescription = "Control-House Protection Relay 125 V DC Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-aux",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 88,
+            JitterLatencyMs = 15,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " V DC",
+            ReadValue = static (_, ctx) => ctx.SubTel.StationDcBusVoltageV
+        },
+
+        new()
+        {
+            Key = "SUB-001-AUX-BUSV",
+            HostEntityId = "SUB-001",
+            Category = "Electrical",
+            DisplayName = "Station Auxiliary 480 V Bus Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "V AC",
+            Thresholds = SensorThresholdSpec.Lower(430.0, 100.0),
+            StrainDescription = "Station Service 480 V AC Auxiliary Bus Potential Transformer (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-aux",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 84,
+            JitterLatencyMs = 14,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " V AC",
+            ReadValue = static (plant, _) => plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? 0.0 : 480.0,
+            EvaluateStatus = static (plant, _, _) => plant.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                ? new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "DE-ENERGIZED")
+                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ENERGIZED"),
+            OemAlerts =
+            [
+                new("AUX-403", AlarmSeverity.CRITICAL, "0 V AC", "Station auxiliary bus de-energized; remote SCADA switching disabled")
+            ]
+        },
+
+        // --- BACKUP DIESEL GENERATOR (GEN-001) ---
+        new()
+        {
+            Key = "GEN-001-AUX-DSL",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Black-Start Diesel Fuel Level",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(DieselFuelWarningPct, DieselFuelCriticalPct),
+            StrainDescription = "Standby Generator Ultrasonic Fuel Tank Level Probe (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 920,
+            JitterLatencyMs = 110,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = "%",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselFuelReservePct,
+            EvaluateStatus = static (_, ctx, fuelPct) =>
+            {
+                var sev = fuelPct <= DieselFuelCriticalPct
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (fuelPct <= DieselFuelWarningPct ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                string lbl = ctx.SubTel.DieselRunState == 1
+                    ? "RUNNING"
+                    : SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev);
+                return new SensorEvaluationResult(sev, lbl);
+            },
+            OemAlerts =
+            [
+                new("AUX-401", AlarmSeverity.CRITICAL, "<= 0.0 % fuel", "Backup diesel fuel tank depleted; generator shut down")
+            ]
+        },
+
+        new()
+        {
+            Key = "GEN-001-DSL-TEMP",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Backup Diesel Coolant Temperature",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 300,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(DieselCoolantWarningC, DieselCoolantCriticalC),
+            StrainDescription = "Backup Diesel Engine Jacket Coolant RTD (~10 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 840,
+            JitterLatencyMs = 95,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselTempC
+        },
+
+        new()
+        {
+            Key = "GEN-001-DSL-OILP",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Backup Diesel Oil Pressure",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 280,
+            Unit = "bar",
+            Thresholds = SensorThresholdSpec.Lower(DieselOilPressureWarningBar, DieselOilPressureCriticalBar),
+            StrainDescription = "Backup Diesel Lube Oil Gallery Pressure Transducer (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 820,
+            JitterLatencyMs = 90,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " bar",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselOilPressureBar,
+            EvaluateStatus = static (_, ctx, oilBar) =>
+            {
+                if (ctx.SubTel.DieselRunState != 1)
+                {
+                    return new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "IDLE");
+                }
+
+                var sev = oilBar <= DieselOilPressureCriticalBar
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (oilBar <= DieselOilPressureWarningBar ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
+            }
+        },
+
+        new()
+        {
+            Key = "GEN-001-DSL-RUN",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Backup Diesel Run State",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(99.0, 99.0),
+            StrainDescription = "Backup Diesel Auxiliary Run Contact (1 = Running, 0 = Off) (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 780,
+            JitterLatencyMs = 80,
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselRunState,
+            EvaluateStatus = static (plant, ctx, _) =>
+            {
+                var sev = plant.DieselFailedToStartLocked ? SensorThresholdSeverity.CRITICAL : SensorThresholdSeverity.ONLINE;
+                string lbl = ctx.SubTel.DieselRunState == 1
+                    ? "RUN (1)"
+                    : (plant.DieselFailedToStartLocked ? "LOCKED (0)" : "OFF (0)");
+                string valDisp = ctx.SubTel.DieselRunState == 1 ? "1 (RUN)" : "0 (OFF)";
+                return new SensorEvaluationResult(sev, lbl, ValueDisplayOverride: valDisp);
+            }
+        },
+
+        new()
+        {
+            Key = "GEN-001-DSL-HRS",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Backup Diesel Runtime Hours",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "hr",
+            Thresholds = SensorThresholdSpec.None,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(999999.0, 999999.0),
+            StrainDescription = "Backup Diesel Engine Cumulative Hour Meter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 960,
+            JitterLatencyMs = 100,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " hr",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselTotalRuntimeHours,
+            EvaluateStatus = static (_, _, _) => new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "LOGGED"),
+            OemAlerts =
+            [
+                new("AUX-404", AlarmSeverity.CRITICAL, ">= 720.0 hr", "Backup diesel continuous service hour limit reached; automated shutdown complete")
+            ]
+        },
+
+        new()
+        {
+            Key = "GEN-001-PWR-KW",
+            HostEntityId = "GEN-001",
+            Category = "Electrical",
+            DisplayName = "Backup Diesel Power Output",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "kW",
+            Thresholds = SensorThresholdSpec.Upper(1350.0, 1480.0),
+            StrainDescription = "Generator Output Wattmeter Transducer (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 790,
+            JitterLatencyMs = 85,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " kW",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselActivePowerKw,
+            EvaluateStatus = static (_, ctx, kw) =>
+            {
+                var sev = kw >= 1480.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (kw >= 1350.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    ctx.SubTel.DieselRunState == 1
+                        ? SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev)
+                        : "STANDBY");
+            }
+        },
+
+        new()
+        {
+            Key = "GEN-001-STAT-TEMP",
+            HostEntityId = "GEN-001",
+            Category = "Electrical",
+            DisplayName = "Backup Diesel Stator Winding Temperature",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 300,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(110.0, 128.0),
+            StrainDescription = "Alternator Stator Slot Pt100 RTD (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 830,
+            JitterLatencyMs = 90,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselStatorWindingTempC
+        },
+
+        new()
+        {
+            Key = "GEN-001-PAD-VIB",
+            HostEntityId = "GEN-001",
+            Category = "Mechanical",
+            DisplayName = "Backup Diesel Pad Vibration",
+            DefaultHealthPct = 97.5,
+            ExpectedLifespanDays = 190,
+            HighMechanicalStrain = true,
+            Unit = "mm/s",
+            Thresholds = SensorThresholdSpec.Upper(4.5, 7.5),
+            StrainDescription = "Generator Skid Triaxial Piezo Accelerometer (~6 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 810,
+            JitterLatencyMs = 90,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " mm/s",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselPadVibrationMms,
+            EvaluateStatus = static (_, ctx, vib) =>
+            {
+                var sev = vib >= 7.5
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (vib >= 4.5 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    ctx.SubTel.DieselRunState == 1
+                        ? SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev)
+                        : "IDLE");
+            }
+        },
+
+        new()
+        {
+            Key = "GEN-001-OIL-TEMP",
+            HostEntityId = "GEN-001",
+            Category = "Mechanical",
+            DisplayName = "Backup Diesel Lubricating Oil Temperature",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 280,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(102.0, 115.0),
+            StrainDescription = "Crankcase Lube-Oil Immersion RTD (~9 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 835,
+            JitterLatencyMs = 90,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselLubeOilTempC
+        },
+
+        new()
+        {
+            Key = "GEN-001-FUEL-FLOW",
+            HostEntityId = "GEN-001",
+            Category = "Grid / BESS",
+            DisplayName = "Backup Diesel Fuel Flow Rate",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 260,
+            Unit = "gal/h",
+            Thresholds = SensorThresholdSpec.Upper(60.0, 80.0),
+            StrainDescription = "Fuel Supply Positive-Displacement Flowmeter (~8-9 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 850,
+            JitterLatencyMs = 95,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " gal/h",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselFuelFlowRateGph,
+            EvaluateStatus = static (_, ctx, gph) =>
+            {
+                var sev = gph >= 80.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (gph >= 60.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    ctx.SubTel.DieselRunState == 1
+                        ? SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev)
+                        : "IDLE");
+            }
+        },
+
+        new()
+        {
+            Key = "GEN-001-ENG-RPM",
+            HostEntityId = "GEN-001",
+            Category = "Mechanical",
+            DisplayName = "Backup Diesel Engine Speed",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 300,
+            IsCriticalControlSensor = true,
+            Unit = "RPM",
+            Thresholds = SensorThresholdSpec.Upper(1890.0, 1980.0),
+            StrainDescription = "Flywheel Magnetic Pickup Speed Sensor (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 775,
+            JitterLatencyMs = 80,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " RPM",
+            ReadValue = static (_, ctx) => ctx.SubTel.DieselRpm,
+            EvaluateStatus = static (_, ctx, rpm) =>
+            {
+                var sev = rpm >= 1980.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (rpm >= 1890.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, ctx.SubTel.DieselRunState == 1 ? "SYNC" : "STOPPED");
+            }
+        },
+
+        // Strict BL-116 gameplay invariant: GEN-001-BATT-V intentionally has ZERO predefined OEM alerts
+        // (idle decay stays silent unless the operator configures a custom USR-* threshold or tests GEN-001).
+        new()
+        {
+            Key = "GEN-001-BATT-V",
+            HostEntityId = "GEN-001",
+            Category = "Electrical",
+            DisplayName = "Backup Diesel Starting Battery Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            Unit = "V DC",
+            Thresholds = SensorThresholdSpec.Lower(DieselStarterBatteryWarningV, DispatchPricingPolicy.DieselStarterBatteryMinCrankV),
+            StrainDescription = "24 V Lead-Acid Starting Battery Bus Voltmeter (~11 mo service life; no OEM low-voltage alarm)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 860,
+            JitterLatencyMs = 90,
+            NumericFormat = "F2",
+            DisplayUnitSuffix = " V DC",
+            ReadValue = static (plant, ctx) => ResolveDieselStarterBatteryV(plant, ctx.SubTel),
+            EvaluateStatus = static (_, _, battV) =>
+            {
+                var sev = battV <= DispatchPricingPolicy.DieselStarterBatteryMinCrankV
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (battV <= DieselStarterBatteryWarningV ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    sev == SensorThresholdSeverity.CRITICAL
+                        ? "LOW CRANK V"
+                        : SensorDescriptor<PlantBessGridState, PlantSensorContext>.FormatDefaultStatusLabel(sev));
+            }
+        },
+
+        new()
+        {
+            Key = "SUB-001-PTP-CLK",
+            HostEntityId = "SUB-001",
+            Category = "Grid / BESS",
+            DisplayName = "Substation GPS/PTP Time Offset",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "ns",
+            Thresholds = SensorThresholdSpec.Upper(500.0, 2000.0),
+            StrainDescription = "IEEE 1588 PTP Grandmaster Synchrophasor Offset Monitor (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-aux",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 640,
+            JitterLatencyMs = 85,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " ns",
+            ReadValue = static (_, ctx) => ctx.SubTel.PtpSyncOffsetNs,
+            EvaluateStatus = static (_, _, ns) =>
+            {
+                var sev = ns >= 2000.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (ns >= 500.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, sev == SensorThresholdSeverity.ONLINE ? "LOCKED" : "DRIFT");
+            }
+        },
+
+        // --- HV SWITCHYARD & BESS PHYSICAL SECURITY CONTACTS, THERMAL/MOTION CAMERAS & LATERAL OT-IDS ---
+        new()
+        {
+            Key = "SUB-001-DOOR-PACS",
+            HostEntityId = "SUB-001",
+            Category = "Security",
+            DisplayName = "Substation Control House Door Contact",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Control-House Entry Door Magnetic Contact (Central Ridge, 650m, 620m) (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "substation-security",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 145,
+            JitterLatencyMs = 25,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.SubstationSecurityStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationSecurityStatus),
+            OemAlerts =
+            [
+                new("SEC-206", AlarmSeverity.WARNING, "Door Held Open", "Substation control house door left unlatched or held open"),
+                new("SEC-406", AlarmSeverity.CRITICAL, "Forced / Tamper", "Substation control house door forced or relay cabinet tamper")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-THRM-CAM",
+            HostEntityId = "SUB-001",
+            Category = "Safety",
+            DisplayName = "HV Switchyard Radiometric Thermal Camera",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(78.0, 95.0),
+            StrainDescription = "Radiometric Exterior Thermal Hotspot Camera (Central Ridge, 650m, 620m)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "substation-security",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 420,
+            JitterLatencyMs = 65,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.SubstationThermalCamMaxTempC,
+            EvaluateStatus = static (_, _, tempC) =>
+            {
+                var sev = tempC >= 95.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (tempC >= 78.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                string lbl = sev == SensorThresholdSeverity.CRITICAL
+                    ? "HOT SPOT CRIT"
+                    : (sev == SensorThresholdSeverity.WARNING ? "HOT SPOT" : "ONLINE");
+                return new SensorEvaluationResult(sev, lbl);
+            },
+            OemAlerts =
+            [
+                new("THRM-201", AlarmSeverity.WARNING, ">= 78.0 °C", "HV switchyard thermal camera detected exterior transformer/busbar hot-spot"),
+                new("THRM-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", "HV switchyard thermal camera detected critical exterior thermal excursion")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-MOT-CAM",
+            HostEntityId = "SUB-001",
+            Category = "Security",
+            DisplayName = "HV Switchyard Perimeter Motion Detector",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 270,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Optical Perimeter Intrusion Motion Detector (Central Ridge, 650m, 620m)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "substation-security",
+            ControllerModuleId = "SUB-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 380,
+            JitterLatencyMs = 55,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.SubstationThermalCamStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationThermalCamStatus),
+            OemAlerts =
+            [
+                new("SEC-211", AlarmSeverity.WARNING, "Yard Motion", "HV switchyard perimeter motion detector detected movement"),
+                new("SEC-411", AlarmSeverity.CRITICAL, "HV Yard Intrusion", "HV switchyard perimeter motion detector confirmed unauthorized person in energized yard")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-CAB-TMPR",
+            HostEntityId = "BES-001",
+            Category = "Security",
+            DisplayName = "BESS Enclosure Door Tamper Switch",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 310,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Container Door Tamper Microswitch (Central-East, 820m, 620m) (~10 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-security",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 165,
+            JitterLatencyMs = 28,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.BessSecurityStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessSecurityStatus),
+            OemAlerts =
+            [
+                new("SEC-207", AlarmSeverity.WARNING, "Cabinet Held Open", "BESS enclosure door or inverter panel left unlatched"),
+                new("SEC-407", AlarmSeverity.CRITICAL, "Cabinet Tamper", "BESS enclosure door forced or PCS cabinet tamper switch tripped")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-THRM-CAM",
+            HostEntityId = "BES-001",
+            Category = "Safety",
+            DisplayName = "BESS Yard Radiometric Thermal Camera",
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(50.0, 68.0),
+            StrainDescription = "Radiometric Exterior BESS Thermal Hotspot Camera (Central-East, 820m, 620m)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-security",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 440,
+            JitterLatencyMs = 70,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (_, ctx) => ctx.SubTel.BessThermalCamMaxTempC,
+            EvaluateStatus = static (_, _, tempC) =>
+            {
+                var sev = tempC >= 68.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (tempC >= 50.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                string lbl = sev == SensorThresholdSeverity.CRITICAL
+                    ? "HOT SPOT CRIT"
+                    : (sev == SensorThresholdSeverity.WARNING ? "HOT SPOT" : "ONLINE");
+                return new SensorEvaluationResult(sev, lbl);
+            },
+            OemAlerts =
+            [
+                new("THRM-202", AlarmSeverity.WARNING, ">= 50.0 °C", "BESS thermal camera detected exterior container or PCS cabinet hot-spot"),
+                new("THRM-402", AlarmSeverity.CRITICAL, ">= 68.0 °C", "BESS thermal camera detected critical exterior thermal runaway excursion")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-MOT-CAM",
+            HostEntityId = "BES-001",
+            Category = "Security",
+            DisplayName = "BESS Yard Perimeter Motion Detector",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 270,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Optical Perimeter Intrusion Motion Detector (Central-East, 820m, 620m)",
+            RecommendedServiceIntervalDays = 180,
+            ComponentKey = "bess-security",
+            ControllerModuleId = "BES-001-RTU-SAFE",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 400,
+            JitterLatencyMs = 60,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.BessThermalCamStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessThermalCamStatus),
+            OemAlerts =
+            [
+                new("SEC-212", AlarmSeverity.WARNING, "Yard Motion", "BESS yard perimeter motion detector detected movement"),
+                new("SEC-412", AlarmSeverity.CRITICAL, "BESS Intrusion", "BESS yard perimeter motion detector confirmed unauthorized person at battery containers")
+            ]
+        },
+
+        new()
+        {
+            Key = "SUB-001-OT-IDS",
+            HostEntityId = "SUB-001",
+            Category = "Security",
+            DisplayName = "Substation OT-IDS Network TAP",
+            DefaultHealthPct = 99.5,
+            ExpectedLifespanDays = 365,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Passive Lateral Modbus/IEC-61850 Intrusion Sensor (Central Ridge, 650m, 620m)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "ot-cybersecurity",
+            ControllerModuleId = "SUB-001-IDS-GW",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 95,
+            JitterLatencyMs = 18,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.SubstationOtIdsStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationOtIdsStatus),
+            OemAlerts =
+            [
+                new("CYB-202", AlarmSeverity.WARNING, "Lateral Scan", "Substation OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 probe"),
+                new("CYB-402", AlarmSeverity.CRITICAL, "Relay Hack Attempt", "Substation OT-IDS TAP blocked unauthorized remote breaker/IED command injection")
+            ]
+        },
+
+        new()
+        {
+            Key = "BES-001-OT-IDS",
+            HostEntityId = "BES-001",
+            Category = "Security",
+            DisplayName = "BESS VLAN Lateral OT-IDS TAP",
+            DefaultHealthPct = 99.5,
+            ExpectedLifespanDays = 365,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(1.0, 2.0),
+            StrainDescription = "Passive Lateral BMS/PCS VLAN Intrusion Sensor (Central-East, 820m, 620m)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "ot-cybersecurity",
+            ControllerModuleId = "SUB-001-IDS-GW",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 98,
+            JitterLatencyMs = 18,
+            ReadValue = static (_, ctx) => SecuritySensorStatusMapper.Map(ctx.SubTel.BessOtIdsStatus).Numeric,
+            EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessOtIdsStatus),
+            OemAlerts =
+            [
+                new("CYB-203", AlarmSeverity.WARNING, "Lateral Scan", "BESS OT-IDS TAP detected anomalous lateral scan targeting BMS/PCS VLAN"),
+                new("CYB-403", AlarmSeverity.CRITICAL, "PCS Hack Attempt", "BESS OT-IDS TAP detected unauthorized PCS/BMS remote command injection")
+            ]
+        }
+    ];
+
+    /// <summary>
+    /// All 12 strictly single-value templated sensors instantiated per commissioned BESS Rack (<c>BES-101..BES-1XX</c>).
+    /// </summary>
+    public static readonly SensorDescriptor<BessRackTelemetry, BessRackSensorContext>[] BessRackSensors =
+    [
+        new()
+        {
+            Key = "VOLT",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 320,
+            IsCriticalControlSensor = true,
+            Unit = "V DC",
+            Thresholds = SensorThresholdSpec.Upper(1450.0, 1500.0),
+            StrainDescription = "Rack String Voltage Transducer (~10–11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " V DC",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-VOLT",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Voltage",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.RackVoltageV
+        },
+
+        new()
+        {
+            Key = "TEMP",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 300,
+            IsCriticalControlSensor = true,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(42.0, 55.0),
+            StrainDescription = "LFP Rack Cell Stack RTD Array (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-TEMP",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Temperature",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 4, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.RackTempC
+        },
+
+        new()
+        {
+            Key = "STORED",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "kWh",
+            Thresholds = SensorThresholdSpec.None,
+            CatalogThresholdsOverride = SensorThresholdSpec.Lower(400.0, 200.0),
+            StrainDescription = "Rack Coulomb-Counted Stored Energy Integrator (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "N0",
+            DisplayUnitSuffix = " kWh",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-STORED",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Stored Energy",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 8, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.StoredEnergyKwh,
+            EvaluateStatus = static (rack, _, _) => new SensorEvaluationResult(
+                SensorThresholdSeverity.ONLINE,
+                rack.IsEolIsolated ? "ISOLATED" : "ONLINE")
+        },
+
+        new()
+        {
+            Key = "CAP",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "kWh",
+            Thresholds = SensorThresholdSpec.Lower(3360.0, 3240.0),
+            StrainDescription = "Rack Effective Capacity Fade Estimator (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "N0",
+            DisplayUnitSuffix = " kWh",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CAP",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Usable Capacity",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 10, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.EffectiveCapacityKwh,
+            EvaluateStatus = static (rack, _, effCap) =>
+            {
+                var sev = effCap <= rack.NominalCapacityKwh * 0.82
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (effCap <= rack.NominalCapacityKwh * 0.85 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(sev, SensorDescriptor<BessRackTelemetry, BessRackSensorContext>.FormatDefaultStatusLabel(sev));
+            }
+        },
+
+        new()
+        {
+            Key = "CHG-A",
+            Category = "Electrical",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 310,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(1000.0, 1350.0),
+            StrainDescription = "Rack Input Hall-Effect Charge Shunt (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " A",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CHG-A",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Charge Current",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 12, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.ChargeCurrentA,
+            EvaluateStatus = static (_, _, val) => new SensorEvaluationResult(
+                val >= 1350.0 ? SensorThresholdSeverity.CRITICAL
+                    : (val >= 1000.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE),
+                "ONLINE")
+        },
+
+        new()
+        {
+            Key = "DIS-A",
+            Category = "Electrical",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 310,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(1000.0, 1350.0),
+            StrainDescription = "Rack Output Hall-Effect Discharge Shunt (~10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " A",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-DIS-A",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Discharge Current",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 14, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.DischargeCurrentA,
+            EvaluateStatus = static (_, _, val) => new SensorEvaluationResult(
+                val >= 1350.0 ? SensorThresholdSeverity.CRITICAL
+                    : (val >= 1000.0 ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.ONLINE),
+                "ONLINE")
+        },
+
+        new()
+        {
+            Key = "INV-TMP",
+            Category = "Electrical",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 270,
+            IsCriticalControlSensor = true,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(72.0, 88.0),
+            StrainDescription = "Integrated Rack DC/AC Inverter IGBT Heatsink RTD (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-INV-TMP",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} DC/AC Converter Temp",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 16, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.DcAcInverterTempC
+        },
+
+        new()
+        {
+            Key = "CHGR-TMP",
+            Category = "Electrical",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 270,
+            IsCriticalControlSensor = true,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(70.0, 86.0),
+            StrainDescription = "Integrated Rack AC/DC Rectifier Heatsink RTD (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CHGR-TMP",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} AC/DC Charge Controller Temp",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 18, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.AcDcChargerTempC
+        },
+
+        new()
+        {
+            Key = "CELL-HLTH",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(BessRackTelemetry.CellHealthWarningThresholdPct, 5.0),
+            StrainDescription = "LFP Rack State-of-Health Impedance Estimator (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = "%",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CELL-HLTH",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Cell Health",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 20, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.CellHealthPct,
+            EvaluateStatus = static (rack, _, hlth) =>
+            {
+                var sev = rack.IsEolIsolated || hlth <= 5.0
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (hlth <= BessRackTelemetry.CellHealthWarningThresholdPct
+                        ? SensorThresholdSeverity.WARNING
+                        : SensorThresholdSeverity.ONLINE);
+                return new SensorEvaluationResult(
+                    sev,
+                    rack.IsEolIsolated
+                        ? "EOL ISOLATED"
+                        : SensorDescriptor<BessRackTelemetry, BessRackSensorContext>.FormatDefaultStatusLabel(sev));
+            },
+            OemAlerts =
+            [
+                new("BESS-208", AlarmSeverity.WARNING, "<= 20.0 %", "BESS rack LFP cell health degraded to <= 20%. Usable capacity reduced."),
+                new("BESS-408", AlarmSeverity.CRITICAL, "<= 0.0 %", "BESS rack LFP cells reached End-of-Life. Rack auto-isolated offline.")
+            ]
+        },
+
+        new()
+        {
+            Key = "CELL-DV",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 290,
+            Unit = "mV",
+            Thresholds = SensorThresholdSpec.Upper(45.0, 80.0),
+            StrainDescription = "LFP Rack Cell-Balancing ΔV Monitor (~9–10 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " mV",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CELL-DV",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Cell Voltage Spread",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 22, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.DeltaCellMv
+        },
+
+        new()
+        {
+            Key = "CYCLES",
+            Category = "Grid / BESS",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 99.5,
+            ExpectedLifespanDays = 365,
+            Unit = "cycles",
+            Thresholds = SensorThresholdSpec.Upper(1600.0, 1950.0),
+            StrainDescription = "Non-Volatile Thermal-Weighted Charge Cycle Counter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " cycles",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-CYCLES",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Thermal Cycle Counter",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 24, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.EquivalentChargeCycles
+        },
+
+        new()
+        {
+            Key = "COOL-FLW",
+            Category = "Safety",
+            ComponentKey = "bess-racks",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            DefaultHealthPct = 98.0,
+            ExpectedLifespanDays = 260,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(60.0, 30.0),
+            StrainDescription = "Rack Cold-Plate Glycol Manifold Flow Sensor (~9 mo service life)",
+            RecommendedServiceIntervalDays = 180,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = "%",
+            ResolveSensorId = static (_, ctx) => $"{ctx.RackId}-COOL-FLW",
+            ResolveHostEntityId = static (_, ctx) => ctx.RackId,
+            ResolveControllerModuleId = static (_, ctx) => ctx.ControllerModuleId,
+            ResolveDisplayName = static (_, ctx) => $"BESS Rack {ctx.RackLabel} Glycol Coolant Flow",
+            ResolveLatency = static (_, ctx) => (ctx.BaseRackMs + 26, ctx.RackJitter),
+            ReadValue = static (rack, _) => rack.CoolantFlowPct
+        }
+    ];
+
+    private static readonly Dictionary<string, SensorDescriptorBase> SingletonById =
+        PlantSingletonSensors.ToDictionary(static d => d.Key, static d => (SensorDescriptorBase)d, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly Dictionary<string, SensorDescriptorBase> RackBySuffix =
+        BessRackSensors.ToDictionary(static d => d.Key, static d => (SensorDescriptorBase)d, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly SensorDescriptor<PlantBessGridState, PlantSensorContext> PoiDlrDescriptor =
+        PlantSingletonSensors.Single(static d => d.Key == "SUB-001-POI-DLR");
+
+    public static bool TryGetBySensorId(string sensorId, out SensorDescriptorBase? descriptor)
+    {
+        if (SingletonById.TryGetValue(sensorId, out descriptor))
+        {
+            return true;
+        }
+
+        if (sensorId.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
+        {
+            int dashIdx = sensorId.IndexOf('-', 4);
+            if (dashIdx > 4 && dashIdx < sensorId.Length - 1)
+            {
+                string suffix = sensorId[(dashIdx + 1)..];
+                if (RackBySuffix.TryGetValue(suffix, out descriptor))
+                {
+                    return true;
+                }
+            }
+        }
+
+        descriptor = null;
+        return false;
+    }
+
+    public static SensorHealthRecord[] CreateDefaultPlantHealthRecords(int startDay = 1)
+    {
+        var dummyPlant = new PlantBessGridState(
+            SchemaVersion: "0.4.0",
+            Tick: 0,
+            PlantPosture: PlantPosture.NORMAL_AUTO_DISPATCH,
+            AuxBusSource: AuxBusSource.GRID_STATION_SERVICE,
+            BessPcsMode: BessPcsMode.IDLE,
+            BessSocPct: 55.0,
+            BessSohPct: 100.0,
+            PoiExportMw: 0.0,
+            SpotPriceUsdPerMwh: 45.0,
+            CashBalanceUsd: 0.0,
+            TickRevenueUsd: 0.0,
+            TickOpexUsd: 0.0);
+        var dummyCtx = new PlantSensorContext(
+            SubTel: PlantBessSubstationTelemetry.Default,
+            Tick: 0,
+            HasPoiDlr: false,
+            FeederAMw: 0.0,
+            FeederBMw: 0.0,
+            FeederAAsset: null,
+            FeederBAsset: null,
+            SysCapKwh: 0.0,
+            SysStoredKwh: 0.0);
+
+        var list = new List<SensorHealthRecord>(PlantSingletonSensors.Length);
+        for (int i = 0; i < PlantSingletonSensors.Length; i++)
+        {
+            var desc = PlantSingletonSensors[i];
+            if (desc.CheckInstalled(dummyPlant, dummyCtx))
+            {
+                list.Add(desc.CreateHealthRecord(dummyPlant, dummyCtx, startDay));
+            }
+        }
+        return list.ToArray();
+    }
+
+    public static SensorHealthRecord CreatePoiDlrHealthRecord(int startDay = 1)
+    {
+        var dummyPlant = new PlantBessGridState(
+            SchemaVersion: "0.4.0",
+            Tick: 0,
+            PlantPosture: PlantPosture.NORMAL_AUTO_DISPATCH,
+            AuxBusSource: AuxBusSource.GRID_STATION_SERVICE,
+            BessPcsMode: BessPcsMode.IDLE,
+            BessSocPct: 55.0,
+            BessSohPct: 100.0,
+            PoiExportMw: 0.0,
+            SpotPriceUsdPerMwh: 45.0,
+            CashBalanceUsd: 0.0,
+            TickRevenueUsd: 0.0,
+            TickOpexUsd: 0.0);
+        var dummyCtx = new PlantSensorContext(
+            SubTel: PlantBessSubstationTelemetry.Default,
+            Tick: 0,
+            HasPoiDlr: true,
+            FeederAMw: 0.0,
+            FeederBMw: 0.0,
+            FeederAAsset: null,
+            FeederBAsset: null,
+            SysCapKwh: 0.0,
+            SysStoredKwh: 0.0);
+        return PoiDlrDescriptor.CreateHealthRecord(dummyPlant, dummyCtx, startDay);
+    }
+
+    public static SensorHealthRecord[] CreateBessRackHealthRecords(string rackId, int startDay = 1)
+    {
+        var ctx = BessRackSensorContext.Create(rackId);
+        var dummyRack = new BessRackTelemetry(ctx.RackId);
+        var records = new SensorHealthRecord[BessRackSensors.Length];
+        for (int i = 0; i < BessRackSensors.Length; i++)
+        {
+            records[i] = BessRackSensors[i].CreateHealthRecord(dummyRack, ctx, startDay);
+        }
+        return records;
+    }
+}

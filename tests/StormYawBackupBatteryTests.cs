@@ -92,6 +92,14 @@ public sealed class StormYawBackupBatteryTests
         Assert.True(uNoBatt.SafeTelemetry.TowerVibrationMmS >= 5.2);
         Assert.Contains(res.EmittedEvents, e => e.AlarmCode == "YAW-405" && e.TargetEntityId == "TUR-002" && e.Metadata?["sensorId"] == "TUR-002-YAW-ERR");
 
+        // BL-135 Wave 1D split-brain regression guard: TUR-002-YAW-ERR must project the canonical engine YawErrorDeg (>35 deg)
+        // with CRITICAL / ALIGN FAULT status matching the YAW-405 alarm.
+        var yawErrSensor = ScadaSensorStatusBuilder.FindSensorById(snap, "TUR-002-YAW-ERR");
+        Assert.NotNull(yawErrSensor);
+        Assert.True(yawErrSensor!.CurrentNumericValue > 35.0);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, yawErrSensor.HealthLevel);
+        Assert.Equal("ALIGN FAULT", yawErrSensor.StatusLabel);
+
         // Restore station aux bus via Backup Diesel -> equipped yaw battery recharges automatically!
         var auxRestoredWorld = afterStorm with
         {

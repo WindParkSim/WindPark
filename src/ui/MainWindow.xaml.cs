@@ -32,9 +32,11 @@ public partial class MainWindow : Window
     private readonly PlantGridDiagramRenderer _plantDiagramRenderer = new();
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
-    private readonly DispatcherTimer _diagramAnimationTimer;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private bool _diagramAnimHookAttached;
     private long _lastDiagramAnimTimestamp;
+    private TimeSpan _lastDiagramRenderingTime = TimeSpan.MinValue;
+    private long _lastOverviewVisualsTimestamp;
     private bool _perfRenderHookAttached;
     private long _lastPerfRenderTimestamp;
     private long _lastDispatcherProbeTimestamp;
@@ -106,27 +108,11 @@ public partial class MainWindow : Window
             SetBootStandbyState();
         }
 
-        _diagramAnimationTimer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(33)
-        };
         _snapshotCoalescer = new UiSnapshotCoalescer(
             Dispatcher,
             ApplyCoalescedSnapshot,
             perfMetric: WindParkPerfMetric.UiRefreshMainMs);
         _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
-        _diagramAnimationTimer.Tick += (_, _) =>
-        {
-            using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMainDiagramMs);
-            long now = System.Diagnostics.Stopwatch.GetTimestamp();
-            double dt = (now - _lastDiagramAnimTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency;
-            _lastDiagramAnimTimestamp = now;
-
-            if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected && !_session.IsStandbyMode)
-            {
-                _plantDiagramRenderer.AdvanceAnimationInPlace(dt, isPaused: _session.IsPaused);
-            }
-        };
 
         WindParkPerfEventSource.Log.ProfilingStateChanged += OnProfilingStateChanged;
         if (WindParkPerfEventSource.Log.IsProfilingActive)
@@ -135,7 +121,12 @@ public partial class MainWindow : Window
         }
 
         SubscribeToSession(_session);
-        Loaded += (_, _) => RedrawVisuals();
+        Loaded += (_, _) =>
+        {
+            RedrawVisuals();
+            SyncDiagramAnimationHook();
+        };
+        StateChanged += (_, _) => SyncDiagramAnimationHook();
         Closing += (_, e) =>
         {
             if (!e.Cancel && PersistWindowPlacementOnClose && IsLoaded)
@@ -156,8 +147,8 @@ public partial class MainWindow : Window
         {
             WindParkPerfEventSource.Log.ProfilingStateChanged -= OnProfilingStateChanged;
             SetPerfRenderSamplingAttached(false);
+            SetDiagramAnimationAttached(false);
             _snapshotCoalescer.Cancel();
-            _diagramAnimationTimer.Stop();
             StopAndDisposeBootHydration();
             UnsubscribeFromSession(_session);
             if (!_session.IsStandbyMode)
@@ -254,6 +245,7 @@ public partial class MainWindow : Window
         else
         {
             RedrawVisuals();
+            SyncDiagramAnimationHook();
             Dispatcher.BeginInvoke(TryStartMainWalkthrough);
         }
     }
@@ -363,10 +355,15 @@ public partial class MainWindow : Window
         if (Dispatcher.CheckAccess())
         {
             _viewModel.SyncPlaybackState();
+            SyncDiagramAnimationHook();
         }
         else
         {
-            Dispatcher.BeginInvoke(_viewModel.SyncPlaybackState);
+            Dispatcher.BeginInvoke(() =>
+            {
+                _viewModel.SyncPlaybackState();
+                SyncDiagramAnimationHook();
+            });
         }
     }
 
@@ -542,7 +539,7 @@ public partial class MainWindow : Window
         {
             RevealBootElement(WP_PLANT_STAT_BALANCE, 150);
             RevealBootElement(WP_PLANT_STAT_MARKET, 150);
-            DrawPlantOverviewVisuals();
+            DrawPlantOverviewVisuals(force: true);
         }
         if (step.OverviewSubStep >= 3)
         {
@@ -1404,7 +1401,7 @@ public partial class MainWindow : Window
         ViewDetailsButton_Click(sender, e);
 
     private void PlantOverviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        DrawPlantOverviewVisuals();
+        DrawPlantOverviewVisuals(force: true);
 
     private void OpenPlantDashboards(PlantDashboardTab initialTab)
     {
@@ -1702,23 +1699,74 @@ public partial class MainWindow : Window
         _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS.IsSelected);
     }
 
+    private void SyncDiagramAnimationHook()
+    {
+        bool shouldAnimate = IsLoaded
+            && WP_MAP_TAB_PLANT_DIAGRAM is { IsSelected: true }
+            && _session is { IsStandbyMode: false, IsPaused: false }
+            && WindowState != WindowState.Minimized;
+        SetDiagramAnimationAttached(shouldAnimate);
+    }
+
+    private void SetDiagramAnimationAttached(bool attach)
+    {
+        if (attach && !_diagramAnimHookAttached)
+        {
+            _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            _lastDiagramRenderingTime = TimeSpan.MinValue;
+            CompositionTarget.Rendering += OnDiagramAnimationFrame;
+            _diagramAnimHookAttached = true;
+        }
+        else if (!attach && _diagramAnimHookAttached)
+        {
+            CompositionTarget.Rendering -= OnDiagramAnimationFrame;
+            _diagramAnimHookAttached = false;
+            _lastDiagramRenderingTime = TimeSpan.MinValue;
+        }
+    }
+
+    private void OnDiagramAnimationFrame(object? sender, EventArgs e)
+    {
+        if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _session.IsStandbyMode || _session.IsPaused || WindowState == WindowState.Minimized)
+        {
+            SetDiagramAnimationAttached(false);
+            return;
+        }
+
+        if (e is RenderingEventArgs rea)
+        {
+            if (rea.RenderingTime == _lastDiagramRenderingTime)
+            {
+                return;
+            }
+            _lastDiagramRenderingTime = rea.RenderingTime;
+        }
+
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double dt = System.Diagnostics.Stopwatch.GetElapsedTime(_lastDiagramAnimTimestamp, now).TotalSeconds;
+        // Cap cleanly at ~60 FPS on 120Hz/144Hz/240Hz monitors while updating every VSync frame on 60Hz displays.
+        if (dt < 0.014)
+        {
+            return;
+        }
+        _lastDiagramAnimTimestamp = now;
+
+        using var perfScope = WindParkPerfEventSource.Log.BeginScope(WindParkPerfMetric.TimerMainDiagramMs);
+        _plantDiagramRenderer.AdvanceAnimationInPlace(dt, isPaused: false);
+    }
+
     private void MapTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, WP_MAP_TABS_CONTROL)) return;
 
+        SyncDiagramAnimationHook();
         if (WP_MAP_TAB_PLANT_DIAGRAM.IsSelected)
         {
-            _lastDiagramAnimTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
-            _diagramAnimationTimer.Start();
             Dispatcher.BeginInvoke(DrawPlantDiagram);
         }
-        else
+        else if (WP_MAP_TAB_OVERVIEW.IsSelected || WP_MAP_TAB_MARKET_FORECAST.IsSelected)
         {
-            _diagramAnimationTimer.Stop();
-            if (WP_MAP_TAB_OVERVIEW.IsSelected || WP_MAP_TAB_MARKET_FORECAST.IsSelected)
-            {
-                Dispatcher.BeginInvoke(RedrawVisuals);
-            }
+            Dispatcher.BeginInvoke(RedrawVisuals);
         }
     }
 
@@ -1749,20 +1797,30 @@ public partial class MainWindow : Window
         DrawMarketForecast();
     }
 
-    private void DrawPlantOverviewVisuals()
+    private void DrawPlantOverviewVisuals(bool force = false)
     {
         if (_session is null || _latestSnapshot is null || _session.IsStandbyMode)
         {
             return;
         }
 
-        if (WP_POWER_BALANCE_CANVAS is not null)
+        long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!force
+            && _session.SpeedMultiplier >= 10
+            && _lastOverviewVisualsTimestamp != 0
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_lastOverviewVisualsTimestamp, nowStamp).TotalMilliseconds < 250.0)
+        {
+            return;
+        }
+        _lastOverviewVisualsTimestamp = nowStamp;
+
+        if (WP_POWER_BALANCE_CANVAS is not null && WP_POWER_BALANCE_CANVAS.IsVisible)
         {
             var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
             PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
         }
 
-        if (WP_MARKET_PRICE_CANVAS is not null)
+        if (WP_MARKET_PRICE_CANVAS is not null && WP_MARKET_PRICE_CANVAS.IsVisible)
         {
             var hist = _latestSnapshot.RecentHistorian;
             var prices = hist is { Count: > 0 }
@@ -1788,7 +1846,9 @@ public partial class MainWindow : Window
     private void DrawPlantDiagram()
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
-        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 50
+            ? 500
+            : (_session.SpeedMultiplier >= 10 ? 350 : 120);
         var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,

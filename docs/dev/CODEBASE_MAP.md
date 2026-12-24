@@ -17,8 +17,8 @@ Compact lookup mapping major WindPark subsystems and features to their canonical
 
 ## 3. Contracts, 4-Tier OT/SCADA Sensors & Chaos Firewall
 - **Canonical Units, IDs & Envelopes:** `src/contracts/Common/UnitsAndIds.cs`, `src/contracts/Common/Envelopes.cs`, `src/contracts/Domains/DomainStates.cs`, `src/contracts/Presets/PresetModels.cs`
-- **4-Tier Controllers, Sensors & OEM Alerts:** `src/contracts/Domains/SensorHealthContracts.cs` (Records & `ControllerModuleCatalog`), `SensorOemAlertCatalog.cs`, `SensorCatalog.Turbine.cs`, `SensorCatalog.PlantAndSite.cs`
-- **Player-Safe Snapshot & Sensor Projection (Chaos Firewall):** `src/contracts/Runtime/ScadaSnapshot.cs`, `src/adapters/SnapshotProjector/ScadaSnapshotProjector.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs` (Core), `.Turbine.cs`, `.PlantAndSite.cs`
+- **4-Tier Controllers, Sensors & OEM Alerts:** `src/contracts/Domains/SensorHealthContracts.cs` (Records & `ControllerModuleCatalog`), `SensorDescriptors.cs` (`.Turbine.cs`, `.PlantAndBess.cs`, `.WeatherAndSecurity.cs`), `SensorOemAlertCatalog.cs`, `SensorCatalog.Turbine.cs`, `SensorCatalog.PlantAndSite.cs`
+- **Player-Safe Snapshot & Sensor Projection (Chaos Firewall):** `src/contracts/Runtime/ScadaSnapshot.cs`, `src/adapters/SnapshotProjector/ScadaSnapshotProjector.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs` (Core), `.DescriptorEvaluator.cs`, `.Turbine.cs`, `.PlantAndSite.cs`
 
 ## 4. Session Host, Command Routing & `ACTION_BTN` Lifecycle
 - **Session Lifecycle & Historians:** `src/adapters/Session/ISimulationSessionHost.cs`, `src/adapters/Session/SimulationSessionHost.cs`, `src/adapters/Session/StandbySimulationSessionHost.cs`, `src/adapters/Session/SensorHistoryStore.cs`, `src/adapters/Session/CrewAnalyticsStore.cs`, `src/adapters/Session/FinancialLedgerStore.cs`

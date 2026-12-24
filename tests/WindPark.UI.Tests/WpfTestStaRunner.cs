@@ -12,27 +12,34 @@ namespace WindPark.UI.Tests;
 internal static class WpfTestStaRunner
 {
     private static readonly object InitLock = new();
+    private static readonly object RunLock = new();
     private static Dispatcher? _dispatcher;
 
     public static void Run(Action action)
     {
-        var dispatcher = EnsureDispatcher();
-        Exception? captured = null;
-        dispatcher.Invoke(() =>
+        // Serialize STA execution across parallel xUnit test classes so nested Dispatcher pumps
+        // (e.g., DispatcherPriority.Background) inside one test cannot be re-entered at Normal
+        // priority by another parallel test sharing the same persistent WPF Application Dispatcher.
+        lock (RunLock)
         {
-            try
+            var dispatcher = EnsureDispatcher();
+            Exception? captured = null;
+            dispatcher.Invoke(() =>
             {
-                action();
-            }
-            catch (Exception ex)
-            {
-                captured = ex;
-            }
-        });
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    captured = ex;
+                }
+            });
 
-        if (captured is not null)
-        {
-            ExceptionDispatchInfo.Capture(captured).Throw();
+            if (captured is not null)
+            {
+                ExceptionDispatchInfo.Capture(captured).Throw();
+            }
         }
     }
 

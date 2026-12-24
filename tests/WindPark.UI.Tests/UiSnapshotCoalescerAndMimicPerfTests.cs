@@ -256,10 +256,19 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
             Assert.True(Math.Abs(pipTransform.X - initialX) > 1e-4 || Math.Abs(pipTransform.Y - initialY) > 1e-4,
                 "Expected TranslateTransform to advance pip position with zero layout property mutation.");
 
-            // Minor numeric MW change within 250 ms must preserve existing visual tree without tearing down staticLayer
+            // Minor numeric MW + rotor RPM ramp change (e.g. spin-down / wind gust) within throttle window
+            // must update rotor speeds in-place without tearing down logicalRoot / BitmapCache staticLayer
             var minorNumericSnap = snap1 with
             {
-                PlantBessGrid = snap1.PlantBessGrid with { PoiExportMw = snap1.PlantBessGrid.PoiExportMw + 0.35 }
+                PlantBessGrid = snap1.PlantBessGrid with { PoiExportMw = snap1.PlantBessGrid.PoiExportMw + 0.35 },
+                TurbineFleet = snap1.TurbineFleet with
+                {
+                    Turbines = snap1.TurbineFleet.Turbines
+                        .Select((t, idx) => idx == 0
+                            ? t with { Telemetry = t.SafeTelemetry with { RotorRpm = Math.Max(2.0, t.SafeTelemetry.RotorRpm * 0.45) } }
+                            : t)
+                        .ToList()
+                }
             };
             renderer.Render(hostCanvas, minorNumericSnap, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
             Assert.Same(logicalRoot, hostCanvas.Children[0]);
@@ -272,5 +281,41 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
             renderer.Render(hostCanvas, blackoutSnap, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
             Assert.NotSame(logicalRoot, hostCanvas.Children[0]);
         });
+    }
+
+    [Fact]
+    public async Task WpfTestStaRunner_SerializesConcurrentCallers_PreventingNestedBackgroundPumpReentrancy()
+    {
+        using var thread1Inside = new ManualResetEventSlim(false);
+        using var thread2Attempted = new ManualResetEventSlim(false);
+        int inNestedPump = 0;
+        bool reentered = false;
+
+        var task1 = Task.Run(() => WpfTestStaRunner.Run(() =>
+        {
+            Volatile.Write(ref inNestedPump, 1);
+            thread1Inside.Set();
+
+            // Wait briefly for the competing thread to enter WpfTestStaRunner.Run before pumping
+            // a nested Background frame (which would previously allow a Normal-priority re-entry).
+            thread2Attempted.Wait(TimeSpan.FromSeconds(2));
+            Thread.Sleep(25);
+            Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+
+            Volatile.Write(ref inNestedPump, 0);
+        }));
+
+        var task2 = Task.Run(() =>
+        {
+            Assert.True(thread1Inside.Wait(TimeSpan.FromSeconds(5)));
+            thread2Attempted.Set();
+            WpfTestStaRunner.Run(() =>
+            {
+                reentered = Volatile.Read(ref inNestedPump) != 0;
+            });
+        });
+
+        await Task.WhenAll(task1, task2).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(reentered, "Parallel WpfTestStaRunner.Run call re-entered an active nested DispatcherPriority.Background pump.");
     }
 }

@@ -345,6 +345,15 @@ public sealed class PlantGridDiagramRenderer
         double top = ((h - scaledH) * 0.5) + _panY;
         Canvas.SetLeft(_logicalRoot, Math.Floor(left));
         Canvas.SetTop(_logicalRoot, Math.Floor(top));
+
+        if (_staticLayer?.CacheMode is BitmapCache cache)
+        {
+            double targetScale = _zoomFactor > 1.05 ? 1.5 : 1.0;
+            if (Math.Abs(cache.RenderAtScale - targetScale) > 0.05)
+            {
+                cache.RenderAtScale = targetScale;
+            }
+        }
     }
 
     /// <summary>
@@ -375,6 +384,7 @@ public sealed class PlantGridDiagramRenderer
             && Math.Abs(desiredLogicalWidth - _currentLogicalWidth) < 0.5;
         if (sameHostAndWidth && ModelsVisuallyEqual(previousModel, model))
         {
+            SyncRotorSpeedsInPlace(model);
             UpdateViewportFit(hostCanvas);
             return model;
         }
@@ -386,6 +396,7 @@ public sealed class PlantGridDiagramRenderer
             && !HasStructuralOrStateChange(previousModel, model)
             && Stopwatch.GetElapsedTime(_lastFullRebuildTimestamp, nowStamp).TotalMilliseconds < minNumericRebuildIntervalMs)
         {
+            SyncRotorSpeedsInPlace(model);
             UpdateViewportFit(hostCanvas);
             return model;
         }
@@ -425,7 +436,7 @@ public sealed class PlantGridDiagramRenderer
             IsHitTestVisible = false,
             CacheMode = new BitmapCache
             {
-                RenderAtScale = 2.0,
+                RenderAtScale = _zoomFactor > 1.05 ? 1.5 : 1.0,
                 EnableClearType = false,
                 SnapsToDevicePixels = true
             }
@@ -510,9 +521,10 @@ public sealed class PlantGridDiagramRenderer
 
             for (int j = 0; j < fa.Slots.Count; j++)
             {
+                // RotorSpeedMultiplier is updated in-place via SyncRotorSpeedsInPlace so wind gusts
+                // and spin-down RPM ramps never force a full canvas teardown + BitmapCache re-rasterization.
                 if (fa.Slots[j].VisualState != fb.Slots[j].VisualState
-                    || !string.Equals(fa.Slots[j].TurbineId, fb.Slots[j].TurbineId, StringComparison.Ordinal)
-                    || Math.Abs(fa.Slots[j].RotorSpeedMultiplier - fb.Slots[j].RotorSpeedMultiplier) > 0.08)
+                    || !string.Equals(fa.Slots[j].TurbineId, fb.Slots[j].TurbineId, StringComparison.Ordinal))
                 {
                     return true;
                 }
@@ -520,6 +532,40 @@ public sealed class PlantGridDiagramRenderer
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Updates existing spinning rotor speeds in-place when a full visual rebuild is skipped,
+    /// keeping spin-down and wind-gust RPM changes silky-smooth with zero WPF layout or BitmapCache churn.
+    /// </summary>
+    private void SyncRotorSpeedsInPlace(PlantGridMimicModel model)
+    {
+        if (_rotors.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < model.VisibleFeeders.Count; i++)
+        {
+            var slots = model.VisibleFeeders[i].Slots;
+            for (int j = 0; j < slots.Count; j++)
+            {
+                var slot = slots[j];
+                if (string.IsNullOrEmpty(slot.TurbineId))
+                {
+                    continue;
+                }
+
+                for (int r = 0; r < _rotors.Count; r++)
+                {
+                    if (string.Equals(_rotors[r].UnitKey, slot.TurbineId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _rotors[r].SpeedMult = slot.RotorSpeedMultiplier;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private static bool ModelsVisuallyEqual(PlantGridMimicModel? a, PlantGridMimicModel? b)
@@ -1953,6 +1999,11 @@ public sealed class PlantGridDiagramRenderer
     private sealed record PolylineSegment(double X1, double Y1, double Dx, double Dy, double Length, double Start);
     private sealed record AnimatedDashFlow(Path Path, double Period, double Speed, bool Reverse);
     private sealed record AnimatedPipFlow(IReadOnlyList<TranslateTransform> PipTransforms, IReadOnlyList<PolylineSegment> Segments, double TotalLength, double Speed, bool Reverse);
-    private sealed record AnimatedRotor(string UnitKey, RotateTransform Transform, double SpeedMult);
+    private sealed class AnimatedRotor(string unitKey, RotateTransform transform, double speedMult)
+    {
+        public string UnitKey { get; } = unitKey;
+        public RotateTransform Transform { get; } = transform;
+        public double SpeedMult { get; set; } = speedMult;
+    }
     private sealed record ConsumerWindowVisual(Rectangle Rect, int Seed, ConsumerPowerVisualState State);
 }
