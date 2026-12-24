@@ -184,8 +184,7 @@ public static class TurbineSupervisoryEligibility
         bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
             or TurbineTransitionPhase.STARTING_GRID_SYNC;
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
-        bool isYawUntwisting = unit.YawUntwistTicksRemaining > 0
-            || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST;
+        bool isYawUntwisting = unit.IsYawUntwistSequenceActive;
 
         bool isSafelyStoppedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
             && !isYawUntwisting

@@ -56,7 +56,7 @@ public static class TurbineStatusFormatter
         if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
             int rem = Math.Max(1, unit.TransitionTicksRemaining);
-            bool forUntwist = unit.YawUntwistTicksRemaining > 0;
+            bool forUntwist = unit.YawUntwistAfterSpinDown;
             var (badge, text) = unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => (
@@ -85,6 +85,9 @@ public static class TurbineStatusFormatter
                 TurbineTransitionPhase.PLC_REBOOTING => (
                     "PLC REBOOTING",
                     $"Turbine PLC cycling and running relay self-test (~{rem} min)."),
+                TurbineTransitionPhase.YAW_UNTWISTING => (
+                    "YAW UNTWIST",
+                    $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{rem} min left). Breaker open, rotor parked. Unit will remain parked on completion."),
                 _ => ("TRANSITION", $"Executing staged command ({unit.TransitionPhase}).")
             };
             return new(badge, text, NominalBrush, NominalBgBrush);
@@ -120,9 +123,9 @@ public static class TurbineStatusFormatter
             return new("FAULT TRIP", cause, CriticalBrush, CriticalBgBrush);
         }
 
-        if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        if (unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
         {
-            int remMin = Math.Max(1, unit.YawUntwistTicksRemaining);
+            int remMin = Math.Max(1, unit.ActiveYawUntwistTicksRemaining);
             return new(
                 "YAW UNTWIST",
                 $"Down-tower cable untwist active ({tel.CableTwistTurns:+0.00;-0.00;0.00} turns → 0.00, ~{remMin} min left). Breaker open, rotor parked. Unit will remain parked on completion.",

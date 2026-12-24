@@ -171,7 +171,9 @@ public sealed class SaveLoadResumeParityAndFirewallTests
             Assert.Equal(preSaveState.PlantBessGrid.PlantEmergencyActive, migrated.State.PlantBessGrid.PlantEmergencyActive);
             Assert.Equal(preSaveState.PlantBessGrid.UtilityBlackoutActive, migrated.State.PlantBessGrid.UtilityBlackoutActive);
             Assert.Equal(preSaveState.TurbineFleet.Turbines[0].LotoLocked, migrated.State.TurbineFleet.Turbines[0].LotoLocked);
-            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].YawUntwistTicksRemaining, migrated.State.TurbineFleet.Turbines[0].YawUntwistTicksRemaining);
+            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].TransitionPhase, migrated.State.TurbineFleet.Turbines[0].TransitionPhase);
+            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].YawUntwistAfterSpinDown, migrated.State.TurbineFleet.Turbines[0].YawUntwistAfterSpinDown);
+            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].ActiveYawUntwistTicksRemaining, migrated.State.TurbineFleet.Turbines[0].ActiveYawUntwistTicksRemaining);
             Assert.Equal(preSaveState.WorkEmergency.ActiveWorkOrderCount, migrated.State.WorkEmergency.ActiveWorkOrderCount);
             Assert.Equal(preSaveState.ChaosInternal.ActiveHiddenRootCauseIds, migrated.State.ChaosInternal.ActiveHiddenRootCauseIds);
 
@@ -192,7 +194,8 @@ public sealed class SaveLoadResumeParityAndFirewallTests
             if (scenario == "ACTIVE_YAW_UNTWIST_AND_CHAOS")
             {
                 var uFinal = resumedOrch.CurrentState.TurbineFleet.Turbines[0];
-                Assert.Equal(0, uFinal.YawUntwistTicksRemaining);
+                Assert.False(uFinal.IsYawUntwistSequenceActive);
+                Assert.Equal(0, uFinal.TransitionTicksRemaining);
                 Assert.Equal(0.0, uFinal.SafeTelemetry.CableTwistTurns);
                 Assert.Equal(TurbineTransitionPhase.NONE, uFinal.TransitionPhase);
             }
@@ -262,7 +265,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.True(migrated.State.ChaosInternal.DayOneTriggerFired, "Day > 1 migrated saves must not re-fire Day-1 challenge.");
         Assert.NotNull(migrated.State.PlantBessGrid.InstalledPlantUpgrades);
         Assert.NotNull(migrated.State.WorkEmergency.ActivePlantUpgrades);
-        Assert.Equal("0.5.0", migrated.SchemaVersion);
+        Assert.Equal("0.6.0", migrated.SchemaVersion);
         Assert.True(migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct > 0.0);
         Assert.True(migrated.State.PlantBessGrid.DieselStarterBatteryVoltageV >= 20.0);
 
@@ -599,7 +602,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.DoesNotContain("domainInternal", raw040Json, StringComparison.OrdinalIgnoreCase);
 
         var loaded = SaveGameSerializer.Deserialize(raw040Json);
-        Assert.Equal("0.5.0", loaded.SchemaVersion);
+        Assert.Equal("0.6.0", loaded.SchemaVersion);
         var dom = loaded.State.DomainInternal;
         Assert.NotNull(dom);
         Assert.Equal("INTERNAL_ONLY", dom!.VisibilityClassification);
@@ -627,5 +630,90 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         var snapshot = ScadaSnapshotProjector.Project(loaded.State, [], []);
         string snapJson = JsonSerializer.Serialize(snapshot);
         Assert.DoesNotContain("domainInternal", snapJson, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ChainedLegacy040And050Saves_MigrateAllPhase2AndPhase3Fields_To060Cleanly()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.5);
+
+        var baseDoc = new SaveGameDocument(
+            SchemaVersion: "0.4.0",
+            SaveId: "chained-040-to-060",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-01-01T00:00:00Z",
+            MasterSeed: bundle.Map.DefaultSeed,
+            CurrentTick: 180,
+            State: world,
+            HistorianSummary: new SaveHistorianSummary(120, 0),
+            MapTitle: bundle.Map.DisplayName,
+            SimulatedMinutesPerTick: 1);
+
+        string json = SaveGameSerializer.Serialize(baseDoc);
+        var root = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        root["schemaVersion"] = "0.4.0";
+        var stateObj = root["state"]!.AsObject();
+
+        // Strip domainInternal -> simulate raw 0.4.0 world
+        stateObj.Remove("domainInternal");
+        var plantObj = stateObj["plantBessGrid"]!.AsObject();
+        plantObj["dieselHealthPct"] = 84.0;
+        plantObj["dieselLifespanPct"] = 77.5;
+        plantObj["systemAvgTempC"] = 99.0;
+        plantObj.Remove("dieselFuelReservePct");
+        var subTelObj = plantObj["bessSubstationTelemetry"]!.AsObject();
+        subTelObj["dieselFuelReservePct"] = 68.5;
+
+        var turbinesArr = stateObj["turbineFleet"]!["turbines"]!.AsArray();
+        // TUR-001: legacy parked active yaw untwist + legacy booleans + 0.4.0 hidden wear
+        var t0 = turbinesArr[0]!.AsObject();
+        t0.Remove("lockoutReasons");
+        t0["parkedByOperator"] = true;
+        t0["pitchLockoutActive"] = false;
+        t0["transitionPhase"] = "NONE";
+        t0["transitionTicksRemaining"] = 0;
+        t0["yawUntwistTicksRemaining"] = 11;
+        t0["bearingMicroPittingStage"] = 41.2;
+
+        // TUR-002: legacy spinning-down for yaw untwist
+        var t1 = turbinesArr[1]!.AsObject();
+        t1.Remove("lockoutReasons");
+        t1["transitionPhase"] = "SPINNING_DOWN_PITCH";
+        t1["transitionTicksRemaining"] = 3;
+        t1["yawUntwistTicksRemaining"] = 15;
+
+        // TUR-003: legacy Unit SYS ARM countdown
+        var t2 = turbinesArr[2]!.AsObject();
+        t2.Remove("lockoutReasons");
+        t2["lotoLocked"] = true;
+        t2["emergencyStopLockout"] = true;
+        t2["transitionPhase"] = "EMERGENCY_SYS_ARMING";
+        t2["transitionTicksRemaining"] = 0;
+        t2["emergencySysArmTicksRemaining"] = 4;
+
+        var migrated = SaveGameSerializer.Deserialize(root.ToJsonString());
+        Assert.Equal("0.6.0", migrated.SchemaVersion);
+        Assert.Equal(68.5, migrated.State.PlantBessGrid.DieselFuelReservePct);
+        Assert.Equal(84.0, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct);
+        Assert.Equal(77.5, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);
+
+        var m0 = migrated.State.TurbineFleet.Turbines[0];
+        Assert.Equal(TurbineTransitionPhase.YAW_UNTWISTING, m0.TransitionPhase);
+        Assert.Equal(11, m0.TransitionTicksRemaining);
+        Assert.True(m0.ParkedByOperator);
+        Assert.Equal(41.2, migrated.State.SafeDomainInternal.GetTurbine(m0.TurbineId).BearingMicroPittingStage, 3);
+
+        var m1 = migrated.State.TurbineFleet.Turbines[1];
+        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, m1.TransitionPhase);
+        Assert.Equal(3, m1.TransitionTicksRemaining);
+        Assert.True(m1.YawUntwistAfterSpinDown);
+
+        var m2 = migrated.State.TurbineFleet.Turbines[2];
+        Assert.Equal(TurbineTransitionPhase.EMERGENCY_SYS_ARMING, m2.TransitionPhase);
+        Assert.Equal(4, m2.TransitionTicksRemaining);
+        Assert.True(m2.LotoLocked);
+        Assert.True(m2.EmergencyStopLockout);
     }
 }

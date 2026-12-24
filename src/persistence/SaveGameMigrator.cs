@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.5.0";
+    public const string CurrentSchemaVersion = "0.6.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -247,7 +247,7 @@ public static class SaveGameMigrator
         nextState = nextState with
         {
             DomainInternal = new DomainInternalState(
-                SchemaVersion: "0.5.0",
+                SchemaVersion: CurrentSchemaVersion,
                 Tick: nextState.Tick,
                 VisibilityClassification: "INTERNAL_ONLY",
                 Weather: normalizedWxInternal,
@@ -321,7 +321,7 @@ public static class SaveGameMigrator
 
         if (!ContainsKeyIgnoreCase(domainObj, "schemaVersion"))
         {
-            domainObj["schemaVersion"] = "0.5.0";
+            domainObj["schemaVersion"] = CurrentSchemaVersion;
         }
         if (!ContainsKeyIgnoreCase(domainObj, "tick"))
         {
@@ -425,8 +425,9 @@ public static class SaveGameMigrator
                     continue;
                 }
 
-                // BL-135 Wave 3B: Lift legacy 0.4.0/0.5.0 top-level lockout booleans into canonical lockoutReasons[] array.
+                // BL-135 Wave 3B & 3C: Lift legacy 0.4.0/0.5.0 top-level lockout booleans and competing transition timers.
                 LiftLegacyTurbineLockoutBooleans(tObj);
+                LiftLegacyTurbineTransitionTimers(tObj);
 
                 string tid = rawTid.Trim();
                 if (ContainsKeyIgnoreCase(turbinesIntObj, tid))
@@ -515,6 +516,55 @@ public static class SaveGameMigrator
             }
             RemoveCaseInsensitive(tObj, "lockoutReasons");
             tObj["lockoutReasons"] = nextArr;
+        }
+    }
+
+    private static void LiftLegacyTurbineTransitionTimers(JsonObject tObj)
+    {
+        if (ContainsKeyIgnoreCase(tObj, "emergencySysArmTicksRemaining"))
+        {
+            int legacyArm = TryGetInt64(tObj, "emergencySysArmTicksRemaining", out long armL) ? (int)Math.Max(0L, armL) : 0;
+            if (legacyArm > 0)
+            {
+                string? curPhase = TryGetString(tObj, "transitionPhase", out string? p) ? p : null;
+                if (string.IsNullOrWhiteSpace(curPhase)
+                    || string.Equals(curPhase, "NONE", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "EMERGENCY_SYS_ARMING", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["transitionPhase"] = "EMERGENCY_SYS_ARMING";
+                    if (!TryGetInt64(tObj, "transitionTicksRemaining", out long curRem) || curRem <= 0)
+                    {
+                        tObj["transitionTicksRemaining"] = legacyArm;
+                        tObj["transitionTotalTicks"] = legacyArm;
+                    }
+                }
+            }
+            RemoveCaseInsensitive(tObj, "emergencySysArmTicksRemaining");
+        }
+
+        if (ContainsKeyIgnoreCase(tObj, "yawUntwistTicksRemaining"))
+        {
+            int legacyUntwist = TryGetInt64(tObj, "yawUntwistTicksRemaining", out long utL) ? (int)Math.Max(0L, utL) : 0;
+            if (legacyUntwist > 0)
+            {
+                string? curPhase = TryGetString(tObj, "transitionPhase", out string? p) ? p : null;
+                if (string.Equals(curPhase, "SPINNING_DOWN_PITCH", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "SPINNING_DOWN_BREAKER", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "SPINNING_DOWN_BRAKE", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["yawUntwistAfterSpinDown"] = true;
+                }
+                else if (string.IsNullOrWhiteSpace(curPhase)
+                    || string.Equals(curPhase, "NONE", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(curPhase, "YAW_UNTWISTING", StringComparison.OrdinalIgnoreCase))
+                {
+                    tObj["transitionPhase"] = "YAW_UNTWISTING";
+                    tObj["transitionTicksRemaining"] = legacyUntwist;
+                    tObj["transitionTotalTicks"] = legacyUntwist;
+                    tObj["yawUntwistAfterSpinDown"] = false;
+                }
+            }
+            RemoveCaseInsensitive(tObj, "yawUntwistTicksRemaining");
         }
     }
 

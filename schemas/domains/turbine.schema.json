@@ -67,9 +67,10 @@
         "STARTING_BRAKE_RELEASE",
         "STARTING_GRID_SYNC",
         "PLC_REBOOTING",
-        "EMERGENCY_SYS_ARMING"
+        "EMERGENCY_SYS_ARMING",
+        "YAW_UNTWISTING"
       ],
-      "description": "Physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, or PLC reboots."
+      "description": "Mutually exclusive physical multi-tick operational transition stage as blades pitch, RPM coasts/accelerates, breakers trip/sync, PLC reboots, safety interlocks arm, or nacelle unwinds cable twist (BL-135 Wave 3C)."
     },
     "TurbineLockoutReason": {
       "type": "string",
@@ -175,7 +176,10 @@
             { "type": "null" }
           ]
         },
-        "yawUntwistTicksRemaining": { "type": "integer", "minimum": 0 },
+        "yawUntwistAfterSpinDown": {
+          "type": "boolean",
+          "description": "True while a staged spin-down sequence (SPINNING_DOWN_*) is chaining directly into YAW_UNTWISTING once rotor reaches 0.0 RPM (BL-125 / BL-135 Wave 3C)."
+        },
         "yawBackupBatterySocPct": {
           "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage",
           "description": "Live state of charge (0..100%) of the external Yaw Control Power Backup battery exposed via single-value sensor {uid}-YAW-BATT on equipped/retrofitted models (BL-074)."
@@ -334,11 +338,6 @@
         "aviationBeaconFineLevied": { "type": "boolean" },
         "emergencyInspectionCompleted": { "type": "boolean" },
         "emergencyRepairCompleted": { "type": "boolean" },
-        "emergencySysArmTicksRemaining": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Remaining ticks in the multi-tick pulsing-Red Unit SYS ARM re-arming sequence after mandatory emergency inspection and brake repair complete."
-        },
         "transitionPhase": { "$ref": "#/$defs/TurbineTransitionPhase" },
         "transitionTicksRemaining": { "type": "integer", "minimum": 0 },
         "transitionTotalTicks": {

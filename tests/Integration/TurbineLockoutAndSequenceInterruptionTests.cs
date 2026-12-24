@@ -263,7 +263,7 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
         var finalUnit = orch.CurrentState.TurbineFleet.Turbines[0];
         Assert.Equal(TurbineTransitionPhase.NONE, finalUnit.TransitionPhase);
         Assert.Equal(0, finalUnit.TransitionTicksRemaining);
-        Assert.Equal(0, finalUnit.YawUntwistTicksRemaining);
+        Assert.False(finalUnit.IsYawUntwistSequenceActive);
     }
 
     [Fact]

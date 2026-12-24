@@ -274,7 +274,8 @@ public enum TurbineTransitionPhase
     STARTING_BRAKE_RELEASE,
     STARTING_GRID_SYNC,
     PLC_REBOOTING,
-    EMERGENCY_SYS_ARMING
+    EMERGENCY_SYS_ARMING,
+    YAW_UNTWISTING
 }
 
 public sealed record PitchAlgorithmSpec(
@@ -902,7 +903,7 @@ public sealed record TurbineUnitState(
     int LastLpsCheckDay = 1,
     double WakeSteeringOffsetDeg = 0.0,
     double? TargetWakeSteeringOffsetDeg = null,
-    int YawUntwistTicksRemaining = 0,
+    bool YawUntwistAfterSpinDown = false,
     bool YawBrakeDragActive = false,
     long? AviationBeaconFaultTick = null,
     bool AviationBeaconFineLevied = false,
@@ -916,10 +917,26 @@ public sealed record TurbineUnitState(
     double YawBackupBatterySocPct = 100.0,
     int YawBackupBatteryLastTestedDay = 1,
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
-    IReadOnlyList<string>? InstalledRetrofits = null,
-    int EmergencySysArmTicksRemaining = 0)
+    IReadOnlyList<string>? InstalledRetrofits = null)
 {
     public const int MaxCustomNameLength = 40;
+
+    public static int ComputeYawUntwistDurationTicks(double cableTwistTurns) =>
+        Math.Max(15, (int)Math.Ceiling(Math.Abs(cableTwistTurns) * 5.0));
+
+    [JsonIgnore]
+    public bool IsYawUntwistSequenceActive =>
+        TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+        || YawUntwistAfterSpinDown
+        || OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST;
+
+    [JsonIgnore]
+    public int ActiveYawUntwistTicksRemaining =>
+        TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+            ? Math.Max(0, TransitionTicksRemaining)
+            : (YawUntwistAfterSpinDown
+                ? Math.Max(0, TransitionTicksRemaining) + ComputeYawUntwistDurationTicks(SafeTelemetry.CableTwistTurns)
+                : 0);
 
     public bool HasLockout(TurbineLockoutReason mask) => (LockoutReasons & mask) != 0;
     public TurbineUnitState WithLockouts(TurbineLockoutReason add) => this with { LockoutReasons = LockoutReasons | add };

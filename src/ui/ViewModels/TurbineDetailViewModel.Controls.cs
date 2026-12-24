@@ -628,7 +628,7 @@ public sealed partial class TurbineDetailViewModel
     {
         var snap = _session.CurrentSnapshot;
         var unit = snap.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
-        if (unit is null || unit.YawUntwistTicksRemaining > 0)
+        if (unit is null || unit.IsYawUntwistSequenceActive)
         {
             return;
         }

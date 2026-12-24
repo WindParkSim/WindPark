@@ -551,6 +551,8 @@ public sealed partial class TurbineSubsystemsEngine
                     BreakerClosed = false,
                     TransitionPhase = TurbineTransitionPhase.NONE,
                     TransitionTicksRemaining = 0,
+                    TransitionTotalTicks = 0,
+                    YawUntwistAfterSpinDown = false,
                     EmergencyStopLockout = true,
                     EmergencyInspectionCompleted = false,
                     EmergencyRepairCompleted = false,
@@ -1113,7 +1115,16 @@ public sealed partial class TurbineSubsystemsEngine
                             StormBroadsideDamageActive = false,
                             YawBackupBatterySocPct = 100.0,
                             YawBackupBatteryLastTestedDay = currentDay,
-                            YawUntwistTicksRemaining = 0,
+                            YawUntwistAfterSpinDown = false,
+                            TransitionPhase = current.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+                                ? TurbineTransitionPhase.NONE
+                                : current.TransitionPhase,
+                            TransitionTicksRemaining = current.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+                                ? 0
+                                : current.TransitionTicksRemaining,
+                            TransitionTotalTicks = current.TransitionPhase == TurbineTransitionPhase.YAW_UNTWISTING
+                                ? 0
+                                : current.TransitionTotalTicks,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 25.0),
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin,
@@ -1693,7 +1704,7 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
-                    if (current.YawUntwistTicksRemaining > 0)
+                    if (current.IsYawUntwistSequenceActive)
                     {
                         break;
                     }
@@ -1701,12 +1712,20 @@ public sealed partial class TurbineSubsystemsEngine
                         // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
                         // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
                         // unwind duration scales naturally with twist magnitude (removing the hardcoded 15-min floor).
-                        int untwistMinutes = Math.Max(15, (int)Math.Ceiling(Math.Abs(current.SafeTelemetry.CableTwistTurns) * 5.0));
-                        bool needsSpinDown = (current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01)
-                            && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH
-                                or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-                                or TurbineTransitionPhase.SPINNING_DOWN_BRAKE);
-                        if (needsSpinDown)
+                        int untwistMinutes = TurbineUnitState.ComputeYawUntwistDurationTicks(current.SafeTelemetry.CableTwistTurns);
+                        bool alreadySpinningDown = current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+                            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+                            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+                        bool needsSpinDown = current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01;
+                        if (alreadySpinningDown)
+                        {
+                            current = current with
+                            {
+                                YawTwistHangFault = false,
+                                YawUntwistAfterSpinDown = true
+                            };
+                        }
+                        else if (needsSpinDown)
                         {
                             double localWindMps = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var untwistWs)
                                 ? untwistWs.EffectiveWindSpeedMps
@@ -1716,7 +1735,7 @@ public sealed partial class TurbineSubsystemsEngine
                             current = current with
                             {
                                 YawTwistHangFault = false,
-                                YawUntwistTicksRemaining = untwistMinutes,
+                                YawUntwistAfterSpinDown = true,
                                 TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
                                 TransitionTicksRemaining = pitchTicks,
                                 TransitionTotalTicks = pitchTicks,
@@ -1728,7 +1747,11 @@ public sealed partial class TurbineSubsystemsEngine
                             current = current with
                             {
                                 YawTwistHangFault = false,
-                                YawUntwistTicksRemaining = untwistMinutes
+                                YawUntwistAfterSpinDown = false,
+                                TransitionPhase = TurbineTransitionPhase.YAW_UNTWISTING,
+                                TransitionTicksRemaining = untwistMinutes,
+                                TransitionTotalTicks = untwistMinutes,
+                                OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST
                             };
                         }
                         events.Add(new EventEnvelope(
@@ -1788,8 +1811,7 @@ public sealed partial class TurbineSubsystemsEngine
                         || current.EmergencyStopLockout;
 
                     bool isSafelyParkedForLoto = current.TransitionPhase == TurbineTransitionPhase.NONE
-                        && current.YawUntwistTicksRemaining == 0
-                        && current.OperationalState != TurbineOperationalState.YAW_CABLE_UNTWIST
+                        && !current.IsYawUntwistSequenceActive
                         && (current.ParkedByOperator || isCatastrophicOrEmergencySecured);
 
                     if (!isSafelyParkedForLoto)
@@ -1877,7 +1899,7 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Unit locked out."));
                         break;
                     }
-                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    if (current.IsYawUntwistSequenceActive)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
                         break;
@@ -1969,6 +1991,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 TransitionTicksRemaining = 0,
                                 TransitionTotalTicks = 0,
                                 SpinDownEmergencyBraking = false,
+                                YawUntwistAfterSpinDown = false,
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
@@ -2014,6 +2037,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 TransitionTicksRemaining = 0,
                                 TransitionTotalTicks = 0,
                                 SpinDownEmergencyBraking = true,
+                                YawUntwistAfterSpinDown = false,
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
@@ -2072,7 +2096,8 @@ public sealed partial class TurbineSubsystemsEngine
                         {
                             TransitionPhase = TurbineTransitionPhase.EMERGENCY_SYS_ARMING,
                             TransitionTicksRemaining = 5,
-                            EmergencySysArmTicksRemaining = 5
+                            TransitionTotalTicks = 5,
+                            YawUntwistAfterSpinDown = false
                         };
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,
@@ -2139,7 +2164,7 @@ public sealed partial class TurbineSubsystemsEngine
                             $"{current.TurbineId}: {hwAlarmCode} safety lockout active."));
                         break;
                     }
-                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    if (current.IsYawUntwistSequenceActive)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
                         break;
@@ -2342,7 +2367,7 @@ public sealed partial class TurbineSubsystemsEngine
                         LastLpsCheckDay = currentDay,
                         WakeSteeringOffsetDeg = 0.0,
                         TargetWakeSteeringOffsetDeg = null,
-                        YawUntwistTicksRemaining = 0,
+                        YawUntwistAfterSpinDown = false,
                         YawBrakeDragActive = false,
                         AviationBeaconFaultTick = null,
                         AviationBeaconFineLevied = false,

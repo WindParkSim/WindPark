@@ -193,7 +193,7 @@ public sealed partial class TurbineSubsystemsEngine
             abortedAny = true;
         }
 
-        if (unit.YawUntwistTicksRemaining > 0)
+        if (unit.IsYawUntwistSequenceActive)
         {
             events.Add(ActionButtonCatalog.CreateReceiptEvent(
                 tick, EngineId.TURBINE_SUBSYSTEMS, "ACTION_BTN:TURBINE:YAW_UNTWIST",
@@ -227,12 +227,12 @@ public sealed partial class TurbineSubsystemsEngine
         {
             TransitionPhase = TurbineTransitionPhase.NONE,
             TransitionTicksRemaining = 0,
-            EmergencySysArmTicksRemaining = 0,
+            TransitionTotalTicks = 0,
             TargetDerateCapPct = null,
             TargetPitchAlgorithm = null,
             PitchAlgorithmTransitionTicks = 0,
             TargetWakeSteeringOffsetDeg = null,
-            YawUntwistTicksRemaining = 0
+            YawUntwistAfterSpinDown = false
         };
     }
 

@@ -92,25 +92,29 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                         {
                             ParkedByOperator = true,
                             BreakerClosed = false,
+                            OperationalState = workingTurbine.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                                ? TurbineOperationalState.PITCH_TO_FEATHER
+                                : workingTurbine.OperationalState,
                             TransitionPhase = TurbineTransitionPhase.NONE,
                             TransitionTicksRemaining = 0,
                             TransitionTotalTicks = 0,
-                            SpinDownEmergencyBraking = false
+                            SpinDownEmergencyBraking = false,
+                            YawUntwistAfterSpinDown = false
                         };
                     }
                     else if (workingTurbine.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
                     {
-                        if (!workingTurbine.SpinDownEmergencyBraking)
+                        int boostedRem = !workingTurbine.SpinDownEmergencyBraking
+                            ? Math.Max(1, (int)Math.Ceiling(workingTurbine.TransitionTicksRemaining * 0.5))
+                            : workingTurbine.TransitionTicksRemaining;
+                        workingTurbine = workingTurbine with
                         {
-                            int boostedRem = Math.Max(1, (int)Math.Ceiling(workingTurbine.TransitionTicksRemaining * 0.5));
-                            workingTurbine = workingTurbine with
-                            {
-                                BreakerClosed = false,
-                                TransitionTicksRemaining = boostedRem,
-                                TransitionTotalTicks = Math.Max(boostedRem, workingTurbine.TransitionTotalTicks),
-                                SpinDownEmergencyBraking = true
-                            };
-                        }
+                            BreakerClosed = false,
+                            TransitionTicksRemaining = boostedRem,
+                            TransitionTotalTicks = Math.Max(boostedRem, workingTurbine.TransitionTotalTicks),
+                            SpinDownEmergencyBraking = true,
+                            YawUntwistAfterSpinDown = false
+                        };
                     }
                     else
                     {
@@ -122,7 +126,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                             TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
                             TransitionTicksRemaining = pitchTicks,
                             TransitionTotalTicks = pitchTicks,
-                            SpinDownEmergencyBraking = true
+                            SpinDownEmergencyBraking = true,
+                            YawUntwistAfterSpinDown = false
                         };
                     }
                 }

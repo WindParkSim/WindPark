@@ -294,7 +294,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         var t1Arming = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.EMERGENCY_SYS_ARMING, t1Arming.TransitionPhase);
         Assert.True(t1Arming.EmergencyStopLockout);
-        Assert.True(t1Arming.EmergencySysArmTicksRemaining >= 4);
+        Assert.True(t1Arming.TransitionTicksRemaining >= 4);
 
         var snap1 = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: r1.EmittedEvents);
         Assert.Contains(snap1.ActiveActuators!, a =>
