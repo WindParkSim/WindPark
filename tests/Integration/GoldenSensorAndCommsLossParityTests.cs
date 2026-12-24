@@ -1,0 +1,391 @@
+using System.Security.Cryptography;
+using System.Text;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.Engines.PlantBessGrid;
+using WindPark.Engines.TurbineSubsystems;
+using WindPark.Engines.WeatherSite;
+using Xunit;
+
+namespace WindPark.Tests.Integration;
+
+/// <summary>
+/// BL-119 Wave 1 (Suite 1 — Guards BL-135 Phase 1):
+/// Golden sensor inventory, OEM alert boundary, threshold-crossing, and exhaustive Tier-3 controller
+/// COMMS_LOSS / WATCHDOG_FAULT cascade parity tests across onshore, offshore, greenfield, and legacy maps.
+/// </summary>
+public sealed class GoldenSensorAndCommsLossParityTests
+{
+    private static async Task<ScadaSnapshot> BuildSteppedSnapshotAsync(
+        string mapId,
+        bool includePoiDlr = false,
+        double initialWindMps = 9.5)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, mapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: initialWindMps);
+
+        if (includePoiDlr)
+        {
+            var upgrades = (world.PlantBessGrid.InstalledPlantUpgrades ?? Array.Empty<string>())
+                .Append("INF_TX_LINE_UPRATE")
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            world = world with
+            {
+                PlantBessGrid = world.PlantBessGrid with { InstalledPlantUpgrades = upgrades }
+            };
+        }
+
+        await using var orch = new SimulationOrchestrator(
+            masterSeed: 119001UL,
+            simulatedMinutesPerTick: 1,
+            initialState: world,
+            engines:
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
+                new PlantBessGridEngine(
+                    economyProfile: bundle.Map.EconomyProfile,
+                    marketProfile: bundle.Map.SafeMarketProfile,
+                    mapMaxPads: bundle.Map.MaxPads)
+            ],
+            enforceWallClockWatchdog: false);
+
+        await using var session = new SimulationSessionHost($"Golden {mapId}", orch, mapId);
+        return await session.StepOnceAsync();
+    }
+
+    [Theory]
+    [InlineData("nebraska-great-plains", false)]
+    [InlineData("nebraska-great-plains", true)]
+    [InlineData("virginia-atlantic-offshore", false)]
+    [InlineData("nevada-mojave-desert", false)]
+    [InlineData("california-coastal-basin", false)]
+    public async Task AllSensors_HaveUniqueIds_CompleteFourTierMetadata_FiniteReadings_AndConsistentOemBindings(
+        string mapId,
+        bool includePoiDlr)
+    {
+        var snap = await BuildSteppedSnapshotAsync(mapId, includePoiDlr);
+        var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snap);
+        Assert.NotEmpty(sensors);
+
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var archetypes = snap.TurbineFleet.Turbines
+            .ToDictionary(static t => t.TurbineId, static t => t.Archetype, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var s in sensors)
+        {
+            Assert.True(seenIds.Add(s.SensorId), $"[{mapId}] Duplicate SensorId projected: {s.SensorId}");
+            Assert.False(string.IsNullOrWhiteSpace(s.Category), $"[{mapId}] {s.SensorId} missing Category");
+            Assert.False(string.IsNullOrWhiteSpace(s.SensorName), $"[{mapId}] {s.SensorId} missing SensorName");
+            Assert.False(string.IsNullOrWhiteSpace(s.HostEntityId), $"[{mapId}] {s.SensorId} missing HostEntityId");
+            Assert.False(string.IsNullOrWhiteSpace(s.ComponentKey), $"[{mapId}] {s.SensorId} missing ComponentKey");
+            Assert.False(string.IsNullOrWhiteSpace(s.ComponentDisplay), $"[{mapId}] {s.SensorId} missing ComponentDisplay");
+            Assert.False(string.IsNullOrWhiteSpace(s.LocationDisplay), $"[{mapId}] {s.SensorId} missing LocationDisplay");
+            Assert.False(string.IsNullOrWhiteSpace(s.ControllerModuleId), $"[{mapId}] {s.SensorId} missing ControllerModuleId");
+            Assert.False(string.IsNullOrWhiteSpace(s.ControllerDisplayName), $"[{mapId}] {s.SensorId} missing ControllerDisplayName");
+            Assert.False(string.IsNullOrWhiteSpace(s.StatusLabel), $"[{mapId}] {s.SensorId} missing StatusLabel");
+            Assert.False(string.IsNullOrWhiteSpace(s.CurrentValueDisplay), $"[{mapId}] {s.SensorId} missing CurrentValueDisplay");
+
+            Assert.True(double.IsFinite(s.CurrentNumericValue), $"[{mapId}] {s.SensorId} non-finite value {s.CurrentNumericValue}");
+            Assert.True(double.IsFinite(s.WarningThreshold), $"[{mapId}] {s.SensorId} non-finite WarningThreshold");
+            Assert.True(double.IsFinite(s.CriticalThreshold), $"[{mapId}] {s.SensorId} non-finite CriticalThreshold");
+            Assert.InRange(s.HealthPct, 0.0, 100.0);
+
+            var arch = archetypes.TryGetValue(s.HostEntityId, out var a) ? a : DrivetrainArchetype.GEARED_DFIG;
+            var ctrlDef = ControllerModuleCatalog.ResolveByModuleId(s.ControllerModuleId, arch);
+            Assert.NotNull(ctrlDef);
+
+            foreach (var oem in SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId))
+            {
+                Assert.True(
+                    SensorOemAlertCatalog.CanSilence(s.SensorId, oem.AlarmCode),
+                    $"[{mapId}] Predefined OEM alert {oem.AlarmCode} on {s.SensorId} must be silenciable.");
+                string key = SensorOemAlertCatalog.BuildMonitorKey(s.SensorId, oem.AlarmCode);
+                Assert.True(SensorOemAlertCatalog.TryParseMonitorKey(key, out string parsedId, out string parsedCode));
+                Assert.Equal(SensorOemAlertCatalog.NormalizeSensorId(s.SensorId), parsedId, ignoreCase: true);
+                Assert.Equal(oem.AlarmCode, parsedCode, ignoreCase: true);
+            }
+        }
+
+        // Dynamic DLR sensor gating check
+        bool hasDlr = seenIds.Contains("SUB-001-POI-DLR");
+        Assert.Equal(includePoiDlr, hasDlr);
+
+        // Nevada Greenfield must have zero turbine sensors on day 1
+        if (mapId == "nevada-mojave-desert")
+        {
+            Assert.DoesNotContain(sensors, static s => s.HostEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Direct-drive vs Geared turbine sensor structural parity check
+        foreach (var unit in snap.TurbineFleet.Turbines)
+        {
+            var unitSensors = sensors.Where(s => string.Equals(s.HostEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)).ToList();
+            Assert.True(unitSensors.Count >= 25, $"[{mapId}] Expected >= 25 sensors on {unit.TurbineId}, got {unitSensors.Count}.");
+            if (unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS)
+            {
+                var speedSensor = unitSensors.Single(s => s.SensorId == $"{unit.TurbineId}-GEAR-SPD");
+                Assert.Contains("Main Shaft", speedSensor.SensorName, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("nebraska-great-plains")]
+    [InlineData("virginia-atlantic-offshore")]
+    public async Task EveryTier3Controller_CommsLossAndWatchdogFault_CascadesToAllChildSensorsWithZeroSiblingLeakage(string mapId)
+    {
+        var baseSnap = await BuildSteppedSnapshotAsync(mapId);
+        var baseSensors = ScadaSensorStatusBuilder.BuildAllSensors(baseSnap);
+        Assert.NotEmpty(baseSensors);
+
+        var archetypes = baseSnap.TurbineFleet.Turbines
+            .ToDictionary(static t => t.TurbineId, static t => t.Archetype, StringComparer.OrdinalIgnoreCase);
+
+        var byController = baseSensors
+            .GroupBy(static s => s.ControllerModuleId, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(static g => g.Key, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Verify all major Tier-3 controller families are represented on the plant
+        var ctrlKeys = byController.Select(static g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("SUB-001-RTU-XFMR", ctrlKeys);
+        Assert.Contains("SUB-001-IED-POI", ctrlKeys);
+        Assert.Contains("SUB-001-RTU-AUX", ctrlKeys);
+        Assert.Contains("GEN-001-RTU-AUX", ctrlKeys);
+        Assert.Contains("BES-001-PLC-BMS", ctrlKeys);
+        Assert.Contains("BES-001-PLC-PCS", ctrlKeys);
+        Assert.Contains("BES-001-RTU-SAFE", ctrlKeys);
+        Assert.Contains("FDR-001-IED", ctrlKeys);
+        Assert.Contains("MET-001-RTU", ctrlKeys);
+        Assert.Contains("FNC-001-PIDS-PNL", ctrlKeys);
+        Assert.Contains("GAT-001-PACS-PNL", ctrlKeys);
+        Assert.Contains("ADM-001-PACS-PNL", ctrlKeys);
+
+        // Test COMMS_LOSS on EVERY distinct controller on the map (plus WATCHDOG_FAULT on representative controllers of each kind)
+        var testedWatchdogKinds = new HashSet<ControllerModuleKind>();
+        foreach (var group in byController)
+        {
+            string ctrlId = group.Key;
+            var firstSensor = group.First();
+            var arch = archetypes.TryGetValue(firstSensor.HostEntityId, out var a) ? a : DrivetrainArchetype.GEARED_DFIG;
+            var ctrlDef = ControllerModuleCatalog.ResolveByModuleId(ctrlId, arch);
+            Assert.NotNull(ctrlDef);
+
+            var faultStatesToTest = new List<SupervisionHealthState> { SupervisionHealthState.COMMS_LOSS };
+            if (testedWatchdogKinds.Add(ctrlDef!.Kind))
+            {
+                faultStatesToTest.Add(SupervisionHealthState.WATCHDOG_FAULT);
+            }
+
+            foreach (var faultState in faultStatesToTest)
+            {
+                var faultedHealth = baseSnap.SystemHealth
+                    .Select(h => string.Equals(h.ModuleId, ctrlDef.SupervisionModuleId, StringComparison.OrdinalIgnoreCase)
+                              || string.Equals(h.ModuleId, ctrlDef.ControllerModuleId, StringComparison.OrdinalIgnoreCase)
+                        ? h with { HealthState = faultState }
+                        : h)
+                    .ToList();
+
+                // Ensure the fault actually matched a supervised SystemHealth record
+                Assert.Contains(faultedHealth, h => h.HealthState == faultState);
+
+                var degradedSnap = baseSnap with { SystemHealth = faultedHealth };
+                var degradedSensors = ScadaSensorStatusBuilder.BuildAllSensors(degradedSnap);
+
+                var childIds = group.Select(static s => s.SensorId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var sensor in degradedSensors)
+                {
+                    if (childIds.Contains(sensor.SensorId))
+                    {
+                        Assert.Equal(faultState, sensor.ControllerHealthState);
+                        if (!sensor.HardwareFaultActive && sensor.RebootTicksRemaining == 0)
+                        {
+                            Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, sensor.HealthLevel);
+                            Assert.Equal("COMMS LOSS", sensor.StatusLabel);
+                            Assert.Equal(0, sensor.LatencyMs);
+                            Assert.Contains("COMMS LOSS", sensor.CurrentValueDisplay, StringComparison.OrdinalIgnoreCase);
+                        }
+                    }
+                    else
+                    {
+                        var orig = baseSensors.Single(b => b.SensorId == sensor.SensorId);
+                        Assert.True(
+                            orig.HealthLevel == sensor.HealthLevel,
+                            $"[{mapId}] Faulting '{ctrlId}' ({faultState}) unexpectedly leaked HealthLevel change onto sibling sensor '{sensor.SensorId}' (controller '{sensor.ControllerModuleId}'): expected {orig.HealthLevel}, got {sensor.HealthLevel}.");
+                        Assert.True(
+                            orig.ControllerHealthState == sensor.ControllerHealthState,
+                            $"[{mapId}] Faulting '{ctrlId}' ({faultState}) unexpectedly leaked ControllerHealthState onto sibling sensor '{sensor.SensorId}' (controller '{sensor.ControllerModuleId}'): expected {orig.ControllerHealthState}, got {sensor.ControllerHealthState}.");
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task NonSensorOperationalAndSafetyAlarms_AreNeverSilenciableOnAnySensor()
+    {
+        var snap = await BuildSteppedSnapshotAsync("nebraska-great-plains");
+        var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snap);
+
+        string[] forbiddenNonSensorCodes =
+        [
+            "LOTO-101", "LOTO-201", "LOTO-202", "LOTO-203", "LOTO-401",
+            "BRAKE-201", "EMERG-203", "EMERG-401", "WO-200",
+            "WX-101", "WX-203", "PLC-402", "SYS-401", "SENS-301",
+            "POL-102", "SAR-102", "USCG-102", "OPS-301", "OPS-401", "MAINT-105"
+        ];
+
+        foreach (var sensor in sensors)
+        {
+            foreach (string code in forbiddenNonSensorCodes)
+            {
+                Assert.False(
+                    SensorOemAlertCatalog.CanSilence(sensor.SensorId, code),
+                    $"Non-sensor operational alarm '{code}' must NEVER be silenciable on sensor '{sensor.SensorId}'.");
+            }
+        }
+    }
+
+    [Fact]
+    public async Task RepresentativeUpperBound_LowerBound_AndFaultedSensors_TransitionCleanlyAcrossHealthLevels()
+    {
+        var baseSnap = await BuildSteppedSnapshotAsync("nebraska-great-plains");
+        var t0 = baseSnap.TurbineFleet.Turbines[0];
+
+        // 1. Upper-bound sensors (Gearbox vibration, Brake temp, Oil debris) -> WARNING then CRITICAL
+        var warnTurbine = t0 with
+        {
+            Telemetry = t0.SafeTelemetry with
+            {
+                GearboxVibrationMmS = 3.2,
+                BrakeDiscTempC = 125.0,
+                OilDebrisPpm = 58.0
+            }
+        };
+        var critTurbine = t0 with
+        {
+            Telemetry = t0.SafeTelemetry with
+            {
+                GearboxVibrationMmS = 6.5,
+                BrakeDiscTempC = 195.0,
+                OilDebrisPpm = 120.0
+            }
+        };
+
+        var warnSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines = baseSnap.TurbineFleet.Turbines.Select((t, i) => i == 0 ? warnTurbine : t).ToList()
+            },
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                // Lower-bound sensor: BESS SOC < 20% -> WARNING
+                BessSocPct = 15.0
+            }
+        };
+        var critSnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines = baseSnap.TurbineFleet.Turbines.Select((t, i) => i == 0 ? critTurbine : t).ToList()
+            },
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                // Lower-bound sensor: BESS SOC < 10% -> CRITICAL; Grid Blackout -> POI Hz CRITICAL
+                BessSocPct = 5.0,
+                UtilityBlackoutActive = true
+            }
+        };
+
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, ScadaSensorStatusBuilder.FindSensorById(warnSnap, $"{t0.TurbineId}-CMS-VIB")!.HealthLevel);
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, ScadaSensorStatusBuilder.FindSensorById(warnSnap, $"{t0.TurbineId}-BRK-TEMP")!.HealthLevel);
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, ScadaSensorStatusBuilder.FindSensorById(warnSnap, "BES-001-SYS-SOC")!.HealthLevel);
+
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, ScadaSensorStatusBuilder.FindSensorById(critSnap, $"{t0.TurbineId}-CMS-VIB")!.HealthLevel);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, ScadaSensorStatusBuilder.FindSensorById(critSnap, $"{t0.TurbineId}-BRK-TEMP")!.HealthLevel);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, ScadaSensorStatusBuilder.FindSensorById(critSnap, "BES-001-SYS-SOC")!.HealthLevel);
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, ScadaSensorStatusBuilder.FindSensorById(critSnap, "SUB-001-POI-HZ")!.HealthLevel);
+
+        // 2. Individual sensor Hardware Fault, Soft Glitch, and Reboot overlay precedence
+        var baseUnitSensors = SensorCatalog.EnsureAllTurbineSensors(t0.Sensors, t0.TurbineId, t0.Archetype, 1);
+        var mutatedSensors = baseUnitSensors.Select(s => s.SensorId switch
+        {
+            var id when id == $"{t0.TurbineId}-CMS-VIB" => s with { HardwareFaultActive = true },
+            var id when id == $"{t0.TurbineId}-BRK-TEMP" => s with { SoftGlitchActive = true },
+            var id when id == $"{t0.TurbineId}-BRK-WEAR" => s with { RebootTicksRemaining = 3 },
+            _ => s
+        }).ToList();
+
+        var overlaySnap = baseSnap with
+        {
+            TurbineFleet = baseSnap.TurbineFleet with
+            {
+                Turbines = baseSnap.TurbineFleet.Turbines
+                    .Select((t, i) => i == 0 ? t with { Sensors = mutatedSensors } : t)
+                    .ToList()
+            }
+        };
+
+        var hwFaultItem = ScadaSensorStatusBuilder.FindSensorById(overlaySnap, $"{t0.TurbineId}-CMS-VIB")!;
+        Assert.Equal(ScadaSensorHealthLevel.CRITICAL, hwFaultItem.HealthLevel);
+        Assert.Equal("HW FAULT", hwFaultItem.StatusLabel);
+        Assert.Equal(0, hwFaultItem.LatencyMs);
+
+        var glitchItem = ScadaSensorStatusBuilder.FindSensorById(overlaySnap, $"{t0.TurbineId}-BRK-TEMP")!;
+        Assert.Equal(ScadaSensorHealthLevel.COMMS_LOSS, glitchItem.HealthLevel);
+        Assert.Equal("TIMEOUT", glitchItem.StatusLabel);
+
+        var rebootItem = ScadaSensorStatusBuilder.FindSensorById(overlaySnap, $"{t0.TurbineId}-BRK-WEAR")!;
+        Assert.Equal(ScadaSensorHealthLevel.WARNING, rebootItem.HealthLevel);
+        Assert.Equal("REBOOTING", rebootItem.StatusLabel);
+    }
+
+    [Fact]
+    public async Task DeterministicSensorCatalogDescriptorSignature_RemainsStableAcrossRepeatedBuilds()
+    {
+        // Structural snapshot parity helper: guarantees deterministic sensor descriptor identity,
+        // thresholds, units, 4-tier bindings, and OEM alert specs across identical ticks (BL-135 Phase 1 guardrail).
+        var snapA = await BuildSteppedSnapshotAsync("nebraska-great-plains", includePoiDlr: true);
+        var snapB = await BuildSteppedSnapshotAsync("nebraska-great-plains", includePoiDlr: true);
+
+        string sigA = ComputeStructuralSignature(snapA);
+        string sigB = ComputeStructuralSignature(snapB);
+        Assert.Equal(sigA, sigB);
+
+        // Also assert stable baseline counts on key map profiles so Phase 1 migration cannot silently drop sensors.
+        var neSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapA);
+        var nvSensors = ScadaSensorStatusBuilder.BuildAllSensors(await BuildSteppedSnapshotAsync("nevada-mojave-desert"));
+        var vaSensors = ScadaSensorStatusBuilder.BuildAllSensors(await BuildSteppedSnapshotAsync("virginia-atlantic-offshore"));
+        var caSensors = ScadaSensorStatusBuilder.BuildAllSensors(await BuildSteppedSnapshotAsync("california-coastal-basin"));
+
+        Assert.True(nvSensors.Count >= 60, $"Nevada Greenfield plant/site sensor baseline unexpectedly dropped: {nvSensors.Count}");
+        Assert.True(neSensors.Count >= nvSensors.Count + (6 * 25), $"Nebraska sensor baseline unexpectedly dropped: {neSensors.Count}");
+        Assert.True(vaSensors.Count >= nvSensors.Count + (4 * 25), $"Virginia Offshore sensor baseline unexpectedly dropped: {vaSensors.Count}");
+        Assert.True(caSensors.Count >= nvSensors.Count + (18 * 25), $"California Legacy sensor baseline unexpectedly dropped: {caSensors.Count}");
+    }
+
+    private static string ComputeStructuralSignature(ScadaSnapshot snap)
+    {
+        var sb = new StringBuilder();
+        foreach (var s in ScadaSensorStatusBuilder.BuildAllSensors(snap).OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
+        {
+            var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
+                .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
+                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.ConditionDisplay}");
+            sb.AppendLine($"{s.SensorId}|{s.HostEntityId}|{s.ComponentKey}|{s.ControllerModuleId}|{s.Category}|{s.SensorName}|{s.Unit}|{s.WarningThreshold:G17}|{s.CriticalThreshold:G17}|{s.ThresholdIsLowerBound}|{s.HealthLevel}|{s.StatusLabel}|{s.CurrentValueDisplay}|{string.Join(",", oems)}");
+        }
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+        return Convert.ToHexString(hash);
+    }
+}

@@ -1,0 +1,189 @@
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.Helpers;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+/// <summary>
+/// BL-119 Wave 1 (Suite 2 — UI Half, Guards BL-135 Phase 3):
+/// Exhaustive TurbineSupervisoryEligibility + TurbineDetailViewModel + SimulationSessionHost
+/// lockout truth-table and ACTION_BTN parity tests across all turbine lockout flags and transition phases.
+/// </summary>
+public sealed class TurbineSupervisoryEngineParityTests
+{
+    private static SimulationSessionHost CreateSession(
+        out SimulationOrchestrator orchestrator,
+        Func<SimulationWorldState, SimulationWorldState>? mutator = null)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.5);
+        if (mutator is not null)
+        {
+            world = mutator(world);
+        }
+
+        orchestrator = new SimulationOrchestrator(
+            masterSeed: 119250UL,
+            simulatedMinutesPerTick: 1,
+            initialState: world,
+            engines: Array.Empty<ISimulationEngine>(),
+            enforceWallClockWatchdog: false);
+
+        return new SimulationSessionHost(bundle.Map.DisplayName, orchestrator, bundle.Map.MapId);
+    }
+
+    private static TurbineUnitState MutateUnit(
+        TurbineUnitState baseUnit,
+        bool lotoLocked = false,
+        bool emergencyStopLockout = false,
+        bool pitchLockout = false,
+        bool catastrophicFailure = false,
+        bool nacelleFireActive = false,
+        bool parkedByOperator = true,
+        bool breakerClosed = false,
+        TurbineTransitionPhase phase = TurbineTransitionPhase.NONE,
+        int yawUntwistTicks = 0) =>
+        baseUnit with
+        {
+            OperationalState = lotoLocked
+                ? TurbineOperationalState.LOTO_MAINTENANCE
+                : (yawUntwistTicks > 0
+                    ? TurbineOperationalState.YAW_CABLE_UNTWIST
+                    : (catastrophicFailure || emergencyStopLockout || pitchLockout || nacelleFireActive
+                        ? TurbineOperationalState.FAULT_TRIP
+                        : (parkedByOperator ? TurbineOperationalState.PITCH_TO_FEATHER : TurbineOperationalState.NOMINAL))),
+            ParkedByOperator = parkedByOperator,
+            BreakerClosed = breakerClosed,
+            ActivePowerMw = breakerClosed ? baseUnit.RatedPowerMw * 0.75 : 0.0,
+            LotoLocked = lotoLocked,
+            EmergencyStopLockout = emergencyStopLockout,
+            PitchLockoutActive = pitchLockout,
+            CatastrophicFailure = catastrophicFailure,
+            NacelleFireActive = nacelleFireActive,
+            TransitionPhase = phase,
+            TransitionTicksRemaining = phase == TurbineTransitionPhase.NONE ? 0 : 2,
+            YawUntwistTicksRemaining = yawUntwistTicks,
+            Telemetry = baseUnit.SafeTelemetry with
+            {
+                RotorRpm = breakerClosed ? 12.0 : 0.0,
+                PitchAngleDeg = breakerClosed ? 4.0 : 88.0,
+                HoldingBrakeEngaged = !breakerClosed
+            }
+        };
+
+    [Theory]
+    [InlineData("LOTO", true, false, false, false, false, false, false, false, true)]
+    [InlineData("ESTOP", false, true, false, false, false, false, false, true, false)]
+    [InlineData("CATASTROPHIC", false, false, false, true, false, false, false, true, false)]
+    [InlineData("NACELLE_FIRE", false, false, false, false, true, false, false, true, false)]
+    [InlineData("LOTO_PLUS_ESTOP", true, true, false, false, false, false, false, false, true)]
+    [InlineData("STATION_BLACKOUT", false, false, false, false, false, true, false, false, false)]
+    [InlineData("PARKED_HEALTHY", false, false, false, false, false, false, true, true, false)]
+    public void SupervisoryEligibility_LockoutTruthTable_MatchesEngineSafetyInvariants(
+        string scenario,
+        bool lotoLocked,
+        bool emergencyStopLockout,
+        bool pitchLockout,
+        bool catastrophicFailure,
+        bool nacelleFireActive,
+        bool stationBlackout,
+        bool expectedCanRestart,
+        bool expectedCanEngageLoto,
+        bool expectedCanRemoveLoto)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        var unit = MutateUnit(
+            baseUnit,
+            lotoLocked: lotoLocked,
+            emergencyStopLockout: emergencyStopLockout,
+            pitchLockout: pitchLockout,
+            catastrophicFailure: catastrophicFailure,
+            nacelleFireActive: nacelleFireActive,
+            parkedByOperator: true,
+            breakerClosed: false);
+
+        var eval = TurbineSupervisoryEligibility.Evaluate(unit, stationAuxDeEnergized: stationBlackout);
+
+        Assert.Equal(expectedCanRestart, eval.CanRestart);
+        Assert.Equal(expectedCanEngageLoto, eval.CanEngageLoto);
+        Assert.Equal(expectedCanRemoveLoto, eval.CanRemoveLoto);
+        if (!expectedCanRestart)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(eval.RestartDisabledReason), $"[{scenario}] Missing RestartDisabledReason.");
+        }
+        if (lotoLocked || emergencyStopLockout || catastrophicFailure || nacelleFireActive || stationBlackout)
+        {
+            Assert.False(eval.CanDerate70, $"[{scenario}] Derate must be locked out.");
+            Assert.False(eval.CanFull100, $"[{scenario}] Full 100% must be locked out.");
+        }
+    }
+
+    [Theory]
+    [InlineData(TurbineTransitionPhase.SPINNING_DOWN_PITCH, false, false, false)]
+    [InlineData(TurbineTransitionPhase.SPINNING_DOWN_BREAKER, false, false, false)]
+    [InlineData(TurbineTransitionPhase.SPINNING_DOWN_BRAKE, false, false, false)]
+    [InlineData(TurbineTransitionPhase.STARTING_BRAKE_RELEASE, false, false, false)]
+    [InlineData(TurbineTransitionPhase.STARTING_GRID_SYNC, false, false, false)]
+    [InlineData(TurbineTransitionPhase.EMERGENCY_SYS_ARMING, false, false, false)]
+    [InlineData(TurbineTransitionPhase.PLC_REBOOTING, false, false, false)]
+    public void SupervisoryEligibility_ActiveTransitionPhases_BlockConflictingRunParkAndLotoEngage(
+        TurbineTransitionPhase phase,
+        bool expectedCanPark,
+        bool expectedCanRestart,
+        bool expectedCanEngageLoto)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        bool isSpinDown = phase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+        var unit = MutateUnit(
+            baseUnit,
+            emergencyStopLockout: phase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING,
+            parkedByOperator: !isSpinDown,
+            breakerClosed: isSpinDown && phase != TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+            phase: phase);
+
+        var eval = TurbineSupervisoryEligibility.Evaluate(unit);
+        Assert.Equal(expectedCanPark, eval.CanPark);
+        Assert.Equal(expectedCanRestart, eval.CanRestart);
+        Assert.Equal(expectedCanEngageLoto, eval.CanEngageLoto);
+    }
+
+    [Fact]
+    public async Task TurbineDetailViewModel_WithRealSession_ReflectsHardLockoutsAndActionButtonSubmissions()
+    {
+        await using var session = CreateSession(out var orchestrator, world => world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines.Select((t, i) => i == 0
+                    ? MutateUnit(t, emergencyStopLockout: true, parkedByOperator: true, breakerClosed: false)
+                    : t).ToList()
+            }
+        });
+        await using var _ = orchestrator;
+
+        string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var vm = new TurbineDetailViewModel(session, tid);
+            Assert.False(vm.CanRestart, "TurbineDetailViewModel must block Restart during Unit Emergency Stop Lockout.");
+            Assert.False(vm.CanDerate70, "TurbineDetailViewModel must block Derate during Unit Emergency Stop Lockout.");
+            Assert.True(vm.CanEngageLoto, "Unit in Emergency Stop Lockout must allow engaging LOTO for inspection/repair.");
+            Assert.Contains("Active state: LOTO isolation is off", vm.RemoveLotoToolTip, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+}

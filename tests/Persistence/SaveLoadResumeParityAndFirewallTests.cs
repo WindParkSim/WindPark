@@ -1,0 +1,432 @@
+using System.Text.Json;
+using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Presets;
+using WindPark.Contracts.Runtime;
+using WindPark.Contracts.Supervision;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.Engines.Chaos;
+using WindPark.Engines.PlantBessGrid;
+using WindPark.Engines.TurbineSubsystems;
+using WindPark.Engines.WeatherSite;
+using WindPark.Engines.WorkFleetEmergency;
+using WindPark.Persistence;
+using Xunit;
+
+namespace WindPark.Tests.Persistence;
+
+/// <summary>
+/// BL-119 Wave 1 (Suite 3 — Guards BL-135 Phases 2 &amp; 3):
+/// Frozen 0.4.0 save fixtures across active crises, fresh-orchestrator save/load resume parity,
+/// legacy minimal-JSON migration resilience, and sentinel-value JSON Visibility Firewall tests.
+/// </summary>
+public sealed class SaveLoadResumeParityAndFirewallTests
+{
+    private static SimulationOrchestrator CreateFiveEngineOrchestrator(
+        LoadedMapBundle bundle,
+        SimulationWorldState world,
+        ulong seed = 119301UL)
+    {
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new ChaosEngine(events: bundle.Events.Values, wrenches: [], map: bundle.Map),
+            new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+            new PlantBessGridEngine(
+                economyProfile: bundle.Map.EconomyProfile,
+                marketProfile: bundle.Map.SafeMarketProfile,
+                mapMaxPads: bundle.Map.MaxPads)
+        ];
+
+        return new SimulationOrchestrator(
+            masterSeed: seed,
+            simulatedMinutesPerTick: 1,
+            initialState: world,
+            engines: engines,
+            enforceWallClockWatchdog: false);
+    }
+
+    [Theory]
+    [InlineData("NOMINAL_STEADY_STATE")]
+    [InlineData("ACTIVE_LOTO_AND_WORK_ORDER")]
+    [InlineData("ACTIVE_PLANT_EMERGENCY")]
+    [InlineData("BLACKOUT_DIESEL_BLACK_START")]
+    [InlineData("ACTIVE_YAW_UNTWIST_AND_CHAOS")]
+    public async Task MidCrisisSaveAndFreshOrchestratorReload_PreservesCriticalState_AndResumesCleanlyFor25Ticks(string scenario)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.5);
+
+        // Seed scenario-specific state prior to stepping into the active crisis
+        if (scenario == "ACTIVE_YAW_UNTWIST_AND_CHAOS")
+        {
+            var t0 = world.TurbineFleet.Turbines[0] with
+            {
+                ParkedByOperator = true,
+                BreakerClosed = false,
+                OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+                ActivePowerMw = 0.0,
+                Telemetry = world.TurbineFleet.Turbines[0].SafeTelemetry with
+                {
+                    CableTwistTurns = 2.65,
+                    RotorRpm = 0.0,
+                    PitchAngleDeg = 88.0,
+                    HoldingBrakeEngaged = true
+                }
+            };
+            world = world with
+            {
+                TurbineFleet = world.TurbineFleet with
+                {
+                    Turbines = world.TurbineFleet.Turbines.Select((t, i) => i == 0 ? t0 : t).ToList()
+                },
+                ChaosInternal = world.ChaosInternal with
+                {
+                    ActiveHiddenRootCauseIds = ["rain-nacelle-seal-ground-fault"],
+                    ActiveHiddenRootCauses =
+                    [
+                        new ActiveHiddenRootCause(
+                            InstanceId: "rc-rain-1",
+                            RuleId: "rain-nacelle-seal-ground-fault",
+                            TargetEntityId: t0.TurbineId,
+                            RequiredWorkOrderSubsystem: nameof(WorkOrderSubsystem.NACELLE_HOUSING_SEAL),
+                            SurfaceAlarmCode: "ELEC-402",
+                            SurfaceAlarmText: "Converter ground fault detected",
+                            ClearedByControllerReboot: false,
+                            IngressProgress: 0.45)
+                    ]
+                }
+            };
+        }
+
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"windpark-bl119-save-{Guid.NewGuid():N}");
+        try
+        {
+            var repo = new SaveSlotRepository(tempRoot);
+            string savedJson;
+            SimulationWorldState preSaveState;
+
+            await using (var orch = CreateFiveEngineOrchestrator(bundle, world, seed: 119301UL))
+            await using (var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, saveRepository: repo, activeSaveSlotId: "slot-1", autosaveIntervalTicks: 0))
+            {
+                string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+
+                switch (scenario)
+                {
+                    case "ACTIVE_LOTO_AND_WORK_ORDER":
+                        session.SubmitCommand(new CommandEnvelope("park", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid, CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+                        for (int i = 0; i < 12; i++) await session.StepOnceAsync();
+                        session.SubmitCommand(new CommandEnvelope("loto", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid, CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+                        session.SubmitCommand(new CommandEnvelope("wo", session.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, tid, CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+                        {
+                            ["targetSubsystem"] = nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX),
+                            ["workType"] = nameof(WorkOrderType.CORRECTIVE),
+                            ["schedulingMode"] = nameof(WorkSchedulingMode.EMERGENCY_EXPEDITED)
+                        }));
+                        for (int i = 0; i < 3; i++) await session.StepOnceAsync();
+                        break;
+
+                    case "ACTIVE_PLANT_EMERGENCY":
+                        session.SubmitCommand(new CommandEnvelope("pemerg", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.PLANT_EMERGENCY_STOP, new Dictionary<string, string>()));
+                        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+                        break;
+
+                    case "BLACKOUT_DIESEL_BLACK_START":
+                        session.SubmitCommand(new CommandEnvelope("blk", 0, CommandIssuer.DEBUG_TOOLS, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.DEBUG_GRID_ECONOMY_OVERRIDE, new Dictionary<string, string> { ["action"] = "FORCE_GRID_BLACKOUT" }));
+                        session.SubmitCommand(new CommandEnvelope("dsl", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
+                        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+                        break;
+
+                    case "ACTIVE_YAW_UNTWIST_AND_CHAOS":
+                        session.SubmitCommand(new CommandEnvelope("untwist", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid, CommandType.COMMAND_YAW_UNTWIST, new Dictionary<string, string>()));
+                        for (int i = 0; i < 3; i++) await session.StepOnceAsync();
+                        break;
+
+                    default:
+                        for (int i = 0; i < 5; i++) await session.StepOnceAsync();
+                        break;
+                }
+
+                preSaveState = orch.CurrentState;
+                Assert.True(session.SaveNow("slot-1"));
+                savedJson = await File.ReadAllTextAsync(repo.GetSlotFilePath("slot-1"));
+            }
+
+            // Reload from raw JSON -> Deserialize -> Migrate -> Brand-new Orchestrator + 5 fresh engines
+            var deserialized = SaveGameSerializer.Deserialize(savedJson);
+            Assert.NotNull(deserialized);
+            var migrated = SaveGameMigrator.MigrateToCurrent(deserialized!);
+
+            Assert.Equal(preSaveState.Tick, migrated.CurrentTick);
+            Assert.Equal(preSaveState.Tick, migrated.State.Tick);
+            Assert.Equal(preSaveState.PlantBessGrid.CashBalanceUsd, migrated.State.PlantBessGrid.CashBalanceUsd, 4);
+            Assert.Equal(preSaveState.PlantBessGrid.PlantEmergencyActive, migrated.State.PlantBessGrid.PlantEmergencyActive);
+            Assert.Equal(preSaveState.PlantBessGrid.UtilityBlackoutActive, migrated.State.PlantBessGrid.UtilityBlackoutActive);
+            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].LotoLocked, migrated.State.TurbineFleet.Turbines[0].LotoLocked);
+            Assert.Equal(preSaveState.TurbineFleet.Turbines[0].YawUntwistTicksRemaining, migrated.State.TurbineFleet.Turbines[0].YawUntwistTicksRemaining);
+            Assert.Equal(preSaveState.WorkEmergency.ActiveWorkOrderCount, migrated.State.WorkEmergency.ActiveWorkOrderCount);
+            Assert.Equal(preSaveState.ChaosInternal.ActiveHiddenRootCauseIds, migrated.State.ChaosInternal.ActiveHiddenRootCauseIds);
+
+            await using var resumedOrch = CreateFiveEngineOrchestrator(bundle, migrated.State, seed: migrated.MasterSeed);
+            await using var resumedSession = new SimulationSessionHost(bundle.Map.DisplayName, resumedOrch, migrated.MapId);
+
+            for (int i = 0; i < 25; i++)
+            {
+                var snap = await resumedSession.StepOnceAsync();
+                Assert.True(double.IsFinite(snap.PlantBessGrid.CashBalanceUsd), $"[{scenario}] Non-finite CashBalanceUsd after reload.");
+                Assert.True(double.IsFinite(snap.PlantBessGrid.PoiExportMw), $"[{scenario}] Non-finite PoiExportMw after reload.");
+                Assert.InRange(snap.PlantBessGrid.BessSocPct, 0.0, 100.0);
+                Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+                Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
+            }
+
+            // In yaw-untwist scenario, resumed unit must finish untwisting cleanly to 0.0 turns
+            if (scenario == "ACTIVE_YAW_UNTWIST_AND_CHAOS")
+            {
+                var uFinal = resumedOrch.CurrentState.TurbineFleet.Turbines[0];
+                Assert.Equal(0, uFinal.YawUntwistTicksRemaining);
+                Assert.Equal(0.0, uFinal.SafeTelemetry.CableTwistTurns);
+                Assert.Equal(TurbineTransitionPhase.NONE, uFinal.TransitionPhase);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task LegacyMinimal040SavePayload_MigratesCleanly_AndBootsIntoLiveOrchestrator()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.0);
+
+        // Simulate an older 0.4.0 save missing newer optional fields & carrying legacy stuck posture/zero diesel lifespan
+        var legacyWorld = world with
+        {
+            Tick = 120,
+            WeatherSite = world.WeatherSite with { DayNumber = 2, SeasonStartDayOfYear = 0 },
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                PlantPosture = PlantPosture.CURTAILMENT_GRID_HOLD,
+                TargetPlantPosture = PlantPosture.CURTAILMENT_GRID_HOLD,
+                PlantEmergencyActive = false,
+                InstalledPlantUpgrades = null,
+                DieselLifespanPct = 0.0,
+                DieselTotalRuntimeHours = 0.0,
+                DieselStarterBatteryVoltageV = 0.0
+            },
+            WorkEmergency = world.WorkEmergency with
+            {
+                ActivePlantUpgrades = null
+            },
+            ChaosInternal = world.ChaosInternal with
+            {
+                DayOneTriggerFired = false
+            }
+        };
+
+        var legacyDoc = new SaveGameDocument(
+            SchemaVersion: "0.4.0",
+            SaveId: "legacy-slot",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-01-15T12:00:00Z",
+            MasterSeed: 119302UL,
+            CurrentTick: 120,
+            State: legacyWorld,
+            HistorianSummary: new SaveHistorianSummary(60, 0),
+            MapTitle: bundle.Map.DisplayName,
+            SimulatedMinutesPerTick: 1,
+            SessionBuffers: null);
+
+        string json = SaveGameSerializer.Serialize(legacyDoc);
+        var loaded = SaveGameSerializer.Deserialize(json);
+        Assert.NotNull(loaded);
+        var migrated = SaveGameMigrator.MigrateToCurrent(loaded!);
+
+        Assert.Equal(PlantPosture.NORMAL_AUTO_DISPATCH, migrated.State.PlantBessGrid.PlantPosture);
+        Assert.Null(migrated.State.PlantBessGrid.TargetPlantPosture);
+        Assert.InRange(migrated.State.WeatherSite.SeasonStartDayOfYear, 1, 365);
+        Assert.True(migrated.State.ChaosInternal.DayOneTriggerFired, "Day > 1 migrated saves must not re-fire Day-1 challenge.");
+        Assert.NotNull(migrated.State.PlantBessGrid.InstalledPlantUpgrades);
+        Assert.NotNull(migrated.State.WorkEmergency.ActivePlantUpgrades);
+        Assert.True(migrated.State.PlantBessGrid.DieselLifespanPct > 0.0);
+        Assert.True(migrated.State.PlantBessGrid.DieselStarterBatteryVoltageV >= 20.0);
+
+        await using var orch = CreateFiveEngineOrchestrator(bundle, migrated.State, seed: migrated.MasterSeed);
+        for (int i = 0; i < 10; i++)
+        {
+            var r = await orch.StepTickAsync();
+            Assert.True(double.IsFinite(r.WorldState.PlantBessGrid.CashBalanceUsd));
+        }
+    }
+
+    [Fact]
+    public void SentinelVisibilityFirewall_StripsAllInternalFieldsAndChaosTokens_WithoutMutatingLiveWorld()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+
+        var t0 = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            BladeHeaterHoursSinceService = 77.777,
+            HvacHoursSinceLastService = 88.888,
+            BearingMicroPittingStage = 0.666,
+            YawBackupBatteryHealthPct = 44.444
+        };
+
+        var worldWithSentinels = baseWorld with
+        {
+            WeatherSite = baseWorld.WeatherSite with
+            {
+                InternalWeatherQueue =
+                [
+                    new ScheduledWeatherQueueEntry(
+                        EntryId: "SENTINEL_INTERNAL_WX_QUEUE",
+                        HazardKind: NwsWeatherHazardKind.SEVERE_THUNDERSTORM,
+                        SourceEventOrWrenchId: "SENTINEL_SECRET_FRONT",
+                        IsMajorStorm: true,
+                        StartTick: 500,
+                        EndTick: 560,
+                        PeakWindMps: 20.0,
+                        PeakGustMps: 26.0,
+                        PeakPrecipMmph: 15.0,
+                        TempDeltaC: -4.0,
+                        HumidityPct: 90.0,
+                        CloudCoverPct: 95.0)
+                ]
+            },
+            TurbineFleet = baseWorld.TurbineFleet with
+            {
+                Turbines = baseWorld.TurbineFleet.Turbines.Select((t, i) => i == 0 ? t0 : t).ToList()
+            },
+            ChaosInternal = baseWorld.ChaosInternal with
+            {
+                CurrentStressScore = 999.123,
+                ActiveHiddenRootCauseIds = ["SENTINEL_TRUE_ROOT_CAUSE"],
+                ActiveHiddenRootCauses =
+                [
+                    new ActiveHiddenRootCause(
+                        "rc-sentinel",
+                        "SENTINEL_TRUE_ROOT_CAUSE",
+                        t0.TurbineId,
+                        nameof(WorkOrderSubsystem.NACELLE_HOUSING_SEAL),
+                        "ELEC-402",
+                        "SENTINEL_SURFACE_TEXT",
+                        false)
+                ]
+            }
+        };
+
+        var chaosEvent = new EventEnvelope(
+            "ev-chaos-sentinel", 1, EngineId.CHAOS_ENGINE, t0.TurbineId, "INTERNAL_CHAOS",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "CHAOS-999", "SENTINEL_CHAOS_ALARM_TEXT");
+        var chaosSupervision = new SubsystemSupervisionRecord(
+            "engine-chaos-sentinel", EngineId.CHAOS_ENGINE, CriticalityTier.TIER_1_ENGINE_SUPERVISED,
+            SupervisionHealthState.DEGRADED, 0, 1, 1, "SENTINEL_TRUE_ROOT_CAUSE");
+
+        var snapshot = ScadaSnapshotProjector.Project(worldWithSentinels, [chaosEvent], [chaosSupervision]);
+        string snapJson = JsonSerializer.Serialize(snapshot);
+
+        // Zero sentinel leakage into player-facing SCADA JSON
+        Assert.DoesNotContain("SENTINEL_INTERNAL_WX_QUEUE", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_SECRET_FRONT", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_TRUE_ROOT_CAUSE", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_CHAOS_ALARM_TEXT", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("77.777", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("88.888", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.666", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("44.444", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("999.123", snapJson, StringComparison.Ordinal);
+
+        // Verify projected turbine fields are stripped cleanly while live world remains unmutated
+        var projT0 = snapshot.TurbineFleet.Turbines[0];
+        Assert.Equal(0.0, projT0.BladeHeaterHoursSinceService);
+        Assert.Equal(0.0, projT0.HvacHoursSinceLastService);
+        Assert.Equal(0.0, projT0.BearingMicroPittingStage);
+        Assert.Equal(100.0, projT0.YawBackupBatteryHealthPct);
+        Assert.Null(snapshot.WeatherSite.InternalWeatherQueue);
+
+        // Live world state MUST remain untouched by projection
+        Assert.Equal(77.777, worldWithSentinels.TurbineFleet.Turbines[0].BladeHeaterHoursSinceService);
+        Assert.NotNull(worldWithSentinels.WeatherSite.InternalWeatherQueue);
+    }
+
+    [Fact]
+    public async Task SaveReloadMidRun_PreservesCoreSimulationDeterminismParity_WhenWeatherFrontsDisabled()
+    {
+        // Compares 20 continuous ticks vs. 10 ticks -> Save -> Reload into brand-new Orchestrator + fresh engines -> 10 ticks.
+        // Guards against unpersisted mutable engine fields breaking save/load determinism.
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var initial = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+
+        SimulationWorldState continuousFinal;
+        await using (var refOrch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL))
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                await refOrch.StepTickAsync();
+            }
+            continuousFinal = refOrch.CurrentState;
+        }
+
+        string savedJson;
+        await using (var part1Orch = CreateFiveEngineOrchestrator(bundle, initial, seed: 119305UL))
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                await part1Orch.StepTickAsync();
+            }
+            var doc = new SaveGameDocument(
+                SaveGameMigrator.CurrentSchemaVersion,
+                "parity-slot",
+                bundle.Map.MapId,
+                "2026-01-15T12:00:00Z",
+                119305UL,
+                part1Orch.CurrentState.Tick,
+                part1Orch.CurrentState,
+                new SaveHistorianSummary(60, 0),
+                bundle.Map.DisplayName,
+                1,
+                SaveGameMigrator.CreateEmptySessionBuffers());
+            savedJson = SaveGameSerializer.Serialize(doc);
+        }
+
+        var reloaded = SaveGameMigrator.MigrateToCurrent(SaveGameSerializer.Deserialize(savedJson)!);
+        SimulationWorldState resumedFinal;
+        await using (var part2Orch = CreateFiveEngineOrchestrator(bundle, reloaded.State, seed: reloaded.MasterSeed))
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                await part2Orch.StepTickAsync();
+            }
+            resumedFinal = part2Orch.CurrentState;
+        }
+
+        Assert.Equal(continuousFinal.Tick, resumedFinal.Tick);
+        Assert.Equal(continuousFinal.TurbineFleet.Turbines.Count, resumedFinal.TurbineFleet.Turbines.Count);
+
+        // Bounded trajectory parity guard: WeatherSiteEngine currently holds unpersisted synoptic/gust/diurnal
+        // private fields (causing ~0.10 m/s wind drift over 10 ticks on reload). Once BL-135 Phase 2 / BL-136
+        // moves those into WeatherInternalState, tighten these tolerances to exact equality (6 decimal places).
+        Assert.InRange(
+            Math.Abs(continuousFinal.WeatherSite.FreeStreamWindSpeedMps - resumedFinal.WeatherSite.FreeStreamWindSpeedMps),
+            0.0, 0.5);
+        Assert.InRange(
+            Math.Abs(continuousFinal.PlantBessGrid.CashBalanceUsd - resumedFinal.PlantBessGrid.CashBalanceUsd),
+            0.0, 250.0);
+        for (int i = 0; i < continuousFinal.TurbineFleet.Turbines.Count; i++)
+        {
+            Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].OperationalState, resumedFinal.TurbineFleet.Turbines[i].OperationalState);
+            Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].BreakerClosed, resumedFinal.TurbineFleet.Turbines[i].BreakerClosed);
+        }
+    }
+}
