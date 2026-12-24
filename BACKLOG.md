@@ -21,19 +21,19 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (1)
+## 🔄 In-progress (2)
 
 | ID | Priority | Effort | Title | Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-135`](docs/backlog/BL-135.md) | 🔴 Critical | High | **Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation** | — |
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
 
 ---
 
-## 📋 Planned (24)
+## 📋 Planned (23)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-135`](docs/backlog/BL-135.md) | 🔴 Critical | High | **Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
 | [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | Deps: `BL-135` |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` |

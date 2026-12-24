@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using WindPark.Adapters.Session;
@@ -372,6 +373,83 @@ public sealed class GoldenSensorAndCommsLossParityTests
         Assert.True(neSensors.Count >= nvSensors.Count + (6 * 25), $"Nebraska sensor baseline unexpectedly dropped: {neSensors.Count}");
         Assert.True(vaSensors.Count >= nvSensors.Count + (4 * 25), $"Virginia Offshore sensor baseline unexpectedly dropped: {vaSensors.Count}");
         Assert.True(caSensors.Count >= nvSensors.Count + (18 * 25), $"California Legacy sensor baseline unexpectedly dropped: {caSensors.Count}");
+    }
+
+    [Theory]
+    [InlineData("nebraska-great-plains", false, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 97, "B9C1FED0791A307AD1DDBEAEBAF7EAA5D2D56125F6DA945BCC0D48F25D8CA22C", 312, "B1E1F82CBB6DEFC340F1CA26C3B1C42C6E8B27ED463975765CC7084ED05E6141")]
+    [InlineData("nebraska-great-plains", true, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 98, "2B7F269C4B98A7C1339D38E798B008BBDAD87A5A0337637652A6ADBB19B6859A", 312, "B1E1F82CBB6DEFC340F1CA26C3B1C42C6E8B27ED463975765CC7084ED05E6141")]
+    [InlineData("virginia-atlantic-offshore", false, 26, "89BDE74EB0318ACC6855AA6535C20A0F3783D8E9D894F1A0F8D822E9411991FB", 97, "A1F16E5D8550CC8E74067013850E1D670C9A194A4F636857AE424D5B0B59D8EE", 216, "62CEAE8A843DA6D8EAF561BD4F415436C08A4C9BE96BEA1B516604712A07FB62")]
+    [InlineData("nevada-mojave-desert", false, 26, "122032FF066E3900C4215A299DE47E7405D12044AA0BAB6C999BDF57C545C719", 49, "12169ADAB7A41B748E9552822584B84D2CA45BEAFE9B19761927530B7E402B0E", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
+    [InlineData("california-coastal-basin", false, 26, "94BD5900923E2F7BD615C42384653ED92E4E3A2AC5D6679781B9B009B73FC333", 97, "5E9132B1A96E241DFE228D1E8B55A12CB966DBD371B1FBFC2F0394C5F2E26EC6", 918, "F4B52239D042DF6BA7EEC8A3E330F49B485EAA2196D1E01C4B6AB6043A284653")]
+    public async Task GoldenPerFamilySensorParityBaseline_LocksAllEmittedMetadataReadingsAndOemAlerts(
+        string mapId,
+        bool includePoiDlr,
+        int expectedWeatherCount,
+        string expectedWeatherHash,
+        int expectedPlantCount,
+        string expectedPlantHash,
+        int expectedTurbineCount,
+        string expectedTurbineHash)
+    {
+        var snap = await BuildSteppedSnapshotAsync(mapId, includePoiDlr);
+        var all = ScadaSensorStatusBuilder.BuildAllSensors(snap);
+
+        var weatherSensors = all.Where(static s => s.OwnerEngine == EngineId.WEATHER_SITE).ToList();
+        var plantSensors = all.Where(static s => s.OwnerEngine == EngineId.PLANT_BESS_GRID).ToList();
+        var turbineSensors = all.Where(static s => s.OwnerEngine == EngineId.TURBINE_SUBSYSTEMS).ToList();
+
+        Assert.Equal(all.Count, weatherSensors.Count + plantSensors.Count + turbineSensors.Count);
+
+        string weatherHash = ComputeFullParitySignature(weatherSensors);
+        string plantHash = ComputeFullParitySignature(plantSensors);
+        string turbineHash = ComputeFullParitySignature(turbineSensors);
+
+        Assert.Equal(expectedWeatherCount, weatherSensors.Count);
+        Assert.Equal(expectedWeatherHash, weatherHash);
+        Assert.Equal(expectedPlantCount, plantSensors.Count);
+        Assert.Equal(expectedPlantHash, plantHash);
+        Assert.Equal(expectedTurbineCount, turbineSensors.Count);
+        Assert.Equal(expectedTurbineHash, turbineHash);
+    }
+
+    private static string ComputeFullParitySignature(IReadOnlyList<ScadaSensorStatusItem> sensors)
+    {
+        var sb = new StringBuilder();
+        foreach (var s in sensors.OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
+        {
+            var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
+                .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
+                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.ConditionDisplay}:{o.Description}");
+            sb.Append(s.SensorId).Append('|')
+              .Append(s.HostEntityId).Append('|')
+              .Append(s.ComponentKey).Append('|')
+              .Append(s.ComponentDisplay).Append('|')
+              .Append(s.LocationDisplay).Append('|')
+              .Append(s.ControllerModuleId).Append('|')
+              .Append(s.ControllerDisplayName).Append('|')
+              .Append(s.OwnerEngine).Append('|')
+              .Append(s.Category).Append('|')
+              .Append(s.SensorName).Append('|')
+              .Append(s.Unit).Append('|')
+              .Append(s.WarningThreshold.ToString("G17", CultureInfo.InvariantCulture)).Append('|')
+              .Append(s.CriticalThreshold.ToString("G17", CultureInfo.InvariantCulture)).Append('|')
+              .Append(s.ThresholdIsLowerBound).Append('|')
+              .Append(s.ExpectedLifespanDays).Append('|')
+              .Append(s.IsCriticalControlSensor).Append('|')
+              .Append(s.HighMechanicalStrain).Append('|')
+              .Append(s.StrainDescription).Append('|')
+              .Append(s.RecommendedServiceIntervalDays).Append('|')
+              .Append(s.HealthLevel).Append('|')
+              .Append(s.StatusLabel).Append('|')
+              .Append(s.LatencyMs).Append('|')
+              .Append(s.LatencyDisplay).Append('|')
+              .Append(s.CurrentNumericValue.ToString("G17", CultureInfo.InvariantCulture)).Append('|')
+              .Append(s.CurrentValueDisplay).Append('|')
+              .AppendLine(string.Join(",", oems));
+        }
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+        return Convert.ToHexString(hash);
     }
 
     private static string ComputeStructuralSignature(ScadaSnapshot snap)
