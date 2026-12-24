@@ -31,7 +31,8 @@
         "turbineFleet": { "$ref": "../domains/turbine.schema.json" },
         "plantBessGrid": { "$ref": "../domains/plant-bess-grid.schema.json" },
         "workEmergency": { "$ref": "../domains/work-emergency.schema.json" },
-        "chaosInternal": { "$ref": "../domains/chaos-engine.schema.json" }
+        "chaosInternal": { "$ref": "../domains/chaos-engine.schema.json" },
+        "domainInternal": { "$ref": "../domains/domain-internal.schema.json" }
       }
     },
     "historianSummary": {

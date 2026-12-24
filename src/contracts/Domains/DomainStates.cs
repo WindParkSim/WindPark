@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Presets;
 
@@ -1360,10 +1361,148 @@ public sealed record ChaosInternalState(
     bool DayOneTriggerFired = false,
     int? DayOneTargetMinuteOfDay = null);
 
+public enum WeatherEventMode
+{
+    NONE,
+    FORECAST_PENDING,
+    LIGHT_RAIN,
+    HIGH_WIND_CAUTION,
+    RAIN_FRONT,
+    SEVERE_RAIN,
+    SEVERE_FLOOD,
+    SEVERE_GALE
+}
+
+/// <summary>
+/// INTERNAL_ONLY: Owned exclusively by WEATHER_SITE.
+/// Holds the 7-day rolling weather queue and synoptic/gust/diurnal/front generator state
+/// persisted for zero-drift save/load parity. Never projected into ScadaSnapshot.
+/// </summary>
+public sealed record WeatherInternalState(
+    IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
+    WeatherEventMode ActiveEvent = WeatherEventMode.NONE,
+    WeatherEventMode PendingArrivalEvent = WeatherEventMode.NONE,
+    int EventTicksRemaining = 0,
+    int CooldownTicksRemaining = 90,
+    bool ForecastAnnounced = false,
+    double SynopticWindOffsetMps = 0.0,
+    double GustPerturbationMps = 0.0,
+    double DiurnalPhaseShiftHours = 0.0,
+    double DiurnalAmplitudeScale = 1.0,
+    bool CycleModifiersInitialized = false)
+{
+    public static readonly WeatherInternalState Default = new(
+        InternalWeatherQueue: Array.Empty<ScheduledWeatherQueueEntry>());
+
+    [JsonIgnore]
+    public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue =>
+        InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
+}
+
+/// <summary>
+/// INTERNAL_ONLY: Owned exclusively by PLANT_BESS_GRID.
+/// Holds hidden backup diesel mechanical health/lifespan and AR(1) demand noise state.
+/// Never projected into ScadaSnapshot.
+/// </summary>
+public sealed record PlantBessGridInternalState(
+    double DieselHealthPct = 100.0,
+    double DieselLifespanPct = 100.0,
+    double DemandNoiseOffsetRatio = 0.0)
+{
+    public static readonly PlantBessGridInternalState Default = new();
+}
+
+/// <summary>
+/// INTERNAL_ONLY: Owned exclusively by TURBINE_SUBSYSTEMS.
+/// Holds per-turbine hidden wear, latent composite delamination, pitch seal seepage,
+/// LPS receptor integrity, and yaw backup battery capacity health. Never projected into ScadaSnapshot.
+/// </summary>
+public sealed record TurbineInternalState(
+    double BearingMicroPittingStage = 0.0,
+    double YawBackupBatteryHealthPct = 100.0,
+    bool SubsurfaceDelaminationLatent = false,
+    double PitchSealSeepageRate = 0.0,
+    double LpsReceptorIntegrityPct = 100.0)
+{
+    public static readonly TurbineInternalState Default = new();
+}
+
+/// <summary>
+/// INTERNAL_ONLY: Compile-time firewalled domain-engine internal state sibling alongside ChaosInternalState.
+/// Persisted in save-game.schema.json and omitted structurally from ScadaSnapshot.
+/// </summary>
+public sealed record DomainInternalState(
+    string SchemaVersion = "0.5.0",
+    long Tick = 0,
+    string VisibilityClassification = "INTERNAL_ONLY",
+    WeatherInternalState? Weather = null,
+    PlantBessGridInternalState? PlantBessGrid = null,
+    IReadOnlyDictionary<string, TurbineInternalState>? Turbines = null)
+{
+    private static readonly IReadOnlyDictionary<string, TurbineInternalState> EmptyTurbines =
+        new Dictionary<string, TurbineInternalState>(0, StringComparer.OrdinalIgnoreCase);
+
+    public static readonly DomainInternalState Default = new(
+        SchemaVersion: "0.5.0",
+        Tick: 0,
+        VisibilityClassification: "INTERNAL_ONLY",
+        Weather: WeatherInternalState.Default,
+        PlantBessGrid: PlantBessGridInternalState.Default,
+        Turbines: EmptyTurbines);
+
+    [JsonIgnore]
+    public WeatherInternalState SafeWeather => Weather ?? WeatherInternalState.Default;
+
+    [JsonIgnore]
+    public PlantBessGridInternalState SafePlantBessGrid => PlantBessGrid ?? PlantBessGridInternalState.Default;
+
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, TurbineInternalState> SafeTurbines => Turbines ?? EmptyTurbines;
+
+    public TurbineInternalState GetTurbine(string turbineId)
+    {
+        if (string.IsNullOrWhiteSpace(turbineId) || Turbines is null)
+        {
+            return TurbineInternalState.Default;
+        }
+
+        if (Turbines.TryGetValue(turbineId, out var found))
+        {
+            return found;
+        }
+
+        foreach (var kv in Turbines)
+        {
+            if (string.Equals(kv.Key, turbineId, StringComparison.OrdinalIgnoreCase))
+            {
+                return kv.Value;
+            }
+        }
+
+        return TurbineInternalState.Default;
+    }
+
+    public DomainInternalState WithTurbine(string turbineId, TurbineInternalState state)
+    {
+        var next = new Dictionary<string, TurbineInternalState>(SafeTurbines.Count + 1, StringComparer.OrdinalIgnoreCase);
+        foreach (var kv in SafeTurbines)
+        {
+            next[kv.Key] = kv.Value;
+        }
+        next[turbineId] = state;
+        return this with { Turbines = next };
+    }
+}
+
 public sealed record SimulationWorldState(
     long Tick,
     WeatherSiteState WeatherSite,
     TurbineFleetState TurbineFleet,
     PlantBessGridState PlantBessGrid,
     WorkEmergencyState WorkEmergency,
-    ChaosInternalState ChaosInternal);
+    ChaosInternalState ChaosInternal,
+    DomainInternalState? DomainInternal = null)
+{
+    [JsonIgnore]
+    public DomainInternalState SafeDomainInternal => DomainInternal ?? DomainInternalState.Default;
+}

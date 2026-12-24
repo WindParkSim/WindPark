@@ -429,4 +429,105 @@ public sealed class SaveLoadResumeParityAndFirewallTests
             Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].BreakerClosed, resumedFinal.TurbineFleet.Turbines[i].BreakerClosed);
         }
     }
+
+    [Fact]
+    public void Raw040SaveWithoutDomainInternal_PreMigratesAllHiddenFieldsIntoDomainInternalState()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+        string tid = world.TurbineFleet.Turbines[0].TurbineId;
+
+        var seededWorld = world with
+        {
+            Tick = 240,
+            WeatherSite = world.WeatherSite with
+            {
+                InternalWeatherQueue =
+                [
+                    new ScheduledWeatherQueueEntry(
+                        EntryId: "wx-front-040",
+                        HazardKind: NwsWeatherHazardKind.HIGH_WIND_GALE,
+                        SourceEventOrWrenchId: "ev-gale-1",
+                        IsMajorStorm: true,
+                        StartTick: 300,
+                        EndTick: 420,
+                        PeakWindMps: 23.5,
+                        PeakGustMps: 29.0,
+                        PeakPrecipMmph: 6.5,
+                        TempDeltaC: -5.0,
+                        HumidityPct: 82.0,
+                        CloudCoverPct: 88.0)
+                ]
+            },
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                DieselHealthPct = 73.25,
+                DieselLifespanPct = 61.5,
+                DieselTotalRuntimeHours = 148.0
+            },
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines
+                    .Select((t, idx) => idx == 0
+                        ? t with
+                        {
+                            BearingMicroPittingStage = 38.4,
+                            YawBackupBatteryHealthPct = 79.5,
+                            SubsurfaceDelaminationLatent = true,
+                            PitchSealSeepageRate = 0.045,
+                            LpsReceptorIntegrityPct = 64.0
+                        }
+                        : t)
+                    .ToList()
+            },
+            DomainInternal = null
+        };
+
+        var doc040 = new SaveGameDocument(
+            SchemaVersion: "0.4.0",
+            SaveId: "slot-040-migration",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-02-01T00:00:00Z",
+            MasterSeed: 135201UL,
+            CurrentTick: 240,
+            State: seededWorld,
+            HistorianSummary: new SaveHistorianSummary(60, 0),
+            MapTitle: bundle.Map.DisplayName);
+
+        // Strip domainInternal from serialized JSON to simulate an authentic on-disk 0.4.0 save slot
+        var jsonObj = System.Text.Json.Nodes.JsonNode.Parse(SaveGameSerializer.Serialize(doc040))!.AsObject();
+        jsonObj["state"]!.AsObject().Remove("domainInternal");
+        string raw040Json = jsonObj.ToJsonString();
+        Assert.DoesNotContain("domainInternal", raw040Json, StringComparison.OrdinalIgnoreCase);
+
+        var loaded = SaveGameSerializer.Deserialize(raw040Json);
+        var dom = loaded.State.DomainInternal;
+        Assert.NotNull(dom);
+        Assert.Equal("INTERNAL_ONLY", dom!.VisibilityClassification);
+        Assert.Equal(240, dom.Tick);
+
+        // 1. Weather internal queue lifted
+        var liftedQueue = dom.SafeWeather.SafeInternalWeatherQueue;
+        Assert.Single(liftedQueue);
+        Assert.Equal("wx-front-040", liftedQueue[0].EntryId);
+        Assert.Equal(23.5, liftedQueue[0].PeakWindMps, 4);
+
+        // 2. Plant diesel health & lifespan lifted
+        Assert.Equal(73.25, dom.SafePlantBessGrid.DieselHealthPct, 4);
+        Assert.Equal(61.5, dom.SafePlantBessGrid.DieselLifespanPct, 4);
+
+        // 3. Per-turbine hidden fields lifted with case-insensitive lookup
+        var tInt = dom.GetTurbine(tid.ToLowerInvariant());
+        Assert.Equal(38.4, tInt.BearingMicroPittingStage, 4);
+        Assert.Equal(79.5, tInt.YawBackupBatteryHealthPct, 4);
+        Assert.True(tInt.SubsurfaceDelaminationLatent);
+        Assert.Equal(0.045, tInt.PitchSealSeepageRate, 5);
+        Assert.Equal(64.0, tInt.LpsReceptorIntegrityPct, 4);
+
+        // 4.ScadaSnapshot JSON must NEVER expose domainInternal
+        var snapshot = ScadaSnapshotProjector.Project(loaded.State, [], []);
+        string snapJson = JsonSerializer.Serialize(snapshot);
+        Assert.DoesNotContain("domainInternal", snapJson, StringComparison.OrdinalIgnoreCase);
+    }
 }

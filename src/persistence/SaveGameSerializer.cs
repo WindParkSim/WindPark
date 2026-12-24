@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace WindPark.Persistence;
@@ -18,7 +19,10 @@ public static class SaveGameSerializer
 
     public static SaveGameDocument Deserialize(string json)
     {
-        var raw = JsonSerializer.Deserialize<SaveGameDocument>(json, JsonOptions)
+        var root = JsonNode.Parse(json)
+            ?? throw new InvalidDataException("Save file JSON deserialized to null.");
+        SaveGameMigrator.PreMigrateRawJsonNode(root);
+        var raw = root.Deserialize<SaveGameDocument>(JsonOptions)
             ?? throw new InvalidDataException("Save file JSON deserialized to null.");
         return SaveGameMigrator.MigrateToCurrent(raw);
     }
