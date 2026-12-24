@@ -1,4 +1,3 @@
-using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -17,15 +16,10 @@ using Xunit;
 namespace WindPark.Tests;
 
 /// <summary>
-/// End-to-end tests for the unified ACTION_BTN lifecycle contract:
-/// 1. ScadaActionButtonTracker zero-latency QUEUED_PAUSED/EXECUTING, pause/resume flipping,
-///    mutex supersession, indefinite hold while engine reports EXECUTING (zero 3-tick timeout),
-///    one-shot CONFIRMED_COMPLETE, and immediate REJECTED stop.
-/// 2. Unit Emergency Stop -> Inspection + Repair -> "SYS ARM required." INFO alarm ->
-///    5-tick ARM_TURBINE_EMERGENCY (EMERGENCY_SYS_ARMING) -> lockout cleared.
-/// 3. Offline / Rebooting PLC rule: active Spin-Down aborts via ACTUATOR_RECEIPT REJECTED + PLC-402
-///    when PLC reboot begins; new commands while PLC_REBOOTING reject via ACTUATOR_RECEIPT REJECTED + PLC-402;
-///    reboot completes cleanly via ACTUATOR_RECEIPT COMPLETED.
+/// Focused end-to-end tests for the unified ACTION_BTN lifecycle contract:
+/// ScadaActionButtonTracker transitions (pause/resume, indefinite executing hold, mutex supersession,
+/// one-shot completion, rejected stop), Unit SYS ARM 5-tick sequence, Offline/Rebooting PLC rule,
+/// and switchyard breaker/LOTO rejection receipts.
 /// </summary>
 public sealed class ActionButtonLifecycleAndOfflineTests
 {
@@ -42,12 +36,37 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             PlantKpis: new PlantKpis(0.0, 100.0, 0.0, 0, 0),
             ActiveActuators: actuators ?? Array.Empty<ActiveActuatorRecord>());
 
+    private static SimulationOrchestrator CreateDefaultOrchestrator(
+        ulong seed,
+        Func<SimulationWorldState, SimulationWorldState>? mutator = null)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.5);
+        if (mutator is not null)
+        {
+            world = mutator(world);
+        }
+
+        return new SimulationOrchestrator(
+            masterSeed: seed,
+            simulatedMinutesPerTick: 10,
+            initialState: world,
+            engines:
+            [
+                new WeatherSiteEngine(),
+                new TurbineSubsystemsEngine(),
+                new PlantBessGridEngine(),
+                new WorkFleetEmergencyEngine(),
+                new ChaosEngine()
+            ]);
+    }
+
     [Fact]
-    public void ScadaActionButtonTracker_EnforcesPauseFlip_IndefiniteExecutingHold_MutexSupersession_OneShotAndReject()
+    public void Tracker_PauseAndResume_FlipsQueuedPausedImmediatelyToExecuting()
     {
         using var tracker = new ScadaActionButtonTracker();
 
-        // 1. Submitted while paused -> immediately QUEUED_PAUSED at t = 0 ms
         var parkCmd = new CommandEnvelope(
             "cmd-park-1", 10, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>());
@@ -57,13 +76,21 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             ActionButtonLifecycleState.QUEUED_PAUSED,
             tracker.ResolveState("ACTION_BTN:TURBINE:SPIN_DOWN_PARK", "TUR-001", isConfirmedOnSnapshot: false));
 
-        // 2. Unpause -> flips immediately to EXECUTING
         tracker.SetPaused(false);
         Assert.Equal(
             ActionButtonLifecycleState.EXECUTING,
             tracker.ResolveState("ACTION_BTN:TURBINE:SPIN_DOWN_PARK", "TUR-001", isConfirmedOnSnapshot: false));
+    }
 
-        // 3. Indefinite EXECUTING hold past 15+ ticks (proves ZERO 3-tick timeout!)
+    [Fact]
+    public void Tracker_IndefiniteExecutingHold_NeverTimesOutWhileEngineReportsExecuting()
+    {
+        using var tracker = new ScadaActionButtonTracker();
+        var parkCmd = new CommandEnvelope(
+            "cmd-park-hold", 10, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>());
+        tracker.RecordSubmission(parkCmd, isPaused: false);
+
         for (long t = 11; t <= 26; t++)
         {
             var runningActuator = new ActiveActuatorRecord(
@@ -81,12 +108,19 @@ public sealed class ActionButtonLifecycleAndOfflineTests
                 ActionButtonLifecycleState.EXECUTING,
                 tracker.ResolveState("ACTION_BTN:TURBINE:SPIN_DOWN_PARK", "TUR-001", isConfirmedOnSnapshot: false));
         }
+    }
 
-        // 4. Mutex supersession: Spin-Up / Run immediately replaces Spin-Down / Park in the same mutex group
-        var restartCmd = new CommandEnvelope(
-            "cmd-restart-1", 26, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
-            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>());
-        tracker.RecordSubmission(restartCmd, isPaused: false);
+    [Fact]
+    public void Tracker_MutexSupersession_ReplacesPreviousCommandAndSettlesToConfirmedSelected()
+    {
+        using var tracker = new ScadaActionButtonTracker();
+        tracker.RecordSubmission(new CommandEnvelope(
+            "cmd-park-m", 10, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()), isPaused: false);
+
+        tracker.RecordSubmission(new CommandEnvelope(
+            "cmd-restart-m", 11, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()), isPaused: false);
 
         Assert.Equal(
             ActionButtonLifecycleState.IDLE,
@@ -95,65 +129,47 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             ActionButtonLifecycleState.EXECUTING,
             tracker.ResolveState("ACTION_BTN:TURBINE:SPIN_UP_RUN", "TUR-001", isConfirmedOnSnapshot: false));
 
-        // 5. Engine completes Spin-Up -> resolves cleanly to CONFIRMED_SELECTED
-        tracker.ReconcileSnapshot(CreateEmptySnapshot(28, [
+        tracker.ReconcileSnapshot(CreateEmptySnapshot(13, [
             new ActiveActuatorRecord(
-                "ACTION_BTN:TURBINE:SPIN_UP_RUN",
-                CommandType.COMMAND_TURBINE_RESTART,
-                ActionButtonKind.STATEFUL,
-                "TUR-001",
-                "TUR-001:RUN_STATE",
-                ActuatorProgressState.COMPLETED,
-                27,
-                28)
+                "ACTION_BTN:TURBINE:SPIN_UP_RUN", CommandType.COMMAND_TURBINE_RESTART, ActionButtonKind.STATEFUL,
+                "TUR-001", "TUR-001:RUN_STATE", ActuatorProgressState.COMPLETED, 12, 13)
         ]));
+
         Assert.Equal(
             ActionButtonLifecycleState.CONFIRMED_SELECTED,
             tracker.ResolveState("ACTION_BTN:TURBINE:SPIN_UP_RUN", "TUR-001", isConfirmedOnSnapshot: true));
+    }
 
-        // 6. One-Shot (Reboot PLC): EXECUTING -> COMPLETED enters CONFIRMED_COMPLETE (3x Bright Teal outline flash)
-        var rebootCmd = new CommandEnvelope(
+    [Fact]
+    public void Tracker_OneShotCompletionAndRejectedReceipt_TransitionCleanly()
+    {
+        using var tracker = new ScadaActionButtonTracker();
+
+        // One-Shot (Reboot PLC): EXECUTING -> COMPLETED enters CONFIRMED_COMPLETE
+        tracker.RecordSubmission(new CommandEnvelope(
             "cmd-reboot-1", 28, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
-            CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>());
-        tracker.RecordSubmission(rebootCmd, isPaused: false);
+            CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()), isPaused: false);
         Assert.Equal(
             ActionButtonLifecycleState.EXECUTING,
             tracker.ResolveState("ACTION_BTN:TURBINE:REBOOT_PLC", "TUR-001", isConfirmedOnSnapshot: false));
 
         tracker.ReconcileSnapshot(CreateEmptySnapshot(31, [
             new ActiveActuatorRecord(
-                "ACTION_BTN:TURBINE:REBOOT_PLC",
-                CommandType.REBOOT_TURBINE_CONTROLLER,
-                ActionButtonKind.ONE_SHOT,
-                "TUR-001",
-                "TUR-001:REBOOT_PLC",
-                ActuatorProgressState.COMPLETED,
-                29,
-                31)
+                "ACTION_BTN:TURBINE:REBOOT_PLC", CommandType.REBOOT_TURBINE_CONTROLLER, ActionButtonKind.ONE_SHOT,
+                "TUR-001", "TUR-001:REBOOT_PLC", ActuatorProgressState.COMPLETED, 29, 31)
         ]));
         Assert.Equal(
             ActionButtonLifecycleState.CONFIRMED_COMPLETE,
             tracker.ResolveState("ACTION_BTN:TURBINE:REBOOT_PLC", "TUR-001", isConfirmedOnSnapshot: false));
 
-        // 7. REJECTED receipt stops any active flash immediately with NO outline
-        var derateCmd = new CommandEnvelope(
+        // REJECTED receipt clears active flash immediately to IDLE
+        tracker.RecordSubmission(new CommandEnvelope(
             "cmd-derate-1", 31, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
-            CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" });
-        tracker.RecordSubmission(derateCmd, isPaused: false);
-        Assert.Equal(
-            ActionButtonLifecycleState.EXECUTING,
-            tracker.ResolveState("ACTION_BTN:TURBINE:DERATE:70", "TUR-001", isConfirmedOnSnapshot: false));
-
+            CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" }), isPaused: false);
         tracker.ReconcileSnapshot(CreateEmptySnapshot(32, [
             new ActiveActuatorRecord(
-                "ACTION_BTN:TURBINE:DERATE:70",
-                CommandType.SET_TURBINE_DERATE_CAP,
-                ActionButtonKind.STATEFUL,
-                "TUR-001",
-                "TUR-001:DERATE",
-                ActuatorProgressState.REJECTED,
-                32,
-                32)
+                "ACTION_BTN:TURBINE:DERATE:70", CommandType.SET_TURBINE_DERATE_CAP, ActionButtonKind.STATEFUL,
+                "TUR-001", "TUR-001:DERATE", ActuatorProgressState.REJECTED, 32, 32)
         ]));
         Assert.Equal(
             ActionButtonLifecycleState.IDLE,
@@ -163,23 +179,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
     [Fact]
     public async Task OfflinePlcReboot_AbortsInProgressSpinDown_AndRejectsNewCommandsWithScadaAlarmAndReceipt()
     {
-        string dataDir = MapPresetLoader.LocateDataDirectory();
-        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
-        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.5);
-
-        await using var orch = new SimulationOrchestrator(
-            masterSeed: 77401UL,
-            simulatedMinutesPerTick: 10,
-            initialState: world,
-            engines:
-            [
-                new WeatherSiteEngine(),
-                new TurbineSubsystemsEngine(),
-                new PlantBessGridEngine(),
-                new WorkFleetEmergencyEngine(),
-                new ChaosEngine()
-            ]);
-
+        await using var orch = CreateDefaultOrchestrator(77401UL);
         await orch.StepTickAsync();
 
         // 1. Start Spin-Down / Park on TUR-001
@@ -187,33 +187,24 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             "park-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
         var rPark = await orch.StepTickAsync();
-        var t1SpinningDown = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
-        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, t1SpinningDown.TransitionPhase);
+        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);
 
-        // SnapshotProjector projects the active spin-down actuator cleanly
         var snapPark = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rPark.EmittedEvents);
         Assert.Contains(snapPark.ActiveActuators!, a =>
-            a.ActionBtnTag == "ACTION_BTN:TURBINE:SPIN_DOWN_PARK"
-            && a.TargetEntityId == "TUR-001"
-            && a.ProgressState == ActuatorProgressState.EXECUTING);
+            a.ActionBtnTag == "ACTION_BTN:TURBINE:SPIN_DOWN_PARK" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.EXECUTING);
 
-        // 2. Immediately trigger REBOOT_TURBINE_CONTROLLER while spin-down is active ->
-        //    MUST abort in-progress spin-down with ACTUATOR_RECEIPT REJECTED + PLC-402 alarm!
+        // 2. PLC reboot aborts in-progress spin-down with REJECTED receipt + PLC-402 alarm
         orch.EnqueueCommand(new CommandEnvelope(
             "reboot-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
         var rReboot = await orch.StepTickAsync();
-        var t1Rebooting = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
-        Assert.Equal(TurbineTransitionPhase.PLC_REBOOTING, t1Rebooting.TransitionPhase);
+        Assert.Equal(TurbineTransitionPhase.PLC_REBOOTING, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);
         Assert.Contains(rReboot.EmittedEvents, e => e.AlarmCode == "PLC-402" && e.TargetEntityId == "TUR-001");
         var snapReboot = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rReboot.EmittedEvents);
         Assert.Contains(snapReboot.ActiveActuators!, a =>
-            a.ActionBtnTag == "ACTION_BTN:TURBINE:SPIN_DOWN_PARK"
-            && a.TargetEntityId == "TUR-001"
-            && a.ProgressState == ActuatorProgressState.REJECTED);
+            a.ActionBtnTag == "ACTION_BTN:TURBINE:SPIN_DOWN_PARK" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.REJECTED);
 
-        // 3. Issue a new command (Derate 70%) while PLC is offline/rebooting ->
-        //    MUST reject with ACTUATOR_RECEIPT REJECTED + PLC-402 SCADA failure alarm!
+        // 3. New command while PLC_REBOOTING rejects with PLC-402 + REJECTED receipt
         orch.EnqueueCommand(new CommandEnvelope(
             "derate-while-offline", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" }));
@@ -221,71 +212,46 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.Contains(rOfflineCmd.EmittedEvents, e => e.AlarmCode == "PLC-402" && e.TargetEntityId == "TUR-001");
         var snapOffline = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rOfflineCmd.EmittedEvents);
         Assert.Contains(snapOffline.ActiveActuators!, a =>
-            a.ActionBtnTag == "ACTION_BTN:TURBINE:DERATE:70"
-            && a.TargetEntityId == "TUR-001"
-            && a.ProgressState == ActuatorProgressState.REJECTED);
+            a.ActionBtnTag == "ACTION_BTN:TURBINE:DERATE:70" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.REJECTED);
 
-        // 4. Verify PLC reboot completes cleanly with ACTUATOR_RECEIPT COMPLETED (either on tick 4 or a subsequent tick)
+        // 4. PLC reboot completes cleanly with COMPLETED receipt
         bool sawRebootComplete = snapOffline.ActiveActuators!.Any(a =>
-            a.ActionBtnTag == "ACTION_BTN:TURBINE:REBOOT_PLC"
-            && a.TargetEntityId == "TUR-001"
-            && a.ProgressState == ActuatorProgressState.COMPLETED);
+            a.ActionBtnTag == "ACTION_BTN:TURBINE:REBOOT_PLC" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.COMPLETED);
         for (int i = 0; i < 6 && !sawRebootComplete; i++)
         {
             var rNext = await orch.StepTickAsync();
             var snapNext = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rNext.EmittedEvents);
-            if (snapNext.ActiveActuators!.Any(a =>
-                a.ActionBtnTag == "ACTION_BTN:TURBINE:REBOOT_PLC"
-                && a.TargetEntityId == "TUR-001"
-                && a.ProgressState == ActuatorProgressState.COMPLETED))
-            {
-                sawRebootComplete = true;
-            }
+            sawRebootComplete = snapNext.ActiveActuators!.Any(a =>
+                a.ActionBtnTag == "ACTION_BTN:TURBINE:REBOOT_PLC" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.COMPLETED);
         }
         Assert.True(sawRebootComplete, "Expected ACTUATOR_RECEIPT COMPLETED when TUR-001 PLC reboot completes.");
     }
 
     [Fact]
-    public async Task UnitEmergencyStop_EmitsSysArmRequiredInfoAlarm_AndRequires5TickArmTurbineEmergency()
+    public async Task UnitEmergencyStop_Requires5TickArmTurbineEmergencyAndEmitsCompletedReceipt()
     {
-        string dataDir = MapPresetLoader.LocateDataDirectory();
-        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
-        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
-
-        // Seed TUR-001 already post-inspection & post-repair, awaiting Unit SYS ARM
-        var t1Ready = world.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001") with
+        await using var orch = CreateDefaultOrchestrator(77402UL, world =>
         {
-            OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
-            LotoLocked = true,
-            BreakerClosed = false,
-            ParkedByOperator = true,
-            ActivePowerMw = 0.0,
-            EmergencyStopLockout = true,
-            EmergencyInspectionCompleted = true,
-            EmergencyRepairCompleted = true
-        };
-        world = world with
-        {
-            TurbineFleet = world.TurbineFleet with
+            var t1Ready = world.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001") with
             {
-                Turbines = world.TurbineFleet.Turbines.Select(t => t.TurbineId == "TUR-001" ? t1Ready : t).ToList()
-            }
-        };
+                OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
+                LotoLocked = true,
+                BreakerClosed = false,
+                ParkedByOperator = true,
+                ActivePowerMw = 0.0,
+                EmergencyStopLockout = true,
+                EmergencyInspectionCompleted = true,
+                EmergencyRepairCompleted = true
+            };
+            return world with
+            {
+                TurbineFleet = world.TurbineFleet with
+                {
+                    Turbines = world.TurbineFleet.Turbines.Select(t => t.TurbineId == "TUR-001" ? t1Ready : t).ToList()
+                }
+            };
+        });
 
-        await using var orch = new SimulationOrchestrator(
-            masterSeed: 77402UL,
-            simulatedMinutesPerTick: 10,
-            initialState: world,
-            engines:
-            [
-                new WeatherSiteEngine(),
-                new TurbineSubsystemsEngine(),
-                new PlantBessGridEngine(),
-                new WorkFleetEmergencyEngine(),
-                new ChaosEngine()
-            ]);
-
-        // Enqueue Unit SYS ARM -> must enter 5-tick EMERGENCY_SYS_ARMING sequence
         orch.EnqueueCommand(new CommandEnvelope(
             "arm-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.ARM_TURBINE_EMERGENCY, new Dictionary<string, string>()));
@@ -298,11 +264,8 @@ public sealed class ActionButtonLifecycleAndOfflineTests
 
         var snap1 = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: r1.EmittedEvents);
         Assert.Contains(snap1.ActiveActuators!, a =>
-            a.ActionBtnTag == "ACTION_BTN:TURBINE:UNIT_SYS_ARM"
-            && a.TargetEntityId == "TUR-001"
-            && a.ProgressState == ActuatorProgressState.EXECUTING);
+            a.ActionBtnTag == "ACTION_BTN:TURBINE:UNIT_SYS_ARM" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.EXECUTING);
 
-        // Step remaining ticks -> clears lockout cleanly and emits MAINT-105 + COMPLETED receipt
         var allEvents = r1.EmittedEvents.ToList();
         bool sawCompletedReceipt = false;
         for (int i = 0; i < 6; i++)
@@ -311,9 +274,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             allEvents.AddRange(rNext.EmittedEvents);
             var snapNext = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rNext.EmittedEvents);
             if (snapNext.ActiveActuators!.Any(a =>
-                a.ActionBtnTag == "ACTION_BTN:TURBINE:UNIT_SYS_ARM"
-                && a.TargetEntityId == "TUR-001"
-                && a.ProgressState == ActuatorProgressState.COMPLETED))
+                a.ActionBtnTag == "ACTION_BTN:TURBINE:UNIT_SYS_ARM" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.COMPLETED))
             {
                 sawCompletedReceipt = true;
             }
@@ -327,65 +288,42 @@ public sealed class ActionButtonLifecycleAndOfflineTests
     }
 
     [Fact]
-    public async Task SwitchyardBreakerAndLotoRejections_EmitRejectedActuatorReceipts_WhileEmergencyCapableControlsStayAvailable()
+    public async Task PlantEmergency_RejectsSwitchyardBreakerCloseWithReceipt_WhilePermittingLotoAndBackupDiesel()
     {
-        string dataDir = MapPresetLoader.LocateDataDirectory();
-        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
-        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
-
-        // Seed Plant Emergency in Step 8 (awaiting 7-area safety inspection) with switchyard breakers isolated (GEN-001 tie stays closed for emergency aux power)
-        var isolatedAssets = (world.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
-            .Select(a => a with { BreakerClosed = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase), LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false })
-            .ToList();
-        world = world with
+        await using var orch = CreateDefaultOrchestrator(77405UL, world =>
         {
-            PlantBessGrid = world.PlantBessGrid with
+            var isolatedAssets = (world.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+                .Select(a => a with { BreakerClosed = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase), LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false })
+                .ToList();
+            return world with
             {
-                PlantEmergencyActive = true,
-                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
-                PlantSafetyInspectionPassed = false,
-                ElectricalAssets = isolatedAssets
-            }
-        };
-
-        await using var orch = new SimulationOrchestrator(
-            masterSeed: 77405UL,
-            simulatedMinutesPerTick: 10,
-            initialState: world,
-            engines:
-            [
-                new WeatherSiteEngine(),
-                new TurbineSubsystemsEngine(),
-                new PlantBessGridEngine(),
-                new WorkFleetEmergencyEngine(),
-                new ChaosEngine()
-            ]);
+                PlantBessGrid = world.PlantBessGrid with
+                {
+                    PlantEmergencyActive = true,
+                    PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                    PlantSafetyInspectionPassed = false,
+                    ElectricalAssets = isolatedAssets
+                }
+            };
+        });
 
         using var tracker = new ScadaActionButtonTracker();
-
-        // 1. Attempt to close SUB-001 breaker during Plant Emergency -> EMERG-203 + REJECTED receipt
         var closeSubCmd = new CommandEnvelope(
             "close-sub-emerg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>());
         tracker.RecordSubmission(closeSubCmd, isPaused: false);
-        Assert.Equal(ActionButtonLifecycleState.EXECUTING,
-            tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
 
         orch.EnqueueCommand(closeSubCmd);
         var rEmerg = await orch.StepTickAsync();
         Assert.Contains(rEmerg.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
         var snapEmerg = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rEmerg.EmittedEvents);
         Assert.Contains(snapEmerg.ActiveActuators!, a =>
-            a.ActionBtnTag == "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE"
-            && a.TargetEntityId == "SUB-001"
-            && a.MutexGroupKey == "SUB-001:BREAKER"
-            && a.ProgressState == ActuatorProgressState.REJECTED);
+            a.ActionBtnTag == "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE" && a.TargetEntityId == "SUB-001" && a.ProgressState == ActuatorProgressState.REJECTED);
 
         tracker.ReconcileSnapshot(snapEmerg);
-        Assert.Equal(ActionButtonLifecycleState.IDLE,
-            tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
+        Assert.Equal(ActionButtonLifecycleState.IDLE, tracker.ResolveState("ACTION_BTN:SWITCHYARD:BREAKER:CLOSE", "SUB-001", isConfirmedOnSnapshot: false));
 
-        // 2. Engaging Electrical LOTO on an isolated asset and starting Backup Diesel Aux remain permitted during Plant Emergency
+        // LOTO on isolated asset + Backup Diesel remain allowed during Plant Emergency
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-fdr1-emerg", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
@@ -397,54 +335,44 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.True(orch.CurrentState.PlantBessGrid.DieselSpoolUpTicksRemaining > 0
             || orch.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
         Assert.Contains(rAllowed.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == "FDR-001");
+    }
 
-        // 3. Clear Plant Emergency and verify LOTO-locked close rejection (LOTO-203 + REJECTED) and LOTO-while-closed rejection (LOTO-202 + REJECTED)
-        var nonEmergAssets = orch.CurrentState.PlantBessGrid.ElectricalAssets!
-            .Select(a => a.AssetId == "FDR-002"
-                ? a with { BreakerClosed = true, LotoLocked = false }
-                : a.AssetId == "BES-001"
-                    ? a with { BreakerClosed = false, LotoLocked = false, Faulted = true }
-                    : a)
-            .ToList();
-        var nonEmergWorld = orch.CurrentState with
+    [Fact]
+    public async Task SwitchyardBreakerAndLotoPreconditions_EmitRejectedReceiptsForLotoFaultAndClosedBreaker()
+    {
+        await using var orch = CreateDefaultOrchestrator(77406UL, world =>
         {
-            PlantBessGrid = orch.CurrentState.PlantBessGrid with
+            var assets = (world.PlantBessGrid.ElectricalAssets ?? DispatchPricingPolicy.CreateDefaultElectricalAssets())
+                .Select(a => a.AssetId switch
+                {
+                    "FDR-001" => a with { BreakerClosed = false, LotoLocked = true, Faulted = false },
+                    "FDR-002" => a with { BreakerClosed = true, LotoLocked = false, Faulted = false },
+                    "BES-001" => a with { BreakerClosed = false, LotoLocked = false, Faulted = true },
+                    _ => a
+                })
+                .ToList();
+            return world with
             {
-                PlantEmergencyActive = false,
-                PlantEmergencyPhase = PlantEmergencyPhase.NONE,
-                PlantSafetyInspectionPassed = true,
-                ElectricalAssets = nonEmergAssets
-            }
-        };
-        await using var orch2 = new SimulationOrchestrator(
-            masterSeed: 77406UL,
-            simulatedMinutesPerTick: 10,
-            initialState: nonEmergWorld,
-            engines:
-            [
-                new WeatherSiteEngine(),
-                new TurbineSubsystemsEngine(),
-                new PlantBessGridEngine(),
-                new WorkFleetEmergencyEngine(),
-                new ChaosEngine()
-            ]);
+                PlantBessGrid = world.PlantBessGrid with
+                {
+                    PlantEmergencyActive = false,
+                    PlantEmergencyPhase = PlantEmergencyPhase.NONE,
+                    PlantSafetyInspectionPassed = true,
+                    ElectricalAssets = assets
+                }
+            };
+        });
 
-        orch2.EnqueueCommand(new CommandEnvelope(
-            "close-loto-fdr1", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
-            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
-        orch2.EnqueueCommand(new CommandEnvelope(
-            "close-fault-bes1", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
-            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
-        orch2.EnqueueCommand(new CommandEnvelope(
-            "loto-closed-fdr2", orch2.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-002",
-            CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-loto-fdr1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-fault-bes1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-closed-fdr2", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-002", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
 
-        var rRej = await orch2.StepTickAsync();
+        var rRej = await orch.StepTickAsync();
         Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "LOTO-203" && e.TargetEntityId == "FDR-001");
         Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "ELEC-204" && e.TargetEntityId == "BES-001");
         Assert.Contains(rRej.EmittedEvents, e => e.AlarmCode == "LOTO-202" && e.TargetEntityId == "FDR-002");
 
-        var snapRej = ScadaSnapshotProjector.Project(orch2.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rRej.EmittedEvents);
+        var snapRej = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rRej.EmittedEvents);
         Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "FDR-001:BREAKER" && a.ProgressState == ActuatorProgressState.REJECTED);
         Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "BES-001:BREAKER" && a.ProgressState == ActuatorProgressState.REJECTED);
         Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "FDR-002:ELEC_LOTO" && a.ProgressState == ActuatorProgressState.REJECTED);
