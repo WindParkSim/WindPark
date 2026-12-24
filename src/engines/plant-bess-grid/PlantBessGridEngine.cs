@@ -2942,7 +2942,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ActiveTotalPowerMw: activeTotalPowerMw,
             TotalMw: totalMw,
             TickHours: tickHours,
-            NextDieselFuelPct: nextDieselFuelPct,
             NextDieselHealthPct: nextDieselHealthPct,
             NextDieselLifespanPct: nextDieselLifespanPct,
             DieselBessChargeLoadRatio: dieselBessChargeLoadRatio,
@@ -2950,8 +2949,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             DieselTankCapGal: dieselTankCapGal,
             DieselBurnScale: dieselBurnScale,
             DieselFuelLoadMultiplier: dieselFuelLoadMultiplier,
-            NextDieselStarterBattV: nextDieselStarterBattV,
-            NextDieselTotalHours: nextDieselTotalHours,
             NextDieselTestTicks: nextDieselTestTicks,
             NextDieselSpoolUpTicks: nextDieselSpoolUpTicks,
             NextUpsChargePct: nextUpsChargePct,
@@ -2984,7 +2981,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double sysStoredKwh = telResult.SysStoredKwh;
         double sysChargeA = telResult.SysChargeA;
         double sysDischargeA = telResult.SysDischargeA;
-        double sysAvgTempC = telResult.SysAvgTempC;
         double sysAvgVoltV = telResult.SysAvgVoltV;
 
         double nextLostAgcMwh = Math.Round(prev.LostMwhByAgcCurtailment + lostAgcCurtailMwh, 4);
@@ -3088,7 +3084,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             SystemStoredEnergyKwh = sysStoredKwh,
             SystemChargeCurrentA = sysChargeA,
             SystemDischargeCurrentA = sysDischargeA,
-            SystemAvgTempC = sysAvgTempC,
             SystemAvgVoltageV = sysAvgVoltV,
             Forecast24h = forecast24h,
             InstalledPlantUpgrades = nextInstalledUpgrades

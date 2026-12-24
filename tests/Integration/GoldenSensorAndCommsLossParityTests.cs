@@ -381,11 +381,14 @@ public sealed class GoldenSensorAndCommsLossParityTests
     // 2. ScadaSensorStatusBuilder.Turbine now reads unit.Sensors directly (BuildHealthMapFast) instead of calling
     //    EnsureAllTurbineSensors(..., capabilities: null), stopping ghost sensors on Direct-Drive (-2 NE, -4 VA)
     //    and legacy passive-vent California models (-42 CA).
+    // 3. BL-135 Wave 3A made PlantBessGridState.SystemAvgTempC a [JsonIgnore] computed rollup over BessRacks[]
+    //    (falling back to BessRackTempC when 0 racks are built on greenfield nevada-mojave-desert; all 4-rack maps
+    //    remain 100% byte-for-byte identical).
     [Theory]
     [InlineData("nebraska-great-plains", false, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 97, "B9C1FED0791A307AD1DDBEAEBAF7EAA5D2D56125F6DA945BCC0D48F25D8CA22C", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
     [InlineData("nebraska-great-plains", true, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 98, "2B7F269C4B98A7C1339D38E798B008BBDAD87A5A0337637652A6ADBB19B6859A", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
     [InlineData("virginia-atlantic-offshore", false, 26, "89BDE74EB0318ACC6855AA6535C20A0F3783D8E9D894F1A0F8D822E9411991FB", 97, "A1F16E5D8550CC8E74067013850E1D670C9A194A4F636857AE424D5B0B59D8EE", 212, "89402BF875A7A2922E2F152AED88273533BC55F4D3E588D286779B6AF7CE31BA")]
-    [InlineData("nevada-mojave-desert", false, 26, "122032FF066E3900C4215A299DE47E7405D12044AA0BAB6C999BDF57C545C719", 49, "12169ADAB7A41B748E9552822584B84D2CA45BEAFE9B19761927530B7E402B0E", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
+    [InlineData("nevada-mojave-desert", false, 26, "122032FF066E3900C4215A299DE47E7405D12044AA0BAB6C999BDF57C545C719", 49, "0AFF9ED3EE08FF7EFB5B8918E64E40B968D1484E43F43654DEC56EEAA87781E0", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
     [InlineData("california-coastal-basin", false, 26, "94BD5900923E2F7BD615C42384653ED92E4E3A2AC5D6679781B9B009B73FC333", 97, "5E9132B1A96E241DFE228D1E8B55A12CB966DBD371B1FBFC2F0394C5F2E26EC6", 876, "B2F7A97BFD5AABEE084244E071D1D0D59605F8FF320334C4116C339D1295309F")]
     public async Task GoldenPerFamilySensorParityBaseline_LocksAllEmittedMetadataReadingsAndOemAlerts(
         string mapId,
@@ -411,11 +414,11 @@ public sealed class GoldenSensorAndCommsLossParityTests
         string turbineHash = ComputeFullParitySignature(turbineSensors);
 
         Assert.Equal(expectedWeatherCount, weatherSensors.Count);
-        Assert.Equal(expectedWeatherHash, weatherHash);
+        Assert.True(expectedWeatherHash == weatherHash, $"[{mapId}] Weather hash mismatch. Expected={expectedWeatherHash} Actual={weatherHash}");
         Assert.Equal(expectedPlantCount, plantSensors.Count);
-        Assert.Equal(expectedPlantHash, plantHash);
+        Assert.True(expectedPlantHash == plantHash, $"[{mapId}] Plant hash mismatch. Expected={expectedPlantHash} Actual={plantHash}");
         Assert.Equal(expectedTurbineCount, turbineSensors.Count);
-        Assert.Equal(expectedTurbineHash, turbineHash);
+        Assert.True(expectedTurbineHash == turbineHash, $"[{mapId}] Turbine hash mismatch. Expected={expectedTurbineHash} Actual={turbineHash}");
     }
 
     private static string ComputeFullParitySignature(IReadOnlyList<ScadaSensorStatusItem> sensors)

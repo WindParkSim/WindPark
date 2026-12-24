@@ -1038,7 +1038,6 @@ public sealed record PlantBessSubstationTelemetry(
     double PoiSyncDeltaHz = 0.01,
     double PoiPowerFactor = 0.98,
     double StationDcBusVoltageV = 128.4,
-    double DieselFuelReservePct = 96.0,
     double PtpSyncOffsetNs = 42.0,
     SecuritySensorStatus SubstationSecurityStatus = SecuritySensorStatus.ARMED,
     SecuritySensorStatus BessSecurityStatus = SecuritySensorStatus.ARMED,
@@ -1052,15 +1051,13 @@ public sealed record PlantBessSubstationTelemetry(
     double DieselTempC = 22.0,
     double DieselOilPressureBar = 0.0,
     int DieselRunState = 0,
-    double DieselTotalRuntimeHours = 0.0,
     double PoiDynamicLineRatingMw = 0.0,
     double DieselActivePowerKw = 0.0,
     double DieselStatorWindingTempC = 22.0,
     double DieselPadVibrationMms = 0.0,
     double DieselLubeOilTempC = 22.0,
     double DieselFuelFlowRateGph = 0.0,
-    double DieselRpm = 0.0,
-    double DieselStarterBatteryVoltageV = 26.4)
+    double DieselRpm = 0.0)
 {
     public static readonly IReadOnlyList<BessRackTelemetry> DefaultRacks =
     [
@@ -1192,7 +1189,6 @@ public sealed record PlantBessGridState(
     double SystemStoredEnergyKwh = 8800.0,
     double SystemChargeCurrentA = 0.0,
     double SystemDischargeCurrentA = 0.0,
-    double SystemAvgTempC = 25.4,
     double SystemAvgVoltageV = 1320.0,
     double DieselTankCapacityGal = 10_000.0,
     double DieselTotalRuntimeHours = 0.0,
@@ -1217,6 +1213,27 @@ public sealed record PlantBessGridState(
     bool DieselAtsAutoStarted = false,
     int DieselAtsRetransferTicksRemaining = 0)
 {
+    [JsonIgnore]
+    public double SystemAvgTempC
+    {
+        get
+        {
+            var racks = SafeSubstationTelemetry.SafeRacks;
+            if (racks.Count == 0)
+            {
+                return Math.Round(BessRackTempC, 1);
+            }
+
+            double sum = 0.0;
+            for (int i = 0; i < racks.Count; i++)
+            {
+                sum += racks[i].RackTempC;
+            }
+
+            return Math.Round(sum / racks.Count, 1);
+        }
+    }
+
     public PlantBessSubstationTelemetry SafeSubstationTelemetry => BessSubstationTelemetry ?? PlantBessSubstationTelemetry.Default;
     public BessEmsRules SafeEmsRules => EmsArbitrageRules ?? BessEmsRules.Default;
     public IReadOnlyList<MarketForecastSlot> SafeForecast24h => Forecast24h ?? Array.Empty<MarketForecastSlot>();

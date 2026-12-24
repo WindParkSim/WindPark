@@ -184,18 +184,13 @@ public static class SaveGameMigrator
         double normalizedBattV = dieselPlant.DieselStarterBatteryVoltageV <= 0.0
             ? DispatchPricingPolicy.DieselStarterBatteryNominalV
             : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
-        var dieselSubTel = dieselPlant.BessSubstationTelemetry;
-        bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
-        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6 || subTelBattNeedsBackfill)
+        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6)
         {
             nextState = nextState with
             {
                 PlantBessGrid = dieselPlant with
                 {
-                    DieselStarterBatteryVoltageV = normalizedBattV,
-                    BessSubstationTelemetry = subTelBattNeedsBackfill
-                        ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
-                        : dieselSubTel
+                    DieselStarterBatteryVoltageV = normalizedBattV
                 }
             };
         }
@@ -365,6 +360,37 @@ public static class SaveGameMigrator
         }
 
         TryGetObject(stateObj, "plantBessGrid", out var plantObj);
+        if (plantObj is not null)
+        {
+            // BL-135 Wave 3A: One-home-per-fact lift & cleanup for duplicate diesel shadow fields on bessSubstationTelemetry
+            // and computed SystemAvgTempC rollup on plantBessGrid.
+            RemoveCaseInsensitive(plantObj, "systemAvgTempC");
+            if (TryGetObject(plantObj, "bessSubstationTelemetry", out var subTelObj))
+            {
+                if (!ContainsKeyIgnoreCase(plantObj, "dieselFuelReservePct")
+                    && TryGetDouble(subTelObj, "dieselFuelReservePct", out double telFuel))
+                {
+                    plantObj["dieselFuelReservePct"] = Math.Clamp(telFuel, 0.0, 100.0);
+                }
+
+                if (!ContainsKeyIgnoreCase(plantObj, "dieselTotalRuntimeHours")
+                    && TryGetDouble(subTelObj, "dieselTotalRuntimeHours", out double telHours))
+                {
+                    plantObj["dieselTotalRuntimeHours"] = Math.Max(0.0, telHours);
+                }
+
+                if ((!TryGetDouble(plantObj, "dieselStarterBatteryVoltageV", out double plantBattV) || plantBattV <= 0.0)
+                    && TryGetDouble(subTelObj, "dieselStarterBatteryVoltageV", out double telBattV)
+                    && telBattV > 0.0)
+                {
+                    plantObj["dieselStarterBatteryVoltageV"] = Math.Clamp(telBattV, 0.0, 32.0);
+                }
+
+                RemoveCaseInsensitive(subTelObj, "dieselFuelReservePct");
+                RemoveCaseInsensitive(subTelObj, "dieselTotalRuntimeHours");
+                RemoveCaseInsensitive(subTelObj, "dieselStarterBatteryVoltageV");
+            }
+        }
         if (!ContainsKeyIgnoreCase(plantIntObj, "dieselHealthPct"))
         {
             double health = plantObj is not null && TryGetDouble(plantObj, "dieselHealthPct", out double h) ? h : 100.0;
@@ -414,6 +440,29 @@ public static class SaveGameMigrator
                     ["lpsReceptorIntegrityPct"] = TryGetDouble(tObj, "lpsReceptorIntegrityPct", out double lps) ? lps : 100.0
                 };
             }
+        }
+    }
+
+    private static void RemoveCaseInsensitive(JsonObject obj, string key)
+    {
+        if (obj.Remove(key))
+        {
+            return;
+        }
+
+        string? matched = null;
+        foreach (var kv in obj)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                matched = kv.Key;
+                break;
+            }
+        }
+
+        if (matched is not null)
+        {
+            obj.Remove(matched);
         }
     }
 

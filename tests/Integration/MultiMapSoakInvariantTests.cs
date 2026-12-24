@@ -92,9 +92,17 @@ public sealed class MultiMapSoakInvariantTests
                 Assert.InRange(crew.FatiguePct, 0.0, 100.0);
             }
 
-            // 3. Shadow-field consistency (BL-135 Phase 3 one-home-per-fact guardrail)
-            Assert.InRange(Math.Abs(plant.DieselFuelReservePct - subTel.DieselFuelReservePct), 0.0, 0.5);
-            Assert.InRange(Math.Abs(plant.DieselTotalRuntimeHours - subTel.DieselTotalRuntimeHours), 0.0, 0.25);
+            // 3. One-home-per-fact diesel & BESS rollup invariants (BL-135 Wave 3A)
+            Assert.InRange(plant.DieselStarterBatteryVoltageV, 0.0, 32.0);
+            Assert.True(plant.DieselTotalRuntimeHours >= 0.0);
+            if (subTel.SafeRacks.Count > 0)
+            {
+                Assert.Equal(Math.Round(subTel.SafeRacks.Average(static r => r.RackTempC), 1), plant.SystemAvgTempC);
+            }
+            else
+            {
+                Assert.Equal(Math.Round(plant.BessRackTempC, 1), plant.SystemAvgTempC);
+            }
 
             // 4. Per-turbine telemetry bounds & stuck-transition detection
             foreach (var u in s.TurbineFleet.Turbines)
