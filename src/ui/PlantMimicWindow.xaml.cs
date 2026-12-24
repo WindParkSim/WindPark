@@ -96,7 +96,9 @@ public partial class PlantMimicWindow : Window
             return;
         }
 
-        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 50
+            ? 500
+            : (_session.SpeedMultiplier >= 10 ? 350 : 120);
         var model = _renderer.Render(
             PopoutDiagramCanvas,
             _latestSnapshot,

@@ -256,10 +256,19 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
             Assert.True(Math.Abs(pipTransform.X - initialX) > 1e-4 || Math.Abs(pipTransform.Y - initialY) > 1e-4,
                 "Expected TranslateTransform to advance pip position with zero layout property mutation.");
 
-            // Minor numeric MW change within 250 ms must preserve existing visual tree without tearing down staticLayer
+            // Minor numeric MW + rotor RPM ramp change (e.g. spin-down / wind gust) within throttle window
+            // must update rotor speeds in-place without tearing down logicalRoot / BitmapCache staticLayer
             var minorNumericSnap = snap1 with
             {
-                PlantBessGrid = snap1.PlantBessGrid with { PoiExportMw = snap1.PlantBessGrid.PoiExportMw + 0.35 }
+                PlantBessGrid = snap1.PlantBessGrid with { PoiExportMw = snap1.PlantBessGrid.PoiExportMw + 0.35 },
+                TurbineFleet = snap1.TurbineFleet with
+                {
+                    Turbines = snap1.TurbineFleet.Turbines
+                        .Select((t, idx) => idx == 0
+                            ? t with { Telemetry = t.SafeTelemetry with { RotorRpm = Math.Max(2.0, t.SafeTelemetry.RotorRpm * 0.45) } }
+                            : t)
+                        .ToList()
+                }
             };
             renderer.Render(hostCanvas, minorNumericSnap, bundle.Map, bundle.Map.DisplayName, minNumericRebuildIntervalMs: 250);
             Assert.Same(logicalRoot, hostCanvas.Children[0]);

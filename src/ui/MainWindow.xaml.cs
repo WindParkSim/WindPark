@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _diagramAnimationTimer;
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private long _lastDiagramAnimTimestamp;
+    private long _lastOverviewVisualsTimestamp;
     private bool _perfRenderHookAttached;
     private long _lastPerfRenderTimestamp;
     private long _lastDispatcherProbeTimestamp;
@@ -542,7 +543,7 @@ public partial class MainWindow : Window
         {
             RevealBootElement(WP_PLANT_STAT_BALANCE, 150);
             RevealBootElement(WP_PLANT_STAT_MARKET, 150);
-            DrawPlantOverviewVisuals();
+            DrawPlantOverviewVisuals(force: true);
         }
         if (step.OverviewSubStep >= 3)
         {
@@ -1404,7 +1405,7 @@ public partial class MainWindow : Window
         ViewDetailsButton_Click(sender, e);
 
     private void PlantOverviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e) =>
-        DrawPlantOverviewVisuals();
+        DrawPlantOverviewVisuals(force: true);
 
     private void OpenPlantDashboards(PlantDashboardTab initialTab)
     {
@@ -1749,20 +1750,30 @@ public partial class MainWindow : Window
         DrawMarketForecast();
     }
 
-    private void DrawPlantOverviewVisuals()
+    private void DrawPlantOverviewVisuals(bool force = false)
     {
         if (_session is null || _latestSnapshot is null || _session.IsStandbyMode)
         {
             return;
         }
 
-        if (WP_POWER_BALANCE_CANVAS is not null)
+        long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!force
+            && _session.SpeedMultiplier >= 10
+            && _lastOverviewVisualsTimestamp != 0
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_lastOverviewVisualsTimestamp, nowStamp).TotalMilliseconds < 250.0)
+        {
+            return;
+        }
+        _lastOverviewVisualsTimestamp = nowStamp;
+
+        if (WP_POWER_BALANCE_CANVAS is not null && WP_POWER_BALANCE_CANVAS.IsVisible)
         {
             var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
             PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
         }
 
-        if (WP_MARKET_PRICE_CANVAS is not null)
+        if (WP_MARKET_PRICE_CANVAS is not null && WP_MARKET_PRICE_CANVAS.IsVisible)
         {
             var hist = _latestSnapshot.RecentHistorian;
             var prices = hist is { Count: > 0 }
@@ -1788,7 +1799,9 @@ public partial class MainWindow : Window
     private void DrawPlantDiagram()
     {
         if (!WP_MAP_TAB_PLANT_DIAGRAM.IsSelected || _session is null || _latestSnapshot is null || _session.IsStandbyMode) return;
-        int minNumericIntervalMs = _session.SpeedMultiplier >= 10 ? 250 : 0;
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 50
+            ? 500
+            : (_session.SpeedMultiplier >= 10 ? 350 : 120);
         var model = _plantDiagramRenderer.Render(
             PlantDiagramCanvas,
             _latestSnapshot,
