@@ -9,6 +9,7 @@ public sealed partial class TurbineSubsystemsEngine
 {
     private static TurbineUnitState ApplyDirectLightningStrike(
         TurbineUnitState current,
+        ref TurbineInternalState internalState,
         long tick,
         ISeededRng rng,
         List<EventEnvelope> events)
@@ -17,7 +18,8 @@ public sealed partial class TurbineSubsystemsEngine
         int nextStrikes = tel.LightningStrikeCount + 1;
         double lightningMitigation = current.HasRetrofit("LIGHTNING_BRUSH_KIT") ? 0.50 : 1.0;
         double integrityLoss = Math.Round((14.0 + (rng.NextUnitDouble() * 8.0)) * lightningMitigation, 1);
-        double nextIntegrity = Math.Round(Math.Clamp(current.LpsReceptorIntegrityPct - integrityLoss, 0.0, 100.0), 1);
+        double nextIntegrity = Math.Round(Math.Clamp(internalState.LpsReceptorIntegrityPct - integrityLoss, 0.0, 100.0), 1);
+        internalState = internalState with { LpsReceptorIntegrityPct = nextIntegrity };
 
         if (nextIntegrity >= 55.0)
         {
@@ -42,7 +44,6 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
             return current with
             {
-                LpsReceptorIntegrityPct = nextIntegrity,
                 Telemetry = tel
             };
         }
@@ -79,7 +80,6 @@ public sealed partial class TurbineSubsystemsEngine
                 BreakerClosed = false,
                 OperationalState = TurbineOperationalState.FAULT_TRIP,
                 ActivePowerMw = 0.0,
-                LpsReceptorIntegrityPct = nextIntegrity,
                 OverallHealthPct = Math.Max(15.0, Math.Round(current.OverallHealthPct - 6.0, 2)),
                 Telemetry = tel
             };
@@ -87,6 +87,7 @@ public sealed partial class TurbineSubsystemsEngine
 
         // Compromised LPS (< 25%): shattered blade tip composite + severe surge trip + 20% blade/nacelle fire chance!
         bool fireIgnited = rng.NextUnitDouble() < 0.20;
+        internalState = internalState with { SubsurfaceDelaminationLatent = true };
         tel = tel with
         {
             LightningStrikeCount = nextStrikes,
@@ -120,9 +121,7 @@ public sealed partial class TurbineSubsystemsEngine
             BreakerClosed = false,
             OperationalState = TurbineOperationalState.FAULT_TRIP,
             ActivePowerMw = 0.0,
-            SubsurfaceDelaminationLatent = true,
             NacelleFireActive = fireIgnited || current.NacelleFireActive,
-            LpsReceptorIntegrityPct = nextIntegrity,
             OverallHealthPct = Math.Max(10.0, Math.Round(current.OverallHealthPct - 24.0, 2)),
             Telemetry = tel
         };
@@ -922,6 +921,7 @@ public sealed partial class TurbineSubsystemsEngine
     /// </summary>
     private static TurbineUnitState EvaluateStormYawBackupStep(
         TurbineUnitState turbine,
+        ref TurbineInternalState internalState,
         TurbineWindSample wind,
         WeatherSiteState weather,
         AuxBusSource auxBusSource,
@@ -939,7 +939,7 @@ public sealed partial class TurbineSubsystemsEngine
         double extendedEnduranceScale = (modelCaps.HasYawBackupBattery && turbine.HasRetrofit("YAW_BACKUP_BATTERY")) ? 0.50 : 1.0;
         int currentDay = Math.Max(1, weather.DayNumber);
         int daysSinceTest = Math.Max(0, currentDay - turbine.YawBackupBatteryLastTestedDay);
-        double nextHealthPct = turbine.YawBackupBatteryHealthPct;
+        double nextHealthPct = internalState.YawBackupBatteryHealthPct;
         if (hasBatt && daysSinceTest > 90)
         {
             // Gradual calendar capacity degradation past 90-day test/service window
@@ -947,24 +947,22 @@ public sealed partial class TurbineSubsystemsEngine
             nextHealthPct = Math.Min(nextHealthPct, Math.Round(targetHealth, 2));
         }
 
+        internalState = internalState with { YawBackupBatteryHealthPct = nextHealthPct };
+
         if (auxBusSource != AuxBusSource.DE_ENERGIZED)
         {
             if (hasBatt && turbine.YawBackupBatterySocPct < 100.0)
             {
                 double recharged = Math.Round(Math.Clamp(turbine.YawBackupBatterySocPct + (0.80 * stepMinutes), 0.0, 100.0), 2);
-                return turbine with { YawBackupBatterySocPct = recharged, YawBackupBatteryHealthPct = nextHealthPct };
+                return turbine with { YawBackupBatterySocPct = recharged };
             }
-            return nextHealthPct < turbine.YawBackupBatteryHealthPct
-                ? turbine with { YawBackupBatteryHealthPct = nextHealthPct }
-                : turbine;
+            return turbine;
         }
 
         // Station aux bus is DE_ENERGIZED (blackout without BESS/Diesel black-start)
         if (wind.EffectiveWindSpeedMps < 18.0)
         {
-            return nextHealthPct < turbine.YawBackupBatteryHealthPct
-                ? turbine with { YawBackupBatteryHealthPct = nextHealthPct }
-                : turbine;
+            return turbine;
         }
 
         // High-wind blackout (>= 18 m/s): shifting storm gusts demand active yaw torque!
@@ -1002,13 +1000,12 @@ public sealed partial class TurbineSubsystemsEngine
                 // Battery kept nacelle pointed safely into incoming storm winds!
                 return turbine with
                 {
-                    YawBackupBatterySocPct = nextSoc,
-                    YawBackupBatteryHealthPct = nextHealthPct
+                    YawBackupBatterySocPct = nextSoc
                 };
             }
 
             // Battery depleted during this step -> fall through into broadside gust exposure!
-            turbine = turbine with { YawBackupBatterySocPct = 0.0, YawBackupBatteryHealthPct = nextHealthPct };
+            turbine = turbine with { YawBackupBatterySocPct = 0.0 };
         }
 
         // Unequipped or depleted yaw backup battery during high-wind blackout -> nacelle stalls broadside (>35 deg)!
@@ -1048,7 +1045,6 @@ public sealed partial class TurbineSubsystemsEngine
             BreakerClosed = false,
             StormBroadsideDamageActive = true,
             OverallHealthPct = nextHealth,
-            YawBackupBatteryHealthPct = nextHealthPct,
             Telemetry = tel with
             {
                 YawErrorDeg = broadsideErrDeg,

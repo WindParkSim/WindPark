@@ -68,9 +68,9 @@ public sealed class BladeHeaterReliabilityTests
         Assert.Equal(0.0, tOff.BladeHeaterDrawMw, precision: 3);
         Assert.Equal(0.0, tOff.BladeHeaterRuntimeHours, precision: 3);
 
-        // Snapshot projector MUST strip INTERNAL_ONLY BladeHeaterHoursSinceService while exposing BladeHeaterRuntimeHours on -HTR-HRS!
+        // BL-135 Phase 2: BladeHeaterHoursSinceService remains a public CMMS runtime hour-meter for InspectionTrackerCatalog
         var snap = ScadaSnapshotProjector.Project(nextWorld, tickOut.EmittedEvents, []);
-        Assert.Equal(0.0, snap.TurbineFleet.Turbines[0].BladeHeaterHoursSinceService);
+        Assert.Equal(1.0, snap.TurbineFleet.Turbines[0].BladeHeaterHoursSinceService, precision: 3);
         Assert.Equal(1.0, snap.TurbineFleet.Turbines[0].BladeHeaterRuntimeHours, precision: 3);
         var htrSensor = ScadaSensorStatusBuilder.FindSensorById(snap, $"{tAuto.TurbineId}-HTR-HRS");
         Assert.NotNull(htrSensor);

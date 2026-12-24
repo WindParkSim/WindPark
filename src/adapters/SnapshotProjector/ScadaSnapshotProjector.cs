@@ -59,11 +59,13 @@ public static class ScadaSnapshotProjector
             : world.WeatherSite with { InternalWeatherQueue = null };
 
         // Strip INTERNAL_ONLY hidden subsystem wear counters before projecting to player-visible SCADA snapshot!
+        // Note: BladeHeaterHoursSinceService and HvacHoursSinceLastService are public CMMS runtime hour-meters
+        // consumed by InspectionTrackerCatalog (BL-135 Phase 2).
         var projectedFleet = world.TurbineFleet with
         {
             Turbines = world.TurbineFleet.Turbines
-                .Select(static t => t.BladeHeaterHoursSinceService > 0.0 || t.HvacHoursSinceLastService > 0.0 || t.BearingMicroPittingStage > 0.0 || t.YawBackupBatteryHealthPct < 100.0
-                    ? t with { BladeHeaterHoursSinceService = 0.0, HvacHoursSinceLastService = 0.0, BearingMicroPittingStage = 0.0, YawBackupBatteryHealthPct = 100.0 }
+                .Select(static t => t.BearingMicroPittingStage > 0.0 || t.YawBackupBatteryHealthPct < 100.0
+                    ? t with { BearingMicroPittingStage = 0.0, YawBackupBatteryHealthPct = 100.0 }
                     : t)
                 .ToList()
         };

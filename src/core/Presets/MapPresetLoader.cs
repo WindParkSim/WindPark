@@ -509,7 +509,21 @@ public static class MapPresetLoader
             EventTrackers: Array.Empty<EventRuntimeTracker>(),
             WrenchHistory: Array.Empty<WrenchHistoryRecord>());
 
-        return new SimulationWorldState(0, weather, fleet, plant, work, chaos);
+        var initialTurbinesInternal = new Dictionary<string, TurbineInternalState>(turbines.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var t in turbines)
+        {
+            initialTurbinesInternal[t.TurbineId] = TurbineInternalState.Default;
+        }
+
+        var domainInternal = new DomainInternalState(
+            SchemaVersion: "0.5.0",
+            Tick: 0,
+            VisibilityClassification: "INTERNAL_ONLY",
+            Weather: WeatherInternalState.Default,
+            PlantBessGrid: PlantBessGridInternalState.Default,
+            Turbines: initialTurbinesInternal);
+
+        return new SimulationWorldState(0, weather, fleet, plant, work, chaos, domainInternal);
     }
 
     public static string LocateDataDirectory(string? startDirectory = null)

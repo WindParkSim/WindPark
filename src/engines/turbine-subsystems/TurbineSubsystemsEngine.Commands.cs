@@ -9,6 +9,7 @@ public sealed partial class TurbineSubsystemsEngine
 {
     private static TurbineUnitState ApplyLifecycleEventsAndCommands(
         TurbineUnitState turbine,
+        ref TurbineInternalState internalState,
         EngineTickInput input,
         WeatherSiteState weather,
         List<EventEnvelope> events,
@@ -132,7 +133,8 @@ public sealed partial class TurbineSubsystemsEngine
                     double nextReserve = Math.Round(Math.Clamp(tel.PitchReservePct - 14.0, 20.0, 100.0), 1);
                     double nextDelta = Math.Round(Math.Clamp(tel.BladePitchDeltaDeg + 0.9, 0.15, 10.0), 2);
                     int nextTrips = current.PitchTripCount + 1;
-                    double nextSeepage = Math.Round(Math.Clamp(current.PitchSealSeepageRate + 0.015, 0.0, 0.25), 4);
+                    double nextSeepage = Math.Round(Math.Clamp(internalState.PitchSealSeepageRate + 0.015, 0.0, 0.25), 4);
+                    internalState = internalState with { PitchSealSeepageRate = nextSeepage };
                     bool lockOut = current.PitchLockoutActive || nextTrips >= 3 || nextReserve <= 55.0 || nextDelta >= 3.0;
 
                     tel = tel with { PitchReservePct = nextReserve, BladePitchDeltaDeg = nextDelta };
@@ -143,7 +145,6 @@ public sealed partial class TurbineSubsystemsEngine
                         ActivePowerMw = 0.0,
                         PitchTripCount = nextTrips,
                         PitchLockoutActive = lockOut,
-                        PitchSealSeepageRate = nextSeepage,
                         Telemetry = tel
                     };
 
@@ -263,6 +264,7 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         current = ApplyDirectLightningStrike(
                             current,
+                            ref internalState,
                             input.Tick,
                             input.Rng.DeriveSubstream($"{current.TurbineId}-lps-wrench"),
                             events);
@@ -274,7 +276,7 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 if (string.Equals(eid, "blade-delamination-propagation", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
-                    current = current with { SubsurfaceDelaminationLatent = true };
+                    internalState = internalState with { SubsurfaceDelaminationLatent = true };
                 }
                 else if (string.Equals(eid, "yaw-brake-drag-heat-cascade", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
@@ -362,6 +364,7 @@ public sealed partial class TurbineSubsystemsEngine
                 {
                     current = ApplyDirectLightningStrike(
                         current,
+                        ref internalState,
                         input.Tick,
                         input.Rng.DeriveSubstream($"{current.TurbineId}-lps-event"),
                         events);
@@ -374,9 +377,12 @@ public sealed partial class TurbineSubsystemsEngine
                     double degradedReserve = Math.Min(tel.PitchReservePct, 52.0);
                     double degradedDelta = Math.Max(tel.BladePitchDeltaDeg, 1.8);
                     tel = tel with { PitchReservePct = degradedReserve, BladePitchDeltaDeg = degradedDelta };
+                    internalState = internalState with
+                    {
+                        PitchSealSeepageRate = Math.Max(internalState.PitchSealSeepageRate, 0.02)
+                    };
                     current = current with
                     {
-                        PitchSealSeepageRate = Math.Max(current.PitchSealSeepageRate, 0.02),
                         Telemetry = tel
                     };
                     events.Add(new EventEnvelope(
@@ -586,13 +592,16 @@ public sealed partial class TurbineSubsystemsEngine
                         current.Archetype,
                         currentDay,
                         nextCaps);
+                    if (string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase))
+                    {
+                        internalState = internalState with { YawBackupBatteryHealthPct = 100.0 };
+                    }
                     current = current with
                     {
                         InstalledRetrofits = list,
                         Sensors = reconciledSensors,
                         LepCoatingActive = current.LepCoatingActive || string.Equals(normId, "PROBLADE_LEP", StringComparison.OrdinalIgnoreCase),
                         YawBackupBatterySocPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatterySocPct,
-                        YawBackupBatteryHealthPct = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? 100.0 : current.YawBackupBatteryHealthPct,
                         YawBackupBatteryLastTestedDay = string.Equals(normId, "YAW_BACKUP_BATTERY", StringComparison.OrdinalIgnoreCase) ? currentDay : current.YawBackupBatteryLastTestedDay,
                         LastServiceDay = currentDay,
                         LastServiceMinuteOfDay = currentMin
@@ -633,8 +642,9 @@ public sealed partial class TurbineSubsystemsEngine
                     || string.Equals(workType, nameof(WorkOrderType.EMERGENCY_SAFETY_INSPECTION), StringComparison.OrdinalIgnoreCase))
                 {
                     int nextDue = currentDay + ComplianceIntervalDays;
-                    bool lpsNeededRefurb = current.LpsReceptorIntegrityPct < 85.0 || !tel.LpsIntact;
-                    double prevLpsPct = current.LpsReceptorIntegrityPct;
+                    bool lpsNeededRefurb = internalState.LpsReceptorIntegrityPct < 85.0 || !tel.LpsIntact;
+                    double prevLpsPct = internalState.LpsReceptorIntegrityPct;
+                    internalState = internalState with { LpsReceptorIntegrityPct = 100.0 };
                     tel = tel with { LpsIntact = true };
                     current = current with
                     {
@@ -647,7 +657,6 @@ public sealed partial class TurbineSubsystemsEngine
                         LastServiceDay = currentDay,
                         LastServiceMinuteOfDay = currentMin,
                         LastLpsCheckDay = currentDay,
-                        LpsReceptorIntegrityPct = 100.0,
                         InspectionBoostTicksRemaining = Math.Max(current.InspectionBoostTicksRemaining, 240),
                         OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 10.0),
                         Telemetry = tel
@@ -694,7 +703,7 @@ public sealed partial class TurbineSubsystemsEngine
                     if (string.Equals(inspTemplateId, "ec-blade-drone-inspect", StringComparison.OrdinalIgnoreCase))
                     {
                         double measuredLee = Math.Round(tel.LeadingEdgeErosionPct, 1);
-                        bool delamFound = current.SubsurfaceDelaminationLatent;
+                        bool delamFound = internalState.SubsurfaceDelaminationLatent;
                         current = current with
                         {
                             InspectedLeadingEdgeErosionPct = measuredLee,
@@ -785,9 +794,9 @@ public sealed partial class TurbineSubsystemsEngine
                             GearboxVibrationMmS = Math.Min(tel.GearboxVibrationMmS, 1.35),
                             GearboxLastServiceDay = currentDay
                         };
+                        internalState = internalState with { BearingMicroPittingStage = 0.0 };
                         current = current with
                         {
-                            BearingMicroPittingStage = 0.0,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 12.0),
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin,
@@ -820,9 +829,9 @@ public sealed partial class TurbineSubsystemsEngine
                             SmokeDetected = false,
                             FireSuppressionArmed = true
                         };
+                        internalState = internalState with { BearingMicroPittingStage = 0.0 };
                         current = current with
                         {
-                            BearingMicroPittingStage = 0.0,
                             CatastrophicFailure = false,
                             NacelleFireActive = false,
                             BreakerClosed = !current.LotoLocked && !current.ParkedByOperator,
@@ -844,12 +853,12 @@ public sealed partial class TurbineSubsystemsEngine
                             LeadingEdgeErosionPct = 1.0,
                             RotorLastServiceDay = currentDay
                         };
+                        internalState = internalState with { SubsurfaceDelaminationLatent = false };
                         current = current with
                         {
                             InspectedLeadingEdgeErosionPct = 1.0,
                             LastBladeDroneInspectionDay = currentDay,
                             LepCoatingActive = true,
-                            SubsurfaceDelaminationLatent = false,
                             BladeDelaminationDetected = false,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 22.0),
                             LastServiceDay = currentDay,
@@ -864,13 +873,13 @@ public sealed partial class TurbineSubsystemsEngine
                             LeadingEdgeErosionPct = 0.0,
                             RotorLastServiceDay = currentDay
                         };
+                        internalState = internalState with { SubsurfaceDelaminationLatent = false };
                         current = current with
                         {
                             CatastrophicFailure = false,
                             InspectedLeadingEdgeErosionPct = 0.0,
                             LastBladeDroneInspectionDay = currentDay,
                             LepCoatingActive = true,
-                            SubsurfaceDelaminationLatent = false,
                             BladeDelaminationDetected = false,
                             OverallHealthPct = Math.Min(100.0, Math.Max(current.OverallHealthPct + 40.0, 94.0)),
                             LastServiceDay = currentDay,
@@ -888,11 +897,11 @@ public sealed partial class TurbineSubsystemsEngine
                             PitchReservePct = 100.0,
                             RotorLastServiceDay = currentDay
                         };
+                        internalState = internalState with { PitchSealSeepageRate = 0.0 };
                         current = current with
                         {
                             PitchTripCount = 0,
                             PitchLockoutActive = false,
-                            PitchSealSeepageRate = 0.0,
                             BladeHeaterHoursSinceService = 0.0,
                             BladeHeaterLastCheckedDay = currentDay,
                             BladeHeaterFaulted = false,
@@ -1076,12 +1085,12 @@ public sealed partial class TurbineSubsystemsEngine
                                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
                                 TargetEntityId: current.TurbineId,
                                 EventType: "YAW_BATTERY_TEST_COMPLETED",
-                                Severity: current.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
+                                Severity: internalState.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "YAW-105",
-                                Summary: $"Yaw storm backup battery load test complete ({current.TurbineId}-YAW-BATT; SoC {current.YawBackupBatterySocPct:F0} %, cell health {current.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
+                                Summary: $"Yaw storm backup battery load test complete ({current.TurbineId}-YAW-BATT; SoC {current.YawBackupBatterySocPct:F0} %, cell health {internalState.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
                                 Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
-                                    extraKey: "yawBatteryHealthPct", extraValue: $"{current.YawBackupBatteryHealthPct:F0}%")));
+                                    extraKey: "yawBatteryHealthPct", extraValue: $"{internalState.YawBackupBatteryHealthPct:F0}%")));
                         }
                     }
                     else
@@ -1095,6 +1104,7 @@ public sealed partial class TurbineSubsystemsEngine
                             SmokeDetected = false,
                             FireSuppressionArmed = true
                         };
+                        internalState = internalState with { YawBackupBatteryHealthPct = 100.0 };
                         current = current with
                         {
                             NacelleFireActive = false,
@@ -1102,7 +1112,6 @@ public sealed partial class TurbineSubsystemsEngine
                             YawBrakeDragActive = false,
                             StormBroadsideDamageActive = false,
                             YawBackupBatterySocPct = 100.0,
-                            YawBackupBatteryHealthPct = 100.0,
                             YawBackupBatteryLastTestedDay = currentDay,
                             YawUntwistTicksRemaining = 0,
                             OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 25.0),
@@ -1250,10 +1259,10 @@ public sealed partial class TurbineSubsystemsEngine
                             LpsIntact = true,
                             CmsLastServiceDay = currentDay
                         };
+                        internalState = internalState with { LpsReceptorIntegrityPct = 100.0 };
                         current = current with
                         {
                             LastLpsCheckDay = currentDay,
-                            LpsReceptorIntegrityPct = 100.0,
                             BladeHeaterHoursSinceService = 0.0,
                             BladeHeaterLastCheckedDay = currentDay,
                             BladeHeaterFaulted = false,
@@ -2334,12 +2343,10 @@ public sealed partial class TurbineSubsystemsEngine
                         EmergencyRepairCompleted = false,
                         PitchTripCount = 0,
                         PitchLockoutActive = false,
-                        PitchSealSeepageRate = 0.0,
                         HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
                         IntakeFilterFoulingPct = 0.0,
                         ThermalDerateActive = false,
                         LastLpsCheckDay = currentDay,
-                        LpsReceptorIntegrityPct = 100.0,
                         WakeSteeringOffsetDeg = 0.0,
                         TargetWakeSteeringOffsetDeg = null,
                         YawUntwistTicksRemaining = 0,
@@ -2358,6 +2365,7 @@ public sealed partial class TurbineSubsystemsEngine
                         Sensors = SensorCatalog.CreateDefaultTurbineSensors(current.TurbineId, current.Archetype, currentDay, capabilities),
                         SecurityPacs = TurbineSecurityPacsState.Default
                     };
+                    internalState = TurbineInternalState.Default;
                     break;
             }
         }

@@ -9,6 +9,7 @@ public sealed partial class TurbineSubsystemsEngine
 {
     private static TurbineUnitState EvaluateOperationalStateAndTelemetry(
         TurbineUnitState turbine,
+        ref TurbineInternalState internalState,
         TurbineWindSample wind,
         WeatherSiteState weather,
         PlantPosture posture,
@@ -824,7 +825,7 @@ public sealed partial class TurbineSubsystemsEngine
             double strikeProb = Math.Clamp(0.0022 * stepMinutes, 0.0, 0.08);
             if (rng.NextUnitDouble() < strikeProb)
             {
-                turbine = ApplyDirectLightningStrike(turbine, tick, rng, events);
+                turbine = ApplyDirectLightningStrike(turbine, ref internalState, tick, rng, events);
                 tel = turbine.SafeTelemetry;
                 if (turbine.GroundFaultAlarm || turbine.NacelleFireActive || !turbine.BreakerClosed)
                 {
@@ -1428,7 +1429,8 @@ public sealed partial class TurbineSubsystemsEngine
                + (loadRatio >= 0.85 ? 0.0022 * wearMult : 0.0));
         double nextMicroPitting = isDirectDrive
             ? 0.0
-            : Math.Round(Math.Clamp(turbine.BearingMicroPittingStage + (pittingStressRate * stepMinutes), 0.0, 100.0), 3);
+            : Math.Round(Math.Clamp(internalState.BearingMicroPittingStage + (pittingStressRate * stepMinutes), 0.0, 100.0), 3);
+        internalState = internalState with { BearingMicroPittingStage = nextMicroPitting };
         double spallingVibExtra = nextMicroPitting > 45.0
             ? (nextMicroPitting - 45.0) * 0.068
             : (nextMicroPitting * 0.006);
@@ -1693,12 +1695,12 @@ public sealed partial class TurbineSubsystemsEngine
 
         // BL-031: Pitch hydraulic / backup accumulator degradation under high cycling or seal seepage
         double prevPitchReserve = tel.PitchReservePct > 0.0 ? tel.PitchReservePct : 98.0;
-        double pitchCyclicDecayPerMin = turbine.PitchSealSeepageRate
+        double pitchCyclicDecayPerMin = internalState.PitchSealSeepageRate
             + (turbine.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 0.0025 : 0.0)
             + (wind.LocalTurbulenceRatio >= 0.25 ? 0.0020 : 0.0);
         double nextPitchReserve = Math.Round(Math.Clamp(prevPitchReserve - (pitchCyclicDecayPerMin * stepMinutes), 15.0, 100.0), 2);
         double nextBladePitchDelta = Math.Round(Math.Clamp(
-            Math.Max(tel.BladePitchDeltaDeg, 0.15 + (wind.LocalTurbulenceRatio * 0.45)) + (turbine.PitchSealSeepageRate * 0.15 * stepMinutes),
+            Math.Max(tel.BladePitchDeltaDeg, 0.15 + (wind.LocalTurbulenceRatio * 0.45)) + (internalState.PitchSealSeepageRate * 0.15 * stepMinutes),
             0.15,
             10.0), 2);
         bool nextPitchLockout = turbine.PitchLockoutActive;
@@ -1818,7 +1820,7 @@ public sealed partial class TurbineSubsystemsEngine
             LubeFilterDeltaPBar = nextLubeFilterDpBar,
             BladePitchDeltaDeg = nextBladePitchDelta,
             PitchReservePct = nextPitchReserve,
-            BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (turbine.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0), 0),
+            BladeRootStrainUe = Math.Round(240.0 + (loadRatio * 640.0) + (nextIcePct * 11.5) + (nextLeadingEdgeErosion * 4.2) + (internalState.SubsurfaceDelaminationLatent ? 420.0 : 0.0) + (wind.LocalTurbulenceRatio * 220.0), 0),
             LightningStrikeCount = tel.LightningStrikeCount,
             IntakeFilterDeltaPPa = nextIntakeDpPa
         };
@@ -1855,7 +1857,6 @@ public sealed partial class TurbineSubsystemsEngine
             BladeHeaterFaulted = heaterEval.Faulted,
             BladeIceAccumulationPct = nextIcePct,
             BoostAutoBackoffActive = boostBackedOff,
-            BearingMicroPittingStage = nextMicroPitting,
             HighWindCutOutLatched = nextHighWindLatched,
             HwrtActive = hwrtActiveNow,
             Telemetry = nextTel

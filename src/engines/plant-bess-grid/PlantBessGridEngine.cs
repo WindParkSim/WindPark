@@ -14,7 +14,6 @@ namespace WindPark.Engines.PlantBessGrid;
 /// </summary>
 public sealed partial class PlantBessGridEngine : ISimulationEngine
 {
-    private double _demandNoiseOffset;
     private readonly MapEconomyProfile _economy;
     private readonly MapMarketProfile _market;
     private readonly int _mapMaxPads;
@@ -261,8 +260,19 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double dieselTankCapGal = prev.DieselTankCapacityGal > 0.0 ? prev.DieselTankCapacityGal : DispatchPricingPolicy.DieselTankCapacityGal;
         double nextDieselTotalHours = prev.DieselTotalRuntimeHours;
         double nextDieselServiceHours = prev.DieselHoursSinceLastService;
-        double nextDieselHealthPct = prev.DieselHealthPct;
-        double nextDieselLifespanPct = Math.Clamp(prev.DieselLifespanPct, 0.0, 100.0);
+        var prevPlantInt = input.ReadOnlyWorld.SafeDomainInternal.SafePlantBessGrid;
+        bool hasExplicitPlantInternal = input.ReadOnlyWorld.DomainInternal?.PlantBessGrid is not null;
+        double nextDieselHealthPct = hasExplicitPlantInternal
+            && (Math.Abs(prevPlantInt.DieselHealthPct - 100.0) > 1e-6 || Math.Abs(prev.DieselHealthPct - 100.0) <= 1e-6)
+            ? prevPlantInt.DieselHealthPct
+            : prev.DieselHealthPct;
+        double nextDieselLifespanPct = Math.Clamp(
+            hasExplicitPlantInternal
+                && (Math.Abs(prevPlantInt.DieselLifespanPct - 100.0) > 1e-6 || Math.Abs(prev.DieselLifespanPct - 100.0) <= 1e-6)
+                ? prevPlantInt.DieselLifespanPct
+                : prev.DieselLifespanPct,
+            0.0,
+            100.0);
         double nextDieselStarterBattV = prev.DieselStarterBatteryVoltageV > 0.0
             ? Math.Clamp(prev.DieselStarterBatteryVoltageV, 16.0, DispatchPricingPolicy.DieselStarterBatteryFullChargeV)
             : DispatchPricingPolicy.DieselStarterBatteryNominalV;
@@ -1858,7 +1868,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         int dayNum = Math.Max(1, weatherNow.DayNumber);
         int seasonStartDoy = weatherNow.SeasonStartDayOfYear;
         SeasonPreset seasonPreset = ResolveSeasonPreset(dayNum, seasonStartDoy);
-        _demandNoiseOffset = Math.Clamp((_demandNoiseOffset * 0.94) + input.Rng.NextRange(-0.015, 0.015), -0.04, 0.04);
+        double nextDemandNoiseOffsetRatio = Math.Clamp(
+            (prevPlantInt.DemandNoiseOffsetRatio * 0.94) + input.Rng.NextRange(-0.015, 0.015),
+            -0.04,
+            0.04);
 
         var (nextDemandMw, nextSpotPrice, demandWeight) = ComputeDiurnalMarketPoint(
             dayNumber: dayNum,
@@ -1866,7 +1879,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             economy: _economy,
             market: _market,
             totalRatedMw: totalRatedMw,
-            noiseOffset: _demandNoiseOffset,
+            noiseOffset: nextDemandNoiseOffsetRatio,
             baseloadBoostMw: nextBaseloadBoostMw,
             baseloadPriceMult: nextBaseloadPriceMult,
             seasonStartDayOfYear: seasonStartDoy);
@@ -3095,12 +3108,25 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
         var plantControllerRecords = BuildPlantControllerSupervision(input, nextRacks, plantSensors, assets, bessAsset);
 
+        var nextPlantInternal = new PlantBessGridInternalState(
+            DieselHealthPct: nextDieselHealthPct,
+            DieselLifespanPct: nextDieselLifespanPct,
+            DemandNoiseOffsetRatio: nextDemandNoiseOffsetRatio);
+
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,
             OwnerEngine: EngineId,
             ProducedAtTick: input.Tick,
             DeliverAtTick: input.Tick + SimulatedLatencyTicks,
-            StatePatch: world => world with { PlantBessGrid = nextPlant },
+            StatePatch: world => world with
+            {
+                PlantBessGrid = nextPlant,
+                DomainInternal = world.SafeDomainInternal with
+                {
+                    Tick = input.Tick,
+                    PlantBessGrid = nextPlantInternal
+                }
+            },
             EmittedEvents: emitted,
             ChildSupervisionRecords: plantControllerRecords));
     }

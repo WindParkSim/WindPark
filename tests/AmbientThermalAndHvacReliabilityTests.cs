@@ -127,9 +127,9 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         Assert.Equal(0.0, uEco.HvacRuntimeHours, precision: 3);
         Assert.Equal(0.0, uEco.HvacHoursSinceLastService, precision: 3);
 
-        // Snapshot strips hidden HvacHoursSinceLastService while exposing TUR-001-HVAC-HRS
+        // BL-135 Phase 2: HvacHoursSinceLastService remains a public CMMS runtime hour-meter for InspectionTrackerCatalog
         var snap = ScadaSnapshotProjector.Project(nextWorld, res.EmittedEvents, []);
-        Assert.Equal(0.0, snap.TurbineFleet.Turbines[0].HvacHoursSinceLastService);
+        Assert.Equal(1.75, snap.TurbineFleet.Turbines[0].HvacHoursSinceLastService, precision: 3);
         var hvacSensor = ScadaSensorStatusBuilder.FindSensorById(snap, "TUR-001-HVAC-HRS");
         Assert.NotNull(hvacSensor);
         Assert.Equal("1.0 hr", hvacSensor!.CurrentValueDisplay);

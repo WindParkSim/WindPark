@@ -42,21 +42,26 @@ public sealed class Wave3LightningAndLpsTests
             CancellationToken.None);
         world = out1.StatePatch!(world);
         var t1 = world.TurbineFleet.Turbines[0];
+        var t1Internal = world.SafeDomainInternal.GetTurbine("TUR-001");
         Assert.Equal(1, t1.SafeTelemetry.LightningStrikeCount);
-        Assert.True(t1.LpsReceptorIntegrityPct < 100.0 && t1.LpsReceptorIntegrityPct >= 55.0);
+        Assert.True(t1Internal.LpsReceptorIntegrityPct < 100.0 && t1Internal.LpsReceptorIntegrityPct >= 55.0);
         Assert.False(t1.GroundFaultAlarm);
         Assert.Contains(out1.EmittedEvents, e => e.AlarmCode == "LPS-101" && e.TargetEntityId == "TUR-001");
 
         // 2. Repeated uninspected strikes drop hidden LPS below 55% -> LPS-201 surge trip!
-        var degradedTurbines = world.TurbineFleet.Turbines.ToList();
-        degradedTurbines[0] = degradedTurbines[0] with { LpsReceptorIntegrityPct = 58.0 };
-        world = world with { TurbineFleet = world.TurbineFleet with { Turbines = degradedTurbines } };
+        world = world with
+        {
+            DomainInternal = world.SafeDomainInternal.WithTurbine(
+                "TUR-001",
+                t1Internal with { LpsReceptorIntegrityPct = 58.0 })
+        };
 
         var out2 = await engine.ExecuteTickAsync(
             new EngineTickInput(2, 5, world, [], [MakeStrikeEvent(2)], new DeterministicRng(75029UL, "turbine-subsystems", 2)),
             CancellationToken.None);
         world = out2.StatePatch!(world);
         var t2 = world.TurbineFleet.Turbines[0];
+        var t2Internal = world.SafeDomainInternal.GetTurbine("TUR-001");
         Assert.Equal(2, t2.SafeTelemetry.LightningStrikeCount);
         Assert.True(t2.GroundFaultAlarm);
         Assert.False(t2.SafeTelemetry.LpsIntact);
@@ -65,16 +70,23 @@ public sealed class Wave3LightningAndLpsTests
         // 3. Compromised LPS (< 25%) suffers shattered blade tip (SubsurfaceDelaminationLatent + LEE jump + LPS-401/FIRE-901)!
         double leeBeforeCritical = t2.SafeTelemetry.LeadingEdgeErosionPct;
         var compromisedTurbines = world.TurbineFleet.Turbines.ToList();
-        compromisedTurbines[0] = compromisedTurbines[0] with { LpsReceptorIntegrityPct = 28.0, GroundFaultAlarm = false, BreakerClosed = true };
-        world = world with { TurbineFleet = world.TurbineFleet with { Turbines = compromisedTurbines } };
+        compromisedTurbines[0] = compromisedTurbines[0] with { GroundFaultAlarm = false, BreakerClosed = true };
+        world = world with
+        {
+            TurbineFleet = world.TurbineFleet with { Turbines = compromisedTurbines },
+            DomainInternal = world.SafeDomainInternal.WithTurbine(
+                "TUR-001",
+                t2Internal with { LpsReceptorIntegrityPct = 28.0 })
+        };
 
         var out3 = await engine.ExecuteTickAsync(
             new EngineTickInput(3, 5, world, [], [MakeStrikeEvent(3)], new DeterministicRng(75029UL, "turbine-subsystems", 3)),
             CancellationToken.None);
         world = out3.StatePatch!(world);
         var t3 = world.TurbineFleet.Turbines[0];
+        var t3Internal = world.SafeDomainInternal.GetTurbine("TUR-001");
         Assert.Equal(3, t3.SafeTelemetry.LightningStrikeCount);
-        Assert.True(t3.SubsurfaceDelaminationLatent);
+        Assert.True(t3Internal.SubsurfaceDelaminationLatent);
         Assert.True(t3.SafeTelemetry.LeadingEdgeErosionPct >= leeBeforeCritical + 24.0);
         Assert.Contains(out3.EmittedEvents, e => e.AlarmCode is "LPS-401" or "FIRE-901" && e.TargetEntityId == "TUR-001");
 
@@ -99,8 +111,9 @@ public sealed class Wave3LightningAndLpsTests
         var out4 = await engine.ExecuteTickAsync(
             new EngineTickInput(4, 5, world, [], [complianceDone], new DeterministicRng(75029UL, "turbine-subsystems", 4)),
             CancellationToken.None);
-        var tRefurb = out4.StatePatch!(world).TurbineFleet.Turbines[0];
-        Assert.Equal(100.0, tRefurb.LpsReceptorIntegrityPct);
+        var refurbWorld = out4.StatePatch!(world);
+        var tRefurb = refurbWorld.TurbineFleet.Turbines[0];
+        Assert.Equal(100.0, refurbWorld.SafeDomainInternal.GetTurbine("TUR-001").LpsReceptorIntegrityPct);
         Assert.True(tRefurb.SafeTelemetry.LpsIntact);
         Assert.Contains(out4.EmittedEvents, e => e.AlarmCode == "LPS-102" && e.TargetEntityId == "TUR-001");
     }

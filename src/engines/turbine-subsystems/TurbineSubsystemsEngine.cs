@@ -52,6 +52,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         var events = new List<EventEnvelope>();
         var childSupervision = new List<SubsystemSupervisionRecord>();
         var updatedTurbines = new List<TurbineUnitState>(input.ReadOnlyWorld.TurbineFleet.Turbines.Count);
+        var nextTurbinesInternal = new Dictionary<string, TurbineInternalState>(
+            input.ReadOnlyWorld.TurbineFleet.Turbines.Count + 2,
+            StringComparer.OrdinalIgnoreCase);
         var weather = input.ReadOnlyWorld.WeatherSite;
         bool parkTurbinesNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES")
             || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
@@ -65,9 +68,17 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 : new TurbineWindSample(weather.FreeStreamWindSpeedMps, 0.0, 0.1, 0.0);
 
             var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
+            var turbineInternal = ResolveEffectiveTurbineInternal(input.ReadOnlyWorld, turbine);
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
-            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(turbine, input, weather, events, caps, _turbineModels);
+            TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(
+                turbine,
+                ref turbineInternal,
+                input,
+                weather,
+                events,
+                caps,
+                _turbineModels);
 
             // BL-081 Step 5: Heavy-Braking Plant Emergency Spin-Down / Park (~2x faster with accelerated brake & rotor wear; zero E-Stop lockout, zero yaw change, strict LOTO preservation).
             if (parkTurbinesNow)
@@ -192,6 +203,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
             nextTurbine = EvaluateOperationalStateAndTelemetry(
                 nextTurbine,
+                ref turbineInternal,
                 localWind,
                 weather,
                 input.ReadOnlyWorld.PlantBessGrid.PlantPosture,
@@ -208,6 +220,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
             nextTurbine = EvaluateStormYawBackupStep(
                 nextTurbine,
+                ref turbineInternal,
                 localWind,
                 weather,
                 input.ReadOnlyWorld.PlantBessGrid.AuxBusSource,
@@ -277,6 +290,15 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 input.Rng.DeriveSubstream($"{turbine.TurbineId}-compliance"),
                 events);
 
+            nextTurbinesInternal[nextTurbine.TurbineId] = turbineInternal;
+            nextTurbine = nextTurbine with
+            {
+                BearingMicroPittingStage = turbineInternal.BearingMicroPittingStage,
+                YawBackupBatteryHealthPct = turbineInternal.YawBackupBatteryHealthPct,
+                SubsurfaceDelaminationLatent = turbineInternal.SubsurfaceDelaminationLatent,
+                PitchSealSeepageRate = turbineInternal.PitchSealSeepageRate,
+                LpsReceptorIntegrityPct = turbineInternal.LpsReceptorIntegrityPct
+            };
             updatedTurbines.Add(nextTurbine);
         }
 
@@ -485,6 +507,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 LastComplianceInspectionDay: currentDay,
                 NextComplianceDueDay: currentDay + ComplianceIntervalDays,
                 Sensors: initialSensors));
+            nextTurbinesInternal[turbineId] = TurbineInternalState.Default;
         }
 
         // BL-060: Upgrade existing commissioned turbine in-place upon TURBINE_REPOWERED, resetting pad wear and
@@ -560,6 +583,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 LastLpsCheckDay: currentDay,
                 LpsReceptorIntegrityPct: 100.0,
                 CustomName: prevUnit.CustomName);
+            nextTurbinesInternal[prevUnit.TurbineId] = TurbineInternalState.Default;
         }
 
         var nextFleet = input.ReadOnlyWorld.TurbineFleet with
@@ -573,9 +597,49 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             OwnerEngine: EngineId,
             ProducedAtTick: input.Tick,
             DeliverAtTick: input.Tick + SimulatedLatencyTicks,
-            StatePatch: world => world with { TurbineFleet = nextFleet },
+            StatePatch: world => world with
+            {
+                TurbineFleet = nextFleet,
+                DomainInternal = world.SafeDomainInternal with
+                {
+                    Tick = input.Tick,
+                    Turbines = nextTurbinesInternal
+                }
+            },
             EmittedEvents: events,
             ChildSupervisionRecords: childSupervision);
+    }
+
+    private static TurbineInternalState ResolveEffectiveTurbineInternal(
+        SimulationWorldState world,
+        TurbineUnitState turbine)
+    {
+        var dom = world.DomainInternal;
+        var fromDom = dom?.GetTurbine(turbine.TurbineId);
+        bool hasEntry = dom?.Turbines is not null
+            && (dom.Turbines.ContainsKey(turbine.TurbineId)
+                || dom.Turbines.Keys.Any(k => string.Equals(k, turbine.TurbineId, StringComparison.OrdinalIgnoreCase)));
+        if (!hasEntry || fromDom is null)
+        {
+            return new TurbineInternalState(
+                BearingMicroPittingStage: turbine.BearingMicroPittingStage,
+                YawBackupBatteryHealthPct: turbine.YawBackupBatteryHealthPct,
+                SubsurfaceDelaminationLatent: turbine.SubsurfaceDelaminationLatent,
+                PitchSealSeepageRate: turbine.PitchSealSeepageRate,
+                LpsReceptorIntegrityPct: turbine.LpsReceptorIntegrityPct);
+        }
+
+        return new TurbineInternalState(
+            BearingMicroPittingStage: Math.Abs(fromDom.BearingMicroPittingStage) <= 1e-6 && Math.Abs(turbine.BearingMicroPittingStage) > 1e-6
+                ? turbine.BearingMicroPittingStage : fromDom.BearingMicroPittingStage,
+            YawBackupBatteryHealthPct: Math.Abs(fromDom.YawBackupBatteryHealthPct - 100.0) <= 1e-6 && Math.Abs(turbine.YawBackupBatteryHealthPct - 100.0) > 1e-6
+                ? turbine.YawBackupBatteryHealthPct : fromDom.YawBackupBatteryHealthPct,
+            SubsurfaceDelaminationLatent: !fromDom.SubsurfaceDelaminationLatent && turbine.SubsurfaceDelaminationLatent
+                ? true : fromDom.SubsurfaceDelaminationLatent,
+            PitchSealSeepageRate: Math.Abs(fromDom.PitchSealSeepageRate) <= 1e-6 && Math.Abs(turbine.PitchSealSeepageRate) > 1e-6
+                ? turbine.PitchSealSeepageRate : fromDom.PitchSealSeepageRate,
+            LpsReceptorIntegrityPct: Math.Abs(fromDom.LpsReceptorIntegrityPct - 100.0) <= 1e-6 && Math.Abs(turbine.LpsReceptorIntegrityPct - 100.0) > 1e-6
+                ? turbine.LpsReceptorIntegrityPct : fromDom.LpsReceptorIntegrityPct);
     }
 
     private TurbineModelCapabilities ResolveModelCapabilities(string modelId, DrivetrainArchetype archetype) =>

@@ -322,7 +322,42 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                         "SENTINEL_SURFACE_TEXT",
                         false)
                 ]
-            }
+            },
+            DomainInternal = new DomainInternalState(
+                SchemaVersion: "0.5.0",
+                Tick: 1,
+                VisibilityClassification: "INTERNAL_ONLY",
+                Weather: new WeatherInternalState(
+                    InternalWeatherQueue:
+                    [
+                        new ScheduledWeatherQueueEntry(
+                            EntryId: "SENTINEL_DOMAIN_WX_QUEUE",
+                            HazardKind: NwsWeatherHazardKind.TORNADO,
+                            SourceEventOrWrenchId: "SENTINEL_DOMAIN_SECRET_FRONT",
+                            IsMajorStorm: true,
+                            StartTick: 600,
+                            EndTick: 660,
+                            PeakWindMps: 30.0,
+                            PeakGustMps: 38.0,
+                            PeakPrecipMmph: 22.0,
+                            TempDeltaC: -8.0,
+                            HumidityPct: 95.0,
+                            CloudCoverPct: 100.0)
+                    ],
+                    SynopticWindOffsetMps: 1.234567),
+                PlantBessGrid: new PlantBessGridInternalState(
+                    DieselHealthPct: 33.333,
+                    DieselLifespanPct: 22.222,
+                    DemandNoiseOffsetRatio: 0.03987),
+                Turbines: new Dictionary<string, TurbineInternalState>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [t0.TurbineId] = new TurbineInternalState(
+                        BearingMicroPittingStage: 0.666,
+                        YawBackupBatteryHealthPct: 44.444,
+                        SubsurfaceDelaminationLatent: true,
+                        PitchSealSeepageRate: 0.1919,
+                        LpsReceptorIntegrityPct: 51.515)
+                })
         };
 
         var chaosEvent = new EventEnvelope(
@@ -338,18 +373,26 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         // Zero sentinel leakage into player-facing SCADA JSON
         Assert.DoesNotContain("SENTINEL_INTERNAL_WX_QUEUE", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_SECRET_FRONT", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_DOMAIN_WX_QUEUE", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("SENTINEL_DOMAIN_SECRET_FRONT", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_TRUE_ROOT_CAUSE", snapJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("SENTINEL_CHAOS_ALARM_TEXT", snapJson, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("77.777", snapJson, StringComparison.Ordinal);
-        Assert.DoesNotContain("88.888", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("domainInternal", snapJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("1.234567", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("33.333", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("22.222", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.03987", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("0.666", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("44.444", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("0.1919", snapJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("51.515", snapJson, StringComparison.Ordinal);
         Assert.DoesNotContain("999.123", snapJson, StringComparison.Ordinal);
 
-        // Verify projected turbine fields are stripped cleanly while live world remains unmutated
+        // Public CMMS runtime hour-meters remain intact for InspectionTrackerCatalog (fixing live 0 hr run bug),
+        // while hidden wear/health fields are strictly stripped!
         var projT0 = snapshot.TurbineFleet.Turbines[0];
-        Assert.Equal(0.0, projT0.BladeHeaterHoursSinceService);
-        Assert.Equal(0.0, projT0.HvacHoursSinceLastService);
+        Assert.Equal(77.777, projT0.BladeHeaterHoursSinceService, 3);
+        Assert.Equal(88.888, projT0.HvacHoursSinceLastService, 3);
         Assert.Equal(0.0, projT0.BearingMicroPittingStage);
         Assert.Equal(100.0, projT0.YawBackupBatteryHealthPct);
         Assert.Null(snapshot.WeatherSite.InternalWeatherQueue);
@@ -414,19 +457,19 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.Equal(continuousFinal.Tick, resumedFinal.Tick);
         Assert.Equal(continuousFinal.TurbineFleet.Turbines.Count, resumedFinal.TurbineFleet.Turbines.Count);
 
-        // Bounded trajectory parity guard: WeatherSiteEngine currently holds unpersisted synoptic/gust/diurnal
-        // private fields (causing ~0.10 m/s wind drift over 10 ticks on reload). Once BL-135 Phase 2 / BL-136
-        // moves those into WeatherInternalState, tighten these tolerances to exact equality (6 decimal places).
-        Assert.InRange(
-            Math.Abs(continuousFinal.WeatherSite.FreeStreamWindSpeedMps - resumedFinal.WeatherSite.FreeStreamWindSpeedMps),
-            0.0, 0.5);
-        Assert.InRange(
-            Math.Abs(continuousFinal.PlantBessGrid.CashBalanceUsd - resumedFinal.PlantBessGrid.CashBalanceUsd),
-            0.0, 250.0);
+        // Exact zero-drift trajectory parity (BL-135 Phase 2): all 10 WeatherSiteEngine synoptic/gust/diurnal/front
+        // fields and PlantBessGridEngine demand noise are persisted in DomainInternalState!
+        Assert.Equal(continuousFinal.WeatherSite.FreeStreamWindSpeedMps, resumedFinal.WeatherSite.FreeStreamWindSpeedMps, 6);
+        Assert.Equal(continuousFinal.WeatherSite.GustWindSpeedMps, resumedFinal.WeatherSite.GustWindSpeedMps, 6);
+        Assert.Equal(continuousFinal.WeatherSite.WindDirectionDeg, resumedFinal.WeatherSite.WindDirectionDeg, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.SpotPriceUsdPerMwh, resumedFinal.PlantBessGrid.SpotPriceUsdPerMwh, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.PoiExportMw, resumedFinal.PlantBessGrid.PoiExportMw, 6);
+        Assert.Equal(continuousFinal.PlantBessGrid.CashBalanceUsd, resumedFinal.PlantBessGrid.CashBalanceUsd, 6);
         for (int i = 0; i < continuousFinal.TurbineFleet.Turbines.Count; i++)
         {
             Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].OperationalState, resumedFinal.TurbineFleet.Turbines[i].OperationalState);
             Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].BreakerClosed, resumedFinal.TurbineFleet.Turbines[i].BreakerClosed);
+            Assert.Equal(continuousFinal.TurbineFleet.Turbines[i].ActivePowerMw, resumedFinal.TurbineFleet.Turbines[i].ActivePowerMw, 6);
         }
     }
 
