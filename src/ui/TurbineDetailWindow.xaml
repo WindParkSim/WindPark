@@ -1004,7 +1004,7 @@
 
             <!-- TAB 7: DEDICATED UNIT ALARMS (BL-098 / BL-093 UNIFIED LONG CARDS) -->
             <TabItem x:Name="WP_TDET_TAB_ALARMS"
-                     debug:DebugTag.Info="[WP-TDET-TAB-ALARMS] Tab 7: Active SCADA Alarms Targeting This Turbine (Unified Long Alarm Cards)">
+                     debug:DebugTag.Info="[WP-TDET-TAB-ALARMS] Tab 7: Active &amp; Historical SCADA Alarms Targeting This Turbine (Unified Long Alarm Cards)">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding AlarmsTabHeader}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -1013,11 +1013,28 @@
                 </TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="10">
                     <Border x:Name="WP_TDET_UNIT_ALARMS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="10"
-                            debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-CARD] Active SCADA Alarms Targeting This Turbine">
+                            debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-CARD] Active &amp; Historical SCADA Alarms Targeting This Turbine">
                         <StackPanel>
-                            <TextBlock Text="ACTIVE UNIT ALARMS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="UNIT ALARMS" Style="{StaticResource ScadaCardHeaderTextStyle}" VerticalAlignment="Center" />
+                                <CheckBox x:Name="WP_TDET_ALARMS_HIDE_HISTORY"
+                                          Grid.Column="2"
+                                          Style="{StaticResource ScadaCheckBoxStyle}"
+                                          Content="Hide History"
+                                          IsChecked="{Binding HideAlarmHistory}"
+                                          Foreground="{StaticResource ScadaNominalBrush}"
+                                          FontSize="11"
+                                          VerticalAlignment="Center"
+                                          debug:DebugTag.PlayerTip="Hide acknowledged alarm history and show only active unacknowledged alarms"
+                                          debug:DebugTag.Info="[WP-TDET-ALARMS-HIDE-HISTORY] Toggle Visibility Of Acknowledged Historical Alarms For This Turbine" />
+                            </Grid>
                             <Border x:Name="WP_TDET_UNIT_ALARMS_EMPTY" Visibility="{Binding UnitAlarmsEmptyVisibility}" Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="12">
-                                <TextBlock Text="No active SCADA alarms on this turbine." FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding UnitAlarmsEmptyText}" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" />
                             </Border>
                             <ItemsControl x:Name="WP_TDET_UNIT_ALARMS_LIST" ItemsSource="{Binding UnitActiveAlarms}"
                                           debug:DebugTag.Info="[WP-TDET-UNIT-ALARMS-LIST] Active Unit SCADA Alarms (Unified Long L2 + H1, Option A Read-Only)">

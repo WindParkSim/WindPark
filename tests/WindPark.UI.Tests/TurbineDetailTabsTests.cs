@@ -149,6 +149,72 @@ public sealed class TurbineDetailTabsTests
                 vm.SelectedTabIndex = TurbineDetailViewModel.WorkOrdersTabIndex;
                 var rtbWos = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out(captureDir, "bl098-880-workorders-tab.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbWos, "TurbineDetailWindow 880px Work Orders Tab");
+
+                // 6. Hide History checkbox behavior: checked by default (unacknowledged only); unchecked shows true timeline
+                // while tab pip and counter strictly reflect active unacknowledged alarms only.
+                Assert.True(vm.HideAlarmHistory);
+                var histOlder = new AcknowledgedAlarmRecord(
+                    Alarm: new EventEnvelope(
+                        EventId: "ev-hist-old",
+                        Tick: Math.Max(0, baseSnap.Tick - 20),
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: uid,
+                        EventType: "YAW_CABLE_UNTWIST_STARTED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "YAW-103",
+                        Summary: "Down-tower cable untwist started."),
+                    AcknowledgedAtTick: Math.Max(0, baseSnap.Tick - 15));
+                var histNewest = new AcknowledgedAlarmRecord(
+                    Alarm: new EventEnvelope(
+                        EventId: "ev-hist-new",
+                        Tick: baseSnap.Tick + 10,
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: uid,
+                        EventType: "YAW_CABLE_UNTWIST_COMPLETED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "YAW-104",
+                        Summary: "Down-tower cable untwist complete (0.00 turns)."),
+                    AcknowledgedAtTick: baseSnap.Tick + 12);
+
+                var mixedSnap = populatedSnap with
+                {
+                    Tick = baseSnap.Tick + 15,
+                    AcknowledgedAlarms = [histOlder, histNewest]
+                };
+                vm.ApplySnapshot(mixedSnap);
+
+                // Checked (default): only the 2 active unacknowledged alarms appear
+                Assert.Equal(2, vm.UnitActiveAlarms.Count);
+                Assert.Equal(2, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
+
+                // Unchecked: all 4 alarms appear in chronological order (newest tick first), but tab badge & pip stay at 2!
+                vm.HideAlarmHistory = false;
+                Assert.Equal(4, vm.UnitActiveAlarms.Count);
+                Assert.Equal(["YAW-104", "GEAR-201", "YAW-401", "YAW-103"], vm.UnitActiveAlarms.Select(a => a.AlarmCode).ToArray());
+                Assert.Equal(2, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms (2)", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
+
+                vm.SelectedTabIndex = TurbineDetailViewModel.AlarmsTabIndex;
+                var rtbHistory = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out(captureDir, "bl098-880-alarms-with-history.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbHistory, "TurbineDetailWindow 880px Alarms Tab With History");
+
+                // 0 active alarms + 2 historical alarms: tab pip stays hidden and header stays "Alarms" even when history is shown!
+                var historyOnlySnap = mixedSnap with { ActiveAlarms = [] };
+                vm.ApplySnapshot(historyOnlySnap);
+                Assert.Equal(0, vm.ActiveUnitAlarmCount);
+                Assert.Equal("Alarms", vm.AlarmsTabHeader);
+                Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);
+                Assert.Equal(2, vm.UnitActiveAlarms.Count);
+                Assert.Equal(Visibility.Collapsed, vm.UnitAlarmsEmptyVisibility);
+
+                vm.HideAlarmHistory = true;
+                Assert.Empty(vm.UnitActiveAlarms);
+                Assert.Equal(Visibility.Visible, vm.UnitAlarmsEmptyVisibility);
             }
             finally
             {

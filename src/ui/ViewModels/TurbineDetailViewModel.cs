@@ -224,6 +224,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
+    private bool _hideAlarmHistory = true;
     private bool _isEditingCustomName;
     private string _customNameDraft = string.Empty;
     private string? _pendingCustomName;
@@ -595,11 +596,30 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
     public Brush ActiveUnitAlarmBadgeBrush { get => _activeUnitAlarmBadgeBrush; private set => SetProperty(ref _activeUnitAlarmBadgeBrush, value); }
     public int OpenUnitWorkOrderCount => UnitOpenWorkOrders.Count;
-    public string AlarmsTabHeader => UnitActiveAlarms.Count > 0 ? $"Alarms ({UnitActiveAlarms.Count})" : "Alarms";
+    public bool HideAlarmHistory
+    {
+        get => _hideAlarmHistory;
+        set
+        {
+            if (SetProperty(ref _hideAlarmHistory, value))
+            {
+                OnPropertyChanged(nameof(UnitAlarmsEmptyText));
+                var unit = _lastSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+                if (unit is not null)
+                {
+                    RefreshUnitAlarmsAndWorkOrders(_lastSnapshot, unit);
+                }
+            }
+        }
+    }
+    public string AlarmsTabHeader => ActiveUnitAlarmCount > 0 ? $"Alarms ({ActiveUnitAlarmCount})" : "Alarms";
     public string WorkOrdersTabHeader => UnitOpenWorkOrders.Count > 0 ? $"Work Orders ({UnitOpenWorkOrders.Count})" : "Work Orders";
-    public Visibility AlarmsTabAlertVisibility => UnitActiveAlarms.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility AlarmsTabAlertVisibility => ActiveUnitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Brush AlarmsTabAlertBrush => ActiveUnitAlarmBadgeBrush;
     public Visibility UnitAlarmsEmptyVisibility => UnitActiveAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string UnitAlarmsEmptyText => _hideAlarmHistory
+        ? "No active SCADA alarms on this turbine."
+        : "No active or historical SCADA alarms on this turbine.";
     public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
     public double CurveLocalWindMps { get => _curveLocalWindMps; private set => SetProperty(ref _curveLocalWindMps, value); }
