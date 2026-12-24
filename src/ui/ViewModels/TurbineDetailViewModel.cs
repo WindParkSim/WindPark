@@ -674,18 +674,28 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public Visibility MaintenanceTabAlertVisibility { get => _maintenanceTabAlertVisibility; private set => SetProperty(ref _maintenanceTabAlertVisibility, value); }
     public Brush MaintenanceTabAlertBrush { get => _maintenanceTabAlertBrush; private set => SetProperty(ref _maintenanceTabAlertBrush, value); }
 
+    private volatile bool _cleanedUp;
+
     public void Cleanup()
     {
+        _cleanedUp = true;
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
     }
 
     private void OnActionButtonStatesChanged()
     {
+        if (_cleanedUp) return;
         var disp = Application.Current?.Dispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
-            disp.BeginInvoke(() => ApplySnapshot(_lastSnapshot));
+            disp.BeginInvoke(() =>
+            {
+                if (!_cleanedUp)
+                {
+                    ApplySnapshot(_lastSnapshot);
+                }
+            });
             return;
         }
         ApplySnapshot(_lastSnapshot);
