@@ -282,4 +282,40 @@ public sealed class UiSnapshotCoalescerAndMimicPerfTests
             Assert.NotSame(logicalRoot, hostCanvas.Children[0]);
         });
     }
+
+    [Fact]
+    public async Task WpfTestStaRunner_SerializesConcurrentCallers_PreventingNestedBackgroundPumpReentrancy()
+    {
+        using var thread1Inside = new ManualResetEventSlim(false);
+        using var thread2Attempted = new ManualResetEventSlim(false);
+        int inNestedPump = 0;
+        bool reentered = false;
+
+        var task1 = Task.Run(() => WpfTestStaRunner.Run(() =>
+        {
+            Volatile.Write(ref inNestedPump, 1);
+            thread1Inside.Set();
+
+            // Wait briefly for the competing thread to enter WpfTestStaRunner.Run before pumping
+            // a nested Background frame (which would previously allow a Normal-priority re-entry).
+            thread2Attempted.Wait(TimeSpan.FromSeconds(2));
+            Thread.Sleep(25);
+            Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+
+            Volatile.Write(ref inNestedPump, 0);
+        }));
+
+        var task2 = Task.Run(() =>
+        {
+            Assert.True(thread1Inside.Wait(TimeSpan.FromSeconds(5)));
+            thread2Attempted.Set();
+            WpfTestStaRunner.Run(() =>
+            {
+                reentered = Volatile.Read(ref inNestedPump) != 0;
+            });
+        });
+
+        await Task.WhenAll(task1, task2).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(reentered, "Parallel WpfTestStaRunner.Run call re-entered an active nested DispatcherPriority.Background pump.");
+    }
 }
