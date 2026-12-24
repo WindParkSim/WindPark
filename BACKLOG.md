@@ -11,9 +11,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 *(Hard prerequisites appear in `Flags / Deps` below; completed waves and 76 archived milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md).)*
 
-- **Workforce, Maintenance & Turbine Wear:** `BL-110` (Crew Experience & Recruitment) ↔ `BL-111` (Yaw Brake/Motor) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` (Turbine Bearings); `BL-108` (Economy/Contracts) shares payroll/OpEx tuning.
-- **Blackout, Switchyard & Diesel Aux:** `BL-107` (HV Breaker Timing/Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-120` (`UPS-001` Breaker & LOTO) ↔ `BL-127` (Zero-Crew `AUX-403` Dark-Blackout Recovery) ↔ `BL-133` (Buildable `UPS-001`/`ATS-001`/`GEN-001`, Sensor-Verified Control Power & 3-Mode Controls).
-- **Alarms, Sensors & Dashboards:** `BL-115` (Sensor Matrix Cascading Filters & `GEN-001` Parity) → `BL-116` (Diesel Sensors) · `BL-093` (Alarm Cards Mock-up) → `BL-094` (`SensorDetailWindow`) → `BL-099` (Custom Dashboards) + `BL-098` (`TurbineDetailWindow` Tabs).
+- **Foundational Architecture Refactor (Execute First):** `BL-135` (Phase 1 Sensor Descriptors -> Phase 2 Compile-Time `*InternalState` Firewall -> Phase 3 Canonical Sub-Records & Lockout Bitmask) is a prerequisite ahead of Sensors/Dashboards (`BL-094` → `BL-099`), Aux Power/Blackout (`BL-120`, `BL-127`, `BL-133`), and Yaw/Bearings/Burnout (`BL-134`, `BL-111`, `BL-112`, `BL-114`).
+- **Workforce, Maintenance & Turbine Wear:** `BL-135` → `BL-134` (Realistic Yaw Slew & Alignment) → `BL-111` (Yaw Brake/Motor, after `BL-110`) · `BL-110` (Crew Experience & Recruitment) ↔ `BL-112` (Hidden Burnout) ↔ `BL-114` (Turbine Bearings); `BL-108` (Economy/Contracts) shares payroll/OpEx tuning.
+- **Blackout, Switchyard & Diesel Aux:** `BL-107` (HV Breaker Timing/Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-135` → `BL-120` (`UPS-001` Breaker & LOTO) ↔ `BL-127` (Zero-Crew `AUX-403` Dark-Blackout Recovery) ↔ `BL-133` (Buildable `UPS-001`/`ATS-001`/`GEN-001`, Sensor-Verified Control Power & 3-Mode Controls).
+- **Alarms, Sensors & Dashboards:** `BL-115` (Sensor Matrix Cascading Filters & `GEN-001` Parity) → `BL-116` (Diesel Sensors) · `BL-093` (Alarm Cards Mock-up) + `BL-135` → `BL-094` (`SensorDetailWindow`) → `BL-099` (Custom Dashboards) + `BL-098` (`TurbineDetailWindow` Tabs).
 - **UI Walkthrough, Help & Catalog Parity:** `BL-090` (Tooltip Revisit) · `BL-083` (`HOLD`: Help Hub — keep XAML `x:Name` & `UiWalkthroughCatalog` parity); `BL-088` (Event/Wrench Catalog Audit).
 
 ---
@@ -24,26 +25,27 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (22)
+## 📋 Planned (23)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-135`](docs/backlog/BL-135.md) | 🔴 Critical | High | **Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation** | — |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
-| [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | — |
+| [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | Deps: `BL-135` |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | — |
-| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093` |
+| [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093`, `BL-135` |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** | — |
-| [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-110` |
-| [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | — |
-| [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | — |
+| [`BL-111`](docs/backlog/BL-111.md) | 🔵 Medium | Medium | **Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle** | Deps: `BL-110`, `BL-135` |
+| [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** | Deps: `BL-135` |
+| [`BL-114`](docs/backlog/BL-114.md) | 🔵 Medium | High | **Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking** | Deps: `BL-135` |
 | [`BL-119`](docs/backlog/BL-119.md) | 🔵 Medium | High | **Test Coverage Audit & Cross-Component Integration Test Suite Refinement** | — |
-| [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** | — |
+| [`BL-120`](docs/backlog/BL-120.md) | 🔵 Medium | Medium | **Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades** | Deps: `BL-135` |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** | — |
-| [`BL-133`](docs/backlog/BL-133.md) | 🔵 Medium | High | **Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps** | — |
-| [`BL-134`](docs/backlog/BL-134.md) | 🔵 Medium | Medium | **Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment** | — |
+| [`BL-133`](docs/backlog/BL-133.md) | 🔵 Medium | High | **Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps** | Deps: `BL-135` |
+| [`BL-134`](docs/backlog/BL-134.md) | 🔵 Medium | Medium | **Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment** | Deps: `BL-135` |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |
