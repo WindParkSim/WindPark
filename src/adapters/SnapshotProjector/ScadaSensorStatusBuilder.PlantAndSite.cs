@@ -23,8 +23,7 @@ public static partial class ScadaSensorStatusBuilder
         var plantHealthMap = SensorCatalog.EnsureAllPlantSensors(plant.SensorHealth, day, subTel.SafeRacks, includePoiDlr: hasPoiDlr)
             .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
 
-        var wxHealthMap = SensorCatalog.EnsureAllWeatherSensors(wx.SensorHealth, day)
-            .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
+        var wxHealthMap = BuildHealthMapFast(wx.SensorHealth);
         var assetsById = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
             .ToDictionary(static a => a.AssetId, StringComparer.OrdinalIgnoreCase);
         assetsById.TryGetValue("FDR-001", out var feederAAsset);
@@ -830,232 +829,20 @@ public static partial class ScadaSensorStatusBuilder
             valDisplay: bessIdsLbl,
             plantHealthMap));
 
-        // --- SITE-WIDE WEATHER & METEOROLOGICAL MONITORS (STRICTLY SINGLE-VALUE) ---
-        var windLevel = wx.FreeStreamWindSpeedMps >= 22.0
-            ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.FreeStreamWindSpeedMps >= 14.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-
-        list.Add(MakeSensor(
-            "MET-001-ANEM-90", "Weather",
-            "Met Mast #1 Hub Wind Speed (90m)",
-            windLevel, windLevel.ToString(),
-            baseMs: 860, jitterMs: 120, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.FreeStreamWindSpeedMps,
-            valDisplay: $"{wx.FreeStreamWindSpeedMps:F1} m/s",
-            wxHealthMap));
-
-        list.Add(MakeSensor(
-            "MET-001-VANE-90", "Weather",
-            "Met Mast #1 Hub Wind Direction Vane",
-            ScadaSensorHealthLevel.ONLINE, "ONLINE",
-            baseMs: 870, jitterMs: 120, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.WindDirectionDeg,
-            valDisplay: $"{wx.WindDirectionDeg:F0}°",
-            wxHealthMap));
-
-        const double shearExponent = 0.14;
-        double lowerWindMps = wx.FreeStreamWindSpeedMps * Math.Pow(40.0 / 90.0, shearExponent);
-        var lowerWindLevel = windLevel == ScadaSensorHealthLevel.CRITICAL
-            ? ScadaSensorHealthLevel.WARNING
-            : ScadaSensorHealthLevel.ONLINE;
-        list.Add(MakeSensor(
-            "MET-001-ANEM-40", "Weather",
-            "Met Mast #1 Lower Wind Speed (40m)",
-            lowerWindLevel, lowerWindLevel.ToString(),
-            baseMs: 910, jitterMs: 125, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: lowerWindMps,
-            valDisplay: $"{lowerWindMps:F1} m/s",
-            wxHealthMap));
-
-        list.Add(MakeSensor(
-            "MET-002-LIDAR", "Weather",
-            "Site LiDAR Mean Wind Speed Profiler",
-            windLevel, windLevel.ToString(),
-            baseMs: 2_420, jitterMs: 380, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-002",
-            numericVal: wx.FreeStreamWindSpeedMps,
-            valDisplay: $"{wx.FreeStreamWindSpeedMps:F1} m/s",
-            wxHealthMap));
-
-        var gustLevel = wx.GustWindSpeedMps >= 26.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.GustWindSpeedMps >= 18.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-002-GUST", "Weather",
-            "Site LiDAR Peak Wind Gust Sensor",
-            gustLevel, gustLevel.ToString(),
-            baseMs: 2_450, jitterMs: 380, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-002",
-            numericVal: wx.GustWindSpeedMps,
-            valDisplay: $"{wx.GustWindSpeedMps:F1} m/s",
-            wxHealthMap));
-
-        var atmoTempLevel = wx.AmbientTempC >= 45.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.AmbientTempC >= 35.0 || wx.AmbientTempC <= -15.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-TEMP", "Weather",
-            "Site Ambient Air Temperature Probe",
-            atmoTempLevel, atmoTempLevel.ToString(),
-            baseMs: 4_180, jitterMs: 540, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.AmbientTempC,
-            valDisplay: $"{wx.AmbientTempC:F1} °C",
-            wxHealthMap));
-
-        double baroHpa = Math.Round(1013.25 - (wx.PrecipitationMmph * 0.9) - Math.Max(0.0, (wx.FreeStreamWindSpeedMps - 10.0) * 0.6), 1);
-        var baroLevel = baroHpa <= 965.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (baroHpa <= 985.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-BARO", "Weather",
-            "Site Barometric Pressure Sensor",
-            baroLevel, baroLevel.ToString(),
-            baseMs: 4_220, jitterMs: 520, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: baroHpa,
-            valDisplay: $"{baroHpa:F1} hPa",
-            wxHealthMap));
-
-        var humidLevel = wx.RelativeHumidityPct >= 96.0 ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.RelativeHumidityPct >= 88.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-HUMID", "Weather",
-            "Site Relative Humidity Hygrometer",
-            humidLevel, humidLevel.ToString(),
-            baseMs: 4_260, jitterMs: 520, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.RelativeHumidityPct,
-            valDisplay: $"{wx.RelativeHumidityPct:F0}%",
-            wxHealthMap));
-
-        var densLevel = wx.AirDensityKgM3 <= 0.95 ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.AirDensityKgM3 <= 1.05 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-DENS", "Weather",
-            "Site Air Density Transmitter",
-            densLevel, densLevel.ToString(),
-            baseMs: 4_300, jitterMs: 520, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.AirDensityKgM3,
-            valDisplay: $"{wx.AirDensityKgM3:F3} kg/m³",
-            wxHealthMap));
-
-        double avianPct = Math.Round(wx.AvianFlockActivityRatio * 100.0, 1);
-        var avianLevel = avianPct >= 85.0
-            ? ScadaSensorHealthLevel.CRITICAL
-            : (avianPct >= 55.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-AVIAN-RDR", "Weather",
-            "Avian Surveillance Radar",
-            avianLevel, wx.WildlifeCurtailmentActive && avianPct >= 55.0 ? "CURTAILING" : avianLevel.ToString(),
-            baseMs: 2_850, jitterMs: 320, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: avianPct,
-            valDisplay: $"{avianPct:F0}%",
-            wxHealthMap));
-
-        double batPct = Math.Round(wx.BatActivityRatio * 100.0, 1);
-        var batLevel = batPct >= 85.0
-            ? ScadaSensorHealthLevel.CRITICAL
-            : (batPct >= 55.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-BAT-DET", "Weather",
-            "Ultrasonic Acoustic Bat Detector",
-            batLevel, wx.WildlifeCurtailmentActive && batPct >= 55.0 ? "CURTAILING" : batLevel.ToString(),
-            baseMs: 3_120, jitterMs: 360, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: batPct,
-            valDisplay: $"{batPct:F0}%",
-            wxHealthMap));
-
-        var iceLevel = wx.AmbientTempC <= 0.0 && wx.PrecipitationMmph > 0.5
-            ? ScadaSensorHealthLevel.WARNING
-            : ScadaSensorHealthLevel.ONLINE;
-        double iceRiskPct = iceLevel == ScadaSensorHealthLevel.WARNING ? 65.0 : 0.0;
-        list.Add(MakeSensor(
-            "MET-002-ICE", "Weather",
-            "Ultrasonic Rime-Ice Detector",
-            iceLevel, iceLevel == ScadaSensorHealthLevel.WARNING ? "ICING" : "ONLINE",
-            baseMs: 5_750, jitterMs: 650, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-002",
-            numericVal: iceRiskPct,
-            valDisplay: $"{iceRiskPct:F0}%",
-            wxHealthMap));
-
-        var rainLevel = wx.PrecipitationMmph >= 12.0
-            ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.PrecipitationMmph >= 5.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "MET-001-RAIN", "Weather",
-            "Tipping-Bucket Rain Gauge",
-            rainLevel, rainLevel.ToString(),
-            baseMs: 12_400, jitterMs: 1_200, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "MET-001",
-            numericVal: wx.PrecipitationMmph,
-            valDisplay: $"{wx.PrecipitationMmph:F1} mm/h",
-            wxHealthMap));
-
-        double culvertDepthMm = Math.Round(wx.PrecipitationMmph * 22.0, 0);
-        var floodLevel = wx.PrecipitationMmph >= 18.0
-            ? ScadaSensorHealthLevel.CRITICAL
-            : (wx.PrecipitationMmph >= 12.0 ? ScadaSensorHealthLevel.WARNING : ScadaSensorHealthLevel.ONLINE);
-        list.Add(MakeSensor(
-            "CLV-001-FLOOD", "Weather",
-            "South Culvert Flood Water Depth Sensor",
-            floodLevel, floodLevel == ScadaSensorHealthLevel.CRITICAL ? "FLOOD" : floodLevel.ToString(),
-            baseMs: 14_850, jitterMs: 1_450, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: "CLV-001",
-            numericVal: culvertDepthMm,
-            valDisplay: $"{culvertDepthMm:F0} mm",
-            wxHealthMap));
-
-        // --- SITE-WIDE PERIMETER SECURITY (SINGLE-CONTACT PER SENSOR) ---
-        var sec = wx.SafeSiteSecurity;
-        bool isOffshore = wx.SiteAccessMode == SiteAccessMode.OFFSHORE;
-
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-PIDS", "West Fence Fiber-Optic PIDS", "FNC-001",
-            baseMs: 1_450, jitterMs: 210, tick, isOffshore, "West Boundary");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-RADAR", "West Perimeter Surveillance Radar", "FNC-001",
-            baseMs: 1_120, jitterMs: 165, tick, isOffshore, "West Ridge Radar");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-001-SEISMIC", "West Fence Buried Seismic Array", "FNC-001",
-            baseMs: 1_850, jitterMs: 240, tick, isOffshore, "West Tunneling Array");
-
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-PIDS", "East Fence Fiber-Optic PIDS", "FNC-002",
-            baseMs: 1_520, jitterMs: 220, tick, isOffshore, "East Boundary");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-RADAR", "East Perimeter Surveillance Radar", "FNC-002",
-            baseMs: 1_180, jitterMs: 170, tick, isOffshore, "East Treeline Radar");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "FNC-002-SEISMIC", "East Fence Buried Seismic Array", "FNC-002",
-            baseMs: 1_910, jitterMs: 250, tick, isOffshore, "East Tunneling Array");
-
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "GAT-001-PACS", "South Entry Gate Contact Sensor", "GAT-001",
-            baseMs: 310, jitterMs: 55, tick, isOffshore, "South Gate");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "GAT-002-PACS", "North Service Gate Contact Sensor", "GAT-002",
-            baseMs: 340, jitterMs: 60, tick, isOffshore, "North Gate");
-
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "ADM-001-PACS", "Admin HQ Main Door Contact Sensor", "ADM-001",
-            baseMs: 140, jitterMs: 24, tick, isOffshore: false, "Admin HQ Door");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "ADM-001-BIOM", "Admin HQ Biometric Access Reader", "ADM-001",
-            baseMs: 110, jitterMs: 18, tick, isOffshore: false, "Admin Biometric Reader");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "ADM-001-GLASS", "Admin HQ Acoustic Glass-Break Array", "ADM-001",
-            baseMs: 125, jitterMs: 20, tick, isOffshore: false, "Admin Glass Array");
-        AddSiteSecuritySensor(list, wxHealthMap, sec, "ADM-001-OT-IDS", "Admin SCADA Core Lateral OT-IDS Probe", "ADM-001",
-            baseMs: 85, jitterMs: 15, tick, isOffshore: false, "SCADA OT-IDS TAP");
-
         ApplyLiveControllerMetadata(list, startIndex, systemHealthMap, DrivetrainArchetype.GEARED_DFIG);
+
+        // --- SITE-WIDE WEATHER, METEOROLOGICAL, WILDLIFE & PERIMETER SECURITY (DECLARATIVE DESCRIPTORS, BL-135 WAVE 1B) ---
+        var wxContext = new WeatherSensorContext(
+            Security: wx.SafeSiteSecurity,
+            IsOffshore: wx.SiteAccessMode == SiteAccessMode.OFFSHORE);
+        EvaluateDescriptors(
+            list,
+            WeatherAndSecuritySensorDescriptors.All,
+            wx,
+            wxContext,
+            tick,
+            wxHealthMap,
+            systemHealthMap,
+            defaultLastServicedDay: day);
     }
 }

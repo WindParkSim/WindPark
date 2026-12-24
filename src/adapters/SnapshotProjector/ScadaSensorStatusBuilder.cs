@@ -284,63 +284,11 @@ public static partial class ScadaSensorStatusBuilder
         return null;
     }
 
-    private static void AddSiteSecuritySensor(
-        List<ScadaSensorStatusItem> list,
-        IReadOnlyDictionary<string, SensorHealthRecord> wxHealthMap,
-        SiteSecurityState sec,
-        string sensorId,
-        string displayName,
-        string hostEntityId,
-        int baseMs,
-        int jitterMs,
-        long tick,
-        bool isOffshore,
-        string detailTag)
+    private static (ScadaSensorHealthLevel Level, string Label, double Numeric) MapSecurityStatus(SecuritySensorStatus status)
     {
-        if (isOffshore)
-        {
-            list.Add(MakeSensor(
-                sensorId, "Security", displayName,
-                ScadaSensorHealthLevel.ONLINE, "BYPASSED",
-                baseMs, jitterMs, tick,
-                owner: EngineId.WEATHER_SITE,
-                hostEntityId: hostEntityId,
-                numericVal: 0.0,
-                valDisplay: "BYPASSED (Offshore Mode: N/A)",
-                wxHealthMap));
-            return;
-        }
-
-        SecuritySensorStatus status = sec.ZoneStatuses.TryGetValue(sensorId, out var st)
-            ? st
-            : (sensorId.EndsWith("-OT-IDS", StringComparison.OrdinalIgnoreCase)
-                ? SecuritySensorStatus.SECURE
-                : SecuritySensorStatus.ARMED);
-        var (lvl, lbl, num) = MapSecurityStatus(status);
-        list.Add(MakeSensor(
-            sensorId, "Security", displayName,
-            lvl, lbl,
-            baseMs, jitterMs, tick,
-            owner: EngineId.WEATHER_SITE,
-            hostEntityId: hostEntityId,
-            numericVal: num,
-            valDisplay: $"{lbl} ({detailTag})",
-            wxHealthMap));
+        var (sev, lbl, num) = SecuritySensorStatusMapper.Map(status);
+        return (MapThresholdSeverity(sev), lbl, num);
     }
-
-    private static (ScadaSensorHealthLevel Level, string Label, double Numeric) MapSecurityStatus(SecuritySensorStatus status) => status switch
-    {
-        SecuritySensorStatus.SECURE => (ScadaSensorHealthLevel.ONLINE, "SECURE", 0.0),
-        SecuritySensorStatus.ARMED => (ScadaSensorHealthLevel.ONLINE, "ARMED", 0.0),
-        SecuritySensorStatus.ACCESS_GRANTED => (ScadaSensorHealthLevel.ONLINE, "ACCESS GRANTED", 0.0),
-        SecuritySensorStatus.BYPASSED => (ScadaSensorHealthLevel.WARNING, "BYPASSED", 1.0),
-        SecuritySensorStatus.MOTION_ALERT => (ScadaSensorHealthLevel.WARNING, "MOTION ALERT", 1.0),
-        SecuritySensorStatus.DOOR_HELD_OPEN => (ScadaSensorHealthLevel.WARNING, "DOOR HELD OPEN", 1.0),
-        SecuritySensorStatus.DOOR_FORCED => (ScadaSensorHealthLevel.CRITICAL, "DOOR FORCED", 2.0),
-        SecuritySensorStatus.TAMPER => (ScadaSensorHealthLevel.CRITICAL, "TAMPER", 2.0),
-        SecuritySensorStatus.COMMS_LOSS => (ScadaSensorHealthLevel.COMMS_LOSS, "COMMS LOSS", 2.0),
-        _ => (ScadaSensorHealthLevel.ONLINE, "ARMED", 0.0)
-    };
 
     private static ScadaSensorHealthLevel CombineWorst(ScadaSensorHealthLevel a, ScadaSensorHealthLevel b)
     {

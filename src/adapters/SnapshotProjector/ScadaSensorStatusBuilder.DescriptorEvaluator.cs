@@ -7,6 +7,29 @@ namespace WindPark.Adapters.SnapshotProjector;
 
 public static partial class ScadaSensorStatusBuilder
 {
+    public static IReadOnlyDictionary<string, SensorHealthRecord> BuildHealthMapFast(
+        IReadOnlyList<SensorHealthRecord>? existing)
+    {
+        if (existing is not { Count: > 0 })
+        {
+            return EmptySensorHealthMap;
+        }
+
+        var map = new Dictionary<string, SensorHealthRecord>(existing.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < existing.Count; i++)
+        {
+            var rec = existing[i];
+            if (!string.IsNullOrWhiteSpace(rec.SensorId))
+            {
+                map[rec.SensorId] = rec;
+            }
+        }
+        return map;
+    }
+
+    private static readonly IReadOnlyDictionary<string, SensorHealthRecord> EmptySensorHealthMap =
+        new Dictionary<string, SensorHealthRecord>(0, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Zero-allocation, zero-LINQ, zero-boxing generic evaluator that projects a pre-allocated table
     /// of <see cref="SensorDescriptor{TEntity, TContext}"/> entries into <see cref="ScadaSensorStatusItem"/>
@@ -20,7 +43,8 @@ public static partial class ScadaSensorStatusBuilder
         long tick,
         IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
-        DrivetrainArchetype turbineArchetype = DrivetrainArchetype.GEARED_DFIG)
+        DrivetrainArchetype turbineArchetype = DrivetrainArchetype.GEARED_DFIG,
+        int defaultLastServicedDay = 1)
     {
         for (int i = 0; i < descriptors.Length; i++)
         {
@@ -54,7 +78,8 @@ public static partial class ScadaSensorStatusBuilder
                 healthMap: healthMap,
                 systemHealthMap: systemHealthMap,
                 forceTimeout: eval.ForceTimeout,
-                archetype: turbineArchetype));
+                archetype: turbineArchetype,
+                defaultLastServicedDay: defaultLastServicedDay));
         }
     }
 
@@ -83,14 +108,15 @@ public static partial class ScadaSensorStatusBuilder
         IReadOnlyDictionary<string, SensorHealthRecord> healthMap,
         IReadOnlyDictionary<string, SupervisionHealthState> systemHealthMap,
         bool forceTimeout,
-        DrivetrainArchetype archetype)
+        DrivetrainArchetype archetype,
+        int defaultLastServicedDay)
     {
         healthMap.TryGetValue(sensorId, out var hr);
 
         var catThresholds = descriptor.EffectiveCatalogThresholds;
         double healthPct = hr?.HealthPct ?? descriptor.DefaultHealthPct;
         int lifespanDays = hr?.ExpectedLifespanDays ?? descriptor.ExpectedLifespanDays;
-        int lastServicedDay = hr?.LastServicedDay ?? 1;
+        int lastServicedDay = hr?.LastServicedDay ?? defaultLastServicedDay;
         bool softGlitch = hr?.SoftGlitchActive ?? false;
         bool hardFault = hr?.HardwareFaultActive ?? false;
         int rebootRem = hr?.RebootTicksRemaining ?? 0;

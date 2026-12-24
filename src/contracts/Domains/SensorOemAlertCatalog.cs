@@ -63,58 +63,12 @@ public static class SensorOemAlertCatalog
         }
 
         string canonical = NormalizeSensorId(sensorId);
+        if (WeatherAndSecuritySensorDescriptors.TryGetBySensorId(canonical, out var wxDesc) && wxDesc is not null)
+        {
+            return wxDesc.BuildOemAlertDefinitions(canonical);
+        }
+
         string lower = canonical.ToUpperInvariant();
-
-        // Site Weather & Flood Sensors
-        if (lower == "MET-001-RAIN")
-        {
-            return
-            [
-                Make(canonical, "WX-102", AlarmSeverity.INFO, ">= 0.8 mm/h", "Light rain detected on site"),
-                Make(canonical, "WX-201", AlarmSeverity.WARNING, ">= 5.0 mm/h", "Moderate rainfall active. Wet site road surfaces."),
-                Make(canonical, "WX-402", AlarmSeverity.CRITICAL, ">= 12.0 mm/h", "Severe rainfall alert. Heavy runoff and reduced road transit.")
-            ];
-        }
-
-        if (lower == "CLV-001-FLOOD")
-        {
-            return
-            [
-                Make(canonical, "WX-403", AlarmSeverity.CRITICAL, ">= 18.0 mm/h", "Extreme rainfall & south culvert flooding / road washout")
-            ];
-        }
-
-        if (lower == "MET-001-AVIAN-RDR")
-        {
-            return
-            [
-                Make(canonical, "WILD-201", AlarmSeverity.WARNING, ">= 55% density", "High migratory raptor / seabird flock activity in rotor corridor")
-            ];
-        }
-
-        if (lower == "MET-001-BAT-DET")
-        {
-            return
-            [
-                Make(canonical, "WILD-202", AlarmSeverity.WARNING, ">= 55% activity", "High warm calm-evening ultrasonic bat activity in rotor corridor")
-            ];
-        }
-
-        if (lower == "MET-001-ANEM-90")
-        {
-            return
-            [
-                Make(canonical, "WX-202", AlarmSeverity.WARNING, ">= 14.0 m/s", "High-wind advisory. Crane mobilization limit exceeded.")
-            ];
-        }
-
-        if (lower == "MET-002-LIDAR")
-        {
-            return
-            [
-                Make(canonical, "WX-401", AlarmSeverity.CRITICAL, ">= 22.0 m/s", "Severe wind gale. Approaching turbine high-wind cut-out.")
-            ];
-        }
 
         // Plant / Substation / Grid Sensors (strict 1:1 physical sensor alignment)
         if (lower == "SUB-001-POI-SYNC")
@@ -186,105 +140,7 @@ public static class SensorOemAlertCatalog
             ];
         }
 
-        // Physical Security (PIDS, PACS, Radar, Buried Seismic, Thermal Cameras, Biometric, Glass Break) & Lateral OT-IDS (BL-024)
-        if (lower == "FNC-001-PIDS")
-        {
-            return
-            [
-                Make(canonical, "SEC-201", AlarmSeverity.WARNING, "Motion / Fence Vib", "West perimeter fence PIDS vibration or wildlife/wind motion alert"),
-                Make(canonical, "SEC-401", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "West perimeter fence PIDS confirmed cut or physical breach")
-            ];
-        }
-
-        if (lower == "FNC-001-RADAR")
-        {
-            return
-            [
-                Make(canonical, "SEC-213", AlarmSeverity.WARNING, "Radar Track", "West perimeter surveillance radar detected moving track in obscured terrain"),
-                Make(canonical, "SEC-413", AlarmSeverity.CRITICAL, "Confirmed Intruder", "West perimeter surveillance radar confirmed sustained intrusion track")
-            ];
-        }
-
-        if (lower == "FNC-001-SEISMIC")
-        {
-            return
-            [
-                Make(canonical, "SEC-215", AlarmSeverity.WARNING, "Ground Vib", "West fence buried seismic array detected footsteps or digging vibration"),
-                Make(canonical, "SEC-415", AlarmSeverity.CRITICAL, "Tunneling Alert", "West fence buried seismic array confirmed tunneling or sub-grade breach")
-            ];
-        }
-
-        if (lower == "FNC-002-PIDS")
-        {
-            return
-            [
-                Make(canonical, "SEC-202", AlarmSeverity.WARNING, "Motion / Fence Vib", "East perimeter fence PIDS vibration or wildlife/wind motion alert"),
-                Make(canonical, "SEC-402", AlarmSeverity.CRITICAL, "Fence Cut / Breach", "East perimeter fence PIDS confirmed cut or physical breach")
-            ];
-        }
-
-        if (lower == "FNC-002-RADAR")
-        {
-            return
-            [
-                Make(canonical, "SEC-214", AlarmSeverity.WARNING, "Radar Track", "East perimeter surveillance radar detected moving track in obscured terrain"),
-                Make(canonical, "SEC-414", AlarmSeverity.CRITICAL, "Confirmed Intruder", "East perimeter surveillance radar confirmed sustained intrusion track")
-            ];
-        }
-
-        if (lower == "FNC-002-SEISMIC")
-        {
-            return
-            [
-                Make(canonical, "SEC-216", AlarmSeverity.WARNING, "Ground Vib", "East fence buried seismic array detected footsteps or digging vibration"),
-                Make(canonical, "SEC-416", AlarmSeverity.CRITICAL, "Tunneling Alert", "East fence buried seismic array confirmed tunneling or sub-grade breach")
-            ];
-        }
-
-        if (lower == "GAT-001-PACS")
-        {
-            return
-            [
-                Make(canonical, "SEC-203", AlarmSeverity.WARNING, "Badge / Gate Held", "South entry gate badge denied, held open, or protest gathering detected"),
-                Make(canonical, "SEC-403", AlarmSeverity.CRITICAL, "Gate Forced", "South entry gate forced open or perimeter barrier bypassed")
-            ];
-        }
-
-        if (lower == "GAT-002-PACS")
-        {
-            return
-            [
-                Make(canonical, "SEC-204", AlarmSeverity.WARNING, "Badge / Gate Held", "North service gate badge denied or gate contact held open"),
-                Make(canonical, "SEC-404", AlarmSeverity.CRITICAL, "Gate Forced", "North service gate forced open without valid PACS credential")
-            ];
-        }
-
-        if (lower == "ADM-001-PACS")
-        {
-            return
-            [
-                Make(canonical, "SEC-205", AlarmSeverity.WARNING, "Door Held / Motion", "Admin HQ door held open or after-hours interior motion detected"),
-                Make(canonical, "SEC-405", AlarmSeverity.CRITICAL, "Door Forced", "Admin HQ exterior door forced open")
-            ];
-        }
-
-        if (lower == "ADM-001-BIOM")
-        {
-            return
-            [
-                Make(canonical, "SEC-217", AlarmSeverity.WARNING, "Auth Rejected", "Admin HQ biometric access reader rejected unauthorized entry attempt"),
-                Make(canonical, "SEC-417", AlarmSeverity.CRITICAL, "Reader Tamper", "Admin HQ biometric access reader tampered or bypassed")
-            ];
-        }
-
-        if (lower == "ADM-001-GLASS")
-        {
-            return
-            [
-                Make(canonical, "SEC-418", AlarmSeverity.CRITICAL, "Glass Break", "Admin HQ acoustic glass-break detector triggered. Window breach detected.")
-            ];
-        }
-
+        // Physical Security (Substation / BESS) & Lateral OT-IDS (BL-024)
         if (lower == "SUB-001-DOOR-PACS")
         {
             return
@@ -372,15 +228,6 @@ public static class SensorOemAlertCatalog
             [
                 Make(canonical, "SEC-212", AlarmSeverity.WARNING, "Yard Motion", "BESS yard perimeter motion detector detected movement"),
                 Make(canonical, "SEC-412", AlarmSeverity.CRITICAL, "BESS Intrusion", "BESS yard perimeter motion detector confirmed unauthorized person at battery containers")
-            ];
-        }
-
-        if (lower == "ADM-001-OT-IDS")
-        {
-            return
-            [
-                Make(canonical, "CYB-201", AlarmSeverity.WARNING, "Lateral Scan", "Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device"),
-                Make(canonical, "CYB-401", AlarmSeverity.CRITICAL, "OT Intrusion", "Admin SCADA OT-IDS detected unauthorized control-plane intrusion attempt")
             ];
         }
 
