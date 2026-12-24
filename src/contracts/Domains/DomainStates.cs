@@ -708,7 +708,6 @@ public sealed record WeatherSiteState(
     double RelativeHumidityPct = 48.0,
     double CloudCoverPct = 25.0,
     string MapId = "texas-high-plains",
-    IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
     double BaselineAmbientTempC = 15.0,
     double SeasonalTempAmplitudeC = 14.0,
     int SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear,
@@ -720,7 +719,6 @@ public sealed record WeatherSiteState(
     bool SustainedGaleActive = false)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
-    public IReadOnlyList<ScheduledWeatherQueueEntry> SafeInternalWeatherQueue => InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>();
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
 }
 
@@ -893,10 +891,8 @@ public sealed record TurbineUnitState(
     int? LastBladeDroneInspectionDay = null,
     bool LepCoatingActive = false,
     bool BladeDelaminationDetected = false,
-    bool SubsurfaceDelaminationLatent = false,
     int PitchTripCount = 0,
     bool PitchLockoutActive = false,
-    double PitchSealSeepageRate = 0.0,
     HvacRecirculationMode HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR,
     HvacCoolingMode HvacCoolingMode = HvacCoolingMode.AUTO,
     double AmbientThermalDeratePct = 0.0,
@@ -909,7 +905,6 @@ public sealed record TurbineUnitState(
     double IntakeFilterFoulingPct = 0.0,
     bool ThermalDerateActive = false,
     int LastLpsCheckDay = 1,
-    double LpsReceptorIntegrityPct = 100.0,
     double WakeSteeringOffsetDeg = 0.0,
     double? TargetWakeSteeringOffsetDeg = null,
     int YawUntwistTicksRemaining = 0,
@@ -919,7 +914,6 @@ public sealed record TurbineUnitState(
     bool AviationBeaconFineLevied = false,
     string? CustomName = null,
     bool BoostAutoBackoffActive = false,
-    double BearingMicroPittingStage = 0.0,
     HighWindOperationMode HighWindOperationMode = HighWindOperationMode.STANDARD_CUTOUT,
     bool HighWindCutOutLatched = false,
     bool HwrtActive = false,
@@ -927,7 +921,6 @@ public sealed record TurbineUnitState(
     double ReactivePowerTargetMvar = 0.0,
     double ReactivePowerMvar = 0.0,
     double YawBackupBatterySocPct = 100.0,
-    double YawBackupBatteryHealthPct = 100.0,
     int YawBackupBatteryLastTestedDay = 1,
     bool StormBroadsideDamageActive = false,
     TurbineEnvironmentalOverrides? EnvironmentalOverrides = null,
@@ -1204,7 +1197,6 @@ public sealed record PlantBessGridState(
     double DieselTankCapacityGal = 10_000.0,
     double DieselTotalRuntimeHours = 0.0,
     double DieselHoursSinceLastService = 0.0,
-    double DieselHealthPct = 100.0,
     int DieselLastTestDay = 1,
     int DieselLastTestMinuteOfDay = 360,
     bool DieselFailedToStartLocked = false,
@@ -1221,7 +1213,6 @@ public sealed record PlantBessGridState(
     bool PlantSafetyInspectionPassed = false,
     int PlantEmergencyArmingTicksRemaining = 0,
     IReadOnlyList<string>? InstalledPlantUpgrades = null,
-    double DieselLifespanPct = 100.0,
     double DieselStarterBatteryVoltageV = 26.4,
     bool DieselAtsAutoStarted = false,
     int DieselAtsRetransferTicksRemaining = 0)

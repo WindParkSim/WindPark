@@ -62,9 +62,7 @@ public sealed class WeatherSiteEngine : ISimulationEngine
         double diurnalPhaseShiftHours = prevWxInt.DiurnalPhaseShiftHours;
         double diurnalAmplitudeScale = prevWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : prevWxInt.DiurnalAmplitudeScale;
         bool cycleModifiersInitialized = prevWxInt.CycleModifiersInitialized;
-        var prevInternalQueue = prevWxInt.SafeInternalWeatherQueue.Count > 0
-            ? prevWxInt.SafeInternalWeatherQueue
-            : prev.SafeInternalWeatherQueue;
+        var prevInternalQueue = prevWxInt.SafeInternalWeatherQueue;
         var emitted = new List<EventEnvelope>();
 
         // 0. Advance 24-hour simulation clock (1 tick = SimulatedMinutesPerTick, default 1 min).
@@ -1300,7 +1298,6 @@ public sealed class WeatherSiteEngine : ISimulationEngine
             RelativeHumidityPct = nextHumidityPct,
             CloudCoverPct = nextCloudCoverPct,
             MapId = prev.MapId,
-            InternalWeatherQueue = weatherQueue,
             ActiveSynopticBearingDeg = Math.Round(nextSynopticBearing, 2),
             SynopticFrontFlipped = nextFrontFlipped,
             RegimePhaseMinutesRemaining = nextRegimePhaseMin,

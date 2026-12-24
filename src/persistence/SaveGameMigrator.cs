@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.4.0";
+    public const string CurrentSchemaVersion = "0.5.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -175,7 +175,7 @@ public static class SaveGameMigrator
 
         // BL-104 & BL-116: Normalize cumulative backup diesel lifespan & starting battery voltage on legacy saves cleanly.
         var dieselPlant = nextState.PlantBessGrid;
-        double rawDieselLifespan = nextState.DomainInternal?.PlantBessGrid?.DieselLifespanPct ?? dieselPlant.DieselLifespanPct;
+        double rawDieselLifespan = nextState.DomainInternal?.PlantBessGrid?.DieselLifespanPct ?? 100.0;
         double normalizedLifespan = rawDieselLifespan <= 0.0
             && dieselPlant.DieselTotalRuntimeHours <= 0.0
             && !dieselPlant.DieselFailedToStartLocked
@@ -186,15 +186,12 @@ public static class SaveGameMigrator
             : Math.Clamp(dieselPlant.DieselStarterBatteryVoltageV, 0.0, 32.0);
         var dieselSubTel = dieselPlant.BessSubstationTelemetry;
         bool subTelBattNeedsBackfill = dieselSubTel is not null && dieselSubTel.DieselStarterBatteryVoltageV <= 0.0;
-        if (Math.Abs(normalizedLifespan - dieselPlant.DieselLifespanPct) > 1e-6
-            || Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6
-            || subTelBattNeedsBackfill)
+        if (Math.Abs(normalizedBattV - dieselPlant.DieselStarterBatteryVoltageV) > 1e-6 || subTelBattNeedsBackfill)
         {
             nextState = nextState with
             {
                 PlantBessGrid = dieselPlant with
                 {
-                    DieselLifespanPct = normalizedLifespan,
                     DieselStarterBatteryVoltageV = normalizedBattV,
                     BessSubstationTelemetry = subTelBattNeedsBackfill
                         ? dieselSubTel! with { DieselStarterBatteryVoltageV = normalizedBattV }
@@ -203,22 +200,20 @@ public static class SaveGameMigrator
             };
         }
 
-        // BL-135 Phase 2: Lift and normalize compile-time firewalled DomainInternalState for both
-        // JSON-deserialized 0.4.0/0.5.0 saves and in-memory SaveGameDocument fixtures.
+        // BL-135 Phase 2: Normalize compile-time firewalled DomainInternalState (0.4.0 JSON saves are pre-lifted by PreMigrateRawJsonNode).
         var existingDom = nextState.DomainInternal;
         var existingWxInt = existingDom?.Weather;
         var normalizedWxInternal = existingWxInt is not null
             ? existingWxInt with
             {
-                InternalWeatherQueue = existingWxInt.InternalWeatherQueue ?? nextState.WeatherSite.SafeInternalWeatherQueue,
+                InternalWeatherQueue = existingWxInt.InternalWeatherQueue ?? Array.Empty<ScheduledWeatherQueueEntry>(),
                 EventTicksRemaining = Math.Max(0, existingWxInt.EventTicksRemaining),
                 CooldownTicksRemaining = Math.Max(0, existingWxInt.CooldownTicksRemaining),
                 DiurnalAmplitudeScale = existingWxInt.DiurnalAmplitudeScale <= 0.0 ? 1.0 : existingWxInt.DiurnalAmplitudeScale
             }
-            : new WeatherInternalState(
-                InternalWeatherQueue: nextState.WeatherSite.SafeInternalWeatherQueue);
+            : WeatherInternalState.Default;
 
-        double rawDieselHealth = existingDom?.PlantBessGrid?.DieselHealthPct ?? nextState.PlantBessGrid.DieselHealthPct;
+        double rawDieselHealth = existingDom?.PlantBessGrid?.DieselHealthPct ?? 100.0;
         double rawDemandNoise = existingDom?.PlantBessGrid?.DemandNoiseOffsetRatio ?? 0.0;
         var normalizedPlantInternal = new PlantBessGridInternalState(
             DieselHealthPct: Math.Clamp(rawDieselHealth, 0.0, 100.0),
@@ -250,12 +245,7 @@ public static class SaveGameMigrator
         {
             if (!normalizedTurbineInternal.ContainsKey(t.TurbineId))
             {
-                normalizedTurbineInternal[t.TurbineId] = new TurbineInternalState(
-                    BearingMicroPittingStage: Math.Clamp(t.BearingMicroPittingStage, 0.0, 100.0),
-                    YawBackupBatteryHealthPct: Math.Clamp(t.YawBackupBatteryHealthPct, 0.0, 100.0),
-                    SubsurfaceDelaminationLatent: t.SubsurfaceDelaminationLatent,
-                    PitchSealSeepageRate: Math.Clamp(t.PitchSealSeepageRate, 0.0, 1.0),
-                    LpsReceptorIntegrityPct: Math.Clamp(t.LpsReceptorIntegrityPct, 0.0, 100.0));
+                normalizedTurbineInternal[t.TurbineId] = TurbineInternalState.Default;
             }
         }
 

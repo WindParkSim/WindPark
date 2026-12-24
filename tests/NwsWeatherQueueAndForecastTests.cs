@@ -33,8 +33,8 @@ public sealed class NwsWeatherQueueAndForecastTests
         var repA = await orchA.StepTickAsync();
         var repB = await orchB.StepTickAsync();
 
-        var qA = repA.WorldState.WeatherSite.InternalWeatherQueue;
-        var qB = repB.WorldState.WeatherSite.InternalWeatherQueue;
+        var qA = repA.WorldState.SafeDomainInternal.SafeWeather.InternalWeatherQueue;
+        var qB = repB.WorldState.SafeDomainInternal.SafeWeather.InternalWeatherQueue;
 
         Assert.NotNull(qA);
         Assert.NotNull(qB);
@@ -51,9 +51,9 @@ public sealed class NwsWeatherQueueAndForecastTests
             Assert.Equal(qA[i].EndTick, qB[i].EndTick);
         }
 
-        // Strict visibility firewall: InternalWeatherQueue MUST be stripped from player ScadaSnapshot!
+        // Strict compile-time visibility firewall: InternalWeatherQueue is structurally absent from ScadaSnapshot!
         var snapshot = ScadaSnapshotProjector.Project(repA.WorldState, repA.EmittedEvents, repA.SupervisionRecords);
-        Assert.Null(snapshot.WeatherSite.InternalWeatherQueue);
+        Assert.DoesNotContain("internalWeatherQueue", System.Text.Json.JsonSerializer.Serialize(snapshot), StringComparison.OrdinalIgnoreCase);
         Assert.InRange(snapshot.WeatherSite.RelativeHumidityPct, 8.0, 100.0);
         Assert.InRange(snapshot.WeatherSite.CloudCoverPct, 0.0, 100.0);
     }
@@ -255,8 +255,11 @@ public sealed class NwsWeatherQueueAndForecastTests
         {
             WeatherSite = initial.WeatherSite with
             {
-                PrecipitationMmph = 15.0, // Heavy storm active — bureau phone call MUST still succeed!
-                InternalWeatherQueue = seededQueue
+                PrecipitationMmph = 15.0 // Heavy storm active — bureau phone call MUST still succeed!
+            },
+            DomainInternal = initial.SafeDomainInternal with
+            {
+                Weather = initial.SafeDomainInternal.SafeWeather with { InternalWeatherQueue = seededQueue }
             }
         };
 
@@ -291,7 +294,7 @@ public sealed class NwsWeatherQueueAndForecastTests
             var rep = await orchestrator.StepTickAsync();
             latestWorld = rep.WorldState;
             var snap = ScadaSnapshotProjector.Project(rep.WorldState, rep.EmittedEvents, rep.SupervisionRecords);
-            Assert.Null(snap.WeatherSite.InternalWeatherQueue);
+            Assert.DoesNotContain("wxq-d6-tornado", System.Text.Json.JsonSerializer.Serialize(snap), StringComparison.OrdinalIgnoreCase);
 
             forecastAlarm = rep.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "WX-105");
             if (forecastAlarm is not null)

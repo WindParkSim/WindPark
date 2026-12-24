@@ -261,18 +261,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double nextDieselTotalHours = prev.DieselTotalRuntimeHours;
         double nextDieselServiceHours = prev.DieselHoursSinceLastService;
         var prevPlantInt = input.ReadOnlyWorld.SafeDomainInternal.SafePlantBessGrid;
-        bool hasExplicitPlantInternal = input.ReadOnlyWorld.DomainInternal?.PlantBessGrid is not null;
-        double nextDieselHealthPct = hasExplicitPlantInternal
-            && (Math.Abs(prevPlantInt.DieselHealthPct - 100.0) > 1e-6 || Math.Abs(prev.DieselHealthPct - 100.0) <= 1e-6)
-            ? prevPlantInt.DieselHealthPct
-            : prev.DieselHealthPct;
-        double nextDieselLifespanPct = Math.Clamp(
-            hasExplicitPlantInternal
-                && (Math.Abs(prevPlantInt.DieselLifespanPct - 100.0) > 1e-6 || Math.Abs(prev.DieselLifespanPct - 100.0) <= 1e-6)
-                ? prevPlantInt.DieselLifespanPct
-                : prev.DieselLifespanPct,
-            0.0,
-            100.0);
+        double nextDieselHealthPct = prevPlantInt.DieselHealthPct;
+        double nextDieselLifespanPct = Math.Clamp(prevPlantInt.DieselLifespanPct, 0.0, 100.0);
         double nextDieselStarterBattV = prev.DieselStarterBatteryVoltageV > 0.0
             ? Math.Clamp(prev.DieselStarterBatteryVoltageV, 16.0, DispatchPricingPolicy.DieselStarterBatteryFullChargeV)
             : DispatchPricingPolicy.DieselStarterBatteryNominalV;
@@ -3039,8 +3029,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             DieselTankCapacityGal = dieselTankCapGal,
             DieselTotalRuntimeHours = nextDieselTotalHours,
             DieselHoursSinceLastService = nextDieselServiceHours,
-            DieselHealthPct = nextDieselHealthPct,
-            DieselLifespanPct = nextDieselLifespanPct,
             DieselStarterBatteryVoltageV = Math.Round(nextDieselStarterBattV, 6),
             DieselAtsAutoStarted = nextDieselAtsAutoStarted,
             DieselAtsRetransferTicksRemaining = nextDieselAtsRetransferTicks,

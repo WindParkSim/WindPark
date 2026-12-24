@@ -32,7 +32,6 @@ public sealed class StormYawBackupBatteryTests
             ModelId = megaModel.ModelId,
             RatedPowerMw = megaModel.RatedPowerMw,
             YawBackupBatterySocPct = 55.0,
-            YawBackupBatteryHealthPct = 82.0,
             YawBackupBatteryLastTestedDay = 10,
             Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-001", megaModel.Archetype, 1, megaModel.EffectiveCapabilities).ToList()
         };
@@ -61,7 +60,10 @@ public sealed class StormYawBackupBatteryTests
             {
                 UtilityBlackoutActive = true,
                 AuxBusSource = AuxBusSource.DE_ENERGIZED
-            }
+            },
+            DomainInternal = baseWorld.SafeDomainInternal
+                .WithTurbine("TUR-001", TurbineInternalState.Default with { YawBackupBatteryHealthPct = 82.0 })
+                .WithTurbine("TUR-002", TurbineInternalState.Default)
         };
 
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
@@ -78,9 +80,10 @@ public sealed class StormYawBackupBatteryTests
         Assert.False(uBatt.StormBroadsideDamageActive);
         Assert.Contains(res.EmittedEvents, e => e.AlarmCode == "YAW-205" && e.TargetEntityId == "TUR-001" && e.Metadata?["sensorId"] == "TUR-001-YAW-BATT");
 
-        // Snapshot projects TUR-001-YAW-BATT and strips internal YawBackupBatteryHealthPct back to 100%
+        // Snapshot projects TUR-001-YAW-BATT and structurally omits internal YawBackupBatteryHealthPct at compile time
         var snap = ScadaSnapshotProjector.Project(afterStorm, res.EmittedEvents, []);
-        Assert.Equal(100.0, snap.TurbineFleet.Turbines[0].YawBackupBatteryHealthPct);
+        Assert.Equal(82.0, afterStorm.SafeDomainInternal.GetTurbine("TUR-001").YawBackupBatteryHealthPct);
+        Assert.DoesNotContain("yawBackupBatteryHealthPct", System.Text.Json.JsonSerializer.Serialize(snap), StringComparison.OrdinalIgnoreCase);
         var battSensor = ScadaSensorStatusBuilder.FindSensorById(snap, "TUR-001-YAW-BATT");
         Assert.NotNull(battSensor);
         Assert.Equal("TUR-001-PLC-YAWN", battSensor!.ControllerModuleId);

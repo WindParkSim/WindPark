@@ -68,7 +68,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 : new TurbineWindSample(weather.FreeStreamWindSpeedMps, 0.0, 0.1, 0.0);
 
             var caps = ResolveModelCapabilities(turbine.ModelId, turbine.Archetype);
-            var turbineInternal = ResolveEffectiveTurbineInternal(input.ReadOnlyWorld, turbine);
+            var turbineInternal = input.ReadOnlyWorld.SafeDomainInternal.GetTurbine(turbine.TurbineId);
 
             // Apply LOTO / Work-Order completion events and operator commands targeting this turbine before subsystems run.
             TurbineUnitState workingTurbine = ApplyLifecycleEventsAndCommands(
@@ -291,14 +291,6 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 events);
 
             nextTurbinesInternal[nextTurbine.TurbineId] = turbineInternal;
-            nextTurbine = nextTurbine with
-            {
-                BearingMicroPittingStage = turbineInternal.BearingMicroPittingStage,
-                YawBackupBatteryHealthPct = turbineInternal.YawBackupBatteryHealthPct,
-                SubsurfaceDelaminationLatent = turbineInternal.SubsurfaceDelaminationLatent,
-                PitchSealSeepageRate = turbineInternal.PitchSealSeepageRate,
-                LpsReceptorIntegrityPct = turbineInternal.LpsReceptorIntegrityPct
-            };
             updatedTurbines.Add(nextTurbine);
         }
 
@@ -581,7 +573,6 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 HvacCoolingFaulted: false,
                 HvacDamperJammed: false,
                 LastLpsCheckDay: currentDay,
-                LpsReceptorIntegrityPct: 100.0,
                 CustomName: prevUnit.CustomName);
             nextTurbinesInternal[prevUnit.TurbineId] = TurbineInternalState.Default;
         }
@@ -608,38 +599,6 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             },
             EmittedEvents: events,
             ChildSupervisionRecords: childSupervision);
-    }
-
-    private static TurbineInternalState ResolveEffectiveTurbineInternal(
-        SimulationWorldState world,
-        TurbineUnitState turbine)
-    {
-        var dom = world.DomainInternal;
-        var fromDom = dom?.GetTurbine(turbine.TurbineId);
-        bool hasEntry = dom?.Turbines is not null
-            && (dom.Turbines.ContainsKey(turbine.TurbineId)
-                || dom.Turbines.Keys.Any(k => string.Equals(k, turbine.TurbineId, StringComparison.OrdinalIgnoreCase)));
-        if (!hasEntry || fromDom is null)
-        {
-            return new TurbineInternalState(
-                BearingMicroPittingStage: turbine.BearingMicroPittingStage,
-                YawBackupBatteryHealthPct: turbine.YawBackupBatteryHealthPct,
-                SubsurfaceDelaminationLatent: turbine.SubsurfaceDelaminationLatent,
-                PitchSealSeepageRate: turbine.PitchSealSeepageRate,
-                LpsReceptorIntegrityPct: turbine.LpsReceptorIntegrityPct);
-        }
-
-        return new TurbineInternalState(
-            BearingMicroPittingStage: Math.Abs(fromDom.BearingMicroPittingStage) <= 1e-6 && Math.Abs(turbine.BearingMicroPittingStage) > 1e-6
-                ? turbine.BearingMicroPittingStage : fromDom.BearingMicroPittingStage,
-            YawBackupBatteryHealthPct: Math.Abs(fromDom.YawBackupBatteryHealthPct - 100.0) <= 1e-6 && Math.Abs(turbine.YawBackupBatteryHealthPct - 100.0) > 1e-6
-                ? turbine.YawBackupBatteryHealthPct : fromDom.YawBackupBatteryHealthPct,
-            SubsurfaceDelaminationLatent: !fromDom.SubsurfaceDelaminationLatent && turbine.SubsurfaceDelaminationLatent
-                ? true : fromDom.SubsurfaceDelaminationLatent,
-            PitchSealSeepageRate: Math.Abs(fromDom.PitchSealSeepageRate) <= 1e-6 && Math.Abs(turbine.PitchSealSeepageRate) > 1e-6
-                ? turbine.PitchSealSeepageRate : fromDom.PitchSealSeepageRate,
-            LpsReceptorIntegrityPct: Math.Abs(fromDom.LpsReceptorIntegrityPct - 100.0) <= 1e-6 && Math.Abs(turbine.LpsReceptorIntegrityPct - 100.0) > 1e-6
-                ? turbine.LpsReceptorIntegrityPct : fromDom.LpsReceptorIntegrityPct);
     }
 
     private TurbineModelCapabilities ResolveModelCapabilities(string modelId, DrivetrainArchetype archetype) =>

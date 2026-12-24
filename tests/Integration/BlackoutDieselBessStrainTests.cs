@@ -15,7 +15,7 @@ namespace WindPark.Tests.Integration;
 
 public sealed class BlackoutDieselBessStrainTests
 {
-    private static async Task<PlantBessGridState> RunDieselScenarioAsync(
+    private static async Task<(PlantBessGridState PublicState, PlantBessGridInternalState InternalState)> RunDieselScenarioAsync(
         BessPcsMode bessMode,
         int hours,
         double initialBessSocPct = 30.0,
@@ -66,10 +66,14 @@ public sealed class BlackoutDieselBessStrainTests
                 BessSubstationTelemetry = baseSubTel with { BessRacks = scaledRacks },
                 DieselFuelReservePct = 100.0,
                 DieselHoursSinceLastService = 0.0,
-                DieselHealthPct = 100.0,
-                DieselLifespanPct = initialDieselLifespanPct,
                 ElectricalAssets = blackoutAssets,
                 InstalledPlantUpgrades = installedUpgrades ?? Array.Empty<string>()
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = new PlantBessGridInternalState(
+                    DieselHealthPct: 100.0,
+                    DieselLifespanPct: initialDieselLifespanPct)
             }
         };
 
@@ -87,7 +91,7 @@ public sealed class BlackoutDieselBessStrainTests
             await orch.StepTickAsync();
         }
 
-        return orch.CurrentState.PlantBessGrid;
+        return (orch.CurrentState.PlantBessGrid, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid);
     }
 
     [Fact]
@@ -96,22 +100,22 @@ public sealed class BlackoutDieselBessStrainTests
         const int hours = 10;
 
         // 1. Baseline: Backup diesel serving station aux only (BESS IDLE -> 0.0 MW BESS charge draw)
-        var idleState = await RunDieselScenarioAsync(BessPcsMode.IDLE, hours);
+        var (idleState, idleInt) = await RunDieselScenarioAsync(BessPcsMode.IDLE, hours);
         double baseFuelBurnPct = 100.0 - idleState.DieselFuelReservePct;
         double baseServiceHrs = idleState.DieselHoursSinceLastService;
-        double baseLifespanDrop = 100.0 - idleState.DieselLifespanPct;
-        double baseHealthDrop = 100.0 - idleState.DieselHealthPct;
+        double baseLifespanDrop = 100.0 - idleInt.DieselLifespanPct;
+        double baseHealthDrop = 100.0 - idleInt.DieselHealthPct;
 
         Assert.InRange(baseFuelBurnPct, 2.75, 2.85);   // 10 hr * 0.28 %/hr = 2.80%
         Assert.InRange(baseServiceHrs, 9.95, 10.05);   // 10 hr * 1x = 10.0 hr
         Assert.InRange(baseLifespanDrop, 0.19, 0.21);  // 10 / 5000 * 100 = 0.20%
 
         // 2. Full BESS charge load (1.15 MW surplus from backup diesel): 3x fuel burn, 4x service wear, 6x permanent lifespan wear
-        var chargingState = await RunDieselScenarioAsync(BessPcsMode.CHARGE_ARBITRAGE, hours);
+        var (chargingState, chargingInt) = await RunDieselScenarioAsync(BessPcsMode.CHARGE_ARBITRAGE, hours);
         double chargeFuelBurnPct = 100.0 - chargingState.DieselFuelReservePct;
         double chargeServiceHrs = chargingState.DieselHoursSinceLastService;
-        double chargeLifespanDrop = 100.0 - chargingState.DieselLifespanPct;
-        double chargeHealthDrop = 100.0 - chargingState.DieselHealthPct;
+        double chargeLifespanDrop = 100.0 - chargingInt.DieselLifespanPct;
+        double chargeHealthDrop = 100.0 - chargingInt.DieselHealthPct;
 
         Assert.True(chargingState.BessSocPct > 30.0, "Expected backup diesel surplus to charge BESS during utility blackout.");
         Assert.InRange(chargeFuelBurnPct / baseFuelBurnPct, 2.95, 3.05);
@@ -124,26 +128,26 @@ public sealed class BlackoutDieselBessStrainTests
 
         // 3. Prime-Rated Black-Start Diesel (INF_BLACKSTART_DIESEL_UPG): cuts extra BESS-charging fuel & wear penalties by 40%
         //    Fuel: 1 + (2 * 0.6) = 2.2x; Service wear: 1 + (3 * 0.6) = 2.8x; Lifespan wear: 1 + (5 * 0.6) = 4.0x
-        var upgradedState = await RunDieselScenarioAsync(
+        var (upgradedState, upgradedInt) = await RunDieselScenarioAsync(
             BessPcsMode.CHARGE_ARBITRAGE,
             hours,
             installedUpgrades: ["INF_BLACKSTART_DIESEL_UPG"]);
         double upgFuelBurnPct = 100.0 - upgradedState.DieselFuelReservePct;
         double upgServiceHrs = upgradedState.DieselHoursSinceLastService;
-        double upgLifespanDrop = 100.0 - upgradedState.DieselLifespanPct;
+        double upgLifespanDrop = 100.0 - upgradedInt.DieselLifespanPct;
 
         Assert.InRange(upgFuelBurnPct / baseFuelBurnPct, 2.15, 2.25);
         Assert.InRange(upgServiceHrs / baseServiceHrs, 2.75, 2.85);
         Assert.InRange(upgLifespanDrop / baseLifespanDrop, 3.95, 4.05);
 
         // 4. Smooth partial-load scaling (0.575 MW = 50% of 1.15 MW surplus -> 2.0x fuel burn, 2.5x service wear, 3.5x lifespan wear)
-        var halfLoadState = await RunDieselScenarioAsync(
+        var (halfLoadState, halfLoadInt) = await RunDieselScenarioAsync(
             BessPcsMode.CHARGE_ARBITRAGE,
             hours,
             bessRatedPowerMw: DispatchPricingPolicy.DieselBessChargeMaxMw * 0.5);
         double halfFuelBurnPct = 100.0 - halfLoadState.DieselFuelReservePct;
         double halfServiceHrs = halfLoadState.DieselHoursSinceLastService;
-        double halfLifespanDrop = 100.0 - halfLoadState.DieselLifespanPct;
+        double halfLifespanDrop = 100.0 - halfLoadInt.DieselLifespanPct;
 
         Assert.InRange(halfFuelBurnPct / baseFuelBurnPct, 1.95, 2.05);
         Assert.InRange(halfServiceHrs / baseServiceHrs, 2.45, 2.55);
@@ -164,9 +168,13 @@ public sealed class BlackoutDieselBessStrainTests
             {
                 DieselFuelReservePct = 90.0,
                 DieselHoursSinceLastService = 400.0,
-                DieselHealthPct = 44.44,
-                DieselLifespanPct = 65.0,
                 AuxBusSource = AuxBusSource.GRID_STATION_SERVICE
+            },
+            DomainInternal = world.SafeDomainInternal with
+            {
+                PlantBessGrid = new PlantBessGridInternalState(
+                    DieselHealthPct: 44.44,
+                    DieselLifespanPct: 65.0)
             }
         };
 
@@ -197,8 +205,8 @@ public sealed class BlackoutDieselBessStrainTests
         }
         Assert.NotNull(routineSvcEvent);
         Assert.Equal(0.0, orch.CurrentState.PlantBessGrid.DieselHoursSinceLastService);
-        Assert.Equal(100.0, orch.CurrentState.PlantBessGrid.DieselHealthPct);
-        Assert.Equal(65.0, orch.CurrentState.PlantBessGrid.DieselLifespanPct);
+        Assert.Equal(100.0, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct);
+        Assert.Equal(65.0, orch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);
 
         // Inspection report reveals permanent Engine Lifespan alongside Health & Service Interval
         orch.EnqueueCommand(new CommandEnvelope(
@@ -219,8 +227,8 @@ public sealed class BlackoutDieselBessStrainTests
         Assert.Contains("Engine Lifespan: 65.0%", inspEvent!.Summary);
 
         // Exhausted engine lifespan (0.05% remaining under full BESS charge load) locks out generator with AUX-404
-        var nearEndState = await RunDieselScenarioAsync(BessPcsMode.CHARGE_ARBITRAGE, hours: 1, initialDieselLifespanPct: 0.05);
-        Assert.Equal(0.0, nearEndState.DieselLifespanPct);
+        var (nearEndState, nearEndInt) = await RunDieselScenarioAsync(BessPcsMode.CHARGE_ARBITRAGE, hours: 1, initialDieselLifespanPct: 0.05);
+        Assert.Equal(0.0, nearEndInt.DieselLifespanPct);
         Assert.True(nearEndState.DieselFailedToStartLocked);
         Assert.Equal(AuxBusSource.DE_ENERGIZED, nearEndState.AuxBusSource);
     }
@@ -233,7 +241,7 @@ public sealed class BlackoutDieselBessStrainTests
         var world = MapPresetLoader.CreateInitialWorld(bundle);
 
         var doc = new SaveGameDocument(
-            SchemaVersion: SaveGameMigrator.CurrentSchemaVersion,
+            SchemaVersion: "0.4.0",
             SaveId: "legacy-diesel-test",
             MapId: bundle.Map.MapId,
             SavedAtIso: "2026-01-01T00:00:00Z",
@@ -244,13 +252,14 @@ public sealed class BlackoutDieselBessStrainTests
             MapTitle: bundle.Map.DisplayName,
             SimulatedMinutesPerTick: 1);
 
-        // Strip dieselLifespanPct from serialized JSON to simulate a pre-BL-104 save slot
+        // Strip domainInternal & dieselLifespanPct from serialized JSON to simulate a pre-BL-104 0.4.0 save slot
         string json = SaveGameSerializer.Serialize(doc);
         var root = JsonNode.Parse(json)!.AsObject();
-        var plantObj = root["state"]!["plantBessGrid"]!.AsObject();
-        plantObj.Remove("dieselLifespanPct");
+        var stateObj = root["state"]!.AsObject();
+        stateObj.Remove("domainInternal");
+        stateObj["plantBessGrid"]!.AsObject().Remove("dieselLifespanPct");
 
         var migrated = SaveGameSerializer.Deserialize(root.ToJsonString());
-        Assert.Equal(100.0, migrated.State.PlantBessGrid.DieselLifespanPct);
+        Assert.Equal(100.0, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);
     }
 }

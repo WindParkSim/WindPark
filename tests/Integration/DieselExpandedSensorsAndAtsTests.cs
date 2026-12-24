@@ -71,8 +71,6 @@ public sealed class DieselExpandedSensorsAndAtsTests
                 BessSocPct = initialBessSocPct,
                 DieselFuelReservePct = 100.0,
                 DieselHoursSinceLastService = 0.0,
-                DieselHealthPct = 100.0,
-                DieselLifespanPct = 100.0,
                 DieselStarterBatteryVoltageV = initialStarterBattV,
                 DieselAtsAutoStarted = dieselAtsAutoStarted,
                 DieselAtsRetransferTicksRemaining = 0,

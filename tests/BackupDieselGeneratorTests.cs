@@ -86,10 +86,11 @@ public sealed class BackupDieselGeneratorTests
         }
 
         var plant = orch.CurrentState.PlantBessGrid;
+        var plantInternal = orch.CurrentState.SafeDomainInternal.SafePlantBessGrid;
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, plant.AuxBusSource);
         Assert.True(plant.DieselFuelReservePct > 5.0, $"Expected > 5% fuel left after 14 full days (got {plant.DieselFuelReservePct:F2}%).");
         Assert.True(plant.DieselHoursSinceLastService >= 335.9);
-        Assert.True(plant.DieselHealthPct < 60.0 && plant.DieselHealthPct > 45.0);
+        Assert.True(plantInternal.DieselHealthPct < 60.0 && plantInternal.DieselHealthPct > 45.0);
 
         var snap = ScadaSnapshotProjector.Project(lastRep!.WorldState, lastRep.EmittedEvents, lastRep.SupervisionRecords);
         var sensors = ScadaSensorStatusBuilder.BuildAllSensors(snap)
@@ -289,10 +290,13 @@ public sealed class BackupDieselGeneratorTests
             {
                 DieselFuelReservePct = 80.0,
                 DieselHoursSinceLastService = 720.0,
-                DieselHealthPct = 0.0,
                 DieselFailedToStartLocked = true,
                 UtilityBlackoutActive = true,
                 AuxBusSource = AuxBusSource.DE_ENERGIZED
+            },
+            DomainInternal = recoveryWorld.SafeDomainInternal with
+            {
+                PlantBessGrid = recoveryWorld.SafeDomainInternal.SafePlantBessGrid with { DieselHealthPct = 0.0 }
             }
         };
         ISimulationEngine[] recoveryEngines =
@@ -321,7 +325,7 @@ public sealed class BackupDieselGeneratorTests
 
         Assert.True(sawServiced, "Expected AUX-106 diesel service completion event.");
         Assert.False(recOrch.CurrentState.PlantBessGrid.DieselFailedToStartLocked);
-        Assert.True(recOrch.CurrentState.PlantBessGrid.DieselHealthPct >= 99.5);
+        Assert.True(recOrch.CurrentState.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct >= 99.5);
         Assert.True(recOrch.CurrentState.PlantBessGrid.DieselHoursSinceLastService <= 1.0);
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, recOrch.CurrentState.PlantBessGrid.AuxBusSource);
     }

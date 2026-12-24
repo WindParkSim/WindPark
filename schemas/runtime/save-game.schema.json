@@ -25,7 +25,7 @@
     "state": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["weatherSite", "turbineFleet", "plantBessGrid", "workEmergency", "chaosInternal"],
+      "required": ["weatherSite", "turbineFleet", "plantBessGrid", "workEmergency", "chaosInternal", "domainInternal"],
       "properties": {
         "weatherSite": { "$ref": "../domains/weather-site.schema.json" },
         "turbineFleet": { "$ref": "../domains/turbine.schema.json" },

@@ -477,7 +477,6 @@ public static class MapPresetLoader
             DieselTankCapacityGal: DispatchPricingPolicy.DieselTankCapacityGal,
             DieselTotalRuntimeHours: initDieselHours,
             DieselHoursSinceLastService: 0.0,
-            DieselHealthPct: 100.0,
             DieselLastTestDay: 1,
             DieselLastTestMinuteOfDay: 360,
             DieselFailedToStartLocked: false,
