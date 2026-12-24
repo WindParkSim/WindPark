@@ -626,9 +626,34 @@ public sealed partial class TurbineDetailViewModel
 
     private void ExecuteYawUntwist()
     {
+        var snap = _session.CurrentSnapshot;
+        var unit = snap.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+        if (unit is null || unit.YawUntwistTicksRemaining > 0)
+        {
+            return;
+        }
+
+        bool willTakeUnitOffline = unit.BreakerClosed
+            || unit.ActivePowerMw > 0.01
+            || unit.SafeTelemetry.RotorRpm > 0.1
+            || unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC
+            || (!unit.ParkedByOperator && unit.OperationalState is TurbineOperationalState.NOMINAL
+                or TurbineOperationalState.POWER_MAX
+                or TurbineOperationalState.DERATED
+                or TurbineOperationalState.CURTAILMENT
+                or TurbineOperationalState.HIGH_WIND_WARN);
+
+        if (willTakeUnitOffline
+            && ConfirmYawUntwistOffline is not null
+            && !ConfirmYawUntwistOffline(_turbineId, unit.ActivePowerMw, unit.SafeTelemetry.CableTwistTurns))
+        {
+            DispatchStatus = $"Down-tower cable untwist on {_turbineId} cancelled.";
+            return;
+        }
+
         var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"tdet-untwist-{Interlocked.Increment(ref _commandSeq)}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
             TargetEntityId: _turbineId,

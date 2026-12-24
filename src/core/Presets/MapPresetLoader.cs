@@ -200,7 +200,7 @@ public static class MapPresetLoader
                 BrakeLastServiceDay: 1,
                 YawAngleDeg: map.SiteModifiers.PrevailingWindDeg,
                 YawErrorDeg: 0.6,
-                CableTwistTurns: ((i % 6) - 2) * 0.15,
+                CableTwistTurns: ComputeInitialCableTwistTurns(map.MapId, i),
                 TowerVibrationMmS: 0.85,
                 YawWearPct: 5.0 + (i % 6 * 0.6),
                 YawLastServiceDay: 1,
@@ -527,6 +527,28 @@ public static class MapPresetLoader
         }
 
         throw new DirectoryNotFoundException("Unable to locate WindPark 'data/maps' directory from application base path.");
+    }
+
+    private static double ComputeInitialCableTwistTurns(string mapId, int turbineIndex)
+    {
+        // Physically grounded per-map initial cable twist profiles scaled to local wind dynamics,
+        // turbulence intensity, and difficulty. California Legacy (Extreme, 18 units) includes 3 aging
+        // units already in YAW-202 warning range (+/-2.30..2.40); all other pre-built maps stay safely
+        // below +/-2.20 at tick 0. Newly constructed/repowered turbines always hand over at 0.00 turns.
+        ReadOnlySpan<double> profile = mapId.ToLowerInvariant() switch
+        {
+            "texas-high-plains" => [1.45, -1.10, 0.85, 1.75, -0.70, 1.25],
+            "nebraska-great-plains" => [0.95, -1.35, 1.60, -0.55, 1.15, -1.70],
+            "virginia-atlantic-offshore" => [0.75, -1.05, 1.30, -0.60],
+            "michigan-upper-peninsula" => [1.55, -1.85, 1.20, -1.40, 1.95, -0.90],
+            "utah-redrock-canyon" => [1.90, -1.65, 2.05, -1.30],
+            "colorado-front-range" => [2.05, -1.95, 1.60, -2.10],
+            "california-coastal-basin" => [1.35, -1.70, 2.35, -0.95, 1.85, -1.25, 0.85, -2.40, 1.60, -1.95, 2.10, -1.10, 1.45, -1.80, 2.30, -0.90, 1.75, -2.05],
+            "nevada-mojave-desert" => [0.0],
+            _ => [0.90, -0.75, 1.15, -0.60, 1.30, -1.05]
+        };
+
+        return profile[turbineIndex % profile.Length];
     }
 
     private static T Deserialize<T>(string filePath)

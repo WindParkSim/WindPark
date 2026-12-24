@@ -439,7 +439,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="WORK ORDER TEMPLATE" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                <TextBlock Grid.Column="0" Text="WORK ORDER TEMPLATE" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding TemplateCountSummary}"
                                            FontFamily="Consolas"
@@ -563,7 +563,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="DESCRIPTION" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                <TextBlock Grid.Column="0" Text="DESCRIPTION" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding DescriptionLocationMeta}"
                                            FontFamily="Consolas"
@@ -624,7 +624,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="LINKED TICKETS" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="0" Text="LINKED TICKETS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" VerticalAlignment="Center" />
                                     <Button x:Name="WP_TICKET_LINK_BTN"
                                             Grid.Column="1"
                                             Content="Link Ticket..."
@@ -1090,7 +1090,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="OPERATOR NOTES" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                    <TextBlock Grid.Column="0" Text="OPERATOR NOTES" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                                     <TextBlock Grid.Column="1" Text="{Binding OperatorNotesStatusTag}" FontFamily="Consolas" FontSize="10.5" Foreground="{Binding OperatorNotesStatusBrush}" />
                                 </Grid>
                                 <TextBox x:Name="WP_DISP_NOTES_BOX"

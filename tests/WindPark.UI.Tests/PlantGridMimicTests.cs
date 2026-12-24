@@ -85,12 +85,20 @@ public sealed class PlantGridMimicTests
         string dataRoot = ResolveDataRoot();
         var nvBundle = MapPresetLoader.LoadMap(dataRoot, "nevada-mojave-desert");
 
-        // 0 turbines (Nevada Scratch Tier 0) -> 0 visible feeders, unbuilt sub & BESS.
+        // 0 turbines (Nevada Scratch Tier 0) -> 0 visible feeders, unbuilt sub & BESS, and ZERO phantom ATS -> UPS power flow!
         var nv0World = MapPresetLoader.CreateInitialWorld(nvBundle);
         var nv0Model = PlantGridMimicModelBuilder.Build(ToSnapshot(nv0World), nvBundle.Map);
         Assert.Empty(nv0Model.VisibleFeeders);
         Assert.False(nv0Model.Substation.IsBuilt);
         Assert.False(nv0Model.Bess.IsBuilt);
+        Assert.False(nv0Model.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.NONE, nv0Model.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.False(nv0Model.AuxBus.AtsPower.CanFeedUps);
+        Assert.False(nv0Model.AuxBus.GridAuxFeedActive);
+        Assert.False(nv0Model.AuxBus.DieselToAtsFlowActive);
+        Assert.False(nv0Model.AuxBus.AtsToUpsFlowActive);
+        Assert.False(nv0Model.AuxBus.UpsToAtsFlowActive);
+        Assert.Equal("UNBUILT", nv0Model.AuxBus.AtsLabel);
 
         // 1 turbine -> only FDR-001 visible, 1 built + 5 empty growth slots!
         var nv1World = ScenarioBuildoutHelper.CreateScaledWorld(nvBundle, new ScenarioBuildoutOptions(TargetTurbineCount: 1, TargetSubstationTier: 1));
@@ -871,5 +879,143 @@ public sealed class PlantGridMimicTests
         Assert.Equal(MimicTurbineVisualState.DERATED_CURTAILED, hwSlot.VisualState);
         Assert.True(hwSlot.RotorSpeedMultiplier > 0.25);
         Assert.Equal(0.0, hwSlot.ActivePowerMw);
+    }
+
+    [Fact]
+    public void MimicModel_AtsPowerState_EnforcesFlowConservationAcrossAllSupplyAndFaultModes()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+
+        // 1. Nominal Grid Station Service (SUB-001 closed) -> Grid feeds ATS, ATS feeds UPS.
+        var gridModel = PlantGridMimicModelBuilder.Build(baseSnap);
+        Assert.True(gridModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.GRID_STATION_SERVICE, gridModel.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.True(gridModel.AuxBus.GridAuxFeedActive);
+        Assert.True(gridModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(gridModel.AuxBus.UpsToAtsFlowActive);
+        Assert.Equal("GRID", gridModel.AuxBus.AtsLabel);
+
+        // 2. SUB-001 breaker OPEN while AuxBusSource still reports GRID_STATION_SERVICE -> ZERO phantom ATS -> UPS flow!
+        var subOpenAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "SUB-001" ? a with { BreakerClosed = false } : a)
+            .ToList();
+        var subOpenSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                ElectricalAssets = subOpenAssets
+            }
+        };
+        var subOpenModel = PlantGridMimicModelBuilder.Build(subOpenSnap);
+        Assert.False(subOpenModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.NONE, subOpenModel.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.False(subOpenModel.AuxBus.GridAuxFeedActive);
+        Assert.False(subOpenModel.AuxBus.AtsToUpsFlowActive);
+        Assert.True(subOpenModel.AuxBus.IsDeadBus);
+        Assert.Equal("DEAD", subOpenModel.AuxBus.AtsLabel);
+
+        // 3. Utility blackout while AuxBusSource still reports GRID_STATION_SERVICE -> ZERO phantom ATS -> UPS flow!
+        var blkNoXferSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE
+            }
+        };
+        var blkNoXferModel = PlantGridMimicModelBuilder.Build(blkNoXferSnap);
+        Assert.False(blkNoXferModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.False(blkNoXferModel.AuxBus.AtsToUpsFlowActive);
+
+        // 4. Backup Diesel running with GEN-001 closed -> Diesel feeds ATS, ATS feeds UPS.
+        var dslRunSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR
+            }
+        };
+        var dslRunModel = PlantGridMimicModelBuilder.Build(dslRunSnap);
+        Assert.True(dslRunModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.BACKUP_DIESEL_GENERATOR, dslRunModel.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.True(dslRunModel.AuxBus.DieselToAtsFlowActive);
+        Assert.True(dslRunModel.AuxBus.AtsToUpsFlowActive);
+
+        // 5. Backup Diesel with GEN-001 breaker OPEN or LOTO -> ATS receives nothing, ZERO phantom ATS -> UPS flow!
+        var genLotoAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Where(a => !string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
+            .Concat([new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW", BreakerClosed: false, LotoLocked: true)])
+            .ToList();
+        var genLotoSnap = dslRunSnap with
+        {
+            PlantBessGrid = dslRunSnap.PlantBessGrid with { ElectricalAssets = genLotoAssets }
+        };
+        var genLotoModel = PlantGridMimicModelBuilder.Build(genLotoSnap);
+        Assert.False(genLotoModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.False(genLotoModel.AuxBus.DieselToAtsFlowActive);
+        Assert.False(genLotoModel.AuxBus.AtsToUpsFlowActive);
+
+        // 6. BESS Islanded PCS healthy -> BESS feeds ATS, ATS feeds UPS; BESS LOTO -> ZERO phantom ATS -> UPS flow!
+        var bessIslSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
+                BessPcsMode = BessPcsMode.ISLANDED_BLACK_START
+            }
+        };
+        var bessIslModel = PlantGridMimicModelBuilder.Build(bessIslSnap);
+        Assert.True(bessIslModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.BESS_ISLANDED_PCS, bessIslModel.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.True(bessIslModel.AuxBus.AtsPower.BessFeedLive);
+        Assert.True(bessIslModel.AuxBus.AtsToUpsFlowActive);
+
+        var bessLotoAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "BES-001" ? a with { BreakerClosed = false, LotoLocked = true } : a)
+            .ToList();
+        var bessLotoModel = PlantGridMimicModelBuilder.Build(bessIslSnap with
+        {
+            PlantBessGrid = bessIslSnap.PlantBessGrid with { ElectricalAssets = bessLotoAssets }
+        });
+        Assert.False(bessLotoModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.False(bessLotoModel.AuxBus.AtsToUpsFlowActive);
+
+        // 7. UPS Battery bridging -> UPS feeds ATS (reverse flow), ATS MUST NOT feed UPS!
+        var upsBridgeSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.UPS_BATTERY,
+                UpsChargePct = 75.0
+            }
+        };
+        var upsBridgeModel = PlantGridMimicModelBuilder.Build(upsBridgeSnap);
+        Assert.True(upsBridgeModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.Equal(MimicAtsInputFeed.UPS_BATTERY, upsBridgeModel.AuxBus.AtsPower.ActiveInputFeed);
+        Assert.True(upsBridgeModel.AuxBus.UpsToAtsFlowActive);
+        Assert.False(upsBridgeModel.AuxBus.AtsToUpsFlowActive);
+        Assert.Equal("UPS", upsBridgeModel.AuxBus.AtsLabel);
+
+        // 8. DE_ENERGIZED dead bus -> all flows strictly false!
+        var deadSnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UpsChargePct = 0.0
+            }
+        };
+        var deadModel = PlantGridMimicModelBuilder.Build(deadSnap);
+        Assert.False(deadModel.AuxBus.AtsPower.IsReceivingPower);
+        Assert.True(deadModel.AuxBus.IsDeadBus);
+        Assert.False(deadModel.AuxBus.GridAuxFeedActive);
+        Assert.False(deadModel.AuxBus.DieselToAtsFlowActive);
+        Assert.False(deadModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(deadModel.AuxBus.UpsToAtsFlowActive);
     }
 }

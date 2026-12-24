@@ -9,6 +9,7 @@ using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
+using WindPark.UI.Audio;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 using Xunit;
@@ -166,7 +167,8 @@ public sealed class ScadaAlarmCardsVisualTests
             };
 
             // 1. MainWindow: Short S2 + Info I2 (Critical Sensor, -debug-ui OFF) + Verify Inspect Impacted Unit removed
-            var main = new MainWindow(session, enableDebugTags: false);
+            using var silentAudio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var main = new MainWindow(session, enableDebugTags: false, audioService: silentAudio);
             try
             {
                 main.Width = 1440;
@@ -209,7 +211,7 @@ public sealed class ScadaAlarmCardsVisualTests
             }
 
             // 4. MainWindow with -debug-ui ON verifying debug metadata box renders cleanly
-            var debugMain = new MainWindow(debugSession, enableDebugTags: true);
+            var debugMain = new MainWindow(debugSession, enableDebugTags: true, audioService: silentAudio);
             try
             {
                 debugMain.Width = 1440;
@@ -226,12 +228,13 @@ public sealed class ScadaAlarmCardsVisualTests
                 debugMain.Close();
             }
 
-            // 5. TurbineDetailWindow: Scroll down to ACTIVE UNIT ALARMS to inspect Read-Only Long (L2 + H1) cards
+            // 5. TurbineDetailWindow: Open dedicated Alarms tab to inspect Read-Only Long (L2 + H1) cards
             var tdet = new TurbineDetailWindow(session, uid);
             try
             {
                 var tvm = (TurbineDetailViewModel)tdet.DataContext;
                 tvm.ApplySnapshot(richSnap);
+                tvm.SelectedTabIndex = TurbineDetailViewModel.AlarmsTabIndex;
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(tdet);
                 var rtb5 = WpfVisualCaptureHelper.ScrollElementIntoViewAndCapture(tdet, "WP_TDET_UNIT_ALARMS_LIST", Out(captureDir, "05-turbine-detail-unit-alarms.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb5, "TurbineDetailWindow Active Unit Alarms Long L2+H1");

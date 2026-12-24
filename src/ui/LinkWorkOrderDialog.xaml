@@ -137,9 +137,8 @@
             <!-- ROW 1: BODY -->
             <StackPanel Grid.Row="1" Margin="16,14">
                 <TextBlock Text="1. LINK RELATIONSHIP TYPE"
+                           Style="{StaticResource ScadaCardHeaderTextStyle}"
                            FontSize="10.5"
-                           FontWeight="Bold"
-                           Foreground="#8B9EB0"
                            Margin="0,0,0,6" />
                 <UniformGrid Columns="2" Margin="0,0,0,12">
                     <Button x:Name="WP_LINKWO_PARENT_BTN"
@@ -169,7 +168,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="2. SELECT EXISTING ACTIVE WORK ORDER" FontSize="10.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                    <TextBlock Grid.Column="0" Text="2. SELECT EXISTING ACTIVE WORK ORDER" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10.5" />
                     <TextBlock x:Name="WP_LINKWO_ELIGIBLE_COUNT" Grid.Column="1" FontFamily="Consolas" FontSize="10" Foreground="#8B9EB0" HorizontalAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
 

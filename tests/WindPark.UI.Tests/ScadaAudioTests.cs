@@ -533,4 +533,102 @@ public sealed class ScadaAudioTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void StartMuted_SetsSessionMasterVolumeZeroWithoutOverwritingPersistedSettings_AndSilencesAllChannels()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
+            string settingsPath = Path.Combine(root, "user-settings.json");
+            var store = new UserSettingsStore(settingsPath);
+            var persisted = store.Load();
+            persisted.Audio.MasterEnabled = true;
+            persisted.Audio.MasterVolumePct = 85;
+            store.Save(persisted);
+
+            var backend = new RecordingAudioBackend();
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(
+                store,
+                resolver,
+                backend,
+                () => now,
+                enableDispatcherTimer: false,
+                startMuted: true);
+
+            // Session master volume is 0%, while disk user-settings.json remains untouched at 85%.
+            Assert.Equal(0, svc.CurrentAudioSettings.MasterVolumePct);
+            Assert.Equal(85, store.Load().Audio.MasterVolumePct);
+
+            // Startup chime, Channel A alarms, immediate evac klaxon, Channel B tactile cues, and previews stay silent.
+            svc.PlayStartupChime();
+            svc.ProcessSnapshotAlarms([]);
+            svc.ProcessSnapshotAlarms([MakeAlarm("fire-muted", "FIRE-901", AlarmSeverity.EMERGENCY)]);
+            svc.TriggerImmediateGeneralEvacuationAlarm();
+            svc.PlayBreakerSwitchCue();
+            svc.PlayAckClickCue();
+            svc.PreviewSound(ScadaAudioSoundId.WARNING_ALARM);
+            Assert.Empty(backend.Plays);
+
+            // Persisted user-settings.json still retains 85% until the user explicitly changes it in Settings.
+            Assert.Equal(85, store.Load().Audio.MasterVolumePct);
+
+            // Explicitly adjusting MasterVolumePct in AudioSettingsViewModel persists and restores audio.
+            var settingsVm = new AudioSettingsViewModel(svc, _ => { });
+            Assert.Equal(0, settingsVm.MasterVolumePct);
+            settingsVm.MasterVolumePct = 70;
+            Assert.Equal(70, svc.CurrentAudioSettings.MasterVolumePct);
+            Assert.Equal(70, store.Load().Audio.MasterVolumePct);
+
+            svc.PlayBreakerSwitchCue();
+            Assert.Single(backend.Plays, p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_B_TACTILE);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SuppressAllPlayback_SilencesStartupChannelAChannelBAndPreview()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var backend = new RecordingAudioBackend();
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(
+                store,
+                resolver,
+                backend,
+                () => now,
+                enableDispatcherTimer: false,
+                suppressAllPlayback: true);
+
+            svc.PlayStartupChime();
+            svc.ProcessSnapshotAlarms([]);
+            svc.ProcessSnapshotAlarms([MakeAlarm("fire-suppressed", "FIRE-901", AlarmSeverity.EMERGENCY)]);
+            svc.TriggerImmediateGeneralEvacuationAlarm();
+            svc.PlayBreakerSwitchCue();
+            svc.PlayAckClickCue();
+            svc.PreviewSound(ScadaAudioSoundId.CRITICAL_ALARM);
+            Assert.Empty(backend.Plays);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

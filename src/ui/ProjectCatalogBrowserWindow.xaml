@@ -37,33 +37,39 @@
         <!-- ROW 0: HEADER FILTER BANNER -->
         <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="14,10">
             <StackPanel>
-                <DockPanel Margin="0,0,0,8">
-                    <StackPanel>
-                        <TextBlock Text="FULL PROJECT &amp; INFRASTRUCTURE CATALOG BROWSER" FontSize="12" FontWeight="Bold" Foreground="#2DD4BF" />
-                        <TextBlock Text="Select any installed, active, or available project to inspect cross-functional specs and synergies." FontSize="11" Foreground="#8B9EB0" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <CheckBox Content="Ready Only" IsChecked="{Binding ReadyOnly}" Style="{StaticResource ScadaCheckBoxStyle}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="180" Height="24" Padding="6,2"
+                <StackPanel Margin="0,0,0,8">
+                    <TextBlock Text="FULL PROJECT &amp; INFRASTRUCTURE CATALOG BROWSER" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12" />
+                    <TextBlock Text="Select any installed, active, or available project to inspect cross-functional specs and synergies." FontSize="11" Foreground="#8B9EB0" />
+                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ItemsControl Grid.Column="0" ItemsSource="{Binding CategoryChips}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Label}"
+                                        Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding Key}"
+                                        Style="{StaticResource CatalogChipStyle}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <CheckBox x:Name="WP_CATALOG_BUILD_READY_CHK" Content="Build Ready" IsChecked="{Binding BuildReadyOnly}" Style="{StaticResource ScadaCheckBoxStyle}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                  ToolTip="Show only projects you currently have the funds, tier, and slots to build"
+                                  debug:DebugTag.Info="[WP-CATALOG-BUILD-READY-CHK] Filter Catalog To Projects Currently Ready To Build" />
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="160" Height="24" Padding="6,2"
                                  Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2A3B4F" FontFamily="Consolas" FontSize="11" VerticalContentAlignment="Center" />
                         <Button Content="×" Command="{Binding ClearSearchCommand}" Style="{StaticResource ScadaButtonStyle}" Width="24" Height="24" Padding="0" Margin="4,0,0,0" ToolTip="Clear search" />
                     </StackPanel>
-                </DockPanel>
-                <ItemsControl ItemsSource="{Binding CategoryChips}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Content="{Binding Label}"
-                                    Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding Key}"
-                                    Style="{StaticResource CatalogChipStyle}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -203,7 +209,7 @@
 
                             <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="OBSERVABLE ENGINEERING SPECS" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" Margin="0,0,0,5" />
+                                    <TextBlock Text="OBSERVABLE ENGINEERING SPECS" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10" Margin="0,0,0,5" />
                                     <TextBlock Text="{Binding SelectedItemEffect}" FontSize="12" Foreground="#E2E8F0" TextWrapping="Wrap" Margin="0,0,0,6" />
                                     <ItemsControl ItemsSource="{Binding SelectedItemPerks}">
                                         <ItemsControl.ItemTemplate>
@@ -217,7 +223,7 @@
 
                             <Border Background="#131B24" BorderBrush="#223042" BorderThickness="1" CornerRadius="4" Padding="10,8">
                                 <StackPanel>
-                                    <TextBlock Text="SAFETY GATE &amp; PREREQUISITES" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" Margin="0,0,0,4" />
+                                    <TextBlock Text="SAFETY GATE &amp; PREREQUISITES" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10" Margin="0,0,0,4" />
                                     <TextBlock Text="{Binding SelectedItemLoto, StringFormat=Safety: {0}}" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding SelectedItemTierLine}" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" Margin="0,3,0,0" />
                                     <TextBlock Text="{Binding SelectedItemOtNote}" FontFamily="Consolas" FontSize="11" Foreground="#2DD4BF" TextWrapping="Wrap" Margin="0,4,0,0" />

@@ -69,8 +69,27 @@ public sealed class Wave2FarmExpansionTests
             await orch.StepTickAsync();
         }
         Assert.Equal(1, orch.CurrentState.PlantBessGrid.SubstationTier);
-        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "SUB-001");
         Assert.Equal(4, orch.CurrentState.WorkEmergency.MaxHireablePlantCrews);
+
+        // Contractor hands over newly built greenfield Tier 1 circuits OPEN and IN LOTO; operator must clear LOTO and energize!
+        var tier1Assets = orch.CurrentState.PlantBessGrid.ElectricalAssets!;
+        Assert.Contains(tier1Assets, a => a.AssetId == "SUB-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(tier1Assets, a => a.AssetId == "GEN-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(tier1Assets, a => a.AssetId == "FDR-001" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Contains(tier1Assets, a => a.AssetId == "FDR-002" && !a.BreakerClosed && a.LotoLocked);
+        Assert.Equal(AuxBusSource.DE_ENERGIZED, orch.CurrentState.PlantBessGrid.AuxBusSource);
+
+        // Operator removes LOTO and closes SUB-001 onto live 138 kV utility grid -> energizes station aux bus, then brings FDR-001 online.
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, orch.CurrentState.PlantBessGrid.AuxBusSource);
+
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("close-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
 
         // Now ordering Pad #1 (TUR-001) and first sequential BESS rack (BES-101, 3-day build) succeed cleanly!
         orch.EnqueueCommand(new CommandEnvelope(
@@ -103,14 +122,32 @@ public sealed class Wave2FarmExpansionTests
         Assert.Single(orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.SafeRacks, r => r.RackId == "BES-101");
         Assert.Equal(1.25, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, precision: 2);
         Assert.Equal(4.0, orch.CurrentState.PlantBessGrid.BessCapacityMwh, precision: 2);
-        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "BES-001");
+        Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "BES-001" && !a.BreakerClosed && a.LotoLocked);
         Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < cashBefore - 1_000_000.0, "Expected turbine CapEx to be deducted");
 
+        // Contractor hands over newly built TUR-001 parked, breaker OPEN, and IN LOTO (0 MW until operator brings it online)!
         var tur1 = Assert.Single(orch.CurrentState.TurbineFleet.Turbines);
         Assert.Equal("TUR-001", tur1.TurbineId);
         Assert.Equal(modelId, tur1.ModelId);
         Assert.NotEmpty(tur1.Sensors!);
-        Assert.True(tur1.ActivePowerMw > 0.0, $"Expected newly commissioned TUR-001 to generate MW, got {tur1.ActivePowerMw}");
+        Assert.True(tur1.LotoLocked);
+        Assert.False(tur1.BreakerClosed);
+        Assert.True(tur1.ParkedByOperator);
+        Assert.Equal(TurbineOperationalState.LOTO_MAINTENANCE, tur1.OperationalState);
+        Assert.Equal(0.0, tur1.ActivePowerMw);
+
+        // Operator removes LOTO and spins up TUR-001 -> synchronizes and generates MW!
+        orch.EnqueueCommand(new CommandEnvelope("loto-off-tur1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.REMOVE_TURBINE_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("start-tur1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
+        for (int i = 0; i < 6; i++)
+        {
+            await orch.StepTickAsync();
+        }
+        tur1 = Assert.Single(orch.CurrentState.TurbineFleet.Turbines);
+        Assert.False(tur1.LotoLocked);
+        Assert.True(tur1.BreakerClosed);
+        Assert.True(tur1.ActivePowerMw > 0.0, $"Expected operator-energized TUR-001 to generate MW, got {tur1.ActivePowerMw}");
 
         var crane = Assert.Single(orch.CurrentState.WorkEmergency.SafeCraneBookings);
         Assert.Equal(CraneBookingStatus.RELEASED, crane.Status);

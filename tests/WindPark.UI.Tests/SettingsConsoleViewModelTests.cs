@@ -44,7 +44,7 @@ public sealed class SettingsConsoleViewModelTests
                 Path.Combine(tempRoot, "user"),
                 Path.Combine(tempRoot, "pack"),
                 Path.Combine(tempRoot, "cache"));
-            using var audioSvc = new ScadaAudioService(settingsStore, resolver, backend: null, enableDispatcherTimer: false);
+            using var audioSvc = new ScadaAudioService(settingsStore, resolver, backend: null, enableDispatcherTimer: false, suppressAllPlayback: true);
             var settingsVm = new SettingsViewModel(audioSvc, initialSectionId: "plant", activeSession: session);
 
             Assert.Equal(3, settingsVm.Sections.Count);
@@ -126,7 +126,7 @@ public sealed class SettingsConsoleViewModelTests
                 Path.Combine(tempRoot, "user"),
                 Path.Combine(tempRoot, "pack"),
                 Path.Combine(tempRoot, "cache"));
-            using var audioSvc = new ScadaAudioService(settingsStore, resolver, backend: null, enableDispatcherTimer: false);
+            using var audioSvc = new ScadaAudioService(settingsStore, resolver, backend: null, enableDispatcherTimer: false, suppressAllPlayback: true);
 
             bool? callbackState = null;
             bool? sessionEventState = null;

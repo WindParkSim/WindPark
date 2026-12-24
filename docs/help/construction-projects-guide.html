@@ -1006,13 +1006,13 @@
       activeTab: "TURBINES",
       sysSubFilter: "ALL",
       auditCat: "ALL",
-      catModal: { open: false, catFilter: "ALL", search: "", hideInstalled: false, selectedId: "INF_TX_LINE_UPRATE" },
+      catModal: { open: false, catFilter: "ALL", search: "", buildReadyOnly: true, selectedId: "INF_TX_LINE_UPRATE" },
       modal: {
         open: false,
         step: 1,
         step1Cat: "ALL",
         step1Search: "",
-        step1HideBlocked: false,
+        step1BuildReadyOnly: true,
         projectId: null,
         selectedModelId: null,
         selectedRepowerUnitId: null,
@@ -1578,7 +1578,7 @@
       const items = DATA.catalog.filter(item => {
         if (cm.catFilter !== "ALL" && item.category !== cm.catFilter) return false;
         const st = evaluateItemStatus(item, sc);
-        if (cm.hideInstalled && (st.code === "INSTALLED" || st.code === "MAP_NA")) return false;
+        if (cm.buildReadyOnly && !st.canOrder) return false;
         if (cm.search.trim()) {
           const q = cm.search.trim().toLowerCase();
           if (!(getDisplayName(item, sc) + " " + item.code + " " + item.effect + " " + item.scope).toLowerCase().includes(q)) return false;
@@ -1615,17 +1615,19 @@
               <div class="banner-title">Full Project &amp; Infrastructure Catalog Browser</div>
               <div class="banner-hint">Click any installed, active, or available project to inspect cross-functional specs and synergies.</div>
             </div>
+            <span class="badge badge-teal">Showing ${items.length} / ${DATA.catalog.length}</span>
+          </div>
+          <div class="row-between">
+            <div class="row-flex">${chips}</div>
             <div class="row-flex">
               <label style="font-size:11px; color:#CBD5E1; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
-                <input type="checkbox" ${cm.hideInstalled ? "checked" : ""} onchange="state.catModal.hideInstalled=this.checked; renderCatalogModal();" />
-                Hide Installed / N/A
+                <input type="checkbox" ${cm.buildReadyOnly ? "checked" : ""} onchange="state.catModal.buildReadyOnly=this.checked; renderCatalogModal();" />
+                Build Ready
               </label>
-              <input type="text" placeholder="Search all 52 projects..." value="${cm.search}" oninput="state.catModal.search=this.value; renderCatalogModal();" style="width:170px;" />
+              <input type="text" placeholder="Search all 52 projects..." value="${cm.search}" oninput="state.catModal.search=this.value; renderCatalogModal();" style="width:160px;" />
               <button class="btn-clear" onclick="state.catModal.search=''; renderCatalogModal();">&times;</button>
-              <span class="badge badge-teal">Showing ${items.length} / ${DATA.catalog.length}</span>
             </div>
           </div>
-          <div class="row-flex">${chips}</div>
         </div>
         <div class="split-a">
           <div class="table-scroll">
@@ -1845,7 +1847,7 @@
         if (!isItemApplicableToMap(i, sc)) return false;
         if (m.step1Cat !== "ALL" && i.category !== m.step1Cat) return false;
         const st = evaluateItemStatus(i, sc);
-        if (m.step1HideBlocked && !st.canOrder) return false;
+        if (m.step1BuildReadyOnly && !st.canOrder) return false;
         if (m.step1Search.trim()) {
           const q = m.step1Search.trim().toLowerCase();
           if (!(getDisplayName(i, sc) + " " + i.code + " " + i.effect).toLowerCase().includes(q)) return false;
@@ -1877,8 +1879,8 @@
           <div class="row-flex">${pills}</div>
           <div class="row-flex">
             <label style="font-size:11px; color:#CBD5E1; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-              <input type="checkbox" ${m.step1HideBlocked ? "checked" : ""} onchange="state.modal.step1HideBlocked=this.checked; renderWalkthrough();" />
-              Ready Only
+              <input type="checkbox" ${m.step1BuildReadyOnly ? "checked" : ""} onchange="state.modal.step1BuildReadyOnly=this.checked; renderWalkthrough();" />
+              Build Ready
             </label>
             <input type="text" placeholder="Filter..." value="${m.step1Search}" oninput="state.modal.step1Search=this.value; renderWalkthrough();" style="width:130px;" />
             <button class="btn-clear" onclick="state.modal.step1Search=''; renderWalkthrough();">&times;</button>

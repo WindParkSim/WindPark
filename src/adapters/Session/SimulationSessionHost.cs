@@ -1922,6 +1922,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         "TURBINE_PITCH_ALGORITHM_APPLIED" or
         "TURBINE_CONTROLLER_REBOOTED" or
         "PLANT_POSTURE_APPLIED" or
+        "WORK_ORDER_CREATED" or
         "WORK_ORDER_COMPLETED" or
         "TURBINE_COMMISSIONED" or
         "TURBINE_REPOWERED" or

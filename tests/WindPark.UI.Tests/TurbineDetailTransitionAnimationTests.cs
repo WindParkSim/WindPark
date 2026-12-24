@@ -282,7 +282,7 @@ public sealed class TurbineDetailTransitionAnimationTests
     }
 
     [Fact]
-    public void TurbineDetailViewModel_MidTransitionReversal_PreservesPendingExecutingVisualState()
+    public void TurbineDetailViewModel_InProgressSpinTransition_LocksOutOppositeControlAndPreservesExecutingState()
     {
         var baseUnit = CreateRunningTurbine();
         var spinningDown = baseUnit with
@@ -295,19 +295,14 @@ public sealed class TurbineDetailTransitionAnimationTests
         var session = new FakeSessionHost(CreateSnapshot(20, spinningDown));
         var vm = new TurbineDetailViewModel(session, "TUR-001");
 
-        // Currently spinning down -> Park is Executing, Restart is enabled to reverse direction.
+        // Currently spinning down -> Park is Executing, and opposite Spin-Up / Run control is locked out.
         Assert.Equal(ScadaButtonVisualState.Executing, vm.ParkVisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
-        Assert.True(vm.RestartCommand.CanExecute(null));
-
-        // Click Spin-Up / Run while still in SPINNING_DOWN_PITCH -> MUST immediately flip Executing to Restart!
-        vm.RestartCommand.Execute(null);
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
-        Assert.Equal("SPIN-UP ORDERED", vm.ActiveCommandBadge);
+        Assert.False(vm.ParkCommand.CanExecute(null));
+        Assert.False(vm.RestartCommand.CanExecute(null));
         Assert.True(vm.IsTransitionExecuting);
 
-        // Next tick switches engine into STARTING_GRID_SYNC -> hands off seamlessly.
+        // Once unit transitions into STARTING_GRID_SYNC -> Restart is Executing, and opposite Spin-Down / Park control is locked out.
         var startingSnap = CreateSnapshot(21, baseUnit with
         {
             OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
@@ -321,14 +316,8 @@ public sealed class TurbineDetailTransitionAnimationTests
         Assert.Equal(ScadaButtonVisualState.Executing, vm.RestartVisualState);
         Assert.Equal(ScadaButtonVisualState.Normal, vm.ParkVisualState);
         Assert.Equal("GRID SYNC", vm.ActiveCommandBadge);
-        Assert.True(vm.IsTransitionExecuting);
-
-        // Now reverse back to Spin-Down / Park while still in STARTING_GRID_SYNC -> MUST immediately flip Executing to Park!
-        Assert.True(vm.ParkCommand.CanExecute(null));
-        vm.ParkCommand.Execute(null);
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.ParkVisualState);
-        Assert.Equal(ScadaButtonVisualState.Normal, vm.RestartVisualState);
-        Assert.Equal("SPIN-DOWN ORDERED", vm.ActiveCommandBadge);
+        Assert.False(vm.RestartCommand.CanExecute(null));
+        Assert.False(vm.ParkCommand.CanExecute(null));
         Assert.True(vm.IsTransitionExecuting);
 
         vm.Cleanup();

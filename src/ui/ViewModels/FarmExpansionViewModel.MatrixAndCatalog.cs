@@ -429,7 +429,9 @@ public sealed partial class FarmExpansionViewModel
             TabBannerTitle = "SUBSTATION, FEEDERS, POWER BUS, TRANSMISSION, DIESEL & UPS";
             TabBannerHint = "Sequential substation tier expansion plus collector feeders, dual-ring HV bus, POI transmission DLR, black-start diesel, station UPS, and transformer cooling/DGA.";
             var subSt = EvaluateItemStatus(UpgradeCatalog.Find("SUB-TIER-UPG")!, snap, _bundle);
-            PrimaryTabActionLabel = $"Upgrade Substation ({subSt.Label})...";
+            PrimaryTabActionLabel = snap.PlantBessGrid.SubstationTier <= 0
+                ? $"Build Tier 1 Substation ({subSt.Label})..."
+                : $"Upgrade Substation ({subSt.Label})...";
             PrimaryTabActionEnabled = subSt.CanOrder;
             _primaryTabActionUpgradeId = "SUB-TIER-UPG";
         }
@@ -698,11 +700,26 @@ public sealed partial class FarmExpansionViewModel
         if (work.ActiveSubstationUpgrade is { } sub)
         {
             bool held = !string.IsNullOrWhiteSpace(sub.GateBlockedReason);
+            bool isGreenfield = !sub.RequiresFullSubstationLoto;
+            int totalTicks = Math.Max(2, ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(sub.TargetTier));
+            double pct = Math.Clamp(((totalTicks - sub.TicksRemaining) / (double)totalTicks) * 100.0, 5.0, 99.0);
+            int p2Ticks = totalTicks - (totalTicks / 2);
+            string phaseLabel = held
+                ? "Awaiting SUB-001 LOTO"
+                : (isGreenfield
+                    ? (sub.TicksRemaining > p2Ticks ? "Phase 1/2: Site Prep & Grounding" : "Phase 2/2: Transformer & Commissioning")
+                    : "Phase 2/2: Switchyard Expansion");
+            string title = isGreenfield
+                ? $"Build Tier {sub.TargetTier} Substation (SUB-001)"
+                : $"Substation Tier {sub.TargetTier} Upgrade (SUB-001)";
+            string eta = sub.TicksRemaining >= 60
+                ? $"~{sub.TicksRemaining / 60.0:F1} hr remaining (Ext. HV Contractor)"
+                : $"~{sub.TicksRemaining} min remaining (Ext. HV Contractor)";
             ActiveProjectRows.Add(new(
-                sub.UpgradeId, $"Substation Tier {sub.TargetTier} Upgrade (SUB-001)", "SUB-001",
-                held ? "Awaiting SUB-001 LOTO" : "Switchyard Expansion", 50.0, $"${sub.CapexUsd:N0}",
+                sub.UpgradeId, title, "SUB-001",
+                phaseLabel, pct, $"${sub.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
-                held ? sub.GateBlockedReason! : $"~{sub.TicksRemaining} min remaining",
+                held ? sub.GateBlockedReason! : eta,
                 held ? AmberBrush : TealBrush,
                 held ? AmberBadgeBgBrush : TealBadgeBgBrush,
                 held ? AmberBrush : SkyBrush));

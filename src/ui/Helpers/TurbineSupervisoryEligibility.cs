@@ -184,8 +184,11 @@ public static class TurbineSupervisoryEligibility
         bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
             or TurbineTransitionPhase.STARTING_GRID_SYNC;
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+        bool isYawUntwisting = unit.YawUntwistTicksRemaining > 0
+            || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST;
 
         bool isSafelyStoppedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
+            && !isYawUntwisting
             && (unit.ParkedByOperator || isHardLocked);
 
         bool isOfflineOrFaulted = unit.ParkedByOperator
@@ -273,6 +276,18 @@ public static class TurbineSupervisoryEligibility
             parkReason = $"Spin-Down / Park disabled during {hardLockLabel} on {unit.TurbineId}.";
             parkBucket = hardLockBucket;
         }
+        else if (isYawUntwisting)
+        {
+            canPark = false;
+            parkReason = $"Spin-Down / Park locked while down-tower yaw cable untwist is active on {unit.TurbineId}.";
+            parkBucket = "yaw untwisting";
+        }
+        else if (isStarting)
+        {
+            canPark = false;
+            parkReason = $"Spin-Down / Park locked while {unit.TurbineId} spin-up and grid synchronization are in progress.";
+            parkBucket = "starting up";
+        }
         else if (isSpinningDown)
         {
             canPark = false;
@@ -294,19 +309,21 @@ public static class TurbineSupervisoryEligibility
         bool canEngageLoto = isSafelyStoppedForLoto;
         string engageLotoReason = canEngageLoto
             ? string.Empty
-            : (unit.TransitionPhase != TurbineTransitionPhase.NONE
-                ? $"LOTO ON disabled while {unit.TurbineId} transition sequence is active."
-                : $"LOTO ON disabled until {unit.TurbineId} is manually spun down and parked.");
+            : (isYawUntwisting
+                ? $"LOTO ON disabled while down-tower yaw cable untwist is active on {unit.TurbineId}."
+                : (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                    ? $"LOTO ON disabled while {unit.TurbineId} transition sequence is active."
+                    : $"LOTO ON disabled until {unit.TurbineId} is manually spun down and parked."));
         string engageLotoBucket = canEngageLoto
             ? string.Empty
-            : (unit.TransitionPhase != TurbineTransitionPhase.NONE ? "in transition" : "not parked");
+            : (isYawUntwisting ? "yaw untwisting" : (unit.TransitionPhase != TurbineTransitionPhase.NONE ? "in transition" : "not parked"));
 
         // 4. LOTO OFF (disabled when LOTO is not engaged)
         const bool canRemoveLoto = false;
         string removeLotoReason = $"LOTO isolation is not active on {unit.TurbineId}.";
         const string removeLotoBucket = "not LOTO-locked";
 
-        // 5. Spin-Up / Run (enabled when parked/stopped/tripped/spinning-down and not hard-locked or pitch-safety-locked)
+        // 5. Spin-Up / Run (enabled when parked/stopped/tripped and not hard-locked, pitch-locked, yaw-untwisting, or spinning down)
         bool canRestart;
         string restartReason = string.Empty;
         string restartBucket = string.Empty;
@@ -315,6 +332,18 @@ public static class TurbineSupervisoryEligibility
             canRestart = false;
             restartReason = $"Spin-Up / Run disabled during {hardLockLabel} on {unit.TurbineId}.";
             restartBucket = hardLockBucket;
+        }
+        else if (isYawUntwisting)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run locked while down-tower yaw cable untwist is active on {unit.TurbineId}.";
+            restartBucket = "yaw untwisting";
+        }
+        else if (isSpinningDown)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run locked while {unit.TurbineId} spin-down sequence is in progress.";
+            restartBucket = "spinning down";
         }
         else if (unit.PitchLockoutActive)
         {
@@ -334,7 +363,7 @@ public static class TurbineSupervisoryEligibility
             restartReason = $"Spin-Up / Run disabled while {unit.TurbineId} PLC reboot is active.";
             restartBucket = "PLC rebooting";
         }
-        else if (!isOfflineOrFaulted && !isSpinningDown)
+        else if (!isOfflineOrFaulted)
         {
             canRestart = false;
             restartReason = $"{unit.TurbineId} is already online and running.";
@@ -389,11 +418,13 @@ public static class TurbineSupervisoryEligibility
 
         bool isParkedSelected = !isHardLocked
             && unit.ParkedByOperator
+            && !isYawUntwisting
             && !isSpinningDown
             && !isStarting
             && !isRebootingPlc;
         bool isRunningSelected = !isHardLocked
             && !isOfflineOrFaulted
+            && !isYawUntwisting
             && !isSpinningDown
             && !isStarting
             && !isRebootingPlc;

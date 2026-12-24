@@ -213,8 +213,18 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private bool _hasNoInstalledRetrofits = true;
     private int _commandSeq;
     private string _turbineId;
+    public const int OverviewTabIndex = 0;
+    public const int PowerTabIndex = 1;
+    public const int ThermalTabIndex = 2;
+    public const int ComponentsTabIndex = 3;
+    public const int SensorsTabIndex = 4;
+    public const int MaintenanceTabIndex = 5;
+    public const int AlarmsTabIndex = 6;
+    public const int WorkOrdersTabIndex = 7;
+
     private ScadaSnapshot _lastSnapshot;
     private int _selectedTabIndex;
+    private bool _hideAlarmHistory = true;
     private bool _isEditingCustomName;
     private string _customNameDraft = string.Empty;
     private string? _pendingCustomName;
@@ -412,7 +422,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         CancelRenameCommand = new RelayCommand(_ => CancelRename());
         OpenUnitDispatchCommand = new RelayCommand(_ => OpenGeneralUnitDispatch());
         ToggleWatchSensorCommand = new RelayCommand(p => ToggleWatchSensor(p?.ToString()));
-        JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = 0);
+        JumpToAlarmsOverviewCommand = new RelayCommand(_ => SelectedTabIndex = AlarmsTabIndex);
 
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
@@ -486,6 +496,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<string, bool>? ConfirmRemoveLoto { get; set; }
+    public Func<string, double, double, bool>? ConfirmYawUntwistOffline { get; set; }
     public Action<DispatchPrepopulateRequest>? OpenDispatchDialogRequested { get; set; }
     public Action<SensorFilterNavigationRequest>? OpenFilteredSensorsRequested { get; set; }
     public Action<string>? OpenSensorDetailRequested { get; set; }
@@ -584,7 +595,31 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public int ActiveUnitAlarmCount { get => _activeUnitAlarmCount; private set => SetProperty(ref _activeUnitAlarmCount, value); }
     public string ActiveUnitAlarmBadgeText { get => _activeUnitAlarmBadgeText; private set => SetProperty(ref _activeUnitAlarmBadgeText, value); }
     public Brush ActiveUnitAlarmBadgeBrush { get => _activeUnitAlarmBadgeBrush; private set => SetProperty(ref _activeUnitAlarmBadgeBrush, value); }
+    public int OpenUnitWorkOrderCount => UnitOpenWorkOrders.Count;
+    public bool HideAlarmHistory
+    {
+        get => _hideAlarmHistory;
+        set
+        {
+            if (SetProperty(ref _hideAlarmHistory, value))
+            {
+                OnPropertyChanged(nameof(UnitAlarmsEmptyText));
+                var unit = _lastSnapshot.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
+                if (unit is not null)
+                {
+                    RefreshUnitAlarmsAndWorkOrders(_lastSnapshot, unit);
+                }
+            }
+        }
+    }
+    public string AlarmsTabHeader => ActiveUnitAlarmCount > 0 ? $"Alarms ({ActiveUnitAlarmCount})" : "Alarms";
+    public string WorkOrdersTabHeader => UnitOpenWorkOrders.Count > 0 ? $"Work Orders ({UnitOpenWorkOrders.Count})" : "Work Orders";
+    public Visibility AlarmsTabAlertVisibility => ActiveUnitAlarmCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Brush AlarmsTabAlertBrush => ActiveUnitAlarmBadgeBrush;
     public Visibility UnitAlarmsEmptyVisibility => UnitActiveAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string UnitAlarmsEmptyText => _hideAlarmHistory
+        ? "No active SCADA alarms on this turbine."
+        : "No active or historical SCADA alarms on this turbine.";
     public Visibility UnitWorkOrdersEmptyVisibility => UnitOpenWorkOrders.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public TurbineModelPreset? ActiveModelPreset { get => _activeModelPreset; private set => SetProperty(ref _activeModelPreset, value); }
     public double CurveLocalWindMps { get => _curveLocalWindMps; private set => SetProperty(ref _curveLocalWindMps, value); }

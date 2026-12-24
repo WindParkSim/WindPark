@@ -251,16 +251,18 @@ public sealed partial class TurbineDetailViewModel
             ? "LOTO (LOCKED OUT)"
             : unit.TransitionPhase switch
             {
-                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : "SPINNING DOWN (PITCH)",
-                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
-                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => "ENGAGING BRAKE",
+                TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
+                TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
+                TurbineTransitionPhase.SPINNING_DOWN_BRAKE => unit.YawUntwistTicksRemaining > 0 ? "YAW UNTWIST (BRAKE)" : "ENGAGING BRAKE",
                 TurbineTransitionPhase.STARTING_BRAKE_RELEASE => "RELEASING BRAKE",
                 TurbineTransitionPhase.STARTING_GRID_SYNC => "SYNCHRONIZING GRID",
                 TurbineTransitionPhase.PLC_REBOOTING => "PLC REBOOTING",
                 TurbineTransitionPhase.EMERGENCY_SYS_ARMING => "ARMING INTERLOCKS",
                 _ => _pendingUnitAction is not null
                     ? _pendingUnitAction.BadgeText
-                    : unit.OperationalState.ToString()
+                    : (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST
+                        ? "YAW UNTWIST"
+                        : unit.OperationalState.ToString())
             };
         StateBrush = isLoto
             ? LotoBorderBrush
@@ -313,8 +315,8 @@ public sealed partial class TurbineDetailViewModel
             ? $"  •  POWER BOOST ACTIVE (+{unit.DerateCapPct - 100.0:F0}% — elevated thermal & bearing wear)"
             : (unit.BoostAutoBackoffActive ? "  •  AUTO-BACKED OFF TO 100% (Protection Interlock)" : string.Empty);
         PowerRatingSummaryText = $"Active Rating: {unit.DerateCapPct:F0}% ({projectedCapMw:F2} MW)  •  Model Envelope: {modelCaps.FlexibleRatingMinPct:F0}%..{modelCaps.FlexibleRatingMaxBoostPct:F0}%{boostNote}";
-        CanPark = (!isParkPending && eval.CanPark) || isParkedSelected;
-        CanRestart = (!isRestartPending && eval.CanRestart) || isRunningSelected;
+        CanPark = (!isParkPending && !isRestartPending && eval.CanPark) || isParkedSelected;
+        CanRestart = (!isRestartPending && !isParkPending && eval.CanRestart) || isRunningSelected;
         CanEngageLoto = !lotoPending && (eval.CanEngageLoto || isLotoOnSelected);
         CanRemoveLoto = !lotoPending && (eval.CanRemoveLoto || isLotoOffSelected);
         CanRebootPlc = !isRebootPending && eval.CanRebootPlc;
@@ -473,6 +475,12 @@ public sealed partial class TurbineDetailViewModel
             UnitControlBadgeText = "LOTO LOCKED";
             UnitControlBadgeBrush = LotoBorderBrush;
             UnitControlBadgeBg = LotoSurfaceBgBrush;
+        }
+        else if (unit.YawUntwistTicksRemaining > 0 || unit.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+        {
+            UnitControlBadgeText = "UNTWISTING";
+            UnitControlBadgeBrush = NominalBrush;
+            UnitControlBadgeBg = NominalBgBrush;
         }
         else if (unit.TransitionPhase != TurbineTransitionPhase.NONE)
         {
@@ -1133,15 +1141,46 @@ public sealed partial class TurbineDetailViewModel
 
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
     {
-        var nextAlarms = new List<TurbineActiveAlarmRowItem>();
+        int activeCount = 0;
         AlarmSeverity highestSev = AlarmSeverity.INFO;
         bool allLoto = true;
+        var timelineEntries = new List<(EventEnvelope Envelope, int Sequence)>();
+        var seenEventIds = new HashSet<string>(StringComparer.Ordinal);
+        int seq = 0;
+
         foreach (var ev in snapshot.ActiveAlarms)
         {
             if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
+            activeCount++;
             if (ev.Severity > highestSev) highestSev = ev.Severity;
-            if (!card.IsLoto) allLoto = false;
+            string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode.Trim().ToUpperInvariant();
+            if (!ScadaAlarmPalette.ResolveIsLoto(ev.Severity, code, ev.Metadata)) allLoto = false;
+            if (seenEventIds.Add(ev.EventId))
+            {
+                timelineEntries.Add((ev, seq++));
+            }
+        }
+
+        if (!_hideAlarmHistory && snapshot.AcknowledgedAlarms is not null)
+        {
+            foreach (var ack in snapshot.AcknowledgedAlarms)
+            {
+                var ev = ack.Alarm;
+                if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (seenEventIds.Add(ev.EventId))
+                {
+                    timelineEntries.Add((ev, seq++));
+                }
+            }
+        }
+
+        var nextAlarms = new List<TurbineActiveAlarmRowItem>(timelineEntries.Count);
+        foreach (var entry in timelineEntries
+            .OrderByDescending(static x => x.Envelope.Tick)
+            .ThenBy(static x => x.Sequence))
+        {
+            var ev = entry.Envelope;
+            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
             nextAlarms.Add(new TurbineActiveAlarmRowItem(
                 EventId: ev.EventId,
                 AlarmCode: card.AlarmCode,
@@ -1151,13 +1190,18 @@ public sealed partial class TurbineDetailViewModel
                 TimeDisplay: card.LongTimeDisplay,
                 Card: card));
         }
+
         SyncListInPlace(UnitActiveAlarms, nextAlarms);
-        ActiveUnitAlarmCount = UnitActiveAlarms.Count;
-        ActiveUnitAlarmBadgeText = ActiveUnitAlarmCount == 1 ? "1 ALARM" : $"{ActiveUnitAlarmCount} ALARMS";
-        ActiveUnitAlarmBadgeBrush = ActiveUnitAlarmCount == 0
+        ActiveUnitAlarmCount = activeCount;
+        ActiveUnitAlarmBadgeText = activeCount == 1 ? "1 ALARM" : $"{activeCount} ALARMS";
+        ActiveUnitAlarmBadgeBrush = activeCount == 0
             ? NominalBrush
             : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
         OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
+        OnPropertyChanged(nameof(UnitAlarmsEmptyText));
+        OnPropertyChanged(nameof(AlarmsTabHeader));
+        OnPropertyChanged(nameof(AlarmsTabAlertVisibility));
+        OnPropertyChanged(nameof(AlarmsTabAlertBrush));
 
         var nextWos = new List<TurbineWorkOrderRowItem>();
         foreach (var wo in snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
@@ -1178,6 +1222,8 @@ public sealed partial class TurbineDetailViewModel
         }
         SyncListInPlace(UnitOpenWorkOrders, nextWos);
         OnPropertyChanged(nameof(UnitWorkOrdersEmptyVisibility));
+        OnPropertyChanged(nameof(OpenUnitWorkOrderCount));
+        OnPropertyChanged(nameof(WorkOrdersTabHeader));
     }
 
     private void RefreshMaintenanceLedger(TurbineUnitState unit, TurbineComponentTelemetry tel, int currentDay)

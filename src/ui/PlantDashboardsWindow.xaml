@@ -192,7 +192,7 @@
                 </Border>
 
                 <!-- PLAIN-ENGLISH OPERATIONAL BREAKDOWN GRID -->
-                <TextBlock Text="OPERATIONAL METRICS BREAKDOWN" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" Margin="2,0,0,6" />
+                <TextBlock Text="OPERATIONAL METRICS BREAKDOWN" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="11" Margin="2,0,0,6" />
                 <ItemsControl x:Name="WP_DASH_KPI_GRID" ItemsSource="{Binding KpiCards}"
                               debug:DebugTag.Info="[WP-DASH-KPI-GRID] Plain-English Operational Metrics Breakdown Cards">
                     <ItemsControl.ItemsPanel>

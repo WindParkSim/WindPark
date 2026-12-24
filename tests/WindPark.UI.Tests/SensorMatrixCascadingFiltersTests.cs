@@ -1,3 +1,5 @@
+using System.Windows.Controls;
+using System.Windows.Data;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -5,6 +7,8 @@ using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.Persistence;
+using WindPark.UI;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.ViewModels;
 using Xunit;
@@ -144,6 +148,75 @@ public sealed class SensorMatrixCascadingFiltersTests
             Assert.Equal("GEN-001-RTU-AUX", s.ControllerModuleId);
             Assert.Equal(77.5, s.HealthPct);
             Assert.Equal(12, s.LastServicedDay);
+        });
+    }
+
+    [Fact]
+    public async Task SensorMatrix_SearchMatchesFullAndPartialSensorId_AlongsideLocationDropdown()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+
+        var vm = new ScadaMainViewModel(session, false);
+
+        // Full canonical Sensor ID search (case-insensitive)
+        vm.SensorsFilterText = "GEN-001-DSL-HRS";
+        var exactMatches = vm.ScadaSensorsView.Cast<ScadaSensorRowItem>().ToList();
+        Assert.Single(exactMatches);
+        Assert.Equal("GEN-001-DSL-HRS", exactMatches[0].SensorId);
+
+        vm.SensorsFilterText = "sub-001-xfmr-oil";
+        var lowerMatches = vm.ScadaSensorsView.Cast<ScadaSensorRowItem>().ToList();
+        Assert.Single(lowerMatches);
+        Assert.Equal("SUB-001-XFMR-OIL", lowerMatches[0].SensorId);
+
+        // Partial Sensor ID token search across turbines, then narrowed by retained Location dropdown
+        vm.SensorsFilterText = "OIL-LVL";
+        var partialMatches = vm.ScadaSensorsView.Cast<ScadaSensorRowItem>().ToList();
+        Assert.True(partialMatches.Count >= 1);
+        Assert.All(partialMatches, s => Assert.Contains("OIL-LVL", s.SensorId, StringComparison.OrdinalIgnoreCase));
+
+        string firstTurbineLoc = partialMatches[0].LocationDisplay;
+        vm.SelectedSensorLocation = firstTurbineLoc;
+        var scopedMatches = vm.ScadaSensorsView.Cast<ScadaSensorRowItem>().ToList();
+        Assert.Single(scopedMatches);
+        Assert.Equal(partialMatches[0].SensorId, scopedMatches[0].SensorId);
+    }
+
+    [Fact]
+    public async Task SensorMatrix_MainWindowGrid_ShowsFullSensorIdColumnAndRetainsLocationDropdown()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+
+            var mainWindow = new MainWindow(session, enableDebugTags: false, audioService: audio);
+            try
+            {
+                var grid = Assert.IsType<DataGrid>(mainWindow.FindName("WP_SCADA_SENSORS_GRID"));
+                var locFilter = Assert.IsType<ComboBox>(mainWindow.FindName("WP_SENSORS_LOC_FILTER"));
+                Assert.NotNull(locFilter);
+
+                var headers = grid.Columns.Select(c => c.Header?.ToString()).ToList();
+                Assert.Equal(["Category", "Sensor ID", "Sensor", "Status", "Watched"], headers);
+
+                var idCol = Assert.IsType<DataGridTextColumn>(grid.Columns[1]);
+                var binding = Assert.IsType<Binding>(idCol.Binding);
+                Assert.Equal(nameof(ScadaSensorRowItem.SensorId), binding.Path.Path);
+            }
+            finally
+            {
+                mainWindow.Close();
+            }
         });
     }
 }

@@ -611,7 +611,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         if (!plantEmergencyActive)
         {
             AdvanceConstructionProject(ref activeConstruction, turbines, electricalAssets, weather, cranes, input.Tick, emitted);
-            AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, input.Tick, emitted, ref effectiveMaxPlantCrews);
+            AdvanceSubstationUpgrade(ref activeSubstationUpgrade, electricalAssets, mapMaxPads, _activeMap?.StartingTurbineCount, stepMinutes, input.Tick, emitted, ref effectiveMaxPlantCrews);
             AdvanceBessConstructionProject(ref activeBessConstruction, world.PlantBessGrid, electricalAssets, stepMinutes, input.Tick, emitted);
         }
         AdvanceActivePlantUpgrades(activePlantUpgrades, orders, electricalAssets, stepMinutes, input.Tick, plantEmergencyActive, emitted);
@@ -637,41 +637,31 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             string kindLabel = FormatInspectionKind(turbine.PendingComplianceKind);
             bool lotoReady = IsTurbineReadyForLotoCrew(turbine);
 
-            orders.Add(new WorkOrderRecord(
-                WorkOrderId: woId,
-                TargetEntityId: turbine.TurbineId,
-                TargetSubsystem: WorkOrderSubsystem.YAW_TOWER_NACELLE,
-                WorkType: WorkOrderType.ROUTINE_COMPLIANCE,
-                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-                Status: lotoReady ? WorkOrderStatus.QUEUED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-                RequiresLoto: true,
-                RemainingWorkTicks: 5,
-                EstimatedCostUsd: RoutineComplianceBaseCostUsd,
-                ResourceType: DispatchResourceType.PLANT_WORKFORCE,
-                Priority: DispatchPriority.NORMAL,
-                DisplayTitle: $"Routine {kindLabel}",
-                LotoRequestRaised: !lotoReady,
-                LotoScope: LotoScope.TURBINE));
-
-            if (lotoReady)
-            {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-rc-start-{woId}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            RegisterWorkOrder(
+                orders,
+                emitted,
+                input.Tick,
+                new WorkOrderRecord(
+                    WorkOrderId: woId,
                     TargetEntityId: turbine.TurbineId,
-                    EventType: "ROUTINE_INSPECTION_STARTED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "MAINT-102",
-                    Summary: $"{turbine.TurbineId}: Unit parked and LOTO verified in clear weather. Routine {kindLabel} started (${RoutineComplianceBaseCostUsd:N0}).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "On-Site Maintenance Crew Dispatch",
-                        ["workOrderId"] = woId
-                    }));
-            }
-            else
+                    TargetSubsystem: WorkOrderSubsystem.YAW_TOWER_NACELLE,
+                    WorkType: WorkOrderType.ROUTINE_COMPLIANCE,
+                    SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                    Status: lotoReady ? WorkOrderStatus.QUEUED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                    RequiresLoto: true,
+                    RemainingWorkTicks: 5,
+                    EstimatedCostUsd: RoutineComplianceBaseCostUsd,
+                    ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                    Priority: DispatchPriority.NORMAL,
+                    DisplayTitle: $"Routine {kindLabel}",
+                    LotoRequestRaised: !lotoReady,
+                    LotoScope: LotoScope.TURBINE),
+                sourceLabel: "On-Site Maintenance Crew Dispatch",
+                detailSuffix: lotoReady
+                    ? " Unit parked and LOTO verified in clear weather; crew queued to start."
+                    : " Awaiting turbine LOTO verification before crew entry.");
+
+            if (!lotoReady)
             {
                 EmitCrewLotoRequestWarning(
                     emitted,
@@ -908,22 +898,28 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 var rescueRole = breach.HarnessRescue ? EmergencyUnitRole.SAR_HIGH_ANGLE_HARNESS : EmergencyUnitRole.EMS_AMBULANCE;
                 var (rescueTypeCode, rescueRoleCode) = ResolveWorkOrderCodes(null, WorkOrderType.EMERGENCY_RESCUE_RESPONSE, wo.TargetSubsystem, rescueAgency, rescueRole);
                 string rescueId = GenerateWorkOrderId(rescueTypeCode, rescueRoleCode, wo.TargetEntityId, orders, ref orderIndex);
-                orders.Add(new WorkOrderRecord(
-                    WorkOrderId: rescueId,
-                    TargetEntityId: wo.TargetEntityId,
-                    TargetSubsystem: wo.TargetSubsystem,
-                    WorkType: WorkOrderType.EMERGENCY_RESCUE_RESPONSE,
-                    SchedulingMode: WorkSchedulingMode.EMERGENCY_EXPEDITED,
-                    Status: WorkOrderStatus.IN_PROGRESS,
-                    RequiresLoto: false,
-                    RemainingWorkTicks: 6,
-                    EstimatedCostUsd: 0.0,
-                    ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
-                    Priority: DispatchPriority.EMERGENCY,
-                    EmergencyAgency: rescueAgency,
-                    EmergencyRole: rescueRole,
-                    DisplayTitle: "Emergency Rescue & Scene Stabilization",
-                    LotoScope: LotoScope.NONE));
+                RegisterWorkOrder(
+                    orders,
+                    emitted,
+                    input.Tick,
+                    new WorkOrderRecord(
+                        WorkOrderId: rescueId,
+                        TargetEntityId: wo.TargetEntityId,
+                        TargetSubsystem: wo.TargetSubsystem,
+                        WorkType: WorkOrderType.EMERGENCY_RESCUE_RESPONSE,
+                        SchedulingMode: WorkSchedulingMode.EMERGENCY_EXPEDITED,
+                        Status: WorkOrderStatus.IN_PROGRESS,
+                        RequiresLoto: false,
+                        RemainingWorkTicks: 6,
+                        EstimatedCostUsd: 0.0,
+                        ResourceType: DispatchResourceType.EMERGENCY_SERVICES,
+                        Priority: DispatchPriority.EMERGENCY,
+                        EmergencyAgency: rescueAgency,
+                        EmergencyRole: rescueRole,
+                        DisplayTitle: "Emergency Rescue & Scene Stabilization",
+                        LotoScope: LotoScope.NONE),
+                    sourceLabel: "Emergency Response Auto-Dispatch",
+                    detailSuffix: $" {rescueAgency} unit dispatched immediately after LOTO breach.");
                 continue;
             }
 

@@ -7,6 +7,7 @@ using WindPark.Contracts.Presets;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
+using WindPark.UI.Audio;
 using WindPark.UI.ViewModels;
 using Xunit;
 
@@ -83,6 +84,12 @@ public sealed class Bl100ConstructionUiTests
 
         var vm = new NewProjectWalkthroughViewModel(session);
         Assert.Equal(1, vm.Step);
+        Assert.True(vm.BuildReadyOnly);
+        Assert.True(vm.Step1Rows.Count < 52);
+        Assert.DoesNotContain(vm.Step1Rows, r => r.Item.Id == "HQ_CFO_OFFICE");
+
+        // Unchecking Build Ready reveals all 52 catalog rows (including installed items for Compact B inspection).
+        vm.BuildReadyOnly = false;
         Assert.Equal(52, vm.Step1Rows.Count);
 
         // Compact B requirement: installed items remain selectable/inspectable, while Next Step is disabled!
@@ -323,6 +330,194 @@ public sealed class Bl100ConstructionUiTests
                 finally
                 {
                     tdet.Close();
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public async Task Bl128_Bl131_NevadaWalkthrough_BuildReadyDefaultChecked_NextStepUpdatesOnFilterToggle_AndCatalogParity()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var nvBundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var nvWorld = MapPresetLoader.CreateInitialWorld(nvBundle, initialWindSpeedMps: 8.5);
+        var nvOrch = new SimulationOrchestrator(910205UL, 1, nvWorld, [], enforceWallClockWatchdog: false);
+        await using var nvSession = new SimulationSessionHost(nvBundle.Map.DisplayName, nvOrch, nvBundle.Map.MapId);
+
+        var vm = new NewProjectWalkthroughViewModel(nvSession, nvBundle);
+        Assert.True(vm.BuildReadyOnly);
+        Assert.All(vm.Step1Rows, r => Assert.True(r.CanOrder));
+
+        // Select Substation Sequential Tier Expansion while Build Ready is checked -> Next Step MUST be enabled!
+        var subRow = vm.Step1Rows.Single(r => r.Item.Id == "SUB-TIER-UPG");
+        vm.SelectedRow = subRow;
+        Assert.True(vm.CanAdvance);
+
+        // Toggle Build Ready OFF and back ON without switching rows -> Next Step MUST stay enabled (BL-128 regression)!
+        vm.BuildReadyOnly = false;
+        Assert.Equal("SUB-TIER-UPG", vm.SelectedRow?.Item.Id);
+        Assert.True(vm.CanAdvance);
+
+        vm.BuildReadyOnly = true;
+        Assert.Equal("SUB-TIER-UPG", vm.SelectedRow?.Item.Id);
+        Assert.True(vm.CanAdvance);
+
+        // Walk Steps 1 -> 2 -> 3 for greenfield Tier 1 Substation and verify 2 no-LOTO phases in Step 3 preview!
+        vm.NextCommand.Execute(null);
+        Assert.Equal(2, vm.Step);
+        Assert.Contains("No LOTO required", vm.SelectedItemLoto, StringComparison.OrdinalIgnoreCase);
+        Assert.True(vm.CanAdvance);
+        vm.NextCommand.Execute(null);
+        Assert.Equal(3, vm.Step);
+        Assert.Equal("[INF-SUB]", vm.TicketContext.TicketTitleCodeDisplay);
+        Assert.Equal("NO LOTO", vm.TicketContext.SafetyBadge);
+        Assert.Equal(2, vm.TicketContext.ChildLinkedTickets.Count);
+
+        // Verify toggling Build Ready ON from an unorderable row immediately selects a build-ready item and enables Next Step!
+        vm.JumpStepCommand.Execute("1");
+        vm.BuildReadyOnly = false;
+        var lockedPad = vm.Step1Rows.Single(r => r.Item.Id == "TURB-NEW-PAD");
+        vm.SelectedRow = lockedPad;
+        Assert.False(vm.CanAdvance);
+        vm.BuildReadyOnly = true;
+        Assert.NotNull(vm.SelectedRow);
+        Assert.True(vm.SelectedRow!.CanOrder);
+        Assert.True(vm.CanAdvance);
+
+        // Deep-linking to an already-installed item automatically unchecks Build Ready so it remains inspectable.
+        await using var txSession = CreateSession(installedPlantUpgrades: ["HQ_CFO_OFFICE"]);
+        var deepVm = new NewProjectWalkthroughViewModel(txSession, initialUpgradeId: "HQ_CFO_OFFICE");
+        Assert.False(deepVm.BuildReadyOnly);
+        Assert.Equal("HQ_CFO_OFFICE", deepVm.SelectedRow?.Item.Id);
+        Assert.Equal(1, deepVm.Step);
+        Assert.False(deepVm.CanAdvance);
+
+        // Verify XAML & Help mock-up parity for renamed "Build Ready" label (zero legacy "Ready Only").
+        string repoRoot = LocateRepoRoot();
+        string walkthroughXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "NewProjectWalkthroughWindow.xaml"));
+        string catalogXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "ProjectCatalogBrowserWindow.xaml"));
+        string helpHtml = File.ReadAllText(Path.Combine(repoRoot, "docs", "help", "construction-projects-guide.html"));
+
+        Assert.Contains("Content=\"Build Ready\"", walkthroughXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"Ready Only\"", walkthroughXaml, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Build Ready\"", catalogXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content=\"Ready Only\"", catalogXaml, StringComparison.Ordinal);
+        Assert.Contains("Build Ready", helpHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ready Only", helpHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Bl130_Bl129_NevadaTier0SwitchyardEmptyState_UnifiedCardHeaders_AndVisualCapture()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var nvBundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var nvWorld = MapPresetLoader.CreateInitialWorld(nvBundle, initialWindSpeedMps: 8.5);
+        var nvOrch = new SimulationOrchestrator(910209UL, 1, nvWorld, [], enforceWallClockWatchdog: false);
+        await using var nvSession = new SimulationSessionHost(nvBundle.Map.DisplayName, nvOrch, nvBundle.Map.MapId);
+
+        // BL-130: Tier 0 Switchyard MUST NOT synthesize phantom breakers or allow aux switching.
+        var bessVm = new BessGridControlViewModel(nvSession);
+        Assert.Empty(bessVm.Feeders);
+        Assert.Equal(Visibility.Visible, bessVm.SwitchyardEmptyVisibility);
+        Assert.Equal(Visibility.Visible, bessVm.BessRacksEmptyVisibility);
+        Assert.False(bessVm.CanOperateSubstationAux);
+        Assert.Contains("TIER 0 GREENFIELD", bessVm.SwitchyardEmptyTitle, StringComparison.OrdinalIgnoreCase);
+
+        // BL-130: Active greenfield Tier 1 build updates Switchyard empty guidance and shows EXT-HV in Work Orders.
+        var buildingWorld = nvWorld with
+        {
+            WorkEmergency = nvWorld.WorkEmergency with
+            {
+                ActiveSubstationUpgrade = new SubstationUpgradeProjectRecord("SUB-UPG-T1", 1, 515_000.0, 240, RequiresFullSubstationLoto: false, GateBlockedReason: null),
+                WorkOrders =
+                [
+                    new WorkOrderRecord("SUB-UPG-T1", "SUB-001", WorkOrderSubsystem.MV_FEEDER_SUBSTATION, WorkOrderType.MAJOR_COMPONENT_SWAP, WorkSchedulingMode.PLANNED_WINDOW, WorkOrderStatus.IN_PROGRESS, false, 240, 515_000.0, DispatchResourceType.EXTERNAL_CONTRACTOR, DispatchPriority.NORMAL, DisplayTitle: "Build Tier 1 Substation (SUB-001) | Phase 1/2 (Site Prep & Grounding)", AssignedCrewName: "HV Switchyard Engineering Contractor", AssignedUnitCallsign: "EXT-HV", IsMasterWorkOrder: true, IsCapitalExpansion: true, ExpansionProjectId: "SUB-UPG-T1", PhaseIndex: 1, PhaseTotalCount: 2)
+                ]
+            }
+        };
+        var buildingOrch = new SimulationOrchestrator(910210UL, 1, buildingWorld, [], enforceWallClockWatchdog: false);
+        await using var buildingSession = new SimulationSessionHost(nvBundle.Map.DisplayName, buildingOrch, nvBundle.Map.MapId);
+        bessVm.RefreshFromSnapshot(buildingSession.CurrentSnapshot);
+        Assert.Empty(bessVm.Feeders);
+        Assert.Contains("UNDER CONSTRUCTION", bessVm.SwitchyardEmptyTitle, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("no switchyard LOTO is required", bessVm.SwitchyardEmptyMessage, StringComparison.OrdinalIgnoreCase);
+
+        var mainVm = new ScadaMainViewModel(buildingSession);
+        var woRow = Assert.Single(mainVm.WorkOrders, w => w.WorkOrderId == "SUB-UPG-T1");
+        Assert.Equal("EXT-HV", woRow.CrewDisplay);
+
+        // BL-129: Canonical ScadaCardHeaderTextStyle exists and is applied across MainWindow, Switchyard, and WorkTicketView.
+        string repoRoot = LocateRepoRoot();
+        string themeXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "Theme", "ScadaTheme.xaml"));
+        string mainXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "MainWindow.xaml"));
+        string bessXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "BessGridControlWindow.xaml"));
+        string ticketXaml = File.ReadAllText(Path.Combine(repoRoot, "src", "ui", "Controls", "WorkTicketView.xaml"));
+        Assert.Contains("x:Key=\"ScadaCardHeaderTextStyle\"", themeXaml, StringComparison.Ordinal);
+        Assert.Contains("WP_ALARMS_HEADER\" Grid.Row=\"0\" Text=\"SCADA ALARMS\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("WP_WO_DISPATCH_LABEL\" Text=\"WORKFORCE, CONTRACTOR &amp; EMERGENCY DISPATCH\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("WP_SYS_BESS_LABEL\" Text=\"SWITCHYARD &amp; BESS CONTROL\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", bessXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"WORK ORDER TEMPLATE\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", ticketXaml, StringComparison.Ordinal);
+
+        // Visual verification capture + dark-surface assertion for all modified screens.
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_BL128_DIR");
+        if (!string.IsNullOrWhiteSpace(captureDir))
+        {
+            Directory.CreateDirectory(captureDir);
+        }
+
+        await using var txSession = CreateSession();
+        WpfTestStaRunner.Run(() =>
+        {
+            string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);
+
+            var bessWin = new BessGridControlWindow(nvSession);
+            try
+            {
+                var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(bessWin, Out("01-nevada-tier0-switchyard-empty.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, "BessGridControlWindow Nevada Tier 0");
+            }
+            finally
+            {
+                bessWin.Close();
+            }
+
+            var w1 = new NewProjectWalkthroughWindow(nvSession);
+            try
+            {
+                var w1Vm = Assert.IsType<NewProjectWalkthroughViewModel>(w1.DataContext);
+                w1Vm.SelectedRow = w1Vm.Step1Rows.Single(r => r.Item.Id == "SUB-TIER-UPG");
+                var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(w1, Out("02-nevada-tier0-walkthrough-step1.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, "NewProjectWalkthroughWindow Nevada Tier 0 Step 1");
+            }
+            finally
+            {
+                w1.Close();
+            }
+
+            var browser = new ProjectCatalogBrowserWindow(txSession);
+            try
+            {
+                var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(browser, Out("03-catalog-browser-aligned-row.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, "ProjectCatalogBrowserWindow Aligned Row");
+            }
+            finally
+            {
+                browser.Close();
+            }
+
+            if (!string.IsNullOrWhiteSpace(captureDir))
+            {
+                using var silentAudio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+                var mainWin = new MainWindow(txSession, audioService: silentAudio);
+                try
+                {
+                    var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out("04-mainwindow-unified-headers.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, "MainWindow Unified Card Headers");
+                }
+                finally
+                {
+                    mainWin.Close();
                 }
             }
         });

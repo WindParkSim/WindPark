@@ -1684,13 +1684,44 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
                         break;
                     }
+                    if (current.YawUntwistTicksRemaining > 0)
                     {
+                        break;
+                    }
+                    {
+                        // TODO(BL-134): Replace this temporary fixed-floor untwist timer with proportional physical yaw-slew
+                        // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
+                        // unwind duration scales naturally with twist magnitude (removing the hardcoded 15-min floor).
                         int untwistMinutes = Math.Max(15, (int)Math.Ceiling(Math.Abs(current.SafeTelemetry.CableTwistTurns) * 5.0));
-                        current = current with
+                        bool needsSpinDown = (current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01)
+                            && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH
+                                or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+                                or TurbineTransitionPhase.SPINNING_DOWN_BRAKE);
+                        if (needsSpinDown)
                         {
-                            YawTwistHangFault = false,
-                            YawUntwistTicksRemaining = untwistMinutes
-                        };
+                            double localWindMps = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var untwistWs)
+                                ? untwistWs.EffectiveWindSpeedMps
+                                : weather.FreeStreamWindSpeedMps;
+                            var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
+                            var (pitchTicks, _) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false);
+                            current = current with
+                            {
+                                YawTwistHangFault = false,
+                                YawUntwistTicksRemaining = untwistMinutes,
+                                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+                                TransitionTicksRemaining = pitchTicks,
+                                TransitionTotalTicks = pitchTicks,
+                                SpinDownEmergencyBraking = false
+                            };
+                        }
+                        else
+                        {
+                            current = current with
+                            {
+                                YawTwistHangFault = false,
+                                YawUntwistTicksRemaining = untwistMinutes
+                            };
+                        }
                         events.Add(new EventEnvelope(
                             EventId: $"yaw-untwist-start-{current.TurbineId}-t{input.Tick}",
                             Tick: input.Tick,
@@ -1700,7 +1731,9 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "YAW-103",
-                            Summary: $"{current.TurbineId}: Down-tower cable untwist cycle started ({current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00} turns to 0.00, ~{untwistMinutes} min).",
+                            Summary: needsSpinDown
+                                ? $"{current.TurbineId}: Staged pitch-to-feather spin-down and down-tower cable untwist initiated ({current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00} turns to 0.00, ~{untwistMinutes} min unwind)."
+                                : $"{current.TurbineId}: Down-tower cable untwist cycle started ({current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00} turns to 0.00, ~{untwistMinutes} min).",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = $"{current.TurbineId}-PLC-YAWN",
@@ -1746,6 +1779,8 @@ public sealed partial class TurbineSubsystemsEngine
                         || current.EmergencyStopLockout;
 
                     bool isSafelyParkedForLoto = current.TransitionPhase == TurbineTransitionPhase.NONE
+                        && current.YawUntwistTicksRemaining == 0
+                        && current.OperationalState != TurbineOperationalState.YAW_CABLE_UNTWIST
                         && (current.ParkedByOperator || isCatastrophicOrEmergencySecured);
 
                     if (!isSafelyParkedForLoto)
@@ -1831,6 +1866,16 @@ public sealed partial class TurbineSubsystemsEngine
                     if (current.CatastrophicFailure || current.NacelleFireActive || current.EmergencyStopLockout)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Unit locked out."));
+                        break;
+                    }
+                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
+                        break;
+                    }
+                    if (current.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-up in progress; wait for grid synchronization."));
                         break;
                     }
                     if (!current.ParkedByOperator && current.TransitionPhase is not (TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE))
@@ -2083,7 +2128,17 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Pitch safety lockout active."));
                         break;
                     }
-                    if (current.ParkedByOperator || !current.BreakerClosed || current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+                    if (current.YawUntwistTicksRemaining > 0 || current.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
+                        break;
+                    }
+                    if (current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE)
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Spin-down in progress; wait for rotor park."));
+                        break;
+                    }
+                    if (current.ParkedByOperator || !current.BreakerClosed)
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
                         var (brakeRelTicks, syncTicks) = ComputeSpinUpStageTicks(nominalUp);

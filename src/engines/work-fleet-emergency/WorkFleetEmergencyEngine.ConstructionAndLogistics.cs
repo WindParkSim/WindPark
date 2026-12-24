@@ -376,132 +376,176 @@ public sealed partial class WorkFleetEmergencyEngine
 
         // BL-050: Spawn live-updating Master Capital Work Order + 4 linked per-phase child Work Orders!
         string modelLabel = model?.DisplayName ?? requestedModelId;
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: projectId,
-            TargetEntityId: nextPad.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: reqAdj.Count > 0 ? WorkOrderStatus.WAITING_OFFLINE_WINDOW : WorkOrderStatus.IN_PROGRESS,
-            RequiresLoto: reqAdj.Count > 0 || existingIds.Count > 0,
-            RemainingWorkTicks: 17,
-            EstimatedCostUsd: capexUsd,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Build {nextPad.TurbineId} ({modelLabel}, Pad #{nextPad.PadIndex}) | Stage 1/4",
-            AssignedCrewName: "Capital Construction Contractor",
-            BaseCostUsd: capexUsd,
-            RequiresHeavyCrane: true,
-            MajorComponentName: $"{modelLabel} Tower, Nacelle & Rotor Kit",
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsMasterWorkOrder: true,
-            IsCapitalExpansion: true,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 4,
-            GateBlockedReason: activeConstruction.GateBlockedReason));
+        var padMeta = new Dictionary<string, string> { ["projectId"] = projectId };
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: projectId,
+                TargetEntityId: nextPad.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: reqAdj.Count > 0 ? WorkOrderStatus.WAITING_OFFLINE_WINDOW : WorkOrderStatus.IN_PROGRESS,
+                RequiresLoto: reqAdj.Count > 0 || existingIds.Count > 0,
+                RemainingWorkTicks: 17,
+                EstimatedCostUsd: capexUsd,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Build {nextPad.TurbineId} ({modelLabel}, Pad #{nextPad.PadIndex}) | Stage 1/4",
+                AssignedCrewName: "Capital Construction Contractor",
+                BaseCostUsd: capexUsd,
+                RequiresHeavyCrane: true,
+                MajorComponentName: $"{modelLabel} Tower, Nacelle & Rotor Kit",
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsMasterWorkOrder: true,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 4,
+                GateBlockedReason: activeConstruction.GateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: padMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P1",
-            TargetEntityId: nextPad.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.CIVIL_REPAIR,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: reqAdj.Count > 0 ? WorkOrderStatus.WAITING_OFFLINE_WINDOW : WorkOrderStatus.IN_PROGRESS,
-            RequiresLoto: reqAdj.Count > 0,
-            RemainingWorkTicks: 4,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 1/4: Foundation Staging & Civil Prep (Pad #{nextPad.PadIndex})",
-            AssignedCrewName: "Civil & Foundation Crew",
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 4,
-            GateBlockedReason: activeConstruction.GateBlockedReason));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P1",
+                TargetEntityId: nextPad.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.CIVIL_REPAIR,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: reqAdj.Count > 0 ? WorkOrderStatus.WAITING_OFFLINE_WINDOW : WorkOrderStatus.IN_PROGRESS,
+                RequiresLoto: reqAdj.Count > 0,
+                RemainingWorkTicks: 4,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 1/4: Foundation Staging & Civil Prep (Pad #{nextPad.PadIndex})",
+                AssignedCrewName: "Civil & Foundation Crew",
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 4,
+                GateBlockedReason: activeConstruction.GateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: padMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P2",
-            TargetEntityId: nextPad.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.CIVIL_REPAIR,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: false,
-            RemainingWorkTicks: 4,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 2/4: Heavy Crane / Blade Corridor Transit",
-            AssignedCrewName: craneSpec.CraneAssetLabel,
-            RequiresHeavyCrane: true,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 2,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 1/4 Foundation Staging."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P2",
+                TargetEntityId: nextPad.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.CIVIL_REPAIR,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: false,
+                RemainingWorkTicks: 4,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 2/4: Heavy Crane / Blade Corridor Transit",
+                AssignedCrewName: craneSpec.CraneAssetLabel,
+                RequiresHeavyCrane: true,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 2,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 1/4 Foundation Staging."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: padMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P3",
-            TargetEntityId: nextPad.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: reqAdj.Count > 0,
-            RemainingWorkTicks: 6,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 3/4: Tower, Nacelle & Rotor Erection",
-            AssignedCrewName: craneSpec.CraneAssetLabel,
-            RequiresHeavyCrane: true,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 3,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 2/4 Crane Transit."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P3",
+                TargetEntityId: nextPad.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: reqAdj.Count > 0,
+                RemainingWorkTicks: 6,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 3/4: Tower, Nacelle & Rotor Erection",
+                AssignedCrewName: craneSpec.CraneAssetLabel,
+                RequiresHeavyCrane: true,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 3,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 2/4 Crane Transit."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: padMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P4",
-            TargetEntityId: nextPad.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.CORRECTIVE,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: existingIds.Count > 0,
-            RemainingWorkTicks: 3,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 4/4: Electrical Tie-In & Commissioning ({nextPad.FeederId})",
-            AssignedCrewName: "HV Commissioning Crew",
-            LotoScope: LotoScope.ELECTRICAL_ASSET,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 4,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 3/4 Tower Erection."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P4",
+                TargetEntityId: nextPad.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                WorkType: WorkOrderType.CORRECTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: existingIds.Count > 0,
+                RemainingWorkTicks: 3,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 4/4: Electrical Tie-In & Commissioning ({nextPad.FeederId})",
+                AssignedCrewName: "HV Commissioning Crew",
+                LotoScope: LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 4,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 3/4 Tower Erection."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: padMeta);
 
+        if (reqAdj.Count > 0)
+        {
+            EmitCrewLotoRequestWarning(
+                emitted,
+                input.Tick,
+                projectId,
+                nextPad.TurbineId,
+                WorkOrderType.MAJOR_COMPONENT_SWAP,
+                WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                LotoScope.TURBINE);
+        }
+
+        // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
         emitted.Add(new EventEnvelope(
             EventId: $"exp-start-{nextPad.TurbineId}-t{input.Tick}",
             Tick: input.Tick,
@@ -509,9 +553,9 @@ public sealed partial class WorkFleetEmergencyEngine
             TargetEntityId: nextPad.TurbineId,
             EventType: "CONSTRUCTION_CAPEX",
             Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-100",
-            Summary: $"{nextPad.TurbineId}: Ordered {model?.DisplayName ?? requestedModelId} on Pad #{nextPad.PadIndex} ({nextPad.FeederId}) for ${capexUsd:N0}. Stage 1/4: Foundation & Staging initiated.",
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"{nextPad.TurbineId}: CapEx funded for {modelLabel} on Pad #{nextPad.PadIndex} (${capexUsd:N0}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
@@ -705,132 +749,173 @@ public sealed partial class WorkFleetEmergencyEngine
 
         string retiredLabel = retiredModel?.DisplayName ?? targetUnit.ModelId;
         int totalTicks = foundationTicks + 13;
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: projectId,
-            TargetEntityId: targetUnit.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: true,
-            RemainingWorkTicks: totalTicks,
-            EstimatedCostUsd: netCapex,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Repower {targetUnit.TurbineId} ({retiredLabel} -> {targetModel.DisplayName}) | Stage 1/4",
-            AssignedCrewName: "Capital Repowering Contractor",
-            BaseCostUsd: grossCapex,
-            RequiresHeavyCrane: true,
-            MajorComponentName: $"{targetModel.DisplayName} Repower Kit (Salvage Credit: ${salvageCredit:N0})",
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsMasterWorkOrder: true,
-            IsCapitalExpansion: true,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 4,
-            GateBlockedReason: initialGate));
+        var repowerMeta = new Dictionary<string, string> { ["projectId"] = projectId };
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: projectId,
+                TargetEntityId: targetUnit.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: true,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: netCapex,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Repower {targetUnit.TurbineId} ({retiredLabel} -> {targetModel.DisplayName}) | Stage 1/4",
+                AssignedCrewName: "Capital Repowering Contractor",
+                BaseCostUsd: grossCapex,
+                RequiresHeavyCrane: true,
+                MajorComponentName: $"{targetModel.DisplayName} Repower Kit (Salvage Credit: ${salvageCredit:N0})",
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsMasterWorkOrder: true,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 4,
+                GateBlockedReason: initialGate),
+            sourceLabel: "Capital Expansion & Repowering Desk",
+            extraMetadata: repowerMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P1",
-            TargetEntityId: targetUnit.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.CIVIL_REPAIR,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: true,
-            RemainingWorkTicks: foundationTicks,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 1/4: Decommission & Pad Reinforcement ({targetUnit.TurbineId})",
-            AssignedCrewName: "Civil & Repowering Crew",
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 4,
-            GateBlockedReason: initialGate));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P1",
+                TargetEntityId: targetUnit.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.CIVIL_REPAIR,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: true,
+                RemainingWorkTicks: foundationTicks,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 1/4: Decommission & Pad Reinforcement ({targetUnit.TurbineId})",
+                AssignedCrewName: "Civil & Repowering Crew",
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 4,
+                GateBlockedReason: initialGate),
+            sourceLabel: "Capital Expansion & Repowering Desk",
+            extraMetadata: repowerMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P2",
-            TargetEntityId: targetUnit.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
-            WorkType: WorkOrderType.CIVIL_REPAIR,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: false,
-            RemainingWorkTicks: 4,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: "Phase 2/4: Heavy Crane / Blade Corridor Transit",
-            AssignedCrewName: craneSpec.CraneAssetLabel,
-            RequiresHeavyCrane: true,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 2,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 1/4 Decommission & Pad Reinforcement."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P2",
+                TargetEntityId: targetUnit.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.CIVIL_ROAD_PAD,
+                WorkType: WorkOrderType.CIVIL_REPAIR,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: false,
+                RemainingWorkTicks: 4,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: "Phase 2/4: Heavy Crane / Blade Corridor Transit",
+                AssignedCrewName: craneSpec.CraneAssetLabel,
+                RequiresHeavyCrane: true,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 2,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 1/4 Decommission & Pad Reinforcement."),
+            sourceLabel: "Capital Expansion & Repowering Desk",
+            extraMetadata: repowerMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P3",
-            TargetEntityId: targetUnit.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: true,
-            RemainingWorkTicks: 6,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: "Phase 3/4: Repowered Tower, Nacelle & Rotor Erection",
-            AssignedCrewName: craneSpec.CraneAssetLabel,
-            RequiresHeavyCrane: true,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 3,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 2/4 Crane Transit."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P3",
+                TargetEntityId: targetUnit.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.ROTOR_BLADES_PITCH,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: true,
+                RemainingWorkTicks: 6,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: "Phase 3/4: Repowered Tower, Nacelle & Rotor Erection",
+                AssignedCrewName: craneSpec.CraneAssetLabel,
+                RequiresHeavyCrane: true,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 3,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 2/4 Crane Transit."),
+            sourceLabel: "Capital Expansion & Repowering Desk",
+            extraMetadata: repowerMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P4",
-            TargetEntityId: targetUnit.TurbineId,
-            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.CORRECTIVE,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: true,
-            RemainingWorkTicks: 3,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 4/4: Electrical Tie-In & Re-Commissioning ({targetUnit.FeederId})",
-            AssignedCrewName: "HV Commissioning Crew",
-            LotoScope: LotoScope.ELECTRICAL_ASSET,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 4,
-            PhaseTotalCount: 4,
-            GateBlockedReason: "Queued: waiting for Phase 3/4 Tower Erection."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P4",
+                TargetEntityId: targetUnit.TurbineId,
+                TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                WorkType: WorkOrderType.CORRECTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: true,
+                RemainingWorkTicks: 3,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 4/4: Electrical Tie-In & Re-Commissioning ({targetUnit.FeederId})",
+                AssignedCrewName: "HV Commissioning Crew",
+                LotoScope: LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 4,
+                PhaseTotalCount: 4,
+                GateBlockedReason: "Queued: waiting for Phase 3/4 Tower Erection."),
+            sourceLabel: "Capital Expansion & Repowering Desk",
+            extraMetadata: repowerMeta);
 
+        EmitCrewLotoRequestWarning(
+            emitted,
+            input.Tick,
+            projectId,
+            targetUnit.TurbineId,
+            WorkOrderType.MAJOR_COMPONENT_SWAP,
+            WorkOrderSubsystem.CIVIL_ROAD_PAD,
+            LotoScope.TURBINE);
+
+        // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
         emitted.Add(new EventEnvelope(
             EventId: $"exp-repower-start-{targetUnit.TurbineId}-t{input.Tick}",
             Tick: input.Tick,
@@ -838,9 +923,9 @@ public sealed partial class WorkFleetEmergencyEngine
             TargetEntityId: targetUnit.TurbineId,
             EventType: "CONSTRUCTION_CAPEX",
             Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-100",
-            Summary: $"{targetUnit.TurbineId}: Funded phased repowering from {retiredLabel} to {targetModel.DisplayName} (Net CAPEX: ${netCapex:N0} after ${salvageCredit:N0} salvage credit). Stage 1/4 status: awaiting Park + LOTO isolation.",
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"{targetUnit.TurbineId}: CapEx funded for repowering to {targetModel.DisplayName} (Net ${netCapex:N0}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Repowering Desk",
@@ -903,108 +988,153 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool isGreenfieldBuild = currentTier <= 0;
+        int totalTicks = ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(targetTier);
+        int greenfieldP1Ticks = totalTicks / 2;
+        int greenfieldP2Ticks = totalTicks - greenfieldP1Ticks;
         string upgradeId = $"SUB-UPG-T{targetTier}";
         activeUpgrade = new SubstationUpgradeProjectRecord(
             UpgradeId: upgradeId,
             TargetTier: targetTier,
             CapexUsd: capexUsd,
-            TicksRemaining: 5,
+            TicksRemaining: totalTicks,
             RequiresFullSubstationLoto: !isGreenfieldBuild,
             GateBlockedReason: isGreenfieldBuild
                 ? null
                 : "Awaiting SUB-001 breaker open + Electrical LOTO for transformer tie-in.");
 
-        // BL-050: Spawn Master Capital Work Order + 2 linked per-phase child orders for Substation Tier Construction/Upgrade!
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: upgradeId,
-            TargetEntityId: "SUB-001",
-            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: isGreenfieldBuild ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: !isGreenfieldBuild,
-            RemainingWorkTicks: 5,
-            EstimatedCostUsd: capexUsd,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: isGreenfieldBuild
-                ? $"Build Tier {targetTier} Substation (SUB-001) | Greenfield"
-                : $"Substation Tier {targetTier} Upgrade (SUB-001) | Awaiting LOTO",
-            AssignedCrewName: "HV Switchyard Engineering Contractor",
-            LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
-            BaseCostUsd: capexUsd,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsMasterWorkOrder: true,
-            IsCapitalExpansion: true,
-            ExpansionProjectId: upgradeId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 2,
-            GateBlockedReason: activeUpgrade.GateBlockedReason));
+        // BL-050 / BL-130: Spawn Master Capital Work Order + 2 linked per-phase child orders for Substation Tier Construction/Upgrade!
+        var subMeta = new Dictionary<string, string> { ["upgradeId"] = upgradeId };
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: upgradeId,
+                TargetEntityId: "SUB-001",
+                TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: isGreenfieldBuild ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: !isGreenfieldBuild,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: capexUsd,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: isGreenfieldBuild
+                    ? $"Build Tier {targetTier} Substation (SUB-001) | Phase 1/2 (Site Prep & Grounding)"
+                    : $"Substation Tier {targetTier} Upgrade (SUB-001) | Stage 1/2 (Awaiting SUB-001 LOTO)",
+                AssignedCrewName: "HV Switchyard Engineering Contractor",
+                AssignedUnitCallsign: "EXT-HV",
+                LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
+                BaseCostUsd: capexUsd,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsMasterWorkOrder: true,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: upgradeId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: activeUpgrade.GateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            detailSuffix: isGreenfieldBuild
+                ? $" External HV contractor mobilized (~{totalTicks / 60} hr); no LOTO required."
+                : $" Awaiting SUB-001 breaker open + Electrical LOTO (~{totalTicks / 60} hr).",
+            extraMetadata: subMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{upgradeId}-P1",
-            TargetEntityId: "SUB-001",
-            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.CORRECTIVE,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: isGreenfieldBuild ? WorkOrderStatus.COMPLETED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: !isGreenfieldBuild,
-            RemainingWorkTicks: isGreenfieldBuild ? 0 : 1,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: isGreenfieldBuild
-                ? "Phase 1/2: Greenfield Substation Pad & Grounding Complete"
-                : "Phase 1/2: Switchyard Isolation & SUB-001 Electrical LOTO Gate",
-            AssignedCrewName: isGreenfieldBuild ? "HV Switchyard Engineering Contractor" : "Operator Isolation Required",
-            LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: upgradeId,
-            ExpansionProjectId: upgradeId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 2,
-            GateBlockedReason: "Required LOTO safety clearance is not verified."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{upgradeId}-P1",
+                TargetEntityId: "SUB-001",
+                TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                WorkType: isGreenfieldBuild ? WorkOrderType.MAJOR_COMPONENT_SWAP : WorkOrderType.CORRECTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: isGreenfieldBuild ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: !isGreenfieldBuild,
+                RemainingWorkTicks: isGreenfieldBuild ? greenfieldP1Ticks : 1,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: isGreenfieldBuild
+                    ? "Phase 1/2: Greenfield Substation Pad, Civil Prep & Grounding Grid"
+                    : "Phase 1/2: Switchyard Isolation & SUB-001 Electrical LOTO Gate",
+                AssignedCrewName: isGreenfieldBuild ? "HV Switchyard Engineering Contractor" : "Operator Isolation Required",
+                AssignedUnitCallsign: isGreenfieldBuild ? "EXT-HV" : null,
+                LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: upgradeId,
+                ExpansionProjectId: upgradeId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: isGreenfieldBuild ? null : "Required LOTO safety clearance is not verified."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: subMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{upgradeId}-P2",
-            TargetEntityId: "SUB-001",
-            TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: WorkOrderStatus.QUEUED,
-            RequiresLoto: true,
-            RemainingWorkTicks: 5,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 2/2: Busbar, 138kV Transformer & Tier {targetTier} Re-Commissioning",
-            AssignedCrewName: "HV Switchyard Engineering Contractor",
-            LotoScope: LotoScope.ELECTRICAL_ASSET,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: upgradeId,
-            ExpansionProjectId: upgradeId,
-            PhaseIndex: 2,
-            PhaseTotalCount: 2,
-            GateBlockedReason: "Queued: waiting for Phase 1/2 LOTO safety clearance."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{upgradeId}-P2",
+                TargetEntityId: "SUB-001",
+                TargetSubsystem: WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: WorkOrderStatus.QUEUED,
+                RequiresLoto: !isGreenfieldBuild,
+                RemainingWorkTicks: isGreenfieldBuild ? greenfieldP2Ticks : totalTicks,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: isGreenfieldBuild
+                    ? $"Phase 2/2: 138 kV Transformer, Switchgear & Tier {targetTier} Commissioning"
+                    : $"Phase 2/2: Busbar, 138kV Transformer & Tier {targetTier} Re-Commissioning",
+                AssignedCrewName: "HV Switchyard Engineering Contractor",
+                AssignedUnitCallsign: "EXT-HV",
+                LotoScope: isGreenfieldBuild ? LotoScope.NONE : LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: upgradeId,
+                ExpansionProjectId: upgradeId,
+                PhaseIndex: 2,
+                PhaseTotalCount: 2,
+                GateBlockedReason: isGreenfieldBuild
+                    ? "Queued: waiting for Phase 1/2 site prep & grounding to complete."
+                    : "Queued: waiting for Phase 1/2 LOTO safety clearance."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: subMeta);
 
+        if (!isGreenfieldBuild)
+        {
+            EmitCrewLotoRequestWarning(
+                emitted,
+                input.Tick,
+                upgradeId,
+                "SUB-001",
+                WorkOrderType.MAJOR_COMPONENT_SWAP,
+                WorkOrderSubsystem.MV_FEEDER_SUBSTATION,
+                LotoScope.ELECTRICAL_ASSET);
+        }
+
+        // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
         emitted.Add(new EventEnvelope(
             EventId: $"exp-sub-start-t{input.Tick}",
             Tick: input.Tick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: "SUB-001",
             EventType: "SUBSTATION_UPGRADE_CAPEX",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-110",
-            Summary: $"SUB-001: Substation Tier {targetTier} upgrade funded (${capexUsd:N0}). Awaiting SUB-001 electrical LOTO for tie-in.",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"SUB-001: CapEx funded for Substation Tier {targetTier} (${capexUsd:N0}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
@@ -1114,98 +1244,128 @@ public sealed partial class WorkFleetEmergencyEngine
             GateBlockedReason: gateBlockedReason);
 
         // Spawn Master Capital Work Order + 2 linked Phase Children for 3-day External BESS Specialist installation.
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: projectId,
-            TargetEntityId: "BES-001",
-            TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: existingRacks.Count > 0,
-            RemainingWorkTicks: totalTicks,
-            EstimatedCostUsd: capexUsd,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: gatesCleared
-                ? $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 2/2 (In Progress)"
-                : $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 1/2 (Awaiting Storage SoC & LOTO)",
-            AssignedCrewName: "External BESS Specialist Contractor",
-            LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
-            BaseCostUsd: capexUsd,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsMasterWorkOrder: true,
-            IsCapitalExpansion: true,
-            ExpansionProjectId: projectId,
-            PhaseIndex: gatesCleared ? 2 : 1,
-            PhaseTotalCount: 2,
-            GateBlockedReason: gateBlockedReason));
+        var bessMeta = new Dictionary<string, string> { ["projectId"] = projectId, ["rackId"] = nextSlot.RackId };
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: projectId,
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: existingRacks.Count > 0,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: capexUsd,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: gatesCleared
+                    ? $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 2/2 (In Progress)"
+                    : $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 1/2 (Awaiting Storage SoC & LOTO)",
+                AssignedCrewName: "External BESS Specialist Contractor",
+                LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
+                BaseCostUsd: capexUsd,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsMasterWorkOrder: true,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: projectId,
+                PhaseIndex: gatesCleared ? 2 : 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P1",
-            TargetEntityId: "BES-001",
-            TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
-            WorkType: WorkOrderType.CORRECTIVE,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: gatesCleared ? WorkOrderStatus.COMPLETED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
-            RequiresLoto: existingRacks.Count > 0,
-            RemainingWorkTicks: gatesCleared ? 0 : 1,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: existingRacks.Count == 0
-                ? "Phase 1/2: Greenfield BESS Pad & Interconnect Clear"
-                : "Phase 1/2: Storage Charge (<= 45% SoC) & BES-001 Electrical LOTO Gate",
-            AssignedCrewName: gatesCleared ? "External BESS Specialist Contractor" : "Operator Safety Gate Required",
-            LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 1,
-            PhaseTotalCount: 2,
-            GateBlockedReason: gateBlockedReason));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P1",
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.CORRECTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.COMPLETED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: existingRacks.Count > 0,
+                RemainingWorkTicks: gatesCleared ? 0 : 1,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: existingRacks.Count == 0
+                    ? "Phase 1/2: Greenfield BESS Pad & Interconnect Clear"
+                    : "Phase 1/2: Storage Charge (<= 45% SoC) & BES-001 Electrical LOTO Gate",
+                AssignedCrewName: gatesCleared ? "External BESS Specialist Contractor" : "Operator Safety Gate Required",
+                LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
 
-        orders.Add(new WorkOrderRecord(
-            WorkOrderId: $"{projectId}-P2",
-            TargetEntityId: "BES-001",
-            TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
-            WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
-            SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
-            Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.QUEUED,
-            RequiresLoto: existingRacks.Count > 0,
-            RemainingWorkTicks: totalTicks,
-            EstimatedCostUsd: 0.0,
-            ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
-            Priority: DispatchPriority.NORMAL,
-            DisplayTitle: $"Phase 2/2: 3-Day BESS Rack {nextSlot.RackId} Install, Integrated DC/AC & AC/DC Wiring & Commissioning",
-            AssignedCrewName: "External BESS Specialist Contractor",
-            LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
-            TargetTier: DispatchTargetTier.ASSET_LOCATION,
-            ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
-            JobActionType: DispatchJobActionType.OVHL,
-            IsCapitalExpansion: true,
-            ParentWorkOrderId: projectId,
-            ExpansionProjectId: projectId,
-            PhaseIndex: 2,
-            PhaseTotalCount: 2,
-            GateBlockedReason: gatesCleared ? null : "Queued: waiting for Phase 1/2 BESS <=45% SoC & LOTO safety clearance."));
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P2",
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.QUEUED,
+                RequiresLoto: existingRacks.Count > 0,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 2/2: 3-Day BESS Rack {nextSlot.RackId} Install, Integrated DC/AC & AC/DC Wiring & Commissioning",
+                AssignedCrewName: "External BESS Specialist Contractor",
+                LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 2,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gatesCleared ? null : "Queued: waiting for Phase 1/2 BESS <=45% SoC & LOTO safety clearance."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
 
+        if (!gatesCleared)
+        {
+            EmitCrewLotoRequestWarning(
+                emitted,
+                input.Tick,
+                projectId,
+                "BES-001",
+                WorkOrderType.MAJOR_COMPONENT_SWAP,
+                WorkOrderSubsystem.BESS_PCS,
+                LotoScope.ELECTRICAL_ASSET);
+        }
+
+        // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
         emitted.Add(new EventEnvelope(
             EventId: $"exp-bess-start-{nextSlot.RackId}-t{input.Tick}",
             Tick: input.Tick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: "BES-001",
             EventType: "BESS_CONSTRUCTION_CAPEX",
-            Severity: gatesCleared ? AlarmSeverity.INFO : AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-120",
-            Summary: gatesCleared
-                ? $"BES-001: BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW, integrated DC/AC & AC/DC) funded (${capexUsd:N0}). 3-day external BESS specialist installation started."
-                : $"BES-001: BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) funded (${capexUsd:N0}). 3-day build held: {gateBlockedReason}",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"BES-001: CapEx funded for BESS Rack {nextSlot.RackId} (${capexUsd:N0}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
@@ -1286,7 +1446,7 @@ public sealed partial class WorkFleetEmergencyEngine
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-121",
-            Summary: $"{finished.TargetRackId}: BESS rack commissioned ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, integrated DC/AC inverter & AC/DC charger). 12 single-value rack sensors online.",
+            Summary: $"{finished.TargetRackId}: BESS rack installed by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). BES-001 remains open and in LOTO; remove LOTO and close breaker in BESS & Switchyard to bring online.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "External BESS Specialist Commissioning Team",
@@ -1496,8 +1656,8 @@ public sealed partial class WorkFleetEmergencyEngine
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-104",
                     Summary: isRepower
-                        ? $"{project.TurbineId}: Repowering commissioned ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). OT controllers and SCADA instrumentation migrated."
-                        : $"{project.TurbineId}: Commissioned on line ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Full SCADA instrumentation registered.",
+                        ? $"{project.TurbineId}: Repowering installed by contractor ({project.PreviousModelId ?? "legacy"} -> {project.ModelId} on {project.FeederId}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online."
+                        : $"{project.TurbineId}: Installed by contractor ({project.ModelId} on {project.FeederId}, Pad #{project.PadIndex}). Unit parked, breaker open, and in LOTO; remove LOTO and spin up to bring online.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Commissioning Team",
@@ -1521,6 +1681,7 @@ public sealed partial class WorkFleetEmergencyEngine
         IReadOnlyList<ElectricalAssetState> electricalAssets,
         int mapMaxPads,
         int? startingTurbineCount,
+        int stepMinutes,
         long tick,
         List<EventEnvelope> emitted,
         ref int effectiveMaxPlantCrews)
@@ -1535,7 +1696,7 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        int rem = Math.Max(0, upgrade.TicksRemaining - 1);
+        int rem = Math.Max(0, upgrade.TicksRemaining - Math.Max(1, stepMinutes));
         if (rem > 0)
         {
             upgrade = upgrade with { TicksRemaining = rem, GateBlockedReason = null };
@@ -1558,8 +1719,8 @@ public sealed partial class WorkFleetEmergencyEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "EXP-111",
             Summary: newTier == 1
-                ? $"SUB-001: Tier 1 Substation commissioned. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
-                : $"SUB-001: Substation upgraded to Tier {newTier}. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
+                ? $"SUB-001: Tier 1 Substation installed by contractor (SUB-001, GEN-001, FDR-001, FDR-002 open and in LOTO). Remove LOTO and close breakers in BESS & Switchyard to energize. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
+                : $"SUB-001: Substation upgraded to Tier {newTier} (SUB-001 remains open and in LOTO; remove LOTO and close breaker to re-energize). Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering",
@@ -1691,6 +1852,44 @@ public sealed partial class WorkFleetEmergencyEngine
                 if (activeSubstationUpgrade is null || !string.Equals(activeSubstationUpgrade.UpgradeId, projId, StringComparison.OrdinalIgnoreCase))
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    continue;
+                }
+
+                if (!activeSubstationUpgrade.RequiresFullSubstationLoto)
+                {
+                    // Greenfield Tier 1 build (no LOTO gate): Phase 1/2 Site Prep & Grounding -> Phase 2/2 Transformer & Commissioning.
+                    int totalTicks = Math.Max(2, ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks(activeSubstationUpgrade.TargetTier));
+                    int p2Ticks = totalTicks - (totalTicks / 2);
+                    bool inPhase1 = activeSubstationUpgrade.TicksRemaining > p2Ticks;
+                    int gfPhase = inPhase1 ? 1 : 2;
+                    int p1Rem = Math.Max(0, activeSubstationUpgrade.TicksRemaining - p2Ticks);
+                    int p2Rem = Math.Min(p2Ticks, activeSubstationUpgrade.TicksRemaining);
+
+                    if (wo.IsMasterWorkOrder)
+                    {
+                        orders[i] = wo with
+                        {
+                            Status = WorkOrderStatus.IN_PROGRESS,
+                            RemainingWorkTicks = activeSubstationUpgrade.TicksRemaining,
+                            PhaseIndex = gfPhase,
+                            DisplayTitle = inPhase1
+                                ? $"Build Tier {activeSubstationUpgrade.TargetTier} Substation (SUB-001) | Phase 1/2 (Site Prep & Grounding)"
+                                : $"Build Tier {activeSubstationUpgrade.TargetTier} Substation (SUB-001) | Phase 2/2 (Transformer & Commissioning)",
+                            GateBlockedReason = null
+                        };
+                    }
+                    else if (wo.PhaseIndex == 1)
+                    {
+                        orders[i] = inPhase1
+                            ? wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p1Rem, GateBlockedReason = null }
+                            : wo with { Status = WorkOrderStatus.COMPLETED, RemainingWorkTicks = 0, GateBlockedReason = null };
+                    }
+                    else if (wo.PhaseIndex == 2)
+                    {
+                        orders[i] = inPhase1
+                            ? wo with { Status = WorkOrderStatus.QUEUED, RemainingWorkTicks = p2Ticks, GateBlockedReason = "Queued: waiting for Phase 1/2 site prep & grounding to complete." }
+                            : wo with { Status = WorkOrderStatus.IN_PROGRESS, RemainingWorkTicks = p2Rem, GateBlockedReason = null };
+                    }
                     continue;
                 }
 

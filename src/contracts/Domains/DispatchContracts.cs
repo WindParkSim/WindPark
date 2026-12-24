@@ -1140,6 +1140,19 @@ public static class ExpansionPricingPolicy
         return Math.Round(scaled / 5_000.0, MidpointRounding.AwayFromZero) * 5_000.0;
     }
 
+    /// <summary>
+    /// Canonical substation construction/upgrade duration in simulated minutes (matches upgrade-catalog.json "6 to 12 hr"):
+    /// Tier 1 (greenfield): 360 min (6h), Tier 2: 480 min (8h), Tier 3: 600 min (10h), Tier 4: 720 min (12h).
+    /// </summary>
+    public static int GetSubstationUpgradeDurationTicks(int targetTier) => targetTier switch
+    {
+        1 => 360,
+        2 => 480,
+        3 => 600,
+        4 => 720,
+        _ => 360
+    };
+
     public static int GetMaxHireablePlantCrewsForTier(int substationTier, int mapMaxPads = 48)
     {
         if (substationTier <= 0) return 0;

@@ -142,11 +142,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             if (!assets.Any(a => string.Equals(a.AssetId, fid, StringComparison.OrdinalIgnoreCase)))
             {
+                bool contractorHandoverLoto = input.Tick > 0;
                 assets.Add(new ElectricalAssetState(
                     AssetId: fid,
                     DisplayName: $"MV Collector Feeder {fid} (34.5 kV)",
                     VoltageClass: "34.5 kV AC",
-                    LinkedFeederOrScope: fid));
+                    LinkedFeederOrScope: fid,
+                    BreakerClosed: !contractorHandoverLoto,
+                    LotoLocked: contractorHandoverLoto));
             }
         }
 
@@ -332,25 +335,28 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     nextSubstationTier = Math.Min(prevTier + 1, ExpansionPricingPolicy.MaxSubstationTier);
                 }
 
-                // Greenfield Tier 0 -> Tier 1 Substation commissioning: bring SUB-001 and starter MV feeders online (BESS remains unbuilt until first BESS block).
+                // Greenfield Tier 0 -> Tier 1 Substation handover: contractor installs SUB-001, GEN-001, and starter MV feeders
+                // OPEN and IN LOTO so the operator must remove LOTO and close breakers to energize the plant!
                 if (prevTier <= 0 && nextSubstationTier >= 1)
                 {
                     if (!assets.Any(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase)))
                     {
-                        assets.Add(new ElectricalAssetState("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker"));
+                        assets.Add(new ElectricalAssetState("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker", BreakerClosed: false, LotoLocked: true));
                     }
                     if (!assets.Any(a => string.Equals(a.AssetId, "FDR-001", StringComparison.OrdinalIgnoreCase)))
                     {
-                        assets.Add(new ElectricalAssetState("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"));
+                        assets.Add(new ElectricalAssetState("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001", BreakerClosed: false, LotoLocked: true));
                     }
                     if (!assets.Any(a => string.Equals(a.AssetId, "FDR-002", StringComparison.OrdinalIgnoreCase)))
                     {
-                        assets.Add(new ElectricalAssetState("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"));
+                        assets.Add(new ElectricalAssetState("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002", BreakerClosed: false, LotoLocked: true));
                     }
                     if (!assets.Any(a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
                     {
-                        assets.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"));
+                        assets.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true));
                     }
+                    // Newly installed greenfield substation is de-energized until the operator removes LOTO and closes SUB-001 (or black-starts GEN-001).
+                    auxBusSource = AuxBusSource.DE_ENERGIZED;
                 }
             }
         }
@@ -391,7 +397,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
 
                 if (!assets.Any(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)))
                 {
-                    assets.Insert(0, new ElectricalAssetState("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks"));
+                    // Contractor installs initial BESS yard open and in LOTO; operator removes LOTO and closes breaker to bring online.
+                    assets.Insert(0, new ElectricalAssetState("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks", BreakerClosed: false, LotoLocked: true));
                 }
             }
         }
@@ -723,6 +730,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && !nextThermalLockout;
             bool isGenLocalBlackStartBreakerClose = cmd.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET
                 && string.Equals(cmd.TargetEntityId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+            bool isSubGridEnergizeLotoRemove = cmd.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO
+                && string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                && !nextUtilityBlackout
+                && !plantEmergencyActive;
+            bool isSubGridEnergizeBreakerClose = cmd.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET
+                && string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                && !nextUtilityBlackout
+                && !plantEmergencyActive;
             bool isBessLocalBlackStartMode = cmd.CommandType == CommandType.SET_BESS_PCS_MODE
                 && cmd.Payload.TryGetValue("mode", out string? blkMode)
                 && string.Equals(blkMode, nameof(BessPcsMode.ISLANDED_BLACK_START), StringComparison.OrdinalIgnoreCase);
@@ -734,6 +749,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && cmd.CommandType != CommandType.RESET_PLANT_EMERGENCY
                 && !isBessLocalBlackStartBreakerClose
                 && !isGenLocalBlackStartBreakerClose
+                && !isSubGridEnergizeLotoRemove
+                && !isSubGridEnergizeBreakerClose
                 && !isBessLocalBlackStartMode)
             {
                 emitted.Add(new EventEnvelope(

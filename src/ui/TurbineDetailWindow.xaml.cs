@@ -22,6 +22,7 @@ public partial class TurbineDetailWindow : Window
         _viewModel = new TurbineDetailViewModel(session, turbineId);
         _viewModel.ConfirmUnitEmergencyStop = ConfirmUnitEmergency;
         _viewModel.ConfirmRemoveLoto = ConfirmLotoRemoval;
+        _viewModel.ConfirmYawUntwistOffline = ConfirmYawUntwistOffline;
         _viewModel.OpenDispatchDialogRequested = OpenPrepopulatedDispatch;
         _viewModel.OpenFilteredSensorsRequested = req => OpenFilteredSensorsRequested?.Invoke(req);
         _viewModel.OpenSensorDetailRequested = OpenSensorDetail;
@@ -99,6 +100,21 @@ public partial class TurbineDetailWindow : Window
             title: "CONFIRM LOTO REMOVAL",
             targetLine: $"REMOVE LOTO  ->  {turbineId.ToUpperInvariant()}",
             impactSummary: $"Remove LOTO isolation on {turbineId}. Return unit to operational control.",
+            isHighRisk: false)
+        {
+            Owner = this
+        };
+
+        return dialog.ShowDialog() == true;
+    }
+
+    private bool ConfirmYawUntwistOffline(string turbineId, double activePowerMw, double cableTwistTurns)
+    {
+        var dialog = new ConfirmActionDialog(
+            title: "CONFIRM YAW CABLE UNTWIST",
+            targetLine: $"YAW CABLE UNTWIST  ->  {turbineId.ToUpperInvariant()}",
+            impactSummary:
+                $"Initiating a down-tower cable untwist on {turbineId} will automatically spin down the rotor, open the unit breaker, and take the turbine offline (dropping current output of {activePowerMw:F2} MW to 0.00 MW) while unwinding {cableTwistTurns:+0.00;-0.00;0.00} turns to 0.00. Once unwound, the unit will remain parked until you command Spin-Up / Run.",
             isHighRisk: false)
         {
             Owner = this
