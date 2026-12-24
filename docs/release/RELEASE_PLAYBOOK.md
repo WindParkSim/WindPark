@@ -12,6 +12,11 @@ WindPark supports two clean, audited standalone Windows 11 (`win-x64`) packaging
 The workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) runs exclusively via **`workflow_dispatch`** on `windows-latest` (no tag-push trigger, so publishing a draft release never fires a duplicate build and an accidental local `git push --tags` cannot lock an unintended immutable release). It enforces schema/backlog validation (`tools/schema-validator/validate.py`), locked-mode NuGet restore (`--locked-mode`), both `WindPark.Tests` (including `FsCheck` property-based fuzz tests) and `WindPark.UI.Tests`, portable ZIP packaging with PE64/version/size binary checks, isolated 1:1 SHA-256 manifest verification, live extracted-EXE boot smoke testing (`WindPark.exe --release-smoke-test`), Microsoft Defender (`MpCmdRun.exe`) scanning, SLSA Build Provenance attestation, upload of all four release assets (`WindPark-v<Version>-win-x64.zip`, `WindPark-v<Version>-win-x64.zip.sigstore.json`, `RELEASE-MANIFEST.txt`, and `SHA256SUMS.txt`), and a post-upload GitHub Release round-trip verification that re-downloads the uploaded ZIP, verifies its SHA-256 digest, and confirms `WindPark.exe` is present inside the published archive.
 
 ### Recommended Draft-First Immutable Release Flow
+0. **Run the Git & Branch Hygiene Pre-Flight Gate** before cutting any release so no forgotten local fixes or open PRs are accidentally omitted:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-GitHygiene.ps1 -ReleasePreflight
+   ```
+   Confirm `HEAD` is on clean, synced `main`, zero open PRs remain unmerged, and zero unmerged or stale local branches need attention (use `-PruneMerged` to safely remove already-merged local branches).
 1. **Trigger the release build** from `main`:
    - **GitHub Web UI:** Open **Actions → Build & Publish WindPark Release (Windows 11) → Run workflow**, enter the SemVer string (e.g. `0.6.2-playtest` or `1.0.0`), leave `prerelease: auto` and **`draft: true`** (default), and click **Run workflow**.
    - **GitHub CLI (`gh`):**

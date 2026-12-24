@@ -45,7 +45,7 @@ Compact lookup mapping major WindPark subsystems and features to their canonical
 - **Markdown-First Catalog -> JSON Presets:** `docs/catalog/{maps,events,wrenches}/` -> `uv run tools/catalog-generator/generate_presets.py` -> `data/`
 - **Modular Backlog & Archive:** `BACKLOG.md` (generated), `docs/backlog/BL-*.md`, `docs/BACKLOG_ARCHIVE.md`, `uv run tools/backlog/backlog.py`
 - **Developer Docs & References:** `docs/dev/README.md`, `docs/dev/ARCHITECTURE.md`, `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, `docs/dev/performance-profiling.md`, `docs/dev/PLAYTESTING.md`, `docs/ui/action-btn-reference.html` (frozen visual reference), `docs/ui/scada-alarm-cards-mockup.html` (locked `BL-093` alarm card reference)
-- **Validators, Profiling, Visual Capture & Packaging:** `uv run tools/schema-validator/validate.py`, `.config/dotnet-tools.json`, `src/contracts/Diagnostics/WindParkPerfEventSource.cs`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/publish-release.ps1`
+- **Validators, Profiling, Visual Capture & Packaging:** `uv run tools/schema-validator/validate.py`, `.config/dotnet-tools.json`, `src/contracts/Diagnostics/WindParkPerfEventSource.cs`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tests/WindPark.UI.Tests/WpfVisualCaptureHelper.cs`, `tools/Collect-WindParkDiagnostics.ps1`, `tools/Check-GitHygiene.ps1`, `tools/publish-release.ps1`
 
 ## 8. Lean Build & Test Iteration Commands
 - **Fast targeted loop during active edits:**
