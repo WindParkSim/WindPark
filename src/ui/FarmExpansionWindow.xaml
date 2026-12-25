@@ -250,6 +250,24 @@
             <!-- 7 Fixed-MinWidth Tab Strip (Zero Single-to-Double-Digit Jitter) -->
             <StackPanel x:Name="WP_EXP_TAB_BAR" Grid.Row="0" Orientation="Horizontal"
                         debug:DebugTag.Info="[WP-EXP-TAB-BAR] 7-Tab Unified System Capability Selector">
+                <Button Content="{Binding ActiveProjectsTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="ACTIVE" MinWidth="146">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasActiveProjectHolds}" Value="True">
+                                    <Setter Property="BorderBrush" Value="#F59E0B" />
+                                    <Setter Property="Foreground" Value="#FCD34D" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsActiveTab}" Value="True">
+                                    <Setter Property="Background" Value="#164E56" />
+                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
+                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
                 <Button Content="{Binding TurbinesTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="TURBINES" MinWidth="142">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
@@ -325,24 +343,6 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsHqTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-
-                <Button Content="{Binding ActiveProjectsTabHeader}" Command="{Binding SelectTabCommand}" CommandParameter="ACTIVE" MinWidth="146">
-                    <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding HasActiveProjectHolds}" Value="True">
-                                    <Setter Property="BorderBrush" Value="#F59E0B" />
-                                    <Setter Property="Foreground" Value="#FCD34D" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsActiveTab}" Value="True">
                                     <Setter Property="Background" Value="#164E56" />
                                     <Setter Property="BorderBrush" Value="#2DD4BF" />
                                     <Setter Property="Foreground" Value="#FFFFFF" />
@@ -674,7 +674,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <TextBlock Text="No active construction or upgrade projects."
+                        <TextBlock Text="No construction projects queued. Order a project by selecting &quot;New Project...&quot;."
                                    Visibility="{Binding EmptyActiveProjectsVisibility}"
                                    Foreground="{StaticResource ScadaMutedBrush}" FontSize="12"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />

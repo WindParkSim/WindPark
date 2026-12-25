@@ -119,7 +119,7 @@ public sealed partial class FarmExpansionViewModel
     private static readonly Brush BayOnlineBgBrush = Freeze(Color.FromRgb(14, 35, 38));
     private static readonly Brush BayBuildBgBrush = Freeze(Color.FromRgb(39, 32, 15));
 
-    private string _activeTabKey = "TURBINES";
+    private string _activeTabKey = "ACTIVE";
     private string _activeSubGroup = "ALL";
     private string? _highlightedTurbineId;
     private ScadaSnapshot? _latestSnap;

@@ -56,9 +56,11 @@ public sealed class Bl100ConstructionUiTests
         Assert.EndsWith(" MW", vm.HeroNameplateDisplay);
         Assert.EndsWith("%", vm.HeroRetrofitCoverageDisplay);
         Assert.Contains("/", vm.HeroCrewsDisplay);
-        Assert.Equal("TURBINES", vm.ActiveTabKey);
+        Assert.Equal("ACTIVE", vm.ActiveTabKey);
 
-        // Turbines matrix projects all 13 retrofit columns and every commissioned turbine row
+        // Switch to Turbines matrix: projects all 13 retrofit columns and every commissioned turbine row
+        vm.SelectTabCommand.Execute("TURBINES");
+        Assert.Equal("TURBINES", vm.ActiveTabKey);
         Assert.Equal(13, vm.RetrofitColumns.Count);
         Assert.Equal(session.CurrentSnapshot.TurbineFleet.Turbines.Count, vm.TurbineMatrixRows.Count);
         Assert.All(vm.TurbineMatrixRows, row => Assert.Equal(13, row.Pins.Count));

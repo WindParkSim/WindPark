@@ -91,6 +91,7 @@ public sealed class Bl148UiHotPathTests
         var vm = new FarmExpansionViewModel(session);
 
         // 1. Turbines Matrix: unchanged snapshot preserves exact row instance (zero Clear/rebuild).
+        vm.SelectTabCommand.Execute("TURBINES");
         Assert.NotEmpty(vm.TurbineMatrixRows);
         var firstRow = vm.TurbineMatrixRows[0];
         var nextTickSnap = session.CurrentSnapshot with { Tick = session.CurrentSnapshot.Tick + 1 };
