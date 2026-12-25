@@ -57,7 +57,8 @@ public sealed partial class PlantBessGridEngine
         double NextBessCapacityMwh,
         int NextBessContainers,
         bool PlantEmergencyActive,
-        bool DieselManualRunLive = false);
+        bool DieselManualRunLive = false,
+        double BessAuxDrawMw = 0.0);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -202,7 +203,7 @@ public sealed partial class PlantBessGridEngine
             BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => -Math.Round(bessChargeMw, 3),
             BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => Math.Round(bessDischargeMw, 3),
             BessPcsMode.AUTO_PLANT_BALANCE => Math.Round(bessDischargeMw - bessChargeMw, 3),
-            BessPcsMode.ISLANDED_BLACK_START => 0.35,
+            BessPcsMode.ISLANDED_BLACK_START => Math.Round(p.BessAuxDrawMw, 3),
             _ => bessChargeMw > 0.0 ? -Math.Round(bessChargeMw, 3) : 0.0
         };
         double bankVoltageV = Math.Round(1215.0 + (effectiveSoc * 2.15), 1);
@@ -566,7 +567,7 @@ public sealed partial class PlantBessGridEngine
         int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
         double nextDieselActivePowerKw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
             ? Math.Round(Math.Clamp(DispatchPricingPolicy.DieselStationAuxLoadKw + (Math.Max(0.0, dieselUsedForBessMw) * 1000.0), 0.0, 1500.0), 1)
-            : (nextDieselTestTicks > 0 ? 750.0 : 0.0);
+            : (nextDieselTestTicks > 0 ? 750.0 : (p.DieselManualRunLive ? 20.0 : 0.0));
         double dieselLoadFrac = Math.Clamp(nextDieselActivePowerKw / 1500.0, 0.0, 1.0);
         double nextDieselRpm = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0 || p.DieselManualRunLive
             ? DispatchPricingPolicy.DieselRatedSynchronousRpm

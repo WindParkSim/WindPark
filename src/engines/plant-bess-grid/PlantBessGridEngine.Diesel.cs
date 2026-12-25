@@ -419,8 +419,9 @@ public sealed partial class PlantBessGridEngine
         int nextSubstationTier,
         bool nextUtilityBlackout,
         bool substationOpen,
+        bool bessFeedLiveNow,
         AuxUnitOperatingMode nextDieselMode,
-        AtsTransferMode nextAtsMode,
+        ref AtsTransferMode nextAtsMode,
         bool nextDieselAtsAutoStarted,
         ref AuxBusSource auxBusSource,
         ref BessPcsMode bessMode,
@@ -437,7 +438,7 @@ public sealed partial class PlantBessGridEngine
             && (nextDieselMode != AuxUnitOperatingMode.START_RUN
                 || nextDieselAtsAutoStarted
                 || nextAtsMode == AtsTransferMode.MANUAL_DIESEL
-                || (nextAtsMode == AtsTransferMode.AUTO && !gridFeedLiveNow));
+                || (nextAtsMode == AtsTransferMode.AUTO && !gridFeedLiveNow && !bessFeedLiveNow));
 
         if (shouldTransferAuxToDiesel)
         {
@@ -447,6 +448,10 @@ public sealed partial class PlantBessGridEngine
                 bessMode = BessPcsMode.IDLE;
             }
             auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+            if (nextDieselMode != AuxUnitOperatingMode.START_RUN && !nextDieselAtsAutoStarted)
+            {
+                nextAtsMode = AtsTransferMode.MANUAL_DIESEL;
+            }
             emitted.Add(new EventEnvelope(
                 EventId: $"aux-dsl-online-t{tick}",
                 Tick: tick,

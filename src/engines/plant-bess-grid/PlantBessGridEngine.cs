@@ -1009,7 +1009,9 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                         input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BMS thermal lockout active."));
                 }
-                else if (auxBusSource == AuxBusSource.BESS_ISLANDED_PCS && parsedBess != BessPcsMode.ISLANDED_BLACK_START)
+                else if (auxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                    && nextAtsMode == AtsTransferMode.MANUAL_BESS
+                    && parsedBess != BessPcsMode.ISLANDED_BLACK_START)
                 {
                     emitted.Add(new EventEnvelope(
                         EventId: $"bess-isl-blk-t{input.Tick}",
@@ -1020,10 +1022,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         Severity: AlarmSeverity.ADVISORY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "BESS-202",
-                        Summary: "BES-001: PCS mode change blocked. BESS Islanded PCS is energizing the station auxiliary bus.",
+                        Summary: "BES-001: PCS mode change blocked. ATS-001 is locked to MANUAL_BESS.",
                         Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS Islanded PCS active on auxiliary bus."));
+                        input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: ATS-001 is locked to MANUAL_BESS."));
                 }
                 else if (parsedBess == BessPcsMode.ISLANDED_BLACK_START && nextBessSocPct <= 10.0)
                 {
@@ -1043,36 +1045,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 else
                 {
                     bessMode = parsedBess;
-                    if (parsedBess == BessPcsMode.ISLANDED_BLACK_START)
-                    {
-                        bool dieselWasActive = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
-                            || nextDieselSpoolUpTicks > 0
-                            || nextDieselTestTicks > 0;
-                        nextDieselSpoolUpTicks = 0;
-                        nextDieselTestTicks = 0;
-                        nextDieselAtsAutoStarted = false;
-                        nextDieselAtsRetransferTicks = 0;
-                        nextDieselAtsStartDelayTicks = 0;
-                        auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
-                        if (dieselWasActive)
-                        {
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"aux-bus-sw-bess-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.PLANT_BESS_GRID,
-                                TargetEntityId: "SUB-001",
-                                EventType: "AUX_BUS_SOURCE_CHANGED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "AUX-101",
-                                Summary: "SUB-001: Station auxiliary bus transferred to BESS_ISLANDED_PCS. Backup diesel generator shut down.",
-                                Metadata: new Dictionary<string, string>
-                                {
-                                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                                    ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                                }));
-                        }
-                    }
                     emitted.Add(new EventEnvelope(
                         EventId: $"bess-mode-t{input.Tick}",
                         Tick: input.Tick,
@@ -1148,6 +1120,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     bool dieselFeedAvail = nextIsDieselBuilt && IsAssetAvailable(assets, "GEN-001")
                         && (nextDieselOutputV >= 400.0 || auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
                     bool bessFeedAvail = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout
+                        && bessMode == BessPcsMode.ISLANDED_BLACK_START
                         && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);
                     bool upsFeedAvail = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
                     bool atsClosed = IsAtsOnline(nextIsAtsBuilt, assets, parsedAtsMode);
@@ -1206,7 +1179,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     {
                         if (!bessFeedAvail)
                         {
-                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "ATS-001: BES-001 islanded PCS feed is not available."));
+                            string bessRejectMsg = bessMode != BessPcsMode.ISLANDED_BLACK_START
+                                ? "ATS-001: BES-001 is not in Islanded Black-Start mode."
+                                : "ATS-001: BES-001 islanded PCS feed is not available.";
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, bessRejectMsg));
                         }
                         else
                         {
@@ -1249,8 +1225,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         if (atsClosed && auxBusSource == AuxBusSource.DE_ENERGIZED)
                         {
                             if (gridFeedAvail) { auxBusSource = AuxBusSource.GRID_STATION_SERVICE; nextAtsBusV = 480.0; }
-                            else if (dieselFeedAvail) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
                             else if (bessFeedAvail) { auxBusSource = AuxBusSource.BESS_ISLANDED_PCS; nextAtsBusV = 480.0; }
+                            else if (dieselFeedAvail) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
                             else if (upsFeedAvail)
                             {
                                 auxBusSource = AuxBusSource.UPS_BATTERY;
@@ -1385,6 +1361,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     if (parsedAux == AuxBusSource.BESS_ISLANDED_PCS)
                     {
                         bessMode = BessPcsMode.ISLANDED_BLACK_START;
+                        nextAtsMode = AtsTransferMode.MANUAL_BESS;
+                    }
+                    else if (parsedAux == AuxBusSource.GRID_STATION_SERVICE)
+                    {
+                        nextAtsMode = AtsTransferMode.AUTO;
+                        if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
+                        {
+                            bessMode = BessPcsMode.IDLE;
+                        }
                     }
                     else if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
                     {
@@ -1462,6 +1447,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     nextDieselTestTicks = 0;
                     nextDieselAtsStartDelayTicks = 0;
                     auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                    nextAtsMode = AtsTransferMode.AUTO;
                     if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
                     {
                         bessMode = BessPcsMode.IDLE;
@@ -2145,10 +2131,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (DispatchPricingPolicy.DieselFuelBurnPctPerHour * 0.5 * tickHours * dieselBurnScale), 4));
             if (nextDieselSpoolUpTicks == 0)
             {
+                bool bessFeedLiveNow = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout
+                    && bessMode == BessPcsMode.ISLANDED_BLACK_START
+                    && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);
                 CompleteDieselSpoolUp(
                     input.Tick, assets, emitted,
                     nextIsDieselBuilt, nextIsAtsBuilt, nextSubstationTier, nextUtilityBlackout, substationOpen,
-                    nextDieselMode, nextAtsMode, nextDieselAtsAutoStarted,
+                    bessFeedLiveNow, nextDieselMode, ref nextAtsMode, nextDieselAtsAutoStarted,
                     ref auxBusSource, ref bessMode, ref nextDieselOutputV, ref nextDieselAtsStartDelayTicks);
             }
         }
@@ -2295,173 +2284,53 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
         }
-        else if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
+        // Reconcile station auxiliary bus transfer across all live sources (AUTO priority: 1. Grid -> 2. BESS -> 3. Diesel -> 4. UPS).
+        ReconcileAtsAuxBus(
+            input.Tick, input.SimulatedMinutesPerTick, assets, emitted,
+            nextSubstationTier, nextUtilityBlackout, substationOpen,
+            nextIsAtsBuilt, nextIsDieselBuilt, nextIsUpsBuilt,
+            nextBessCapacityMwh, nextBessSocPct, nextThermalLockout,
+            bessMode, nextUpsMode, nextDieselMode, nextAtsMode,
+            nextUpsChargePct, nextUpsOutputV, nextDieselOutputV,
+            TriggerStationBlackoutLockout,
+            ref auxBusSource, ref nextAtsBusV,
+            ref nextDieselAtsAutoStarted, ref nextDieselAtsRetransferTicks,
+            ref nextDieselAtsStartDelayTicks, ref nextDieselSpoolUpTicks,
+            ref justEnteredUpsThisTick);
+
+        // BESS Black-Start draw: 0.35 MW when actively feeding ATS, 0.02 MW standby trickle when in ISLANDED_BLACK_START unused.
+        double bessAuxDrawMw = 0.0;
+        if (bessMode == BessPcsMode.ISLANDED_BLACK_START
+            && nextBessCapacityMwh > 0.01
+            && !nextThermalLockout
+            && IsAssetAvailable(assets, "BES-001")
+            && IsBessAuxTieClosed(assets))
         {
-            auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
-            double auxDrawMw = 0.35;
-            activeBessCycledMw = auxDrawMw;
-            double deltaSoc = ((auxDrawMw * tickHours) / bessCapacityMwh) * 100.0;
+            bessAuxDrawMw = auxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                ? (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0)
+                : 0.02;
+            activeBessCycledMw = bessAuxDrawMw;
+            double deltaSoc = ((bessAuxDrawMw * tickHours) / bessCapacityMwh) * 100.0;
             nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, 0.0, 100.0);
             if (nextBessSocPct <= 8.0)
             {
                 bessMode = BessPcsMode.IDLE;
-                if (TryStartDieselGenerator("BESS depletion ATS transfer"))
+                bessAuxDrawMw = 0.0;
+                if (auxBusSource == AuxBusSource.BESS_ISLANDED_PCS)
                 {
-                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
-                    nextDieselAtsAutoStarted = true;
-                    nextDieselAtsRetransferTicks = 0;
-                }
-                else if (nextUtilityBlackout || substationOpen)
-                {
-                    TriggerStationBlackoutLockout("BESS depleted and backup diesel unavailable");
-                }
-                else
-                {
-                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                }
-            }
-        }
-
-        // Reconcile station auxiliary bus grid-restore / blackout-fallback independently of BESS mode.
-        // ATS-started backup diesel automatically retransfers to GRID_STATION_SERVICE after a short
-        // stabilization window once 138 kV utility power and SUB-001 are both restored; manually
-        // operator-selected diesel runs are preserved until the operator switches back.
-        if (bessMode != BessPcsMode.ISLANDED_BLACK_START)
-        {
-            bool gridFeedAvail = nextSubstationTier >= 1 && !nextUtilityBlackout && !substationOpen;
-            bool dieselFeedAvail = nextIsDieselBuilt && IsAssetAvailable(assets, "GEN-001")
-                && (nextDieselOutputV >= 400.0 || auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
-            bool bessFeedAvail = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout
-                && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);
-            bool upsFeedAvail = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
-
-            if (!IsAtsOnline(nextIsAtsBuilt, assets, nextAtsMode))
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                nextDieselAtsRetransferTicks = 0;
-                auxBusSource = AuxBusSource.DE_ENERGIZED;
-                nextAtsBusV = 0.0;
-            }
-            else if (nextAtsMode == AtsTransferMode.MANUAL_UPS)
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                nextDieselAtsRetransferTicks = 0;
-                if (upsFeedAvail)
-                {
-                    auxBusSource = AuxBusSource.UPS_BATTERY;
-                }
-                else
-                {
-                    TriggerStationBlackoutLockout("manual UPS feed lost or isolated");
-                }
-            }
-            else if (nextAtsMode == AtsTransferMode.MANUAL_DIESEL)
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                nextDieselAtsRetransferTicks = 0;
-                if (dieselFeedAvail)
-                {
-                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
-                }
-                else
-                {
-                    TriggerStationBlackoutLockout("manual diesel feed lost or isolated");
-                }
-            }
-            else if (nextAtsMode == AtsTransferMode.MANUAL_BESS)
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                nextDieselAtsRetransferTicks = 0;
-                if (bessFeedAvail)
-                {
-                    auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
-                }
-                else
-                {
-                    TriggerStationBlackoutLockout("manual BESS islanded PCS feed lost or isolated");
-                }
-            }
-            else if (nextAtsMode == AtsTransferMode.MANUAL_GRID)
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                nextDieselAtsRetransferTicks = 0;
-                if (gridFeedAvail)
-                {
-                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                }
-                else
-                {
-                    TriggerStationBlackoutLockout("manual 138 kV grid station service lost");
-                }
-            }
-            else if (gridFeedAvail)
-            {
-                nextDieselAtsStartDelayTicks = 0;
-                if (auxBusSource == AuxBusSource.DE_ENERGIZED)
-                {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"aux-grid-restored-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "STATION_AUX_RESTORED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "AUX-102",
-                        Summary: "SUB-001: Utility 138 kV station service restored. Station auxiliary bus re-energized.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "SUB-001-RTU-AUX",
-                            ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
-                        }));
-                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                    nextDieselAtsAutoStarted = false;
-                    nextDieselAtsRetransferTicks = 0;
-                }
-                else if (auxBusSource == AuxBusSource.UPS_BATTERY)
-                {
-                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                    nextDieselAtsRetransferTicks = 0;
-                }
-                else if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR && nextDieselAtsAutoStarted)
-                {
-                    int holdStart = nextDieselAtsRetransferTicks > 0
-                        ? nextDieselAtsRetransferTicks
-                        : DispatchPricingPolicy.DieselAtsRetransferDelayMinutes;
-                    nextDieselAtsRetransferTicks = Math.Max(0, holdStart - Math.Max(1, input.SimulatedMinutesPerTick));
-                    if (nextDieselAtsRetransferTicks == 0)
+                    bool gridAvailOnDrop = nextSubstationTier >= 1 && !nextUtilityBlackout && !substationOpen;
+                    bool upsAvailOnDrop = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
+                    if (gridAvailOnDrop && nextAtsMode != AtsTransferMode.MANUAL_BESS)
                     {
                         auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                        nextDieselAtsAutoStarted = false;
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"aux-ats-grid-restore-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "SUB-001",
-                            EventType: "AUX_BUS_ATS_AUTO_GRID_RESTORE",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "AUX-101",
-                            Summary: "SUB-001: Utility 138 kV station service stabilized. Substation ATS retransferred auxiliary bus to GRID_STATION_SERVICE and shut down backup diesel generator.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                                ["sensorId"] = "GEN-001-DSL-RUN",
-                                ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                            }));
                     }
-                }
-                else
-                {
-                    nextDieselAtsRetransferTicks = 0;
-                }
-            }
-            else
-            {
-                nextDieselAtsRetransferTicks = 0;
-                if (auxBusSource == AuxBusSource.GRID_STATION_SERVICE)
-                {
-                    if (IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct))
+                    else if (nextAtsMode != AtsTransferMode.MANUAL_BESS && TryStartDieselGenerator("BESS depletion ATS transfer"))
+                    {
+                        auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                        nextDieselAtsAutoStarted = true;
+                        nextDieselAtsRetransferTicks = 0;
+                    }
+                    else if (nextAtsMode != AtsTransferMode.MANUAL_BESS && upsAvailOnDrop)
                     {
                         auxBusSource = AuxBusSource.UPS_BATTERY;
                         nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
@@ -2469,38 +2338,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     }
                     else
                     {
-                        TriggerStationBlackoutLockout("grid station service lost with UPS-001 isolated or depleted");
+                        TriggerStationBlackoutLockout("BESS depleted and backup sources unavailable");
                     }
                 }
-                else if (auxBusSource == AuxBusSource.DE_ENERGIZED
-                    && nextAtsMode == AtsTransferMode.AUTO
-                    && dieselFeedAvail
-                    && nextDieselMode == AuxUnitOperatingMode.START_RUN)
-                {
-                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
-                    nextDieselAtsStartDelayTicks = 0;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"aux-dsl-online-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "STATION_AUX_RESTORED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "AUX-102",
-                        Summary: "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus re-energized.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = "GEN-001-RTU-AUX",
-                            ["sensorId"] = "GEN-001-DSL-RUN",
-                            ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
-                        }));
-                }
             }
-        }
-        else
-        {
-            nextDieselAtsRetransferTicks = 0;
         }
 
         // Compute POI export strictly bounded by maxExportMw & plant POI ramp-rate cap (MW/min)!
@@ -2733,15 +2574,23 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
         }
-        else if (auxBusSource == AuxBusSource.GRID_STATION_SERVICE
+        else if (auxBusSource is AuxBusSource.GRID_STATION_SERVICE or AuxBusSource.BESS_ISLANDED_PCS
             && nextIsUpsBuilt
             && nextUpsMode == AuxUnitOperatingMode.AUTO_STANDBY
             && IsAssetAvailable(assets, "UPS-001"))
         {
-            if (nextIsUpsBuilt && nextUpsMode == AuxUnitOperatingMode.AUTO_STANDBY && IsAssetAvailable(assets, "UPS-001"))
-            {
-                nextUpsChargePct = Math.Min(100.0, Math.Round(nextUpsChargePct + (25.0 * tickHours), 2));
-            }
+            nextUpsChargePct = Math.Min(100.0, Math.Round(nextUpsChargePct + (25.0 * tickHours), 2));
+        }
+
+        // UPS manual START_RUN inverter parasitic trickle draw (1.0%/hr) when energized but not selected by ATS.
+        if (auxBusSource != AuxBusSource.UPS_BATTERY
+            && nextIsUpsBuilt
+            && nextUpsMode == AuxUnitOperatingMode.START_RUN
+            && nextUpsEnergizeTicks == 0
+            && nextUpsChargePct > 0.0
+            && IsAssetAvailable(assets, "UPS-001"))
+        {
+            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (1.0 * tickHours), 2));
         }
 
         // Unloaded manual START_RUN burns light idle fuel and advances runtime/service hours while keeping ATS untouched.
@@ -3090,7 +2939,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             NextBessCapacityMwh: nextBessCapacityMwh,
             NextBessContainers: nextBessContainers,
             PlantEmergencyActive: plantEmergencyActive,
-            DieselManualRunLive: genManualRunLive && nextDieselFuelPct > 0.5 && !nextDieselLocked));
+            DieselManualRunLive: genManualRunLive && nextDieselFuelPct > 0.5 && !nextDieselLocked,
+            BessAuxDrawMw: bessAuxDrawMw));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,

@@ -1278,4 +1278,41 @@ public sealed class PlantGridMimicTests
             Assert.Equal(zoomedCacheScale, cache.RenderAtScale);
         });
     }
+
+    [Fact]
+    public void MimicModel_BessBlackStartStandby_ShowsYellowFlowAnd002MwTrickle()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+        var bessStbySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.AUTO,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                BessSocPct = 68.0
+            }
+        };
+        var m = PlantGridMimicModelBuilder.Build(bessStbySnap);
+        Assert.Equal(MimicBessVisualMode.ISLANDED, m.Bess.VisualMode);
+        Assert.Equal(0.02, m.Bess.BessToAuxMw, 3);
+        Assert.Contains("BLACK-START STBY", m.Bess.ModeDetailText);
+        Assert.True(m.AuxBus.GridAuxFeedActive);
+        Assert.False(m.AuxBus.AtsPower.BessFeedLive);
+        Assert.True(m.AuxBus.BessToAtsStandbyFlow);
+
+        var bessActiveSnap = bessStbySnap with
+        {
+            PlantBessGrid = bessStbySnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS
+            }
+        };
+        var ma = PlantGridMimicModelBuilder.Build(bessActiveSnap);
+        Assert.Equal(0.35, ma.Bess.BessToAuxMw, 3);
+        Assert.True(ma.AuxBus.AtsPower.BessFeedLive);
+        Assert.False(ma.AuxBus.BessToAtsStandbyFlow);
+        Assert.Contains("ISLANDED BLACK-START", ma.Bess.ModeDetailText);
+    }
 }

@@ -236,6 +236,44 @@ public sealed class SwitchyardBessRedesignVisualTests
                     {
                         swLowBatt.Close();
                     }
+
+                    // 13 & 14: BESS in ISLANDED_BLACK_START standby (yellow pips + 0.02 MW trickle) while Grid feeds ATS green!
+                    var bessStbySnap = baseSnap with
+                    {
+                        Tick = baseSnap.Tick + 4,
+                        PlantBessGrid = baseSnap.PlantBessGrid with
+                        {
+                            Tick = baseSnap.Tick + 4,
+                            AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                            AtsTransferMode = AtsTransferMode.AUTO,
+                            BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                            BessSocPct = 70.0,
+                            UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                            UpsOutputVoltageV = 125.0
+                        }
+                    };
+                    var bessStbyHost = new StaticSnapshotHost(fullSession, bessStbySnap);
+                    var swBessStby = new BessGridControlWindow(bessStbyHost);
+                    try
+                    {
+                        var rtb13 = WpfVisualCaptureHelper.ShowAndCaptureWindow(swBessStby, Out(captureDir, "13-switchyard-bess-blkstart-stby.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb13, "13 Switchyard BESS Black-Start Standby");
+                    }
+                    finally
+                    {
+                        swBessStby.Close();
+                    }
+
+                    var mimicBessStby = new PlantMimicWindow(bessStbyHost);
+                    try
+                    {
+                        var rtb14 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mimicBessStby, Out(captureDir, "14-mimic-bess-blkstart-stby.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb14, "14 Mimic BESS Black-Start Standby");
+                    }
+                    finally
+                    {
+                        mimicBessStby.Close();
+                    }
                 }
                 finally
                 {
@@ -462,12 +500,14 @@ public sealed class SwitchyardBessRedesignVisualTests
                 {
                     AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
                     AtsTransferMode = AtsTransferMode.MANUAL_BESS,
+                    BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
                     UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
                     BessSocPct = 60.0
                 }
             };
             var bessFlow = SwitchyardOneLineRenderer.ComputeFlowState(bessSnap);
             Assert.True(bessFlow.BessToAtsFlow);
+            Assert.False(bessFlow.BessToAtsStandbyFlow);
             Assert.False(bessFlow.AtsToBessFlow);
             Assert.True(bessFlow.AtsToUpsFlow);
             Assert.False(bessFlow.GridToAtsFlow);
@@ -478,6 +518,29 @@ public sealed class SwitchyardBessRedesignVisualTests
             Assert.Equal(teal, StrokeColor(bessLine!));
             Assert.NotNull(bessChev);
             Assert.Equal(180.0, ChevronAngle(bessChev!), 1); // pointing left into ATS-001
+
+            // 5b. BESS in ISLANDED_BLACK_START standby while Grid feeds ATS -> Green Grid->ATS, Yellow BES->ATS!
+            var bessStbySnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                    AtsTransferMode = AtsTransferMode.AUTO,
+                    BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    BessSocPct = 60.0
+                }
+            };
+            var bessStbyFlow = SwitchyardOneLineRenderer.ComputeFlowState(bessStbySnap);
+            Assert.True(bessStbyFlow.GridToAtsFlow);
+            Assert.False(bessStbyFlow.BessToAtsFlow);
+            Assert.True(bessStbyFlow.BessToAtsStandbyFlow);
+            renderer.Render(canvas, bessStbySnap, _ => { });
+            (subLine, _, _, _, _, bessLine, bessChev) = FindRenderedVectors(canvas);
+            Assert.Equal(teal, StrokeColor(subLine!));
+            Assert.Equal(amber, StrokeColor(bessLine!));
+            Assert.NotNull(bessChev);
+            Assert.Equal(180.0, ChevronAngle(bessChev!), 1);
 
             // 6. ATS MANUAL_OFF / DE_ENERGIZED even while SUB-001 is closed -> ZERO active ATS flows;
             // energized closed sources show yellow standby pips!

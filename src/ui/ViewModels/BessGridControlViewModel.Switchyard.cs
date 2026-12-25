@@ -222,9 +222,13 @@ public sealed partial class BessGridControlViewModel
         bool dieselFeedLive = plant.IsDieselBuilt
             && IsHealthyClosed(genAsset)
             && (plant.DieselOutputVoltageV >= 400.0 || plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+        double bessMinSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+        bool bessInBlackStart = plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START
+            || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
         bool bessFeedLive = plant.BessCapacityMwh > 0.01
-            && plant.BessSocPct > 10.0
+            && plant.BessSocPct > bessMinSoc
             && !plant.BessThermalLockoutActive
+            && bessInBlackStart
             && IsHealthyClosed(besAsset)
             && (besAuxAsset is null || IsHealthyClosed(besAuxAsset));
         bool upsFeedLive = plant.IsUpsBuilt
@@ -272,7 +276,8 @@ public sealed partial class BessGridControlViewModel
                             : (besAsset?.LotoLocked == true ? "BES-001 is in Electrical LOTO."
                                 : (besAsset is { BreakerClosed: false } ? "BES-001 breaker is OPEN."
                                     : (besAuxAsset?.LotoLocked == true ? "BES-AUX isolator is in Electrical LOTO."
-                                        : (besAuxAsset is { BreakerClosed: false } ? "BES-AUX isolator is OPEN." : "BESS feed is faulted or offline."))))))));
+                                        : (besAuxAsset is { BreakerClosed: false } ? "BES-AUX isolator is OPEN."
+                                            : (!bessInBlackStart ? "BES-001 is not in Islanded Black-Start mode." : "BESS feed is faulted or offline.")))))))));
 
         AtsUpsToolTip = !plant.IsAtsBuilt
             ? "ATS-001 is not built."

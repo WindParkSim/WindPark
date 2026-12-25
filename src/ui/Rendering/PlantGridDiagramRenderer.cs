@@ -512,6 +512,8 @@ public sealed class PlantGridDiagramRenderer
             || a.AuxBus.DieselToAtsStandbyFlow != b.AuxBus.DieselToAtsStandbyFlow
             || a.AuxBus.UpsToAtsFlowActive != b.AuxBus.UpsToAtsFlowActive
             || a.AuxBus.UpsToAtsStandbyFlow != b.AuxBus.UpsToAtsStandbyFlow
+            || a.AuxBus.BessToAtsStandbyFlow != b.AuxBus.BessToAtsStandbyFlow
+            || a.AuxBus.AtsPower.BessFeedLive != b.AuxBus.AtsPower.BessFeedLive
             || a.AuxBus.AtsToUpsFlowActive != b.AuxBus.AtsToUpsFlowActive
             || a.AuxBus.DieselRunning != b.AuxBus.DieselRunning
             || a.AuxBus.DieselTestOrSpooling != b.AuxBus.DieselTestOrSpooling
@@ -1113,16 +1115,20 @@ public sealed class PlantGridDiagramRenderer
         // =====================================================================
         // 6. PATH 3: BIDIRECTIONAL BESS BOTTOM <-> STATION AUX BUS (BLACKOUT FLOWS)
         // =====================================================================
-        bool bessIslandedActive = !bessUnbuilt && !bess.LotoLocked && bess.BessToAuxMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
+        bool bessIslandedActive = !bessUnbuilt && !bess.LotoLocked && m.AuxBus.AtsPower.BessFeedLive;
+        bool bessIslandedStandby = !bessUnbuilt && !bess.LotoLocked && !bessIslandedActive && m.AuxBus.BessToAtsStandbyFlow;
         bool dieselChgBessActive = !bessUnbuilt && !bess.LotoLocked && bess.DieselToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
-        bool auxBessActive = bessIslandedActive || dieselChgBessActive;
-        Brush auxBessBrush = dieselChgBessActive ? SkyBrush : TealBrush;
+        bool auxBessActive = bessIslandedActive || bessIslandedStandby || dieselChgBessActive;
+        Brush auxBessBrush = dieselChgBessActive ? SkyBrush : (bessIslandedActive ? TealBrush : AmberBrush);
 
         DrawHybridFlow(root, [new Point(bessBusX, bessY + bessH), new Point(bessBusX, auxY)], auxBessBrush, auxBessActive, 3.0, reverse: dieselChgBessActive, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
         if (auxBessActive)
         {
             DrawSwitchIndicator(root, bessBusX, bessY + bessH + ((auxY - (bessY + bessH)) * 0.5), MimicSwitchKind.FLOW, 11.0, angleDeg: dieselChgBessActive ? -90.0 : 90.0, auxBessBrush);
-            AddText(root, bessBusX + 11, bessY + bessH + 4, dieselChgBessActive ? $"DSL CHG {bess.DieselToBessMw:F2} MW" : $"ISL AUX {bess.BessToAuxMw:F2} MW", 8.4, auxBessBrush, FontWeights.Bold);
+            string path3Label = dieselChgBessActive
+                ? $"DSL CHG {bess.DieselToBessMw:F2} MW"
+                : (bessIslandedActive ? $"ISL AUX {bess.BessToAuxMw:F2} MW" : $"BLK STBY {bess.BessToAuxMw:F2} MW");
+            AddText(root, bessBusX + 11, bessY + bessH + 4, path3Label, 8.4, auxBessBrush, FontWeights.Bold);
         }
 
         // =====================================================================

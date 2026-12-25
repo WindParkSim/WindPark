@@ -509,12 +509,25 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         Assert.True(rDis.WorldState.PlantBessGrid.BessSocPct < socAfterChg);
         Assert.True(rDis.WorldState.PlantBessGrid.PoiExportMw > rChg.WorldState.PlantBessGrid.PoiExportMw + 3.0);
 
-        // 3. Islanded Black-Start switches AuxBusSource to BESS_ISLANDED_PCS
+        // 3. Islanded Black-Start stages BESS as standby feed while Grid stays active (priority #1 in AUTO); Manual: BESS transfers ATS to BESS.
         orch.EnqueueCommand(new CommandEnvelope(
             "bess-bs", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
             CommandType.SET_BESS_PCS_MODE, new Dictionary<string, string> { ["mode"] = nameof(BessPcsMode.ISLANDED_BLACK_START) }));
         var rBs = await orch.StepTickAsync();
+        Assert.Equal(BessPcsMode.ISLANDED_BLACK_START, rBs.WorldState.PlantBessGrid.BessPcsMode);
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, rBs.WorldState.PlantBessGrid.AuxBusSource);
+
+        orch.EnqueueCommand(new CommandEnvelope(
+            "ats-man-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001",
+            CommandType.SET_ATS_TRANSFER_MODE, new Dictionary<string, string> { ["mode"] = nameof(AtsTransferMode.MANUAL_BESS) }));
+        rBs = await orch.StepTickAsync();
         Assert.Equal(AuxBusSource.BESS_ISLANDED_PCS, rBs.WorldState.PlantBessGrid.AuxBusSource);
+
+        // Return ATS to AUTO (Grid #1) before isolating BES-001 so the bus stays energized to verify BESS-202 mode rejection.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "ats-auto-restore", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001",
+            CommandType.SET_ATS_TRANSFER_MODE, new Dictionary<string, string> { ["mode"] = nameof(AtsTransferMode.AUTO) }));
+        await orch.StepTickAsync();
 
         // 4. Isolating BES-001 forces FAULT_ISOLATED and blocks mode changes with BESS-202
         orch.EnqueueCommand(new CommandEnvelope(

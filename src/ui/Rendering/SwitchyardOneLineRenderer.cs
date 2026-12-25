@@ -32,7 +32,8 @@ public sealed record SwitchyardOneLineFlowState(
     bool AtsToBessFlow,
     bool GridToAtsStandbyFlow = false,
     bool UpsToAtsStandbyFlow = false,
-    bool DieselToAtsStandbyFlow = false);
+    bool DieselToAtsStandbyFlow = false,
+    bool BessToAtsStandbyFlow = false);
 
 /// <summary>
 /// Renders the simplified 2-row 860x238 Switchyard &amp; Auxiliary Power one-line diagram
@@ -146,7 +147,10 @@ public sealed class SwitchyardOneLineRenderer
                 || (tel.DieselRunState == 1 && plant.DieselSpoolUpTicksRemaining == 0));
         bool besTieLive = besBuilt && !IsFaulted(bes!) && !bes!.LotoLocked && bes.BreakerClosed
             && (!besAuxBuilt || (!IsFaulted(besAux!) && !besAux!.LotoLocked && besAux.BreakerClosed));
-        bool bessFeedLive = besTieLive && !plant.BessThermalLockoutActive && plant.BessSocPct > 10.0;
+        bool bessInBlackStart = plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START
+            || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
+        double bessMinSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+        bool bessFeedLive = besTieLive && !plant.BessThermalLockoutActive && plant.BessSocPct > bessMinSoc && bessInBlackStart;
 
         bool auxBusLive = atsBuilt && !IsFaulted(ats!) && !ats!.LotoLocked && ats.BreakerClosed
             && plant.AtsTransferMode != AtsTransferMode.MANUAL_OFF
@@ -159,6 +163,7 @@ public sealed class SwitchyardOneLineRenderer
         bool gridToAtsStandby = atsBuilt && subLive && !gridToAts;
         bool upsToAtsStandby = atsBuilt && upsFeedLive && plant.UpsOperatingMode == AuxUnitOperatingMode.START_RUN && !upsToAts;
         bool dieselToAtsStandby = atsBuilt && genFeedLive && !dieselToAts;
+        bool bessToAtsStandby = atsBuilt && bessFeedLive && !bessToAts;
         bool atsToUps = auxBusLive
             && (gridToAts || dieselToAts || bessToAts)
             && upsBuilt && !IsFaulted(ups!) && !ups!.LotoLocked && ups.BreakerClosed
@@ -195,7 +200,8 @@ public sealed class SwitchyardOneLineRenderer
             AtsToBessFlow: atsToBess,
             GridToAtsStandbyFlow: gridToAtsStandby,
             UpsToAtsStandbyFlow: upsToAtsStandby,
-            DieselToAtsStandbyFlow: dieselToAtsStandby);
+            DieselToAtsStandbyFlow: dieselToAtsStandby,
+            BessToAtsStandbyFlow: bessToAtsStandby);
     }
 
     public void Render(Canvas canvas, ScadaSnapshot snapshot, Action<string> onSelectAsset)
@@ -352,13 +358,15 @@ public sealed class SwitchyardOneLineRenderer
             AddLedDot(canvas, 674, 39, "BES-001", besCp);
             AddText(canvas, 754, 34, $"BES-001 ({plant.BessSocPct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
             AddText(canvas, 747, 55, AssetStateText(bes!), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
-            string besSub = bessToAts ? "ISLANDED AUX" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK"));
-            AddText(canvas, 747, 74, besSub, 12, bessToAts ? Teal : (atsToBess ? Sky : TextMuted), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
+            string besSub = bessToAts ? "ISLANDED AUX" : (flow.BessToAtsStandbyFlow ? "BLK-START STBY" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK")));
+            AddText(canvas, 747, 74, besSub, 12, bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : TextMuted)), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
 
-            Brush tieCol = bessToAts ? Teal : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder));
-            AddFlowLine(canvas, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess);
-            AddFlowLine(canvas, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess, showChevron: true, chevronT: 0.75);
-            AddFlowLine(canvas, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess);
+            bool bessForward = bessToAts || flow.BessToAtsStandbyFlow;
+            bool bessReverse = !bessForward && atsToBess;
+            Brush tieCol = bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder)));
+            AddFlowLine(canvas, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
+            AddFlowLine(canvas, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse, showChevron: true, chevronT: 0.75);
+            AddFlowLine(canvas, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
 
             if (besAuxBuilt)
             {

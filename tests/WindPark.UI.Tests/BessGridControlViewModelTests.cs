@@ -500,15 +500,22 @@ public sealed class BessGridControlViewModelTests
         var vm = new BessGridControlViewModel(session);
         var mainVm = new ScadaMainViewModel(session);
 
-        // 1. Healthy plant: Grid, BESS, UPS are live; GEN-001 is at 0 V standby so Manual: Diesel is disabled!
+        // 1. Healthy plant: Grid, UPS are live; GEN-001 (0 V standby) and BES-001 (IDLE, not in black-start) are disabled for Manual ATS lock!
         Assert.True(vm.CanSelectAtsAuto);
         Assert.True(vm.CanSelectAtsOff);
         Assert.True(vm.CanSelectAtsGrid);
-        Assert.True(vm.CanSelectAtsBess);
+        Assert.False(vm.CanSelectAtsBess);
         Assert.True(vm.CanSelectAtsUps);
         Assert.False(vm.CanSelectAtsDiesel);
         Assert.True(vm.CanRunSequentialRampIn);
         Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
+
+        // Switching BESS to ISLANDED_BLACK_START enables Manual: BESS!
+        vm.RefreshFromSnapshot(session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with { BessPcsMode = BessPcsMode.ISLANDED_BLACK_START }
+        });
+        Assert.True(vm.CanSelectAtsBess);
 
         // 2. ATS-001 built with 0 V Aux Bus (even when UtilityBlackoutActive == false) -> PLANT BLACKOUT in top status bar & switchyard strip, all manual feeds & Ramp-In disabled!
         var allOpen = DispatchPricingPolicy.CreateDefaultElectricalAssets()

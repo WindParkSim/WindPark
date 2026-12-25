@@ -174,7 +174,8 @@ public sealed record MimicAuxBusModel(
     bool AnyAuxAssetBuilt = true,
     bool GridToAtsStandbyFlow = false,
     bool DieselToAtsStandbyFlow = false,
-    bool UpsToAtsStandbyFlow = false);
+    bool UpsToAtsStandbyFlow = false,
+    bool BessToAtsStandbyFlow = false);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -709,12 +710,19 @@ public static class PlantGridMimicModelBuilder
         double dieselToBessMw = 0.0;
         double bessToAuxMw = 0.0;
 
+        var besAuxAsset = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+        bool besAuxTieClosed = besAuxAsset is null || (besAuxAsset.BreakerClosed && !besAuxAsset.LotoLocked && !besAuxAsset.Faulted && !besAuxAsset.FireActive);
         bool canMovePower = hasBuiltCapacity && !bessLoto && !bessFaultedOrLocked && bessBreakerClosed;
         if (canMovePower)
         {
-            if (plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS || plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START)
+            if (besAuxTieClosed && (plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS || plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START))
             {
-                bessToAuxMw = 0.35;
+                double minSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+                if (plant.BessSocPct > minSoc)
+                {
+                    bessToAuxMw = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 0.35 : 0.02;
+                }
             }
             else if (plant.BessPcsMode != BessPcsMode.IDLE)
             {
@@ -774,7 +782,7 @@ public static class PlantGridMimicModelBuilder
         {
             visualMode = MimicBessVisualMode.BLACKOUT_FAULT;
         }
-        else if (bessToAuxMw > FlowActiveThresholdMw)
+        else if (bessToAuxMw > 0.005)
         {
             visualMode = MimicBessVisualMode.ISLANDED;
         }
@@ -924,7 +932,9 @@ public static class PlantGridMimicModelBuilder
                     : plant.BessThermalLockoutActive
                         ? "THERMAL LOCKOUT ACTIVE"
                         : "FAULT / E-STOP ISOLATED",
-            MimicBessVisualMode.ISLANDED => $"ISLANDED BLACK-START ({auxMw:F2} MW)",
+            MimicBessVisualMode.ISLANDED => plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                ? $"ISLANDED BLACK-START ({auxMw:F2} MW)"
+                : $"BLACK-START STBY ({auxMw:F2} MW)",
             MimicBessVisualMode.AUTO => windChg > FlowActiveThresholdMw
                 ? $"AUTO BALANCE (WIND CHG {windChg:F1} MW)"
                 : disMw > FlowActiveThresholdMw
@@ -1102,12 +1112,17 @@ public static class PlantGridMimicModelBuilder
             && dieselOutputLive
             && src == AuxBusSource.BACKUP_DIESEL_GENERATOR;
         bool dieselToAtsStandby = atsBuilt && dieselOutputLive && !dieselFeedLive;
-        bool bessFeedLive = atsClosedAndOnline
-            && bessBuilt
+        bool bessOutputLive = bessBuilt
             && !bessLoto
             && besAuxClosedOk
-            && bessToAuxMw > FlowActiveThresholdMw
+            && (plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START || src == AuxBusSource.BESS_ISLANDED_PCS)
+            && plant.BessSocPct > (src == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0)
+            && !plant.BessThermalLockoutActive
+            && bessToAuxMw > 0.005;
+        bool bessFeedLive = atsClosedAndOnline
+            && bessOutputLive
             && src == AuxBusSource.BESS_ISLANDED_PCS;
+        bool bessToAtsStandby = atsBuilt && bessOutputLive && !bessFeedLive;
         bool upsOutputLive = upsBuilt
             && upsBreakerClosed
             && !upsLotoLocked
@@ -1234,7 +1249,8 @@ public static class PlantGridMimicModelBuilder
             AnyAuxAssetBuilt: atsBuilt || upsBuilt || dieselBuilt,
             GridToAtsStandbyFlow: gridToAtsStandby,
             DieselToAtsStandbyFlow: dieselToAtsStandby,
-            UpsToAtsStandbyFlow: upsToAtsStandby);
+            UpsToAtsStandbyFlow: upsToAtsStandby,
+            BessToAtsStandbyFlow: bessToAtsStandby);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(
