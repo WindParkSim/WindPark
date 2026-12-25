@@ -80,7 +80,7 @@ public sealed partial class TurbineDetailViewModel
             if (pending is not null)
             {
                 _pendingUnitAction = pending;
-                ApplySnapshot(snap);
+                ApplySnapshot(_session.CurrentSnapshot);
             }
         }
 

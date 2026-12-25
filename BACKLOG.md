@@ -27,7 +27,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (27)
+## 📋 Planned (28)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -53,6 +53,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-141`](docs/backlog/BL-141.md) | 🔵 Medium | Medium | **Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration** | — |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** | — |
 | [`BL-146`](docs/backlog/BL-146.md) | 🔵 Medium | Medium | **Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)** | — |
+| [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | — |
 | [`BL-055`](docs/backlog/BL-055.md) | ⚪ Low | Medium | **New SCADA Operator Training Program (Series of Focused One-Page Tutorials, Debug Sandbox & Screenshot-Backed Guides)** | ⛔ **HOLD** · Deps: `BL-083`, `BL-085`, `BL-088` |
 | [`BL-061`](docs/backlog/BL-061.md) | ⚪ Low | High | **All 50 US States + Puerto Rico Map Expansion & Searchable Scalable Map Selector *(Placeholder)*** | ⛔ **HOLD** |
 | [`BL-089`](docs/backlog/BL-089.md) | ⚪ Low | High | **Autonomous Agentic Playtester & Full Event Simulation Test Suite *(Agentic Player Reports)*** | ⛔ **HOLD** |

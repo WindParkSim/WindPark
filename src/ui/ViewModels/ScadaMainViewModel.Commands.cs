@@ -586,11 +586,23 @@ public sealed partial class ScadaMainViewModel
                 _audioService?.PlayBreakerSwitchCue();
             }
 
+            var latestSnap = _session.CurrentSnapshot;
+            if (type == CommandType.EMERGENCY_STOP_TURBINE
+                && latestSnap.ActiveAlarms.Any(a =>
+                    string.Equals(a.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(a.TargetEntityId, _selectedTurbineId, StringComparison.OrdinalIgnoreCase))
+                && ActiveAlarms.All(a =>
+                    !string.Equals(a.AlarmCodeDisplay, "EMERG-401", StringComparison.OrdinalIgnoreCase)
+                    || !string.Equals(a.RawEvent.TargetEntityId, _selectedTurbineId, StringComparison.OrdinalIgnoreCase)))
+            {
+                ApplySnapshot(latestSnap);
+            }
+
             PendingTurbineAction? pending = BuildPendingTurbineAction(type, payload, snap.Tick);
             if (pending is not null)
             {
                 _pendingTurbineActions[_selectedTurbineId] = pending;
-                RefreshSelectedTurbineDetails(snap);
+                RefreshSelectedTurbineDetails(latestSnap);
             }
         }
         LastCommandStatus = res.IsValid ? okText : (res.RejectionReason ?? "Command rejected.");

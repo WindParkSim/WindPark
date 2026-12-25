@@ -535,6 +535,60 @@ public sealed class ScadaAudioTests
     }
 
     [Fact]
+    public async Task UnitEmergencyProceed_RaisesEmerg401AndHornCueSimultaneouslyAtFrame0_DoesNotRepeatWhilePaused_AndStopsOnAck()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            string dataDir = WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory();
+            var bundle = WindPark.Core.Presets.MapPresetLoader.LoadMap(dataDir, WindPark.Core.Presets.MapPresetLoader.DefaultMapId);
+            var world = WindPark.Core.Presets.MapPresetLoader.CreateInitialWorld(bundle);
+            var orch = new WindPark.Core.Orchestrator.SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+            await using var session = new WindPark.Adapters.Session.SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+            session.SetPaused(true);
+
+            var now = new DateTimeOffset(2026, 12, 24, 6, 0, 0, TimeSpan.Zero);
+            var store = new UserSettingsStore(Path.Combine(root, "settings.json"));
+            var resolver = new ScadaAudioAssetResolver(Path.Combine(root, "u"), Path.Combine(root, "p"), Path.Combine(root, "c"));
+            var backend = new RecordingAudioBackend();
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.SetSimulationPaused(true, resumeUnsilencedHorn: false);
+
+            var vm = new WindPark.UI.ViewModels.ScadaMainViewModel(session, false, svc)
+            {
+                ConfirmUnitEmergencyStop = (_, _) => true
+            };
+            session.SnapshotUpdated += snap => vm.ApplySnapshot(snap);
+
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.Empty(backend.Plays);
+
+            // Confirming Unit Emergency while paused raises EMERG-401 AND plays a single frame-0 horn cue.
+            vm.EmergencyStopTurbineCommand.Execute(null);
+
+            var emergRow = Assert.Single(vm.ActiveAlarms, a => a.AlarmCodeDisplay == "EMERG-401");
+            Assert.Equal("TURBINE_EMERGENCY_STOP_LOCKOUT", emergRow.EventType);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Cadence ticks while paused MUST NOT repeat the horn (BL-143).
+            now = now.AddSeconds(30);
+            svc.EvaluateRepeatingCadence();
+            Assert.Single(backend.Plays);
+
+            // Acknowledging the alarm while paused clears both the alarm row and active horn state.
+            vm.SelectedAlarm = emergRow;
+            vm.AcknowledgeSelectedAlarmCommand.Execute(null);
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void StartMuted_SetsSessionMasterVolumeZeroWithoutOverwritingPersistedSettings_AndSilencesAllChannels()
     {
         string root = CreateTempDir();

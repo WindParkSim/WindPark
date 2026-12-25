@@ -219,13 +219,14 @@ public sealed class ScadaAudioService : IDisposable
         // Pick the single highest-priority newly arrived alarm for immediate Channel A audition.
         if (newlyArrived.Count > 0)
         {
-            var topNew = newlyArrived
+            var topNewEntry = newlyArrived
                 .OrderByDescending(static x => x.Classification.Priority)
                 .ThenByDescending(static x => x.Classification.RepeatsWhenActive)
-                .First()
-                .Classification;
+                .First();
+            var topNew = topNewEntry.Classification;
 
-            bool allowInitialWhilePaused = topNew.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM;
+            bool allowInitialWhilePaused = topNew.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM
+                || string.Equals(topNewEntry.Event.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase);
             TryPlayChannelAAlarm(topNew, isRepeatPulse: false, allowWhileSimulationPaused: allowInitialWhilePaused);
         }
 

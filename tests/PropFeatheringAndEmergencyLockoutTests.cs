@@ -435,4 +435,52 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         Assert.DoesNotContain(session2.CurrentSnapshot.ActiveAlarms, a => a.EventId == activeEmerg.EventId);
         Assert.Contains(session2.CurrentSnapshot.AcknowledgedAlarms!, h => h.Alarm.EventId == activeEmerg.EventId);
     }
+
+    [Fact]
+    public async Task UnitEmergencyStop_RaisesEmerg401ImmediatelyAtFrame0_DeduplicatesOnNextTick_AndSkipsIneligibleLotoUnit()
+    {
+        var initial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        initial = initial with
+        {
+            WeatherSite = initial.WeatherSite with { FreeStreamWindSpeedMps = 8.0 }
+        };
+        var turbines = initial.TurbineFleet.Turbines.ToList();
+        int idx2 = turbines.FindIndex(t => t.TurbineId == "TUR-002");
+        turbines[idx2] = turbines[idx2] with { LotoLocked = true };
+        initial = initial with { TurbineFleet = initial.TurbineFleet with { Turbines = turbines } };
+
+        await using var orch = new SimulationOrchestrator(42022UL, 1, initial,
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false),
+            new WorkFleetEmergencyEngine()
+        ], enforceWallClockWatchdog: false);
+        await using var session = new WindPark.Adapters.Session.SimulationSessionHost("Test Map", orch, "test-map");
+
+        // Submitting EMERGENCY_STOP_TURBINE on eligible TUR-001 raises EMERG-401 synchronously at t = 0 ms (before StepOnceAsync).
+        session.SubmitCommand(new CommandEnvelope(
+            "imm-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+
+        var immediateEmerg = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+        Assert.Equal(AlarmSeverity.CRITICAL, immediateEmerg.Severity);
+        Assert.Equal("TURBINE_EMERGENCY_STOP_LOCKOUT", immediateEmerg.EventType);
+        Assert.True(immediateEmerg.Metadata is null || !immediateEmerg.Metadata.ContainsKey("sensorId"));
+        Assert.True(immediateEmerg.Metadata is null || !immediateEmerg.Metadata.ContainsKey("controllerModuleId"));
+
+        // Submitting EMERGENCY_STOP_TURBINE on LOTO-locked TUR-002 must NOT raise an immediate phantom EMERG-401.
+        session.SubmitCommand(new CommandEnvelope(
+            "imm-estop-t2", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-002");
+
+        // Stepping 1 tick deduplicates the engine's EMERG-401 for TUR-001 while surfacing BRAKE-201 normally.
+        await session.StepOnceAsync();
+        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "BRAKE-201" && a.TargetEntityId == "TUR-001");
+    }
 }

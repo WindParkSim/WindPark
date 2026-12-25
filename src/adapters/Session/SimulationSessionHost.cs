@@ -67,6 +67,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     private readonly SemaphoreSlim _pacingSignal = new(0, 1);
     private long _logSequence;
     private bool _pendingImmediatePlantEmergencyAlarm;
+    private readonly HashSet<string> _pendingImmediateUnitEmergencyAlarms = new(StringComparer.OrdinalIgnoreCase);
 
     private Task? _backgroundLoopTask;
     private IDisposable? _perfGaugeRegistration;
@@ -1080,10 +1081,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
 
         // Record every operator/automation command in the Operational Log immediately when dispatched!
-        // For PLANT_EMERGENCY_STOP, also raise the canonical EMERG-400 GENERAL ALARM immediately at t = 0 ms
-        // so SCADA Alarms and the ANSI S3.41 klaxon fire simultaneously (even while paused), and deduplicate
-        // the engine's matching EMERG-400 event on the next tick.
-        EventEnvelope? immediatePlantEmergencyAlarm = null;
+        // For PLANT_EMERGENCY_STOP and EMERGENCY_STOP_TURBINE, also raise the canonical EMERG-400 / EMERG-401
+        // alarm immediately at t = 0 ms so SCADA Alarms and audible alert cues fire simultaneously (even while paused),
+        // and deduplicate the engine's matching event on the next tick.
+        EventEnvelope? immediateEmergencyAlarm = null;
         bool slowedTo1xImmediate = false;
         lock (_bufferLock)
         {
@@ -1101,7 +1102,7 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 && !_currentSnapshot.PlantBessGrid.PlantEmergencyActive
                 && !_pendingImmediatePlantEmergencyAlarm)
             {
-                immediatePlantEmergencyAlarm = new EventEnvelope(
+                immediateEmergencyAlarm = new EventEnvelope(
                     EventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
                     Tick: _currentSnapshot.Tick,
                     SourceEngine: EngineId.PLANT_BESS_GRID,
@@ -1116,13 +1117,13 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         ["sensorSource"] = "Plant Emergency Shutdown Annunciator (SUB-001-IED-POI)",
                         ["controllerModuleId"] = "SUB-001-IED-POI"
                     });
-                _activeAlarms.Insert(0, immediatePlantEmergencyAlarm);
+                _activeAlarms.Insert(0, immediateEmergencyAlarm);
                 if (_activeAlarms.Count > MaxRetainedAlarms)
                 {
                     _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
                 }
                 _sensorAlertHistory.RecordEvent(
-                    immediatePlantEmergencyAlarm,
+                    immediateEmergencyAlarm,
                     _currentSnapshot.WeatherSite.DayNumber,
                     _currentSnapshot.WeatherSite.MinuteOfDay);
                 _pendingImmediatePlantEmergencyAlarm = true;
@@ -1133,8 +1134,56 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                     slowedTo1xImmediate = true;
                 }
             }
+            else if (command.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                && !string.IsNullOrWhiteSpace(command.TargetEntityId))
+            {
+                var targetUnit = _currentSnapshot.TurbineFleet.Turbines.FirstOrDefault(t =>
+                    string.Equals(t.TurbineId, command.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                bool stationAuxBlocked = _currentSnapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    && command.Issuer != CommandIssuer.DEBUG_TOOLS;
+                if (targetUnit is not null
+                    && !stationAuxBlocked
+                    && !targetUnit.LotoLocked
+                    && !targetUnit.EmergencyStopLockout
+                    && !targetUnit.CatastrophicFailure
+                    && !targetUnit.NacelleFireActive
+                    && !_pendingImmediateUnitEmergencyAlarms.Contains(targetUnit.TurbineId))
+                {
+                    immediateEmergencyAlarm = new EventEnvelope(
+                        EventId: $"emerg-401-init-{targetUnit.TurbineId}-t{_currentSnapshot.Tick}",
+                        Tick: _currentSnapshot.Tick,
+                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                        TargetEntityId: targetUnit.TurbineId,
+                        EventType: "TURBINE_EMERGENCY_STOP_LOCKOUT",
+                        Severity: AlarmSeverity.CRITICAL,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EMERG-401",
+                        Summary: "Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["commandSource"] = "UNIT EMERGENCY",
+                            ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({targetUnit.TurbineId})"
+                        });
+                    _activeAlarms.Insert(0, immediateEmergencyAlarm);
+                    if (_activeAlarms.Count > MaxRetainedAlarms)
+                    {
+                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
+                    }
+                    _sensorAlertHistory.RecordEvent(
+                        immediateEmergencyAlarm,
+                        _currentSnapshot.WeatherSite.DayNumber,
+                        _currentSnapshot.WeatherSite.MinuteOfDay);
+                    _pendingImmediateUnitEmergencyAlarms.Add(targetUnit.TurbineId);
 
-            _currentSnapshot = immediatePlantEmergencyAlarm is not null
+                    if (!_disableAutoSlowdownOnAlert && !_isPaused && _speedMultiplier > 1)
+                    {
+                        _speedMultiplier = 1;
+                        slowedTo1xImmediate = true;
+                    }
+                }
+            }
+
+            _currentSnapshot = immediateEmergencyAlarm is not null
                 ? _currentSnapshot with
                 {
                     ActiveAlarms = _activeAlarms.ToList(),
@@ -1153,10 +1202,10 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
 
         _actionButtons.RecordSubmission(command, _isPaused);
         _orchestrator.EnqueueCommand(command);
-        if (slowedTo1xImmediate && immediatePlantEmergencyAlarm is not null)
+        if (slowedTo1xImmediate && immediateEmergencyAlarm is not null)
         {
             PlaybackStateChanged?.Invoke();
-            SpeedAutoResetTo1x?.Invoke(immediatePlantEmergencyAlarm);
+            SpeedAutoResetTo1x?.Invoke(immediateEmergencyAlarm);
         }
         SnapshotUpdated?.Invoke(_currentSnapshot);
         return new CommandValidationResult(true);
@@ -1268,6 +1317,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         continue; // Enforce strict Chaos Visibility Firewall.
                     }
 
+                    if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
+                        && receipt is not null
+                        && receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                        && receipt.ProgressState == ActuatorProgressState.REJECTED
+                        && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                    {
+                        _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                    }
+
                     if (ev.Visibility == EventVisibility.PLAYER_SCADA)
                     {
                         if (_pendingImmediatePlantEmergencyAlarm
@@ -1276,6 +1334,18 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                         {
                             _pendingImmediatePlantEmergencyAlarm = false;
                             continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
+                        }
+                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                            && string.Equals(ev.EventType, "TURBINE_EMERGENCY_STOP_LOCKOUT", StringComparison.Ordinal)
+                            && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
+                            && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
+                        {
+                            continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
+                        }
+                        if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                            && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
+                        {
+                            _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
                         }
                         if (!IsOemSensorEventSilencedLocked(ev))
                         {
