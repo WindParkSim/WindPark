@@ -1292,8 +1292,11 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                 };
         }
 
-        _actionButtons.RecordSubmission(command, _isPaused);
-        _orchestrator.EnqueueCommand(command);
+        var effectiveCommand = _orchestrator.EnqueueCommandForNextTick(command);
+        if (_currentSnapshot.Tick <= effectiveCommand.IssuedAtTick)
+        {
+            _actionButtons.RecordSubmission(effectiveCommand, _isPaused);
+        }
         if (slowedTo1xImmediate && immediateEmergencyAlarm is not null)
         {
             PlaybackStateChanged?.Invoke();

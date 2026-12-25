@@ -27,12 +27,13 @@ public static class ActionButtonDispatch
         ArgumentNullException.ThrowIfNull(command);
 
         var desc = ActionButtonCatalog.Resolve(command);
+        long liveTick = Math.Max(command.IssuedAtTick, session.CurrentSnapshot.Tick);
         var tagged = string.IsNullOrWhiteSpace(command.ActionBtnTag)
-            ? command with { ActionBtnTag = desc.ActionBtnTag }
-            : command;
+            ? command with { ActionBtnTag = desc.ActionBtnTag, IssuedAtTick = liveTick }
+            : (command.IssuedAtTick < liveTick ? command with { IssuedAtTick = liveTick } : command);
 
         var res = session.SubmitCommand(tagged);
-        if (res.IsValid)
+        if (res.IsValid && session.CurrentSnapshot.Tick <= tagged.IssuedAtTick)
         {
             if (!session.ActionButtons.TryGetPendingByMutex(desc.MutexGroupKey, out var existing)
                 || !string.Equals(existing?.ActionBtnTag, desc.ActionBtnTag, StringComparison.OrdinalIgnoreCase))

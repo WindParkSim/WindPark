@@ -37,7 +37,9 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
     private readonly CanonicalStateStore _store;
     private readonly Dictionary<EngineId, SupervisedWorkerHost<EngineTickInput, EngineTickOutput>> _hosts = new();
     private readonly LatencyDelayQueue<EngineTickOutput> _latencyQueue = new();
+    private readonly object _commandQueueLock = new();
     private readonly Queue<CommandEnvelope> _commandQueue = new();
+    private long _lastDrainedTick;
     private readonly List<EventEnvelope> _previousTickEvents = new();
     private readonly bool _enableTickProfiling;
     private int _disposed;
@@ -54,6 +56,7 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
         _simulatedMinutesPerTick = simulatedMinutesPerTick;
         _enableTickProfiling = enableTickProfiling;
         _store = new CanonicalStateStore(initialState);
+        _lastDrainedTick = initialState.Tick;
 
         foreach (var engine in engines)
         {
@@ -77,14 +80,24 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
     public int SimulatedMinutesPerTick => _simulatedMinutesPerTick;
     public SimulationWorldState CurrentState => _store.Snapshot;
 
-    public void EnqueueCommand(CommandEnvelope command)
+    public void EnqueueCommand(CommandEnvelope command) => _ = EnqueueCommandForNextTick(command);
+
+    public CommandEnvelope EnqueueCommandForNextTick(CommandEnvelope command)
     {
         if (command.TargetEngine == EngineId.CHAOS_ENGINE)
         {
             throw new InvalidOperationException("CHAOS_ENGINE cannot receive operator or automation commands.");
         }
 
-        _commandQueue.Enqueue(command);
+        lock (_commandQueueLock)
+        {
+            long baseTick = Math.Max(_store.Snapshot.Tick, _lastDrainedTick);
+            var effective = command.IssuedAtTick < baseTick
+                ? command with { IssuedAtTick = baseTick }
+                : command;
+            _commandQueue.Enqueue(effective);
+            return effective;
+        }
     }
 
     public async Task<TickExecutionReport> StepTickAsync(CancellationToken cancellationToken = default)
@@ -103,9 +116,13 @@ public sealed class SimulationOrchestrator : IAsyncDisposable
 
         // Stage 2: Drain queued commands for this tick.
         var tickCommands = new List<CommandEnvelope>();
-        while (_commandQueue.Count > 0)
+        lock (_commandQueueLock)
         {
-            tickCommands.Add(_commandQueue.Dequeue());
+            _lastDrainedTick = nextTick;
+            while (_commandQueue.Count > 0)
+            {
+                tickCommands.Add(_commandQueue.Dequeue());
+            }
         }
 
         var tickEvents = new List<EventEnvelope>();

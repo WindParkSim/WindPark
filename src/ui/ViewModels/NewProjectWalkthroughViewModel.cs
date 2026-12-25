@@ -80,7 +80,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
 
     private readonly ISimulationSessionHost _session;
     private readonly LoadedMapBundle _bundle;
-    private readonly ScadaSnapshot _snap;
+    private ScadaSnapshot _snap => _session.CurrentSnapshot;
 
     private int _step = 1;
     private string _categoryFilter = "ALL";
@@ -104,7 +104,6 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     {
         _session = session;
         _bundle = bundleOverride ?? MapCatalogAdapter.LoadMapBundle(session.MapId);
-        _snap = session.CurrentSnapshot;
 
         TicketContext = new NewProjectTicketContext();
         BuildCategoryChips();
@@ -766,28 +765,29 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     {
         if (SelectedRow is null || !CanAdvance) return false;
         var item = SelectedRow.Item;
+        var snap = _session.CurrentSnapshot;
         string notes = TicketContext.OperatorNotes.Trim();
         CommandEnvelope cmd;
 
         if (item.ScopeKind == UpgradeScopeKind.SUB_TIER)
         {
-            int nextTier = Math.Min(ExpansionPricingPolicy.MaxSubstationTier, _snap.PlantBessGrid.SubstationTier + 1);
+            int nextTier = Math.Min(ExpansionPricingPolicy.MaxSubstationTier, snap.PlantBessGrid.SubstationTier + 1);
             cmd = new CommandEnvelope(
-                $"sub-upg-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"sub-upg-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "SUB-001", CommandType.ORDER_SUBSTATION_UPGRADE,
                 new Dictionary<string, string> { ["targetTier"] = nextTier.ToString(CultureInfo.InvariantCulture) });
         }
         else if (item.ScopeKind == UpgradeScopeKind.BESS_RACK)
         {
             cmd = new CommandEnvelope(
-                $"bess-ord-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"bess-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "BES-001", CommandType.ORDER_NEW_BESS_RACK,
                 new Dictionary<string, string>());
         }
         else if (item.ScopeKind == UpgradeScopeKind.HIRE_CREW)
         {
             cmd = new CommandEnvelope(
-                $"hire-crw-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"hire-crw-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "SITE", CommandType.HIRE_PLANT_CREW,
                 new Dictionary<string, string>());
         }
@@ -795,7 +795,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         {
             if (string.IsNullOrWhiteSpace(_selectedModelId)) return false;
             cmd = new CommandEnvelope(
-                $"exp-ord-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"exp-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "SITE", CommandType.ORDER_NEW_TURBINE,
                 new Dictionary<string, string> { ["modelId"] = _selectedModelId });
         }
@@ -803,7 +803,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         {
             if (string.IsNullOrWhiteSpace(_selectedRepowerUnitId) || string.IsNullOrWhiteSpace(_selectedModelId)) return false;
             cmd = new CommandEnvelope(
-                $"repw-ord-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"repw-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, _selectedRepowerUnitId, CommandType.ORDER_TURBINE_REPOWER,
                 new Dictionary<string, string> { ["modelId"] = _selectedModelId });
         }
@@ -818,7 +818,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             };
             if (!string.IsNullOrEmpty(notes)) payload["notes"] = notes;
             cmd = new CommandEnvelope(
-                $"rtrf-ord-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"rtrf-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, units[0], CommandType.ORDER_TURBINE_RETROFIT,
                 payload);
         }
@@ -827,7 +827,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             var payload = new Dictionary<string, string> { ["upgradeId"] = item.Id };
             if (!string.IsNullOrEmpty(notes)) payload["notes"] = notes;
             cmd = new CommandEnvelope(
-                $"upgrd-{_snap.Tick}-{Guid.NewGuid():N}"[..24], _snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                $"upgrd-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, item.Scope, CommandType.ORDER_PLANT_UPGRADE,
                 payload);
         }
@@ -838,7 +838,8 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             : $"Project rejected: {res.RejectionReason}";
         if (res.IsValid)
         {
-            var queuedStatus = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle, _session.ActionButtons.GetActiveEntries());
+            var latestSnap = _session.CurrentSnapshot;
+            var queuedStatus = FarmExpansionViewModel.EvaluateItemStatus(item, latestSnap, _bundle, _session.ActionButtons.GetActiveEntries());
             var refreshedRow = new CatalogRowViewModel
             {
                 Item = SelectedRow.Item,

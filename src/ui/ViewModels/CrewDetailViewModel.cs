@@ -231,9 +231,10 @@ public sealed class CrewDetailViewModel : ObservableBase
         string? sanitized = CrewUnitState.SanitizeCustomName(CustomNameDraft);
         IsEditingCustomName = false;
 
+        long liveTick = _session.CurrentSnapshot.Tick;
         var res = _session.SubmitCommand(new CommandEnvelope(
-            CommandId: $"rename-crew-{_lastSnapshot.Tick}-{Guid.NewGuid():N}"[..24],
-            IssuedAtTick: _lastSnapshot.Tick,
+            CommandId: $"rename-crew-{liveTick}-{Guid.NewGuid():N}"[..24],
+            IssuedAtTick: liveTick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: crew.CrewId,

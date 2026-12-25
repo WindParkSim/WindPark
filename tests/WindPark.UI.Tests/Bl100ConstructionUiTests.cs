@@ -610,6 +610,66 @@ public sealed class Bl100ConstructionUiTests
         Assert.Single(hubVm.ActiveProjectRows, r => r.Target == "SUB-001");
     }
 
+    [Fact]
+    public async Task UnpausedWalkthrough_AcrossTickBoundary_OrdersBuildUpsAndAts_RemainsQueuedUntilExecuted()
+    {
+        await using var nvSession = CreateSession("nevada-mojave-desert");
+        nvSession.SetPaused(false);
+        await nvSession.StepOnceAsync();
+        Assert.Equal(1, nvSession.CurrentSnapshot.Tick);
+
+        var hubVm = new FarmExpansionViewModel(nvSession);
+        Assert.Equal("ACTIVE", hubVm.ActiveTabKey);
+
+        // Open UPS walkthrough at Tick 1, then advance 2 ticks while dialog stays open (Tick -> 3).
+        var upsWalkthrough = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_UPS_001");
+        Assert.Equal(2, upsWalkthrough.Step);
+        await nvSession.StepOnceAsync();
+        await nvSession.StepOnceAsync();
+        Assert.Equal(3, nvSession.CurrentSnapshot.Tick);
+
+        // Submitting at Tick 3 must NOT immediately evict BUILD_UPS_001 on ReconcileSnapshot(Tick 3).
+        upsWalkthrough.NextCommand.Execute(null);
+        Assert.Equal(3, upsWalkthrough.Step);
+        Assert.True(upsWalkthrough.TrySubmitProject());
+
+        hubVm.RefreshFromSnapshot(nvSession.CurrentSnapshot);
+        Assert.Equal(Visibility.Collapsed, hubVm.EmptyActiveProjectsVisibility);
+        Assert.Contains(hubVm.ActiveProjectRows, r =>
+            r.WorkOrderId == "QUEUED" && r.GateBadge == "QUEUED" && r.Title.Contains("UPS", StringComparison.OrdinalIgnoreCase));
+
+        hubVm.SelectTabCommand.Execute("SUBSTATION");
+        var upsCard = hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_UPS_001");
+        Assert.False(upsCard.CanOrder);
+        Assert.Equal("◐ QUEUED", upsCard.StatusBadge);
+        Assert.Equal("Queued", upsCard.ButtonLabel);
+
+        var freshUps = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_UPS_001");
+        Assert.False(freshUps.BuildReadyOnly);
+        Assert.NotNull(freshUps.SelectedRow);
+        Assert.False(freshUps.SelectedRow!.CanOrder);
+        Assert.Equal("Queued", freshUps.SelectedRow.StatusLabel);
+        Assert.False(freshUps.CanAdvance);
+
+        // Repeat cross-tick submission for BUILD_ATS_001: open at Tick 3, advance to Tick 5, submit.
+        var atsWalkthrough = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_ATS_001");
+        await nvSession.StepOnceAsync();
+        await nvSession.StepOnceAsync();
+        Assert.Equal(5, nvSession.CurrentSnapshot.Tick);
+
+        atsWalkthrough.NextCommand.Execute(null);
+        Assert.True(atsWalkthrough.TrySubmitProject());
+
+        hubVm.RefreshFromSnapshot(nvSession.CurrentSnapshot);
+        // UPS (submitted at Tick 3) has reconciled after Tick 4+; ATS (submitted at Tick 5) stays queued at Tick 5.
+        Assert.Contains(hubVm.ActiveProjectRows, r =>
+            r.WorkOrderId == "QUEUED" && r.GateBadge == "QUEUED" && r.Title.Contains("Transfer Switch", StringComparison.OrdinalIgnoreCase));
+        var atsCard = hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_ATS_001");
+        Assert.False(atsCard.CanOrder);
+        Assert.Equal("◐ QUEUED", atsCard.StatusBadge);
+        Assert.Equal("Queued", atsCard.ButtonLabel);
+    }
+
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
