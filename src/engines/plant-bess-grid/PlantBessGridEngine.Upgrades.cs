@@ -79,8 +79,15 @@ public sealed partial class PlantBessGridEngine
         return bonus;
     }
 
-    private static double ComputeUpsDischargeRatePctPerHour(IReadOnlyList<string> installedUpgrades) =>
-        installedUpgrades.Contains("INF_STATION_UPS_UPGRADE", StringComparer.OrdinalIgnoreCase) ? 4.15 : 18.0;
+    private static double ComputeUpsCapacityKwh(IReadOnlyList<string> installedUpgrades) =>
+        installedUpgrades.Contains("INF_STATION_UPS_UPGRADE", StringComparer.OrdinalIgnoreCase)
+            ? DispatchPricingPolicy.UpsUpgradedCapacityKwh
+            : DispatchPricingPolicy.UpsStandardCapacityKwh;
+
+    private static double ComputeUpsDischargeRatePctPerHour(
+        IReadOnlyList<string> installedUpgrades,
+        double atsLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw) =>
+        (Math.Max(0.0, atsLoadKw) / ComputeUpsCapacityKwh(installedUpgrades)) * 100.0;
 
     private static double ComputeRevenueCaptureMultiplier(IReadOnlyList<string> installedUpgrades) =>
         installedUpgrades.Contains("HQ_CMO_OFFICE", StringComparer.OrdinalIgnoreCase) ? 1.04 : 1.0;

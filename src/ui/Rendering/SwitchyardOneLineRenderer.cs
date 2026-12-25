@@ -29,7 +29,11 @@ public sealed record SwitchyardOneLineFlowState(
     bool AtsToUpsFlow,
     bool DieselToAtsFlow,
     bool BessToAtsFlow,
-    bool AtsToBessFlow);
+    bool AtsToBessFlow,
+    bool GridToAtsStandbyFlow = false,
+    bool UpsToAtsStandbyFlow = false,
+    bool DieselToAtsStandbyFlow = false,
+    bool BessToAtsStandbyFlow = false);
 
 /// <summary>
 /// Renders the simplified 2-row 860x238 Switchyard &amp; Auxiliary Power one-line diagram
@@ -135,12 +139,18 @@ public sealed class SwitchyardOneLineRenderer
         bool upsFeedLive = upsBuilt && !IsFaulted(ups!) && !ups!.LotoLocked && ups.BreakerClosed
             && plant.UpsOperatingMode != AuxUnitOperatingMode.IDLE_OFF
             && plant.UpsChargePct > 0.1
+            && plant.UpsEnergizeTicksRemaining == 0
             && plant.UpsOutputVoltageV >= 100.0;
         bool genFeedLive = genBuilt && !IsFaulted(gen!) && !gen!.LotoLocked && gen.BreakerClosed
-            && (tel.DieselRunState == 1 || plant.DieselOutputVoltageV >= 400.0 || plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+            && (plant.DieselOutputVoltageV >= 400.0
+                || plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                || (tel.DieselRunState == 1 && plant.DieselSpoolUpTicksRemaining == 0));
         bool besTieLive = besBuilt && !IsFaulted(bes!) && !bes!.LotoLocked && bes.BreakerClosed
             && (!besAuxBuilt || (!IsFaulted(besAux!) && !besAux!.LotoLocked && besAux.BreakerClosed));
-        bool bessFeedLive = besTieLive && !plant.BessThermalLockoutActive && plant.BessSocPct > 10.0;
+        bool bessInBlackStart = plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START
+            || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
+        double bessMinSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+        bool bessFeedLive = besTieLive && !plant.BessThermalLockoutActive && plant.BessSocPct > bessMinSoc && bessInBlackStart;
 
         bool auxBusLive = atsBuilt && !IsFaulted(ats!) && !ats!.LotoLocked && ats.BreakerClosed
             && plant.AtsTransferMode != AtsTransferMode.MANUAL_OFF
@@ -150,12 +160,17 @@ public sealed class SwitchyardOneLineRenderer
         bool upsToAts = auxBusLive && upsFeedLive && plant.AuxBusSource == AuxBusSource.UPS_BATTERY;
         bool dieselToAts = auxBusLive && genFeedLive && plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR;
         bool bessToAts = auxBusLive && bessFeedLive && plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS;
+        bool gridToAtsStandby = atsBuilt && subLive && !gridToAts;
+        bool upsToAtsStandby = atsBuilt && upsFeedLive && plant.UpsOperatingMode == AuxUnitOperatingMode.START_RUN && !upsToAts;
+        bool dieselToAtsStandby = atsBuilt && genFeedLive && !dieselToAts;
+        bool bessToAtsStandby = atsBuilt && bessFeedLive && !bessToAts;
         bool atsToUps = auxBusLive
             && (gridToAts || dieselToAts || bessToAts)
             && upsBuilt && !IsFaulted(ups!) && !ups!.LotoLocked && ups.BreakerClosed
             && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY;
         bool bessChargingMode = plant.BessPcsMode is BessPcsMode.CHARGE_CURTAILMENT or BessPcsMode.CHARGE_ARBITRAGE;
         bool atsToBess = dieselToAts
+            && !subLive
             && besTieLive
             && bessChargingMode
             && plant.BessSocPct < 99.9;
@@ -183,7 +198,11 @@ public sealed class SwitchyardOneLineRenderer
             AtsToUpsFlow: atsToUps,
             DieselToAtsFlow: dieselToAts,
             BessToAtsFlow: bessToAts,
-            AtsToBessFlow: atsToBess);
+            AtsToBessFlow: atsToBess,
+            GridToAtsStandbyFlow: gridToAtsStandby,
+            UpsToAtsStandbyFlow: upsToAtsStandby,
+            DieselToAtsStandbyFlow: dieselToAtsStandby,
+            BessToAtsStandbyFlow: bessToAtsStandby);
     }
 
     public void Render(Canvas canvas, ScadaSnapshot snapshot, Action<string> onSelectAsset)
@@ -319,9 +338,10 @@ public sealed class SwitchyardOneLineRenderer
             }
 
             // SUB-001 -> ATS Aux Drop
-            Brush sstCol = gridFeedToAts ? Sky : NeutralBorder;
-            AddFlowLine(canvas, 256, 96, 256, 148, sstCol, 2.8, forwardFlow: gridFeedToAts);
-            AddFlowLine(canvas, 256, 148, 362, 148, sstCol, 2.8, forwardFlow: gridFeedToAts, showChevron: true);
+            bool gridAtsAny = flow.GridToAtsFlow || flow.GridToAtsStandbyFlow;
+            Brush sstCol = flow.GridToAtsFlow ? Teal : (flow.GridToAtsStandbyFlow ? Amber : NeutralBorder);
+            AddFlowLine(canvas, 256, 96, 256, 148, sstCol, 2.8, forwardFlow: gridAtsAny);
+            AddFlowLine(canvas, 256, 148, 362, 148, sstCol, 2.8, forwardFlow: gridAtsAny, showChevron: true);
         }
         else
         {
@@ -339,13 +359,15 @@ public sealed class SwitchyardOneLineRenderer
             AddLedDot(canvas, 674, 39, "BES-001", besCp);
             AddText(canvas, 754, 34, $"BES-001 ({plant.BessSocPct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
             AddText(canvas, 747, 55, AssetStateText(bes!), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
-            string besSub = bessToAts ? "ISLANDED AUX" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK"));
-            AddText(canvas, 747, 74, besSub, 12, bessToAts ? Amber : (atsToBess ? Sky : TextMuted), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
+            string besSub = bessToAts ? "ISLANDED AUX" : (flow.BessToAtsStandbyFlow ? "BLK-START STBY" : (atsToBess ? "AUX CHARGING" : (bessHealthy ? "STANDBY" : "LOW / LOCK")));
+            AddText(canvas, 747, 74, besSub, 12, bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : TextMuted)), bold: true, mono: true, centerX: true, clickable: true, assetId: "BES-001", onSelectAsset: onSelectAsset);
 
-            Brush tieCol = bessToAts ? Amber : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder));
-            AddFlowLine(canvas, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess);
-            AddFlowLine(canvas, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess, showChevron: true, chevronT: 0.75);
-            AddFlowLine(canvas, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessToAts, reverseFlow: atsToBess);
+            bool bessForward = bessToAts || flow.BessToAtsStandbyFlow;
+            bool bessReverse = !bessForward && atsToBess;
+            Brush tieCol = bessToAts ? Teal : (flow.BessToAtsStandbyFlow ? Amber : (atsToBess ? Sky : ((besAux?.LotoLocked == true) ? LotoGrey : NeutralBorder)));
+            AddFlowLine(canvas, 746, 96, 746, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
+            AddFlowLine(canvas, 746, 124, 440, 124, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse, showChevron: true, chevronT: 0.75);
+            AddFlowLine(canvas, 440, 124, 440, 148, tieCol, 2.8, forwardFlow: bessForward, reverseFlow: bessReverse);
 
             if (besAuxBuilt)
             {
@@ -371,8 +393,10 @@ public sealed class SwitchyardOneLineRenderer
         }
 
         // ---- UPS-001 <-> ATS-001 ----
-        Brush upsLineCol = upsToAts ? Amber : (atsToUps ? Sky : NeutralBorder);
-        AddFlowLine(canvas, 204, 184, 362, 184, upsLineCol, 3.0, forwardFlow: upsToAts, reverseFlow: atsToUps, showChevron: true);
+        bool upsForward = upsToAts || flow.UpsToAtsStandbyFlow;
+        bool upsReverse = !upsForward && atsToUps;
+        Brush upsLineCol = upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : NeutralBorder));
+        AddFlowLine(canvas, 204, 184, 362, 184, upsLineCol, 3.0, forwardFlow: upsForward, reverseFlow: upsReverse, showChevron: true);
         if (upsBuilt)
         {
             var upsCp = BreakerControlPowerEvaluator.Evaluate("UPS-001", plant, healthMap);
@@ -382,7 +406,7 @@ public sealed class SwitchyardOneLineRenderer
             AddText(canvas, 122, 158, $"UPS-001 ({plant.UpsChargePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
             AddText(canvas, 116, 179, plant.UpsOperatingMode.ToString().Replace('_', '/'), 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
             string upsStatus = upsToAts ? "BRIDGING" : (atsToUps ? "FLOAT CHG" : (upsOutLive ? "125 V" : "0 V"));
-            AddText(canvas, 116, 198, upsStatus, 12, upsToAts ? Amber : (atsToUps ? Sky : (upsOutLive ? Teal : TextMuted)), bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
+            AddText(canvas, 116, 198, upsStatus, 12, upsToAts ? Teal : (flow.UpsToAtsStandbyFlow ? Amber : (atsToUps ? Sky : (upsOutLive ? Teal : TextMuted))), bold: true, mono: true, centerX: true, clickable: true, assetId: "UPS-001", onSelectAsset: onSelectAsset);
             AddSwitchSymbol(canvas, 204, 184, ups!, upsCp, onSelectAsset);
         }
         else
@@ -413,7 +437,9 @@ public sealed class SwitchyardOneLineRenderer
         }
 
         // ---- GEN-001 -> ATS-001 ----
-        AddFlowLine(canvas, 656, 184, 498, 184, dslFlow ? Amber : NeutralBorder, 3.0, forwardFlow: dslFlow, showChevron: true);
+        bool genForward = dslFlow || flow.DieselToAtsStandbyFlow;
+        Brush genLineCol = dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : NeutralBorder);
+        AddFlowLine(canvas, 656, 184, 498, 184, genLineCol, 3.0, forwardFlow: genForward, showChevron: true);
         if (genBuilt)
         {
             var genCp = BreakerControlPowerEvaluator.Evaluate("GEN-001", plant, healthMap);
@@ -425,7 +451,14 @@ public sealed class SwitchyardOneLineRenderer
                 ? "SYNCHRONIZING"
                 : plant.DieselOperatingMode.ToString().Replace('_', '/');
             AddText(canvas, 747, 179, genModeText, 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
-            AddText(canvas, 747, 198, $"{plant.DieselStarterBatteryVoltageV:F1} V | {(genOutLive ? "480 V" : "0 V")}", 12, dslFlow ? Amber : (genOutLive ? Teal : TextMuted), bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
+            AddGenBottomTelemetry(
+                canvas,
+                747,
+                198,
+                plant.DieselStarterBatteryVoltageV,
+                genOutLive,
+                dslFlow ? Teal : (flow.DieselToAtsStandbyFlow ? Amber : (genOutLive ? Teal : TextMuted)),
+                onSelectAsset);
             AddSwitchSymbol(canvas, 656, 184, gen!, genCp, onSelectAsset);
         }
         else
@@ -635,6 +668,47 @@ public sealed class SwitchyardOneLineRenderer
         {
             Canvas.SetLeft(tb, x);
         }
+        Canvas.SetTop(tb, y);
+        canvas.Children.Add(tb);
+    }
+
+    public static Brush ResolveDieselStarterBatteryBrush(double voltageV) =>
+        voltageV > PlantAndBessSensorDescriptors.DieselStarterBatteryWarningV
+            ? Teal
+            : (voltageV > DispatchPricingPolicy.DieselStarterBatteryMinCrankV ? Amber : Red);
+
+    private static void AddGenBottomTelemetry(
+        Canvas canvas,
+        double cx,
+        double y,
+        double batteryVoltageV,
+        bool genOutLive,
+        Brush outputBrush,
+        Action<string> onSelectAsset)
+    {
+        var tb = new TextBlock
+        {
+            FontFamily = MonoFont,
+            FontSize = 12,
+            FontWeight = FontWeights.Bold,
+            Cursor = Cursors.Hand,
+            IsHitTestVisible = true
+        };
+        tb.Inlines.Add(new System.Windows.Documents.Run($"{batteryVoltageV:F1} V")
+        {
+            Foreground = ResolveDieselStarterBatteryBrush(batteryVoltageV)
+        });
+        tb.Inlines.Add(new System.Windows.Documents.Run(" | ")
+        {
+            Foreground = TextMuted
+        });
+        tb.Inlines.Add(new System.Windows.Documents.Run(genOutLive ? "480 V" : "0 V")
+        {
+            Foreground = outputBrush
+        });
+        AttachClick(tb, "GEN-001", onSelectAsset, null);
+        tb.Measure(new Size(LogicalWidth, LogicalHeight));
+        Canvas.SetLeft(tb, cx - (tb.DesiredSize.Width / 2.0));
         Canvas.SetTop(tb, y);
         canvas.Children.Add(tb);
     }

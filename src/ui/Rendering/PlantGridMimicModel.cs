@@ -171,7 +171,11 @@ public sealed record MimicAuxBusModel(
     string UpsSubLabel,
     bool DieselBreakerClosed = true,
     bool DieselLotoLocked = false,
-    bool AnyAuxAssetBuilt = true);
+    bool AnyAuxAssetBuilt = true,
+    bool GridToAtsStandbyFlow = false,
+    bool DieselToAtsStandbyFlow = false,
+    bool UpsToAtsStandbyFlow = false,
+    bool BessToAtsStandbyFlow = false);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -440,6 +444,7 @@ public static class PlantGridMimicModelBuilder
             openWorkOrders,
             faultedModules,
             subBuilt,
+            subBreakerClosed,
             subLoto,
             utilityBlackout,
             legacyEmergencyTrip,
@@ -662,6 +667,7 @@ public static class PlantGridMimicModelBuilder
         IReadOnlyList<WorkOrderRecord> openWorkOrders,
         HashSet<string>? faultedModules,
         bool subBuilt,
+        bool subBreakerClosed,
         bool subLoto,
         bool utilityBlackout,
         bool plantEmergency,
@@ -706,12 +712,22 @@ public static class PlantGridMimicModelBuilder
         double dieselToBessMw = 0.0;
         double bessToAuxMw = 0.0;
 
+        var besAuxAsset = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+            .FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+        bool besAuxTieClosed = besAuxAsset is null || (besAuxAsset.BreakerClosed && !besAuxAsset.LotoLocked && !besAuxAsset.Faulted && !besAuxAsset.FireActive);
         bool canMovePower = hasBuiltCapacity && !bessLoto && !bessFaultedOrLocked && bessBreakerClosed;
         if (canMovePower)
         {
-            if (plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS || plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START)
+            if (besAuxTieClosed && (plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS || plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START))
             {
-                bessToAuxMw = 0.35;
+                double minSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
+                if (plant.BessSocPct > minSoc)
+                {
+                    double activeAuxKw = plant.StationAuxLoadKw > 0.01 ? plant.StationAuxLoadKw : DispatchPricingPolicy.StationAuxBaseLoadKw;
+                    bessToAuxMw = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                        ? Math.Round(activeAuxKw / 1000.0, 3)
+                        : (DispatchPricingPolicy.BessBlackStartStandbyKw / 1000.0);
+                }
             }
             else if (plant.BessPcsMode != BessPcsMode.IDLE)
             {
@@ -722,11 +738,9 @@ public static class PlantGridMimicModelBuilder
                         : 0.0;
                     double nonGridCharge = Math.Max(0.0, totalChargeMw - gridToBessMw);
 
-                    if (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                    if (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR && (utilityBlackout || subLoto || !subBuilt || !subBreakerClosed))
                     {
-                        double availableWind = (utilityBlackout || subLoto || !subBuilt) ? 0.0 : totalFeederGenMw;
-                        windToBessMw = Math.Min(nonGridCharge, availableWind);
-                        dieselToBessMw = Math.Max(0.0, nonGridCharge - windToBessMw);
+                        dieselToBessMw = nonGridCharge;
                     }
                     else
                     {
@@ -771,7 +785,7 @@ public static class PlantGridMimicModelBuilder
         {
             visualMode = MimicBessVisualMode.BLACKOUT_FAULT;
         }
-        else if (bessToAuxMw > FlowActiveThresholdMw)
+        else if (bessToAuxMw > 0.005)
         {
             visualMode = MimicBessVisualMode.ISLANDED;
         }
@@ -921,7 +935,9 @@ public static class PlantGridMimicModelBuilder
                     : plant.BessThermalLockoutActive
                         ? "THERMAL LOCKOUT ACTIVE"
                         : "FAULT / E-STOP ISOLATED",
-            MimicBessVisualMode.ISLANDED => $"ISLANDED BLACK-START ({auxMw:F2} MW)",
+            MimicBessVisualMode.ISLANDED => plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                ? $"ISLANDED BLACK-START ({auxMw:F2} MW)"
+                : $"BLACK-START STBY ({auxMw:F2} MW)",
             MimicBessVisualMode.AUTO => windChg > FlowActiveThresholdMw
                 ? $"AUTO BALANCE (WIND CHG {windChg:F1} MW)"
                 : disMw > FlowActiveThresholdMw
@@ -1056,7 +1072,11 @@ public static class PlantGridMimicModelBuilder
         bool atsBuilt = plant.IsAtsBuilt;
         bool upsBuilt = plant.IsUpsBuilt;
         bool dieselBuilt = plant.IsDieselBuilt;
-        bool atsClosedAndOnline = atsBuilt && (atsAsset?.BreakerClosed ?? true) && !(atsAsset?.LotoLocked == true) && !(atsAsset?.Faulted == true);
+        bool atsClosedAndOnline = atsBuilt
+            && plant.AtsTransferMode != AtsTransferMode.MANUAL_OFF
+            && (atsAsset?.BreakerClosed ?? true)
+            && !(atsAsset?.LotoLocked == true)
+            && !(atsAsset?.Faulted == true);
         bool upsBreakerClosed = upsBuilt && (upsAsset?.BreakerClosed ?? true);
         bool upsLotoLocked = upsBuilt && (upsAsset?.LotoLocked == true);
         bool upsFaulted = upsAsset is not null && (upsAsset.Faulted || upsAsset.FireActive || upsAsset.EmergencyLockout);
@@ -1067,40 +1087,60 @@ public static class PlantGridMimicModelBuilder
         bool dieselFaulted = genAsset is not null && (genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout);
         bool dieselStartFailed = dieselBuilt && plant.DieselFailedToStartLocked;
         bool dieselTestOrSpool = dieselBuilt && (plant.DieselTestRunTicksRemaining > 0 || plant.DieselSpoolUpTicksRemaining > 0);
+        bool dieselOutputLive = dieselBuilt
+            && dieselBreakerClosed
+            && !dieselLotoLocked
+            && !dieselFaulted
+            && !dieselStartFailed
+            && (plant.DieselOutputVoltageV >= 400.0
+                || (subTel.DieselRunState == 1 && plant.DieselSpoolUpTicksRemaining == 0)
+                || src == AuxBusSource.BACKUP_DIESEL_GENERATOR);
         bool dieselRunning = dieselBuilt
-            && (src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool)
+            && (src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool || plant.DieselOutputVoltageV >= 400.0)
             && dieselBreakerClosed && !dieselLotoLocked && !dieselFaulted;
 
         // Evaluate every physical incoming power path into the Station Aux ATS bus.
-        bool gridFeedLive = atsClosedAndOnline
+        bool subLiveForAts = atsBuilt
             && subBuilt
             && subBreakerClosed
             && !subLoto
             && !subAssetFault
             && !utilityBlackout
-            && !plantEmergency
+            && !plantEmergency;
+        bool gridFeedLive = atsClosedAndOnline
+            && subLiveForAts
             && src == AuxBusSource.GRID_STATION_SERVICE;
+        bool gridToAtsStandby = subLiveForAts && !gridFeedLive;
         bool dieselFeedLive = atsClosedAndOnline
-            && dieselBuilt
-            && src == AuxBusSource.BACKUP_DIESEL_GENERATOR
-            && !dieselStartFailed
-            && dieselBreakerClosed
-            && !dieselLotoLocked
-            && !dieselFaulted;
-        bool bessFeedLive = atsClosedAndOnline
-            && bessBuilt
+            && dieselOutputLive
+            && src == AuxBusSource.BACKUP_DIESEL_GENERATOR;
+        bool dieselToAtsStandby = atsBuilt && dieselOutputLive && !dieselFeedLive;
+        bool bessOutputLive = bessBuilt
             && !bessLoto
             && besAuxClosedOk
-            && bessToAuxMw > FlowActiveThresholdMw
+            && (plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START || src == AuxBusSource.BESS_ISLANDED_PCS)
+            && plant.BessSocPct > (src == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0)
+            && !plant.BessThermalLockoutActive
+            && bessToAuxMw > 0.005;
+        bool bessFeedLive = atsClosedAndOnline
+            && bessOutputLive
             && src == AuxBusSource.BESS_ISLANDED_PCS;
-        bool upsFeedLive = atsClosedAndOnline
-            && upsBuilt
+        bool bessToAtsStandby = atsBuilt && bessOutputLive && !bessFeedLive;
+        bool upsOutputLive = upsBuilt
             && upsBreakerClosed
             && !upsLotoLocked
             && !upsFaulted
             && plant.UpsOperatingMode != AuxUnitOperatingMode.IDLE_OFF
-            && src == AuxBusSource.UPS_BATTERY
-            && plant.UpsChargePct > 0.1;
+            && plant.UpsChargePct > 0.1
+            && plant.UpsEnergizeTicksRemaining == 0;
+        bool upsFeedLive = atsClosedAndOnline
+            && upsOutputLive
+            && src == AuxBusSource.UPS_BATTERY;
+        bool upsToAtsStandby = atsBuilt
+            && upsOutputLive
+            && plant.UpsOperatingMode == AuxUnitOperatingMode.START_RUN
+            && plant.UpsOutputVoltageV >= 100.0
+            && !upsFeedLive;
 
         MimicAtsInputFeed activeInputFeed = gridFeedLive
             ? MimicAtsInputFeed.GRID_STATION_SERVICE
@@ -1151,7 +1191,7 @@ public static class PlantGridMimicModelBuilder
 
         double liveDieselMw = subTel.DieselActivePowerKw > 0.01
             ? subTel.DieselActivePowerKw / 1000.0
-            : (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0) + Math.Max(0.0, dieselToBessMw);
+            : ((plant.StationAuxLoadKw > 0.01 ? plant.StationAuxLoadKw : DispatchPricingPolicy.StationAuxBaseLoadKw) / 1000.0) + Math.Max(0.0, dieselToBessMw);
         string dieselVal = !dieselBuilt
             ? "UNBUILT"
             : dieselLotoLocked
@@ -1173,7 +1213,7 @@ public static class PlantGridMimicModelBuilder
                                 ? "TEST RUN"
                                 : atsPower.DieselFeedLive
                                     ? $"{liveDieselMw:F2} MW"
-                                    : "STANDBY"));
+                                    : (dieselToAtsStandby ? "480 V STBY" : "STANDBY")));
 
         string upsSub = !upsBuilt
             ? "UNBUILT"
@@ -1181,9 +1221,13 @@ public static class PlantGridMimicModelBuilder
                 ? "LOTO"
                 : (!upsBreakerClosed
                     ? "OPEN"
-                    : (deadBus
-                        ? (plant.UpsChargePct <= 0.1 ? "DEPLETED" : "NO FEED")
-                        : (upsToAts ? "BRIDGING" : "FLOAT")));
+                    : (upsToAts
+                        ? "BRIDGING"
+                        : (upsToAtsStandby
+                            ? "125 V STBY"
+                            : (deadBus
+                                ? (plant.UpsChargePct <= 0.1 ? "DEPLETED" : "NO FEED")
+                                : "FLOAT"))));
 
         return new MimicAuxBusModel(
             Source: src,
@@ -1205,7 +1249,11 @@ public static class PlantGridMimicModelBuilder
             UpsSubLabel: upsSub,
             DieselBreakerClosed: dieselBreakerClosed,
             DieselLotoLocked: dieselLotoLocked,
-            AnyAuxAssetBuilt: atsBuilt || upsBuilt || dieselBuilt);
+            AnyAuxAssetBuilt: atsBuilt || upsBuilt || dieselBuilt,
+            GridToAtsStandbyFlow: gridToAtsStandby,
+            DieselToAtsStandbyFlow: dieselToAtsStandby,
+            UpsToAtsStandbyFlow: upsToAtsStandby,
+            BessToAtsStandbyFlow: bessToAtsStandby);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(

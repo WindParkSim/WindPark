@@ -154,23 +154,126 @@ public sealed class SwitchyardBessRedesignVisualTests
                     gf.Close();
                 }
 
-                // 08 & 09: MainWindow 3-tab right-rail (Switchyard & BESS tabs)
-                var mainWin = new MainWindow(fullSession);
-                try
-                {
-                    var opsTabs = Assert.IsType<TabControl>(mainWin.FindName("WP_OPS_TABS_CONTROL"));
-                    opsTabs.SelectedIndex = 1; // Switchyard tab
-                    var rtb08 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out(captureDir, "08-mainwindow-right-rail-switchyard.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard Tab");
+                    // 08 & 09: MainWindow 3-tab right-rail (Switchyard & BESS tabs)
+                    var mainWin = new MainWindow(fullSession);
+                    try
+                    {
+                        var opsTabs = Assert.IsType<TabControl>(mainWin.FindName("WP_OPS_TABS_CONTROL"));
+                        opsTabs.SelectedIndex = 1; // Switchyard tab
+                        var rtb08 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out(captureDir, "08-mainwindow-right-rail-switchyard.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard Tab");
 
-                    opsTabs.SelectedIndex = 2; // BESS tab
-                    var rtb09 = WpfVisualCaptureHelper.CaptureRenderedWindow(mainWin, Out(captureDir, "09-mainwindow-right-rail-bess.png"));
-                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb09, "09 MainWindow BESS Tab");
-                }
-                finally
-                {
-                    mainWin.Close();
-                }
+                        opsTabs.SelectedIndex = 2; // BESS tab
+                        var rtb09 = WpfVisualCaptureHelper.CaptureRenderedWindow(mainWin, Out(captureDir, "09-mainwindow-right-rail-bess.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb09, "09 MainWindow BESS Tab");
+                    }
+                    finally
+                    {
+                        mainWin.Close();
+                    }
+
+                    // 10 & 11: User's test configuration (ATS AUTO, Grid feeding green, Diesel START_RUN standby yellow, UPS AUTO_STANDBY float blue, BESS unlit)
+                    // plus warning starter battery voltage (21.8 V) on both Switchyard and PlantMimic windows.
+                    var testCfgSnap = baseSnap with
+                    {
+                        Tick = baseSnap.Tick + 2,
+                        PlantBessGrid = baseSnap.PlantBessGrid with
+                        {
+                            Tick = baseSnap.Tick + 2,
+                            AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                            AtsTransferMode = AtsTransferMode.AUTO,
+                            UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                            UpsOutputVoltageV = 125.0,
+                            UpsChargePct = 88.0,
+                            DieselOperatingMode = AuxUnitOperatingMode.START_RUN,
+                            DieselOutputVoltageV = 480.0,
+                            DieselSpoolUpTicksRemaining = 0,
+                            DieselStarterBatteryVoltageV = 21.8,
+                            BessSubstationTelemetry = baseSnap.PlantBessGrid.SafeSubstationTelemetry with { DieselRunState = 1 }
+                        }
+                    };
+                    var testCfgHost = new StaticSnapshotHost(fullSession, testCfgSnap);
+                    var swTestCfg = new BessGridControlWindow(testCfgHost);
+                    try
+                    {
+                        var rtb10 = WpfVisualCaptureHelper.ShowAndCaptureWindow(swTestCfg, Out(captureDir, "10-switchyard-ats-auto-gen-stby-warn-batt.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb10, "10 Switchyard Test Config Warn Batt");
+                    }
+                    finally
+                    {
+                        swTestCfg.Close();
+                    }
+
+                    var mimicTestCfg = new PlantMimicWindow(testCfgHost);
+                    try
+                    {
+                        var rtb11 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mimicTestCfg, Out(captureDir, "11-mimic-ats-auto-gen-stby.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb11, "11 Mimic Test Config");
+                    }
+                    finally
+                    {
+                        mimicTestCfg.Close();
+                    }
+
+                    // 12: Switchyard low/dead diesel starter battery voltage (20.4 V) red font check.
+                    var lowBattSnap = testCfgSnap with
+                    {
+                        Tick = testCfgSnap.Tick + 1,
+                        PlantBessGrid = testCfgSnap.PlantBessGrid with
+                        {
+                            Tick = testCfgSnap.Tick + 1,
+                            DieselStarterBatteryVoltageV = 20.4,
+                            UpsOperatingMode = AuxUnitOperatingMode.START_RUN
+                        }
+                    };
+                    var swLowBatt = new BessGridControlWindow(new StaticSnapshotHost(fullSession, lowBattSnap));
+                    try
+                    {
+                        var rtb12 = WpfVisualCaptureHelper.ShowAndCaptureWindow(swLowBatt, Out(captureDir, "12-switchyard-ups-run-stby-red-batt.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb12, "12 Switchyard UPS Run Standby Red Batt");
+                    }
+                    finally
+                    {
+                        swLowBatt.Close();
+                    }
+
+                    // 13 & 14: BESS in ISLANDED_BLACK_START standby (yellow pips + 0.02 MW trickle) while Grid feeds ATS green!
+                    var bessStbySnap = baseSnap with
+                    {
+                        Tick = baseSnap.Tick + 4,
+                        PlantBessGrid = baseSnap.PlantBessGrid with
+                        {
+                            Tick = baseSnap.Tick + 4,
+                            AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                            AtsTransferMode = AtsTransferMode.AUTO,
+                            BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                            BessSocPct = 70.0,
+                            UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                            UpsOutputVoltageV = 125.0
+                        }
+                    };
+                    var bessStbyHost = new StaticSnapshotHost(fullSession, bessStbySnap);
+                    var swBessStby = new BessGridControlWindow(bessStbyHost);
+                    try
+                    {
+                        var rtb13 = WpfVisualCaptureHelper.ShowAndCaptureWindow(swBessStby, Out(captureDir, "13-switchyard-bess-blkstart-stby.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb13, "13 Switchyard BESS Black-Start Standby");
+                    }
+                    finally
+                    {
+                        swBessStby.Close();
+                    }
+
+                    var mimicBessStby = new PlantMimicWindow(bessStbyHost);
+                    try
+                    {
+                        var rtb14 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mimicBessStby, Out(captureDir, "14-mimic-bess-blkstart-stby.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb14, "14 Mimic BESS Black-Start Standby");
+                    }
+                    finally
+                    {
+                        mimicBessStby.Close();
+                    }
                 }
                 finally
                 {
@@ -192,16 +295,17 @@ public sealed class SwitchyardBessRedesignVisualTests
 
         WpfTestStaRunner.Run(() =>
         {
-            static (Line? UpsLine, Polygon? UpsChevron, Line? GenLine, Polygon? GenChevron, Line? BessHorizLine, Polygon? BessChevron)
+            static (Line? SubLine, Line? UpsLine, Polygon? UpsChevron, Line? GenLine, Polygon? GenChevron, Line? BessHorizLine, Polygon? BessChevron)
                 FindRenderedVectors(Canvas canvas)
             {
-                Line? upsLine = null, genLine = null, bessLine = null;
+                Line? subLine = null, upsLine = null, genLine = null, bessLine = null;
                 Polygon? upsChev = null, genChev = null, bessChev = null;
                 foreach (var child in canvas.Children)
                 {
                     if (child is Line l)
                     {
-                        if (Math.Abs(l.X1 - 204) < 0.1 && Math.Abs(l.X2 - 362) < 0.1 && Math.Abs(l.Y1 - 184) < 0.1) upsLine = l;
+                        if (Math.Abs(l.X1 - 256) < 0.1 && Math.Abs(l.X2 - 362) < 0.1 && Math.Abs(l.Y1 - 148) < 0.1) subLine = l;
+                        else if (Math.Abs(l.X1 - 204) < 0.1 && Math.Abs(l.X2 - 362) < 0.1 && Math.Abs(l.Y1 - 184) < 0.1) upsLine = l;
                         else if (Math.Abs(l.X1 - 656) < 0.1 && Math.Abs(l.X2 - 498) < 0.1 && Math.Abs(l.Y1 - 184) < 0.1) genLine = l;
                         else if (Math.Abs(l.X1 - 746) < 0.1 && Math.Abs(l.X2 - 440) < 0.1 && Math.Abs(l.Y1 - 124) < 0.1) bessLine = l;
                     }
@@ -214,15 +318,23 @@ public sealed class SwitchyardBessRedesignVisualTests
                         else if (Math.Abs(x - 516.5) < 1.0 && Math.Abs(y - 124) < 1.0) bessChev = p;
                     }
                 }
-                return (upsLine, upsChev, genLine, genChev, bessLine, bessChev);
+                return (subLine, upsLine, upsChev, genLine, genChev, bessLine, bessChev);
             }
+
+            static Color StrokeColor(Line l) => ((SolidColorBrush)l.Stroke).Color;
+            static Color ChevronAngleColor(Polygon p) => ((SolidColorBrush)p.Fill).Color;
+            Color teal = Color.FromRgb(45, 212, 191);
+            Color amber = Color.FromRgb(245, 158, 11);
+            Color sky = Color.FromRgb(56, 189, 248);
+            Color red = Color.FromRgb(244, 63, 94);
+            Color neutral = Color.FromRgb(38, 52, 69);
 
             static double ChevronAngle(Polygon p) => ((RotateTransform)p.RenderTransform).Angle;
 
             var renderer = new SwitchyardOneLineRenderer();
             var canvas = new Canvas();
 
-            // 1. UPS supplying ATS (AuxBusSource.UPS_BATTERY): dashes move LEFT -> RIGHT (UPS -> ATS), offset decreases!
+            // 1. UPS supplying ATS (AuxBusSource.UPS_BATTERY): active Green dashes move LEFT -> RIGHT; live Grid shows Yellow standby!
             var upsSupplySnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
@@ -236,12 +348,18 @@ public sealed class SwitchyardBessRedesignVisualTests
             };
             var upsFlow = SwitchyardOneLineRenderer.ComputeFlowState(upsSupplySnap);
             Assert.True(upsFlow.UpsToAtsFlow);
+            Assert.False(upsFlow.UpsToAtsStandbyFlow);
             Assert.False(upsFlow.AtsToUpsFlow);
             Assert.False(upsFlow.GridToAtsFlow);
+            Assert.True(upsFlow.GridToAtsStandbyFlow);
             renderer.Render(canvas, upsSupplySnap, _ => { });
-            var (upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            var (subLine, upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            Assert.NotNull(subLine);
             Assert.NotNull(upsLine);
             Assert.NotNull(upsChev);
+            Assert.Equal(amber, StrokeColor(subLine!));
+            Assert.Equal(teal, StrokeColor(upsLine!));
+            Assert.Equal(teal, ChevronAngleColor(upsChev!));
             Assert.Equal(0.0, ChevronAngle(upsChev!), 1);
             renderer.AdvanceFlowDash(0.5);
             double off1 = upsLine!.StrokeDashOffset;
@@ -250,7 +368,7 @@ public sealed class SwitchyardBessRedesignVisualTests
             // Forward flow (X1=204 -> X2=362) uses decreasing offset in [0, DashPeriod).
             Assert.True(off2 < off1, $"Expected UPS->ATS dash offset to decrease (move right), got {off1} -> {off2}");
 
-            // 2. Grid supplying ATS + UPS float-charging (AUTO_STANDBY): dashes move RIGHT -> LEFT (ATS -> UPS), offset increases!
+            // 2. Grid supplying ATS + UPS float-charging (AUTO_STANDBY): Green Grid->ATS, Blue ATS->UPS moving RIGHT -> LEFT!
             var gridChargeSnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
@@ -264,17 +382,73 @@ public sealed class SwitchyardBessRedesignVisualTests
             };
             var gridFlow = SwitchyardOneLineRenderer.ComputeFlowState(gridChargeSnap);
             Assert.True(gridFlow.GridToAtsFlow);
+            Assert.False(gridFlow.GridToAtsStandbyFlow);
             Assert.True(gridFlow.AtsToUpsFlow);
             Assert.False(gridFlow.UpsToAtsFlow);
+            Assert.False(gridFlow.UpsToAtsStandbyFlow);
             renderer.Render(canvas, gridChargeSnap, _ => { });
-            (upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            (subLine, upsLine, upsChev, _, _, var bessLine, _) = FindRenderedVectors(canvas);
+            Assert.NotNull(subLine);
             Assert.NotNull(upsLine);
             Assert.NotNull(upsChev);
+            Assert.NotNull(bessLine);
+            Assert.Equal(teal, StrokeColor(subLine!));
+            Assert.Equal(sky, StrokeColor(upsLine!));
+            Assert.Equal(neutral, StrokeColor(bessLine!));
             Assert.Equal(180.0, ChevronAngle(upsChev!), 1);
             double gOff1 = upsLine!.StrokeDashOffset;
             renderer.AdvanceFlowDash(0.5);
             double gOff2 = upsLine.StrokeDashOffset;
             Assert.True(gOff2 > gOff1, $"Expected ATS->UPS dash offset to increase (move left), got {gOff1} -> {gOff2}");
+
+            // 2b. User's exact example configuration: ATS AUTO, Grid closed -> Green SUB->ATS, Diesel START_RUN closed -> Yellow GEN->ATS,
+            // UPS AUTO_STANDBY -> Blue ATS->UPS, BESS closed -> unlit.
+            var exampleCfgSnap = gridChargeSnap with
+            {
+                PlantBessGrid = gridChargeSnap.PlantBessGrid with
+                {
+                    DieselOperatingMode = AuxUnitOperatingMode.START_RUN,
+                    DieselOutputVoltageV = 480.0,
+                    DieselSpoolUpTicksRemaining = 0,
+                    BessSocPct = 60.0
+                }
+            };
+            var exampleFlow = SwitchyardOneLineRenderer.ComputeFlowState(exampleCfgSnap);
+            Assert.True(exampleFlow.GridToAtsFlow);
+            Assert.True(exampleFlow.DieselToAtsStandbyFlow);
+            Assert.False(exampleFlow.DieselToAtsFlow);
+            Assert.True(exampleFlow.AtsToUpsFlow);
+            Assert.False(exampleFlow.BessToAtsFlow);
+            renderer.Render(canvas, exampleCfgSnap, _ => { });
+            Line? genLine;
+            (subLine, upsLine, _, genLine, var genChev, bessLine, _) = FindRenderedVectors(canvas);
+            Assert.Equal(teal, StrokeColor(subLine!));
+            Assert.Equal(amber, StrokeColor(genLine!));
+            Assert.NotNull(genChev);
+            Assert.Equal(180.0, ChevronAngle(genChev!), 1);
+            Assert.Equal(sky, StrokeColor(upsLine!));
+            Assert.Equal(neutral, StrokeColor(bessLine!));
+
+            // 2c. UPS manually set to START_RUN while Grid feeds ATS -> Green SUB->ATS, Yellow UPS->ATS (moving LEFT -> RIGHT).
+            var upsRunStbySnap = gridChargeSnap with
+            {
+                PlantBessGrid = gridChargeSnap.PlantBessGrid with
+                {
+                    UpsOperatingMode = AuxUnitOperatingMode.START_RUN,
+                    UpsOutputVoltageV = 125.0,
+                    UpsEnergizeTicksRemaining = 0
+                }
+            };
+            var upsStbyFlow = SwitchyardOneLineRenderer.ComputeFlowState(upsRunStbySnap);
+            Assert.True(upsStbyFlow.GridToAtsFlow);
+            Assert.True(upsStbyFlow.UpsToAtsStandbyFlow);
+            Assert.False(upsStbyFlow.UpsToAtsFlow);
+            Assert.False(upsStbyFlow.AtsToUpsFlow);
+            renderer.Render(canvas, upsRunStbySnap, _ => { });
+            (subLine, upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            Assert.Equal(teal, StrokeColor(subLine!));
+            Assert.Equal(amber, StrokeColor(upsLine!));
+            Assert.Equal(0.0, ChevronAngle(upsChev!), 1);
 
             // 3. Grid supplying ATS + UPS IDLE_OFF: NO flow on UPS line.
             var upsIdleSnap = gridChargeSnap with
@@ -285,9 +459,11 @@ public sealed class SwitchyardBessRedesignVisualTests
             Assert.True(upsIdleFlow.GridToAtsFlow);
             Assert.False(upsIdleFlow.AtsToUpsFlow);
             Assert.False(upsIdleFlow.UpsToAtsFlow);
+            Assert.False(upsIdleFlow.UpsToAtsStandbyFlow);
 
-            // 4. Diesel supplying ATS + UPS float-charging + BESS charging.
-            var dslSnap = baseSnap with
+            // 4. Diesel supplying ATS (MANUAL_DIESEL):
+            // 4a. With Grid online, BESS internal charge selector prefers Substation -> NO ATS->BESS diesel charge!
+            var dslLiveGridSnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
                 {
@@ -299,13 +475,30 @@ public sealed class SwitchyardBessRedesignVisualTests
                     BessSocPct = 50.0
                 }
             };
+            var dslLiveGridFlow = SwitchyardOneLineRenderer.ComputeFlowState(dslLiveGridSnap);
+            Assert.True(dslLiveGridFlow.DieselToAtsFlow);
+            Assert.True(dslLiveGridFlow.AtsToUpsFlow);
+            Assert.False(dslLiveGridFlow.AtsToBessFlow);
+            Assert.False(dslLiveGridFlow.GridToAtsFlow);
+            Assert.True(dslLiveGridFlow.GridToAtsStandbyFlow);
+
+            // 4b. With UtilityBlackoutActive (Substation offline), BESS internal charge selector falls back to Diesel -> Blue ATS->BESS!
+            var dslSnap = dslLiveGridSnap with
+            {
+                PlantBessGrid = dslLiveGridSnap.PlantBessGrid with { UtilityBlackoutActive = true }
+            };
             var dslFlow = SwitchyardOneLineRenderer.ComputeFlowState(dslSnap);
             Assert.True(dslFlow.DieselToAtsFlow);
             Assert.True(dslFlow.AtsToUpsFlow);
             Assert.True(dslFlow.AtsToBessFlow);
             Assert.False(dslFlow.GridToAtsFlow);
+            Assert.False(dslFlow.GridToAtsStandbyFlow);
             renderer.Render(canvas, dslSnap, _ => { });
-            (_, upsChev, _, var genChev, _, var bessChev) = FindRenderedVectors(canvas);
+            (subLine, upsLine, upsChev, genLine, genChev, bessLine, var bessChev) = FindRenderedVectors(canvas);
+            Assert.Equal(neutral, StrokeColor(subLine!));
+            Assert.Equal(teal, StrokeColor(genLine!));
+            Assert.Equal(sky, StrokeColor(upsLine!));
+            Assert.Equal(sky, StrokeColor(bessLine!));
             Assert.NotNull(upsChev);
             Assert.NotNull(genChev);
             Assert.NotNull(bessChev);
@@ -313,43 +506,121 @@ public sealed class SwitchyardBessRedesignVisualTests
             Assert.Equal(180.0, ChevronAngle(genChev!), 1);
             Assert.Equal(360.0, ChevronAngle(bessChev!), 1); // 180° base (746->440) + 180° reverse => 360° (pointing right into BES-001)
 
-            // 5. BESS supplying ATS (AuxBusSource.BESS_ISLANDED_PCS).
+            // 5. BESS supplying ATS (AuxBusSource.BESS_ISLANDED_PCS) while Grid is online standby.
             var bessSnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
                 {
                     AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
                     AtsTransferMode = AtsTransferMode.MANUAL_BESS,
+                    BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
                     UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
                     BessSocPct = 60.0
                 }
             };
             var bessFlow = SwitchyardOneLineRenderer.ComputeFlowState(bessSnap);
             Assert.True(bessFlow.BessToAtsFlow);
+            Assert.False(bessFlow.BessToAtsStandbyFlow);
             Assert.False(bessFlow.AtsToBessFlow);
             Assert.True(bessFlow.AtsToUpsFlow);
             Assert.False(bessFlow.GridToAtsFlow);
+            Assert.True(bessFlow.GridToAtsStandbyFlow);
             renderer.Render(canvas, bessSnap, _ => { });
-            (_, _, _, _, _, bessChev) = FindRenderedVectors(canvas);
+            (subLine, _, _, _, _, bessLine, bessChev) = FindRenderedVectors(canvas);
+            Assert.Equal(amber, StrokeColor(subLine!));
+            Assert.Equal(teal, StrokeColor(bessLine!));
             Assert.NotNull(bessChev);
             Assert.Equal(180.0, ChevronAngle(bessChev!), 1); // pointing left into ATS-001
 
-            // 6. ATS MANUAL_OFF / DE_ENERGIZED even while SUB-001 is closed -> ZERO ATS flows!
+            // 5b. BESS in ISLANDED_BLACK_START standby while Grid feeds ATS -> Green Grid->ATS, Yellow BES->ATS!
+            var bessStbySnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                    AtsTransferMode = AtsTransferMode.AUTO,
+                    BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    BessSocPct = 60.0
+                }
+            };
+            var bessStbyFlow = SwitchyardOneLineRenderer.ComputeFlowState(bessStbySnap);
+            Assert.True(bessStbyFlow.GridToAtsFlow);
+            Assert.False(bessStbyFlow.BessToAtsFlow);
+            Assert.True(bessStbyFlow.BessToAtsStandbyFlow);
+            renderer.Render(canvas, bessStbySnap, _ => { });
+            (subLine, _, _, _, _, bessLine, bessChev) = FindRenderedVectors(canvas);
+            Assert.Equal(teal, StrokeColor(subLine!));
+            Assert.Equal(amber, StrokeColor(bessLine!));
+            Assert.NotNull(bessChev);
+            Assert.Equal(180.0, ChevronAngle(bessChev!), 1);
+
+            // 6. ATS MANUAL_OFF / DE_ENERGIZED even while SUB-001 is closed -> ZERO active ATS flows;
+            // energized closed sources show yellow standby pips!
             var offSnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
                 {
                     AuxBusSource = AuxBusSource.DE_ENERGIZED,
-                    AtsTransferMode = AtsTransferMode.MANUAL_OFF
+                    AtsTransferMode = AtsTransferMode.MANUAL_OFF,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    DieselOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    DieselOutputVoltageV = 0.0
                 }
             };
             var offFlow = SwitchyardOneLineRenderer.ComputeFlowState(offSnap);
             Assert.False(offFlow.GridToAtsFlow);
+            Assert.True(offFlow.GridToAtsStandbyFlow);
             Assert.False(offFlow.UpsToAtsFlow);
+            Assert.False(offFlow.UpsToAtsStandbyFlow);
             Assert.False(offFlow.AtsToUpsFlow);
             Assert.False(offFlow.DieselToAtsFlow);
+            Assert.False(offFlow.DieselToAtsStandbyFlow);
             Assert.False(offFlow.BessToAtsFlow);
             Assert.False(offFlow.AtsToBessFlow);
+
+            var offAllRunSnap = offSnap with
+            {
+                PlantBessGrid = offSnap.PlantBessGrid with
+                {
+                    UpsOperatingMode = AuxUnitOperatingMode.START_RUN,
+                    UpsOutputVoltageV = 125.0,
+                    UpsEnergizeTicksRemaining = 0,
+                    DieselOperatingMode = AuxUnitOperatingMode.START_RUN,
+                    DieselOutputVoltageV = 480.0,
+                    DieselSpoolUpTicksRemaining = 0
+                }
+            };
+            var offAllRunFlow = SwitchyardOneLineRenderer.ComputeFlowState(offAllRunSnap);
+            Assert.True(offAllRunFlow.GridToAtsStandbyFlow);
+            Assert.True(offAllRunFlow.UpsToAtsStandbyFlow);
+            Assert.True(offAllRunFlow.DieselToAtsStandbyFlow);
+            Assert.False(offAllRunFlow.GridToAtsFlow);
+            Assert.False(offAllRunFlow.UpsToAtsFlow);
+            Assert.False(offAllRunFlow.DieselToAtsFlow);
+            Assert.False(offAllRunFlow.AtsToUpsFlow);
+
+            // 7. Starter battery voltage font color coding inside GEN-001 box (only voltage run changes color).
+            Assert.Equal(teal, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(26.4)).Color);
+            Assert.Equal(teal, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(22.3)).Color);
+            Assert.Equal(amber, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(22.2)).Color);
+            Assert.Equal(amber, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(21.1)).Color);
+            Assert.Equal(red, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(21.0)).Color);
+            Assert.Equal(red, ((SolidColorBrush)SwitchyardOneLineRenderer.ResolveDieselStarterBatteryBrush(0.0)).Color);
+
+            var warnBattSnap = exampleCfgSnap with
+            {
+                PlantBessGrid = exampleCfgSnap.PlantBessGrid with { DieselStarterBatteryVoltageV = 21.8 }
+            };
+            renderer.Render(canvas, warnBattSnap, _ => { });
+            var genBattTb = canvas.Children.OfType<TextBlock>()
+                .FirstOrDefault(tb => tb.Inlines.Count == 3 && tb.Inlines.FirstInline is System.Windows.Documents.Run r && r.Text == "21.8 V");
+            Assert.NotNull(genBattTb);
+            var runs = genBattTb!.Inlines.Cast<System.Windows.Documents.Run>().ToList();
+            Assert.Equal(amber, ((SolidColorBrush)runs[0].Foreground).Color);
+            Assert.Equal(" | ", runs[1].Text);
+            Assert.Equal("480 V", runs[2].Text);
+            Assert.Equal(amber, ((SolidColorBrush)runs[2].Foreground).Color);
         });
     }
 

@@ -69,6 +69,7 @@
             "enum": [
               "TURBINE_DETAIL",
               "BESS_GRID_CONTROL",
+              "BESS_CONTROLS",
               "DISPATCH_ORDER",
               "FINANCIAL_REPORT",
               "FARM_EXPANSION",

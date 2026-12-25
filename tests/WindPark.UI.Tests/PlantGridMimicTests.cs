@@ -1138,4 +1138,181 @@ public sealed class PlantGridMimicTests
         Assert.Equal(MimicBessVisualMode.CHARGE, step8ChgModel.Bess.VisualMode);
         Assert.True(step8ChgModel.Bess.DieselToBessMw > 0.5);
     }
+
+    [Fact]
+    public void MimicModel_StandbyFeeds_MatchSwitchyardOneLineColorGrammar()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+
+        // 1. Grid active (Green), Diesel START_RUN closed (Yellow standby), UPS AUTO_STANDBY (Blue float charge).
+        var dslStbySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.AUTO,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                DieselOperatingMode = AuxUnitOperatingMode.START_RUN,
+                DieselOutputVoltageV = 480.0,
+                DieselSpoolUpTicksRemaining = 0,
+                UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                UpsOutputVoltageV = 125.0
+            }
+        };
+        var dslStbyModel = PlantGridMimicModelBuilder.Build(dslStbySnap);
+        Assert.True(dslStbyModel.AuxBus.GridAuxFeedActive);
+        Assert.False(dslStbyModel.AuxBus.GridToAtsStandbyFlow);
+        Assert.False(dslStbyModel.AuxBus.DieselToAtsFlowActive);
+        Assert.True(dslStbyModel.AuxBus.DieselToAtsStandbyFlow);
+        Assert.True(dslStbyModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(dslStbyModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.Equal("480 V STBY", dslStbyModel.AuxBus.DieselSubLabel);
+
+        // 2. UPS manually set to START_RUN while Grid feeds ATS -> UPS shows standby feed (Yellow), no float charge.
+        var upsStbySnap = dslStbySnap with
+        {
+            PlantBessGrid = dslStbySnap.PlantBessGrid with
+            {
+                UpsOperatingMode = AuxUnitOperatingMode.START_RUN,
+                UpsEnergizeTicksRemaining = 0
+            }
+        };
+        var upsStbyModel = PlantGridMimicModelBuilder.Build(upsStbySnap);
+        Assert.True(upsStbyModel.AuxBus.GridAuxFeedActive);
+        Assert.False(upsStbyModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(upsStbyModel.AuxBus.UpsToAtsFlowActive);
+        Assert.True(upsStbyModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.Equal("125 V STBY", upsStbyModel.AuxBus.UpsSubLabel);
+
+        // 3. ATS MANUAL_OFF -> active flows false, energized closed sources report standby!
+        var offSnap = upsStbySnap with
+        {
+            PlantBessGrid = upsStbySnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.MANUAL_OFF,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED
+            }
+        };
+        var offModel = PlantGridMimicModelBuilder.Build(offSnap);
+        Assert.False(offModel.AuxBus.GridAuxFeedActive);
+        Assert.True(offModel.AuxBus.GridToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.DieselToAtsFlowActive);
+        Assert.True(offModel.AuxBus.DieselToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.UpsToAtsFlowActive);
+        Assert.True(offModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.AtsToUpsFlowActive);
+
+        // 4. Render check: Grid active stroke = Teal, Diesel standby stroke = Amber, UPS float charge = Sky.
+        WpfTestStaRunner.Run(() =>
+        {
+            var renderer = new PlantGridDiagramRenderer();
+            var canvas = new Canvas { Width = 980, Height = 392 };
+            canvas.Measure(new Size(980, 392));
+            canvas.Arrange(new Rect(0, 0, 980, 392));
+            renderer.Render(canvas, dslStbySnap, null, "Texas High Plains");
+            var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
+            static IEnumerable<System.Windows.Shapes.Path> FindPaths(DependencyObject parent)
+            {
+                int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+                for (int i = 0; i < count; i++)
+                {
+                    var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                    if (child is System.Windows.Shapes.Path path) yield return path;
+                    foreach (var nested in FindPaths(child)) yield return nested;
+                }
+            }
+            var strokeColors = FindPaths(root)
+                .Select(p => (p.Stroke as System.Windows.Media.SolidColorBrush)?.Color)
+                .Where(c => c.HasValue)
+                .Select(c => c!.Value)
+                .ToList();
+            Assert.Contains(System.Windows.Media.Color.FromRgb(45, 212, 191), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(245, 158, 11), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(56, 189, 248), strokeColors);
+        });
+    }
+
+    [Fact]
+    public void StaticCacheRenderScale_MatchesNativeDpiAndZoom_WithTextureWidthCap()
+    {
+        // 100%, 125%, 150% DPI at 1.0x fit scale
+        Assert.Equal(1.0, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.0, 960.0));
+        Assert.Equal(1.25, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.25, 960.0));
+        Assert.Equal(1.5, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.5, 960.0));
+
+        // 1280x580 pop-out scale (~1.33x) at 100% and 125% DPI
+        Assert.Equal(1.33, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.0, 960.0));
+        Assert.Equal(1.67, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.25, 960.0));
+
+        // Clamped so logicalWidth * scale <= 4096 and <= 4.0
+        double cappedWide = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(3.0, 2.0, 1280.0);
+        Assert.True(cappedWide * 1280.0 <= 4096.0 + 0.01);
+        Assert.Equal(3.2, cappedWide);
+
+        double cappedMin = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(3.5, 2.0, 960.0);
+        Assert.Equal(4.0, cappedMin);
+
+        // Verify live WPF static layer uses opaque background, ClearType, native scale, and keeps scale steady on pan.
+        WpfTestStaRunner.Run(() =>
+        {
+            var renderer = new PlantGridDiagramRenderer();
+            var canvas = new Canvas { Width = 1280, Height = 580 };
+            canvas.Measure(new Size(1280, 580));
+            canvas.Arrange(new Rect(0, 0, 1280, 580));
+            renderer.Render(canvas, CreateBaseSnapshot(turbineCount: 2), null, "Texas High Plains");
+
+            var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
+            var staticLayer = Assert.IsType<Canvas>(root.Children[0]);
+            var bg = Assert.IsType<System.Windows.Media.SolidColorBrush>(staticLayer.Background);
+            Assert.Equal(System.Windows.Media.Color.FromRgb(9, 13, 18), bg.Color);
+
+            var cache = Assert.IsType<System.Windows.Media.BitmapCache>(staticLayer.CacheMode);
+            Assert.True(cache.EnableClearType);
+            double baseCacheScale = cache.RenderAtScale;
+            Assert.True(baseCacheScale >= 1.3, $"Expected native-scale BitmapCache >= 1.3, got {baseCacheScale}");
+
+            Assert.True(renderer.ZoomAt(canvas, 2.0, new Point(640, 290)));
+            double zoomedCacheScale = cache.RenderAtScale;
+            Assert.True(zoomedCacheScale > baseCacheScale, $"Expected cache scale to grow on zoom ({baseCacheScale} -> {zoomedCacheScale})");
+
+            Assert.True(renderer.PanBy(canvas, 40.0, 20.0));
+            Assert.Equal(zoomedCacheScale, cache.RenderAtScale);
+        });
+    }
+
+    [Fact]
+    public void MimicModel_BessBlackStartStandby_ShowsYellowFlowAnd002MwTrickle()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+        var bessStbySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.AUTO,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                BessSocPct = 68.0
+            }
+        };
+        var m = PlantGridMimicModelBuilder.Build(bessStbySnap);
+        Assert.Equal(MimicBessVisualMode.ISLANDED, m.Bess.VisualMode);
+        Assert.Equal(0.02, m.Bess.BessToAuxMw, 3);
+        Assert.Contains("BLACK-START STBY", m.Bess.ModeDetailText);
+        Assert.True(m.AuxBus.GridAuxFeedActive);
+        Assert.False(m.AuxBus.AtsPower.BessFeedLive);
+        Assert.True(m.AuxBus.BessToAtsStandbyFlow);
+
+        var bessActiveSnap = bessStbySnap with
+        {
+            PlantBessGrid = bessStbySnap.PlantBessGrid with
+            {
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS
+            }
+        };
+        var ma = PlantGridMimicModelBuilder.Build(bessActiveSnap);
+        Assert.Equal(0.35, ma.Bess.BessToAuxMw, 3);
+        Assert.True(ma.AuxBus.AtsPower.BessFeedLive);
+        Assert.False(ma.AuxBus.BessToAtsStandbyFlow);
+        Assert.Contains("ISLANDED BLACK-START", ma.Bess.ModeDetailText);
+    }
 }

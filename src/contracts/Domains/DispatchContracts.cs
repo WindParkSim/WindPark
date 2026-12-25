@@ -687,9 +687,19 @@ public static class DispatchPricingPolicy
     public const int ContractorReturnTransitMinMin = 15;
     public const int ContractorReturnTransitMaxMin = 30;
 
+    // Centralized ATS / station auxiliary bus load & per-source standby constants
+    public const double StationAuxBaseLoadKw = 350.0;                  // 0.35 MW nominal station auxiliary bus load
+    public const double UpsFloatChargeLoadKw = 25.0;                   // +25 kW ATS load while UPS-001 float-charges (< 99.5% SoC)
+    public const double DieselRatedPowerKw = 1500.0;                   // 1.50 MW black-start diesel nameplate rating
+    public const double DieselStandbyNoLoadKw = 20.0;                  // No-load standby draw during manual START_RUN
+    public const double BessBlackStartStandbyKw = 20.0;                // PCS standby trickle draw in unused ISLANDED_BLACK_START
+    public const double UpsStandbyTricklePctPerHour = 1.0;             // Inverter parasitic trickle draw in manual START_RUN
+    public const double UpsStandardCapacityKwh = StationAuxBaseLoadKw / 0.18;    // ~1,944.44 kWh => 18.0%/hr at 350 kW
+    public const double UpsUpgradedCapacityKwh = StationAuxBaseLoadKw / 0.0415;  // ~8,433.73 kWh => 4.15%/hr at 350 kW
+
     // Backup Diesel Generator sizing, consumption, service & reliability constants
     public const double DieselTankCapacityGal = 10_000.0;
-    public const double DieselStationAuxLoadKw = 350.0;       // 0.35 MW normal station auxiliary bus load
+    public const double DieselStationAuxLoadKw = StationAuxBaseLoadKw; // Alias retained for compatibility
     public const double DieselRatedSynchronousRpm = 1800.0;   // 60 Hz 4-pole synchronous standby diesel speed
     public const double DieselStarterBatteryNominalV = 26.4;  // 24 V DC starting battery float nominal voltage
     public const double DieselStarterBatteryFullChargeV = 27.2; // Alternator charging ceiling while diesel runs
@@ -700,7 +710,7 @@ public static class DispatchPricingPolicy
     public const int DieselAtsRetransferDelayMinutes = 3;     // Stable grid + closed SUB-001 hold window before ATS auto-shutoff
     public const int DieselAtsStartDelayMinutes = 1;          // Confirmation hold on 125 V UPS before ATS cranks backup diesel
     public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
-    public const double DieselBessChargeMaxMw = 1.15;         // 1.50 MW genset - 0.35 MW station aux = 1.15 MW max BESS charge surplus
+    public const double DieselBessChargeMaxMw = (DieselRatedPowerKw - StationAuxBaseLoadKw) / 1000.0; // 1.15 MW baseline surplus
     public const double DieselBessChargeMaxExtraFuelMultiplier = 2.0;          // 1x base + up to +2x extra = 3x total fuel burn at 1.15 MW BESS charge
     public const double DieselBessChargeMaxExtraServiceWearMultiplier = 3.0;   // 1x base + up to +3x extra = 4x service wear at 1.15 MW BESS charge
     public const double DieselLifespanHours = 5_000.0;                         // Cumulative engine block overhaul life under normal station aux load

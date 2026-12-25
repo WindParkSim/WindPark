@@ -14,11 +14,34 @@
         "width": 1920,
         "height": 1080
       },
-      "description": "BESS & Switchyard Control Console showing PCS operating modes, EMS arbitrage thresholds, 138 kV POI & MV collector feeder breakers, electrical LOTO interlocks, and modular battery rack health.",
+      "description": "Redesigned Switchyard & Auxiliary Power Console featuring an interactive electrical one-line diagram with directional power-flow pips, 5 Hero KPI tiles including crank-health diesel starter battery voltage, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, sensor-verified breaker control-power status lamps, BES-AUX isolator, and 138 kV / 34.5 kV switchgear electrical LOTO.",
       "featuredControls": [
-        "PCS Mode Selector & EMS Arbitrage Rules",
-        "34.5 kV MV Feeder & 138 kV POI Switchgear Breakers",
-        "Tracked Substation IED & BMS PLC Health"
+        "Interactive Auxiliary Power One-Line & Directional Flow Pips",
+        "5 Hero KPI Tiles, 6 ATS Modes & 3-Mode UPS/Diesel Controls",
+        "Sensor-Verified Breaker Control-Power Lamps & Switchgear LOTO"
+      ],
+      "tags": [
+        "promo",
+        "dialogs",
+        "bess"
+      ]
+    },
+    {
+      "id": "dialog-bess-controls",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/dialogs",
+      "filename": "bess-controls-and-arbitrage.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_CONTROLS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080
+      },
+      "description": "Dedicated BESS Controls & Arbitrage sub-window displaying PCS operating modes, EMS wholesale $/MWh arbitrage thresholds, automatic Substation-or-Diesel internal charge-source selection, manual POI export cap, economic curtailment floor, and modular rack telemetry.",
+      "featuredControls": [
+        "PCS Operating Mode Selector & Islanded Black-Start",
+        "EMS Auto-Arbitrage Thresholds & Reserve SoC",
+        "POI Export Cap & Economic $/MWh Cutoff Floor"
       ],
       "tags": [
         "promo",

@@ -160,6 +160,7 @@ public static class BreakerControlPowerEvaluator
         bool bessIn = plant.BessCapacityMwh > 0.01
             && plant.BessSocPct > 10.0
             && !plant.BessThermalLockoutActive
+            && (plant.BessPcsMode == BessPcsMode.ISLANDED_BLACK_START || plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS)
             && bes is { BreakerClosed: true, LotoLocked: false, Faulted: false, FireActive: false }
             && besAuxOk;
 

@@ -610,8 +610,9 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orch.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
 
-        // 1. Reconnecting BES-001 is allowed in Step 8, while SUB-001 and FDR-001 remain strictly blocked (EMERG-203).
+        // 1. Reconnecting BES-001 and BES-AUX is allowed in Step 8, while SUB-001 and FDR-001 remain strictly blocked (EMERG-203).
         orch.EnqueueCommand(new CommandEnvelope("close-bes", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("close-bes-aux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         orch.EnqueueCommand(new CommandEnvelope("close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         orch.EnqueueCommand(new CommandEnvelope("close-fdr1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         var rClose = await orch.StepTickAsync();

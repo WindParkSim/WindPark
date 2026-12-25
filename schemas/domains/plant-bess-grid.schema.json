@@ -147,7 +147,7 @@
           "type": "string",
           "enum": ["GRID_STATION_SERVICE", "BACKUP_DIESEL_GENERATOR", "BESS_ISLANDED_PCS", "UPS_BATTERY", "DE_ENERGIZED"]
         },
-        "stationLoadKw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+        "stationLoadKw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber", "description": "Live ATS-001 station auxiliary bus demand in kW (0 when DE_ENERGIZED; baseline 350 kW plus 25 kW while UPS-001 actively float-charges in AUTO_STANDBY below 99.5% SoC)." },
         "dieselFuelReservePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "dieselRunning": { "type": "boolean" },
         "upsChargePct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
