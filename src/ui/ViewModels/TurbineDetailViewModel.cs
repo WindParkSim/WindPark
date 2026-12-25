@@ -205,6 +205,8 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private static readonly Brush LotoBorderBrush = Freeze(Color.FromRgb(156, 163, 175));
 
     private readonly ISimulationSessionHost _session;
+    private readonly object _snapshotSync = new();
+    private readonly System.Windows.Threading.Dispatcher? _ownerDispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly MapPreset? _mapPreset;
     private string _estimatedRepowerSalvageDisplay = "$0";
@@ -736,7 +738,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private void OnActionButtonStatesChanged()
     {
         if (_cleanedUp) return;
-        var disp = Application.Current?.Dispatcher;
+        var disp = _ownerDispatcher;
         if (disp is not null && !disp.CheckAccess())
         {
             disp.BeginInvoke(() =>
@@ -1111,6 +1113,19 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
 
     private void OnWatchedSensorsChanged()
     {
+        if (_cleanedUp) return;
+        var disp = _ownerDispatcher;
+        if (disp is not null && !disp.CheckAccess())
+        {
+            disp.BeginInvoke(() =>
+            {
+                if (!_cleanedUp)
+                {
+                    RefreshTurbineSensors(_lastSnapshot);
+                }
+            });
+            return;
+        }
         RefreshTurbineSensors(_lastSnapshot);
     }
 
