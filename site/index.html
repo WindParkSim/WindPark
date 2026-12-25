@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google tag -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2J8LC6R"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <title>WindPark | Realistic Utility-Scale Wind Power Plant SCADA Simulation</title>
   <meta name="description" content="Take charge of a utility-scale wind power plant in WindPark, a realistic Windows 11 SCADA simulation featuring live telemetry across hundreds of sensors, volatile power markets, modular battery storage, LOTO safety interlocks, and eight US operating regions.">
   <meta name="keywords" content="WindPark, wind power plant simulation, SCADA simulation, wind turbine simulator, utility grid simulation, BESS battery storage, LOTO safety interlocks, Windows 11 simulation game, power market simulator, offshore wind simulation">
@@ -77,6 +84,7 @@
           "https://windparksim.com/assets/images/offshore-virginia-array.webp",
           "https://windparksim.com/assets/images/dialog-turbine-detail.webp",
           "https://windparksim.com/assets/images/dialog-bess-switchgear.webp",
+          "https://windparksim.com/assets/images/dialog-bess-controls.webp",
           "https://windparksim.com/assets/images/dialog-dispatch-cmms.webp",
           "https://windparksim.com/assets/images/dialog-crew-status.webp",
           "https://windparksim.com/assets/images/dialog-plant-dashboards.webp",
@@ -165,7 +173,7 @@
             <a class="btn btn-lg" href="#capabilities">Explore the Depth</a>
             <a class="btn btn-lg" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
           </div>
-          <p class="hero-meta">100% Offline • Zero Telemetry • Open Source (MIT) • Free Playtest Builds</p>
+          <p class="hero-meta">100% Offline Desktop App • Zero App Telemetry • Open Source (MIT) • Free Playtest Builds</p>
         </div>
 
         <figure class="shot-frame" style="margin: 0;">
@@ -342,8 +350,8 @@
               </p>
               <ul class="pillar-list">
                 <li><strong>24-Hour Diurnal &amp; Four-Season Markets:</strong> Study live demand curves, Power Purchase Agreement (PPA) splits, wholesale spot Locational Marginal Pricing (LMP), and off-peak maintenance windows before committing your fleet.</li>
-                <li><strong>Modular BESS &amp; Auto-Arbitrage:</strong> Charge battery racks during cheap or negative overnight winds, discharge into lucrative evening peaks, or let automatic plant balancing smooth every gust.</li>
-                <li><strong>Switchyard Isolation &amp; Black-Start:</strong> Isolate medium-voltage collector feeders, obey utility Automatic Generation Control (AGC) curtailment orders, and keep station auxiliaries alive with backup diesel or islanded BESS when the external grid goes dark.</li>
+                <li><strong>Dedicated BESS Controls &amp; Auto-Arbitrage:</strong> Charge modular battery racks during cheap or negative overnight winds, discharge into lucrative evening peaks, or let automatic charge-source selection pick the Substation first and backup diesel when islanded.</li>
+                <li><strong>Interactive Switchyard One-Line &amp; Black-Start:</strong> Follow live directional power-flow pips through the 138 kV grid, medium-voltage collector feeders, automatic transfer switch (<code>Grid &rarr; BESS &rarr; Diesel &rarr; UPS</code>), 3-mode UPS and diesel controls, starter battery crank-health monitoring, and sensor-verified breaker control power.</li>
               </ul>
 
               <details class="depth-drawer">
@@ -359,7 +367,7 @@
                     <li><strong>Unified 4-Tab Plant Dashboards</strong>Explore multi-resolution historical trends across Generation, Grid &amp; BESS, Market Prices, and P&amp;L.</li>
                     <li><strong>6-Bucket Lost-MWh Attribution</strong>See exactly how much energy went to wind deficit, AGC curtailment, congestion, economic caps, faults, or LOTO.</li>
                     <li><strong>Economic Curtailment Floors</strong>Set automatic $/MWh cutoff floors or manual Point of Interconnection (POI) export limits.</li>
-                    <li><strong>125V UPS &amp; Backup Diesel Bus</strong>Manage diesel spool-up transfer, islanded BESS charging, clean grid return, and sequential black-start ramp-in.</li>
+                    <li><strong>125V UPS, ATS &amp; Backup Diesel Bus</strong>Manage 6 ATS transfer modes, BES-AUX isolation, clean grid return, and sequential black-start ramp-in.</li>
                   </ul>
                 </div>
               </details>
@@ -511,7 +519,8 @@
             <button type="button" class="showcase-tab" role="tab" id="tab-turbine" aria-controls="panel-turbine" aria-selected="true" tabindex="0">6-Tab Turbine Detail</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-alarms" aria-controls="panel-alarms" aria-selected="false" tabindex="-1">SCADA Alarm Cards</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-mimic" aria-controls="panel-mimic" aria-selected="false" tabindex="-1">Plant &amp; Grid Mimic</button>
-            <button type="button" class="showcase-tab" role="tab" id="tab-bess" aria-controls="panel-bess" aria-selected="false" tabindex="-1">BESS &amp; Switchgear</button>
+            <button type="button" class="showcase-tab" role="tab" id="tab-bess" aria-controls="panel-bess" aria-selected="false" tabindex="-1">Switchyard &amp; Aux One-Line</button>
+            <button type="button" class="showcase-tab" role="tab" id="tab-bess-controls" aria-controls="panel-bess-controls" aria-selected="false" tabindex="-1">BESS Controls &amp; Arbitrage</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-crews" aria-controls="panel-crews" aria-selected="false" tabindex="-1">Crew Resource Status</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-dashboards" aria-controls="panel-dashboards" aria-selected="false" tabindex="-1">Plant Dashboards</button>
             <button type="button" class="showcase-tab" role="tab" id="tab-finance" aria-controls="panel-finance" aria-selected="false" tabindex="-1">Financial Ledger</button>
@@ -537,7 +546,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Asset Console // 01 of 09</div>
+                  <div class="showcase-info-tag">Asset Console // 01 of 10</div>
                   <h3>Six-Tab Turbine Detail &amp; OEM Power Curve</h3>
                   <p>Drill down into any individual machine to compare live megawatt output against its OEM operating envelope, monitor staged rotor physics, and isolate mechanical hazards cleanly.</p>
                   <ul class="showcase-highlights">
@@ -547,7 +556,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 1 / 9</span>
+                  <span class="showcase-counter">PANEL 1 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -575,7 +584,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Annunciator UI // 02 of 09</div>
+                  <div class="showcase-info-tag">Annunciator UI // 02 of 10</div>
                   <h3>Unified SCADA Alarm Cards &amp; Entity Shortcuts</h3>
                   <p>Every alarm feed across the control room speaks one crisp industrial language, from compact left-rail rows and the 4-tier inspection drawer to full-width Alarms History and asset feeds.</p>
                   <ul class="showcase-highlights">
@@ -585,7 +594,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 2 / 9</span>
+                  <span class="showcase-counter">PANEL 2 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -613,17 +622,17 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">SCADA One-Line // 03 of 09</div>
-                  <h3>Plant &amp; Consumer Grid One-Line Mimic</h3>
+                  <div class="showcase-info-tag">SCADA One-Line // 03 of 10</div>
+                  <h3>Plant &amp; Grid One-Line Mimic</h3>
                   <p>Read the entire electrical life of your station at a glance across onshore collector rows, offshore substations with subsea export cables, and from-scratch growth bays.</p>
                   <ul class="showcase-highlights">
                     <li><strong>Feeder-Grouped Scaling:</strong> Tracks spinning turbines grouped cleanly by medium-voltage feeder alongside empty growth slots and construction overlays.</li>
-                    <li><strong>Smooth 30 FPS Flows &amp; 3-Path BESS:</strong> Separates wind charging, substation arbitrage, and backup diesel or islanded black-start paths with shape-coded breakers and fluid high-speed rendering.</li>
+                    <li><strong>Crisp Native-DPI &amp; 30 FPS Flows:</strong> Matches display DPI and zoom scale up to 300% with ClearType clarity and separates wind charging, substation arbitrage, and backup diesel or islanded black-start paths.</li>
                     <li><strong>Zoom, Pan &amp; Pop-Out Wallboard:</strong> Zoom up to 300% inline or pop out a dedicated multi-monitor fullscreen wallboard window.</li>
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 3 / 9</span>
+                  <span class="showcase-counter">PANEL 3 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -633,7 +642,7 @@
             </div>
           </div>
 
-          <!-- Panel 4: BESS & Switchgear -->
+          <!-- Panel 4: Switchyard & Auxiliary Power One-Line -->
           <div class="showcase-panel" id="panel-bess" role="tabpanel" aria-labelledby="tab-bess" data-showcase-panel hidden>
             <div class="showcase-stage">
               <div class="showcase-visual">
@@ -641,27 +650,65 @@
                   type="button"
                   class="shot-trigger"
                   data-lightbox-src="assets/images/dialog-bess-switchgear.webp"
-                  data-lightbox-title="BESS Energy Arbitrage, Black-Start & Switchyard Console"
-                  data-lightbox-caption="Configure EMS auto-arbitrage price rules, economic curtailment floors, manual POI export caps, black-start auxiliary bus switching, and high-voltage switchgear electrical LOTO."
-                  aria-label="Inspect BESS and Switchyard console screenshot at full resolution"
+                  data-lightbox-title="Switchyard & Auxiliary Power One-Line Console"
+                  data-lightbox-caption="Interactive electrical one-line diagram with directional active, standby, and float-charge pips, 5 hero KPI tiles including starter battery crank-health voltage, 6 ATS transfer modes, 3-mode UPS/diesel controls, sensor-verified breaker control-power lamps, and electrical LOTO."
+                  aria-label="Inspect Switchyard and Auxiliary Power One-Line console screenshot at full resolution"
                 >
-                  <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark BESS Energy Arbitrage, Black-Start and Switchyard Console showing EMS price thresholds, POI export caps, diesel auxiliary bus controls, and substation breaker LOTO." width="964" height="661" loading="lazy">
+                  <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power Console showing the live electrical one-line diagram, 5 hero KPI tiles, directional green active and blue float-charge pips, 6 ATS transfer mode buttons, and 3-mode UPS and diesel generator controls." width="1124" height="721" loading="lazy">
                   <span class="shot-zoom-hint">Click to zoom</span>
                 </button>
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Electrical Console // 04 of 09</div>
-                  <h3>BESS Arbitrage, Black-Start &amp; Switchyard</h3>
-                  <p>Take direct electrical command of your substation, battery yard, and medium-voltage collector feeders to turn wholesale price volatility into profit and survive regional grid blackouts.</p>
+                  <div class="showcase-info-tag">Electrical Console // 04 of 10</div>
+                  <h3>Switchyard &amp; Auxiliary Power One-Line</h3>
+                  <p>Take direct electrical command of your substation, auxiliary bus, backup diesel, and medium-voltage collector feeders with a live one-line schematic and sensor-verified breaker control power.</p>
                   <ul class="showcase-highlights">
-                    <li><strong>EMS Auto-Arbitrage:</strong> Define charge and discharge $/MWh thresholds with reserve State-of-Charge protection.</li>
-                    <li><strong>Black-Start &amp; Diesel Transfer:</strong> Coordinate backup diesel spool-up, islanded BESS charging, automatic diesel shutdown on island transfer, and Sequential Ramp-In.</li>
-                    <li><strong>Electrical LOTO Switchgear:</strong> Open and lock out the 138 kV POI breaker, BESS yard, or individual collector feeders.</li>
+                    <li><strong>Live Directional One-Line:</strong> Distinguishes active ATS feeds (green), energized standby feeds (yellow), and UPS float charging (blue) alongside glowing control-power LED dots.</li>
+                    <li><strong>6 ATS Modes &amp; 3-Mode Aux Controls:</strong> Follows strict <code>Grid &rarr; BESS &rarr; Diesel &rarr; UPS</code> automatic transfer priority with color-coded diesel starter battery crank-health readouts.</li>
+                    <li><strong>Electrical LOTO &amp; Ramp-In:</strong> Open and lock out the 138 kV POI breaker, <code>BES-AUX</code> isolator, BESS yard, or individual collector feeders, and stage recovery with Sequential Ramp-In.</li>
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 4 / 9</span>
+                  <span class="showcase-counter">PANEL 4 / 10</span>
+                  <div class="nav-actions">
+                    <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
+                    <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 5: BESS Controls & Arbitrage -->
+          <div class="showcase-panel" id="panel-bess-controls" role="tabpanel" aria-labelledby="tab-bess-controls" data-showcase-panel hidden>
+            <div class="showcase-stage">
+              <div class="showcase-visual">
+                <button
+                  type="button"
+                  class="shot-trigger"
+                  data-lightbox-src="assets/images/dialog-bess-controls.webp"
+                  data-lightbox-title="Dedicated BESS Controls, EMS Arbitrage & LFP Rack Console"
+                  data-lightbox-caption="Dedicated Battery Energy Storage System window showing rated MW/MWh capacity, live SoC/SoH, thermal and off-gas safety KPIs, automated EMS $/MWh arbitrage rules, and individual LFP rack telemetry."
+                  aria-label="Inspect BESS Controls and Arbitrage console screenshot at full resolution"
+                >
+                  <img src="assets/images/dialog-bess-controls.webp" alt="WindPark BESS Energy Storage and Arbitrage Console showing rated capacity, State-of-Charge, thermal status, EMS auto-arbitrage price rules, and commissioned LFP rack telemetry." width="924" height="641" loading="lazy">
+                  <span class="shot-zoom-hint">Click to zoom</span>
+                </button>
+              </div>
+              <div class="showcase-info">
+                <div>
+                  <div class="showcase-info-tag">Storage Console // 05 of 10</div>
+                  <h3>Dedicated BESS Controls &amp; Arbitrage</h3>
+                  <p>Launch a focused battery management console right from the Switchyard header or right rail to tune market arbitrage thresholds and inspect individual LFP rack health.</p>
+                  <ul class="showcase-highlights">
+                    <li><strong>EMS Auto-Arbitrage Rules:</strong> Set wholesale $/MWh charge ceilings, peak discharge floors, and minimum reserve State-of-Charge limits at 89% round-trip efficiency.</li>
+                    <li><strong>Automatic Charge-Source Selection:</strong> Charges from the Substation first when available and falls back seamlessly to backup diesel during grid outages.</li>
+                    <li><strong>Per-Rack LFP Telemetry:</strong> Track DC voltage, charge/discharge amps, cell delta-V, cycle life, inverter temperatures, coolant levels, and off-gas safety across every rack.</li>
+                  </ul>
+                </div>
+                <div class="showcase-footer">
+                  <span class="showcase-counter">PANEL 5 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -689,7 +736,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Workforce Console // 05 of 09</div>
+                  <div class="showcase-info-tag">Workforce Console // 06 of 10</div>
                   <h3>Crew &amp; Emergency Resource Status Report</h3>
                   <p>Balance field technician workload across shifts, manage external contractor retainers, and keep track of local 911, Coast Guard, and mutual-aid responders from one clean report.</p>
                   <ul class="showcase-highlights">
@@ -699,7 +746,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 5 / 9</span>
+                  <span class="showcase-counter">PANEL 6 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -727,7 +774,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Plant Analytics // 06 of 09</div>
+                  <div class="showcase-info-tag">Plant Analytics // 07 of 10</div>
                   <h3>Unified 4-Tab Plant Dashboards</h3>
                   <p>Zoom smoothly from minute-by-minute gusts to 30-day seasonal trends across generation, battery cycling, wholesale prices, and station cashflow.</p>
                   <ul class="showcase-highlights">
@@ -737,7 +784,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 6 / 9</span>
+                  <span class="showcase-counter">PANEL 7 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -765,7 +812,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Station Economics // 07 of 09</div>
+                  <div class="showcase-info-tag">Station Economics // 08 of 10</div>
                   <h3>Financial Ledger &amp; Lost-MWh Attribution</h3>
                   <p>Turning a utility wind power plant into a profitable business takes disciplined accounting. Track every megawatt-hour exported, every crew payroll dollar, and every source of avoidable downtime.</p>
                   <ul class="showcase-highlights">
@@ -775,7 +822,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 7 / 9</span>
+                  <span class="showcase-counter">PANEL 8 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -803,7 +850,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Capital Projects // 08 of 09</div>
+                  <div class="showcase-info-tag">Capital Projects // 09 of 10</div>
                   <h3>Unified Construction Hub &amp; 50+ Upgrades</h3>
                   <p>Reinvest hard-earned revenue into mega-scale infrastructure and practical field retrofits. Every project follows authentic engineering stages, LOTO gates, and measurable operational perks.</p>
                   <ul class="showcase-highlights">
@@ -813,7 +860,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 8 / 9</span>
+                  <span class="showcase-counter">PANEL 9 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -841,7 +888,7 @@
               </div>
               <div class="showcase-info">
                 <div>
-                  <div class="showcase-info-tag">Instrumentation // 09 of 09</div>
+                  <div class="showcase-info-tag">Instrumentation // 10 of 10</div>
                   <h3>Single-Value Physical Sensor Diagnostics</h3>
                   <p>Every gauge in the plant represents one dedicated physical instrument wired to a tracked controller. Spot drifting probes, verify polling latency, and pair sensors with custom <code>USR-*</code> alert rules.</p>
                   <ul class="showcase-highlights">
@@ -851,7 +898,7 @@
                   </ul>
                 </div>
                 <div class="showcase-footer">
-                  <span class="showcase-counter">PANEL 9 / 9</span>
+                  <span class="showcase-counter">PANEL 10 / 10</span>
                   <div class="nav-actions">
                     <button type="button" class="btn btn-sm" data-showcase-step="-1">Prev</button>
                     <button type="button" class="btn btn-sm" data-showcase-step="1">Next</button>
@@ -996,10 +1043,10 @@
 
           <div class="panel-card">
             <div>
-              <h3>Verified Open Source, Zero Telemetry</h3>
+              <h3>Verified Open Source, Zero App Telemetry</h3>
               <p>Built as a Microsoft Windows 11 simulation, and all generated using Google Antigravity, WindPark showcases what frontier AI technology can build when guided by passionate human creative direction and strict engineering standards.</p>
               <ul class="trust-list">
-                <li class="trust-item"><strong>100% Offline Execution</strong>Zero analytics, zero accounts, zero outbound network calls.</li>
+                <li class="trust-item"><strong>100% Offline App Execution</strong>The Windows 11 simulator runs locally with zero telemetry, zero accounts, and zero outbound network calls.</li>
                 <li class="trust-item"><strong>SLSA Build Provenance</strong>Every release is built in GitHub Actions with verifiable attestations.</li>
                 <li class="trust-item"><strong>Defender &amp; SHA-256 Audited</strong>Scanned with Microsoft Defender and shipped with full per-file manifests.</li>
                 <li class="trust-item"><strong>Offline Diagnostic Bundler</strong>Export sanitized local crash and session logs on demand with zero telemetry.</li>

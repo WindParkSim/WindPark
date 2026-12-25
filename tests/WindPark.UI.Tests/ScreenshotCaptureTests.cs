@@ -111,6 +111,7 @@ public sealed class ScreenshotCaptureTests
     {
         Assert.Contains("TURBINE_DETAIL", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("BESS_GRID_CONTROL", CaptureDialogFactory.SupportedDialogKeys);
+        Assert.Contains("BESS_CONTROLS", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("DISPATCH_ORDER", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("FINANCIAL_REPORT", CaptureDialogFactory.SupportedDialogKeys);
         Assert.Contains("FARM_EXPANSION", CaptureDialogFactory.SupportedDialogKeys);

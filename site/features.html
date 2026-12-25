@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Google tag -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2J8LC6R"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <title>Complete Feature List | WindPark SCADA Wind Power Plant Simulation</title>
   <meta name="description" content="Explore the complete UI-organized feature list for WindPark: every SCADA control bar, annunciator alarm system, 2D site map, map-adaptive grid mimic and wallboard, 6-tab turbine console, BESS switchyard, unified CMMS work tickets, crew analytics, 4-tab plant dashboards, unified construction hub with 50+ upgrades, and eight US operating regions.">
   <meta name="keywords" content="WindPark features, wind power plant simulator features, SCADA HMI simulation, BESS energy arbitrage, LOTO safety interlocks, wind turbine OEM power curve, CMMS dispatch game, utility grid simulation, Windows 11 simulation game">
@@ -507,7 +514,7 @@
             <ul class="feature-bullets">
               <li><strong>Map-Adaptive Electrical Topology:</strong> Dynamically adapts for onshore collector networks, Virginia's Offshore Collector Substation and Subsea Export Cable, and Nevada's From-Scratch growth bays as you build out the plant.</li>
               <li><strong>Feeder-Grouped Spinning Turbines &amp; 3-Path BESS:</strong> Scales cleanly from starter sites to massive multi-feeder arrays with live individual spinning rotors, empty growth slots, hazard construction overlays, and three distinct BESS flow paths (wind charge, substation arbitrage, and backup diesel / islanded black-start).</li>
-              <li><strong>Shape-Coded Breakers &amp; Optimized 30 FPS Flows:</strong> Unmistakable flow arrows, closed-idle diamonds, open hollow squares, fault red slashes, and LOTO grey badges eliminate guesswork alongside an optimized 30 FPS directional animation engine that stays silky smooth across massive multi-feeder arrays and sustained high simulation speeds.</li>
+              <li><strong>Shape-Coded Breakers &amp; Crisp Native-DPI 30 FPS Flows:</strong> Unmistakable flow arrows, closed-idle diamonds, open hollow squares, fault red slashes, and LOTO grey badges stay razor-sharp at native display DPI and zoom scale with ClearType rendering, driven by VSync-smooth directional animations across massive multi-feeder arrays.</li>
               <li><strong>Viewport Zoom/Pan &amp; Multi-Monitor Wallboard:</strong> Zoom up to <code>300%</code> and drag-pan right inside the tab, or click <strong>Pop Out</strong> to launch an independent multi-monitor SCADA Wallboard with live clock, wind telemetry, and <code>F11</code> fullscreen mode.</li>
             </ul>
           </article>
@@ -597,7 +604,7 @@
               <ul class="feature-bullets">
                 <li><strong>Workforce Readiness Bar:</strong> Shows ready versus total on-site plant crews and average crew stamina at a glance.</li>
                 <li><strong>Fast Operational Launchers:</strong> Single-click access to <strong>Crew Status Report</strong>, <strong>Logistics &amp; Cranes</strong>, red-outlined <strong>Emergency Services (911 / USCG)</strong>, and the unified <strong>Dispatch &amp; Ticketing</strong> console.</li>
-                <li><strong>Switchyard Quick Tab:</strong> Toggle directly to quick electrical bus controls and breaker states without leaving the main console.</li>
+                <li><strong>Dispatch, Switchyard &amp; BESS Quick Tabs:</strong> Toggle directly across <strong>Dispatch</strong>, <strong>Switchyard</strong>, and <strong>BESS</strong> quick-control tabs to launch the Switchyard &amp; Auxiliary Power One-Line console or dedicated BESS Controls sub-window without leaving the main screen.</li>
               </ul>
             </article>
 
@@ -806,7 +813,7 @@
               <li><strong>Flexible Power Rating &amp; Power Boost:</strong> Derate output to extend mechanical life or engage health-gated OEM Power Boost during lucrative price spikes when hardware allows.</li>
               <li><strong>High-Wind Ride-Through (HWRT):</strong> Supported utility turbines gradually taper output through gale-force gusts instead of slamming offline abruptly at standard cut-out speed.</li>
               <li><strong>Stopped-Rotor STATCOM Support:</strong> Capable models deliver dynamic reactive voltage support to the grid even when rotors are parked in low wind, improving power factor and bus voltage stability.</li>
-              <li><strong>Yaw Wake Steering &amp; Cable Untwist:</strong> Adjust per-unit yaw offsets to deflect turbulent wakes away from downwind turbines and monitor nacelle cable twist limits.</li>
+              <li><strong>Yaw Wake Steering &amp; Staged Cable Untwist:</strong> Adjust per-unit yaw offsets to deflect turbulent wakes away from downwind turbines, monitor nacelle cable twist limits, and run safe staged spin-down, unwind, and resync sequences to untwist power cables.</li>
             </ul>
           </article>
 
@@ -819,44 +826,65 @@
               <li><strong>Blade Anti-Icing Heaters:</strong> Manage Auto, Manual, or Off heater modes on cold-climate units, balancing parasitic auxiliary draw and heater wear against rotor icing losses.</li>
               <li><strong>Active Nacelle HVAC &amp; Smoke Recirculation:</strong> Switch between fresh-air cooling and recirculated filtration during wildfire smoke or dust storms, and manage ambient thermal derates above 30 °C.</li>
               <li><strong>Storm Yaw Backup Batteries:</strong> Keep nacelles pointing safely into shifting storm winds even when grid auxiliary power fails.</li>
-              <li><strong>Predictive Oil Debris CMS &amp; Deep-Linked Retrofits:</strong> Monitor leading-indicator metallic wear particles in gearbox lubrication, track per-unit compliance overrides, jump straight into pre-filtered Construction Hub retrofits, and drill directly into each subsystem's tracked PLC/RTU modules and sensors.</li>
+              <li><strong>Predictive Oil Debris CMS, Alarms &amp; Retrofits:</strong> Monitor leading-indicator metallic wear particles in gearbox lubrication, inspect dedicated Alarms (with Hide History toggle) and Work Orders tabs, jump straight into pre-filtered Construction Hub retrofits, and drill directly into each subsystem's tracked PLC/RTU modules and sensors.</li>
             </ul>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- ZONE 07: BESS, Black-Start & Switchyard Console -->
-    <section id="zone-bess-switchyard" class="feature-zone" data-feature-zone data-zone-title="07 BESS Energy Arbitrage Black Start Switchyard PCS Mode Curtailment POI Breaker Electrical LOTO Backup Diesel Sequential Ramp In">
+    <!-- ZONE 07: Switchyard, Auxiliary Power One-Line & Dedicated BESS Controls -->
+    <section id="zone-bess-switchyard" class="feature-zone" data-feature-zone data-zone-title="07 Switchyard Auxiliary Power One Line ATS Priority 3 Mode UPS Diesel Crank Health Control Power BES-AUX BESS Energy Arbitrage Black Start PCS Mode Curtailment POI Breaker Electrical LOTO Sequential Ramp In">
       <div class="container">
         <div class="zone-header">
           <div class="zone-header-copy">
-            <div class="section-index">UI Zone 07 // BESS Energy Arbitrage, Black-Start &amp; Switchyard Console</div>
-            <h2>Modular Battery Storage, Automated Arbitrage, High-Voltage Switchgear, and Black-Start</h2>
+            <div class="section-index">UI Zone 07 // Switchyard, Auxiliary Power One-Line &amp; BESS Controls</div>
+            <h2>Interactive Switchyard One-Line, Auxiliary Power Transfer, and Dedicated BESS Console</h2>
             <p>
-              Take full electrical command of your Battery Energy Storage System (BESS), Power Conversion System (PCS), station auxiliary bus, backup diesel generator, and high-voltage isolation breakers.
+              Command your substation, auxiliary power transfer bus, backup diesel generator, high-voltage isolation breakers, and modular Battery Energy Storage System (BESS) through two focused electrical control consoles.
             </p>
           </div>
         </div>
 
-        <div class="zone-shot-banner">
+        <div class="feature-cards feature-cards--two" style="margin-bottom: 24px;">
           <figure class="shot-frame" style="margin: 0;">
             <div class="shot-bar">
               <span class="shot-bar-label">
-                <span class="shot-bar-pill">ELECTRICAL CONSOLE</span>
-                <span>BESS PCS MODES, AUTO-ARBITRAGE RULES, AUXILIARY BUS &amp; SWITCHYARD LOTO</span>
+                <span class="shot-bar-pill">SWITCHYARD &amp; AUX</span>
+                <span>LIVE ONE-LINE, ATS MODES &amp; CONTROL POWER</span>
               </span>
-              <span>Click to inspect</span>
+              <span>Zoom</span>
             </div>
             <button
               type="button"
               class="shot-trigger"
               data-lightbox-src="assets/images/dialog-bess-switchgear.webp"
-              data-lightbox-title="BESS Energy Arbitrage, Black-Start & Switchyard Console"
-              data-lightbox-caption="Configure PCS operating modes, automated $/MWh charge and discharge arbitrage thresholds, POI export caps, economic curtailment floors, 125V UPS/diesel/islanded aux bus switching, and electrical LOTO switchgear."
-              aria-label="Inspect BESS and Switchyard Console screenshot at full resolution"
+              data-lightbox-title="Switchyard & Auxiliary Power One-Line Console"
+              data-lightbox-caption="Interactive electrical one-line diagram with active green, standby yellow, and float-charge blue pips, 5 Hero KPI tiles including diesel starter battery crank-health voltage, 6 ATS transfer modes, 3-mode UPS/GEN controls, sensor-verified breaker control-power lamps, and electrical LOTO."
+              aria-label="Inspect Switchyard and Auxiliary Power One-Line Console screenshot at full resolution"
             >
-              <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark BESS Energy Arbitrage, Black-Start and Switchyard Console showing PCS modes, EMS arbitrage rules, curtailment limits, backup diesel bus, and substation switchgear LOTO." width="964" height="661" loading="lazy">
+              <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power Console showing live electrical one-line diagram, 5 hero KPI tiles, directional power-flow pips, 6 ATS transfer mode buttons, and 3-mode UPS and diesel controls." width="1124" height="721" loading="lazy">
+              <span class="shot-zoom-hint">Click to zoom</span>
+            </button>
+          </figure>
+
+          <figure class="shot-frame" style="margin: 0;">
+            <div class="shot-bar">
+              <span class="shot-bar-label">
+                <span class="shot-bar-pill">BESS CONTROLS</span>
+                <span>EMS ARBITRAGE RULES &amp; LFP RACK TELEMETRY</span>
+              </span>
+              <span>Zoom</span>
+            </div>
+            <button
+              type="button"
+              class="shot-trigger"
+              data-lightbox-src="assets/images/dialog-bess-controls.webp"
+              data-lightbox-title="Dedicated BESS Controls, EMS Arbitrage & LFP Rack Console"
+              data-lightbox-caption="Dedicated battery storage console displaying rated MW/MWh capacity, live SoC/SoH, thermal and off-gas safety status, automated $/MWh arbitrage thresholds, and individual LFP rack telemetry."
+              aria-label="Inspect Dedicated BESS Controls and Arbitrage Console screenshot at full resolution"
+            >
+              <img src="assets/images/dialog-bess-controls.webp" alt="WindPark BESS Energy Storage and Arbitrage Console showing rated capacity, State-of-Charge, thermal KPIs, EMS auto-arbitrage thresholds, and commissioned LFP battery rack telemetry." width="924" height="641" loading="lazy">
               <span class="shot-zoom-hint">Click to zoom</span>
             </button>
           </figure>
@@ -865,37 +893,37 @@
         <div class="feature-cards">
           <article class="feature-card" data-feature-card>
             <div class="feature-card-head">
-              <h3>BESS PCS Modes &amp; EMS Arbitrage</h3>
+              <h3>Switchyard One-Line, ATS Priority &amp; Aux Controls</h3>
+              <span class="feature-tag">AUX BUS</span>
+            </div>
+            <ul class="feature-bullets">
+              <li><strong>Interactive Electrical One-Line &amp; Color-Coded Pips:</strong> Click any breaker block to jump to its control row while watching active ATS power feeds (green), energized standby feeds (yellow), UPS float charging (blue), and glowing sensor-verified control-power LED lamps.</li>
+              <li><strong>6 ATS Modes &amp; Strict Auto Priority:</strong> Automatically selects the healthiest available auxiliary source in <code>Grid &rarr; BESS &rarr; Diesel &rarr; UPS</code> order, with manual overrides (<code>Grid</code>, <code>Diesel</code>, <code>BESS</code>, <code>UPS</code>, <code>Off</code>), 3-mode UPS/GEN controls, and color-coded diesel starter battery crank-health voltage.</li>
+              <li><strong>Buildable Aux Assets &amp; Zero-Crew Recovery:</strong> Construct 125 V UPS, ATS, and backup diesel units on greenfield sites, isolate the battery auxiliary tap via <code>BES-AUX</code>, and recover from total dark blackouts with 0 V virtual LOTO and OEM diesel service.</li>
+            </ul>
+          </article>
+
+          <article class="feature-card" data-feature-card>
+            <div class="feature-card-head">
+              <h3>Dedicated BESS Controls &amp; EMS Arbitrage</h3>
               <span class="feature-tag">STORAGE</span>
             </div>
             <ul class="feature-bullets">
-              <li><strong>Interlocked PCS Operating Modes:</strong> Switch cleanly between <code>AUTO_PLANT_BALANCE</code>, manual Charge, manual Discharge, and Standby (safely interlocked during islanded operation or electrical isolation) with live State-of-Charge, State-of-Health, and thermal rack monitoring.</li>
-              <li><strong>Automated Price Arbitrage Rules:</strong> Configure wholesale $/MWh charge ceilings (including charging from the grid during negative pricing) and peak discharge floors while protecting a minimum reserve State-of-Charge.</li>
-              <li><strong>Modular Rack Scaling &amp; Safety Sensors:</strong> Track cycle degradation across installed LFP battery racks, expand storage bays, and upgrade thermal chillers or early off-gas runaway detection.</li>
+              <li><strong>Interlocked PCS Modes &amp; Islanded Black-Start:</strong> Command <code>AUTO_PLANT_BALANCE</code>, manual Charge, manual Discharge, Standby, or Islanded Black-Start with live State-of-Charge, State-of-Health, cell delta-V, coolant, and off-gas telemetry across every LFP rack.</li>
+              <li><strong>Automated $/MWh Arbitrage Rules:</strong> Configure wholesale charge ceilings (including negative overnight pricing) and peak discharge floors while protecting a minimum reserve State-of-Charge at 89% round-trip efficiency.</li>
+              <li><strong>Automatic Charge-Source Selection:</strong> Internal BESS charge logic automatically draws from the Substation first when energized and falls back to the backup diesel generator when the substation is isolated or unavailable.</li>
             </ul>
           </article>
 
           <article class="feature-card" data-feature-card>
             <div class="feature-card-head">
-              <h3>POI Export Caps &amp; Economic Curtailment</h3>
+              <h3>High-Voltage Switchgear, POI Caps &amp; Curtailment</h3>
               <span class="feature-tag">GRID PPC</span>
             </div>
             <ul class="feature-bullets">
-              <li><strong>Manual POI Export Limits:</strong> Dial in an exact megawatt cap at the 138 kV Point of Interconnection to manage congestion, protect warm transformers, or match contracted output.</li>
-              <li><strong>Automatic $/MWh Cutoff Floor:</strong> Set an economic curtailment price floor so the Plant Power Controller automatically throttles exports whenever spot prices dip below profitable margins.</li>
-              <li><strong>Utility AGC Dispatch Tracking:</strong> Monitor live transmission system operator curtailment orders alongside your own operator-set caps.</li>
-            </ul>
-          </article>
-
-          <article class="feature-card" data-feature-card>
-            <div class="feature-card-head">
-              <h3>Switchgear, Diesel Transfer &amp; Black-Start</h3>
-              <span class="feature-tag">ISOLATION</span>
-            </div>
-            <ul class="feature-bullets">
-              <li><strong>Granular Breakers &amp; Electrical LOTO:</strong> Open and apply electrical Lock-Out / Tag-Out independently to the 138 kV POI breaker, main substation transformer, BESS yard, or any individual medium-voltage collector feeder (<code>FDR-001</code> through <code>FDR-008</code>).</li>
-              <li><strong>Realistic Diesel Spool-Up &amp; Islanded BESS:</strong> Keep critical 125V DC UPS and SCADA telemetry alive during regional utility blackouts with automatic transfer switching, diesel spool-up transfer, islanded BESS charging, and automatic diesel shutdown once BESS assumes islanded load.</li>
-              <li><strong>Clean Grid Return &amp; Sequential Ramp-In:</strong> Resynchronize smoothly when utility power returns and step feeders back online with a dedicated <strong>Sequential Ramp-In</strong> control.</li>
+              <li><strong>Granular Breakers &amp; 2-Step Electrical LOTO:</strong> Open and apply electrical Lock-Out / Tag-Out independently to the 138 kV POI breaker, main transformer, BESS yard, <code>BES-AUX</code> isolator, or any medium-voltage collector feeder (<code>FDR-001</code> through <code>FDR-008</code>).</li>
+              <li><strong>Manual POI Export Caps &amp; Economic Floors:</strong> Dial in an exact megawatt ceiling at the 138 kV Point of Interconnection or set an automatic $/MWh economic curtailment floor alongside utility AGC dispatch tracking.</li>
+              <li><strong>Clean Grid Return &amp; Sequential Ramp-In:</strong> Resynchronize smoothly after regional outages and stage collector feeders back online with a dedicated <strong>Sequential Ramp-In</strong> control.</li>
             </ul>
           </article>
         </div>
@@ -1203,9 +1231,9 @@
               <span class="feature-tag">HUB</span>
             </div>
             <ul class="feature-bullets">
-              <li><strong>Six System Tabs:</strong> Organize every capital build and retrofit across <strong>Substation</strong>, <strong>BESS</strong>, <strong>Turbines</strong>, <strong>Workforce</strong>, <strong>Plant</strong>, and <strong>HQ</strong> with subgroup chips and clear prerequisites.</li>
+              <li><strong>Active Projects First &amp; System Tabs:</strong> Opens directly on your <strong>Active Projects</strong> queue (showing live stages and LOTO gate holds) alongside <strong>Turbines</strong>, <strong>Substation &amp; Grid</strong>, <strong>BESS</strong>, <strong>Workforce &amp; Bay</strong>, <strong>Plant &amp; Access</strong>, and <strong>Admin HQ</strong> tabs.</li>
               <li><strong>Interactive Turbine Retrofit Matrix:</strong> Compare installed vs. available OEM hardware retrofits across your entire turbine fleet in one crisp pin matrix, and launch upgrades straight from any unit.</li>
-              <li><strong>Live Active Construction Tracker:</strong> Monitor active multi-phase work orders, completion percentages, LOTO gate holds, and jump directly to linked tickets with clickable <code>WO</code> badges.</li>
+              <li><strong>Buildable Aux Assets &amp; Safe Handover:</strong> Commission 125 V UPS, ATS, and backup diesel auxiliary assets alongside major substation tiers, with contractor-installed circuits and turbines handed over safely open and in LOTO.</li>
             </ul>
           </article>
 
