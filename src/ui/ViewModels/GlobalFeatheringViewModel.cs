@@ -49,6 +49,9 @@ public sealed class FleetFeatheringRow : ObservableBase
     private bool _suppressDispatch;
 
     private bool _isEditable = true;
+    private bool _isYawEditable = true;
+    private string _pitchDisabledToolTip = string.Empty;
+    private string _yawDisabledToolTip = string.Empty;
     private bool _isTransitioning;
     private bool _isMixedState;
     private string _activeAlgoDisplayName = string.Empty;
@@ -190,6 +193,33 @@ public sealed class FleetFeatheringRow : ObservableBase
         }
     }
 
+    public bool IsYawEditable
+    {
+        get => _isYawEditable;
+        private set
+        {
+            if (SetProperty(ref _isYawEditable, value))
+            {
+                OnPropertyChanged(nameof(YawSteerSummary));
+            }
+        }
+    }
+
+    public string PitchDisabledToolTip
+    {
+        get => _pitchDisabledToolTip;
+        private set => SetProperty(ref _pitchDisabledToolTip, value);
+    }
+
+    public string YawDisabledToolTip
+    {
+        get => _yawDisabledToolTip;
+        private set => SetProperty(ref _yawDisabledToolTip, value);
+    }
+
+    public string PitchSkipBucket { get; private set; } = string.Empty;
+    public string YawSkipBucket { get; private set; } = string.Empty;
+
     public bool IsTransitioning
     {
         get => _isTransitioning;
@@ -277,6 +307,9 @@ public sealed class FleetFeatheringRow : ObservableBase
             UpdateMasterSelections(null, null);
             SetMixedState(true);
             IsEditable = false;
+            IsYawEditable = false;
+            PitchDisabledToolTip = "No turbines commissioned.";
+            YawDisabledToolTip = "No turbines commissioned.";
             IsTransitioning = false;
             ActiveAlgoDisplayName = "NO TURBINES";
             ActiveAlgoStateSubtext = "Build units via Construction...";
@@ -289,14 +322,23 @@ public sealed class FleetFeatheringRow : ObservableBase
             UpdateMasterSelections(null, null);
             SetMixedState(true);
             IsEditable = false;
+            IsYawEditable = false;
+            PitchDisabledToolTip = "All turbines are currently locked or in transition.";
+            YawDisabledToolTip = "All turbines are currently locked, parked, or in transition.";
             IsTransitioning = false;
             ActiveAlgoDisplayName = "ALL UNITS LOCKED";
-            ActiveAlgoStateSubtext = "LOTO or E-Stop active on all units";
+            ActiveAlgoStateSubtext = "LOTO, Hard Lock, or transition active";
             ActiveAlgoBrush = LotoGreyBrush;
             return;
         }
 
         IsEditable = true;
+        int yawEditableCount = memberRows.Count(static r => r.IsYawEditable);
+        IsYawEditable = yawEditableCount > 0;
+        PitchDisabledToolTip = "Select target blade pitch program for all eligible turbines.";
+        YawDisabledToolTip = IsYawEditable
+            ? "Select target yaw wake-steering offset for all eligible running turbines."
+            : "All turbines are currently parked, locked, or in transition.";
         var distinctAlgos = editable.Select(static r => r.CurrentIntendedAlgorithm).Distinct().ToList();
         var distinctYaws = editable.Select(static r => SnapYawChoice(r.CurrentIntendedYawOffsetDeg)).Distinct().ToList();
         int slewingCount = editable.Count(static r => r.IsTransitioning);
@@ -367,10 +409,28 @@ public sealed class FleetFeatheringRow : ObservableBase
         }
     }
 
-    public void SyncFromUnit(TurbineUnitState unit)
+    public void SyncFromUnit(
+        TurbineUnitState unit,
+        ConstructionProjectRecord? activeConstruction = null,
+        bool stationAuxDeEnergized = false,
+        bool? pendingLotoLocked = null)
     {
-        bool isLoto = unit.LotoLocked || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
-        IsEditable = !unit.EmergencyStopLockout && !isLoto;
+        var eval = TurbineSupervisoryEligibility.Evaluate(
+            unit,
+            activeConstruction,
+            pendingLotoLocked: pendingLotoLocked,
+            stationAuxDeEnergized: stationAuxDeEnergized);
+        bool isLoto = eval.IsLotoLocked;
+        IsEditable = eval.CanChangePitchProfile;
+        IsYawEditable = eval.CanChangeYawOffset;
+        PitchDisabledToolTip = eval.CanChangePitchProfile
+            ? "Select target blade pitch program (updates immediately; slews physically over time)."
+            : eval.PitchProfileDisabledReason;
+        YawDisabledToolTip = eval.CanChangeYawOffset
+            ? "Select target yaw wake-steering offset (-15 to +15 degrees)."
+            : eval.YawOffsetDisabledReason;
+        PitchSkipBucket = eval.PitchProfileSkipBucket;
+        YawSkipBucket = eval.YawOffsetSkipBucket;
         SetMixedState(false);
 
         if (_pendingTargetAlgorithm.HasValue
@@ -422,7 +482,14 @@ public sealed class FleetFeatheringRow : ObservableBase
         _suppressDispatch = false;
 
         var spec = PitchAlgorithmCatalog.Get(displayedAlgo);
-        if (unit.EmergencyStopLockout)
+        if (eval.IsUnderConstruction)
+        {
+            IsTransitioning = false;
+            ActiveAlgoDisplayName = "UNDER CONSTRUCTION";
+            ActiveAlgoStateSubtext = "Not yet commissioned";
+            ActiveAlgoBrush = LotoGreyBrush;
+        }
+        else if (unit.EmergencyStopLockout || eval.IsHardLocked)
         {
             IsTransitioning = false;
             ActiveAlgoDisplayName = "EMERGENCY LOCKOUT";
@@ -434,6 +501,13 @@ public sealed class FleetFeatheringRow : ObservableBase
             IsTransitioning = false;
             ActiveAlgoDisplayName = "LOTO (LOCKED OUT)";
             ActiveAlgoStateSubtext = $"Stored: {spec.ShortBadge}";
+            ActiveAlgoBrush = LotoGreyBrush;
+        }
+        else if (!eval.CanChangePitchProfile && !string.IsNullOrWhiteSpace(eval.PitchProfileSkipBucket))
+        {
+            IsTransitioning = TurbineLockoutPolicy.IsInActiveTransition(unit);
+            ActiveAlgoDisplayName = spec.DisplayName;
+            ActiveAlgoStateSubtext = $"LOCKED ({eval.PitchProfileSkipBucket.ToUpperInvariant()})";
             ActiveAlgoBrush = LotoGreyBrush;
         }
         else if (actuating)
@@ -617,8 +691,11 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
     private bool _iceExclusionActive;
     private bool? _pendingIceExclusion;
     private BladeHeaterMode? _pendingFleetHeaterMode;
+    private HashSet<string> _pendingFleetHeaterTargetIds = new(StringComparer.OrdinalIgnoreCase);
     private HvacRecirculationMode? _pendingFleetHvacMode;
+    private HashSet<string> _pendingFleetHvacTargetIds = new(StringComparer.OrdinalIgnoreCase);
     private HvacCoolingMode? _pendingFleetHvacCoolingMode;
+    private HashSet<string> _pendingFleetHvacCoolTargetIds = new(StringComparer.OrdinalIgnoreCase);
     private WildlifeCurtailmentPolicy? _pendingWildlifePolicy;
     private static readonly Brush PolicyNominalBrush = FreezePolicy(Color.FromRgb(45, 212, 191));
     private static readonly Brush PolicyWarningBrush = FreezePolicy(Color.FromRgb(250, 204, 21));
@@ -715,9 +792,21 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         int heatersActiveCount = turbines.Count(static t => t.SafeTelemetry.HeatersActive);
         int icedCount = turbines.Count(static t => t.BladeIceAccumulationPct >= 5.0);
         double totalHeaterKw = turbines.Sum(static t => t.BladeHeaterDrawMw) * 1000.0;
-        if (_pendingFleetHeaterMode.HasValue && turbines.All(t => t.BladeHeaterMode == _pendingFleetHeaterMode.Value))
+        if (_pendingFleetHeaterMode.HasValue)
         {
-            _pendingFleetHeaterMode = null;
+            bool allDone = _pendingFleetHeaterTargetIds.Count == 0
+                || _pendingFleetHeaterTargetIds.All(id =>
+                {
+                    var u = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, id, StringComparison.OrdinalIgnoreCase));
+                    return u is null
+                        || u.BladeHeaterMode == _pendingFleetHeaterMode.Value
+                        || !TurbineSupervisoryEligibility.Evaluate(u, snapshot.WorkEmergency.ActiveConstructionProject, stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED).CanControlThermalAux;
+                });
+            if (allDone)
+            {
+                _pendingFleetHeaterMode = null;
+                _pendingFleetHeaterTargetIds.Clear();
+            }
         }
         string modeSummary = _pendingFleetHeaterMode.HasValue
             ? $"PENDING → {_pendingFleetHeaterMode.Value}"
@@ -729,13 +818,37 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             $"Fleet Blade Heaters: {modeSummary}  •  Active: {heatersActiveCount}/{turbines.Count} ({totalHeaterKw:F0} kW draw)  •  " +
             $"Iced Rotors (>=5%): {icedCount}  •  Ice-Throw Exclusion: {(effExcl ? "ENGAGED" : "CLEAR")}";
 
-        if (_pendingFleetHvacMode.HasValue && turbines.All(t => t.HvacRecirculationMode == _pendingFleetHvacMode.Value))
+        if (_pendingFleetHvacMode.HasValue)
         {
-            _pendingFleetHvacMode = null;
+            bool allDone = _pendingFleetHvacTargetIds.Count == 0
+                || _pendingFleetHvacTargetIds.All(id =>
+                {
+                    var u = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, id, StringComparison.OrdinalIgnoreCase));
+                    return u is null
+                        || u.HvacRecirculationMode == _pendingFleetHvacMode.Value
+                        || !TurbineSupervisoryEligibility.Evaluate(u, snapshot.WorkEmergency.ActiveConstructionProject, stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED).CanControlThermalAux;
+                });
+            if (allDone)
+            {
+                _pendingFleetHvacMode = null;
+                _pendingFleetHvacTargetIds.Clear();
+            }
         }
-        if (_pendingFleetHvacCoolingMode.HasValue && turbines.All(t => t.HvacCoolingMode == _pendingFleetHvacCoolingMode.Value))
+        if (_pendingFleetHvacCoolingMode.HasValue)
         {
-            _pendingFleetHvacCoolingMode = null;
+            bool allDone = _pendingFleetHvacCoolTargetIds.Count == 0
+                || _pendingFleetHvacCoolTargetIds.All(id =>
+                {
+                    var u = turbines.FirstOrDefault(t => string.Equals(t.TurbineId, id, StringComparison.OrdinalIgnoreCase));
+                    return u is null
+                        || u.HvacCoolingMode == _pendingFleetHvacCoolingMode.Value
+                        || !TurbineSupervisoryEligibility.Evaluate(u, snapshot.WorkEmergency.ActiveConstructionProject, stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED).CanControlThermalAux;
+                });
+            if (allDone)
+            {
+                _pendingFleetHvacCoolingMode = null;
+                _pendingFleetHvacCoolTargetIds.Clear();
+            }
         }
         string hvacModeSummary = _pendingFleetHvacMode.HasValue
             ? $"PENDING → {_pendingFleetHvacMode.Value}"
@@ -848,12 +961,16 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
         RefreshFleetSupervisoryState(snapshot);
 
+        var activeProj = snapshot.WorkEmergency.ActiveConstructionProject;
+        bool auxDead = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         if (FleetRows.Count != turbines.Count)
         {
             FleetRows.Clear();
             foreach (var t in turbines)
             {
-                FleetRows.Add(new FleetFeatheringRow(t, DispatchTurbineAlgorithm, DispatchTurbineYawOffset));
+                var row = new FleetFeatheringRow(t, DispatchTurbineAlgorithm, DispatchTurbineYawOffset);
+                row.SyncFromUnit(t, activeProj, auxDead, ResolvePendingLoto(t));
+                FleetRows.Add(row);
             }
             FleetMasterRow.SyncFromFleet(FleetRows);
             return;
@@ -862,20 +979,59 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         // Update rows IN PLACE so open ComboBoxes and blinking animations never stutter or reset!
         for (int i = 0; i < turbines.Count; i++)
         {
-            FleetRows[i].SyncFromUnit(turbines[i]);
+            FleetRows[i].SyncFromUnit(turbines[i], activeProj, auxDead, ResolvePendingLoto(turbines[i]));
         }
         FleetMasterRow.SyncFromFleet(FleetRows);
+    }
+
+    private bool? ResolvePendingLoto(TurbineUnitState unit)
+    {
+        if (_pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl))
+        {
+            return pl;
+        }
+        if (_session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+            && lotoAct is not null)
+        {
+            return lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+        }
+        return null;
+    }
+
+    private Dictionary<string, bool> BuildMergedPendingLoto(IReadOnlyList<TurbineUnitState> turbines)
+    {
+        var merged = new Dictionary<string, bool>(_pendingFleetLoto, StringComparer.OrdinalIgnoreCase);
+        foreach (var unit in turbines)
+        {
+            if (!merged.ContainsKey(unit.TurbineId)
+                && _session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+                && lotoAct is not null)
+            {
+                merged[unit.TurbineId] = lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+            }
+        }
+        return merged;
+    }
+
+    private static string FormatSkipReasons(Dictionary<string, int> counts)
+    {
+        if (counts.Count == 0) return string.Empty;
+        return string.Join(", ", counts
+            .OrderByDescending(static kv => kv.Value)
+            .ThenBy(static kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(static kv => $"{kv.Value} {kv.Key}"));
     }
 
     private void DispatchFleetAlgorithm(PitchFeatherAlgorithm algo)
     {
         int ordered = 0;
-        int skipped = 0;
+        var skippedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in FleetRows)
         {
             if (!row.IsEditable)
             {
-                skipped++;
+                string bucket = string.IsNullOrWhiteSpace(row.PitchSkipBucket) ? "locked" : row.PitchSkipBucket;
+                skippedCounts[bucket] = skippedCounts.TryGetValue(bucket, out int c) ? c + 1 : 1;
                 continue;
             }
             if (row.CurrentIntendedAlgorithm != algo)
@@ -888,20 +1044,22 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
         FleetMasterRow.SyncFromFleet(FleetRows);
         var spec = PitchAlgorithmCatalog.Get(algo);
+        int skipped = skippedCounts.Values.Sum();
         StatusMessage = skipped > 0
-            ? $"Ordered TUR-000 (All Units) feathering → '{spec.DisplayName}' across {ordered} active turbine(s) ({skipped} locked/LOTO skipped)."
-            : $"Ordered TUR-000 (All Units) feathering → '{spec.DisplayName}' across all {ordered} active turbine(s).";
+            ? $"Ordered TUR-000 (All Units) feathering -> '{spec.DisplayName}' across {ordered} eligible turbine(s) ({skipped} skipped: {FormatSkipReasons(skippedCounts)})."
+            : $"Ordered TUR-000 (All Units) feathering -> '{spec.DisplayName}' across all {ordered} eligible turbine(s).";
     }
 
     private void DispatchFleetYawOffset(double offsetDeg)
     {
         int ordered = 0;
-        int skipped = 0;
+        var skippedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in FleetRows)
         {
-            if (!row.IsEditable)
+            if (!row.IsYawEditable)
             {
-                skipped++;
+                string bucket = string.IsNullOrWhiteSpace(row.YawSkipBucket) ? "locked" : row.YawSkipBucket;
+                skippedCounts[bucket] = skippedCounts.TryGetValue(bucket, out int c) ? c + 1 : 1;
                 continue;
             }
             row.BeginOptimisticYawOffset(offsetDeg);
@@ -910,9 +1068,10 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         }
 
         FleetMasterRow.SyncFromFleet(FleetRows);
+        int skipped = skippedCounts.Values.Sum();
         StatusMessage = skipped > 0
-            ? $"Ordered TUR-000 (All Units) yaw steer → {offsetDeg:+0;-0;0}° across {ordered} active turbine(s) ({skipped} locked/LOTO skipped)."
-            : $"Ordered TUR-000 (All Units) yaw steer → {offsetDeg:+0;-0;0}° across all {ordered} active turbine(s).";
+            ? $"Ordered TUR-000 (All Units) yaw steer -> {offsetDeg:+0;-0;0}° across {ordered} eligible turbine(s) ({skipped} skipped: {FormatSkipReasons(skippedCounts)})."
+            : $"Ordered TUR-000 (All Units) yaw steer -> {offsetDeg:+0;-0;0}° across all {ordered} eligible turbine(s).";
     }
 
     private CommandValidationResult SubmitTurbineAlgorithmCommand(string turbineId, PitchFeatherAlgorithm algo) =>
@@ -997,51 +1156,81 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         bool isOemDefault = SelectedProfile.IsBuiltIn
             || FeatheringProfileStore.IsReservedBuiltInName(SelectedProfile.ProfileName);
 
-        int applied = 0;
+        int appliedPitch = 0;
+        int appliedYaw = 0;
+        int skippedPitch = 0;
+        int skippedYaw = 0;
         foreach (var row in FleetRows)
         {
-            if (!row.IsEditable) continue;
-
             if (isOemDefault)
             {
-                if (row.CurrentIntendedAlgorithm != PitchFeatherAlgorithm.BALANCED_NOMINAL)
+                if (row.IsEditable)
                 {
-                    row.BeginOptimisticTransition(PitchFeatherAlgorithm.BALANCED_NOMINAL);
+                    if (row.CurrentIntendedAlgorithm != PitchFeatherAlgorithm.BALANCED_NOMINAL)
+                    {
+                        row.BeginOptimisticTransition(PitchFeatherAlgorithm.BALANCED_NOMINAL);
+                    }
+                    SubmitTurbineAlgorithmCommand(row.TurbineId, PitchFeatherAlgorithm.BALANCED_NOMINAL);
+                    appliedPitch++;
                 }
-                SubmitTurbineAlgorithmCommand(row.TurbineId, PitchFeatherAlgorithm.BALANCED_NOMINAL);
+                else
+                {
+                    skippedPitch++;
+                }
 
-                if (Math.Abs(row.CurrentIntendedYawOffsetDeg) >= 0.01)
+                if (row.IsYawEditable)
                 {
-                    row.BeginOptimisticYawOffset(0.0);
+                    if (Math.Abs(row.CurrentIntendedYawOffsetDeg) >= 0.01)
+                    {
+                        row.BeginOptimisticYawOffset(0.0);
+                    }
+                    SubmitTurbineYawOffsetCommand(row.TurbineId, 0.0);
+                    appliedYaw++;
                 }
-                SubmitTurbineYawOffsetCommand(row.TurbineId, 0.0);
-                applied++;
+                else
+                {
+                    skippedYaw++;
+                }
                 continue;
             }
 
-            if (SelectedProfile.TurbineAlgorithms.TryGetValue(row.TurbineId, out var algo))
+            if (row.IsEditable && SelectedProfile.TurbineAlgorithms.TryGetValue(row.TurbineId, out var algo))
             {
                 if (row.CurrentIntendedAlgorithm != algo)
                 {
                     row.BeginOptimisticTransition(algo);
                 }
                 SubmitTurbineAlgorithmCommand(row.TurbineId, algo);
-                applied++;
+                appliedPitch++;
+            }
+            else if (!row.IsEditable)
+            {
+                skippedPitch++;
             }
 
             double targetYaw = SelectedProfile.TurbineYawOffsetsDeg is not null
                 && SelectedProfile.TurbineYawOffsetsDeg.TryGetValue(row.TurbineId, out var savedYaw)
                 ? savedYaw
                 : 0.0;
-            if (Math.Abs(row.CurrentIntendedYawOffsetDeg - targetYaw) >= 0.01)
+            if (row.IsYawEditable)
             {
-                row.BeginOptimisticYawOffset(targetYaw);
-                SubmitTurbineYawOffsetCommand(row.TurbineId, targetYaw);
+                if (Math.Abs(row.CurrentIntendedYawOffsetDeg - targetYaw) >= 0.01)
+                {
+                    row.BeginOptimisticYawOffset(targetYaw);
+                    SubmitTurbineYawOffsetCommand(row.TurbineId, targetYaw);
+                }
+                appliedYaw++;
+            }
+            else
+            {
+                skippedYaw++;
             }
         }
 
         FleetMasterRow.SyncFromFleet(FleetRows);
-        StatusMessage = $"Command queued: Profile '{SelectedProfile.ProfileName}' applied to {applied} active turbine(s).";
+        StatusMessage = (skippedPitch > 0 || skippedYaw > 0)
+            ? $"Command queued: Profile '{SelectedProfile.ProfileName}' applied ({appliedPitch} pitch, {appliedYaw} yaw; skipped {skippedPitch} pitch / {skippedYaw} yaw ineligible)."
+            : $"Command queued: Profile '{SelectedProfile.ProfileName}' applied to {appliedPitch} eligible turbine(s).";
     }
 
     private void DeleteSelectedProfile()
@@ -1080,24 +1269,57 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"gfeath-heat-{Interlocked.Increment(ref _cmdSeq)}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: null,
-            CommandType: CommandType.SET_TURBINE_BLADE_HEATER_MODE,
-            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+        var snap = _session.CurrentSnapshot;
+        var activeProj = snap.WorkEmergency.ActiveConstructionProject;
+        bool auxDead = snap.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        var targetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var skippedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        string? lastRejection = null;
 
-        if (res.IsValid)
+        foreach (var unit in snap.TurbineFleet.Turbines)
+        {
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
+            if (!eval.CanControlThermalAux)
+            {
+                string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
+                skippedCounts[bucket] = skippedCounts.TryGetValue(bucket, out int c) ? c + 1 : 1;
+                continue;
+            }
+
+            var res = _session.SubmitAction(new CommandEnvelope(
+                CommandId: $"gfeath-heat-{Interlocked.Increment(ref _cmdSeq)}",
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: unit.TurbineId,
+                CommandType: CommandType.SET_TURBINE_BLADE_HEATER_MODE,
+                Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+            if (res.IsValid)
+            {
+                targetIds.Add(unit.TurbineId);
+            }
+            else
+            {
+                lastRejection = res.RejectionReason;
+            }
+        }
+
+        int skipped = skippedCounts.Values.Sum();
+        if (targetIds.Count > 0)
         {
             _pendingFleetHeaterMode = parsed;
-            StatusMessage = $"Ordered fleet-wide Blade Heater policy → {parsed} across all turbines.";
+            _pendingFleetHeaterTargetIds = targetIds;
+            StatusMessage = skipped > 0
+                ? $"Ordered Blade Heater policy -> {parsed} across {targetIds.Count} eligible turbine(s) ({skipped} skipped: {FormatSkipReasons(skippedCounts)})."
+                : $"Ordered fleet-wide Blade Heater policy -> {parsed} across all {targetIds.Count} eligible turbine(s).";
             ApplySnapshot(_session.CurrentSnapshot);
         }
         else
         {
-            StatusMessage = res.RejectionReason ?? "Blade heater command rejected.";
+            StatusMessage = skipped > 0
+                ? $"Blade Heater command skipped all {skipped} turbine(s) ({FormatSkipReasons(skippedCounts)})."
+                : (lastRejection ?? "Blade heater command rejected.");
         }
     }
 
@@ -1139,26 +1361,57 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"gfeath-hvac-{Interlocked.Increment(ref _cmdSeq)}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: null,
-            CommandType: CommandType.SET_TURBINE_HVAC_MODE,
-            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+        var snap = _session.CurrentSnapshot;
+        var activeProj = snap.WorkEmergency.ActiveConstructionProject;
+        bool auxDead = snap.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        var targetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var skippedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        string? lastRejection = null;
 
-        if (res.IsValid)
+        foreach (var unit in snap.TurbineFleet.Turbines)
+        {
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
+            if (!eval.CanControlThermalAux)
+            {
+                string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
+                skippedCounts[bucket] = skippedCounts.TryGetValue(bucket, out int c) ? c + 1 : 1;
+                continue;
+            }
+
+            var res = _session.SubmitAction(new CommandEnvelope(
+                CommandId: $"gfeath-hvac-{Interlocked.Increment(ref _cmdSeq)}",
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: unit.TurbineId,
+                CommandType: CommandType.SET_TURBINE_HVAC_MODE,
+                Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+            if (res.IsValid)
+            {
+                targetIds.Add(unit.TurbineId);
+            }
+            else
+            {
+                lastRejection = res.RejectionReason;
+            }
+        }
+
+        int skipped = skippedCounts.Values.Sum();
+        if (targetIds.Count > 0)
         {
             _pendingFleetHvacMode = parsed;
-            StatusMessage = parsed == HvacRecirculationMode.SMOKE_RECIRC
-                ? "Ordered fleet-wide Nacelle HVAC → SMOKE_RECIRC (-80% particulate fouling, +6.5°C internal offset)."
-                : "Ordered fleet-wide Nacelle HVAC → FRESH_AIR (nominal external cooling).";
+            _pendingFleetHvacTargetIds = targetIds;
+            StatusMessage = skipped > 0
+                ? $"Ordered Nacelle HVAC -> {parsed} across {targetIds.Count} eligible turbine(s) ({skipped} skipped: {FormatSkipReasons(skippedCounts)})."
+                : $"Ordered fleet-wide Nacelle HVAC -> {parsed} across all {targetIds.Count} eligible turbine(s).";
             ApplySnapshot(_session.CurrentSnapshot);
         }
         else
         {
-            StatusMessage = res.RejectionReason ?? "HVAC mode command rejected.";
+            StatusMessage = skipped > 0
+                ? $"Nacelle HVAC command skipped all {skipped} turbine(s) ({FormatSkipReasons(skippedCounts)})."
+                : (lastRejection ?? "HVAC mode command rejected.");
         }
     }
 
@@ -1169,26 +1422,57 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             return;
         }
 
-        var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"gfeath-hvac-cool-{Interlocked.Increment(ref _cmdSeq)}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: null,
-            CommandType: CommandType.SET_TURBINE_HVAC_COOLING_MODE,
-            Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+        var snap = _session.CurrentSnapshot;
+        var activeProj = snap.WorkEmergency.ActiveConstructionProject;
+        bool auxDead = snap.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        var targetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var skippedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        string? lastRejection = null;
 
-        if (res.IsValid)
+        foreach (var unit in snap.TurbineFleet.Turbines)
+        {
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
+            if (!eval.CanControlThermalAux)
+            {
+                string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
+                skippedCounts[bucket] = skippedCounts.TryGetValue(bucket, out int c) ? c + 1 : 1;
+                continue;
+            }
+
+            var res = _session.SubmitAction(new CommandEnvelope(
+                CommandId: $"gfeath-hvac-cool-{Interlocked.Increment(ref _cmdSeq)}",
+                IssuedAtTick: snap.Tick,
+                Issuer: CommandIssuer.PLAYER_OPERATOR,
+                TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                TargetEntityId: unit.TurbineId,
+                CommandType: CommandType.SET_TURBINE_HVAC_COOLING_MODE,
+                Payload: new Dictionary<string, string> { ["mode"] = parsed.ToString() }));
+
+            if (res.IsValid)
+            {
+                targetIds.Add(unit.TurbineId);
+            }
+            else
+            {
+                lastRejection = res.RejectionReason;
+            }
+        }
+
+        int skipped = skippedCounts.Values.Sum();
+        if (targetIds.Count > 0)
         {
             _pendingFleetHvacCoolingMode = parsed;
-            StatusMessage = parsed == HvacCoolingMode.ECO_OFF
-                ? "Ordered fleet-wide Active HVAC Chillers → ECO-OFF (saves mild-weather parasitic draw & chiller wear)."
-                : "Ordered fleet-wide Active HVAC Chillers → AUTO (engages >= 22°C or SMOKE RECIRC).";
+            _pendingFleetHvacCoolTargetIds = targetIds;
+            StatusMessage = skipped > 0
+                ? $"Ordered Active HVAC Chillers -> {parsed} across {targetIds.Count} eligible turbine(s) ({skipped} skipped: {FormatSkipReasons(skippedCounts)})."
+                : $"Ordered fleet-wide Active HVAC Chillers -> {parsed} across all {targetIds.Count} eligible turbine(s).";
             ApplySnapshot(_session.CurrentSnapshot);
         }
         else
         {
-            StatusMessage = res.RejectionReason ?? "Fleet active cooling command rejected.";
+            StatusMessage = skipped > 0
+                ? $"Active cooling command skipped all {skipped} turbine(s) ({FormatSkipReasons(skippedCounts)})."
+                : (lastRejection ?? "Fleet active cooling command rejected.");
         }
     }
 
@@ -1298,13 +1582,14 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             }
         }
 
-        var derate70Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.DERATE_70, _pendingFleetDerates, _pendingFleetLoto);
-        var full100Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.FULL_100, _pendingFleetDerates, _pendingFleetLoto);
-        var parkPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.PARK, _pendingFleetDerates, _pendingFleetLoto);
-        var engageLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.ENGAGE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
-        var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
-        var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, _pendingFleetLoto);
-        var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, _pendingFleetLoto);
+        var mergedPendingLoto = BuildMergedPendingLoto(turbines);
+        var derate70Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.DERATE_70, _pendingFleetDerates, mergedPendingLoto);
+        var full100Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.FULL_100, _pendingFleetDerates, mergedPendingLoto);
+        var parkPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.PARK, _pendingFleetDerates, mergedPendingLoto);
+        var engageLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.ENGAGE_LOTO, _pendingFleetDerates, mergedPendingLoto);
+        var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, mergedPendingLoto);
+        var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, mergedPendingLoto);
+        var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, mergedPendingLoto);
 
         _fleetPlans[FleetSupervisoryAction.DERATE_70] = derate70Plan;
         _fleetPlans[FleetSupervisoryAction.FULL_100] = full100Plan;
@@ -1334,7 +1619,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         foreach (var unit in turbines)
         {
             double? pendingDerate = _pendingFleetDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
-            bool? pendingLoto = _pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
+            bool? pendingLoto = mergedPendingLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
             var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto, stationAuxDeEnergized: stationAuxDeEnergized);
             if (eval.IsUnderConstruction)
             {

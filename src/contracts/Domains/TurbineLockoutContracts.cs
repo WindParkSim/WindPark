@@ -194,6 +194,246 @@ public static class TurbineLockoutPolicy
         skipBucket = string.Empty;
         return false;
     }
+
+    public static bool IsSpinningDown(TurbineTransitionPhase phase) =>
+        phase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
+            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
+            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
+
+    public static bool IsStarting(TurbineTransitionPhase phase) =>
+        phase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
+            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+
+    public static bool IsInActiveTransition(TurbineUnitState unit) =>
+        IsSpinningDown(unit.TransitionPhase)
+        || IsStarting(unit.TransitionPhase)
+        || unit.IsYawUntwistSequenceActive
+        || unit.TransitionPhase is TurbineTransitionPhase.PLC_REBOOTING
+            or TurbineTransitionPhase.EMERGENCY_SYS_ARMING;
+
+    public static bool TryGetTransitionBlocker(
+        TurbineUnitState unit,
+        string controlName,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (IsSpinningDown(unit.TransitionPhase))
+        {
+            disabledReason = $"{controlName} locked while {unit.TurbineId} spin-down sequence is in progress.";
+            skipBucket = "spinning down";
+            return true;
+        }
+
+        if (IsStarting(unit.TransitionPhase))
+        {
+            disabledReason = $"{controlName} locked while {unit.TurbineId} spin-up and grid synchronization are in progress.";
+            skipBucket = "starting up";
+            return true;
+        }
+
+        if (unit.IsYawUntwistSequenceActive)
+        {
+            disabledReason = $"{controlName} locked while down-tower yaw cable untwist is active on {unit.TurbineId}.";
+            skipBucket = "yaw untwisting";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING)
+        {
+            disabledReason = $"{controlName} disabled while {unit.TurbineId} PLC reboot is active.";
+            skipBucket = "PLC rebooting";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
+        {
+            disabledReason = $"{controlName} disabled while {unit.TurbineId} emergency interlocks are arming.";
+            skipBucket = "arming interlocks";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// Canonical blocker for standard turbine PLC/actuator controls (Derate, Pitch, Reactive/STATCOM,
+    /// High-Wind Mode, Yaw Untwist, Blade Heaters, Nacelle HVAC/Chiller, Unit MV Breaker, and optionally Yaw Offset).
+    /// Locked during Station Blackout, Construction, LOTO, Hard Safety Lockout, Active Transitions, and PLC Comms Loss.
+    /// </summary>
+    public static bool TryGetStandardSubsystemControlBlocker(
+        TurbineUnitState unit,
+        string controlName,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        bool lockWhenParked,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (stationAuxDeEnergized)
+        {
+            disabledReason = $"{controlName} disabled while substation auxiliary control bus is de-energized (Station Blackout).";
+            skipBucket = "station blackout";
+            return true;
+        }
+
+        if (underConstruction)
+        {
+            disabledReason = $"{controlName} disabled while {unit.TurbineId} is under construction.";
+            skipBucket = "under construction";
+            return true;
+        }
+
+        if (HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
+        {
+            disabledReason = $"{controlName} disabled while LOTO isolation is active on {unit.TurbineId}.";
+            skipBucket = "LOTO-locked";
+            return true;
+        }
+
+        if (HasNonLotoHardSafetyLockout(unit.LockoutReasons))
+        {
+            DescribeNonLotoHardSafetyLockout(unit.LockoutReasons, out string hardLabel, out string hardBucket);
+            disabledReason = $"{controlName} disabled during {hardLabel} on {unit.TurbineId}.";
+            skipBucket = hardBucket;
+            return true;
+        }
+
+        if (TryGetTransitionBlocker(unit, controlName, out disabledReason, out skipBucket))
+        {
+            return true;
+        }
+
+        if (!unit.PlcHeartbeatOk)
+        {
+            disabledReason = $"{controlName} disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            skipBucket = "PLC offline";
+            return true;
+        }
+
+        if (lockWhenParked && unit.ParkedByOperator)
+        {
+            disabledReason = $"{controlName} locked while {unit.TurbineId} is parked (yaw brake engaged).";
+            skipBucket = "parked";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// Canonical blocker for pure SCADA environmental/acoustic compliance overrides:
+    /// stays editable during LOTO, Hard Lockouts, and active mechanical transitions, locking only
+    /// when the station auxiliary bus or local PLC is unavailable (or unit is under construction).
+    /// </summary>
+    public static bool TryGetPolicyOverrideBlocker(
+        TurbineUnitState unit,
+        string controlName,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (stationAuxDeEnergized)
+        {
+            disabledReason = $"{controlName} disabled while substation auxiliary control bus is de-energized (Station Blackout).";
+            skipBucket = "station blackout";
+            return true;
+        }
+
+        if (underConstruction)
+        {
+            disabledReason = $"{controlName} disabled while {unit.TurbineId} is under construction.";
+            skipBucket = "under construction";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING)
+        {
+            disabledReason = $"{controlName} disabled while {unit.TurbineId} PLC reboot is active.";
+            skipBucket = "PLC rebooting";
+            return true;
+        }
+
+        if (!unit.PlcHeartbeatOk)
+        {
+            disabledReason = $"{controlName} disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            skipBucket = "PLC offline";
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    /// <summary>
+    /// Canonical blocker for REBOOT_TURBINE_CONTROLLER: locked during Spin-Down, Spin-Up, Yaw Untwist,
+    /// PLC Reboot, SYS ARMing, LOTO, and Hard Safety Lockouts, EXCEPT that PLC comms loss (!PlcHeartbeatOk)
+    /// keeps Reboot PLC available for recovery during mechanical transitions.
+    /// </summary>
+    public static bool TryGetPlcRebootBlocker(
+        TurbineUnitState unit,
+        bool stationAuxDeEnergized,
+        bool underConstruction,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if (stationAuxDeEnergized)
+        {
+            disabledReason = "PLC reboot disabled while substation auxiliary control bus is de-energized (Station Blackout).";
+            skipBucket = "station blackout";
+            return true;
+        }
+
+        if (underConstruction)
+        {
+            disabledReason = $"PLC reboot disabled while {unit.TurbineId} is under construction.";
+            skipBucket = "under construction";
+            return true;
+        }
+
+        if (HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE)
+        {
+            disabledReason = $"PLC reboot disabled while LOTO isolation is active on {unit.TurbineId}.";
+            skipBucket = "LOTO-locked";
+            return true;
+        }
+
+        if (HasNonLotoHardSafetyLockout(unit.LockoutReasons))
+        {
+            DescribeNonLotoHardSafetyLockout(unit.LockoutReasons, out string hardLabel, out string hardBucket);
+            disabledReason = $"PLC reboot disabled during {hardLabel} on {unit.TurbineId}.";
+            skipBucket = hardBucket;
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING)
+        {
+            disabledReason = $"{unit.TurbineId} PLC reboot is already in progress.";
+            skipBucket = "already rebooting";
+            return true;
+        }
+
+        if (unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING)
+        {
+            disabledReason = $"PLC reboot disabled while {unit.TurbineId} emergency interlocks are arming.";
+            skipBucket = "arming interlocks";
+            return true;
+        }
+
+        if (unit.PlcHeartbeatOk && TryGetTransitionBlocker(unit, "PLC reboot", out disabledReason, out skipBucket))
+        {
+            return true;
+        }
+
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
 }
 
 /// <summary>

@@ -653,18 +653,35 @@ public partial class MainWindow : Window
             return;
         }
 
-        _session.SaveNow();
-        var menu = new GameMenuWindow(_saveRepository, _session.ActiveSaveSlotId, isStartupLaunch: false, audioService: _audioService, activeSession: _session)
-        {
-            Owner = this
-        };
-        if (menu.ShowDialog() == true)
-        {
-            var sel = menu.Result;
-            if (sel.Action is GameMenuAction.RESUME_SLOT or GameMenuAction.NEW_GAME_IN_SLOT or GameMenuAction.EXIT_APP)
+        GameMenuSelection? pendingSelection = null;
+        MenuAutoPauseCoordinator.ExecuteWithAutoPause(
+            _session,
+            _audioService,
+            syncPlaybackUi: () => _viewModel.SyncPlaybackState(),
+            showDialog: () =>
             {
-                _onMenuSelectionRequested?.Invoke(sel);
-            }
+                _session.SaveNow();
+                var menu = new GameMenuWindow(_saveRepository, _session.ActiveSaveSlotId, isStartupLaunch: false, audioService: _audioService, activeSession: _session)
+                {
+                    Owner = this
+                };
+                bool? ok = menu.ShowDialog();
+                return (Ok: ok, Result: menu.Result);
+            },
+            shouldResumeSession: outcome =>
+            {
+                if (outcome.Ok == true
+                    && outcome.Result.Action is GameMenuAction.RESUME_SLOT or GameMenuAction.NEW_GAME_IN_SLOT or GameMenuAction.EXIT_APP)
+                {
+                    pendingSelection = outcome.Result;
+                    return false;
+                }
+                return true;
+            });
+
+        if (pendingSelection is { } sel)
+        {
+            _onMenuSelectionRequested?.Invoke(sel);
         }
     }
 
@@ -767,6 +784,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_crewStatusWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_crewStatusWindow, UiWalkthroughCatalog.CrewStatusSurfaceId, _session, _audioService.SettingsStore);
         _crewStatusWindow.Closed += (_, _) => _crewStatusWindow = null;
         _crewStatusWindow.Show();
@@ -1021,6 +1039,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_bessGridControlWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_bessGridControlWindow, UiWalkthroughCatalog.BessSwitchyardSurfaceId, _session, _audioService.SettingsStore);
         _bessGridControlWindow.Closed += (_, _) => _bessGridControlWindow = null;
         _bessGridControlWindow.Show();
@@ -1038,6 +1057,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_globalFeatheringWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_globalFeatheringWindow, UiWalkthroughCatalog.FleetPoliciesSurfaceId, _session, _audioService.SettingsStore);
         _globalFeatheringWindow.Closed += (_, _) => _globalFeatheringWindow = null;
         _globalFeatheringWindow.Show();
@@ -1169,89 +1189,38 @@ public partial class MainWindow : Window
         RedrawVisuals();
     }
 
+    private ControlRoomShortcutActions CreateControlRoomShortcutActions(bool includeBootSkip) =>
+        new(
+            TogglePauseResume: () => _viewModel.TogglePauseResume(),
+            SetSpeed: speed => _viewModel.SetSpeedCommand.Execute(speed),
+            OpenHelp: () => OpenHelpHandbookButton_Click(this, new RoutedEventArgs()),
+            SilenceAlarms: () => _viewModel.SilenceAlarmsCommand.Execute(null),
+            OpenDispatch: () => OpenDispatchConsoleButton_Click(this, new RoutedEventArgs()),
+            SaveNow: () => SaveNowButton_Click(this, new RoutedEventArgs()),
+            ToggleAudioMute: () => _viewModel.ToggleAudioMuteCommand.Execute(null),
+            TrySkipBootHydration: includeBootSkip
+                ? () =>
+                {
+                    if (_bootHydrationSequencer?.IsHydrating == true)
+                    {
+                        _bootHydrationSequencer.Skip();
+                        return true;
+                    }
+                    return false;
+                }
+                : null);
+
     private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Never intercept shortcuts while typing inside any TextBox or editing a ComboBox.
-        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox)
+        if (e.Handled)
         {
             return;
         }
 
-        if (e.Key == Key.Escape && _bootHydrationSequencer?.IsHydrating == true)
+        object? focused = Keyboard.FocusedElement ?? e.OriginalSource;
+        if (ControlRoomKeyboardShortcuts.TryHandleKeyDown(e.Key, Keyboard.Modifiers, focused, CreateControlRoomShortcutActions(includeBootSkip: true)))
         {
-            _bootHydrationSequencer.Skip();
             e.Handled = true;
-            return;
-        }
-
-        if (e.Key == Key.F1)
-        {
-            OpenHelpHandbookButton_Click(sender, e);
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Key == Key.F9)
-        {
-            _viewModel.SilenceAlarmsCommand.Execute(null);
-            e.Handled = true;
-            return;
-        }
-
-        if (Keyboard.Modifiers == ModifierKeys.Control)
-        {
-            if (e.Key == Key.D)
-            {
-                OpenDispatchConsoleButton_Click(sender, e);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.S)
-            {
-                SaveNowButton_Click(sender, e);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.M)
-            {
-                _viewModel.ToggleAudioMuteCommand.Execute(null);
-                e.Handled = true;
-            }
-            return;
-        }
-
-        if (Keyboard.Modifiers != ModifierKeys.None)
-        {
-            return;
-        }
-
-        switch (e.Key)
-        {
-            case Key.Space:
-                if (Keyboard.FocusedElement is not Button and not CheckBox and not ComboBox)
-                {
-                    _viewModel.TogglePauseResume();
-                    e.Handled = true;
-                }
-                break;
-            case Key.D1:
-            case Key.NumPad1:
-                _viewModel.SetSpeedCommand.Execute("1");
-                e.Handled = true;
-                break;
-            case Key.D2:
-            case Key.NumPad2:
-                _viewModel.SetSpeedCommand.Execute("10");
-                e.Handled = true;
-                break;
-            case Key.D3:
-            case Key.NumPad3:
-                _viewModel.SetSpeedCommand.Execute("50");
-                e.Handled = true;
-                break;
-            case Key.D4:
-            case Key.NumPad4:
-                _viewModel.SetSpeedCommand.Execute("100");
-                e.Handled = true;
-                break;
         }
     }
 
@@ -1264,6 +1233,7 @@ public partial class MainWindow : Window
         }
 
         _helpWindow = new ControlRoomHelpWindow(_session) { Owner = this };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_helpWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         _helpWindow.Closed += (_, _) => _helpWindow = null;
         _helpWindow.Show();
     }
@@ -1280,6 +1250,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_logisticsStatusWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         _logisticsStatusWindow.Closed += (_, _) => _logisticsStatusWindow = null;
         _logisticsStatusWindow.Show();
     }
@@ -1296,6 +1267,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_farmExpansionWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_farmExpansionWindow, UiWalkthroughCatalog.FarmExpansionSurfaceId, _session, _audioService.SettingsStore);
         _farmExpansionWindow.Closed += (_, _) => _farmExpansionWindow = null;
         _farmExpansionWindow.Show();
@@ -1374,6 +1346,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_financialReportWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_financialReportWindow, UiWalkthroughCatalog.FinancialReportSurfaceId, _session, _audioService.SettingsStore);
         _financialReportWindow.Closed += (_, _) => _financialReportWindow = null;
         _financialReportWindow.Show();
@@ -1423,6 +1396,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_plantDashboardsWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         _plantDashboardsWindow.Closed += (_, _) => _plantDashboardsWindow = null;
         _plantDashboardsWindow.Show();
     }
@@ -1439,6 +1413,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_alertsManagementWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_alertsManagementWindow, UiWalkthroughCatalog.AlertsManagementSurfaceId, _session, _audioService.SettingsStore);
         _alertsManagementWindow.Closed += (_, _) => _alertsManagementWindow = null;
         _alertsManagementWindow.Show();
@@ -1461,6 +1436,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_debugControlsWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         _debugControlsWindow.Closed += (_, _) => _debugControlsWindow = null;
         _debugControlsWindow.Show();
     }
@@ -1485,6 +1461,7 @@ public partial class MainWindow : Window
         {
             Owner = this
         };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_detailWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         UiWalkthroughCoordinator.AttachOnFirstOpen(_detailWindow, UiWalkthroughCatalog.TurbineDetailSurfaceId, _session, _audioService.SettingsStore);
         _detailWindow.OpenFilteredSensorsRequested = req => OpenFilteredSensors(req, _detailWindow);
         _detailWindow.ActiveTurbineChanged = id =>
@@ -1617,6 +1594,7 @@ public partial class MainWindow : Window
 
         // Intentionally unowned so operators can drag and maximize the wallboard on a second monitor independently.
         _plantMimicWindow = new PlantMimicWindow(_session);
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_plantMimicWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
         _plantMimicWindow.Closed += (_, _) =>
         {
             _plantMimicWindow = null;

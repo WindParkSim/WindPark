@@ -117,15 +117,24 @@ public sealed partial class TurbineDetailViewModel
             }
         }
 
+        bool? pendingLotoLocked = _pendingUnitAction?.TargetLoto;
+        if (!pendingLotoLocked.HasValue
+            && _session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+            && lotoAct is not null)
+        {
+            pendingLotoLocked = lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+        }
+
         var eval = TurbineSupervisoryEligibility.Evaluate(
             unit,
             snapshot.WorkEmergency.ActiveConstructionProject,
             pendingDeratePct: _pendingUnitAction?.TargetDeratePct,
-            pendingLotoLocked: _pendingUnitAction?.TargetLoto,
+            pendingLotoLocked: pendingLotoLocked,
             pendingEmergencyStop: _pendingUnitAction?.IsEmergencyStop == true,
             stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED);
         _lastEval = eval;
         bool isLoto = eval.IsLotoLocked;
+        bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != isLoto;
 
         string displaySuffix = string.IsNullOrWhiteSpace(shownCustomName) ? modelDisplayName : shownCustomName!;
         WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} ({displaySuffix}) Detail Console";
@@ -207,9 +216,29 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(HighWindStdVisualState));
         OnPropertyChanged(nameof(HighWindHwrtVisualState));
 
-        HwrtDisabledToolTip = modelCaps.HighWindRideThroughSupported
-            ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
-            : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).";
+        // Unified BL-145 subsystem control eligibility & disabled tooltips
+        CanChangePitchProfile = eval.CanChangePitchProfile;
+        PitchProfileToolTip = eval.CanChangePitchProfile
+            ? "Select blade pitch and feathering profile for this turbine."
+            : eval.PitchProfileDisabledReason;
+        CanChangeYawOffset = eval.CanChangeYawOffset;
+        YawOffsetToolTip = eval.CanChangeYawOffset
+            ? "Adjust nacelle yaw wake-steering offset relative to wind direction (-15 to +15 degrees)."
+            : eval.YawOffsetDisabledReason;
+        CanYawUntwist = eval.CanYawUntwist;
+        YawUntwistToolTip = eval.CanYawUntwist
+            ? "Run proactive down-tower cable untwist cycle."
+            : eval.YawUntwistDisabledReason;
+        CanSetHighWindStd = eval.CanChangeHighWindMode;
+        CanSetHighWindHwrt = eval.CanChangeHighWindMode && modelCaps.HighWindRideThroughSupported;
+        HighWindStdToolTip = eval.CanChangeHighWindMode
+            ? $"Cut out at nominal high-wind threshold ({cutOutDisplay:F0} m/s)."
+            : eval.HighWindModeDisabledReason;
+        HwrtDisabledToolTip = !eval.CanChangeHighWindMode
+            ? eval.HighWindModeDisabledReason
+            : (modelCaps.HighWindRideThroughSupported
+                ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
+                : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).");
         string latchTxt = unit.HighWindCutOutLatched ? $"  •  HYSTERESIS LATCHED (awaits <= {reCutDisplay:F0} m/s)" : string.Empty;
         string activeHwrtTxt = unit.HwrtActive ? "  •  HWRT TAPERING ACTIVE" : string.Empty;
         HighWindStatusText = $"Mode: {(hwrtModeSelected ? $"Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s)" : $"Standard Cut-Out ({cutOutDisplay:F0} m/s)")}  •  Re-Cut-In: {reCutDisplay:F0} m/s{activeHwrtTxt}{latchTxt}";
@@ -236,20 +265,43 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(ReactiveManualVisualState));
         OnPropertyChanged(nameof(ReactiveStatcomVisualState));
 
-        ReactiveToolTip = SupportsOnlineReactive
-            ? $"Converter reactive capability ±{modelCaps.MaxReactiveMvar:F1} MVAr while synchronized."
-            : $"Not equipped on {modelDisplayName} (fixed unity power factor, 0 MVAr).";
-        StatcomToolTip = SupportsStoppedRotorStatcom
-            ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
-            : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).";
+        CanSetReactiveUnity = eval.CanChangeReactiveMode;
+        CanSetReactiveOnline = eval.CanChangeReactiveMode && SupportsOnlineReactive;
+        CanSetReactiveStatcom = eval.CanChangeReactiveMode && SupportsStoppedRotorStatcom;
+        ReactiveUnityToolTip = eval.CanChangeReactiveMode
+            ? "Operate at unity power factor (0 MVAr)."
+            : eval.ReactiveModeDisabledReason;
+        ReactiveToolTip = !eval.CanChangeReactiveMode
+            ? eval.ReactiveModeDisabledReason
+            : (SupportsOnlineReactive
+                ? $"Converter reactive capability ±{modelCaps.MaxReactiveMvar:F1} MVAr while synchronized."
+                : $"Not equipped on {modelDisplayName} (fixed unity power factor, 0 MVAr).");
+        StatcomToolTip = !eval.CanChangeReactiveMode
+            ? eval.ReactiveModeDisabledReason
+            : (SupportsStoppedRotorStatcom
+                ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
+                : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).");
+        CanControlBladeHeaters = eval.CanControlThermalAux && HasBladeHeaterHardware;
+        CanControlIntakeDamper = eval.CanControlThermalAux && SupportsIntakeDamper;
+        CanControlActiveChiller = eval.CanControlThermalAux && HasActiveHvacHardware;
+        BladeHeaterControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : BladeHeaterHardwareNote;
+        IntakeDamperControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
+        ActiveChillerControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
+        CanChangeEnvOverrides = eval.CanChangeEnvOverrides;
+        CanChangeEnvCustomOverrides = eval.CanChangeEnvOverrides && !unit.SafeEnvironmentalOverrides.InheritFleet;
+        EnvOverridesToolTip = eval.CanChangeEnvOverrides
+            ? "Update per-unit environmental and acoustic compliance overrides."
+            : eval.EnvOverridesDisabledReason;
         bool statcomActiveNow = unit.ActivePowerMw <= 0.01 && Math.Abs(unit.ReactivePowerMvar) >= 0.05;
         string poiVStr = $"POI {snapshot.PlantBessGrid.PoiVoltagePu:F3} p.u. (Req {snapshot.PlantBessGrid.PoiReactiveTargetMvar:+0.0;-0.0;0.0} MVAr)";
         ReactiveStatusText = $"Mode: {shownQMode}  •  Live Q: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr (Cap ±{modelCaps.MaxReactiveMvar:F1})  •  {poiVStr}{(statcomActiveNow ? "  •  WindFREE™ ACTIVE" : string.Empty)}";
         ReactiveStatusBrush = statcomActiveNow ? InfoBrush : (Math.Abs(snapshot.PlantBessGrid.PoiVoltagePu - 1.0) >= 0.05 ? WarningBrush : NominalBrush);
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
-        StateLabel = isLoto
-            ? "LOTO (LOCKED OUT)"
-            : unit.TransitionPhase switch
+        StateLabel = isLotoTransitioning
+            ? (pendingLotoLocked!.Value ? "LOCKING LOTO" : "REMOVING LOTO")
+            : (isLoto
+                ? "LOTO (LOCKED OUT)"
+                : unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
@@ -264,7 +316,7 @@ public sealed partial class TurbineDetailViewModel
                     : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
                         : unit.OperationalState.ToString())
-            };
+            });
         StateBrush = isLoto
             ? LotoBorderBrush
             : (unit.TransitionPhase != TurbineTransitionPhase.NONE
@@ -278,8 +330,8 @@ public sealed partial class TurbineDetailViewModel
         bool isParkPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK;
         bool isRestartPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_RESTART;
         bool isRebootPending = _pendingUnitAction?.ActionType == CommandType.REBOOT_TURBINE_CONTROLLER;
-        bool isLotoPendingOn = _pendingUnitAction?.TargetLoto == true;
-        bool isLotoPendingOff = _pendingUnitAction?.TargetLoto == false;
+        bool isLotoPendingOn = pendingLotoLocked == true && !isLoto;
+        bool isLotoPendingOff = pendingLotoLocked == false && isLoto;
         bool lotoPending = isLotoPendingOn || isLotoPendingOff;
 
         bool isParkedSelected = eval.IsParkedSelected && !isRestartPending && !isRebootPending && !lotoPending;
@@ -350,9 +402,9 @@ public sealed partial class TurbineDetailViewModel
             ? $"Engage emergency mechanical holding brake and lock out {unit.TurbineId} (confirmation required)."
             : eval.EmergencyStopDisabledReason;
 
-        if (_pendingUnitAction?.TargetLoto is bool targetLoto)
+        if (isLotoTransitioning)
         {
-            LotoButtonLabel = targetLoto ? "Engaging LOTO..." : "Removing LOTO...";
+            LotoButtonLabel = pendingLotoLocked!.Value ? "Engaging LOTO..." : "Removing LOTO...";
             CanToggleLoto = false;
             LotoToolTip = "LOTO transition pending PLC confirmation.";
         }

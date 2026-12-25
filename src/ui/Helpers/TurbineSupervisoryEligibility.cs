@@ -50,9 +50,34 @@ public sealed record TurbineSupervisoryEvaluation(
     bool IsParkedSelected = false,
     bool IsRunningSelected = false,
     bool IsLotoOnSelected = false,
-    bool IsLotoOffSelected = false)
+    bool IsLotoOffSelected = false,
+    bool CanChangePitchProfile = true,
+    string PitchProfileDisabledReason = "",
+    string PitchProfileSkipBucket = "",
+    bool CanChangeYawOffset = true,
+    string YawOffsetDisabledReason = "",
+    string YawOffsetSkipBucket = "",
+    bool CanYawUntwist = true,
+    string YawUntwistDisabledReason = "",
+    string YawUntwistSkipBucket = "",
+    bool CanChangeHighWindMode = true,
+    string HighWindModeDisabledReason = "",
+    string HighWindModeSkipBucket = "",
+    bool CanChangeReactiveMode = true,
+    string ReactiveModeDisabledReason = "",
+    string ReactiveModeSkipBucket = "",
+    bool CanControlThermalAux = true,
+    string ThermalAuxDisabledReason = "",
+    string ThermalAuxSkipBucket = "",
+    bool CanChangeEnvOverrides = true,
+    string EnvOverridesDisabledReason = "")
 {
-    public bool CanSelectDerateChoice => !IsUnderConstruction && !IsLotoLocked && !IsHardLocked;
+    public bool CanSelectDerateChoice =>
+        !IsUnderConstruction
+        && !IsLotoLocked
+        && !IsHardLocked
+        && (CanDerate70 || IsDerate70Selected)
+        && (CanFull100 || IsFull100Selected);
     public bool CanToggleLoto => IsLotoLocked ? CanRemoveLoto : CanEngageLoto;
     public string ToggleLotoDisabledReason => IsLotoLocked ? RemoveLotoDisabledReason : EngageLotoDisabledReason;
 
@@ -149,7 +174,14 @@ public static class TurbineSupervisoryEligibility
                 CanRemoveLoto: false, RemoveLotoDisabledReason: msg, RemoveLotoSkipBucket: "station blackout",
                 CanRestart: false, RestartDisabledReason: msg, RestartSkipBucket: "station blackout",
                 CanRebootPlc: false, RebootPlcDisabledReason: msg, RebootPlcSkipBucket: "station blackout",
-                CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "station blackout");
+                CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "station blackout",
+                CanChangePitchProfile: false, PitchProfileDisabledReason: msg, PitchProfileSkipBucket: "station blackout",
+                CanChangeYawOffset: false, YawOffsetDisabledReason: msg, YawOffsetSkipBucket: "station blackout",
+                CanYawUntwist: false, YawUntwistDisabledReason: msg, YawUntwistSkipBucket: "station blackout",
+                CanChangeHighWindMode: false, HighWindModeDisabledReason: msg, HighWindModeSkipBucket: "station blackout",
+                CanChangeReactiveMode: false, ReactiveModeDisabledReason: msg, ReactiveModeSkipBucket: "station blackout",
+                CanControlThermalAux: false, ThermalAuxDisabledReason: msg, ThermalAuxSkipBucket: "station blackout",
+                CanChangeEnvOverrides: false, EnvOverridesDisabledReason: msg);
         }
 
         bool underConstruction = activeConstruction is not null
@@ -172,22 +204,66 @@ public static class TurbineSupervisoryEligibility
                 CanRemoveLoto: false, RemoveLotoDisabledReason: msg, RemoveLotoSkipBucket: "under construction",
                 CanRestart: false, RestartDisabledReason: msg, RestartSkipBucket: "under construction",
                 CanRebootPlc: false, RebootPlcDisabledReason: msg, RebootPlcSkipBucket: "under construction",
-                CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "under construction");
+                CanEmergencyStop: false, EmergencyStopDisabledReason: msg, EmergencyStopSkipBucket: "under construction",
+                CanChangePitchProfile: false, PitchProfileDisabledReason: msg, PitchProfileSkipBucket: "under construction",
+                CanChangeYawOffset: false, YawOffsetDisabledReason: msg, YawOffsetSkipBucket: "under construction",
+                CanYawUntwist: false, YawUntwistDisabledReason: msg, YawUntwistSkipBucket: "under construction",
+                CanChangeHighWindMode: false, HighWindModeDisabledReason: msg, HighWindModeSkipBucket: "under construction",
+                CanChangeReactiveMode: false, ReactiveModeDisabledReason: msg, ReactiveModeSkipBucket: "under construction",
+                CanControlThermalAux: false, ThermalAuxDisabledReason: msg, ThermalAuxSkipBucket: "under construction",
+                CanChangeEnvOverrides: false, EnvOverridesDisabledReason: msg);
         }
 
-        bool isLoto = pendingLotoLocked ?? (TurbineLockoutPolicy.HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
+        bool actualIsLoto = TurbineLockoutPolicy.HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != actualIsLoto;
         bool isHardLocked = TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(unit.LockoutReasons) || pendingEmergencyStop;
 
-        bool isSpinningDown = unit.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
-            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
-        bool isStarting = unit.TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE
-            or TurbineTransitionPhase.STARTING_GRID_SYNC;
+        bool isSpinningDown = TurbineLockoutPolicy.IsSpinningDown(unit.TransitionPhase);
+        bool isStarting = TurbineLockoutPolicy.IsStarting(unit.TransitionPhase);
         bool isRebootingPlc = unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+        bool isSysArming = unit.TransitionPhase == TurbineTransitionPhase.EMERGENCY_SYS_ARMING;
         bool isYawUntwisting = unit.IsYawUntwistSequenceActive;
+        bool isPlcOffline = !unit.PlcHeartbeatOk;
+
+        bool canChangeEnvOverrides = !TurbineLockoutPolicy.TryGetPolicyOverrideBlocker(
+            unit, "Environmental compliance overrides", stationAuxDeEnergized: false, underConstruction: false,
+            out string envOverrideReason, out _);
+
+        if (isLotoTransitioning)
+        {
+            string lotoTransLabel = pendingLotoLocked!.Value ? "LOTO ON" : "LOTO OFF";
+            string lotoTransReason = $"Command disabled while {lotoTransLabel} transition is pending on {unit.TurbineId}.";
+            const string lotoTransBucket = "LOTO transitioning";
+            return new TurbineSupervisoryEvaluation(
+                TurbineId: unit.TurbineId,
+                IsUnderConstruction: false,
+                IsLotoLocked: actualIsLoto,
+                IsHardLocked: isHardLocked,
+                IsSafelyStopped: true,
+                CanDerate70: false, Derate70DisabledReason: lotoTransReason, Derate70SkipBucket: lotoTransBucket,
+                CanFull100: false, Full100DisabledReason: lotoTransReason, Full100SkipBucket: lotoTransBucket,
+                CanPark: false, ParkDisabledReason: lotoTransReason, ParkSkipBucket: lotoTransBucket,
+                CanEngageLoto: false, EngageLotoDisabledReason: lotoTransReason, EngageLotoSkipBucket: lotoTransBucket,
+                CanRemoveLoto: false, RemoveLotoDisabledReason: lotoTransReason, RemoveLotoSkipBucket: lotoTransBucket,
+                CanRestart: false, RestartDisabledReason: lotoTransReason, RestartSkipBucket: lotoTransBucket,
+                CanRebootPlc: false, RebootPlcDisabledReason: lotoTransReason, RebootPlcSkipBucket: lotoTransBucket,
+                CanEmergencyStop: false, EmergencyStopDisabledReason: lotoTransReason, EmergencyStopSkipBucket: lotoTransBucket,
+                IsLotoOnSelected: false,
+                IsLotoOffSelected: false,
+                IsParkedSelected: false,
+                IsRunningSelected: false,
+                CanChangePitchProfile: false, PitchProfileDisabledReason: lotoTransReason, PitchProfileSkipBucket: lotoTransBucket,
+                CanChangeYawOffset: false, YawOffsetDisabledReason: lotoTransReason, YawOffsetSkipBucket: lotoTransBucket,
+                CanYawUntwist: false, YawUntwistDisabledReason: lotoTransReason, YawUntwistSkipBucket: lotoTransBucket,
+                CanChangeHighWindMode: false, HighWindModeDisabledReason: lotoTransReason, HighWindModeSkipBucket: lotoTransBucket,
+                CanChangeReactiveMode: false, ReactiveModeDisabledReason: lotoTransReason, ReactiveModeSkipBucket: lotoTransBucket,
+                CanControlThermalAux: false, ThermalAuxDisabledReason: lotoTransReason, ThermalAuxSkipBucket: lotoTransBucket,
+                CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason);
+        }
 
         bool isSafelyStoppedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
             && !isYawUntwisting
+            && !isPlcOffline
             && (unit.ParkedByOperator || isHardLocked);
 
         bool isOfflineOrFaulted = unit.ParkedByOperator
@@ -196,9 +272,16 @@ public static class TurbineSupervisoryEligibility
             || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
                 or TurbineOperationalState.FAULT_TRIP;
 
-        if (isLoto)
+        if (actualIsLoto)
         {
             string lotoReason = $"Command disabled while LOTO isolation is active on {unit.TurbineId}.";
+            bool canRemove = !isRebootingPlc && !isPlcOffline && !isSysArming;
+            string removeReason = canRemove
+                ? string.Empty
+                : (isPlcOffline
+                    ? $"LOTO OFF disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}."
+                    : $"LOTO OFF disabled while {unit.TurbineId} transition sequence is active.");
+            string removeBucket = canRemove ? string.Empty : (isPlcOffline ? "PLC offline" : "in transition");
             return new TurbineSupervisoryEvaluation(
                 TurbineId: unit.TurbineId,
                 IsUnderConstruction: false,
@@ -209,11 +292,18 @@ public static class TurbineSupervisoryEligibility
                 CanFull100: false, Full100DisabledReason: lotoReason, Full100SkipBucket: "LOTO-locked",
                 CanPark: false, ParkDisabledReason: lotoReason, ParkSkipBucket: "LOTO-locked",
                 CanEngageLoto: false, EngageLotoDisabledReason: $"LOTO isolation is already engaged on {unit.TurbineId}.", EngageLotoSkipBucket: "already LOTO-locked",
-                CanRemoveLoto: true, RemoveLotoDisabledReason: string.Empty, RemoveLotoSkipBucket: string.Empty,
+                CanRemoveLoto: canRemove, RemoveLotoDisabledReason: removeReason, RemoveLotoSkipBucket: removeBucket,
                 CanRestart: false, RestartDisabledReason: lotoReason, RestartSkipBucket: "LOTO-locked",
                 CanRebootPlc: false, RebootPlcDisabledReason: lotoReason, RebootPlcSkipBucket: "LOTO-locked",
                 CanEmergencyStop: false, EmergencyStopDisabledReason: lotoReason, EmergencyStopSkipBucket: "LOTO-locked",
-                IsLotoOnSelected: true);
+                IsLotoOnSelected: true,
+                CanChangePitchProfile: false, PitchProfileDisabledReason: lotoReason, PitchProfileSkipBucket: "LOTO-locked",
+                CanChangeYawOffset: false, YawOffsetDisabledReason: lotoReason, YawOffsetSkipBucket: "LOTO-locked",
+                CanYawUntwist: false, YawUntwistDisabledReason: lotoReason, YawUntwistSkipBucket: "LOTO-locked",
+                CanChangeHighWindMode: false, HighWindModeDisabledReason: lotoReason, HighWindModeSkipBucket: "LOTO-locked",
+                CanChangeReactiveMode: false, ReactiveModeDisabledReason: lotoReason, ReactiveModeSkipBucket: "LOTO-locked",
+                CanControlThermalAux: false, ThermalAuxDisabledReason: lotoReason, ThermalAuxSkipBucket: "LOTO-locked",
+                CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason);
         }
 
         TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(
@@ -221,7 +311,45 @@ public static class TurbineSupervisoryEligibility
             out string hardLockLabel,
             out string hardLockBucket);
 
-        // 1. Derate 70% & Full 100% (enabled on non-LOTO, non-hard-locked units including parked units to allow pre-staging caps)
+        // Subsystem controls via canonical TurbineLockoutPolicy (single source with TurbineSubsystemsEngine)
+        string pitchReason = string.Empty;
+        string pitchBucket = string.Empty;
+        bool canPitchProfile = !isHardLocked && !TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "Blade pitch profile", false, false, false, out pitchReason, out pitchBucket);
+        if (isHardLocked) { pitchReason = $"Blade pitch profile disabled during {hardLockLabel} on {unit.TurbineId}."; pitchBucket = hardLockBucket; }
+        else if (canPitchProfile) { pitchReason = string.Empty; pitchBucket = string.Empty; }
+
+        bool yawOffsetBlocked = TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "Yaw wake-steering offset", false, false, lockWhenParked: true, out string yawOffsetReason, out string yawOffsetBucket);
+        bool canYawOffset = !isHardLocked && !yawOffsetBlocked;
+        if (isHardLocked) { yawOffsetReason = $"Yaw wake-steering offset disabled during {hardLockLabel} on {unit.TurbineId}."; yawOffsetBucket = hardLockBucket; }
+        else if (canYawOffset) { yawOffsetReason = string.Empty; yawOffsetBucket = string.Empty; }
+
+        bool yawUntwistBlocked = TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "Yaw cable untwist", false, false, lockWhenParked: false, out string yawUntwistReason, out string yawUntwistBucket);
+        bool canYawUntwist = !isHardLocked && !yawUntwistBlocked;
+        if (isHardLocked) { yawUntwistReason = $"Yaw cable untwist disabled during {hardLockLabel} on {unit.TurbineId}."; yawUntwistBucket = hardLockBucket; }
+        else if (canYawUntwist) { yawUntwistReason = string.Empty; yawUntwistBucket = string.Empty; }
+
+        bool highWindBlocked = TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "High-wind mode", false, false, lockWhenParked: false, out string highWindReason, out string highWindBucket);
+        bool canHighWind = !isHardLocked && !highWindBlocked;
+        if (isHardLocked) { highWindReason = $"High-wind mode disabled during {hardLockLabel} on {unit.TurbineId}."; highWindBucket = hardLockBucket; }
+        else if (canHighWind) { highWindReason = string.Empty; highWindBucket = string.Empty; }
+
+        bool reactiveBlocked = TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "Reactive power mode", false, false, lockWhenParked: false, out string reactiveReason, out string reactiveBucket);
+        bool canReactive = !isHardLocked && !reactiveBlocked;
+        if (isHardLocked) { reactiveReason = $"Reactive power mode disabled during {hardLockLabel} on {unit.TurbineId}."; reactiveBucket = hardLockBucket; }
+        else if (canReactive) { reactiveReason = string.Empty; reactiveBucket = string.Empty; }
+
+        bool thermalBlocked = TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(
+            unit, "Thermal/HVAC control", false, false, lockWhenParked: false, out string thermalReason, out string thermalBucket);
+        bool canThermalAux = !isHardLocked && !thermalBlocked;
+        if (isHardLocked) { thermalReason = $"Thermal/HVAC control disabled during {hardLockLabel} on {unit.TurbineId}."; thermalBucket = hardLockBucket; }
+        else if (canThermalAux) { thermalReason = string.Empty; thermalBucket = string.Empty; }
+
+        // 1. Derate 70% & Full 100% (enabled on non-LOTO, non-hard-locked, steady-state units including parked units to allow pre-staging caps)
         double effectiveDerate = pendingDeratePct ?? unit.DerateCapPct;
         bool canDerate70;
         string derate70Reason = string.Empty;
@@ -231,6 +359,16 @@ public static class TurbineSupervisoryEligibility
             canDerate70 = false;
             derate70Reason = $"Derate disabled during {hardLockLabel} on {unit.TurbineId}.";
             derate70Bucket = hardLockBucket;
+        }
+        else if (TurbineLockoutPolicy.TryGetTransitionBlocker(unit, "Derate", out derate70Reason, out derate70Bucket))
+        {
+            canDerate70 = false;
+        }
+        else if (isPlcOffline)
+        {
+            canDerate70 = false;
+            derate70Reason = $"Derate disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            derate70Bucket = "PLC offline";
         }
         else if (Math.Abs(effectiveDerate - 70.0) < 0.5)
         {
@@ -251,6 +389,16 @@ public static class TurbineSupervisoryEligibility
             canFull100 = false;
             full100Reason = $"Full-output limit disabled during {hardLockLabel} on {unit.TurbineId}.";
             full100Bucket = hardLockBucket;
+        }
+        else if (TurbineLockoutPolicy.TryGetTransitionBlocker(unit, "Full-output limit", out full100Reason, out full100Bucket))
+        {
+            canFull100 = false;
+        }
+        else if (isPlcOffline)
+        {
+            canFull100 = false;
+            full100Reason = $"Full-output limit disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            full100Bucket = "PLC offline";
         }
         else if (effectiveDerate >= 99.5)
         {
@@ -285,6 +433,24 @@ public static class TurbineSupervisoryEligibility
             parkReason = $"Spin-Down / Park locked while {unit.TurbineId} spin-up and grid synchronization are in progress.";
             parkBucket = "starting up";
         }
+        else if (isRebootingPlc)
+        {
+            canPark = false;
+            parkReason = $"Spin-Down / Park disabled while {unit.TurbineId} PLC reboot is active.";
+            parkBucket = "PLC rebooting";
+        }
+        else if (isSysArming)
+        {
+            canPark = false;
+            parkReason = $"Spin-Down / Park disabled while {unit.TurbineId} emergency interlocks are arming.";
+            parkBucket = "arming interlocks";
+        }
+        else if (isPlcOffline)
+        {
+            canPark = false;
+            parkReason = $"Spin-Down / Park disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            parkBucket = "PLC offline";
+        }
         else if (isSpinningDown)
         {
             canPark = false;
@@ -306,14 +472,16 @@ public static class TurbineSupervisoryEligibility
         bool canEngageLoto = isSafelyStoppedForLoto;
         string engageLotoReason = canEngageLoto
             ? string.Empty
-            : (isYawUntwisting
-                ? $"LOTO ON disabled while down-tower yaw cable untwist is active on {unit.TurbineId}."
-                : (unit.TransitionPhase != TurbineTransitionPhase.NONE
-                    ? $"LOTO ON disabled while {unit.TurbineId} transition sequence is active."
-                    : $"LOTO ON disabled until {unit.TurbineId} is manually spun down and parked."));
+            : (isPlcOffline
+                ? $"LOTO ON disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}."
+                : (isYawUntwisting
+                    ? $"LOTO ON disabled while down-tower yaw cable untwist is active on {unit.TurbineId}."
+                    : (unit.TransitionPhase != TurbineTransitionPhase.NONE
+                        ? $"LOTO ON disabled while {unit.TurbineId} transition sequence is active."
+                        : $"LOTO ON disabled until {unit.TurbineId} is manually spun down and parked.")));
         string engageLotoBucket = canEngageLoto
             ? string.Empty
-            : (isYawUntwisting ? "yaw untwisting" : (unit.TransitionPhase != TurbineTransitionPhase.NONE ? "in transition" : "not parked"));
+            : (isPlcOffline ? "PLC offline" : (isYawUntwisting ? "yaw untwisting" : (unit.TransitionPhase != TurbineTransitionPhase.NONE ? "in transition" : "not parked")));
 
         // 4. LOTO OFF (disabled when LOTO is not engaged)
         const bool canRemoveLoto = false;
@@ -366,6 +534,18 @@ public static class TurbineSupervisoryEligibility
             restartReason = $"Spin-Up / Run disabled while {unit.TurbineId} PLC reboot is active.";
             restartBucket = "PLC rebooting";
         }
+        else if (isSysArming)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run disabled while {unit.TurbineId} emergency interlocks are arming.";
+            restartBucket = "arming interlocks";
+        }
+        else if (isPlcOffline)
+        {
+            canRestart = false;
+            restartReason = $"Spin-Up / Run disabled while local turbine PLC heartbeat is lost on {unit.TurbineId}.";
+            restartBucket = "PLC offline";
+        }
         else if (!isOfflineOrFaulted)
         {
             canRestart = false;
@@ -377,28 +557,24 @@ public static class TurbineSupervisoryEligibility
             canRestart = true;
         }
 
-        // 6. Reboot PLC (enabled on ANY non-LOTO unit unless hard-locked by E-Stop/catastrophic/fire or already rebooting)
-        bool canRebootPlc;
+        // 6. Reboot PLC (locked during transitions when PLC heartbeat OK; remains ENABLED during PLC comms loss)
         string rebootPlcReason = string.Empty;
         string rebootPlcBucket = string.Empty;
+        bool canRebootPlc = !isHardLocked && !TurbineLockoutPolicy.TryGetPlcRebootBlocker(
+            unit, stationAuxDeEnergized: false, underConstruction: false,
+            out rebootPlcReason, out rebootPlcBucket);
         if (isHardLocked)
         {
-            canRebootPlc = false;
             rebootPlcReason = $"PLC reboot disabled during {hardLockLabel} on {unit.TurbineId}.";
             rebootPlcBucket = hardLockBucket;
         }
-        else if (isRebootingPlc)
+        else if (canRebootPlc)
         {
-            canRebootPlc = false;
-            rebootPlcReason = $"{unit.TurbineId} PLC reboot is already in progress.";
-            rebootPlcBucket = "already rebooting";
-        }
-        else
-        {
-            canRebootPlc = true;
+            rebootPlcReason = string.Empty;
+            rebootPlcBucket = string.Empty;
         }
 
-        // 7. Emergency Stop (enabled on spinning/generating/curtailed/starting/spinning-down non-LOTO units; disabled when already stopped or hard-locked)
+        // 7. Emergency Stop (enabled on spinning/generating/curtailed/starting/spinning-down/untwisting non-LOTO units)
         bool canEmergencyStop;
         string emergencyStopReason = string.Empty;
         string emergencyStopBucket = string.Empty;
@@ -408,7 +584,13 @@ public static class TurbineSupervisoryEligibility
             emergencyStopReason = $"Emergency stop disabled during {hardLockLabel} on {unit.TurbineId}.";
             emergencyStopBucket = hardLockBucket;
         }
-        else if (isOfflineOrFaulted && !isStarting && !isSpinningDown)
+        else if (isSysArming)
+        {
+            canEmergencyStop = false;
+            emergencyStopReason = $"Emergency stop disabled while {unit.TurbineId} emergency interlocks are arming.";
+            emergencyStopBucket = "arming interlocks";
+        }
+        else if (isOfflineOrFaulted && !isStarting && !isSpinningDown && !isYawUntwisting)
         {
             canEmergencyStop = false;
             emergencyStopReason = $"Emergency stop disabled while {unit.TurbineId} is already parked or stopped.";
@@ -424,13 +606,15 @@ public static class TurbineSupervisoryEligibility
             && !isYawUntwisting
             && !isSpinningDown
             && !isStarting
-            && !isRebootingPlc;
+            && !isRebootingPlc
+            && !isSysArming;
         bool isRunningSelected = !isHardLocked
             && !isOfflineOrFaulted
             && !isYawUntwisting
             && !isSpinningDown
             && !isStarting
-            && !isRebootingPlc;
+            && !isRebootingPlc
+            && !isSysArming;
 
         return new TurbineSupervisoryEvaluation(
             TurbineId: unit.TurbineId,
@@ -451,7 +635,14 @@ public static class TurbineSupervisoryEligibility
             IsParkedSelected: isParkedSelected,
             IsRunningSelected: isRunningSelected,
             IsLotoOnSelected: false,
-            IsLotoOffSelected: true);
+            IsLotoOffSelected: true,
+            CanChangePitchProfile: canPitchProfile, PitchProfileDisabledReason: pitchReason, PitchProfileSkipBucket: pitchBucket,
+            CanChangeYawOffset: canYawOffset, YawOffsetDisabledReason: yawOffsetReason, YawOffsetSkipBucket: yawOffsetBucket,
+            CanYawUntwist: canYawUntwist, YawUntwistDisabledReason: yawUntwistReason, YawUntwistSkipBucket: yawUntwistBucket,
+            CanChangeHighWindMode: canHighWind, HighWindModeDisabledReason: highWindReason, HighWindModeSkipBucket: highWindBucket,
+            CanChangeReactiveMode: canReactive, ReactiveModeDisabledReason: reactiveReason, ReactiveModeSkipBucket: reactiveBucket,
+            CanControlThermalAux: canThermalAux, ThermalAuxDisabledReason: thermalReason, ThermalAuxSkipBucket: thermalBucket,
+            CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason);
     }
 
     public static FleetSupervisoryPlan BuildFleetPlan(

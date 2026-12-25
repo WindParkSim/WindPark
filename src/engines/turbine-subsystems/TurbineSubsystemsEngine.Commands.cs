@@ -1408,16 +1408,26 @@ public sealed partial class TurbineSubsystemsEngine
             switch (cmd.CommandType)
             {
                 case CommandType.SET_TURBINE_DERATE_CAP:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
                     {
-                        EmitLockoutBlockedAdvisory(events, current, input.Tick);
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        if (current.EmergencyStopLockout)
+                        {
+                            EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        }
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string derateHardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {derateHardLabel} active."));
+                        break;
+                    }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetTransitionBlocker(current, "Derate", out string derateTransReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, derateTransReason));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("derateCapPct", out string? rawCap)
@@ -1456,6 +1466,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_BLADE_HEATER_MODE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Blade heater", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string htrBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, htrBlockReason));
+                        break;
+                    }
                     if (capabilities is not null && !capabilities.HasBladeHeaterSystem)
                     {
                         current = current with { BladeHeaterMode = BladeHeaterMode.OFF };
@@ -1469,6 +1485,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_HVAC_MODE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Nacelle intake damper", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string hvacBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, hvacBlockReason));
+                        break;
+                    }
                     if (capabilities is not null && capabilities.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT)
                     {
                         current = current with { HvacRecirculationMode = HvacRecirculationMode.FRESH_AIR };
@@ -1534,6 +1556,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_HVAC_COOLING_MODE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Active chiller", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string coolBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, coolBlockReason));
+                        break;
+                    }
                     if (capabilities is not null && capabilities.NacelleCoolingType != NacelleCoolingType.ACTIVE_HVAC_CHILLER)
                     {
                         current = current with { HvacCoolingMode = HvacCoolingMode.ECO_OFF };
@@ -1547,6 +1575,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_HIGH_WIND_MODE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "High-wind mode", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string hwBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, hwBlockReason));
+                        break;
+                    }
                     if (cmd.Payload.TryGetValue("mode", out string? rawHwMode)
                         && Enum.TryParse<HighWindOperationMode>(rawHwMode, true, out var parsedHw))
                     {
@@ -1600,6 +1634,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_REACTIVE_MODE:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Reactive power mode", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string reactBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, reactBlockReason));
+                        break;
+                    }
                     {
                         var reactCap = capabilities?.ReactivePowerCapability ?? ReactivePowerCapability.DYNAMIC_ONLINE_ONLY;
                         double maxQ = capabilities?.MaxReactiveMvar ?? 1.2;
@@ -1671,16 +1711,26 @@ public sealed partial class TurbineSubsystemsEngine
                 }
 
                 case CommandType.SET_WAKE_STEERING_OFFSET:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
                     {
-                        EmitLockoutBlockedAdvisory(events, current, input.Tick);
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        if (current.EmergencyStopLockout)
+                        {
+                            EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        }
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string yawHardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {yawHardLabel} active."));
+                        break;
+                    }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Yaw wake-steering offset", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: true, out string yawBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, yawBlockReason));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("offsetDeg", out string? rawOffset)
@@ -1692,20 +1742,31 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.COMMAND_YAW_UNTWIST:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
                     {
-                        EmitLockoutBlockedAdvisory(events, current, input.Tick);
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        if (current.EmergencyStopLockout)
+                        {
+                            EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        }
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string untwistHardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {untwistHardLabel} active."));
                         break;
                     }
                     if (current.IsYawUntwistSequenceActive)
                     {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Yaw cable untwist already active."));
+                        break;
+                    }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetTransitionBlocker(current, "Yaw cable untwist", out string untwistTransReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, untwistTransReason));
                         break;
                     }
                     {
@@ -1713,19 +1774,8 @@ public sealed partial class TurbineSubsystemsEngine
                         // unwinding driven directly by |CableTwistTurns| * 360 deg / yawSlewDegPerMin (~25-30 deg/min) so
                         // unwind duration scales naturally with twist magnitude (removing the hardcoded 15-min floor).
                         int untwistMinutes = TurbineUnitState.ComputeYawUntwistDurationTicks(current.SafeTelemetry.CableTwistTurns);
-                        bool alreadySpinningDown = current.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH
-                            or TurbineTransitionPhase.SPINNING_DOWN_BREAKER
-                            or TurbineTransitionPhase.SPINNING_DOWN_BRAKE;
                         bool needsSpinDown = current.BreakerClosed || current.SafeTelemetry.RotorRpm > 0.1 || current.ActivePowerMw > 0.01;
-                        if (alreadySpinningDown)
-                        {
-                            current = current with
-                            {
-                                YawTwistHangFault = false,
-                                YawUntwistAfterSpinDown = true
-                            };
-                        }
-                        else if (needsSpinDown)
+                        if (needsSpinDown)
                         {
                             double localWindMps = weather.TurbineWindSamples.TryGetValue(current.TurbineId, out var untwistWs)
                                 ? untwistWs.EffectiveWindSpeedMps
@@ -1776,16 +1826,26 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.SET_TURBINE_PITCH_ALGORITHM:
-                    if (current.LotoLocked)
+                    if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
-                    if (current.EmergencyStopLockout)
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
                     {
-                        EmitLockoutBlockedAdvisory(events, current, input.Tick);
-                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        if (current.EmergencyStopLockout)
+                        {
+                            EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        }
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string pitchHardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {pitchHardLabel} active."));
+                        break;
+                    }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetTransitionBlocker(current, "Blade pitch profile", out string pitchTransReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, pitchTransReason));
                         break;
                     }
                     if (cmd.Payload.TryGetValue("algorithm", out string? rawAlgo)
@@ -2061,6 +2121,21 @@ public sealed partial class TurbineSubsystemsEngine
                                     ["sensorSource"] = "CMD: UNIT EMERGENCY",
                                     ["brakeDiscTempC"] = $"{brakeDiscTemp:F1} °C"
                                 }));
+                            events.Add(new EventEnvelope(
+                                EventId: $"emerg-401-{current.TurbineId}-t{input.Tick}",
+                                Tick: input.Tick,
+                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                                TargetEntityId: current.TurbineId,
+                                EventType: "TURBINE_EMERGENCY_STOP_LOCKOUT",
+                                Severity: AlarmSeverity.CRITICAL,
+                                Visibility: EventVisibility.PLAYER_SCADA,
+                                AlarmCode: "EMERG-401",
+                                Summary: "Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
+                                Metadata: new Dictionary<string, string>
+                                {
+                                    ["commandSource"] = "UNIT EMERGENCY",
+                                    ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({current.TurbineId})"
+                                }));
                         }
                     }
                     break;
@@ -2218,6 +2293,12 @@ public sealed partial class TurbineSubsystemsEngine
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {hardLabel} active."));
                         break;
                     }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetPlcRebootBlocker(current, stationAuxDeEnergized: false, underConstruction: false, out string rebootBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, rebootBlockReason));
+                        break;
+                    }
                     // Abort any in-progress turbine actuators cleanly when PLC goes offline for reboot (Offline Systems Rule).
                     current = AbortInProgressTurbineActuators(current, input.Tick, events, $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
                     // Staged 2-tick PLC firmware reboot & relay self-test (clears soft electrical trips, NOT physical seizure/fire).
@@ -2237,6 +2318,12 @@ public sealed partial class TurbineSubsystemsEngine
                     break;
 
                 case CommandType.OPEN_ELECTRICAL_BREAKER:
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetStandardSubsystemControlBlocker(current, "Unit MV breaker", stationAuxDeEnergized: false, underConstruction: false, lockWhenParked: false, out string openBrkBlockReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, openBrkBlockReason));
+                        break;
+                    }
                     current = current with { BreakerClosed = false };
                     break;
 
@@ -2244,11 +2331,25 @@ public sealed partial class TurbineSubsystemsEngine
                     if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
                     {
                         EmitLotoBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: LOTO active."));
                         break;
                     }
                     if (current.HasLockout(TurbineLockoutReason.EmergencyStop))
                     {
                         EmitLockoutBlockedAdvisory(events, current, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Emergency lockout active."));
+                        break;
+                    }
+                    if (TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(current.LockoutReasons))
+                    {
+                        TurbineLockoutPolicy.DescribeNonLotoHardSafetyLockout(current.LockoutReasons, out string brkHardLabel, out _);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {brkHardLabel} active."));
+                        break;
+                    }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && TurbineLockoutPolicy.TryGetTransitionBlocker(current, "Unit MV breaker", out string closeBrkTransReason, out _))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, closeBrkTransReason));
                         break;
                     }
                     if (TurbineLockoutPolicy.TryGetHardwareFaultRestartBlocker(

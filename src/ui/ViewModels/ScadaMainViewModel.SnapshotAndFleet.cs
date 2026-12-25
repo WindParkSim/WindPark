@@ -498,20 +498,28 @@ public sealed partial class ScadaMainViewModel
         bool isDirectDrive = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
 
         PendingTurbineAction? pendingAction = ResolveAndReconcilePendingTurbineAction(unit, snapshot.Tick);
+        bool? pendingLotoLocked = pendingAction?.TargetLoto;
+        if (!pendingLotoLocked.HasValue
+            && _session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+            && lotoAct is not null)
+        {
+            pendingLotoLocked = lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+        }
         var eval = TurbineSupervisoryEligibility.Evaluate(
             unit,
             snapshot.WorkEmergency.ActiveConstructionProject,
             pendingDeratePct: pendingAction?.TargetDeratePct,
-            pendingLotoLocked: pendingAction?.TargetLoto,
+            pendingLotoLocked: pendingLotoLocked,
             pendingEmergencyStop: pendingAction?.IsEmergencyStop == true);
         _selectedEval = eval;
         bool isLoto = eval.IsLotoLocked;
+        bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != isLoto;
 
         SelectedTelemetryBoxBackground = isLoto ? LotoSurfaceBgBrush : DefaultPanelAltBrush;
         SelectedTelemetryBoxBorderBrush = isLoto ? LotoBorderBrush : DefaultPanelBorderBrush;
-        if (pendingAction?.TargetLoto is bool targetLoto)
+        if (isLotoTransitioning)
         {
-            LotoButtonLabel = targetLoto ? "Engaging LOTO..." : "Removing LOTO...";
+            LotoButtonLabel = pendingLotoLocked!.Value ? "Engaging LOTO..." : "Removing LOTO...";
             CanToggleLoto = false;
         }
         else
@@ -531,9 +539,11 @@ public sealed partial class ScadaMainViewModel
         RebootControllerCommand.RaiseCanExecuteChanged();
         EmergencyStopTurbineCommand.RaiseCanExecuteChanged();
 
-        SelectedStateDisplay = isLoto
-            ? "LOTO (LOCKED OUT)"
-            : unit.TransitionPhase switch
+        SelectedStateDisplay = isLotoTransitioning
+            ? (pendingLotoLocked!.Value ? "LOCKING LOTO" : "REMOVING LOTO")
+            : (isLoto
+                ? "LOTO (LOCKED OUT)"
+                : unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => "SPINNING DOWN (PITCH)",
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => "BREAKER TRIPPING",
@@ -547,7 +557,7 @@ public sealed partial class ScadaMainViewModel
                     : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
                         : unit.OperationalState.ToString())
-            };
+            });
         SelectedStateBrush = isLoto
             ? LotoBrush
             : (unit.TransitionPhase != TurbineTransitionPhase.NONE

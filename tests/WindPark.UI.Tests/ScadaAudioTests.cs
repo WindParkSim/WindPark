@@ -184,6 +184,14 @@ public sealed class ScadaAudioTests
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4", "EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY"))));
 
         Assert.Equal(
+            (ScadaAudioSoundId.EMS_LIFE_SAFETY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4b", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.WARNING_ALARM, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4c", "BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP"))));
+
+        Assert.Equal(
             (ScadaAudioSoundId.HV_BREAKER_TRIP, true),
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e5", "GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG"))));
 
@@ -526,6 +534,277 @@ public sealed class ScadaAudioTests
             vm.SelectedAlarm = emergRow;
             vm.AcknowledgeSelectedAlarmCommand.Execute(null);
             Assert.Empty(vm.ActiveAlarms);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task UnitEmergencyProceed_RaisesEmerg401AndHornCueSimultaneouslyAtFrame0_DoesNotRepeatWhilePaused_AndStopsOnAck()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            string dataDir = WindPark.Core.Presets.MapPresetLoader.LocateDataDirectory();
+            var bundle = WindPark.Core.Presets.MapPresetLoader.LoadMap(dataDir, WindPark.Core.Presets.MapPresetLoader.DefaultMapId);
+            var world = WindPark.Core.Presets.MapPresetLoader.CreateInitialWorld(bundle);
+            var orch = new WindPark.Core.Orchestrator.SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
+            await using var session = new WindPark.Adapters.Session.SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+            session.SetPaused(true);
+
+            var now = new DateTimeOffset(2026, 12, 24, 6, 0, 0, TimeSpan.Zero);
+            var store = new UserSettingsStore(Path.Combine(root, "settings.json"));
+            var resolver = new ScadaAudioAssetResolver(Path.Combine(root, "u"), Path.Combine(root, "p"), Path.Combine(root, "c"));
+            var backend = new RecordingAudioBackend();
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.SetSimulationPaused(true, resumeUnsilencedHorn: false);
+
+            var vm = new WindPark.UI.ViewModels.ScadaMainViewModel(session, false, svc)
+            {
+                ConfirmUnitEmergencyStop = (_, _) => true
+            };
+            session.SnapshotUpdated += snap => vm.ApplySnapshot(snap);
+
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.Empty(backend.Plays);
+
+            // Confirming Unit Emergency while paused raises EMERG-401 AND plays a single frame-0 horn cue.
+            vm.EmergencyStopTurbineCommand.Execute(null);
+
+            var emergRow = Assert.Single(vm.ActiveAlarms, a => a.AlarmCodeDisplay == "EMERG-401");
+            Assert.Equal("TURBINE_EMERGENCY_STOP_LOCKOUT", emergRow.EventType);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Cadence ticks while paused MUST NOT repeat the horn (BL-143).
+            now = now.AddSeconds(30);
+            svc.EvaluateRepeatingCadence();
+            Assert.Single(backend.Plays);
+
+            // Acknowledging the alarm while paused clears both the alarm row and active horn state.
+            vm.SelectedAlarm = emergRow;
+            vm.AcknowledgeSelectedAlarmCommand.Execute(null);
+            Assert.Empty(vm.ActiveAlarms);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UnitEmergencyStop_FollowUpBrake201AndSameSoundBurst_DoNotInterruptEmsLifeSafetyHorn()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 18, 45, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]); // Initialize empty session.
+
+            // 1. Immediate EMERG-401 at t = 0 ms starts EMS_LIFE_SAFETY (1460 ms clip).
+            var emerg401T1 = MakeAlarm("emerg-401-init-TUR-001-t1", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401T1]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 2. Next tick 750 ms later emits BRAKE-201 (TURBINE_EMERGENCY_STOP) alongside EMERG-401 -> must NOT re-trigger or interrupt.
+            now = now.AddMilliseconds(750);
+            var brake201T1 = MakeAlarm("estop-TUR-001-t2", "BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP");
+            svc.ProcessSnapshotAlarms([brake201T1, emerg401T1]);
+            Assert.Single(backend.Plays);
+
+            // 3. A second turbine's EMERG-401 arriving 700 ms later (still within 1550 ms playing window) must NOT cut off and restart itself.
+            var emerg401T2 = MakeAlarm("emerg-401-init-TUR-002-t2", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401T2, brake201T1, emerg401T1]);
+            Assert.Single(backend.Plays);
+
+            // 4. Acknowledge both EMERG-401 alarms while BRAKE-201 remains unacknowledged -> P9 repeating horn MUST stop!
+            svc.NotifyAlarmsAcknowledged([emerg401T1.EventId, emerg401T2.EventId]);
+            svc.ProcessSnapshotAlarms([brake201T1]);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PlantEmergencyTriggeredWhilePaused_UnpauseDuringKlaxonCycle_DoesNotRestartEarly_AndRepeatsAt4Seconds()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 18, 55, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]);
+            svc.SetSimulationPaused(true, resumeUnsilencedHorn: false);
+
+            // Trigger EMERG-400 while paused at t = 0 ms -> plays the 4.0 s ANSI S3.41 klaxon once.
+            var emerg400 = MakeAlarm("plant-emerg-init-t0", "EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED");
+            svc.ProcessSnapshotAlarms([emerg400]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Unpause at t = 2.0 s (midway through the 4.0 s klaxon cycle) -> MUST NOT cut off and restart early.
+            now = now.AddSeconds(2);
+            svc.SetSimulationPaused(false);
+            Assert.Single(backend.Plays);
+
+            // At t = 3.9 s, still inside the 4.0 s cycle -> no early repeat.
+            now = now.AddMilliseconds(1900);
+            svc.EvaluateRepeatingCadence();
+            Assert.Single(backend.Plays);
+
+            // At t = 4.0 s, normal cadence repeat fires on schedule.
+            now = now.AddMilliseconds(100);
+            svc.EvaluateRepeatingCadence();
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[1].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SynthesizedWavDurations_AreShorterThanRepeatIntervals_AndCoveredByPlaybackGuards()
+    {
+        const int ChannelAPlayingWindowMs = 1550;
+
+        foreach (var def in ScadaAudioCatalog.All)
+        {
+            byte[] wav = ScadaPcmToneSynthesizer.SynthesizeWavBytes(def.SoundId);
+            Assert.True(wav.Length > 44, $"{def.SoundId} synthesized empty WAV.");
+            double durationMs = ((wav.Length - 44) / 2.0) / ScadaPcmToneSynthesizer.SampleRateHz * 1000.0;
+
+            if (def.RepeatsWhenActive)
+            {
+                Assert.True(
+                    def.RepeatIntervalMs >= durationMs - 1.0,
+                    $"{def.SoundId} repeat interval ({def.RepeatIntervalMs} ms) is shorter than its clip duration ({durationMs:F1} ms).");
+
+                int resumeGuardMs = Math.Max(ChannelAPlayingWindowMs, def.RepeatIntervalMs);
+                Assert.True(
+                    resumeGuardMs >= durationMs - 1.0,
+                    $"{def.SoundId} resume guard ({resumeGuardMs} ms) is shorter than its clip duration ({durationMs:F1} ms).");
+
+                if (def.SoundId is not ScadaAudioSoundId.GENERAL_EVACUATION_ALARM and not ScadaAudioSoundId.FIRE_EMERGENCY)
+                {
+                    Assert.True(
+                        durationMs <= ChannelAPlayingWindowMs,
+                        $"{def.SoundId} clip duration ({durationMs:F1} ms) exceeds ChannelAPlayingWindowMs ({ChannelAPlayingWindowMs} ms).");
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", ScadaAudioSoundId.GENERAL_EVACUATION_ALARM, 11, true)]
+    [InlineData("SEC-902", AlarmSeverity.EMERGENCY, "SECURITY_ARMED_INTRUDER_LOCKDOWN", ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT, 10, true)]
+    [InlineData("FIRE-901", AlarmSeverity.EMERGENCY, "TURBINE_NACELLE_FIRE", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("FIRE-902", AlarmSeverity.EMERGENCY, "EMERGENCY_STOP_NACELLE_FIRE", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("FIRE-904", AlarmSeverity.EMERGENCY, "WILDFIRE_ALERT", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
+    [InlineData("EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
+    [InlineData("GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
+    [InlineData("ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
+    [InlineData("SEC-408", AlarmSeverity.CRITICAL, "TURBINE_DOOR_FORCED_TAMPER", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
+    [InlineData("CYB-402", AlarmSeverity.CRITICAL, "SUBSTATION_OT_CYBER_INTRUSION", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
+    [InlineData("WX-403", AlarmSeverity.CRITICAL, "EXTREME_FLOODING_ALERT", ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY, 7, true)]
+    [InlineData("GEAR-401", AlarmSeverity.CRITICAL, "GEARBOX_FAILURE", ScadaAudioSoundId.CRITICAL_ALARM, 7, true)]
+    [InlineData("ROTOR-501", AlarmSeverity.CRITICAL, "ROTOR_OVERSPEED", ScadaAudioSoundId.CRITICAL_ALARM, 7, true)]
+    [InlineData("BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-101", AlarmSeverity.WARNING, "PLANT_EMERGENCY_TURBINES_PARKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-102", AlarmSeverity.INFO, "PLANT_EMERGENCY_BESS_IDLE", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-103", AlarmSeverity.WARNING, "PLANT_EMERGENCY_ELECTRICAL_ISOLATED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-104", AlarmSeverity.INFO, "PLANT_EMERGENCY_FLEET_NORMALIZED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-105", AlarmSeverity.INFO, "PLANT_EMERGENCY_SAFETY_INSPECTION_REQUIRED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-201", AlarmSeverity.INFO, "PLANT_EMERGENCY_RESET_BLOCKED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-203", AlarmSeverity.INFO, "PLANT_EMERGENCY_COMMAND_BLOCKED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("LOCK-201", AlarmSeverity.WARNING, "LOCKOUT_BLOCKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("LOTO-200", AlarmSeverity.WARNING, "LOTO_BLOCKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("MAINT-105", AlarmSeverity.INFO, "EMERGENCY_LOCKOUT_READY_FOR_SYS_ARM", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    public void AlarmClassifier_TheoryMatrix_EnforcesPriorityAndRepeatContracts_AcrossAllAlarmFamilies(
+        string alarmCode,
+        AlarmSeverity severity,
+        string eventType,
+        ScadaAudioSoundId expectedSound,
+        int expectedPriority,
+        bool expectedRepeats)
+    {
+        var cls = ScadaAlarmAudioClassifier.Classify(MakeAlarm($"ev-{alarmCode}", alarmCode, severity, eventType));
+        Assert.Equal(expectedSound, cls.SoundId);
+        Assert.Equal(expectedPriority, cls.Priority);
+        Assert.Equal(expectedRepeats, cls.RepeatsWhenActive);
+    }
+
+    [Fact]
+    public void EmergencyPreemption_PlantEmergencyPreemptsUnitEmergency_AndStepsDownCleanlyOnAck()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 19, 20, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]);
+
+            // 1. Unit emergency (P9) sounds first.
+            var emerg401 = MakeAlarm("emerg-401-t1", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 2. Plant emergency (P11) arrives 200 ms later -> preempts immediately!
+            now = now.AddMilliseconds(200);
+            var emerg400 = MakeAlarm("emerg-400-t1", "EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED");
+            svc.ProcessSnapshotAlarms([emerg400, emerg401]);
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 3. Acknowledge EMERG-400 -> steps down cleanly to remaining P9 EMERG-401 horn!
+            now = now.AddSeconds(1);
+            svc.NotifyAlarmsAcknowledged([emerg400.EventId]);
+            svc.ProcessSnapshotAlarms([emerg401]);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+            Assert.Contains("Life Safety", svc.ActiveHornDisplayName, StringComparison.OrdinalIgnoreCase);
+
+            now = now.AddSeconds(4);
+            svc.EvaluateRepeatingCadence();
+            var channelAPlays = backend.Plays.Where(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR).ToList();
+            Assert.Equal(3, channelAPlays.Count);
+            Assert.EndsWith("ems_life_safety.wav", channelAPlays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 4. Acknowledge EMERG-401 -> silences completely.
+            svc.NotifyAlarmsAcknowledged([emerg401.EventId]);
+            svc.ProcessSnapshotAlarms([]);
             Assert.False(svc.HasActiveUnsilencedHorn);
         }
         finally
