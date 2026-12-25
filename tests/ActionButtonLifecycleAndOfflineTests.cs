@@ -387,4 +387,73 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "BES-001:BREAKER" && a.ProgressState == ActuatorProgressState.REJECTED);
         Assert.Contains(snapRej.ActiveActuators!, a => a.MutexGroupKey == "FDR-002:ELEC_LOTO" && a.ProgressState == ActuatorProgressState.REJECTED);
     }
+
+    [Fact]
+    public async Task SubmitCommand_WithStaleIssuedAtTick_AndRealEngines_KeepsOrderQueuedUntilNextTickExecution()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 8.0);
+        var orch = new SimulationOrchestrator(
+            masterSeed: 910200UL,
+            simulatedMinutesPerTick: 1,
+            initialState: world,
+            engines:
+            [
+                new WeatherSiteEngine(),
+                new TurbineSubsystemsEngine(),
+                new PlantBessGridEngine(),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new ChaosEngine()
+            ],
+            enforceWallClockWatchdog: false);
+
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        session.SetPaused(false);
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        Assert.Equal(3, session.CurrentSnapshot.Tick);
+
+        // Submit BUILD_UPS_001 with a deliberately stale IssuedAtTick = 0 (simulating dialog opened earlier).
+        var upsCmd = new CommandEnvelope(
+            CommandId: "stale-ups-order-1",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "UPS-001",
+            CommandType: CommandType.ORDER_PLANT_UPGRADE,
+            Payload: new Dictionary<string, string> { ["upgradeId"] = "BUILD_UPS_001" });
+
+        var res = session.SubmitCommand(upsCmd);
+        Assert.True(res.IsValid);
+
+        // Reconciling at Tick 3 must NOT evict the pending order before Tick 4 executes it.
+        session.ActionButtons.ReconcileSnapshot(session.CurrentSnapshot);
+        Assert.True(session.ActionButtons.TryGetPendingByMutex("PLANT:ORDER_UPGRADE:BUILD_UPS_001", out var pending));
+        Assert.Equal(ActionButtonLifecycleState.EXECUTING, pending!.State);
+
+        // Submitting BUILD_ATS_001 with a stale tick too verifies both orders execute cleanly together.
+        var atsCmd = new CommandEnvelope(
+            CommandId: "stale-ats-order-1",
+            IssuedAtTick: 0,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "ATS-001",
+            CommandType: CommandType.ORDER_PLANT_UPGRADE,
+            Payload: new Dictionary<string, string> { ["upgradeId"] = "BUILD_ATS_001" });
+        Assert.True(session.SubmitCommand(atsCmd).IsValid);
+
+        // Tick 4 executes real WorkFleetEmergencyEngine + PlantBessGridEngine and creates both projects + work orders.
+        var afterTick4 = await session.StepOnceAsync();
+        Assert.Equal(4, afterTick4.Tick);
+        Assert.Contains(afterTick4.WorkEmergency.SafeActivePlantUpgrades, p =>
+            p.UpgradeId == "BUILD_UPS_001" && p.ProjectId == "UPGRD-BLD-UPS");
+        Assert.Contains(afterTick4.WorkEmergency.SafeActivePlantUpgrades, p =>
+            p.UpgradeId == "BUILD_ATS_001" && p.ProjectId == "UPGRD-BLD-ATS");
+        Assert.Contains(afterTick4.WorkEmergency.WorkOrders!, w => w.WorkOrderId == "UPGRD-BLD-UPS");
+        Assert.Contains(afterTick4.WorkEmergency.WorkOrders!, w => w.WorkOrderId == "UPGRD-BLD-ATS");
+        Assert.False(session.ActionButtons.TryGetPendingByMutex("PLANT:ORDER_UPGRADE:BUILD_UPS_001", out _));
+        Assert.False(session.ActionButtons.TryGetPendingByMutex("PLANT:ORDER_UPGRADE:BUILD_ATS_001", out _));
+    }
 }

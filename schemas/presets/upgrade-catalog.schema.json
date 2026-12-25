@@ -99,12 +99,17 @@
               "BESS_LOTO",
               "BESS_SOC_AND_LOTO",
               "GEN_LOTO",
+              "UPS_LOTO",
+              "ATS_LOTO",
               "CORRIDOR"
             ]
           },
           "lotoSummary": { "type": "string", "minLength": 2, "maxLength": 120 },
           "minSubstationTier": { "type": "integer", "minimum": 0, "maximum": 4 },
           "requiresBess": { "type": "boolean" },
+          "requiresUps": { "type": "boolean" },
+          "requiresAts": { "type": "boolean" },
+          "requiresDiesel": { "type": "boolean" },
           "gearedOnly": { "type": "boolean" },
           "requiresNoBladeHeaters": { "type": "boolean" },
           "requiresNoHwrt": { "type": "boolean" },

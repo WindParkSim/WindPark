@@ -1,0 +1,773 @@
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+
+namespace WindPark.Engines.PlantBessGrid;
+
+public sealed partial class PlantBessGridEngine
+{
+    private static bool IsAssetAvailable(IReadOnlyList<ElectricalAssetState> assets, string assetId)
+    {
+        var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
+        return asset is null || (asset.BreakerClosed && !asset.LotoLocked && !asset.Faulted && !asset.FireActive && !asset.EmergencyLockout);
+    }
+
+    private static bool IsUpsAvailableForAux(
+        bool isUpsBuilt,
+        IReadOnlyList<ElectricalAssetState> assets,
+        AuxUnitOperatingMode upsMode,
+        double upsSocPct) =>
+        isUpsBuilt
+        && upsMode != AuxUnitOperatingMode.IDLE_OFF
+        && upsSocPct > 0.1
+        && IsAssetAvailable(assets, "UPS-001");
+
+    private static bool IsAtsOnline(
+        bool isAtsBuilt,
+        IReadOnlyList<ElectricalAssetState> assets,
+        AtsTransferMode atsMode) =>
+        isAtsBuilt
+        && atsMode != AtsTransferMode.MANUAL_OFF
+        && IsAssetAvailable(assets, "ATS-001");
+
+    private static bool IsBessAuxTieClosed(IReadOnlyList<ElectricalAssetState> assets) =>
+        IsAssetAvailable(assets, "BES-001") && IsAssetAvailable(assets, "BES-AUX");
+
+    private static Dictionary<string, SupervisionHealthState> BuildControllerHealthLookup(
+        IReadOnlyList<SensorHealthRecord> sensors,
+        IReadOnlyList<ElectricalAssetState> assets)
+    {
+        var map = new Dictionary<string, SupervisionHealthState>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < sensors.Count; i++)
+        {
+            var s = sensors[i];
+            if (string.IsNullOrWhiteSpace(s.ControllerModuleId)) continue;
+            if (!map.ContainsKey(s.ControllerModuleId))
+            {
+                map[s.ControllerModuleId] = SupervisionHealthState.ONLINE;
+            }
+        }
+        for (int i = 0; i < assets.Count; i++)
+        {
+            var a = assets[i];
+            if (!a.Faulted && !a.FireActive) continue;
+            string? ctrlId = a.AssetId.ToUpperInvariant() switch
+            {
+                "UPS-001" => "UPS-001-PLC",
+                "ATS-001" => "ATS-001-PLC",
+                "GEN-001" => "GEN-001-RTU-AUX",
+                "BES-001" => "BES-001-PLC-BMS",
+                _ => null
+            };
+            if (ctrlId is not null)
+            {
+                map[ctrlId] = SupervisionHealthState.WATCHDOG_FAULT;
+            }
+        }
+        return map;
+    }
+
+    private static void ApplyGreenfieldAuxBuildCommissioning(
+        IReadOnlyList<EventEnvelope> incomingEvents,
+        List<ElectricalAssetState> assets,
+        ref bool isUpsBuilt,
+        ref bool isAtsBuilt,
+        ref bool isDieselBuilt,
+        ref AuxUnitOperatingMode upsMode,
+        ref AuxUnitOperatingMode dieselMode,
+        ref AtsTransferMode atsMode,
+        ref double upsChargePct,
+        ref double upsOutputV,
+        ref double dieselFuelPct,
+        ref double dieselBattV,
+        ref double dieselOutputV,
+        ref double atsBusV)
+    {
+        foreach (var ev in incomingEvents)
+        {
+            if (!string.Equals(ev.EventType, "PLANT_UPGRADE_COMMISSIONED", StringComparison.Ordinal)
+                || ev.Metadata is null
+                || !ev.Metadata.TryGetValue("upgradeId", out string? rawId)
+                || string.IsNullOrWhiteSpace(rawId))
+            {
+                continue;
+            }
+
+            if (string.Equals(rawId, "BUILD_UPS_001", StringComparison.OrdinalIgnoreCase))
+            {
+                isUpsBuilt = true;
+                upsChargePct = 42.0;
+                upsMode = AuxUnitOperatingMode.IDLE_OFF;
+                upsOutputV = 0.0;
+                if (!assets.Any(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)))
+                {
+                    assets.Add(new ElectricalAssetState("UPS-001", "Station Emergency UPS", "125 V DC", "DC Bank & Charger", BreakerClosed: false, LotoLocked: true));
+                }
+            }
+            else if (string.Equals(rawId, "BUILD_ATS_001", StringComparison.OrdinalIgnoreCase))
+            {
+                isAtsBuilt = true;
+                atsMode = AtsTransferMode.AUTO;
+                atsBusV = 0.0;
+                if (!assets.Any(static a => string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase)))
+                {
+                    assets.Add(new ElectricalAssetState("ATS-001", "Automatic Transfer Switch", "480 V AC / 125 V DC", "Station Aux Bus Tie", BreakerClosed: false, LotoLocked: true));
+                }
+            }
+            else if (string.Equals(rawId, "BUILD_GEN_001", StringComparison.OrdinalIgnoreCase))
+            {
+                isDieselBuilt = true;
+                dieselFuelPct = 0.0;
+                dieselBattV = DispatchPricingPolicy.DieselStarterBatteryNominalV;
+                dieselMode = AuxUnitOperatingMode.IDLE_OFF;
+                dieselOutputV = 0.0;
+                if (!assets.Any(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)))
+                {
+                    assets.Add(new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true));
+                }
+            }
+        }
+    }
+
+    private static void ApplyUpsWorkOrderCompletions(
+        IReadOnlyList<EventEnvelope> incomingEvents,
+        List<ElectricalAssetState> assets,
+        List<EventEnvelope> emitted,
+        long tick,
+        bool isUpsBuilt,
+        ref double upsChargePct,
+        ref double upsOutputV,
+        AuxUnitOperatingMode upsMode)
+    {
+        if (!isUpsBuilt) return;
+        foreach (var ev in incomingEvents.Where(static e => e.EventType == "WORK_ORDER_COMPLETED" && e.Metadata is not null))
+        {
+            if (!ev.Metadata!.TryGetValue("templateId", out var tpl) || string.IsNullOrWhiteSpace(tpl)) continue;
+            if (!string.Equals(tpl, "pw-ups-battery-service", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(tpl, "ec-ups-overhaul", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            bool isOverhaul = string.Equals(tpl, "ec-ups-overhaul", StringComparison.OrdinalIgnoreCase);
+            int idx = assets.FindIndex(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
+            if (idx >= 0)
+            {
+                assets[idx] = assets[idx] with { Faulted = false, FireActive = false, EmergencyLockout = false };
+            }
+            if (isOverhaul)
+            {
+                upsChargePct = 100.0;
+            }
+            else
+            {
+                upsChargePct = Math.Max(upsChargePct, 60.0);
+            }
+            if (upsMode != AuxUnitOperatingMode.IDLE_OFF && upsChargePct > 0.1)
+            {
+                upsOutputV = 125.0;
+            }
+
+            emitted.Add(new EventEnvelope(
+                EventId: $"ups-svc-done-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "UPS-001",
+                EventType: isOverhaul ? "UPS_OVERHAUL_COMPLETED" : "UPS_SERVICE_COMPLETED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "UPS-106",
+                Summary: isOverhaul
+                    ? "UPS-001: Station UPS inverter and 125 V DC bank overhaul complete. Battery restored to 100.0%."
+                    : "UPS-001: Station UPS battery bank service complete. Charger and inverter faults cleared.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "UPS-001-PLC",
+                    ["sensorSource"] = "Station Emergency UPS PLC (UPS-001-PLC)"
+                }));
+        }
+    }
+
+    private static void HandleAuxUnitModeCommand(
+        CommandEnvelope cmd,
+        long tick,
+        List<ElectricalAssetState> assets,
+        List<EventEnvelope> emitted,
+        bool nextIsUpsBuilt,
+        bool nextIsDieselBuilt,
+        double nextUpsChargePct,
+        double nextDieselFuelPct,
+        double nextDieselLifespanPct,
+        double nextDieselServiceHours,
+        int dieselCurrentDay,
+        int nextDieselLastTestDay,
+        Func<double> nextRoll01,
+        ref AuxUnitOperatingMode nextUpsMode,
+        ref AuxUnitOperatingMode nextDieselMode,
+        ref int nextUpsEnergizeTicks,
+        ref double nextUpsOutputV,
+        ref double nextDieselOutputV,
+        ref int nextDieselSpoolUpTicks,
+        ref bool dieselSpoolUpJustStartedThisTick,
+        ref bool nextDieselAtsAutoStarted,
+        ref bool nextDieselLocked,
+        ref double nextDieselStarterBattV,
+        ref AuxBusSource auxBusSource,
+        ref double nextAtsBusV)
+    {
+        if (string.IsNullOrWhiteSpace(cmd.TargetEntityId)
+            || !cmd.Payload.TryGetValue("mode", out string? rawUnitMode)
+            || !Enum.TryParse<AuxUnitOperatingMode>(rawUnitMode, true, out var parsedUnitMode))
+        {
+            return;
+        }
+
+        string unitId = cmd.TargetEntityId.Trim().ToUpperInvariant();
+        var unitAsset = assets.FirstOrDefault(a => string.Equals(a.AssetId, unitId, StringComparison.OrdinalIgnoreCase));
+        if (unitId == "UPS-001")
+        {
+            if (!nextIsUpsBuilt || unitAsset is null)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "UPS-001 is not built."));
+            }
+            else if (unitAsset.Faulted || unitAsset.FireActive || unitAsset.EmergencyLockout)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "UPS-001 has an active fault/fire lockout."));
+            }
+            else if (parsedUnitMode == AuxUnitOperatingMode.START_RUN && unitAsset.LotoLocked)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "UPS-001: Start / Run blocked while Electrical LOTO is engaged."));
+            }
+            else
+            {
+                nextUpsMode = parsedUnitMode;
+                if (parsedUnitMode == AuxUnitOperatingMode.IDLE_OFF)
+                {
+                    nextUpsEnergizeTicks = 0;
+                    nextUpsOutputV = 0.0;
+                    if (auxBusSource == AuxBusSource.UPS_BATTERY)
+                    {
+                        auxBusSource = AuxBusSource.DE_ENERGIZED;
+                        nextAtsBusV = 0.0;
+                    }
+                }
+                else if (parsedUnitMode == AuxUnitOperatingMode.START_RUN)
+                {
+                    if (nextUpsChargePct > 0.1)
+                    {
+                        nextUpsEnergizeTicks = 1;
+                    }
+                    else
+                    {
+                        nextUpsOutputV = 0.0;
+                    }
+                }
+                else if (nextUpsChargePct > 0.1)
+                {
+                    nextUpsEnergizeTicks = 0;
+                    nextUpsOutputV = 125.0;
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"UPS-001 mode set to {parsedUnitMode}."));
+            }
+        }
+        else if (unitId == "GEN-001")
+        {
+            if (!nextIsDieselBuilt || unitAsset is null)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "GEN-001 is not built."));
+            }
+            else if (unitAsset.Faulted || unitAsset.FireActive || unitAsset.EmergencyLockout)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "GEN-001 has an active fault/fire lockout."));
+            }
+            else if (parsedUnitMode == AuxUnitOperatingMode.START_RUN && unitAsset.LotoLocked)
+            {
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "GEN-001: Start / Run blocked while Electrical LOTO is engaged."));
+            }
+            else if (parsedUnitMode == AuxUnitOperatingMode.START_RUN)
+            {
+                if (TryStartDieselGeneratorCore(
+                    "manual Start / Run",
+                    tick,
+                    assets,
+                    emitted,
+                    nextDieselFuelPct,
+                    nextDieselLifespanPct,
+                    nextDieselServiceHours,
+                    dieselCurrentDay,
+                    nextDieselLastTestDay,
+                    nextRoll01,
+                    ref nextDieselLocked,
+                    ref nextDieselStarterBattV,
+                    requireBreakerClosed: false))
+                {
+                    nextDieselMode = AuxUnitOperatingMode.START_RUN;
+                    nextDieselSpoolUpTicks = 3;
+                    dieselSpoolUpJustStartedThisTick = true;
+                    nextDieselAtsAutoStarted = false;
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "GEN-001 Start / Run initiated (open-breaker warm-up allowed)."));
+                }
+                else
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "GEN-001 failed to start."));
+                }
+            }
+            else
+            {
+                nextDieselMode = parsedUnitMode;
+                if (parsedUnitMode == AuxUnitOperatingMode.IDLE_OFF)
+                {
+                    nextDieselSpoolUpTicks = 0;
+                    nextDieselOutputV = 0.0;
+                    nextDieselAtsAutoStarted = false;
+                    if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                    {
+                        auxBusSource = AuxBusSource.DE_ENERGIZED;
+                        nextAtsBusV = 0.0;
+                    }
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"GEN-001 mode set to {parsedUnitMode}."));
+            }
+        }
+    }
+
+    private static void HandleSwitchyardBreakerOrLotoCommand(
+        CommandEnvelope cmd,
+        PlantBessGridState prev,
+        long tick,
+        List<ElectricalAssetState> assets,
+        List<EventEnvelope> emitted,
+        bool plantEmergencyActive,
+        PlantEmergencyPhase plantEmergencyPhase,
+        bool nextUtilityBlackout,
+        int nextSubstationTier,
+        double nextBessCapacityMwh,
+        double nextBessSocPct,
+        bool nextThermalLockout,
+        bool nextIsUpsBuilt,
+        bool nextIsAtsBuilt,
+        bool nextIsDieselBuilt,
+        AuxUnitOperatingMode nextUpsMode,
+        AuxUnitOperatingMode nextDieselMode,
+        AtsTransferMode nextAtsMode,
+        double nextUpsChargePct,
+        int nextUpsEnergizeTicks,
+        double nextUpsOutputV,
+        ref double nextDieselOutputV,
+        Action<string> triggerBlackout,
+        ref AuxBusSource auxBusSource,
+        ref BessPcsMode bessMode,
+        ref int nextDieselSpoolUpTicks,
+        ref int nextDieselTestTicks,
+        ref bool nextDieselAtsAutoStarted,
+        ref int nextDieselAtsRetransferTicks,
+        ref int nextDieselAtsStartDelayTicks,
+        ref bool justEnteredUpsThisTick,
+        ref double nextAtsBusV)
+    {
+        int idx = assets.FindIndex(a => string.Equals(a.AssetId, cmd.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick,
+                EngineId.PLANT_BESS_GRID,
+                cmd,
+                ActuatorProgressState.REJECTED,
+                $"{cmd.TargetEntityId}: Unknown switchyard asset."));
+            return;
+        }
+        var asset = assets[idx];
+
+        switch (cmd.CommandType)
+        {
+            case CommandType.ISOLATE_ELECTRICAL_ASSET:
+            case CommandType.OPEN_ELECTRICAL_BREAKER:
+                if (asset.BreakerClosed)
+                {
+                    assets[idx] = asset with { BreakerClosed = false };
+                    if (string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                        && (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselSpoolUpTicks > 0 || nextDieselTestTicks > 0))
+                    {
+                        if (nextDieselMode != AuxUnitOperatingMode.START_RUN)
+                        {
+                            nextDieselSpoolUpTicks = 0;
+                            nextDieselTestTicks = 0;
+                            nextDieselOutputV = 0.0;
+                        }
+                        nextDieselAtsAutoStarted = false;
+                        nextDieselAtsRetransferTicks = 0;
+                        if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                        {
+                            var subCur = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                            bool subClosedHealthy = subCur is not null && subCur.BreakerClosed && !subCur.LotoLocked && !subCur.Faulted && !subCur.FireActive && !subCur.EmergencyLockout;
+                            if (!nextUtilityBlackout && subClosedHealthy)
+                            {
+                                auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                            }
+                            else if (IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct))
+                            {
+                                auxBusSource = AuxBusSource.UPS_BATTERY;
+                                nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                                justEnteredUpsThisTick = true;
+                            }
+                            else
+                            {
+                                triggerBlackout("GEN-001 tie breaker opened while energizing station aux bus");
+                            }
+                        }
+                    }
+                    else if (string.Equals(asset.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                        && auxBusSource == AuxBusSource.UPS_BATTERY)
+                    {
+                        triggerBlackout("UPS-001 breaker opened while carrying station aux bus");
+                    }
+                    else if (string.Equals(asset.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase))
+                    {
+                        auxBusSource = AuxBusSource.DE_ENERGIZED;
+                        nextAtsBusV = 0.0;
+                    }
+                    else if (string.Equals(asset.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)
+                        && auxBusSource == AuxBusSource.BESS_ISLANDED_PCS)
+                    {
+                        bessMode = BessPcsMode.IDLE;
+                        if (IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct))
+                        {
+                            auxBusSource = AuxBusSource.UPS_BATTERY;
+                            nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                            justEnteredUpsThisTick = true;
+                        }
+                        else
+                        {
+                            triggerBlackout("BES-AUX isolator opened while BESS carried station aux bus");
+                        }
+                    }
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-iso-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_ASSET_ISOLATED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "ELEC-101",
+                        Summary: $"{asset.AssetId}: {asset.DisplayName} breaker opened and isolated.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Substation Switchgear PLC ({asset.AssetId})" }));
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.COMPLETED,
+                    $"{asset.AssetId}: Breaker opened and isolated."));
+                break;
+
+            case CommandType.ENGAGE_ELECTRICAL_LOTO:
+                if (asset.LotoLocked)
+                {
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.COMPLETED,
+                        $"{asset.AssetId}: Electrical LOTO already active."));
+                    break;
+                }
+                if (asset.BreakerClosed)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-loto-need-iso-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-202",
+                        Summary: $"{asset.AssetId}: Electrical LOTO rejected. {asset.DisplayName} breaker closed.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{asset.AssetId}: Electrical LOTO rejected. Breaker closed."));
+                    break;
+                }
+                if (string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                    && (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselSpoolUpTicks > 0 || nextDieselTestTicks > 0 || nextDieselMode == AuxUnitOperatingMode.START_RUN))
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-loto-gen-run-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-202",
+                        Summary: "GEN-001: Electrical LOTO rejected. Backup diesel generator is currently running/energized.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Backup Diesel Safety Interlock (GEN-001-RTU-AUX)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        "GEN-001: Electrical LOTO rejected while diesel generator is running."));
+                    break;
+                }
+                if (string.Equals(asset.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                    && (auxBusSource == AuxBusSource.UPS_BATTERY || nextUpsMode == AuxUnitOperatingMode.START_RUN))
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-loto-ups-run-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-202",
+                        Summary: "UPS-001: Electrical LOTO rejected. Station UPS is energized or carrying the auxiliary bus.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Station Emergency UPS PLC (UPS-001-PLC)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        "UPS-001: Electrical LOTO rejected while UPS is energized or carrying aux load."));
+                    break;
+                }
+
+                assets[idx] = asset with { LotoLocked = true, BreakerClosed = false };
+                emitted.Add(new EventEnvelope(
+                    EventId: $"elec-loto-on-{asset.AssetId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: asset.AssetId,
+                    EventType: "ELECTRICAL_LOTO_ENGAGED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "LOTO-101",
+                    Summary: $"{asset.AssetId}: Electrical LOTO engaged on {asset.DisplayName}.",
+                    Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.COMPLETED,
+                    $"{asset.AssetId}: Electrical LOTO engaged."));
+                break;
+
+            case CommandType.REMOVE_ELECTRICAL_LOTO:
+                if (asset.LotoLocked)
+                {
+                    assets[idx] = asset with { LotoLocked = false, BreakerClosed = false };
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-loto-off-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_LOTO_REMOVED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-104",
+                        Summary: $"{asset.AssetId}: Electrical LOTO removed from {asset.DisplayName}. Asset remains isolated.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.COMPLETED,
+                    $"{asset.AssetId}: Electrical LOTO removed."));
+                break;
+
+            case CommandType.RESTORE_ELECTRICAL_ASSET:
+            case CommandType.CLOSE_ELECTRICAL_BREAKER:
+                bool isBlackStartEmergencyReconnect = (string.Equals(asset.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(asset.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(asset.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(asset.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(asset.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase))
+                    && plantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                        or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                        or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+                if (plantEmergencyActive && !isBlackStartEmergencyReconnect)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"emerg-brk-blk-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "EMERG-203",
+                        Summary: $"{asset.AssetId}: Breaker close command failed. Plant Emergency isolation is active.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{asset.AssetId}: Breaker close failed. Plant Emergency isolation is active."));
+                    break;
+                }
+                if (asset.LotoLocked)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-loto-blk-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "LOTO_COMMAND_BLOCKED",
+                        Severity: AlarmSeverity.ADVISORY,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-203",
+                        Summary: $"{asset.AssetId}: Breaker close rejected. Electrical LOTO active on {asset.DisplayName}.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Safety Interlock ({asset.AssetId})" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{asset.AssetId}: Breaker close rejected. Electrical LOTO active."));
+                    break;
+                }
+                if (asset.EmergencyLockout || asset.FireActive || asset.Faulted)
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-fault-blk-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: "ELECTRICAL_RESTORE_BLOCKED",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "ELEC-204",
+                        Summary: $"{asset.AssetId}: Breaker close rejected. Fault/fire lockout active on {asset.DisplayName}.",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Switchyard Protection Relay ({asset.AssetId})" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{asset.AssetId}: Breaker close rejected. Fault/fire lockout active."));
+                    break;
+                }
+
+                // Dedicated BES-AUX back-feed safety interlock (zero back-feed while BES-001 is in LOTO).
+                if (string.Equals(asset.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)
+                    && assets.Any(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase) && a.LotoLocked))
+                {
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-besaux-backfeed-{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: "BES-AUX",
+                        EventType: "LOTO_COMMAND_BLOCKED",
+                        Severity: AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOTO-203",
+                        Summary: "BES-AUX: Breaker close blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed).",
+                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS-ATS Safety Interlock (BES-AUX)" }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        "BES-AUX: Blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed)."));
+                    break;
+                }
+
+                var cpEvalState = prev with
+                {
+                    SubstationTier = nextSubstationTier,
+                    UtilityBlackoutActive = nextUtilityBlackout,
+                    AuxBusSource = auxBusSource,
+                    ElectricalAssets = assets,
+                    BessCapacityMwh = nextBessCapacityMwh,
+                    BessSocPct = nextBessSocPct,
+                    BessThermalLockoutActive = nextThermalLockout,
+                    IsUpsBuilt = nextIsUpsBuilt,
+                    IsAtsBuilt = nextIsAtsBuilt,
+                    IsDieselBuilt = nextIsDieselBuilt,
+                    UpsOperatingMode = nextUpsMode,
+                    DieselOperatingMode = nextDieselMode,
+                    AtsTransferMode = nextAtsMode,
+                    UpsChargePct = nextUpsChargePct,
+                    UpsEnergizeTicksRemaining = nextUpsEnergizeTicks,
+                    UpsOutputVoltageV = nextUpsOutputV,
+                    DieselOutputVoltageV = nextDieselOutputV,
+                    DieselSpoolUpTicksRemaining = nextDieselSpoolUpTicks,
+                    AtsBusVoltageV = nextAtsBusV
+                };
+                var cpCtrlHealth = BuildControllerHealthLookup(prev.SensorHealth ?? Array.Empty<SensorHealthRecord>(), assets);
+                var cpResult = BreakerControlPowerEvaluator.Evaluate(asset.AssetId, cpEvalState, cpCtrlHealth);
+                if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS && cpResult.State != BreakerControlPowerState.ENERGIZED)
+                {
+                    bool sensorFault = cpResult.State == BreakerControlPowerState.SENSOR_FAULT;
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"elec-cp-blk-{asset.AssetId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.PLANT_BESS_GRID,
+                        TargetEntityId: asset.AssetId,
+                        EventType: sensorFault ? "BREAKER_CONTROL_SENSOR_FAULT" : "STATION_BLACKOUT_CONTROL_LOCKED",
+                        Severity: sensorFault ? AlarmSeverity.CRITICAL : AlarmSeverity.WARNING,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: sensorFault ? "SENS-401" : "AUX-403",
+                        Summary: $"{asset.AssetId}: Breaker close blocked. {cpResult.Reason}",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = cpResult.ControllerModuleId,
+                            ["sensorId"] = cpResult.BackingSensorId,
+                            ["sensorSource"] = $"{cpResult.BackingSensorId} ({cpResult.ControllerModuleId})"
+                        }));
+                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                        tick,
+                        EngineId.PLANT_BESS_GRID,
+                        cmd,
+                        ActuatorProgressState.REJECTED,
+                        $"{asset.AssetId}: {cpResult.Reason}"));
+                    break;
+                }
+
+                assets[idx] = asset with { BreakerClosed = true };
+                if (string.Equals(asset.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase) && auxBusSource == AuxBusSource.DE_ENERGIZED && nextAtsMode != AtsTransferMode.MANUAL_OFF)
+                {
+                    var subNow = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                    bool gridIn = nextSubstationTier >= 1 && !nextUtilityBlackout && subNow is { BreakerClosed: true, LotoLocked: false, Faulted: false, FireActive: false };
+                    bool genIn = nextIsDieselBuilt && nextDieselOutputV >= 400.0 && IsAssetAvailable(assets, "GEN-001");
+                    bool bessIn = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout && IsBessAuxTieClosed(assets);
+                    bool upsIn = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
+                    if (gridIn) { auxBusSource = AuxBusSource.GRID_STATION_SERVICE; nextAtsBusV = 480.0; }
+                    else if (genIn) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
+                    else if (bessIn) { auxBusSource = AuxBusSource.BESS_ISLANDED_PCS; nextAtsBusV = 480.0; }
+                    else if (upsIn)
+                    {
+                        auxBusSource = AuxBusSource.UPS_BATTERY;
+                        nextAtsBusV = 125.0;
+                        nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                        justEnteredUpsThisTick = true;
+                    }
+                }
+                emitted.Add(new EventEnvelope(
+                    EventId: $"elec-restored-{asset.AssetId}-t{tick}",
+                    Tick: tick,
+                    SourceEngine: EngineId.PLANT_BESS_GRID,
+                    TargetEntityId: asset.AssetId,
+                    EventType: "ELECTRICAL_ASSET_RESTORED",
+                    Severity: AlarmSeverity.INFO,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "ELEC-102",
+                    Summary: $"{asset.AssetId}: {asset.DisplayName} breaker closed and re-energized.",
+                    Metadata: new Dictionary<string, string> { ["sensorSource"] = $"Substation Switchgear PLC ({asset.AssetId})" }));
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                    tick,
+                    EngineId.PLANT_BESS_GRID,
+                    cmd,
+                    ActuatorProgressState.COMPLETED,
+                    $"{asset.AssetId}: Breaker closed and re-energized."));
+                break;
+        }
+    }
+}

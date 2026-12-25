@@ -815,8 +815,15 @@ public sealed partial class ScadaMainViewModel
                         or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
                         or PlantEmergencyPhase.STEP_9_SYS_ARMING;
                 bool blockedByEmergency = snapshot.PlantBessGrid.PlantEmergencyActive && !isBessEmergencyReconnect;
+                bool canLocalBessBlackStartClose = string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    && snapshot.PlantBessGrid.BessSocPct > 10.0
+                    && !snapshot.PlantBessGrid.BessThermalLockoutActive;
+                bool canLocalGenBlackStartClose = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+                bool canLocalSubGridEnergizeClose = string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase)
+                    && !snapshot.PlantBessGrid.UtilityBlackoutActive
+                    && !snapshot.PlantBessGrid.PlantEmergencyActive;
                 bool blockedByBlackout = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    && !(pb.TargetClosed && string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase) && snapshot.PlantBessGrid.BessSocPct > 10.0 && !snapshot.PlantBessGrid.BessThermalLockoutActive);
+                    && !(pb.TargetClosed && (canLocalBessBlackStartClose || canLocalGenBlackStartClose || canLocalSubGridEnergizeClose));
                 bool blocked = blockedByBlackout
                     || (pb.TargetClosed && (blockedByEmergency || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive));
                 bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
@@ -834,8 +841,8 @@ public sealed partial class ScadaMainViewModel
             bool? pendingLotoTarget = null;
             if (_pendingElectricalLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                    || (pl.TargetLocked && a.BreakerClosed);
+                // Virtual SCADA LOTO set/remove is permitted at 0 V control power (BL-127 / BL-133).
+                bool blocked = pl.TargetLocked && a.BreakerClosed;
                 bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
                     && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
                 if (a.LotoLocked == pl.TargetLocked || lotoRejectedOnSnapshot || (snapshot.Tick > pl.IssuedTick && blocked) || settledOnLaterTick)
@@ -982,6 +989,32 @@ public sealed partial class ScadaMainViewModel
                 BessPcsMode.FAULT_ISOLATED => "ISOLATED / LOTO",
                 _ => "IDLE STANDBY"
             };
+        string auxRailShort = !plant.IsAtsBuilt
+            ? "UNBUILT"
+            : plant.AuxBusSource switch
+            {
+                AuxBusSource.GRID_STATION_SERVICE => "GRID 480V",
+                AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL 480V",
+                AuxBusSource.BESS_ISLANDED_PCS => "BESS 480V",
+                AuxBusSource.UPS_BATTERY => "UPS 125V DC",
+                _ => "DARK 0V"
+            };
+        string poiRailShort = plant.SubstationTier <= 0
+            ? "TIER 0"
+            : (plant.UtilityBlackoutActive ? "BLACKOUT" : "138 kV ONLINE");
+        var railAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        int railClosed = railAssets.Count(static a => a.BreakerClosed);
+        int railLoto = railAssets.Count(static a => a.LotoLocked);
+        bool railDeadAux = plant.IsAtsBuilt && plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        SwitchyardRailSummaryDisplay = $"AUX: {auxRailShort} • POI: {poiRailShort} • CB: {railClosed}/{railAssets.Count}";
+        SwitchyardRailBrush = (railDeadAux || plant.UtilityBlackoutActive)
+            ? CriticalBrush
+            : (railAssets.Count == 0 && !plant.IsAtsBuilt
+                ? MutedTickBrush
+                : (railLoto > 0
+                    ? LotoBrush
+                    : (railClosed < railAssets.Count || plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush)));
+
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0
                 ? "NO SUBSTATION / NO BESS INSTALLED • Open Construction..."

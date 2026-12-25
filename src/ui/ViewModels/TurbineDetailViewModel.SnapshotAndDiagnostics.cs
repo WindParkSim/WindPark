@@ -18,6 +18,14 @@ public sealed partial class TurbineDetailViewModel
 {
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {
+        lock (_snapshotSync)
+        {
+            ApplySnapshotCore(snapshot);
+        }
+    }
+
+    private void ApplySnapshotCore(ScadaSnapshot snapshot)
+    {
         _lastSnapshot = snapshot;
         _session.ActionButtons.ReconcileSnapshot(snapshot, suppressEvent: true);
         var turbines = snapshot.TurbineFleet.Turbines;
@@ -1144,14 +1152,14 @@ public sealed partial class TurbineDetailViewModel
         SyncComponentsInPlace(nextComponents);
 
         // Refresh dedicated per-turbine Sensors tab, Active Alarms, Open Work Orders, Maintenance Ledger & Tab Exception Dots
-        RefreshTurbineSensors(snapshot);
+        var nextSensors = RefreshTurbineSensors(snapshot);
         RefreshUnitAlarmsAndWorkOrders(snapshot, unit);
         RefreshMaintenanceLedger(unit, tel, currentDay);
         RefreshEnvironmentalOverridesAndRetrofits(snapshot, unit, tel, modelCaps);
-        RefreshTabAlertIndicators(unit, tel, nextComponents);
+        RefreshTabAlertIndicators(unit, tel, nextComponents, nextSensors);
     }
 
-    private void RefreshTurbineSensors(ScadaSnapshot snapshot)
+    private IReadOnlyList<TurbineSensorRowItem> RefreshTurbineSensors(ScadaSnapshot snapshot)
     {
         var all = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
         var next = new List<TurbineSensorRowItem>();
@@ -1188,8 +1196,12 @@ public sealed partial class TurbineDetailViewModel
                 ToggleWatchCommand: new RelayCommand(_ => ToggleWatchSensor(capturedId))));
         }
 
-        SyncListInPlace(TurbineSensors, next);
-        TurbineSensorsCountDisplay = $"{TurbineSensors.Count} Sensors";
+        lock (_snapshotSync)
+        {
+            SyncListInPlace(TurbineSensors, next);
+            TurbineSensorsCountDisplay = $"{TurbineSensors.Count} Sensors";
+        }
+        return next;
     }
 
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
@@ -1340,7 +1352,8 @@ public sealed partial class TurbineDetailViewModel
     private void RefreshTabAlertIndicators(
         TurbineUnitState unit,
         TurbineComponentTelemetry tel,
-        IReadOnlyList<TurbineComponentDetailRow> components)
+        IReadOnlyList<TurbineComponentDetailRow> components,
+        IReadOnlyList<TurbineSensorRowItem> sensors)
     {
         bool powerCrit = unit.PitchLockoutActive || unit.YawTwistHangFault || unit.StormBroadsideDamageActive || unit.EmergencyStopLockout;
         bool powerWarn = Math.Abs(tel.CableTwistTurns) >= 2.2 || unit.DerateCapPct < 99.5;
@@ -1357,8 +1370,8 @@ public sealed partial class TurbineDetailViewModel
         ComponentsTabAlertVisibility = (compCrit || compWarn) ? Visibility.Visible : Visibility.Collapsed;
         ComponentsTabAlertBrush = compCrit ? CriticalBrush : WarningBrush;
 
-        bool sensCrit = TurbineSensors.Any(s => ReferenceEquals(s.StatusBrush, CriticalBrush));
-        bool sensWarn = TurbineSensors.Any(s => ReferenceEquals(s.StatusBrush, WarningBrush));
+        bool sensCrit = sensors.Any(s => ReferenceEquals(s.StatusBrush, CriticalBrush));
+        bool sensWarn = sensors.Any(s => ReferenceEquals(s.StatusBrush, WarningBrush));
         SensorsTabAlertVisibility = (sensCrit || sensWarn) ? Visibility.Visible : Visibility.Collapsed;
         SensorsTabAlertBrush = sensCrit ? CriticalBrush : WarningBrush;
 

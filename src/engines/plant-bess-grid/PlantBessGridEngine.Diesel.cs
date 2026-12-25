@@ -18,10 +18,11 @@ public sealed partial class PlantBessGridEngine
         int nextDieselLastTestDay,
         Func<double> nextRoll01,
         ref bool nextDieselLocked,
-        ref double nextDieselStarterBattV)
+        ref double nextDieselStarterBattV,
+        bool requireBreakerClosed = true)
     {
         var genAsset = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
-        if (genAsset is not null && (!genAsset.BreakerClosed || genAsset.LotoLocked || genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout))
+        if (genAsset is not null && ((requireBreakerClosed && !genAsset.BreakerClosed) || genAsset.LotoLocked || genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout))
         {
             string blockReason = genAsset.LotoLocked
                 ? "Electrical LOTO is active on GEN-001."
@@ -242,8 +243,10 @@ public sealed partial class PlantBessGridEngine
                         ["sensorSource"] = "Field Crew Inspection Report (GEN-001 Backup Diesel)"
                     }));
             }
-            else if (string.Equals(dslTpl, "pw-diesel-gen-service", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(dslTpl, "pw-diesel-gen-service", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(dslTpl, "ec-diesel-gen-service", StringComparison.OrdinalIgnoreCase))
             {
+                bool isExternalOem = string.Equals(dslTpl, "ec-diesel-gen-service", StringComparison.OrdinalIgnoreCase);
                 bool majorOverhaulPerformed = nextDieselLifespanPct <= 10.0;
                 nextDieselServiceHours = 0.0;
                 nextDieselHealthPct = 100.0;
@@ -267,7 +270,9 @@ public sealed partial class PlantBessGridEngine
                         : $"SUB-001: Backup diesel generator service complete. Oil/filters changed, 30-day service interval reset (0.0/720 hr), health 100.0%, starting battery restored to {nextDieselStarterBattV:F1} V DC, remaining engine lifespan {nextDieselLifespanPct:F1}%, start lockout cleared.",
                     Metadata: new Dictionary<string, string>
                     {
-                        ["sensorSource"] = "Field Crew Service Sign-Off (GEN-001 Backup Diesel)"
+                        ["sensorSource"] = isExternalOem
+                            ? "OEM Diesel Contractor Service Sign-Off (GEN-001 Backup Diesel)"
+                            : "Field Crew Service Sign-Off (GEN-001 Backup Diesel)"
                     }));
 
                 var genAssetForSvc = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));

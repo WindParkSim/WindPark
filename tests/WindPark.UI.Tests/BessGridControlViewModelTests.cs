@@ -51,9 +51,10 @@ public sealed class BessGridControlViewModelTests
         var session = new StubBessSessionHost();
         var vm = new BessGridControlViewModel(session);
 
-        // Step 0: SUB-001 starts ENERGIZED -> Engage LOTO is disabled until breaker is opened
+        // Step 0: SUB-001 starts ENERGIZED -> LOTO ON is disabled until breaker is opened
         var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
-        Assert.Equal("ENERGIZED", sub.StatusBadge);
+        Assert.Equal("CLOSED\nONLINE", sub.StatusBadge);
+        Assert.Equal("Open Breaker", sub.ActionLabel);
         Assert.True(sub.CanToggleBreaker);
         Assert.False(sub.CanToggleLoto);
 
@@ -65,13 +66,13 @@ public sealed class BessGridControlViewModelTests
         Assert.False(sub.CanToggleLoto);
         Assert.Single(session.Commands, c => c.CommandType == CommandType.ISOLATE_ELECTRICAL_ASSET && c.TargetEntityId == "SUB-001");
 
-        // Confirm breaker OPEN in snapshot -> ISOLATED unlocks Engage LOTO
+        // Confirm breaker OPEN in snapshot -> OPEN STANDBY unlocks LOTO ON
         session.UpdateSub001(breakerClosed: false, lotoLocked: false, nextTick: 11);
         vm.RefreshFromSnapshot(session.CurrentSnapshot);
         sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
-        Assert.Equal("ISOLATED", sub.StatusBadge);
+        Assert.Equal("OPEN\nSTANDBY", sub.StatusBadge);
         Assert.True(sub.CanToggleLoto);
-        Assert.Equal("Engage LOTO", sub.LotoButtonLabel);
+        Assert.Equal("LOTO ON", sub.LotoButtonLabel);
 
         // Step 2: Engage LOTO -> immediate ENGAGING LOTO... pending state + command submitted
         vm.ToggleElectricalLotoCommand.Execute("SUB-001");
@@ -81,14 +82,14 @@ public sealed class BessGridControlViewModelTests
         Assert.False(sub.CanToggleBreaker);
         Assert.Single(session.Commands, c => c.CommandType == CommandType.ENGAGE_ELECTRICAL_LOTO && c.TargetEntityId == "SUB-001");
 
-        // Confirm LOTO LOCKED in snapshot -> breaker stays locked, Remove LOTO requires confirmation
+        // Confirm LOTO LOCKED in snapshot -> breaker stays locked, LOTO OFF requires confirmation
         session.UpdateSub001(breakerClosed: false, lotoLocked: true, nextTick: 12);
         vm.RefreshFromSnapshot(session.CurrentSnapshot);
         sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
-        Assert.Equal("LOTO (LOCKED)", sub.StatusBadge);
+        Assert.Equal("LOTO\nISOLATED", sub.StatusBadge);
         Assert.False(sub.CanToggleBreaker);
         Assert.True(sub.CanToggleLoto);
-        Assert.Equal("Remove LOTO", sub.LotoButtonLabel);
+        Assert.Equal("LOTO OFF", sub.LotoButtonLabel);
 
         // Cancel confirmation blocks LOTO removal; accepting submits REMOVE_ELECTRICAL_LOTO
         vm.ConfirmRemoveElectricalLoto = _ => false;
@@ -261,12 +262,12 @@ public sealed class BessGridControlViewModelTests
 
         var vm = new BessGridControlViewModel(session);
         var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
-        Assert.Equal("ISOLATED", sub.StatusBadge);
-        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.Equal("OPEN\nSTANDBY", sub.StatusBadge);
+        Assert.Equal("Close Breaker", sub.ActionLabel);
         Assert.True(sub.CanToggleBreaker);
         Assert.Equal(ActionButtonLifecycleState.IDLE, sub.BreakerActionState);
 
-        // Clicking Restore / Close immediately enters EXECUTING pulse at t = 0 ms
+        // Clicking Close Breaker immediately enters EXECUTING pulse at t = 0 ms
         vm.ToggleFeederBreakerCommand.Execute("SUB-001");
         sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
         Assert.Equal("CLOSING...", sub.StatusBadge);
@@ -297,8 +298,8 @@ public sealed class BessGridControlViewModelTests
 
         sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
         Assert.Equal(ActionButtonLifecycleState.REJECTED, sub.BreakerActionState);
-        Assert.Equal("ISOLATED", sub.StatusBadge);
-        Assert.Equal("Restore / Close", sub.ActionLabel);
+        Assert.Equal("OPEN\nSTANDBY", sub.StatusBadge);
+        Assert.Equal("Close Breaker", sub.ActionLabel);
         Assert.True(sub.CanToggleBreaker);
         Assert.Contains("Plant Emergency", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
 
@@ -375,6 +376,280 @@ public sealed class BessGridControlViewModelTests
         Assert.False(bessVm.CanEnableAutoPlantBalance);
     }
 
+    [Fact]
+    public void DarkBlackoutAux403_AllAssetsLoto_ShowsRecoveryGuidance_AndKeepsGen001LotoAndBreakerControlsActionable()
+    {
+        var session = new StubBessSessionHost();
+        var allOpenLoto = new List<ElectricalAssetState>
+        {
+            new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker", BreakerClosed: false, LotoLocked: true),
+            new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks", BreakerClosed: false, LotoLocked: true),
+            new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true),
+            new("FDR-001", "MV Collector Feeder A", "34.5 kV AC", "FDR-001", BreakerClosed: false, LotoLocked: true)
+        };
+        var baseBlackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 20,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 20,
+                SubstationTier = 1,
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UpsChargePct = 0.0,
+                DieselFuelReservePct = 80.0,
+                DieselStarterBatteryVoltageV = 26.4,
+                DieselFailedToStartLocked = false,
+                ElectricalAssets = allOpenLoto
+            }
+        };
+
+        // 1. All assets open & LOTO locked at 0 V: banner visible with fact-only Technical Voice (zero operator coaching).
+        session.SetSnapshot(baseBlackoutSnap);
+        var vm = new BessGridControlViewModel(session);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.DarkBlackoutRecoveryVisibility);
+        Assert.StartsWith("PLANT BLACKOUT (AUX-403): Power to ATS-001 bus at 0 V.", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.Contains("GEN-001 breaker OPEN (LOTO locked)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Remove Electrical LOTO", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+
+        var genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
+        Assert.True(genRow.CanToggleLoto);
+        Assert.Equal("LOTO OFF", genRow.LotoButtonLabel);
+        Assert.False(genRow.CanToggleBreaker);
+
+        // Execute Remove LOTO -> submits REMOVE_ELECTRICAL_LOTO and enters pending REMOVING LOTO... state without false blackout reject.
+        vm.ToggleElectricalLotoCommand.Execute("GEN-001");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO && c.TargetEntityId == "GEN-001");
+        Assert.Equal("REMOVING LOTO...", vm.Feeders.Single(f => f.AssetId == "GEN-001").StatusBadge);
+
+        // 2. GEN-001 LOTO removed (still open at 0 V): breaker close requires verified 480 V AC output (BL-133 sensor-verified control power).
+        var genUnlockedAssets = allOpenLoto
+            .Select(a => a.AssetId == "GEN-001" ? a with { LotoLocked = false } : a)
+            .ToList();
+        var genUnlockedSnap = baseBlackoutSnap with
+        {
+            Tick = 21,
+            PlantBessGrid = baseBlackoutSnap.PlantBessGrid with
+            {
+                Tick = 21,
+                DieselOutputVoltageV = 0.0,
+                ElectricalAssets = genUnlockedAssets
+            }
+        };
+        session.SetSnapshot(genUnlockedSnap);
+        vm.RefreshFromSnapshot(genUnlockedSnap);
+        genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
+        Assert.False(genRow.CanToggleBreaker);
+        Assert.Equal(BreakerControlPowerState.UNPOWERED, genRow.ControlPowerState);
+        Assert.Contains("GEN-001 breaker OPEN (0 V AC)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+
+        // Once GEN-001 reaches 480 V AC output, control power lamp turns ENERGIZED and Close Breaker unlocks.
+        var genLiveSnap = genUnlockedSnap with
+        {
+            Tick = 21,
+            PlantBessGrid = genUnlockedSnap.PlantBessGrid with
+            {
+                Tick = 21,
+                DieselOutputVoltageV = 480.0
+            }
+        };
+        session.SetSnapshot(genLiveSnap);
+        vm.RefreshFromSnapshot(genLiveSnap);
+        genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
+        Assert.True(genRow.CanToggleBreaker);
+        Assert.Equal(BreakerControlPowerState.ENERGIZED, genRow.ControlPowerState);
+
+        // 3. GEN-001 closed with empty fuel -> fact-only fuel depleted status (no Dispatch coaching).
+        var genClosedAssets = genUnlockedAssets
+            .Select(a => a.AssetId == "GEN-001" ? a with { BreakerClosed = true } : a)
+            .ToList();
+        vm.RefreshFromSnapshot(genUnlockedSnap with
+        {
+            Tick = 22,
+            PlantBessGrid = genUnlockedSnap.PlantBessGrid with
+            {
+                Tick = 22,
+                DieselFuelReservePct = 0.0,
+                ElectricalAssets = genClosedAssets
+            }
+        });
+        Assert.Contains("GEN-001 fuel reserve depleted (0.0%)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dispatch", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+
+        // 4. GEN-001 closed with fuel but start lockout / depleted 24 V battery -> fact-only start lockout status.
+        vm.RefreshFromSnapshot(genUnlockedSnap with
+        {
+            Tick = 23,
+            PlantBessGrid = genUnlockedSnap.PlantBessGrid with
+            {
+                Tick = 23,
+                DieselFuelReservePct = 80.0,
+                DieselStarterBatteryVoltageV = 19.5,
+                DieselFailedToStartLocked = true,
+                ElectricalAssets = genClosedAssets
+            }
+        });
+        Assert.Contains("GEN-001 start lockout active (24 V starter battery: 19.5 V)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dispatch", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void BlackStartButtons_DisableWhenSourceOffline_AndTopStatusBarSurfacesAux403PlantBlackout()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+        var mainVm = new ScadaMainViewModel(session);
+
+        // 1. Healthy plant: Grid, BESS, UPS are live; GEN-001 is at 0 V standby so Manual: Diesel is disabled!
+        Assert.True(vm.CanSelectAtsAuto);
+        Assert.True(vm.CanSelectAtsOff);
+        Assert.True(vm.CanSelectAtsGrid);
+        Assert.True(vm.CanSelectAtsBess);
+        Assert.True(vm.CanSelectAtsUps);
+        Assert.False(vm.CanSelectAtsDiesel);
+        Assert.True(vm.CanRunSequentialRampIn);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
+
+        // 2. ATS-001 built with 0 V Aux Bus (even when UtilityBlackoutActive == false) -> PLANT BLACKOUT in top status bar & switchyard strip, all manual feeds & Ramp-In disabled!
+        var allOpen = DispatchPricingPolicy.CreateDefaultElectricalAssets()
+            .Select(a => a.AssetId == "ATS-001" ? a with { BreakerClosed = true } : a with { BreakerClosed = false })
+            .ToList();
+        var blackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 50,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 50,
+                SubstationTier = 1,
+                IsAtsBuilt = true,
+                IsUpsBuilt = true,
+                IsDieselBuilt = true,
+                UtilityBlackoutActive = false,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UpsOutputVoltageV = 0.0,
+                DieselOutputVoltageV = 0.0,
+                BessSocPct = 5.0,
+                ElectricalAssets = allOpen
+            }
+        };
+        session.SetSnapshot(blackoutSnap);
+        vm.RefreshFromSnapshot(blackoutSnap);
+        mainVm.ApplySnapshot(blackoutSnap);
+
+        Assert.True(vm.CanSelectAtsAuto);
+        Assert.True(vm.CanSelectAtsOff);
+        Assert.False(vm.CanSelectAtsGrid);
+        Assert.False(vm.CanSelectAtsDiesel);
+        Assert.False(vm.CanSelectAtsBess);
+        Assert.False(vm.CanSelectAtsUps);
+        Assert.False(vm.CanRunSequentialRampIn);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Critical, mainVm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT BLACKOUT", mainVm.TopPlantStatusBadgeText);
+        Assert.Contains("PLANT BLACKOUT (AUX-403)", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.Contains("0 V", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.Contains("PLANT BLACKOUT (AUX-403)", mainVm.PlantStatusStripText, StringComparison.Ordinal);
+
+        // 3. Greenfield Tier 0 (nothing built yet) -> must NOT raise PLANT BLACKOUT (AUX-403).
+        var tier0Snap = blackoutSnap with
+        {
+            Tick = 51,
+            PlantBessGrid = blackoutSnap.PlantBessGrid with
+            {
+                Tick = 51,
+                SubstationTier = 0,
+                IsAtsBuilt = false,
+                IsUpsBuilt = false,
+                IsDieselBuilt = false,
+                BessCapacityMwh = 0.0,
+                BessRatedPowerMw = 0.0,
+                ElectricalAssets = Array.Empty<ElectricalAssetState>()
+            }
+        };
+        mainVm.ApplySnapshot(tier0Snap);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT ONLINE", mainVm.TopPlantStatusBadgeText);
+        Assert.Contains("STATION AUXILIARY UNBUILT", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.DoesNotContain("AUX-403", mainVm.PlantStatusStripText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SwitchyardRedesign_ThreeModeUnits_AtsModes_BesAuxInterlock_SensorFaultLamps_AndBessControllersFilter()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+
+        // 3-mode selector strictly on UPS-001 & GEN-001
+        Assert.Equal(System.Windows.Visibility.Visible, vm.Feeders.Single(f => f.AssetId == "UPS-001").UnitModeVisibility);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.Feeders.Single(f => f.AssetId == "GEN-001").UnitModeVisibility);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.Feeders.Single(f => f.AssetId == "SUB-001").UnitModeVisibility);
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.Feeders.Single(f => f.AssetId == "BES-AUX").UnitModeVisibility);
+
+        // Commands submit exact envelopes
+        vm.SetAuxUnitModeCommand.Execute("UPS-001|START_RUN");
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_AUX_UNIT_MODE
+            && c.TargetEntityId == "UPS-001"
+            && c.Payload["mode"] == "START_RUN");
+
+        vm.SetAtsTransferModeCommand.Execute("MANUAL_UPS");
+        Assert.Contains(session.Commands, c =>
+            c.CommandType == CommandType.SET_ATS_TRANSFER_MODE
+            && c.TargetEntityId == "ATS-001"
+            && c.Payload["mode"] == "MANUAL_UPS");
+
+        // BessControllers strictly contains BES-* controllers only
+        Assert.NotEmpty(vm.BessControllers);
+        Assert.All(vm.BessControllers, c => Assert.StartsWith("BES-", c.HostEntityId, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(vm.BessControllers, c => c.HostEntityId == "SUB-001");
+
+        // BES-AUX close blocked while BES-001 is in LOTO (prevents ATS back-feed)
+        var besLotoAssets = DispatchPricingPolicy.CreateDefaultElectricalAssets()
+            .Select(a => a.AssetId switch
+            {
+                "BES-001" => a with { BreakerClosed = false, LotoLocked = true },
+                "BES-AUX" => a with { BreakerClosed = false, LotoLocked = false },
+                _ => a
+            })
+            .ToList();
+        var besLotoSnap = session.CurrentSnapshot with
+        {
+            Tick = 30,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 30,
+                ElectricalAssets = besLotoAssets
+            }
+        };
+        session.SetSnapshot(besLotoSnap);
+        vm.RefreshFromSnapshot(besLotoSnap);
+        Assert.False(vm.Feeders.Single(f => f.AssetId == "BES-AUX").CanToggleBreaker);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.BessIsolationBannerVisibility);
+        Assert.Contains("BES-001", vm.BessIsolationBannerText, StringComparison.OrdinalIgnoreCase);
+
+        // ATS-001-BUS-V COMMS_LOSS sets downstream lamps to SENSOR_FAULT (Amber FLT) and blocks remote CLOSE
+        var sensorFaultSnap = session.CurrentSnapshot with
+        {
+            Tick = 31,
+            SystemHealth =
+            [
+                new PlayerSystemHealthRecord("ATS-001-PLC", EngineId.PLANT_BESS_GRID, SupervisionHealthState.COMMS_LOSS, 1, 31, 0, "Fault")
+            ],
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 31,
+                ElectricalAssets = DispatchPricingPolicy.CreateDefaultElectricalAssets()
+                    .Select(a => a.AssetId == "FDR-001" ? a with { BreakerClosed = false } : a)
+                    .ToList()
+            }
+        };
+        session.SetSnapshot(sensorFaultSnap);
+        vm.RefreshFromSnapshot(sensorFaultSnap);
+        var fdr1 = vm.Feeders.Single(f => f.AssetId == "FDR-001");
+        Assert.Equal(BreakerControlPowerState.SENSOR_FAULT, fdr1.ControlPowerState);
+        Assert.Equal("FLT", fdr1.ControlPowerLabel);
+        Assert.False(fdr1.CanToggleBreaker);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
@@ -384,6 +659,8 @@ public sealed class BessGridControlViewModelTests
         public string? ActiveSaveSlotId => "slot-1";
         public bool DebugUiEnabled => false;
         public ScadaSnapshot CurrentSnapshot { get; private set; } = CreateSnapshot();
+
+        public void SetSnapshot(ScadaSnapshot snapshot) => CurrentSnapshot = snapshot;
 
         public void SetPlantEmergency(bool active, PlantEmergencyPhase phase)
         {

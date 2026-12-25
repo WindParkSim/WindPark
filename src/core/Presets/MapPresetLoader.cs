@@ -321,16 +321,24 @@ public static class MapPresetLoader
 
         var initialAssets = isFromScratch
             ? new List<ElectricalAssetState>()
-            : DispatchPricingPolicy.CreateDefaultElectricalAssets().ToList();
+            : DispatchPricingPolicy.CreateDefaultElectricalAssets()
+                .Where(a => !string.Equals(a.AssetId, "FDR-001", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(a.AssetId, "FDR-002", StringComparison.OrdinalIgnoreCase))
+                .ToList();
         if (!isFromScratch)
         {
             foreach (string feederId in turbines.Select(static t => t.FeederId).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(static f => f, StringComparer.OrdinalIgnoreCase))
             {
                 if (!initialAssets.Any(a => string.Equals(a.AssetId, feederId, StringComparison.OrdinalIgnoreCase)))
                 {
+                    string display = string.Equals(feederId, "FDR-001", StringComparison.OrdinalIgnoreCase)
+                        ? "MV Collector Feeder A (South Line)"
+                        : (string.Equals(feederId, "FDR-002", StringComparison.OrdinalIgnoreCase)
+                            ? "MV Collector Feeder B (North Line)"
+                            : $"MV Collector Feeder {feederId} (34.5 kV)");
                     initialAssets.Add(new ElectricalAssetState(
                         AssetId: feederId,
-                        DisplayName: $"MV Collector Feeder {feederId} (34.5 kV)",
+                        DisplayName: display,
                         VoltageClass: "34.5 kV AC",
                         LinkedFeederOrScope: feederId));
                 }
@@ -414,10 +422,17 @@ public static class MapPresetLoader
             startBessSohPct = map.StartingBessConfig.InitialSohPct;
         }
 
+        if (!isFromScratch && startBessCapMwh <= 0.01)
+        {
+            initialAssets.RemoveAll(static a =>
+                string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+        }
+
         double initSysCapKwh = Math.Round(initialRacks.Sum(static r => r.EffectiveCapacityKwh), 1);
         double initSysStoredKwh = Math.Round(initialRacks.Sum(static r => r.StoredEnergyKwh), 1);
         double initSysAvgVoltV = initialRacks.Count > 0 ? Math.Round(initialRacks.Average(static r => r.RackVoltageV), 1) : 0.0;
-        double initDieselFuelPct = Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
+        double initDieselFuelPct = isFromScratch ? 0.0 : Math.Clamp(map.StartingDieselFuelPct, 0.0, 100.0);
         double initDieselHours = isFromScratch ? 0.0 : (isAgedLegacy ? 142.0 : 12.0);
         double initDieselTempC = Math.Round(Math.Max(18.0, initialAmbientTempC + 4.0), 1);
         var initialSubTel = PlantBessSubstationTelemetry.Default with
@@ -434,7 +449,7 @@ public static class MapPresetLoader
             SchemaVersion: "0.1.0",
             Tick: 0,
             PlantPosture: PlantPosture.NORMAL_AUTO_DISPATCH,
-            AuxBusSource: AuxBusSource.GRID_STATION_SERVICE,
+            AuxBusSource: isFromScratch ? AuxBusSource.DE_ENERGIZED : AuxBusSource.GRID_STATION_SERVICE,
             BessPcsMode: BessPcsMode.IDLE,
             BessSocPct: startBessSocPct,
             BessSohPct: startBessSohPct,
@@ -443,6 +458,19 @@ public static class MapPresetLoader
             CashBalanceUsd: map.StartingCashUsd,
             TickRevenueUsd: 0.0,
             TickOpexUsd: 0.0,
+            UpsChargePct: isFromScratch ? 0.0 : 100.0,
+            IsUpsBuilt: !isFromScratch,
+            IsAtsBuilt: !isFromScratch,
+            IsDieselBuilt: !isFromScratch,
+            UpsOperatingMode: isFromScratch ? AuxUnitOperatingMode.IDLE_OFF : AuxUnitOperatingMode.AUTO_STANDBY,
+            DieselOperatingMode: isFromScratch ? AuxUnitOperatingMode.IDLE_OFF : AuxUnitOperatingMode.AUTO_STANDBY,
+            AtsTransferMode: AtsTransferMode.AUTO,
+            UpsOutputVoltageV: isFromScratch ? 0.0 : 125.0,
+            DieselOutputVoltageV: 0.0,
+            AtsBusVoltageV: isFromScratch ? 0.0 : 480.0,
+            InstalledPlantUpgrades: isFromScratch
+                ? Array.Empty<string>()
+                : ["BUILD_UPS_001", "BUILD_ATS_001", "BUILD_GEN_001"],
             ElectricalAssets: initialAssets,
             BessSubstationTelemetry: initialSubTel,
             BessRatedPowerMw: startBessPowerMw,

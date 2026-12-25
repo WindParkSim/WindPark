@@ -176,7 +176,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
         await using var caSession = CreateSession("california-coastal-basin", 970201UL);
         var caVm = new DispatchOrderViewModel(caSession, new DispatchPrepopulateRequest(
             ResourceType: DispatchResourceType.PLANT_WORKFORCE,
-            LocationId: "SUB-001"));
+            LocationId: "GEN-001"));
 
         Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-inspect" && t.EffectiveJobActionType == DispatchJobActionType.INSP);
         Assert.Contains(caVm.AvailableTemplates, t => t.TemplateId == "pw-diesel-gen-service" && t.EffectiveJobActionType == DispatchJobActionType.SERV);
@@ -191,7 +191,7 @@ public sealed class CmmsDispatchConsoleViewModelTests
         var txVm = new DispatchOrderViewModel(txSession, new DispatchPrepopulateRequest(
             ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
             TemplateId: "ec-diesel-fuel-delivery",
-            LocationId: "SUB-001"));
+            LocationId: "GEN-001"));
         Assert.Contains("1,800 gal", txVm.PreviewCostLine);
 
         // DE_ENERGIZED station blackout locks out remote turbine supervisory commands while Dispatch remains open
@@ -362,5 +362,70 @@ public sealed class CmmsDispatchConsoleViewModelTests
             desktopWorkArea,
             ownerBounds: secondaryMonitorOwner);
         Assert.True(secondaryBounds.Left >= 1920.0);
+    }
+
+    [Fact]
+    public async Task DispatchOrderViewModel_GreenfieldNevadaWithOnlyDiesel_FiltersUnbuiltAssetsAndUnrelatedTemplates()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle);
+        var dieselOnlyWorld = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                SubstationTier = 0,
+                BessCapacityMwh = 0.0,
+                IsDieselBuilt = true,
+                IsUpsBuilt = false,
+                IsAtsBuilt = false,
+                ElectricalAssets = []
+            }
+        };
+        var orch = new SimulationOrchestrator(950599UL, 1, dieselOnlyWorld, [], enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId);
+        var vm = new DispatchOrderViewModel(session);
+
+        vm.SelectTargetTierCommand.Execute("ASSET_LOCATION");
+        var locIds = vm.AvailableLocations.Select(l => l.LocationId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Only commissioned GEN-001 is listed among electrical assets; unbuilt BESS, SUB, UPS, ATS, and feeders are excluded.
+        Assert.Contains("GEN-001", locIds);
+        Assert.DoesNotContain("BES-001", locIds);
+        Assert.DoesNotContain("SUB-001", locIds);
+        Assert.DoesNotContain("UPS-001", locIds);
+        Assert.DoesNotContain("ATS-001", locIds);
+        Assert.DoesNotContain("FDR-001", locIds);
+        Assert.DoesNotContain("FDR-002", locIds);
+
+        // Selecting GEN-001 exposes diesel templates only (not BESS, Substation, or UPS templates).
+        vm.SelectedLocation = vm.AvailableLocations.First(l => l.LocationId == "GEN-001");
+        vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
+        vm.SelectedJobActionFilter = "All Actions";
+        var contractorIds = vm.AvailableTemplates.Select(t => t.TemplateId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("ec-diesel-fuel-delivery", contractorIds);
+        Assert.Contains("ec-diesel-gen-service", contractorIds);
+        Assert.DoesNotContain("ec-bess-oem-service", contractorIds);
+        Assert.DoesNotContain("ec-bess-rack-cell-refresh", contractorIds);
+        Assert.DoesNotContain("ec-hv-electrical-contractor", contractorIds);
+        Assert.DoesNotContain("ec-ups-overhaul", contractorIds);
+
+        vm.SelectResponderGroupCommand.Execute("PLANT_WORKFORCE");
+        vm.SelectedJobActionFilter = "All Actions";
+        var crewIds = vm.AvailableTemplates.Select(t => t.TemplateId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("pw-diesel-gen-inspect", crewIds);
+        Assert.Contains("pw-diesel-gen-service", crewIds);
+        Assert.DoesNotContain("pw-substation-cooling", crewIds);
+        Assert.DoesNotContain("pw-ups-battery-service", crewIds);
+        Assert.DoesNotContain("pw-electrical-yard-inspection", crewIds);
+        Assert.DoesNotContain("pw-electrical-preventive-service", crewIds);
+
+        // Tier-3 controller list also excludes unbuilt electrical hosts.
+        vm.SelectTargetTierCommand.Execute("CONTROLLER_SUBSYSTEM");
+        var ctrlIds = vm.AvailableControllers.Select(c => c.ControllerModuleId).ToList();
+        Assert.DoesNotContain(ctrlIds, id => id.StartsWith("BES-", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(ctrlIds, id => id.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(ctrlIds, id => id.StartsWith("UPS-", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(ctrlIds, id => id.StartsWith("ATS-", StringComparison.OrdinalIgnoreCase));
     }
 }

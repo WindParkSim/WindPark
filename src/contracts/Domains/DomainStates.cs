@@ -62,6 +62,23 @@ public enum AuxBusSource
     DE_ENERGIZED
 }
 
+public enum AuxUnitOperatingMode
+{
+    IDLE_OFF,
+    AUTO_STANDBY,
+    START_RUN
+}
+
+public enum AtsTransferMode
+{
+    AUTO,
+    MANUAL_GRID,
+    MANUAL_DIESEL,
+    MANUAL_BESS,
+    MANUAL_UPS,
+    MANUAL_OFF
+}
+
 public enum BessPcsMode
 {
     IDLE,
@@ -1303,7 +1320,18 @@ public sealed record PlantBessGridState(
     IReadOnlyList<string>? InstalledPlantUpgrades = null,
     double DieselStarterBatteryVoltageV = 26.4,
     bool DieselAtsAutoStarted = false,
-    int DieselAtsRetransferTicksRemaining = 0)
+    int DieselAtsRetransferTicksRemaining = 0,
+    int DieselAtsStartDelayTicksRemaining = 0,
+    bool IsUpsBuilt = true,
+    bool IsAtsBuilt = true,
+    bool IsDieselBuilt = true,
+    AuxUnitOperatingMode UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+    AuxUnitOperatingMode DieselOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+    AtsTransferMode AtsTransferMode = AtsTransferMode.AUTO,
+    int UpsEnergizeTicksRemaining = 0,
+    double UpsOutputVoltageV = 125.0,
+    double DieselOutputVoltageV = 0.0,
+    double AtsBusVoltageV = 480.0)
 {
     [JsonIgnore]
     public double SystemAvgTempC

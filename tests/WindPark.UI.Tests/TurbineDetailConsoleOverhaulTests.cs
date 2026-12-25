@@ -181,4 +181,60 @@ public sealed class TurbineDetailConsoleOverhaulTests
 
         detailVm.Cleanup();
     }
+
+    [Fact]
+    public async Task ConcurrentApplySnapshotAndRename_NeverThrowsCollectionModifiedException()
+    {
+        await using var session = CreateSession();
+        string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+        var vm = new TurbineDetailViewModel(session, tid);
+        string sensorId = vm.TurbineSensors[0].SensorId;
+
+        using var cts = new CancellationTokenSource();
+        var exceptions = new System.Collections.Concurrent.ConcurrentQueue<Exception>();
+
+        var tApply = Task.Run(() =>
+        {
+            try
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    vm.ApplySnapshot(session.CurrentSnapshot);
+                }
+            }
+            catch (Exception ex) { exceptions.Enqueue(ex); }
+        });
+
+        var tRename = Task.Run(() =>
+        {
+            try
+            {
+                for (int i = 0; i < 20; i++)
+                {
+                    vm.CustomNameDraft = $"Unit-{i}";
+                    vm.SaveRenameCommand.Execute(null);
+                    vm.CustomNameDraft = string.Empty;
+                    vm.SaveRenameCommand.Execute(null);
+                }
+            }
+            catch (Exception ex) { exceptions.Enqueue(ex); }
+        });
+
+        var tWatch = Task.Run(() =>
+        {
+            try
+            {
+                for (int i = 0; i < 30; i++)
+                {
+                    vm.ToggleWatchSensorCommand.Execute(sensorId);
+                }
+            }
+            catch (Exception ex) { exceptions.Enqueue(ex); }
+        });
+
+        await Task.WhenAll(tApply, tRename, tWatch);
+        vm.Cleanup();
+
+        Assert.Empty(exceptions);
+    }
 }

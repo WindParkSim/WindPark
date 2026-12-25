@@ -55,7 +55,8 @@ public sealed partial class PlantBessGridEngine
         double NextUpsChargePct,
         double NextBessRatedPowerMw,
         double NextBessCapacityMwh,
-        int NextBessContainers);
+        int NextBessContainers,
+        bool PlantEmergencyActive);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -548,7 +549,7 @@ public sealed partial class PlantBessGridEngine
         }
         bool buchholzOk = !(subAsset?.Faulted == true || subAsset?.FireActive == true);
         double nextSf6Bar = (subAsset?.Faulted == true) ? 4.85 : 6.20;
-        double nextSyncDeltaHz = (substationOpen || posture == PlantPosture.EMERGENCY_PLANT_TRIP) ? 0.38 : 0.01;
+        double nextSyncDeltaHz = (substationOpen || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !p.PlantEmergencyActive)) ? 0.38 : 0.01;
         double nextPoiPf = totalMw > 0.1 ? 0.985 : 1.000;
         double nextStationDcV = auxBusSource == AuxBusSource.DE_ENERGIZED
             ? 0.0
@@ -984,9 +985,25 @@ public sealed partial class PlantBessGridEngine
         IReadOnlyList<BessRackTelemetry> nextRacks,
         IReadOnlyList<SensorHealthRecord> plantSensors,
         IReadOnlyList<ElectricalAssetState> assets,
-        ElectricalAssetState? bessAsset)
+        ElectricalAssetState? bessAsset,
+        bool isSubstationBuilt = true,
+        bool isBessBuilt = true,
+        bool isUpsBuilt = true,
+        bool isAtsBuilt = true,
+        bool isDieselBuilt = true)
     {
-        var activePlantControllers = ControllerModuleCatalog.BuildPlantModules(nextRacks);
+        var activeFeederIds = assets
+            .Where(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
+            .Select(static a => a.AssetId)
+            .ToList();
+        var activePlantControllers = ControllerModuleCatalog.BuildPlantModules(
+            nextRacks,
+            isSubstationBuilt: isSubstationBuilt,
+            isBessBuilt: isBessBuilt,
+            isUpsBuilt: isUpsBuilt,
+            isAtsBuilt: isAtsBuilt,
+            isDieselBuilt: isDieselBuilt,
+            activeFeederIds: activeFeederIds);
         var plantControllerRecords = new List<SubsystemSupervisionRecord>(activePlantControllers.Count);
         foreach (var mod in activePlantControllers)
         {

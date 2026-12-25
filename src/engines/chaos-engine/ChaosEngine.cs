@@ -693,6 +693,7 @@ public sealed class ChaosEngine : ISimulationEngine
                     input,
                     weather,
                     turbines,
+                    plant,
                     fleetTempoScale,
                     daysElapsed,
                     prev.MaxAllowedStressScore,
@@ -752,6 +753,11 @@ public sealed class ChaosEngine : ISimulationEngine
         IReadOnlyList<WrenchHistoryRecord> wrenchHistory,
         List<EventEnvelope> emitted)
     {
+        if (!HasRequiredAssetsForEvent(evDef, turbines, plant))
+        {
+            return;
+        }
+
         string zoneScope = string.IsNullOrWhiteSpace(evDef.ZoneScope) ? "site-wide" : evDef.ZoneScope;
         int trackerIdx = trackers.FindIndex(t =>
             string.Equals(t.EventId, evDef.EventId, StringComparison.OrdinalIgnoreCase)
@@ -1178,11 +1184,80 @@ public sealed class ChaosEngine : ISimulationEngine
         }
     }
 
+    private static bool HasRequiredAssetsForEvent(
+        EventDefinition evDef,
+        IReadOnlyList<TurbineUnitState> turbines,
+        PlantBessGridState plant) => evDef.EventId switch
+    {
+        "bess-thermal-runaway-cascade" => plant.BessCapacityMwh > 0.01,
+        "substation-sf6-breaker-leak" or "substation-xfmr-cooling-dga-creep" => plant.SubstationTier >= 1,
+        "subsea-export-cable-anchor-drag" => plant.ElectricalAssets?.Any(a =>
+            string.Equals(a.AssetId, "FDR-001", StringComparison.OrdinalIgnoreCase)) ?? false,
+        "blade-delamination-propagation"
+            or "legacy-gearbox-fatigue-cluster"
+            or "pitch-backup-overspeed-crisis"
+            or "rain-nacelle-seal-ground-fault"
+            or "rime-icing-rotor-imbalance"
+            or "yaw-brake-drag-heat-cascade"
+            or "faa-compliance-audit-sweep" => turbines.Count > 0,
+        _ => true
+    };
+
+    private static bool HasRequiredAssetsForWrench(
+        WrenchDefinition wrench,
+        IReadOnlyList<TurbineUnitState> turbines,
+        PlantBessGridState plant)
+    {
+        if (string.Equals(wrench.TargetSelection, "RANDOM_ACTIVE_TURBINE", StringComparison.OrdinalIgnoreCase)
+            && turbines.Count == 0)
+        {
+            return false;
+        }
+
+        string host = wrench.OtHierarchyMapping.Tier2HostTarget;
+        string id = wrench.WrenchId;
+
+        if (host.Contains("bess", StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("bess", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.BessCapacityMwh > 0.01;
+        }
+        if (host.Contains("substation", StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("substation", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.SubstationTier >= 1;
+        }
+        if (host.Contains("feeder", StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("feeder", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.ElectricalAssets?.Any(a =>
+                a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)) ?? false;
+        }
+        if (host.Contains("diesel", StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("diesel", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.IsDieselBuilt;
+        }
+        if (host.Contains("ups", StringComparison.OrdinalIgnoreCase)
+            || host.StartsWith("UPS-", StringComparison.OrdinalIgnoreCase)
+            || id.Contains("ups", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.IsUpsBuilt;
+        }
+
+        return true;
+    }
+
     private void EvaluateAmbientWrench(
         WrenchDefinition wrench,
         EngineTickInput input,
         WeatherSiteState weather,
         IReadOnlyList<TurbineUnitState> turbines,
+        PlantBessGridState plant,
         double fleetTempoScale,
         double daysElapsed,
         double maxAllowedStress,
@@ -1192,6 +1267,11 @@ public sealed class ChaosEngine : ISimulationEngine
         List<EventEnvelope> emitted)
     {
         if (globalCooldownRemaining > 0 || currentStress + wrench.StressWeight > maxAllowedStress)
+        {
+            return;
+        }
+
+        if (!HasRequiredAssetsForWrench(wrench, turbines, plant))
         {
             return;
         }

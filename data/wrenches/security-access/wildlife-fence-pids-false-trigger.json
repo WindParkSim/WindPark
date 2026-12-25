@@ -35,7 +35,7 @@
   "requiresPhysicalDispatch": false,
   "surfaceAlarmCode": "SEC-201",
   "surfaceAlarmSeverity": "WARNING",
-  "surfaceAlarmText": "WILDLIFE / DEER PERIMETER FENCE PIDS NUISANCE TRIGGER",
+  "surfaceAlarmText": "PERIMETER FENCE PIDS VIBRATION DETECTED",
   "escalationChainsTo": [],
   "engineReadiness": "SHIPPED_READY",
   "backlogDependencies": []

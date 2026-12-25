@@ -43,6 +43,8 @@ public enum UpgradeLotoGateKind
     BESS_LOTO,
     BESS_SOC_AND_LOTO,
     GEN_LOTO,
+    UPS_LOTO,
+    ATS_LOTO,
     CORRIDOR
 }
 
@@ -76,7 +78,10 @@ public sealed record UpgradeCatalogItem(
     double DailyRevenueUsd,
     IReadOnlyList<string> Phases,
     string Effect,
-    IReadOnlyList<string> Perks)
+    IReadOnlyList<string> Perks,
+    bool RequiresUps = false,
+    bool RequiresAts = false,
+    bool RequiresDiesel = false)
 {
     public string GetDisplayName(SiteAccessMode accessMode) =>
         accessMode == SiteAccessMode.OFFSHORE && !string.IsNullOrWhiteSpace(OffshoreName)

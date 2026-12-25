@@ -1016,4 +1016,126 @@ public sealed class PlantGridMimicTests
         Assert.False(deadModel.AuxBus.AtsToUpsFlowActive);
         Assert.False(deadModel.AuxBus.UpsToAtsFlowActive);
     }
+
+    [Fact]
+    public void MimicModel_PlantEmergencyShutdown_StaysEnergizedSteps1To5_BridgesUpsAndDieselSpoolOnStep6_AndSupportsStep8BessReconnect()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+
+        // 1. Steps 1, 4, 5 (breakers still closed, engine on GRID_STATION_SERVICE): no premature dead bus or blackout!
+        foreach (var phase in new[]
+        {
+            PlantEmergencyPhase.STEP_1_GENERAL_ALARM_EVACUATION,
+            PlantEmergencyPhase.STEP_4_BESS_IDLE,
+            PlantEmergencyPhase.STEP_5_TURBINE_SPIN_DOWN
+        })
+        {
+            var preIsoSnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    PlantPosture = PlantPosture.EMERGENCY_PLANT_TRIP,
+                    PlantEmergencyActive = true,
+                    PlantEmergencyPhase = phase,
+                    AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                    BessPcsMode = phase == PlantEmergencyPhase.STEP_1_GENERAL_ALARM_EVACUATION ? BessPcsMode.AUTO_PLANT_BALANCE : BessPcsMode.IDLE
+                }
+            };
+            var m = PlantGridMimicModelBuilder.Build(preIsoSnap);
+            Assert.True(m.Substation.PoiBreakerClosed);
+            Assert.False(m.Substation.IsTrippedOrBlackout);
+            Assert.Equal("EMERGENCY SHUTDOWN (ISOLATING)", m.Substation.BannerOverrideText);
+            Assert.Equal("ENERGIZED  •  60.00 Hz", m.Substation.StatusFooterText);
+            Assert.False(m.AuxBus.IsDeadBus);
+            Assert.Equal("GRID", m.AuxBus.AtsLabel);
+            Assert.True(m.AuxBus.AtsToUpsFlowActive);
+            Assert.NotEqual(MimicBessVisualMode.BLACKOUT_FAULT, m.Bess.VisualMode);
+        }
+
+        // 2. Step 6 (breakers opened, instant UPS pickup): open POI/BESS/feeder switches while preserving GEN-001, UPS-001 & ATS-001 closed.
+        var openAssets = baseSnap.PlantBessGrid.ElectricalAssets!
+            .Select(a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase)
+                ? a
+                : a with { BreakerClosed = false })
+            .ToList();
+        var step6Snap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                PlantPosture = PlantPosture.EMERGENCY_PLANT_TRIP,
+                PlantEmergencyActive = true,
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_6_ISOLATE_SWITCHYARD,
+                AuxBusSource = AuxBusSource.UPS_BATTERY,
+                UpsChargePct = 99.0,
+                PoiExportMw = 0.0,
+                ElectricalAssets = openAssets
+            }
+        };
+        var step6Model = PlantGridMimicModelBuilder.Build(step6Snap);
+        Assert.False(step6Model.Substation.PoiBreakerClosed);
+        Assert.Equal(MimicSwitchKind.OPEN, step6Model.Substation.PoiSwitchKind);
+        Assert.True(step6Model.Substation.IsTrippedOrBlackout);
+        Assert.Equal("EMERGENCY PLANT TRIP", step6Model.Substation.BannerOverrideText);
+        Assert.Equal("BUS DE-ENERGIZED", step6Model.Substation.StatusFooterText);
+        Assert.False(step6Model.AuxBus.IsDeadBus);
+        Assert.Equal("UPS", step6Model.AuxBus.AtsLabel);
+        Assert.True(step6Model.AuxBus.UpsToAtsFlowActive);
+        Assert.Equal("BRIDGING", step6Model.AuxBus.UpsSubLabel);
+        Assert.Equal("BREAKER OPEN  •  ISOLATED (0.0 MW)", step6Model.Bess.ModeDetailText);
+
+        // 3. ATS cranking/spooling while UPS continues bridging ATS.
+        var spoolSnap = step6Snap with
+        {
+            PlantBessGrid = step6Snap.PlantBessGrid with
+            {
+                DieselSpoolUpTicksRemaining = 2,
+                DieselAtsAutoStarted = true
+            }
+        };
+        var spoolModel = PlantGridMimicModelBuilder.Build(spoolSnap);
+        Assert.False(spoolModel.AuxBus.IsDeadBus);
+        Assert.True(spoolModel.AuxBus.UpsToAtsFlowActive);
+        Assert.True(spoolModel.AuxBus.DieselRunning);
+        Assert.Equal("SPOOLING", spoolModel.AuxBus.DieselSubLabel);
+
+        // 4. Step 8 BESS reconnect: closing BES-001 and BES-AUX allows ISLANDED_BLACK_START and diesel-to-BESS charging to render cleanly.
+        var step8BessClosedAssets = openAssets
+            .Select(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)
+                ? a with { BreakerClosed = true }
+                : a)
+            .ToList();
+        var step8IslandedSnap = step6Snap with
+        {
+            PlantBessGrid = step6Snap.PlantBessGrid with
+            {
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
+                BessPcsMode = BessPcsMode.ISLANDED_BLACK_START,
+                ElectricalAssets = step8BessClosedAssets
+            }
+        };
+        var step8IslModel = PlantGridMimicModelBuilder.Build(step8IslandedSnap);
+        Assert.Equal(MimicBessVisualMode.ISLANDED, step8IslModel.Bess.VisualMode);
+        Assert.Equal(0.35, step8IslModel.Bess.BessToAuxMw);
+        Assert.Equal("BESS", step8IslModel.AuxBus.AtsLabel);
+
+        var step8DslChgSnap = step6Snap with
+        {
+            PlantBessGrid = step6Snap.PlantBessGrid with
+            {
+                PlantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION,
+                AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                SystemAvgVoltageV = 1320.0,
+                SystemChargeCurrentA = 871.2,
+                ElectricalAssets = step8BessClosedAssets
+            }
+        };
+        var step8ChgModel = PlantGridMimicModelBuilder.Build(step8DslChgSnap);
+        Assert.Equal(MimicBessVisualMode.CHARGE, step8ChgModel.Bess.VisualMode);
+        Assert.True(step8ChgModel.Bess.DieselToBessMw > 0.5);
+    }
 }

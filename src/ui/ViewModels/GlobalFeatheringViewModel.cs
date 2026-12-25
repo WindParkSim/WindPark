@@ -542,7 +542,7 @@ public sealed class FleetFeatheringRow : ObservableBase
 /// aerodynamic pitch algorithm with immediate selection responsiveness, blinking-blue hydraulic
 /// actuation feedback, solid-green active confirmation, and save/recall fleet profiles.
 /// </summary>
-public sealed class GlobalFeatheringViewModel : ObservableBase
+public sealed partial class GlobalFeatheringViewModel : ObservableBase
 {
     private readonly ISimulationSessionHost _session;
     private readonly FeatheringProfileStore _store;
@@ -580,6 +580,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         FleetRestartCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.RESTART), _ => CanFleetRestart);
         FleetRebootPlcCommand = new RelayCommand(_ => ExecuteFleetSupervisoryAction(FleetSupervisoryAction.REBOOT_PLC), _ => CanFleetRebootPlc);
 
+        InitializeCurtailmentControls(session);
         RefreshProfiles();
         ApplySnapshot(session.CurrentSnapshot);
     }
@@ -960,6 +961,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         OnPropertyChanged(nameof(ShadowFlickerDisableVisualState));
 
         RefreshFleetSupervisoryState(snapshot);
+        RefreshCurtailmentFromSnapshot(snapshot);
 
         var activeProj = snapshot.WorkEmergency.ActiveConstructionProject;
         bool auxDead = snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;

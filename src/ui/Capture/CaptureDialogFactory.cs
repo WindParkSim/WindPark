@@ -21,6 +21,7 @@ public static class CaptureDialogFactory
     [
         "TURBINE_DETAIL",
         "BESS_GRID_CONTROL",
+        "BESS_CONTROLS",
         "DISPATCH_ORDER",
         "FINANCIAL_REPORT",
         "FARM_EXPANSION",
@@ -68,6 +69,7 @@ public static class CaptureDialogFactory
         {
             "TURBINE_DETAIL" => new TurbineDetailWindow(session, defaultTurbineId),
             "BESS_GRID_CONTROL" => new BessGridControlWindow(session),
+            "BESS_CONTROLS" => new BessControlsWindow(session),
             "DISPATCH_ORDER" => new DispatchOrderWindow(session, BuildDispatchPrepopulate(setup?.DialogTargetId, defaultTurbineId)),
             "FINANCIAL_REPORT" => new FinancialReportWindow(session),
             "FARM_EXPANSION" => new FarmExpansionWindow(session),

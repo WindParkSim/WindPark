@@ -280,14 +280,20 @@ public sealed class ModularDispatchSystemTests
         var rSubRestored = await orch.StepTickAsync();
         Assert.True(rSubRestored.WorldState.PlantBessGrid.PoiExportMw > 0.0);
 
-        // 2. Isolate & lock out BESS Battery Storage Yard under Electrical LOTO.
+        // 2. Isolate & lock out BESS Battery Storage Yard + dedicated BES-AUX isolator under Electrical LOTO.
         orch.EnqueueCommand(new CommandEnvelope(
             "iso-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "iso-besaux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX",
             CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
 
         orch.EnqueueCommand(new CommandEnvelope(
             "loto-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001",
+            CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope(
+            "loto-besaux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX",
             CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
 

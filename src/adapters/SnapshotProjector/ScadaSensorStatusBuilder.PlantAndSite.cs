@@ -69,7 +69,9 @@ public static partial class ScadaSensorStatusBuilder
             }
         }
 
-        // --- PLANT, SUBSTATION, FEEDERS, BACKUP DIESEL (GEN-001) & BESS SYSTEM SENSORS (BL-135 WAVE 1C) ---
+        // --- PLANT, SUBSTATION, FEEDERS, UPS, ATS, BACKUP DIESEL (GEN-001) & BESS SYSTEM SENSORS (BL-135 / BL-133 / BL-120) ---
+        bool isSubstationBuilt = plant.SubstationTier >= 1;
+        bool isBessBuilt = racks.Count > 0 || plant.BessCapacityMwh > 0.01;
         var plantContext = new PlantSensorContext(
             SubTel: subTel,
             Tick: tick,
@@ -79,11 +81,22 @@ public static partial class ScadaSensorStatusBuilder
             FeederAAsset: feederAAsset,
             FeederBAsset: feederBAsset,
             SysCapKwh: sysCapKwh,
-            SysStoredKwh: sysStoredKwh);
+            SysStoredKwh: sysStoredKwh,
+            IsSubstationBuilt: isSubstationBuilt,
+            IsBessBuilt: isBessBuilt,
+            IsUpsBuilt: plant.IsUpsBuilt,
+            IsAtsBuilt: plant.IsAtsBuilt,
+            IsDieselBuilt: plant.IsDieselBuilt,
+            IsFeederABuilt: feederAAsset is not null,
+            IsFeederBBuilt: feederBAsset is not null);
+
+        var installedDescriptors = PlantAndBessSensorDescriptors.PlantSingletonSensors
+            .Where(d => PlantAndBessSensorDescriptors.IsInstalledForContext(d, plantContext))
+            .ToArray();
 
         EvaluateDescriptors(
             list,
-            PlantAndBessSensorDescriptors.PlantSingletonSensors,
+            installedDescriptors,
             plant,
             plantContext,
             tick,

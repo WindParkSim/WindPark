@@ -52,12 +52,12 @@ public sealed class InspectionTrackerTests
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-cooling-filter-service");
         Assert.Contains(t2Rows, r => r.LinkedTemplateId == "pw-yaw-battery-test");
 
-        // SUB-001 always includes Backup Diesel Load Test + Backup Diesel Service
-        var subRows = rows.Where(r => r.RawLocationId == "SUB-001").ToList();
-        Assert.Equal(2, subRows.Count);
-        var dieselTest = subRows.Single(r => r.LinkedTemplateId == "pw-diesel-gen-test");
+        // GEN-001 includes Backup Diesel Load Test + Backup Diesel Service when built
+        var genRows = rows.Where(r => r.RawLocationId == "GEN-001").ToList();
+        Assert.Equal(2, genRows.Count);
+        var dieselTest = genRows.Single(r => r.LinkedTemplateId == "pw-diesel-gen-test");
         Assert.Equal(DispatchTargetTier.CONTROLLER_SUBSYSTEM, dieselTest.DispatchRequest.TargetTier);
-        Assert.Equal("SUB-001-RTU-AUX", dieselTest.DispatchRequest.TargetControllerModuleId);
+        Assert.Equal("GEN-001-RTU-AUX", dieselTest.DispatchRequest.TargetControllerModuleId);
         Assert.Equal(DispatchPriority.SCHEDULE, dieselTest.DispatchRequest.Priority);
     }
 
@@ -337,7 +337,7 @@ public sealed class InspectionTrackerTests
 
         var htrSvc = Assert.Single(rows, r => r.RowKey == $"builtin:{t0.TurbineId}:blade-heater-service");
         var hvacSvc = Assert.Single(rows, r => r.RowKey == $"builtin:{t0.TurbineId}:hvac-service");
-        var dieselSvc = Assert.Single(rows, r => r.RowKey == "builtin:SUB-001:diesel-service");
+        var dieselSvc = Assert.Single(rows, r => r.RowKey == "builtin:GEN-001:diesel-service");
 
         Assert.Equal("142 hr run", htrSvc.LastTestDisplay);
         Assert.Equal("318 hr run", hvacSvc.LastTestDisplay);

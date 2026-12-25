@@ -189,7 +189,7 @@ public sealed class BlackoutDieselBessStrainTests
 
         // Routine service resets 720h service interval & health to 100%, while permanent lifespan stays 65.0%
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-dsl-svc-routine", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-dsl-svc-routine", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.CREATE_WORK_ORDER,
             new Dictionary<string, string>
             {
@@ -210,7 +210,7 @@ public sealed class BlackoutDieselBessStrainTests
 
         // Inspection report reveals permanent Engine Lifespan alongside Health & Service Interval
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-dsl-insp", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-dsl-insp", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.BOOK_INSPECTION_SERVICE,
             new Dictionary<string, string>
             {

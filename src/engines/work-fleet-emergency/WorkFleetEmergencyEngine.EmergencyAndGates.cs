@@ -539,6 +539,15 @@ public sealed partial class WorkFleetEmergencyEngine
             bool lotoOk = targetElec is not null && targetElec.LotoLocked && !targetElec.BreakerClosed;
             if (!lotoOk) return false;
 
+            if (plantBessGrid is not null && string.Equals(wo.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase))
+            {
+                var besAux = plantBessGrid.ElectricalAssets?.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+                if (besAux is not null && (!besAux.LotoLocked || besAux.BreakerClosed))
+                {
+                    return false;
+                }
+            }
+
             if (plantBessGrid is not null && string.Equals(wo.TemplateId, "ec-bess-rack-cell-refresh", StringComparison.OrdinalIgnoreCase))
             {
                 var racks = plantBessGrid.SafeSubstationTelemetry.SafeRacks;

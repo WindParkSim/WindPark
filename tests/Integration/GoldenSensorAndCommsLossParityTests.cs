@@ -369,7 +369,7 @@ public sealed class GoldenSensorAndCommsLossParityTests
         var vaSensors = ScadaSensorStatusBuilder.BuildAllSensors(await BuildSteppedSnapshotAsync("virginia-atlantic-offshore"));
         var caSensors = ScadaSensorStatusBuilder.BuildAllSensors(await BuildSteppedSnapshotAsync("california-coastal-basin"));
 
-        Assert.True(nvSensors.Count >= 60, $"Nevada Greenfield plant/site sensor baseline unexpectedly dropped: {nvSensors.Count}");
+        Assert.True(nvSensors.Count >= 26, $"Nevada Greenfield weather/site sensor baseline unexpectedly dropped: {nvSensors.Count}");
         Assert.True(neSensors.Count >= nvSensors.Count + (6 * 25), $"Nebraska sensor baseline unexpectedly dropped: {neSensors.Count}");
         Assert.True(vaSensors.Count >= nvSensors.Count + (4 * 25), $"Virginia Offshore sensor baseline unexpectedly dropped: {vaSensors.Count}");
         Assert.True(caSensors.Count >= nvSensors.Count + (18 * 25), $"California Legacy sensor baseline unexpectedly dropped: {caSensors.Count}");
@@ -384,12 +384,15 @@ public sealed class GoldenSensorAndCommsLossParityTests
     // 3. BL-135 Wave 3A made PlantBessGridState.SystemAvgTempC a [JsonIgnore] computed rollup over BessRacks[]
     //    (falling back to BessRackTempC when 0 racks are built on greenfield nevada-mojave-desert; all 4-rack maps
     //    remain 100% byte-for-byte identical).
+    // 4. BL-120 + BL-133 added 7 single-value UPS/ATS/GEN sensors (UPS-001-OUT-V/SOC/CHG-A/INV-T,
+    //    ATS-001-BUS-V/STATE, GEN-001-OUT-V) on established maps (+7: 97->104, 98->105) and filtered
+    //    unbuilt greenfield equipment out of Nevada Tier 0 (49->0, zero orphan plant sensors).
     [Theory]
-    [InlineData("nebraska-great-plains", false, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 97, "B9C1FED0791A307AD1DDBEAEBAF7EAA5D2D56125F6DA945BCC0D48F25D8CA22C", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
-    [InlineData("nebraska-great-plains", true, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 98, "2B7F269C4B98A7C1339D38E798B008BBDAD87A5A0337637652A6ADBB19B6859A", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
-    [InlineData("virginia-atlantic-offshore", false, 26, "89BDE74EB0318ACC6855AA6535C20A0F3783D8E9D894F1A0F8D822E9411991FB", 97, "A1F16E5D8550CC8E74067013850E1D670C9A194A4F636857AE424D5B0B59D8EE", 212, "89402BF875A7A2922E2F152AED88273533BC55F4D3E588D286779B6AF7CE31BA")]
-    [InlineData("nevada-mojave-desert", false, 26, "122032FF066E3900C4215A299DE47E7405D12044AA0BAB6C999BDF57C545C719", 49, "0AFF9ED3EE08FF7EFB5B8918E64E40B968D1484E43F43654DEC56EEAA87781E0", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
-    [InlineData("california-coastal-basin", false, 26, "94BD5900923E2F7BD615C42384653ED92E4E3A2AC5D6679781B9B009B73FC333", 97, "5E9132B1A96E241DFE228D1E8B55A12CB966DBD371B1FBFC2F0394C5F2E26EC6", 876, "B2F7A97BFD5AABEE084244E071D1D0D59605F8FF320334C4116C339D1295309F")]
+    [InlineData("nebraska-great-plains", false, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 104, "2E77887E012563AC9D5A4A5C89F43280655CC226ED86DE8F84F7915541D3298C", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
+    [InlineData("nebraska-great-plains", true, 26, "3D4F75EFDC73AB0E365F7F90C0868A31C4256235335D5338F3C8AA46D99B50FD", 105, "35F0E1429E5AB75F7E7BFF94A52A792370811ED740FF436B8F90600904F56902", 310, "962E90F19DEEBD218AFDFDC3017FC8D64E29558A97447CFBED2D8753E8645F72")]
+    [InlineData("virginia-atlantic-offshore", false, 26, "89BDE74EB0318ACC6855AA6535C20A0F3783D8E9D894F1A0F8D822E9411991FB", 104, "52F7A9B63B5E5D087DB2A0703BC6A6127C9E45E9ADD26E12FAD64977D203FC26", 212, "89402BF875A7A2922E2F152AED88273533BC55F4D3E588D286779B6AF7CE31BA")]
+    [InlineData("nevada-mojave-desert", false, 26, "122032FF066E3900C4215A299DE47E7405D12044AA0BAB6C999BDF57C545C719", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
+    [InlineData("california-coastal-basin", false, 26, "94BD5900923E2F7BD615C42384653ED92E4E3A2AC5D6679781B9B009B73FC333", 104, "E0696E1316B93F7022447111691FD86A68CB13CE44149CA1A761E7019EB0E172", 876, "B2F7A97BFD5AABEE084244E071D1D0D59605F8FF320334C4116C339D1295309F")]
     public async Task GoldenPerFamilySensorParityBaseline_LocksAllEmittedMetadataReadingsAndOemAlerts(
         string mapId,
         bool includePoiDlr,

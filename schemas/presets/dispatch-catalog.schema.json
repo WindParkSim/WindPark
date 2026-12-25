@@ -203,6 +203,11 @@
             "items": { "type": "string", "minLength": 2 },
             "description": "Optional list of Tier-3 ControllerModuleCatalog componentKey values (e.g. pitch, gearbox, substation-xfmr) when targeting Tier 3."
           },
+          "allowedLocationIds": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 2 },
+            "description": "Optional list of exact Tier-2 location IDs (e.g. GEN-001, UPS-001, SUB-001) or trailing-hyphen prefixes (e.g. BES-, FDR-) restricting which locations can use this template within its allowedLocationCategories."
+          },
           "plantWideChildTemplateId": {
             "oneOf": [
               { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },

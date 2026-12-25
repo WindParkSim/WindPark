@@ -176,7 +176,8 @@ public sealed record DispatchOrderTemplate(
     PlantWideChildScope? PlantWideChildScope = null,
     bool RequiresVehicleExit = true,
     double StagingDelayMultiplier = 1.0,
-    int? DemobilizationBaseMinutes = null)
+    int? DemobilizationBaseMinutes = null,
+    IReadOnlyList<string>? AllowedLocationIds = null)
 {
     public double EffectiveStagingDelayMultiplier =>
         Math.Clamp(StagingDelayMultiplier <= 0.0 ? 1.0 : StagingDelayMultiplier, 0.5, 4.0);
@@ -280,6 +281,30 @@ public sealed record DispatchOrderTemplate(
                 _ => DispatchJobActionType.SERV
             };
         }
+    }
+
+    public bool MatchesLocationId(string? locationId)
+    {
+        if (AllowedLocationIds is not { Count: > 0 } || string.IsNullOrWhiteSpace(locationId))
+        {
+            return true;
+        }
+        foreach (string pattern in AllowedLocationIds)
+        {
+            if (string.IsNullOrWhiteSpace(pattern)) continue;
+            if (pattern.EndsWith('-'))
+            {
+                if (locationId.StartsWith(pattern, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            else if (string.Equals(locationId, pattern, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public IReadOnlyList<string> EffectiveAllowedControllerKeys
@@ -673,6 +698,7 @@ public static class DispatchPricingPolicy
     public const double DieselStarterBatteryAlternatorChargeVPerHour = 1.8; // Alternator recharge rate while running
     public const double DieselStarterBatteryIdleDecayVPerDay = 0.09; // Gradual idle self-discharge (~60d from 26.4 V -> 21.0 V)
     public const int DieselAtsRetransferDelayMinutes = 3;     // Stable grid + closed SUB-001 hold window before ATS auto-shutoff
+    public const int DieselAtsStartDelayMinutes = 1;          // Confirmation hold on 125 V UPS before ATS cranks backup diesel
     public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
     public const double DieselBessChargeMaxMw = 1.15;         // 1.50 MW genset - 0.35 MW station aux = 1.15 MW max BESS charge surplus
     public const double DieselBessChargeMaxExtraFuelMultiplier = 2.0;          // 1x base + up to +2x extra = 3x total fuel burn at 1.15 MW BESS charge
@@ -950,11 +976,14 @@ public static class DispatchPricingPolicy
 
     public static IReadOnlyList<ElectricalAssetState> CreateDefaultElectricalAssets() =>
     [
-        new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks"),
-        new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
-        new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"),
+        new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker"),
+        new("ATS-001", "Automatic Transfer Switch", "480 V AC / 125 V DC", "Station Aux Bus Tie"),
+        new("UPS-001", "Station Emergency UPS", "125 V DC", "DC Bank & Charger"),
         new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"),
-        new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker")
+        new("BES-001", "BESS Main Power Breaker", "34.5 kV AC", "LFP Yard Grid Tie"),
+        new("BES-AUX", "BESS-to-ATS Aux Isolator", "480 V AC", "Prevents ATS Back-Feed During LOTO"),
+        new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
+        new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002")
     ];
 }
 

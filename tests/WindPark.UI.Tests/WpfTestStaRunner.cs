@@ -26,6 +26,7 @@ internal static class WpfTestStaRunner
             Exception? captured = null;
             dispatcher.Invoke(() =>
             {
+                WindPark.UI.Helpers.DialogSizeMemory.ClearSessionMemory();
                 try
                 {
                     action();
@@ -33,6 +34,10 @@ internal static class WpfTestStaRunner
                 catch (Exception ex)
                 {
                     captured = ex;
+                }
+                finally
+                {
+                    WindPark.UI.Helpers.DialogSizeMemory.ClearSessionMemory();
                 }
             });
 

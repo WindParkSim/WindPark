@@ -136,22 +136,22 @@ public static class UiWalkthroughCatalog
 
         new(
             SurfaceId: BessSwitchyardSurfaceId,
-            DisplayName: "BESS & Switchyard Console",
+            DisplayName: "Switchyard & Auxiliary Power Console",
             TargetXamlFile: "BessGridControlWindow.xaml",
             Steps:
             [
                 new(
-                    "WP_BESS_EMS_CARD",
-                    "BESS Arbitrage & Curtailment",
-                    "Set Energy Management System (EMS) rules to charge your battery yard during low or negative prices and discharge at peak demand. Configure automatic economic curtailment and megawatt export caps right below."),
+                    "WP_BESS_ONELINE_CARD",
+                    "Switchyard & Auxiliary One-Line Diagram",
+                    "Monitor energized grid, BESS, UPS, and backup diesel paths at a glance. Click any breaker node or the FEEDERS summary block to jump straight to its controls below."),
                 new(
                     "WP_BESS_BLACKSTART_CARD",
-                    "Station Auxiliary Bus & Black-Start",
-                    "During a grid blackout, keep station controls online with the backup diesel generator or BESS Islanded mode. Once grid power returns and the main breaker closes, use Sequential Ramp-In to restore export smoothly."),
+                    "ATS Transfer Mode & Sequential Ramp-In",
+                    "Leave ATS-001 in AUTO for automatic outage survival, or switch to a manual feed while recovering. Once grid power returns, use Sequential Ramp-In to restore plant export smoothly."),
                 new(
                     "WP_BESS_SWITCHYARD_CARD",
-                    "Switchyard Breakers & Electrical LOTO",
-                    "Open or close the 138 kV POI breaker, collector feeders, and BESS breakers here. Engage LOTO on isolated switchyard equipment before dispatching crews for high-voltage work.")
+                    "Breakers, Control-Power Lamps, 3-Mode Units & LOTO",
+                    "Each LED lamp confirms sensor-verified closing coil power before a breaker can close. Use the 3-mode selector on UPS-001 and GEN-001, open breakers before engaging LOTO, and click Sensors on any row to inspect its controller readings.")
             ]),
 
         new(

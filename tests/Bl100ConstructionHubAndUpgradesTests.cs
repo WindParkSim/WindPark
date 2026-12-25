@@ -25,12 +25,12 @@ namespace WindPark.Tests;
 public sealed class Bl100ConstructionHubAndUpgradesTests
 {
     [Fact]
-    public void UpgradeCatalog_LoadsAll52Items_WithUniqueIdsAndOnshoreOffshoreParity()
+    public void UpgradeCatalog_LoadsAll55Items_WithUniqueIdsAndOnshoreOffshoreParity()
     {
         var items = UpgradeCatalog.All;
-        Assert.Equal(52, items.Count);
-        Assert.Equal(52, items.Select(static i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(52, items.Select(static i => i.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(55, items.Count);
+        Assert.Equal(55, items.Select(static i => i.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(55, items.Select(static i => i.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         // Verify all 13 turbine retrofits exist in both UpgradeCatalog and TurbineRetrofitCatalog.
         var catalogRetrofits = items.Where(static i => i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT).ToList();
