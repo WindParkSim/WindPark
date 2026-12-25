@@ -36,6 +36,27 @@ public static class DialogSizeMemory
     }
 
     /// <summary>
+    /// Clears session-cached dialog sizes and closing-window tracking. Intended for deterministic test isolation.
+    /// </summary>
+    public static void ClearSessionMemory()
+    {
+        SavedSizes.Clear();
+        ClosingWindows.Clear();
+    }
+
+    /// <summary>
+    /// Clamps a desired dialog size into the available work area with a symmetric margin.
+    /// </summary>
+    public static Size ComputeClampedSize(Size desired, double minWidth, double minHeight, Rect workArea, double margin = 40.0)
+    {
+        double safeMinW = minWidth > 0 ? minWidth : 380;
+        double safeMinH = minHeight > 0 ? minHeight : 260;
+        double maxW = Math.Max(safeMinW, workArea.Width - margin);
+        double maxH = Math.Max(safeMinH, workArea.Height - margin);
+        return new Size(Math.Clamp(desired.Width, safeMinW, maxW), Math.Clamp(desired.Height, safeMinH, maxH));
+    }
+
+    /// <summary>
     /// Attaches session size persistence and owner foreground restoration for fixed-layout resizable operational windows.
     /// Do NOT use on variable-content confirmation/message dialogs (use <see cref="AttachVariableContentFit"/> instead).
     /// </summary>
@@ -48,15 +69,10 @@ public static class DialogSizeMemory
 
         if (SavedSizes.TryGetValue(dialogKey, out var saved))
         {
-            var workArea = SystemParameters.WorkArea;
-            double minW = window.MinWidth > 0 ? window.MinWidth : 380;
-            double minH = window.MinHeight > 0 ? window.MinHeight : 260;
-            double maxW = Math.Max(minW, workArea.Width - 40);
-            double maxH = Math.Max(minH, workArea.Height - 40);
-
+            var clamped = ComputeClampedSize(saved, window.MinWidth, window.MinHeight, SystemParameters.WorkArea, margin: 40.0);
             window.SizeToContent = SizeToContent.Manual;
-            window.Width = Math.Clamp(saved.Width, minW, maxW);
-            window.Height = Math.Clamp(saved.Height, minH, maxH);
+            window.Width = clamped.Width;
+            window.Height = clamped.Height;
         }
 
         window.SizeChanged += (_, _) =>

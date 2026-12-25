@@ -23,6 +23,8 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
 {
     private readonly ISimulationSessionHost _session;
     private readonly ScadaMainViewModel _main;
+    private readonly object _refreshSync = new();
+    private readonly System.Windows.Threading.Dispatcher? _ownerDispatcher = System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread);
     private int _cmdSeq;
     private bool _isBusy;
     private string _statusMessage = "Debug toolbox active (-debug-ui). Select a tab to test or inspect simulation state.";
@@ -110,7 +112,7 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
     private void OnSnapshotUpdated(ScadaSnapshot snapshot)
     {
         if (_disposed) return;
-        var dispatcher = Application.Current?.Dispatcher;
+        var dispatcher = _ownerDispatcher;
         if (dispatcher is not null && !dispatcher.CheckAccess())
         {
             dispatcher.BeginInvoke(() => ApplySnapshotRefresh(snapshot));
@@ -122,12 +124,15 @@ public sealed class DebugControlsViewModel : ObservableBase, IDisposable
 
     private void ApplySnapshotRefresh(ScadaSnapshot snapshot)
     {
-        if (_disposed) return;
-        if (SensorOptions.Count == 0)
+        lock (_refreshSync)
         {
-            RebuildSensorOptions(snapshot);
+            if (_disposed) return;
+            if (SensorOptions.Count == 0)
+            {
+                RebuildSensorOptions(snapshot);
+            }
+            RefreshHiddenInspector();
         }
-        RefreshHiddenInspector();
     }
 
     private void RebuildSensorOptions(ScadaSnapshot snapshot)

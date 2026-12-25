@@ -185,4 +185,25 @@ public sealed class DialogFirstOpenSizingTests
             }
         });
     }
+
+    [Fact]
+    public void DialogSizeMemory_ClampsToSmallCiVirtualScreen_AndClearsBetweenRuns()
+    {
+        var ciWorkArea = new Rect(0, 0, 1024, 768);
+        var clampedCi = DialogSizeMemory.ComputeClampedSize(new Size(1140, 760), minWidth: 940, minHeight: 640, ciWorkArea);
+        Assert.Equal(984.0, clampedCi.Width);
+        Assert.Equal(728.0, clampedCi.Height);
+
+        var desktopWorkArea = new Rect(0, 0, 1920, 1040);
+        var clampedDesktop = DialogSizeMemory.ComputeClampedSize(new Size(1140, 760), minWidth: 940, minHeight: 640, desktopWorkArea);
+        Assert.Equal(1140.0, clampedDesktop.Width);
+        Assert.Equal(760.0, clampedDesktop.Height);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            Assert.Null(DialogSizeMemory.TryGetSavedSize("BessGridControlWindow"));
+            DialogSizeMemory.ClearSessionMemory();
+            Assert.Null(DialogSizeMemory.TryGetSavedSize("BessGridControlWindow"));
+        });
+    }
 }
