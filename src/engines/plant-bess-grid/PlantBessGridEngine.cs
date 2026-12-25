@@ -1137,13 +1137,119 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
                 else
                 {
-                    nextAtsMode = parsedAtsMode;
+                    var subAtsPre = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+                    bool subOpenAtsPre = subAtsPre is null || !subAtsPre.BreakerClosed || subAtsPre.Faulted || subAtsPre.FireActive || subAtsPre.LotoLocked || subAtsPre.EmergencyLockout;
+                    bool gridFeedAvail = nextSubstationTier >= 1 && !nextUtilityBlackout && !subOpenAtsPre;
+                    bool dieselFeedAvail = nextIsDieselBuilt && IsAssetAvailable(assets, "GEN-001")
+                        && (nextDieselOutputV >= 400.0 || auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+                    bool bessFeedAvail = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout
+                        && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);
+                    bool upsFeedAvail = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
+                    bool atsClosed = IsAtsOnline(nextIsAtsBuilt, assets, parsedAtsMode);
+
                     if (parsedAtsMode == AtsTransferMode.MANUAL_OFF)
                     {
+                        nextAtsMode = AtsTransferMode.MANUAL_OFF;
                         auxBusSource = AuxBusSource.DE_ENERGIZED;
                         nextAtsBusV = 0.0;
+                        nextDieselAtsAutoStarted = false;
+                        nextDieselAtsRetransferTicks = 0;
+                        nextDieselAtsStartDelayTicks = 0;
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_OFF."));
                     }
-                    emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"ATS-001 transfer mode set to {parsedAtsMode}."));
+                    else if (parsedAtsMode == AtsTransferMode.MANUAL_GRID)
+                    {
+                        if (!gridFeedAvail)
+                        {
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "ATS-001: 138 kV grid station service is not available."));
+                        }
+                        else
+                        {
+                            nextAtsMode = AtsTransferMode.MANUAL_GRID;
+                            if (atsClosed)
+                            {
+                                auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                                nextAtsBusV = 480.0;
+                                nextDieselAtsAutoStarted = false;
+                                nextDieselAtsRetransferTicks = 0;
+                                nextDieselAtsStartDelayTicks = 0;
+                            }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_GRID."));
+                        }
+                    }
+                    else if (parsedAtsMode == AtsTransferMode.MANUAL_DIESEL)
+                    {
+                        if (!dieselFeedAvail)
+                        {
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "ATS-001: GEN-001 diesel feed is not live."));
+                        }
+                        else
+                        {
+                            nextAtsMode = AtsTransferMode.MANUAL_DIESEL;
+                            if (atsClosed)
+                            {
+                                auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                                nextAtsBusV = 480.0;
+                                nextDieselAtsAutoStarted = false;
+                                nextDieselAtsRetransferTicks = 0;
+                                nextDieselAtsStartDelayTicks = 0;
+                            }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_DIESEL."));
+                        }
+                    }
+                    else if (parsedAtsMode == AtsTransferMode.MANUAL_BESS)
+                    {
+                        if (!bessFeedAvail)
+                        {
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "ATS-001: BES-001 islanded PCS feed is not available."));
+                        }
+                        else
+                        {
+                            nextAtsMode = AtsTransferMode.MANUAL_BESS;
+                            if (atsClosed)
+                            {
+                                auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
+                                nextAtsBusV = 480.0;
+                                nextDieselAtsAutoStarted = false;
+                                nextDieselAtsRetransferTicks = 0;
+                                nextDieselAtsStartDelayTicks = 0;
+                            }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_BESS."));
+                        }
+                    }
+                    else if (parsedAtsMode == AtsTransferMode.MANUAL_UPS)
+                    {
+                        if (!upsFeedAvail)
+                        {
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "ATS-001: UPS-001 125 V DC feed is not live."));
+                        }
+                        else
+                        {
+                            nextAtsMode = AtsTransferMode.MANUAL_UPS;
+                            if (atsClosed)
+                            {
+                                auxBusSource = AuxBusSource.UPS_BATTERY;
+                                nextAtsBusV = 125.0;
+                                nextDieselAtsAutoStarted = false;
+                                nextDieselAtsRetransferTicks = 0;
+                                nextDieselAtsStartDelayTicks = 0;
+                                justEnteredUpsThisTick = true;
+                            }
+                            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to MANUAL_UPS."));
+                        }
+                    }
+                    else
+                    {
+                        nextAtsMode = AtsTransferMode.AUTO;
+                        if (atsClosed && auxBusSource == AuxBusSource.DE_ENERGIZED)
+                        {
+                            if (gridFeedAvail) { auxBusSource = AuxBusSource.GRID_STATION_SERVICE; nextAtsBusV = 480.0; }
+                            else if (dieselFeedAvail) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
+                            else if (bessFeedAvail) { auxBusSource = AuxBusSource.BESS_ISLANDED_PCS; nextAtsBusV = 480.0; }
+                            else if (upsFeedAvail) { auxBusSource = AuxBusSource.UPS_BATTERY; nextAtsBusV = 125.0; justEnteredUpsThisTick = true; }
+                        }
+                        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to AUTO."));
+                    }
                 }
             }
             else if (cmd.CommandType == CommandType.SET_AUX_BLACK_START_SOURCE
@@ -2086,7 +2192,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
             else
             {
-                if (auxBusSource is AuxBusSource.DE_ENERGIZED or AuxBusSource.UPS_BATTERY)
+                if (nextAtsMode == AtsTransferMode.AUTO && auxBusSource is AuxBusSource.DE_ENERGIZED or AuxBusSource.UPS_BATTERY)
                 {
                     auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
                     nextDieselAtsStartDelayTicks = 0;
@@ -2238,6 +2344,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         // operator-selected diesel runs are preserved until the operator switches back.
         if (bessMode != BessPcsMode.ISLANDED_BLACK_START)
         {
+            bool gridFeedAvail = nextSubstationTier >= 1 && !nextUtilityBlackout && !substationOpen;
+            bool dieselFeedAvail = nextIsDieselBuilt && IsAssetAvailable(assets, "GEN-001")
+                && (nextDieselOutputV >= 400.0 || auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+            bool bessFeedAvail = nextBessCapacityMwh > 0.01 && nextBessSocPct > 10.0 && !nextThermalLockout
+                && IsAssetAvailable(assets, "BES-001") && IsBessAuxTieClosed(assets);
+            bool upsFeedAvail = IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct) && nextUpsOutputV >= 100.0;
+
             if (!IsAtsOnline(nextIsAtsBuilt, assets, nextAtsMode))
             {
                 nextDieselAtsStartDelayTicks = 0;
@@ -2245,7 +2358,59 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 auxBusSource = AuxBusSource.DE_ENERGIZED;
                 nextAtsBusV = 0.0;
             }
-            else if (!nextUtilityBlackout && !substationOpen)
+            else if (nextAtsMode == AtsTransferMode.MANUAL_UPS)
+            {
+                nextDieselAtsStartDelayTicks = 0;
+                nextDieselAtsRetransferTicks = 0;
+                if (upsFeedAvail)
+                {
+                    auxBusSource = AuxBusSource.UPS_BATTERY;
+                }
+                else
+                {
+                    TriggerStationBlackoutLockout("manual UPS feed lost or isolated");
+                }
+            }
+            else if (nextAtsMode == AtsTransferMode.MANUAL_DIESEL)
+            {
+                nextDieselAtsStartDelayTicks = 0;
+                nextDieselAtsRetransferTicks = 0;
+                if (dieselFeedAvail)
+                {
+                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                }
+                else
+                {
+                    TriggerStationBlackoutLockout("manual diesel feed lost or isolated");
+                }
+            }
+            else if (nextAtsMode == AtsTransferMode.MANUAL_BESS)
+            {
+                nextDieselAtsStartDelayTicks = 0;
+                nextDieselAtsRetransferTicks = 0;
+                if (bessFeedAvail)
+                {
+                    auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
+                }
+                else
+                {
+                    TriggerStationBlackoutLockout("manual BESS islanded PCS feed lost or isolated");
+                }
+            }
+            else if (nextAtsMode == AtsTransferMode.MANUAL_GRID)
+            {
+                nextDieselAtsStartDelayTicks = 0;
+                nextDieselAtsRetransferTicks = 0;
+                if (gridFeedAvail)
+                {
+                    auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                }
+                else
+                {
+                    TriggerStationBlackoutLockout("manual 138 kV grid station service lost");
+                }
+            }
+            else if (gridFeedAvail)
             {
                 nextDieselAtsStartDelayTicks = 0;
                 if (auxBusSource == AuxBusSource.DE_ENERGIZED)

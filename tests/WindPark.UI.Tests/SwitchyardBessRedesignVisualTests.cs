@@ -1,5 +1,8 @@
 using System.IO;
 using System.Windows.Controls;
+using System.Windows.Media;
+using Line = System.Windows.Shapes.Line;
+using Polygon = System.Windows.Shapes.Polygon;
 using WindPark.Adapters.Presets;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
@@ -8,6 +11,7 @@ using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
+using WindPark.UI.Rendering;
 using Xunit;
 
 namespace WindPark.UI.Tests;
@@ -168,6 +172,175 @@ public sealed class SwitchyardBessRedesignVisualTests
         {
             if (File.Exists(tempProfile)) File.Delete(tempProfile);
         }
+    }
+
+    [Fact]
+    public async Task SwitchyardOneLineRenderer_FlowDirectionsAndAnimatedOffsets_MatchAllAtsSupplyAndDrawConditions()
+    {
+        await using var fullSession = CreateSession("nebraska-great-plains", 981203UL);
+        var baseSnap = fullSession.CurrentSnapshot;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            static (Line? UpsLine, Polygon? UpsChevron, Line? GenLine, Polygon? GenChevron, Line? BessHorizLine, Polygon? BessChevron)
+                FindRenderedVectors(Canvas canvas)
+            {
+                Line? upsLine = null, genLine = null, bessLine = null;
+                Polygon? upsChev = null, genChev = null, bessChev = null;
+                foreach (var child in canvas.Children)
+                {
+                    if (child is Line l)
+                    {
+                        if (Math.Abs(l.X1 - 204) < 0.1 && Math.Abs(l.X2 - 362) < 0.1 && Math.Abs(l.Y1 - 184) < 0.1) upsLine = l;
+                        else if (Math.Abs(l.X1 - 656) < 0.1 && Math.Abs(l.X2 - 498) < 0.1 && Math.Abs(l.Y1 - 184) < 0.1) genLine = l;
+                        else if (Math.Abs(l.X1 - 746) < 0.1 && Math.Abs(l.X2 - 440) < 0.1 && Math.Abs(l.Y1 - 124) < 0.1) bessLine = l;
+                    }
+                    else if (child is Polygon p)
+                    {
+                        double x = Canvas.GetLeft(p);
+                        double y = Canvas.GetTop(p);
+                        if (Math.Abs(x - 283) < 1.0 && Math.Abs(y - 184) < 1.0) upsChev = p;
+                        else if (Math.Abs(x - 577) < 1.0 && Math.Abs(y - 184) < 1.0) genChev = p;
+                        else if (Math.Abs(x - 516.5) < 1.0 && Math.Abs(y - 124) < 1.0) bessChev = p;
+                    }
+                }
+                return (upsLine, upsChev, genLine, genChev, bessLine, bessChev);
+            }
+
+            static double ChevronAngle(Polygon p) => ((RotateTransform)p.RenderTransform).Angle;
+
+            var renderer = new SwitchyardOneLineRenderer();
+            var canvas = new Canvas();
+
+            // 1. UPS supplying ATS (AuxBusSource.UPS_BATTERY): dashes move LEFT -> RIGHT (UPS -> ATS), offset decreases!
+            var upsSupplySnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.UPS_BATTERY,
+                    AtsTransferMode = AtsTransferMode.MANUAL_UPS,
+                    UpsOperatingMode = AuxUnitOperatingMode.START_RUN,
+                    UpsOutputVoltageV = 125.0,
+                    UpsChargePct = 85.0
+                }
+            };
+            var upsFlow = SwitchyardOneLineRenderer.ComputeFlowState(upsSupplySnap);
+            Assert.True(upsFlow.UpsToAtsFlow);
+            Assert.False(upsFlow.AtsToUpsFlow);
+            Assert.False(upsFlow.GridToAtsFlow);
+            renderer.Render(canvas, upsSupplySnap, _ => { });
+            var (upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            Assert.NotNull(upsLine);
+            Assert.NotNull(upsChev);
+            Assert.Equal(0.0, ChevronAngle(upsChev!), 1);
+            renderer.AdvanceFlowDash(0.5);
+            double off1 = upsLine!.StrokeDashOffset;
+            renderer.AdvanceFlowDash(0.5);
+            double off2 = upsLine.StrokeDashOffset;
+            // Forward flow (X1=204 -> X2=362) uses decreasing offset in [0, DashPeriod).
+            Assert.True(off2 < off1, $"Expected UPS->ATS dash offset to decrease (move right), got {off1} -> {off2}");
+
+            // 2. Grid supplying ATS + UPS float-charging (AUTO_STANDBY): dashes move RIGHT -> LEFT (ATS -> UPS), offset increases!
+            var gridChargeSnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                    AtsTransferMode = AtsTransferMode.AUTO,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    UpsOutputVoltageV = 125.0,
+                    UpsChargePct = 85.0
+                }
+            };
+            var gridFlow = SwitchyardOneLineRenderer.ComputeFlowState(gridChargeSnap);
+            Assert.True(gridFlow.GridToAtsFlow);
+            Assert.True(gridFlow.AtsToUpsFlow);
+            Assert.False(gridFlow.UpsToAtsFlow);
+            renderer.Render(canvas, gridChargeSnap, _ => { });
+            (upsLine, upsChev, _, _, _, _) = FindRenderedVectors(canvas);
+            Assert.NotNull(upsLine);
+            Assert.NotNull(upsChev);
+            Assert.Equal(180.0, ChevronAngle(upsChev!), 1);
+            double gOff1 = upsLine!.StrokeDashOffset;
+            renderer.AdvanceFlowDash(0.5);
+            double gOff2 = upsLine.StrokeDashOffset;
+            Assert.True(gOff2 > gOff1, $"Expected ATS->UPS dash offset to increase (move left), got {gOff1} -> {gOff2}");
+
+            // 3. Grid supplying ATS + UPS IDLE_OFF: NO flow on UPS line.
+            var upsIdleSnap = gridChargeSnap with
+            {
+                PlantBessGrid = gridChargeSnap.PlantBessGrid with { UpsOperatingMode = AuxUnitOperatingMode.IDLE_OFF }
+            };
+            var upsIdleFlow = SwitchyardOneLineRenderer.ComputeFlowState(upsIdleSnap);
+            Assert.True(upsIdleFlow.GridToAtsFlow);
+            Assert.False(upsIdleFlow.AtsToUpsFlow);
+            Assert.False(upsIdleFlow.UpsToAtsFlow);
+
+            // 4. Diesel supplying ATS + UPS float-charging + BESS charging.
+            var dslSnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR,
+                    AtsTransferMode = AtsTransferMode.MANUAL_DIESEL,
+                    DieselOutputVoltageV = 480.0,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    BessPcsMode = BessPcsMode.CHARGE_ARBITRAGE,
+                    BessSocPct = 50.0
+                }
+            };
+            var dslFlow = SwitchyardOneLineRenderer.ComputeFlowState(dslSnap);
+            Assert.True(dslFlow.DieselToAtsFlow);
+            Assert.True(dslFlow.AtsToUpsFlow);
+            Assert.True(dslFlow.AtsToBessFlow);
+            Assert.False(dslFlow.GridToAtsFlow);
+            renderer.Render(canvas, dslSnap, _ => { });
+            (_, upsChev, _, var genChev, _, var bessChev) = FindRenderedVectors(canvas);
+            Assert.NotNull(upsChev);
+            Assert.NotNull(genChev);
+            Assert.NotNull(bessChev);
+            Assert.Equal(180.0, ChevronAngle(upsChev!), 1);
+            Assert.Equal(180.0, ChevronAngle(genChev!), 1);
+            Assert.Equal(360.0, ChevronAngle(bessChev!), 1); // 180° base (746->440) + 180° reverse => 360° (pointing right into BES-001)
+
+            // 5. BESS supplying ATS (AuxBusSource.BESS_ISLANDED_PCS).
+            var bessSnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.BESS_ISLANDED_PCS,
+                    AtsTransferMode = AtsTransferMode.MANUAL_BESS,
+                    UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                    BessSocPct = 60.0
+                }
+            };
+            var bessFlow = SwitchyardOneLineRenderer.ComputeFlowState(bessSnap);
+            Assert.True(bessFlow.BessToAtsFlow);
+            Assert.False(bessFlow.AtsToBessFlow);
+            Assert.True(bessFlow.AtsToUpsFlow);
+            Assert.False(bessFlow.GridToAtsFlow);
+            renderer.Render(canvas, bessSnap, _ => { });
+            (_, _, _, _, _, bessChev) = FindRenderedVectors(canvas);
+            Assert.NotNull(bessChev);
+            Assert.Equal(180.0, ChevronAngle(bessChev!), 1); // pointing left into ATS-001
+
+            // 6. ATS MANUAL_OFF / DE_ENERGIZED even while SUB-001 is closed -> ZERO ATS flows!
+            var offSnap = baseSnap with
+            {
+                PlantBessGrid = baseSnap.PlantBessGrid with
+                {
+                    AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                    AtsTransferMode = AtsTransferMode.MANUAL_OFF
+                }
+            };
+            var offFlow = SwitchyardOneLineRenderer.ComputeFlowState(offSnap);
+            Assert.False(offFlow.GridToAtsFlow);
+            Assert.False(offFlow.UpsToAtsFlow);
+            Assert.False(offFlow.AtsToUpsFlow);
+            Assert.False(offFlow.DieselToAtsFlow);
+            Assert.False(offFlow.BessToAtsFlow);
+            Assert.False(offFlow.AtsToBessFlow);
+        });
     }
 
     private sealed class StaticSnapshotHost(SimulationSessionHost inner, ScadaSnapshot snapshot) : ISimulationSessionHost

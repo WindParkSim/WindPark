@@ -42,7 +42,7 @@ public partial class BessGridControlWindow : Window
         {
             Interval = TimeSpan.FromMilliseconds(66)
         };
-        _flowTimer.Tick += (_, _) => _oneLineRenderer.AdvanceFlowDash(0.55);
+        _flowTimer.Tick += (_, _) => _oneLineRenderer.AdvanceFlowDash(0.36);
 
         _highlightClearTimer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher)
         {

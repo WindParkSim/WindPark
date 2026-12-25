@@ -269,4 +269,45 @@ public sealed class UpsAndBuildableAuxTests
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
         Assert.Equal(480.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
     }
+
+    [Fact]
+    public async Task AtsTransferMode_ManualUpsDieselBessAndAuto_TransfersAndHoldsAuxBusSource()
+    {
+        await using var session = await CreateSessionAsync("nebraska-great-plains");
+
+        // Ensure UPS is live at 125 V DC and BESS SoC > 10%.
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.True(session.CurrentSnapshot.PlantBessGrid.UpsOutputVoltageV >= 100.0);
+
+        // MANUAL_UPS switches AuxBusSource to UPS_BATTERY and HOLDS it even though Grid is online!
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = "MANUAL_UPS" })));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        Assert.Equal(AtsTransferMode.MANUAL_UPS, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
+        Assert.Equal(AuxBusSource.UPS_BATTERY, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(125.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
+
+        // MANUAL_OFF de-energizes ATS bus cleanly.
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = "MANUAL_OFF" })));
+        await session.StepOnceAsync();
+        Assert.Equal(AtsTransferMode.MANUAL_OFF, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
+        Assert.Equal(AuxBusSource.DE_ENERGIZED, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(0.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
+
+        // AUTO re-energizes from live Grid station service.
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = "AUTO" })));
+        await session.StepOnceAsync();
+        Assert.Equal(AtsTransferMode.AUTO, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(480.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
+
+        // MANUAL_BESS switches to BESS_ISLANDED_PCS and holds it!
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = "MANUAL_BESS" })));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        Assert.Equal(AtsTransferMode.MANUAL_BESS, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
+        Assert.Equal(AuxBusSource.BESS_ISLANDED_PCS, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(480.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
+    }
 }

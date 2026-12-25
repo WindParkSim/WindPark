@@ -1105,7 +1105,7 @@ public sealed class PlantGridDiagramRenderer
         // 7. STATION AUX & EMERGENCY BACKUP POWER BUS (INTERNAL FLOWS)
         // =====================================================================
         var aux = m.AuxBus;
-        bool auxUnbuilt = !m.Substation.IsBuilt;
+        bool auxUnbuilt = !m.Substation.IsBuilt && !aux.AnyAuxAssetBuilt;
         bool auxAbnormal = !auxUnbuilt
             && (aux.IsDeadBus
                 || aux.AtsPower.ActiveInputFeed != MimicAtsInputFeed.GRID_STATION_SERVICE

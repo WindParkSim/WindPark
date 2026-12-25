@@ -170,7 +170,8 @@ public sealed record MimicAuxBusModel(
     string DieselSubLabel,
     string UpsSubLabel,
     bool DieselBreakerClosed = true,
-    bool DieselLotoLocked = false);
+    bool DieselLotoLocked = false,
+    bool AnyAuxAssetBuilt = true);
 
 public sealed record PlantGridMimicModel(
     string HeaderMapPillText,
@@ -1058,6 +1059,7 @@ public static class PlantGridMimicModelBuilder
         bool atsClosedAndOnline = atsBuilt && (atsAsset?.BreakerClosed ?? true) && !(atsAsset?.LotoLocked == true) && !(atsAsset?.Faulted == true);
         bool upsBreakerClosed = upsBuilt && (upsAsset?.BreakerClosed ?? true);
         bool upsLotoLocked = upsBuilt && (upsAsset?.LotoLocked == true);
+        bool upsFaulted = upsAsset is not null && (upsAsset.Faulted || upsAsset.FireActive || upsAsset.EmergencyLockout);
         bool besAuxClosedOk = besAuxAsset is null || (besAuxAsset.BreakerClosed && !besAuxAsset.LotoLocked && !besAuxAsset.Faulted && !besAuxAsset.FireActive);
 
         bool dieselBreakerClosed = dieselBuilt && (genAsset?.BreakerClosed ?? true);
@@ -1095,6 +1097,8 @@ public static class PlantGridMimicModelBuilder
             && upsBuilt
             && upsBreakerClosed
             && !upsLotoLocked
+            && !upsFaulted
+            && plant.UpsOperatingMode != AuxUnitOperatingMode.IDLE_OFF
             && src == AuxBusSource.UPS_BATTERY
             && plant.UpsChargePct > 0.1;
 
@@ -1120,7 +1124,9 @@ public static class PlantGridMimicModelBuilder
         bool gridAuxActive = atsPower.GridFeedLive;
         bool dslToAts = atsPower.DieselFeedLive;
         bool upsToAts = atsPower.UpsFeedLive;
-        bool atsToUps = upsBuilt && upsBreakerClosed && !upsLotoLocked && atsPower.CanFeedUps;
+        bool atsToUps = upsBuilt && upsBreakerClosed && !upsLotoLocked && !upsFaulted
+            && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY
+            && atsPower.CanFeedUps;
 
         string atsLabel = !atsBuilt
             ? "UNBUILT"
@@ -1198,7 +1204,8 @@ public static class PlantGridMimicModelBuilder
             DieselSubLabel: dieselSub,
             UpsSubLabel: upsSub,
             DieselBreakerClosed: dieselBreakerClosed,
-            DieselLotoLocked: dieselLotoLocked);
+            DieselLotoLocked: dieselLotoLocked,
+            AnyAuxAssetBuilt: atsBuilt || upsBuilt || dieselBuilt);
     }
 
     private static Dictionary<string, int> ResolvePlannedSlotsByFeeder(
