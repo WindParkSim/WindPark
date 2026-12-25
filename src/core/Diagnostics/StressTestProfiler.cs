@@ -43,6 +43,14 @@ public sealed record StressTickSample(
     int WrenchHistoryCount,
     double UiFrameMs = 0.0);
 
+public sealed record StressPhaseMarker(
+    int PhaseIndex,
+    string PhaseId,
+    string PhaseName,
+    long StartTick,
+    double ElapsedSeconds,
+    string Detail);
+
 public sealed record StressBenchmarkReport(
     string Mode,
     string MapId,
@@ -71,7 +79,15 @@ public sealed record StressBenchmarkReport(
     LatencyPercentilesMs ProjectionLatencyMs,
     IReadOnlyDictionary<string, LatencyPercentilesMs> PerEngineLatencyMs,
     LatencyPercentilesMs? UiFrameLatencyMs,
-    StressHostHardwareFingerprint HostHardware);
+    StressHostHardwareFingerprint HostHardware,
+    string StressProfile = "steady",
+    IReadOnlyList<StressPhaseMarker>? PhaseMarkers = null,
+    int WatchedSensorCount = 0,
+    int UserAlarmRuleCount = 0,
+    int UiChurnActionsExecuted = 0,
+    int SerializationStressRuns = 0,
+    double MaxSerializationMs = 0.0,
+    int FinalOpenChildWindowCount = 0);
 
 /// <summary>
 /// Lightweight, 100% offline performance telemetry &amp; memory-leak profiler for --stress-test (BL-057).
@@ -82,14 +98,23 @@ public sealed class StressTestProfiler
 {
     public const int MaxAllowedWrenchHistory = 128;
 
+    private readonly object _sync = new();
     private readonly string _mode;
     private readonly string _mapId;
     private readonly ulong _seed;
     private readonly List<StressTickSample> _samples = new();
+    private readonly List<StressPhaseMarker> _phaseMarkers = new();
     private readonly Stopwatch _wallClock = Stopwatch.StartNew();
     private readonly int _initialGen0 = GC.CollectionCount(0);
     private readonly int _initialGen1 = GC.CollectionCount(1);
     private readonly int _initialGen2 = GC.CollectionCount(2);
+    private string _stressProfile = "steady";
+    private int _watchedSensorCount;
+    private int _userAlarmRuleCount;
+    private int _uiChurnActionsExecuted;
+    private int _serializationStressRuns;
+    private double _maxSerializationMs;
+    private int _finalOpenChildWindowCount;
 
     public StressTestProfiler(string mode, string mapId, ulong seed)
     {
@@ -98,7 +123,62 @@ public sealed class StressTestProfiler
         _seed = seed;
     }
 
-    public IReadOnlyList<StressTickSample> Samples => _samples;
+    public IReadOnlyList<StressTickSample> Samples
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _samples.ToArray();
+            }
+        }
+    }
+
+    public IReadOnlyList<StressPhaseMarker> PhaseMarkers
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _phaseMarkers.ToArray();
+            }
+        }
+    }
+
+    public void RecordPhaseMarker(int phaseIndex, string phaseId, string phaseName, long startTick, string detail)
+    {
+        lock (_sync)
+        {
+            _phaseMarkers.Add(new StressPhaseMarker(
+                PhaseIndex: phaseIndex,
+                PhaseId: phaseId,
+                PhaseName: phaseName,
+                StartTick: startTick,
+                ElapsedSeconds: Math.Round(_wallClock.Elapsed.TotalSeconds, 3),
+                Detail: detail));
+        }
+    }
+
+    public void RecordStressMetadata(
+        string stressProfile,
+        int watchedSensorCount,
+        int userAlarmRuleCount,
+        int uiChurnActionsExecuted,
+        int serializationStressRuns,
+        double maxSerializationMs,
+        int finalOpenChildWindowCount)
+    {
+        lock (_sync)
+        {
+            _stressProfile = string.IsNullOrWhiteSpace(stressProfile) ? "steady" : stressProfile.Trim().ToLowerInvariant();
+            _watchedSensorCount = Math.Max(0, watchedSensorCount);
+            _userAlarmRuleCount = Math.Max(0, userAlarmRuleCount);
+            _uiChurnActionsExecuted = Math.Max(0, uiChurnActionsExecuted);
+            _serializationStressRuns = Math.Max(0, serializationStressRuns);
+            _maxSerializationMs = Math.Round(Math.Max(0.0, maxSerializationMs), 3);
+            _finalOpenChildWindowCount = Math.Max(0, finalOpenChildWindowCount);
+        }
+    }
 
     public void RecordSample(
         long tick,
@@ -121,7 +201,7 @@ public sealed class StressTestProfiler
                 ? Math.Round(ms, 4)
                 : 0.0;
 
-        _samples.Add(new StressTickSample(
+        var sample = new StressTickSample(
             Tick: tick,
             TotalTickMs: Math.Round(totalTickMs, 4),
             WeatherEngineMs: GetEng(EngineId.WEATHER_SITE),
@@ -141,35 +221,63 @@ public sealed class StressTestProfiler
             ActiveAlarmCount: activeAlarmCount,
             WorkOrderCount: workOrderCount,
             WrenchHistoryCount: wrenchHistoryCount,
-            UiFrameMs: Math.Round(uiFrameMs, 4)));
+            UiFrameMs: Math.Round(uiFrameMs, 4));
+
+        lock (_sync)
+        {
+            _samples.Add(sample);
+        }
     }
 
     public StressBenchmarkReport BuildReport()
     {
-        _wallClock.Stop();
-        double elapsedSec = Math.Max(0.001, _wallClock.Elapsed.TotalSeconds);
-        int count = _samples.Count;
+        List<StressTickSample> snapshotSamples;
+        List<StressPhaseMarker> snapshotMarkers;
+        string stressProfile;
+        int watchedSensorCount;
+        int userAlarmRuleCount;
+        int uiChurnActionsExecuted;
+        int serializationStressRuns;
+        double maxSerializationMs;
+        int finalOpenChildWindowCount;
+        double elapsedSec;
 
+        lock (_sync)
+        {
+            _wallClock.Stop();
+            elapsedSec = Math.Max(0.001, _wallClock.Elapsed.TotalSeconds);
+            snapshotSamples = _samples.ToList();
+            snapshotMarkers = _phaseMarkers.ToList();
+            stressProfile = _stressProfile;
+            watchedSensorCount = _watchedSensorCount;
+            userAlarmRuleCount = _userAlarmRuleCount;
+            uiChurnActionsExecuted = _uiChurnActionsExecuted;
+            serializationStressRuns = _serializationStressRuns;
+            maxSerializationMs = _maxSerializationMs;
+            finalOpenChildWindowCount = _finalOpenChildWindowCount;
+        }
+
+        int count = snapshotSamples.Count;
         var hw = CaptureHostHardware();
-        double initWs = count > 0 ? _samples[0].WorkingSetMb : Math.Round(Environment.WorkingSet / (1024.0 * 1024.0), 2);
-        double finalWs = count > 0 ? _samples[^1].WorkingSetMb : initWs;
-        double peakWs = count > 0 ? _samples.Max(static s => s.WorkingSetMb) : initWs;
-        double initHeap = count > 0 ? _samples[0].ManagedHeapMb : 0.0;
-        double finalHeap = count > 0 ? _samples[^1].ManagedHeapMb : 0.0;
-        int maxWrench = count > 0 ? _samples.Max(static s => s.WrenchHistoryCount) : 0;
-        int maxAlarms = count > 0 ? _samples.Max(static s => s.ActiveAlarmCount) : 0;
+        double initWs = count > 0 ? snapshotSamples[0].WorkingSetMb : Math.Round(Environment.WorkingSet / (1024.0 * 1024.0), 2);
+        double finalWs = count > 0 ? snapshotSamples[^1].WorkingSetMb : initWs;
+        double peakWs = count > 0 ? snapshotSamples.Max(static s => s.WorkingSetMb) : initWs;
+        double initHeap = count > 0 ? snapshotSamples[0].ManagedHeapMb : 0.0;
+        double finalHeap = count > 0 ? snapshotSamples[^1].ManagedHeapMb : 0.0;
+        int maxWrench = count > 0 ? snapshotSamples.Max(static s => s.WrenchHistoryCount) : 0;
+        int maxAlarms = count > 0 ? snapshotSamples.Max(static s => s.ActiveAlarmCount) : 0;
         bool bounded = maxWrench <= MaxAllowedWrenchHistory && maxAlarms <= 500;
 
         var perEngine = new Dictionary<string, LatencyPercentilesMs>
         {
-            [nameof(EngineId.WEATHER_SITE)] = ComputePercentiles(_samples.Select(static s => s.WeatherEngineMs)),
-            [nameof(EngineId.CHAOS_ENGINE)] = ComputePercentiles(_samples.Select(static s => s.ChaosEngineMs)),
-            [nameof(EngineId.TURBINE_SUBSYSTEMS)] = ComputePercentiles(_samples.Select(static s => s.TurbineEngineMs)),
-            [nameof(EngineId.WORK_FLEET_EMERGENCY)] = ComputePercentiles(_samples.Select(static s => s.WorkEngineMs)),
-            [nameof(EngineId.PLANT_BESS_GRID)] = ComputePercentiles(_samples.Select(static s => s.PlantEngineMs))
+            [nameof(EngineId.WEATHER_SITE)] = ComputePercentiles(snapshotSamples.Select(static s => s.WeatherEngineMs)),
+            [nameof(EngineId.CHAOS_ENGINE)] = ComputePercentiles(snapshotSamples.Select(static s => s.ChaosEngineMs)),
+            [nameof(EngineId.TURBINE_SUBSYSTEMS)] = ComputePercentiles(snapshotSamples.Select(static s => s.TurbineEngineMs)),
+            [nameof(EngineId.WORK_FLEET_EMERGENCY)] = ComputePercentiles(snapshotSamples.Select(static s => s.WorkEngineMs)),
+            [nameof(EngineId.PLANT_BESS_GRID)] = ComputePercentiles(snapshotSamples.Select(static s => s.PlantEngineMs))
         };
 
-        var uiFrames = _samples.Where(static s => s.UiFrameMs > 0.0).Select(static s => s.UiFrameMs).ToList();
+        var uiFrames = snapshotSamples.Where(static s => s.UiFrameMs > 0.0).Select(static s => s.UiFrameMs).ToList();
         LatencyPercentilesMs? uiStats = uiFrames.Count > 0 ? ComputePercentiles(uiFrames) : null;
 
         return new StressBenchmarkReport(
@@ -180,9 +288,9 @@ public sealed class StressTestProfiler
             TotalTicksProfiled: count,
             TotalElapsedSeconds: Math.Round(elapsedSec, 3),
             EffectiveTicksPerSecond: Math.Round(count / elapsedSec, 1),
-            MaxTurbineCount: count > 0 ? _samples.Max(static s => s.TurbineCount) : 0,
-            MaxSensorCount: count > 0 ? _samples.Max(static s => s.SensorCount) : 0,
-            MaxControllerCount: count > 0 ? _samples.Max(static s => s.ControllerCount) : 0,
+            MaxTurbineCount: count > 0 ? snapshotSamples.Max(static s => s.TurbineCount) : 0,
+            MaxSensorCount: count > 0 ? snapshotSamples.Max(static s => s.SensorCount) : 0,
+            MaxControllerCount: count > 0 ? snapshotSamples.Max(static s => s.ControllerCount) : 0,
             MaxWrenchHistoryCount: maxWrench,
             MaxActiveAlarmCount: maxAlarms,
             AllRingBuffersBounded: bounded,
@@ -196,11 +304,19 @@ public sealed class StressTestProfiler
             TotalGen0Collections: Math.Max(0, GC.CollectionCount(0) - _initialGen0),
             TotalGen1Collections: Math.Max(0, GC.CollectionCount(1) - _initialGen1),
             TotalGen2Collections: Math.Max(0, GC.CollectionCount(2) - _initialGen2),
-            TotalTickLatencyMs: ComputePercentiles(_samples.Select(static s => s.TotalTickMs)),
-            ProjectionLatencyMs: ComputePercentiles(_samples.Select(static s => s.ProjectionMs)),
+            TotalTickLatencyMs: ComputePercentiles(snapshotSamples.Select(static s => s.TotalTickMs)),
+            ProjectionLatencyMs: ComputePercentiles(snapshotSamples.Select(static s => s.ProjectionMs)),
             PerEngineLatencyMs: perEngine,
             UiFrameLatencyMs: uiStats,
-            HostHardware: hw);
+            HostHardware: hw,
+            StressProfile: stressProfile,
+            PhaseMarkers: snapshotMarkers.Count > 0 ? snapshotMarkers : null,
+            WatchedSensorCount: watchedSensorCount,
+            UserAlarmRuleCount: userAlarmRuleCount,
+            UiChurnActionsExecuted: uiChurnActionsExecuted,
+            SerializationStressRuns: serializationStressRuns,
+            MaxSerializationMs: maxSerializationMs,
+            FinalOpenChildWindowCount: finalOpenChildWindowCount);
     }
 
     public (string JsonPath, string CsvPath) ExportReports(string outputDirectory, string filePrefix = "stress")
@@ -214,9 +330,15 @@ public sealed class StressTestProfiler
         var jsonOpts = new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         File.WriteAllText(jsonPath, JsonSerializer.Serialize(report, jsonOpts), Encoding.UTF8);
 
+        List<StressTickSample> snapshotSamples;
+        lock (_sync)
+        {
+            snapshotSamples = _samples.ToList();
+        }
+
         var sb = new StringBuilder();
         sb.AppendLine("tick,totalTickMs,weatherMs,chaosMs,turbineMs,workMs,plantMs,projectionMs,uiFrameMs,workingSetMb,managedHeapMb,gen0,gen1,gen2,turbines,sensors,controllers,alarms,workOrders,wrenchHistory");
-        foreach (var s in _samples)
+        foreach (var s in snapshotSamples)
         {
             sb.AppendLine(string.Create(
                 CultureInfo.InvariantCulture,
@@ -233,6 +355,10 @@ public sealed class StressTestProfiler
         sb.AppendLine($"=== WindPark Stress-Test Benchmark ({r.Mode}) ===");
         sb.AppendLine($"Map={r.MapId} | Seed={r.Seed} | Ticks={r.TotalTicksProfiled} in {r.TotalElapsedSeconds:F2}s ({r.EffectiveTicksPerSecond:F1} ticks/s)");
         sb.AppendLine($"Scale: {r.MaxTurbineCount} turbines | {r.MaxControllerCount} OT controllers | {r.MaxSensorCount} single-value sensors | RingBuffersBounded={r.AllRingBuffersBounded}");
+        if (!string.Equals(r.StressProfile, "steady", StringComparison.OrdinalIgnoreCase) || (r.PhaseMarkers is { Count: > 0 }))
+        {
+            sb.AppendLine($"Profile={r.StressProfile} | Phases={r.PhaseMarkers?.Count ?? 0} | WatchedSensors={r.WatchedSensorCount} | UserRules={r.UserAlarmRuleCount} | UiChurn={r.UiChurnActionsExecuted} | SaveSerRuns={r.SerializationStressRuns} (max {r.MaxSerializationMs:F1} ms) | FinalOpenChildWindows={r.FinalOpenChildWindowCount}");
+        }
         sb.AppendLine($"Tick Latency (ms): p50={r.TotalTickLatencyMs.P50:F3} | p95={r.TotalTickLatencyMs.P95:F3} | p99={r.TotalTickLatencyMs.P99:F3} | max={r.TotalTickLatencyMs.Max:F3}");
         sb.AppendLine($"Projection   (ms): p50={r.ProjectionLatencyMs.P50:F3} | p95={r.ProjectionLatencyMs.P95:F3} | p99={r.ProjectionLatencyMs.P99:F3} | max={r.ProjectionLatencyMs.Max:F3}");
         foreach (var kv in r.PerEngineLatencyMs)

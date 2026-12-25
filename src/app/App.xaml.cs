@@ -318,7 +318,18 @@ public partial class App : Application
             readOnlyDemoMode: true,
             disableAutoSlowdownOnAlert: true);
 
-        StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
+        bool isPhased = _launchOptions.IsPhasedStressProfile;
+        int watchedSensorCount = 0;
+        int userRuleCount = 0;
+        if (isPhased)
+        {
+            (watchedSensorCount, userRuleCount) = StressTestScenarioBuilder.SeedUltraHardAlertsAndWatchlist(session, seed);
+        }
+        else
+        {
+            userRuleCount = StressTestScenarioBuilder.SeedCustomAlertsAndWatchlist(session);
+            watchedSensorCount = userRuleCount;
+        }
         session.SetSpeedMultiplier(_launchOptions.StressTestSpeed);
 
         var profiler = new StressTestProfiler("WPF_UI", bundle.Map.MapId, seed);
@@ -357,7 +368,20 @@ public partial class App : Application
             _debugUiModeEnabled,
             saveRepository: null,
             onMenuSelectionRequested: HandleMenuSelectionFromActiveSession,
-            audioService: _audioService);
+            audioService: _audioService)
+        {
+            SuppressModalDialogs = true
+        };
+
+        StressTestUiChurnDriver? churnDriver = isPhased
+            ? new StressTestUiChurnDriver(
+                mainWindow: window,
+                session: session,
+                profiler: profiler,
+                seed: seed,
+                warmupSeconds: _launchOptions.StressTestWarmupSeconds,
+                durationSeconds: _launchOptions.StressTestDurationSeconds)
+            : null;
 
         if (_launchOptions.HasFixedScreenSize)
         {
@@ -373,6 +397,27 @@ public partial class App : Application
         window.Closed += (_, _) =>
         {
             CompositionTarget.Rendering -= OnRenderFrame;
+            int uiChurnActions = 0;
+            int serRuns = 0;
+            double maxSerMs = 0.0;
+            if (churnDriver is not null)
+            {
+                churnDriver.StopAndCleanup();
+                uiChurnActions = churnDriver.ActionsExecuted;
+                serRuns = churnDriver.SerializationRuns;
+                maxSerMs = churnDriver.MaxSerializationMs;
+                churnDriver.Dispose();
+            }
+            window.CloseAllStressChildWindows();
+            int finalOpenChildWindows = WindPark.Contracts.Diagnostics.WindParkPerfEventSource.Log.OpenConsoleWindowCount;
+            profiler.RecordStressMetadata(
+                stressProfile: _launchOptions.StressTestProfile,
+                watchedSensorCount: watchedSensorCount,
+                userAlarmRuleCount: userRuleCount,
+                uiChurnActionsExecuted: uiChurnActions,
+                serializationStressRuns: serRuns,
+                maxSerializationMs: maxSerMs,
+                finalOpenChildWindowCount: finalOpenChildWindows);
             try
             {
                 profiler.ExportReports(outputDir, "stress-ui");
@@ -391,12 +436,13 @@ public partial class App : Application
         _activeMainWindow = window;
         MainWindow = window;
         window.Show();
-        if (_launchOptions.StressTestOpenMimic)
+        if (_launchOptions.StressTestOpenMimic || isPhased)
         {
             window.SelectPlantMimicTab();
         }
         window.Activate();
         session.Start();
+        churnDriver?.Start();
     }
 
     private void StartInteractiveDemoSave()

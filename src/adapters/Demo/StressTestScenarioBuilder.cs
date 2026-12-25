@@ -1,9 +1,11 @@
 using WindPark.Adapters.Session;
+using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
+using WindPark.Core.Rng;
 
 namespace WindPark.Adapters.Demo;
 
@@ -158,5 +160,154 @@ public static class StressTestScenarioBuilder
         }
 
         return seeded;
+    }
+
+    /// <summary>
+    /// Seeds ALL active sensors (~2,600+ on 48-turbine Nebraska) onto the Watchlist in a single batch
+    /// and registers 72 deterministic custom USR-* alert rules calibrated near live telemetry so alerts
+    /// actively trigger, escalate, and clear under phased stress load.
+    /// </summary>
+    public static (int WatchedSensorCount, int UserRuleCount) SeedUltraHardAlertsAndWatchlist(
+        ISimulationSessionHost session,
+        ulong seed = DefaultStressSeed)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        var snapshot = session.CurrentSnapshot;
+        var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
+        int watchedCount = session.SetSensorsWatchedBatch(
+            allSensors.Select(static s => s.SensorId),
+            watched: true);
+
+        var sensorMap = new Dictionary<string, ScadaSensorStatusItem>(allSensors.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var s in allSensors)
+        {
+            sensorMap.TryAdd(s.SensorId, s);
+        }
+
+        var rng = new DeterministicRng(seed, "stress-usr-rules", 0);
+        int rulesSeeded = 0;
+
+        AlarmSeverity PickSeverity(int index) => (index % 3) switch
+        {
+            0 => AlarmSeverity.INFO,
+            1 => AlarmSeverity.WARNING,
+            _ => AlarmSeverity.CRITICAL
+        };
+
+        void TryAddCalibratedRule(
+            string sensorId,
+            SensorAlarmComparisonOp op,
+            double delta,
+            AlarmSeverity severity,
+            string label)
+        {
+            if (!sensorMap.TryGetValue(sensorId, out var sensor))
+            {
+                return;
+            }
+
+            double val = sensor.CurrentNumericValue;
+            double threshold = op == SensorAlarmComparisonOp.GREATER_OR_EQUAL
+                ? val + delta
+                : val - delta;
+
+            session.AddUserAlarmRule(
+                sensorId: sensor.SensorId,
+                comparisonOp: op,
+                thresholdValue: Math.Round(threshold, 2),
+                severity: severity,
+                customLabel: label);
+            rulesSeeded++;
+        }
+
+        // 1. 48 turbine rules (1 per turbine cycling across key canonical dynamic channels).
+        string[] turbineSuffixes = ["-NAC-ANEM", "-CMS-VIB", "-STAT-RTD", "-OIL-TEMP", "-GEAR-SPD", "-CONV-TMP"];
+        var turbines = snapshot.TurbineFleet.Turbines;
+        for (int i = 0; i < turbines.Count && rulesSeeded < 48; i++)
+        {
+            string suffix = turbineSuffixes[i % turbineSuffixes.Length];
+            string sensorId = $"{turbines[i].TurbineId}{suffix}";
+            var op = (i % 2 == 0)
+                ? SensorAlarmComparisonOp.GREATER_OR_EQUAL
+                : SensorAlarmComparisonOp.LESS_OR_EQUAL;
+            double jitter = rng.NextRange(-0.2, 0.4);
+            double baseDelta = suffix switch
+            {
+                "-NAC-ANEM" => 0.3 + jitter,
+                "-CMS-VIB" => 0.1 + (jitter * 0.2),
+                "-GEAR-SPD" => 0.4 + jitter,
+                _ => 0.5 + jitter
+            };
+
+            TryAddCalibratedRule(
+                sensorId,
+                op,
+                baseDelta,
+                PickSeverity(i),
+                $"Ultra Stress T-Rule #{i + 1}");
+        }
+
+        // 2. 12 plant / BESS / substation / weather rules calibrated near live telemetry.
+        var plantCandidates = allSensors
+            .Where(static s => !s.HostEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(static s => s.SensorId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        int plantAdded = 0;
+        if (plantCandidates.Count > 0)
+        {
+            int stride = Math.Max(1, plantCandidates.Count / 12);
+            for (int i = 0; i < plantCandidates.Count && plantAdded < 12; i += stride)
+            {
+                var sensor = plantCandidates[i];
+                var op = (plantAdded % 2 == 0)
+                    ? SensorAlarmComparisonOp.GREATER_OR_EQUAL
+                    : SensorAlarmComparisonOp.LESS_OR_EQUAL;
+                double delta = Math.Max(0.05, Math.Abs(sensor.CurrentNumericValue) * 0.02) + rng.NextRange(0.0, 0.25);
+                session.AddUserAlarmRule(
+                    sensorId: sensor.SensorId,
+                    comparisonOp: op,
+                    thresholdValue: Math.Round(op == SensorAlarmComparisonOp.GREATER_OR_EQUAL
+                        ? sensor.CurrentNumericValue + delta
+                        : sensor.CurrentNumericValue - delta, 2),
+                    severity: PickSeverity(plantAdded + 1),
+                    customLabel: $"Ultra Stress Plant-Rule #{plantAdded + 1}");
+                plantAdded++;
+                rulesSeeded++;
+            }
+        }
+
+        // 3. 12 tight high-sensitivity rules calibrated right at/below live readings so alerts trigger immediately and flap.
+        int tightAdded = 0;
+        for (int i = 0; i < turbines.Count && tightAdded < 12; i++)
+        {
+            string suffix = (tightAdded % 3) switch
+            {
+                0 => "-NAC-ANEM",
+                1 => "-CMS-VIB",
+                _ => "-STAT-RTD"
+            };
+            string sensorId = $"{turbines[i].TurbineId}{suffix}";
+            if (!sensorMap.TryGetValue(sensorId, out var sensor))
+            {
+                continue;
+            }
+
+            var op = (tightAdded % 2 == 0)
+                ? SensorAlarmComparisonOp.GREATER_OR_EQUAL
+                : SensorAlarmComparisonOp.LESS_OR_EQUAL;
+            double offset = op == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? -0.15 : 0.15;
+            session.AddUserAlarmRule(
+                sensorId: sensor.SensorId,
+                comparisonOp: op,
+                thresholdValue: Math.Round(sensor.CurrentNumericValue + offset, 2),
+                severity: PickSeverity(tightAdded + 2),
+                customLabel: $"Ultra Stress Flap-Rule #{tightAdded + 1}");
+            tightAdded++;
+            rulesSeeded++;
+        }
+
+        return (watchedCount, rulesSeeded);
     }
 }

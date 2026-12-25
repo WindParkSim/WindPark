@@ -51,7 +51,10 @@ dotnet run -c Release --project src/app/WindPark.App.csproj -- <flags>
 
 | Flag | Default | Effect |
 | :--- | :---: | :--- |
-| `--stress-test` | off | Bypasses startup menus and autosave, booting the 48-turbine Nebraska peak-scale scenario (8 MV feeders, 420+ controllers, 2,560+ sensors, Tier-4 substation, full BESS, 16 crews, active storm, work orders, 25 `USR-*` alerts, Chaos holds bypassed). Exports `StressTestProfiler` JSON/CSV reports on close and **locks requested speed** (`disableAutoSlowdownOnAlert: true`) so alarms do not reset speed to `1x`. |
+| `--stress-test` | off | Bypasses startup menus and autosave, booting the 48-turbine Nebraska peak-scale scenario (8 MV feeders, 420+ controllers, 2,600+ sensors, Tier-4 substation, full BESS, 16 crews, active storm, work orders, Chaos holds bypassed). Exports `StressTestProfiler` JSON/CSV reports on close and **locks requested speed** (`disableAutoSlowdownOnAlert: true`) so alarms do not reset speed to `1x`. |
+| `--stress-profile <phased\|steady>` | `phased` | `phased` runs the 6-phase ultra-hard harness (`StressTestPhasePlan`): all-sensor Watchlist, 72 calibrated `USR-*` rules, fleet feathering/policies, 12-unit `PLC_COMMS_LOSS` + reboot recovery, severe weather/BESS/16-crew saturation, in-memory save serialization + `SensorHistoryStore` sweeps, 11-console & 2,600+ row filter churn, and `PLANT_EMERGENCY_STOP` finale. `steady` runs the lighter steady-state benchmark. |
+| `--stress-duration <10..3600>` | `30` | Active phase duration (seconds) for interactive phased `--stress-test`. |
+| `--stress-warmup <0..120>` | `5` | Warmup delay (seconds) before Phase 1 starts so baseline heap snapshots capture steady initial state. |
 | `--speed <1\|10\|50\|100>` / `--speed=<N>` | `100` (`--stress-test`) | Initial simulation speed multiplier for `--stress-test` or `--load-slot`. |
 | `--load-slot=<slotId>` / `--load-slot <slotId>` | off | Dev-only reproducible save-slot launch bypassing `GameMenuWindow` in read-only mode (sanitized via `SaveSlotRepository.NormalizeSlotId`; rejects path traversal). |
 | `--stress-mimic` | off | Auto-selects the **Plant & Grid Mimic** tab (`WP_MAP_TAB_PLANT_DIAGRAM`) on `--stress-test` startup. |

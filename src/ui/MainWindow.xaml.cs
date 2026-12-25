@@ -59,6 +59,8 @@ public partial class MainWindow : Window
     private PlantDashboardsWindow? _plantDashboardsWindow;
     private PlantMimicWindow? _plantMimicWindow;
     private ControlRoomHelpWindow? _helpWindow;
+    private SensorDetailWindow? _stressSensorDetailWindow;
+    private DispatchOrderWindow? _stressDispatchWindow;
     private bool _isPanningPlantDiagram;
     private Point _lastPlantDiagramPanPoint;
     private string? _lastShownAuthorityFineId;
@@ -78,6 +80,12 @@ public partial class MainWindow : Window
     /// maximized state to user-settings.json on window close (BL-079).
     /// </summary>
     public bool PersistWindowPlacementOnClose { get; set; }
+
+    /// <summary>
+    /// When true (automated stress tests), suppresses blocking modal popups such as authority fines
+    /// by acknowledging them immediately so scripted runs never stall.
+    /// </summary>
+    public bool SuppressModalDialogs { get; set; }
 
     public MainWindow(
         ISimulationSessionHost session,
@@ -381,6 +389,8 @@ public partial class MainWindow : Window
         _plantDashboardsWindow?.Close();
         _plantMimicWindow?.Close();
         _helpWindow?.Close();
+        _stressSensorDetailWindow?.Close();
+        _stressDispatchWindow?.Close();
     }
 
     private const double BootStandbyDimOpacity = 0.10;
@@ -1168,6 +1178,11 @@ public partial class MainWindow : Window
         }
 
         _lastShownAuthorityFineId = notice.NoticeId;
+        if (SuppressModalDialogs)
+        {
+            _viewModel.AcknowledgeAuthorityFine(notice.NoticeId);
+            return;
+        }
         _authorityFineDialogOpen = true;
         try
         {
@@ -2290,6 +2305,149 @@ public partial class MainWindow : Window
             WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
         }
     }
+
+    public void SelectMapTabByIndex(int index)
+    {
+        if (WP_MAP_TABS_CONTROL is null) return;
+        TabItem? target = (index % 3) switch
+        {
+            1 => WP_MAP_TAB_PLANT_DIAGRAM,
+            2 => WP_MAP_TAB_MARKET_FORECAST,
+            _ => WP_MAP_TAB_OVERVIEW
+        };
+        if (target is not null && !ReferenceEquals(WP_MAP_TABS_CONTROL.SelectedItem, target))
+        {
+            WP_MAP_TABS_CONTROL.SelectedItem = target;
+        }
+    }
+
+    public void SelectOperationalTabByIndex(int index)
+    {
+        if (WP_TABS_CONTROL is null) return;
+        TabItem? target = (index % 7) switch
+        {
+            1 => WP_TAB_SENSORS,
+            2 => WP_TAB_WATCHLIST,
+            3 => WP_TAB_OPERATIONAL_LOG,
+            4 => WP_TAB_WORKORDERS,
+            5 => WP_TAB_INSPECTIONS,
+            6 => WP_TAB_ALARM_HISTORY,
+            _ => WP_TAB_MATRIX
+        };
+        if (target is not null && !ReferenceEquals(WP_TABS_CONTROL.SelectedItem, target))
+        {
+            WP_TABS_CONTROL.SelectedItem = target;
+        }
+    }
+
+    public void ApplyStressSensorFilter(
+        string category,
+        string location,
+        string component,
+        bool alertsOnly,
+        bool watchedOnly,
+        string searchText)
+    {
+        _viewModel.SelectedSensorCategory = category;
+        _viewModel.SelectedSensorLocation = location;
+        _viewModel.SelectedSensorComponent = component;
+        _viewModel.SensorsAlertsOnly = alertsOnly;
+        _viewModel.SensorsWatchedOnly = watchedOnly;
+        _viewModel.SensorsFilterText = searchText;
+    }
+
+    public void ResetStressSensorFilters() => _viewModel.ResetAllSensorFilters();
+
+    public void OpenStressChildConsole(
+        string consoleKey,
+        string? targetId = null,
+        PlantDashboardTab dashboardTab = PlantDashboardTab.Generation)
+    {
+        if (_session is null || _session.IsStandbyMode) return;
+
+        switch (consoleKey)
+        {
+            case "PlantMimic":
+                OpenPlantMimicPopoutButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "TurbineDetail":
+            {
+                string uid = string.IsNullOrWhiteSpace(targetId)
+                    ? (_latestSnapshot.TurbineFleet.Turbines.FirstOrDefault()?.TurbineId ?? _viewModel.SelectedTurbineId)
+                    : targetId;
+                OpenTurbineDetailWindow(uid);
+                break;
+            }
+
+            case "SensorDetail":
+            {
+                string sid = string.IsNullOrWhiteSpace(targetId) ? "MET-001-ANEM-90" : targetId;
+                if (_stressSensorDetailWindow is not null && _stressSensorDetailWindow.IsLoaded)
+                {
+                    _stressSensorDetailWindow.Close();
+                }
+                _stressSensorDetailWindow = new SensorDetailWindow(_session, sid, _debugUiEnabled)
+                {
+                    Owner = this,
+                    OpenAlarmEntityRequested = HandleAlarmEntityNavigation
+                };
+                _stressSensorDetailWindow.Closed += (_, _) => _stressSensorDetailWindow = null;
+                _stressSensorDetailWindow.Show();
+                break;
+            }
+
+            case "BessGridControl":
+                OpenBessGridControlButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "DispatchOrder":
+            {
+                if (_stressDispatchWindow is not null && _stressDispatchWindow.IsLoaded)
+                {
+                    _stressDispatchWindow.Activate();
+                    return;
+                }
+                var req = new DispatchPrepopulateRequest(
+                    ResourceType: DispatchResourceType.PLANT_WORKFORCE,
+                    LocationId: string.IsNullOrWhiteSpace(targetId) ? _viewModel.SelectedTurbineId : targetId,
+                    Priority: DispatchPriority.SCHEDULE);
+                _stressDispatchWindow = new DispatchOrderWindow(_session, req)
+                {
+                    Owner = this
+                };
+                _stressDispatchWindow.Closed += (_, _) => _stressDispatchWindow = null;
+                _stressDispatchWindow.Show();
+                break;
+            }
+
+            case "AlertsManagement":
+                OpenAlertsManagementButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "CrewStatus":
+                CrewStatusReportButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "FarmExpansion":
+                OpenFarmExpansionButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "FinancialReport":
+                OpenFinancialReportButton_Click(this, new RoutedEventArgs());
+                break;
+
+            case "PlantDashboards":
+                OpenPlantDashboards(dashboardTab);
+                break;
+
+            case "GlobalFeathering":
+                GlobalFeatheringButton_Click(this, new RoutedEventArgs());
+                break;
+        }
+    }
+
+    public void CloseAllStressChildWindows() => CloseAllChildWindows();
 
     internal void ApplyCaptureWindowSetup(ScreenshotWindowSetup setup)
     {

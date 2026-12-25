@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -11,6 +12,7 @@ using WindPark.Engines.PlantBessGrid;
 using WindPark.Engines.TurbineSubsystems;
 using WindPark.Engines.WeatherSite;
 using WindPark.Engines.WorkFleetEmergency;
+using WindPark.Persistence;
 
 namespace WindPark.Headless;
 
@@ -115,6 +117,10 @@ public static class Program
             : StressTestScenarioBuilder.DefaultStressSeed;
         string outputDir = GetOptionValue(args, "--out")
             ?? Path.Combine(repoRoot, "dist", "stress-reports");
+        string stressProfile = string.Equals(GetOptionValue(args, "--stress-profile"), "steady", StringComparison.OrdinalIgnoreCase)
+            ? "steady"
+            : "phased";
+        bool isPhased = string.Equals(stressProfile, "phased", StringComparison.OrdinalIgnoreCase);
 
         var (bundle, world) = StressTestScenarioBuilder.BuildPeakScaleWorld(dataDir);
 
@@ -146,14 +152,83 @@ public static class Program
 
         var profiler = new StressTestProfiler("HEADLESS", bundle.Map.MapId, seed);
         int cachedSensorCount = 0;
+        var executedPhases = new HashSet<int>();
+        var executedSubWaves = new HashSet<int>();
+        int serializationRuns = 0;
+        double maxSerializationMs = 0.0;
+        WindPark.Contracts.Runtime.ScadaSnapshot? latestSnapshot = null;
 
-        Console.WriteLine($"WindPark At-Scale Stress Test — Map={bundle.Map.MapId}, Turbines={world.TurbineFleet.Turbines.Count}, Seed={seed}, Ticks={ticksToRun}");
+        Console.WriteLine($"WindPark At-Scale Stress Test — Map={bundle.Map.MapId}, Profile={stressProfile}, Turbines={world.TurbineFleet.Turbines.Count}, Seed={seed}, Ticks={ticksToRun}");
         for (int i = 0; i < ticksToRun; i++)
         {
+            if (isPhased && latestSnapshot is not null)
+            {
+                double progress = i / (double)Math.Max(1, ticksToRun);
+                foreach (var phase in StressTestPhasePlan.Phases)
+                {
+                    if (!executedPhases.Contains(phase.PhaseIndex) && progress >= phase.StartFraction)
+                    {
+                        executedPhases.Add(phase.PhaseIndex);
+                        var phaseCmds = StressTestPhasePlan.BuildPhaseCommands(phase.PhaseIndex, latestSnapshot, seed);
+                        foreach (var cmd in phaseCmds)
+                        {
+                            orchestrator.EnqueueCommand(cmd);
+                        }
+                        profiler.RecordPhaseMarker(phase.PhaseIndex, phase.PhaseId, phase.PhaseName, latestSnapshot.Tick, phase.Summary);
+
+                        if (phase.PhaseIndex == StressTestPhasePlan.Phase4SerializationHistory)
+                        {
+                            for (int sRun = 0; sRun < 3; sRun++)
+                            {
+                                var sw = Stopwatch.StartNew();
+                                var doc = new SaveGameDocument(
+                                    SchemaVersion: SaveGameMigrator.CurrentSchemaVersion,
+                                    SaveId: "stress-headless-inmemory",
+                                    MapId: bundle.Map.MapId,
+                                    SavedAtIso: DateTimeOffset.UtcNow.ToString("O"),
+                                    MasterSeed: seed,
+                                    CurrentTick: orchestrator.CurrentState.Tick,
+                                    State: orchestrator.CurrentState,
+                                    HistorianSummary: new SaveHistorianSummary(120, 0),
+                                    MapTitle: bundle.Map.DisplayName,
+                                    SimulatedMinutesPerTick: bundle.Map.SimulatedMinutesPerTick);
+                                _ = Encoding.UTF8.GetByteCount(SaveGameSerializer.Serialize(doc));
+                                sw.Stop();
+                                serializationRuns++;
+                                maxSerializationMs = Math.Max(maxSerializationMs, sw.Elapsed.TotalMilliseconds);
+                            }
+                        }
+                    }
+                }
+
+                // Follow-up sub-waves: PLC reboot recovery after Phase 2, gale/BESS flip mid Phase 3.
+                if (executedPhases.Contains(StressTestPhasePlan.Phase2OtCommsLoss)
+                    && !executedSubWaves.Contains(StressTestPhasePlan.Phase2OtCommsLoss)
+                    && progress >= 0.22)
+                {
+                    executedSubWaves.Add(StressTestPhasePlan.Phase2OtCommsLoss);
+                    foreach (var cmd in StressTestPhasePlan.BuildPhaseSubWaveCommands(StressTestPhasePlan.Phase2OtCommsLoss, latestSnapshot))
+                    {
+                        orchestrator.EnqueueCommand(cmd);
+                    }
+                }
+                if (executedPhases.Contains(StressTestPhasePlan.Phase3MultiSystemSaturation)
+                    && !executedSubWaves.Contains(StressTestPhasePlan.Phase3MultiSystemSaturation)
+                    && progress >= 0.44)
+                {
+                    executedSubWaves.Add(StressTestPhasePlan.Phase3MultiSystemSaturation);
+                    foreach (var cmd in StressTestPhasePlan.BuildPhaseSubWaveCommands(StressTestPhasePlan.Phase3MultiSystemSaturation, latestSnapshot))
+                    {
+                        orchestrator.EnqueueCommand(cmd);
+                    }
+                }
+            }
+
             var report = await orchestrator.StepTickAsync().ConfigureAwait(false);
 
             long projStart = Stopwatch.GetTimestamp();
             var snapshot = ScadaSnapshotProjector.Project(report.WorldState, report.EmittedEvents, report.SupervisionRecords);
+            latestSnapshot = snapshot;
             if (i == 0 || (i + 1) % 60 == 0)
             {
                 cachedSensorCount = ScadaSensorStatusBuilder.BuildAllSensors(snapshot).Count;
@@ -172,6 +247,15 @@ public static class Program
                 workOrderCount: snapshot.WorkEmergency.ActiveWorkOrderCount,
                 wrenchHistoryCount: report.WorldState.ChaosInternal.WrenchHistory?.Count ?? 0);
         }
+
+        profiler.RecordStressMetadata(
+            stressProfile: stressProfile,
+            watchedSensorCount: 0,
+            userAlarmRuleCount: 0,
+            uiChurnActionsExecuted: 0,
+            serializationStressRuns: serializationRuns,
+            maxSerializationMs: maxSerializationMs,
+            finalOpenChildWindowCount: 0);
 
         var (jsonPath, csvPath) = profiler.ExportReports(outputDir, "stress-headless");
         var summaryReport = profiler.BuildReport();

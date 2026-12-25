@@ -228,6 +228,144 @@ class AnalyzePerfTests(unittest.TestCase):
             self.assertAlmostEqual(diff_json["windParkPerfDeltas"][0]["delta"], -1.5, places=2)
             self.assertIn("`WindPark-Perf` In-App Timing Deltas", out_md.read_text(encoding="utf-8"))
 
+    def test_analyze_detects_phase_markers_clean_and_leaked_child_windows_and_slow_save(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cap_dir = Path(tmp)
+            stress_dir = cap_dir / "stress-report"
+            stress_dir.mkdir()
+            stress_doc = {
+                "mapId": "nebraska-great-plains",
+                "stressProfile": "phased",
+                "totalTicksProfiled": 120,
+                "effectiveTicksPerSecond": 5.0,
+                "maxTurbineCount": 48,
+                "maxSensorCount": 2638,
+                "maxControllerCount": 420,
+                "allRingBuffersBounded": True,
+                "watchedSensorCount": 2638,
+                "userAlarmRuleCount": 72,
+                "uiChurnActionsExecuted": 42,
+                "serializationStressRuns": 3,
+                "maxSerializationMs": 185.4,
+                "finalOpenChildWindowCount": 1,
+                "phaseMarkers": [
+                    {
+                        "phaseIndex": 1,
+                        "phaseId": "P1_FLEET_FEATHER_POLICIES",
+                        "phaseName": "Fleet Feathering",
+                        "startTick": 2,
+                        "elapsedSeconds": 0.4,
+                        "detail": "48-unit wave",
+                    }
+                ],
+                "uiFrameLatencyMs": {"p50": 15.0, "p95": 16.0, "p99": 18.0, "max": 20.0},
+            }
+            (stress_dir / "stress-ui-report.json").write_text(json.dumps(stress_doc), encoding="utf-8")
+
+            # Clean heap (only MainWindow retained) -> PASS
+            (cap_dir / "mem-before.gcdump.txt").write_text(
+                "     20,000,000  GC Heap bytes\n"
+                "        100,000  GC Heap objects\n\n"
+                "   Object Bytes     Count  Type\n"
+                "         10,000         1  WindPark.UI.MainWindow  [WindPark.UI.dll]\n",
+                encoding="utf-8",
+            )
+            (cap_dir / "mem-after.gcdump.txt").write_text(
+                "     21,000,000  GC Heap bytes\n"
+                "        101,000  GC Heap objects\n\n"
+                "   Object Bytes     Count  Type\n"
+                "         10,000         1  WindPark.UI.MainWindow  [WindPark.UI.dll]\n",
+                encoding="utf-8",
+            )
+
+            rc = analyze_perf.main([
+                "analyze",
+                "--dir", str(cap_dir),
+                "--duration", "20",
+                "--mode", "Stress",
+                "--label", "bl141-clean-window-check",
+            ])
+            self.assertEqual(rc, 0)
+            report = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
+            summary = (cap_dir / "summary.md").read_text(encoding="utf-8")
+            self.assertEqual(report["stressReport"]["stressProfile"], "phased")
+            self.assertEqual(len(report["stressReport"]["phaseMarkers"]), 1)
+            self.assertEqual(report["memory"]["retainedChildWindows"], [])
+            self.assertIn("PASS:", summary)
+            self.assertIn("Stress-Test Phase Timeline", summary)
+            self.assertIn("P1_FLEET_FEATHER_POLICIES", summary)
+            joined = " ".join(report["triageSignals"])
+            self.assertIn("SLOW_SAVE_SERIALIZATION", joined)
+            self.assertIn("OPEN_CHILD_WINDOW_LEAK", joined)
+            self.assertFalse(any(s.startswith("CHILD_WINDOW_LEAK:") for s in report["triageSignals"]))
+
+            # Leaked TurbineDetailWindow in after heap -> FAIL + CHILD_WINDOW_LEAK
+            (cap_dir / "mem-after.gcdump.txt").write_text(
+                "     22,000,000  GC Heap bytes\n"
+                "        102,000  GC Heap objects\n\n"
+                "   Object Bytes     Count  Type\n"
+                "         10,000         1  WindPark.UI.MainWindow  [WindPark.UI.dll]\n"
+                "          8,192         2  WindPark.UI.TurbineDetailWindow  [WindPark.UI.dll]\n",
+                encoding="utf-8",
+            )
+            rc2 = analyze_perf.main([
+                "analyze",
+                "--dir", str(cap_dir),
+                "--duration", "20",
+                "--mode", "Stress",
+                "--label", "bl141-leak-check",
+            ])
+            self.assertEqual(rc2, 0)
+            report2 = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
+            summary2 = (cap_dir / "summary.md").read_text(encoding="utf-8")
+            self.assertEqual(len(report2["memory"]["retainedChildWindows"]), 1)
+            self.assertEqual(report2["memory"]["retainedChildWindows"][0]["type"], "WindPark.UI.TurbineDetailWindow  [WindPark.UI.dll]")
+            self.assertEqual(report2["memory"]["retainedChildWindows"][0]["deltaCount"], 2)
+            self.assertIn("CHILD_WINDOW_LEAK:", " ".join(report2["triageSignals"]))
+            self.assertIn("FAIL:", summary2)
+
+    def test_analyze_ignores_idle_runfinalizers_leaf_but_counts_real_finalizer_frames(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cap_dir = Path(tmp)
+            speedscope = {
+                "shared": {
+                    "frames": [
+                        {"name": "System.Private.CoreLib!System.GC.RunFinalizers()"},
+                        {"name": "System.Private.CoreLib!System.Runtime.CompilerServices.ConditionalWeakTable+Container.Finalize()"},
+                        {"name": "CPU_TIME"},
+                    ]
+                },
+                "profiles": [
+                    {
+                        "type": "evented",
+                        "name": "Thread (999) (.NET Finalizer Thread)",
+                        "events": [
+                            # 900 ms idle parked at bare RunFinalizers() leaf -> must be ignored
+                            {"type": "O", "at": 0.0, "frame": 0},
+                            {"type": "O", "at": 0.0, "frame": 2},
+                            {"type": "C", "at": 900.0, "frame": 2},
+                            # 100 ms active finalizer underneath RunFinalizers() -> must be counted
+                            {"type": "O", "at": 900.0, "frame": 1},
+                            {"type": "O", "at": 900.0, "frame": 2},
+                            {"type": "C", "at": 1000.0, "frame": 2},
+                            {"type": "C", "at": 1000.0, "frame": 1},
+                            {"type": "C", "at": 1000.0, "frame": 0},
+                        ],
+                    }
+                ],
+            }
+            (cap_dir / "trace.speedscope.json").write_text(json.dumps(speedscope), encoding="utf-8")
+            rc = analyze_perf.main([
+                "analyze",
+                "--dir", str(cap_dir),
+                "--duration", "10",
+                "--mode", "Stress",
+                "--label", "finalizer-filter-test",
+            ])
+            self.assertEqual(rc, 0)
+            report = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
+            self.assertAlmostEqual(report["trace"]["finalizerThreadMsPerSec"], 10.0, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

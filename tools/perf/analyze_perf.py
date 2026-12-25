@@ -349,6 +349,10 @@ def parse_speedscope_json(path: Path, duration_seconds: float) -> dict[str, Any]
         if not effective_stack:
             return
 
+        # Skip parked CLR finalizer-thread wait samples where RunFinalizers is the leaf frame.
+        if not is_ui and "System.GC.RunFinalizers" in effective_stack[-1]:
+            return
+
         if is_ui:
             ui_managed_ms += dt_ms
             ui_leaf[effective_stack[-1]] += dt_ms
@@ -454,14 +458,36 @@ def parse_stress_report(capture_dir: Path) -> dict[str, Any]:
         s = json.load(f)
     ui = _get_ci(s, "uiFrameLatencyMs", "UiFrameLatencyMs", default={}) or {}
     hw = _get_ci(s, "hostHardware", "HostHardware", default={}) or {}
+    raw_markers = _get_ci(s, "phaseMarkers", "PhaseMarkers", default=[]) or []
+    markers = []
+    for m in raw_markers:
+        if not isinstance(m, dict):
+            continue
+        markers.append({
+            "phaseIndex": int(_get_ci(m, "phaseIndex", "PhaseIndex", default=0)),
+            "phaseId": sanitize_text(str(_get_ci(m, "phaseId", "PhaseId", default=""))),
+            "phaseName": sanitize_text(str(_get_ci(m, "phaseName", "PhaseName", default=""))),
+            "startTick": int(_get_ci(m, "startTick", "StartTick", default=0)),
+            "elapsedSeconds": round(float(_get_ci(m, "elapsedSeconds", "ElapsedSeconds", default=0.0)), 3),
+            "detail": sanitize_text(str(_get_ci(m, "detail", "Detail", default=""))),
+        })
+
     return {
         "mapId": sanitize_text(str(_get_ci(s, "mapId", "MapId", default="unknown"))),
+        "stressProfile": sanitize_text(str(_get_ci(s, "stressProfile", "StressProfile", default="steady"))),
         "totalTicksProfiled": int(_get_ci(s, "totalTicksProfiled", "TotalTicksProfiled", default=0)),
         "effectiveTicksPerSecond": round(float(_get_ci(s, "effectiveTicksPerSecond", "EffectiveTicksPerSecond", default=0.0)), 2),
         "maxTurbineCount": int(_get_ci(s, "maxTurbineCount", "MaxTurbineCount", default=0)),
         "maxSensorCount": int(_get_ci(s, "maxSensorCount", "MaxSensorCount", default=0)),
         "maxControllerCount": int(_get_ci(s, "maxControllerCount", "MaxControllerCount", default=0)),
         "allRingBuffersBounded": bool(_get_ci(s, "allRingBuffersBounded", "AllRingBuffersBounded", default=True)),
+        "watchedSensorCount": int(_get_ci(s, "watchedSensorCount", "WatchedSensorCount", default=0)),
+        "userAlarmRuleCount": int(_get_ci(s, "userAlarmRuleCount", "UserAlarmRuleCount", default=0)),
+        "uiChurnActionsExecuted": int(_get_ci(s, "uiChurnActionsExecuted", "UiChurnActionsExecuted", default=0)),
+        "serializationStressRuns": int(_get_ci(s, "serializationStressRuns", "SerializationStressRuns", default=0)),
+        "maxSerializationMs": round(float(_get_ci(s, "maxSerializationMs", "MaxSerializationMs", default=0.0)), 2),
+        "finalOpenChildWindowCount": int(_get_ci(s, "finalOpenChildWindowCount", "FinalOpenChildWindowCount", default=0)),
+        "phaseMarkers": markers,
         "uiFrameLatencyMs": {
             "p50": round(float(_get_ci(ui, "p50", "P50", default=0.0)), 2),
             "p95": round(float(_get_ci(ui, "p95", "P95", default=0.0)), 2),
@@ -519,6 +545,30 @@ def parse_gcdump_report_text(path: Path) -> dict[str, Any]:
     }
 
 
+def _find_retained_child_windows(
+    after_types: dict[str, dict[str, int]],
+    before_types: dict[str, dict[str, int]] | None = None,
+) -> list[dict[str, Any]]:
+    leaked: list[dict[str, Any]] = []
+    for type_name, info in after_types.items():
+        if info["count"] <= 0:
+            continue
+        base_type = type_name.split("[", 1)[0].strip()
+        if not base_type.startswith("WindPark.UI.") or not base_type.endswith("Window"):
+            continue
+        if base_type == "WindPark.UI.MainWindow" or base_type.endswith(".MainWindow"):
+            continue
+        before_count = (before_types or {}).get(type_name, {"count": 0})["count"]
+        leaked.append({
+            "type": type_name,
+            "count": info["count"],
+            "bytes": info["bytes"],
+            "deltaCount": info["count"] - before_count,
+        })
+    leaked.sort(key=lambda r: (-r["count"], -r["bytes"]))
+    return leaked
+
+
 def build_memory_section(capture_dir: Path) -> dict[str, Any]:
     before_txt = capture_dir / "mem-before.gcdump.txt"
     after_txt = capture_dir / "mem-after.gcdump.txt"
@@ -552,12 +602,17 @@ def build_memory_section(capture_dir: Path) -> dict[str, Any]:
             "deltaHeapMb": round((a["totalHeapBytes"] - b["totalHeapBytes"]) / (1024.0 * 1024.0), 2),
             "deltaObjects": a["totalObjects"] - b["totalObjects"],
             "topGrowingTypes": deltas[:20],
+            "retainedChildWindows": _find_retained_child_windows(a_map, b_map),
         }
 
     if single_txt.is_file():
         s = parse_gcdump_report_text(single_txt)
-        s.pop("_allTypes", None)
-        return {"mode": "snapshot", "snapshot": s}
+        s_map = s.pop("_allTypes", {})
+        return {
+            "mode": "snapshot",
+            "snapshot": s,
+            "retainedChildWindows": _find_retained_child_windows(s_map),
+        }
 
     return {}
 
@@ -593,6 +648,23 @@ def build_triage_signals(report: dict[str, Any]) -> list[str]:
     if memory.get("mode") == "diff" and memory.get("deltaHeapMb", 0.0) >= 10.0:
         signals.append(f"HEAP_GROWTH: Managed GC heap grew by +{memory['deltaHeapMb']:.2f} MB (+{memory['deltaObjects']:,} objects).")
 
+    retained_windows = memory.get("retainedChildWindows") or []
+    if retained_windows:
+        names = ", ".join(f"{w['type']} ({w['count']})" for w in retained_windows[:5])
+        signals.append(f"CHILD_WINDOW_LEAK: {len(retained_windows)} retained child window type(s) found in heap dump: {names}.")
+
+    open_child_count = int(stress.get("finalOpenChildWindowCount", 0) or 0)
+    wp_gauges = counters.get("windParkPerfGauges") or {}
+    last_open_gauge = float((wp_gauges.get("open-console-windows") or {}).get("last", 0.0))
+    if open_child_count > 0 or (str(report.get("meta", {}).get("mode", "")).lower() == "stress" and last_open_gauge > 0.0):
+        signals.append(
+            f"OPEN_CHILD_WINDOW_LEAK: Stress run ended with open child windows (stressReport={open_child_count}, counter={last_open_gauge:.0f})."
+        )
+
+    max_ser_ms = float(stress.get("maxSerializationMs", 0.0) or 0.0)
+    if max_ser_ms >= 150.0:
+        signals.append(f"SLOW_SAVE_SERIALIZATION: In-memory save serialization peaked at {max_ser_ms:.1f} ms.")
+
     if not signals:
         signals.append("HEALTHY: No major CPU, GC pause, frame latency, or managed heap leak flags triggered.")
     return signals
@@ -617,16 +689,36 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
     if stress:
         ui = stress["uiFrameLatencyMs"]
         lines.append(
-            f"- **Stress Scenario:** `{stress['mapId']}` | `{stress['maxTurbineCount']}` turbines | "
+            f"- **Stress Scenario:** `{stress['mapId']}` (`{stress.get('stressProfile', 'steady')}`) | `{stress['maxTurbineCount']}` turbines | "
             f"`{stress['maxSensorCount']}` sensors | `{stress['maxControllerCount']}` controllers | "
             f"`{stress['totalTicksProfiled']}` ticks (`{stress['effectiveTicksPerSecond']:.2f} ticks/s`) | "
             f"UI Frame `p50={ui['p50']:.1f}ms / p95={ui['p95']:.1f}ms / max={ui['max']:.1f}ms` | "
             f"RingBuffersBounded=`{stress['allRingBuffersBounded']}`"
         )
+        if stress.get("watchedSensorCount") or stress.get("userAlarmRuleCount") or stress.get("uiChurnActionsExecuted"):
+            lines.append(
+                f"- **Stress Load Details:** Watched Sensors=`{stress.get('watchedSensorCount', 0)}` | "
+                f"`USR-*` Rules=`{stress.get('userAlarmRuleCount', 0)}` | "
+                f"UI Churn Actions=`{stress.get('uiChurnActionsExecuted', 0)}` | "
+                f"Save Ser Runs=`{stress.get('serializationStressRuns', 0)}` (max `{stress.get('maxSerializationMs', 0.0):.1f}ms`) | "
+                f"Final Open Child Windows=`{stress.get('finalOpenChildWindowCount', 0)}`"
+            )
 
     lines.extend(["", "## Automated Triage Signals", ""])
     for sig in signals:
         lines.append(f"- {sig}")
+
+    phase_markers = stress.get("phaseMarkers") or []
+    if phase_markers:
+        lines.extend([
+            "",
+            "## Stress-Test Phase Timeline",
+            "",
+            "| # | Phase | Elapsed (s) | Start Tick | Detail |",
+            "| ---: | :--- | ---: | ---: | :--- |",
+        ])
+        for pm in phase_markers:
+            lines.append(f"| {pm['phaseIndex']} | `{pm['phaseId']}` | {pm['elapsedSeconds']:.2f} | {pm['startTick']} | {pm['detail']} |")
 
     if counters:
         lines.extend([
@@ -727,6 +819,18 @@ def render_summary_markdown(report: dict[str, Any]) -> str:
                 for r in top_t[:15]:
                     lines.append(f"| {r['bytes']:,} | {r['count']:,} | `{r['type']}` |")
                 lines.append("")
+
+        retained_windows = memory.get("retainedChildWindows") or []
+        lines.append("### Child Window Leak Check")
+        lines.append("")
+        if not retained_windows:
+            lines.append("- **PASS:** Zero retained `WindPark.UI.*Window` child instances found in GC heap.")
+        else:
+            lines.append(f"- **FAIL:** {len(retained_windows)} retained child window type(s) detected:")
+            lines.extend(["", "| Count | +Delta | Bytes | Type |", "| ---: | ---: | ---: | :--- |"])
+            for w in retained_windows:
+                lines.append(f"| {w['count']} | {w['deltaCount']:+d} | {w['bytes']:,} | `{w['type']}` |")
+        lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
 

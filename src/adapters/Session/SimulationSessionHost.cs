@@ -364,6 +364,96 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
         }
     }
 
+    public int SetSensorsWatchedBatch(IEnumerable<string> sensorIds, bool watched)
+    {
+        ArgumentNullException.ThrowIfNull(sensorIds);
+        int changedCount = 0;
+        Dictionary<string, ScadaSensorStatusItem>? sensorLookup = null;
+
+        if (watched)
+        {
+            var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(_currentSnapshot);
+            sensorLookup = new Dictionary<string, ScadaSensorStatusItem>(allSensors.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var s in allSensors)
+            {
+                sensorLookup.TryAdd(s.SensorId, s);
+            }
+        }
+
+        lock (_bufferLock)
+        {
+            if (watched)
+            {
+                var existingEntryIds = _watchlistEntries
+                    .Select(static e => e.EntryId)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                foreach (string rawId in sensorIds)
+                {
+                    if (string.IsNullOrWhiteSpace(rawId)) continue;
+                    string canonical = ScadaSensorStatusBuilder.NormalizeSensorId(rawId);
+                    string entryId = $"sensor:{canonical}";
+                    if (_watchedSensors.Add(canonical))
+                    {
+                        changedCount++;
+                    }
+                    if (existingEntryIds.Add(entryId))
+                    {
+                        sensorLookup!.TryGetValue(canonical, out var found);
+                        _watchlistEntries.Add(new WatchlistEntry(
+                            EntryId: entryId,
+                            Kind: WatchlistEntryKind.SENSOR,
+                            TargetId: canonical,
+                            HostEntityId: found?.HostEntityId ?? "site",
+                            DisplayName: found?.SensorName ?? canonical));
+                    }
+                }
+            }
+            else
+            {
+                var toRemove = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string rawId in sensorIds)
+                {
+                    if (string.IsNullOrWhiteSpace(rawId)) continue;
+                    string canonical = ScadaSensorStatusBuilder.NormalizeSensorId(rawId);
+                    if (_watchedSensors.Remove(canonical))
+                    {
+                        changedCount++;
+                        toRemove.Add($"sensor:{canonical}");
+                    }
+                }
+                if (toRemove.Count > 0)
+                {
+                    _watchlistEntries.RemoveAll(e => toRemove.Contains(e.EntryId));
+                }
+            }
+        }
+
+        if (changedCount > 0)
+        {
+            WatchedSensorsChanged?.Invoke();
+        }
+
+        return changedCount;
+    }
+
+    public int SampleAllSensorHistoryNow()
+    {
+        var snap = _currentSnapshot;
+        _sensorHistory.RecordSnapshot(snap);
+        return ScadaSensorStatusBuilder.BuildAllSensors(snap).Count;
+    }
+
+    public (int Utf8ByteCount, double ElapsedMs) RunInMemorySerializationStressPass()
+    {
+        var sw = Stopwatch.StartNew();
+        var doc = BuildSaveDocument("stress-inmemory");
+        string json = SaveGameSerializer.Serialize(doc);
+        int bytes = System.Text.Encoding.UTF8.GetByteCount(json);
+        sw.Stop();
+        return (bytes, sw.Elapsed.TotalMilliseconds);
+    }
+
     public IReadOnlySet<string> GetWatchedSensorIds()
     {
         lock (_bufferLock)
