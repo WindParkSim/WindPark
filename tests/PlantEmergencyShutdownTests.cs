@@ -208,11 +208,17 @@ public sealed class PlantEmergencyShutdownTests
         Assert.False(stateAfterIso.PlantBessGrid.PlantSafetyInspectionPassed);
         Assert.Equal(BessPcsMode.IDLE, stateAfterIso.PlantBessGrid.BessPcsMode);
         Assert.All(
-            stateAfterIso.PlantBessGrid.ElectricalAssets!.Where(static a => a.AssetId != "GEN-001"),
+            stateAfterIso.PlantBessGrid.ElectricalAssets!.Where(static a => a.AssetId is not ("GEN-001" or "UPS-001" or "ATS-001")),
             a => Assert.False(a.BreakerClosed));
         Assert.True(
             Assert.Single(stateAfterIso.PlantBessGrid.ElectricalAssets!, static a => a.AssetId == "GEN-001").BreakerClosed,
             "GEN-001 tie breaker must remain closed during Plant Emergency Step 6 so ATS can energize station emergency aux power.");
+        Assert.True(
+            Assert.Single(stateAfterIso.PlantBessGrid.ElectricalAssets!, static a => a.AssetId == "UPS-001").BreakerClosed,
+            "UPS-001 breaker must remain closed during Plant Emergency Step 6 to preserve blackout ride-through.");
+        Assert.True(
+            Assert.Single(stateAfterIso.PlantBessGrid.ElectricalAssets!, static a => a.AssetId == "ATS-001").BreakerClosed,
+            "ATS-001 breaker must remain closed during Plant Emergency Step 6 to keep station auxiliary bus fed.");
 
         // Verify natural UPS -> ATS backup diesel startup (NEVER explicitly forced on Step 1; naturally transfers after Step 6 opens SUB-001).
         Assert.True(stateAfterIso.PlantBessGrid.AuxBusSource is AuxBusSource.UPS_BATTERY or AuxBusSource.BACKUP_DIESEL_GENERATOR);

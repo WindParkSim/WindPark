@@ -67,10 +67,12 @@ public sealed class Wave3ModularBessTests
         Assert.NotNull(active.GateBlockedReason);
         Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < startCash - 700_000.0, "Expected CapEx deducted cleanly from cash balance");
 
-        // 2. Isolate BES-001 + engage LOTO -> 3-day build (4320 min = 72 ticks @ 60 min/tick) advances and commissions BES-105!
+        // 2. Isolate BES-001 + dedicated BES-AUX + engage LOTO -> 3-day build (4320 min = 72 ticks @ 60 min/tick) advances and commissions BES-105!
         orch.EnqueueCommand(new CommandEnvelope("iso-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("iso-bess-aux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("loto-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-bess-aux", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         for (int i = 0; i < 75; i++)
         {
             await orch.StepTickAsync();

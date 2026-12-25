@@ -18,10 +18,11 @@ public sealed partial class PlantBessGridEngine
         int nextDieselLastTestDay,
         Func<double> nextRoll01,
         ref bool nextDieselLocked,
-        ref double nextDieselStarterBattV)
+        ref double nextDieselStarterBattV,
+        bool requireBreakerClosed = true)
     {
         var genAsset = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
-        if (genAsset is not null && (!genAsset.BreakerClosed || genAsset.LotoLocked || genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout))
+        if (genAsset is not null && ((requireBreakerClosed && !genAsset.BreakerClosed) || genAsset.LotoLocked || genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout))
         {
             string blockReason = genAsset.LotoLocked
                 ? "Electrical LOTO is active on GEN-001."

@@ -15,7 +15,14 @@ public readonly record struct PlantSensorContext(
     ElectricalAssetState? FeederAAsset,
     ElectricalAssetState? FeederBAsset,
     double SysCapKwh,
-    double SysStoredKwh);
+    double SysStoredKwh,
+    bool IsSubstationBuilt = true,
+    bool IsBessBuilt = true,
+    bool IsUpsBuilt = true,
+    bool IsAtsBuilt = true,
+    bool IsDieselBuilt = true,
+    bool IsFeederABuilt = true,
+    bool IsFeederBBuilt = true);
 
 /// <summary>
 /// Stack-allocated evaluation context for dynamic per-rack BESS sensors (<c>BES-101..BES-1XX</c>).
@@ -903,7 +910,210 @@ public static class PlantAndBessSensorDescriptors
             ]
         },
 
+        // --- STATION EMERGENCY UPS (UPS-001, BL-133/BL-120) ---
+        new()
+        {
+            Key = "UPS-001-OUT-V",
+            HostEntityId = "UPS-001",
+            Category = "Electrical",
+            DisplayName = "Station UPS Output Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "V DC",
+            Thresholds = SensorThresholdSpec.Lower(115.0, 100.0),
+            StrainDescription = "UPS-001 125 V DC Output Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ups",
+            ControllerModuleId = "UPS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 72,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " V DC",
+            ReadValue = static (plant, _) => plant.IsUpsBuilt ? plant.UpsOutputVoltageV : 0.0,
+            EvaluateStatus = static (plant, _, v) => v >= 100.0
+                ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ENERGIZED")
+                : new SensorEvaluationResult(
+                    plant.UpsOperatingMode == AuxUnitOperatingMode.IDLE_OFF ? SensorThresholdSeverity.WARNING : SensorThresholdSeverity.CRITICAL,
+                    plant.UpsOperatingMode == AuxUnitOperatingMode.IDLE_OFF ? "IDLE / OFF" : "DE-ENERGIZED")
+        },
+
+        new()
+        {
+            Key = "UPS-001-SOC",
+            HostEntityId = "UPS-001",
+            Category = "Electrical",
+            DisplayName = "Station UPS Battery Charge",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            IsCriticalControlSensor = true,
+            Unit = "%",
+            Thresholds = SensorThresholdSpec.Lower(35.0, 15.0),
+            StrainDescription = "UPS-001 DC Battery Bank State-of-Charge Monitor (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ups",
+            ControllerModuleId = "UPS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 74,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = "%",
+            ReadValue = static (plant, _) => plant.UpsChargePct
+        },
+
+        new()
+        {
+            Key = "UPS-001-CHG-A",
+            HostEntityId = "UPS-001",
+            Category = "Electrical",
+            DisplayName = "Station UPS Charger Current",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 340,
+            Unit = "A",
+            Thresholds = SensorThresholdSpec.Upper(40.0, 60.0),
+            StrainDescription = "UPS-001 Rectifier Float-Charge Shunt (~11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ups",
+            ControllerModuleId = "UPS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 76,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " A",
+            ReadValue = static (plant, _) =>
+            {
+                bool floating = plant.IsUpsBuilt
+                    && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY
+                    && plant.AuxBusSource is AuxBusSource.GRID_STATION_SERVICE or AuxBusSource.BACKUP_DIESEL_GENERATOR or AuxBusSource.BESS_ISLANDED_PCS;
+                return floating ? (plant.UpsChargePct < 99.5 ? 24.0 : 2.5) : 0.0;
+            }
+        },
+
+        new()
+        {
+            Key = "UPS-001-INV-T",
+            HostEntityId = "UPS-001",
+            Category = "Electrical",
+            DisplayName = "Station UPS Inverter Temperature",
+            DefaultHealthPct = 98.5,
+            ExpectedLifespanDays = 320,
+            Unit = "°C",
+            Thresholds = SensorThresholdSpec.Upper(55.0, 72.0),
+            StrainDescription = "UPS-001 Dual-Conversion Inverter Heatsink RTD (~10-11 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ups",
+            ControllerModuleId = "UPS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 78,
+            JitterLatencyMs = 12,
+            NumericFormat = "F1",
+            DisplayUnitSuffix = " °C",
+            ReadValue = static (plant, _) =>
+                !plant.IsUpsBuilt || plant.UpsOperatingMode == AuxUnitOperatingMode.IDLE_OFF
+                    ? 22.0
+                    : (plant.AuxBusSource == AuxBusSource.UPS_BATTERY ? 46.5 : 31.0)
+        },
+
+        // --- AUTOMATIC TRANSFER SWITCH (ATS-001, BL-133) ---
+        new()
+        {
+            Key = "ATS-001-BUS-V",
+            HostEntityId = "ATS-001",
+            Category = "Electrical",
+            DisplayName = "ATS Output Bus Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "V AC",
+            Thresholds = SensorThresholdSpec.Lower(430.0, 100.0),
+            StrainDescription = "ATS-001 Station Auxiliary Output Bus Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ats",
+            ControllerModuleId = "ATS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 68,
+            JitterLatencyMs = 10,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " V AC",
+            ReadValue = static (plant, _) => plant.IsAtsBuilt ? plant.AtsBusVoltageV : 0.0,
+            EvaluateStatus = static (plant, _, v) => v >= 100.0
+                ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ENERGIZED")
+                : new SensorEvaluationResult(SensorThresholdSeverity.CRITICAL, "DE-ENERGIZED")
+        },
+
+        new()
+        {
+            Key = "ATS-001-STATE",
+            HostEntityId = "ATS-001",
+            Category = "Electrical",
+            DisplayName = "ATS Active Source State",
+            DefaultHealthPct = 99.5,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "STATE",
+            Thresholds = SensorThresholdSpec.Discrete,
+            CatalogThresholdsOverride = SensorThresholdSpec.Upper(4.0, 4.0),
+            StrainDescription = "ATS-001 Transfer Switch Auxiliary Contact Position (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "station-ats",
+            ControllerModuleId = "ATS-001-PLC",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 66,
+            JitterLatencyMs = 10,
+            ReadValue = static (plant, _) => plant.AuxBusSource switch
+            {
+                AuxBusSource.GRID_STATION_SERVICE => 1,
+                AuxBusSource.BACKUP_DIESEL_GENERATOR => 2,
+                AuxBusSource.BESS_ISLANDED_PCS => 3,
+                AuxBusSource.UPS_BATTERY => 4,
+                _ => 0
+            },
+            EvaluateStatus = static (plant, _, _) =>
+            {
+                string label = plant.AuxBusSource switch
+                {
+                    AuxBusSource.GRID_STATION_SERVICE => "GRID",
+                    AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL",
+                    AuxBusSource.BESS_ISLANDED_PCS => "BESS",
+                    AuxBusSource.UPS_BATTERY => "UPS",
+                    _ => "OFF"
+                };
+                var sev = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED
+                    ? SensorThresholdSeverity.CRITICAL
+                    : (plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE
+                        ? SensorThresholdSeverity.ONLINE
+                        : SensorThresholdSeverity.WARNING);
+                return new SensorEvaluationResult(sev, label, ValueDisplayOverride: label);
+            }
+        },
+
         // --- BACKUP DIESEL GENERATOR (GEN-001) ---
+        new()
+        {
+            Key = "GEN-001-OUT-V",
+            HostEntityId = "GEN-001",
+            Category = "Electrical",
+            DisplayName = "Backup Diesel Output Voltage",
+            DefaultHealthPct = 99.0,
+            ExpectedLifespanDays = 365,
+            IsCriticalControlSensor = true,
+            Unit = "V AC",
+            Thresholds = SensorThresholdSpec.Lower(430.0, 400.0),
+            StrainDescription = "GEN-001 480 V AC Alternator Output Voltmeter (~12 mo service life)",
+            RecommendedServiceIntervalDays = 365,
+            ComponentKey = "diesel-gen",
+            ControllerModuleId = "GEN-001-RTU-AUX",
+            OwnerEngine = EngineId.PLANT_BESS_GRID,
+            BaseLatencyMs = 770,
+            JitterLatencyMs = 80,
+            NumericFormat = "F0",
+            DisplayUnitSuffix = " V AC",
+            ReadValue = static (plant, _) => plant.IsDieselBuilt ? plant.DieselOutputVoltageV : 0.0,
+            EvaluateStatus = static (_, _, v) => v >= 400.0
+                ? new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ENERGIZED")
+                : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "OFFLINE")
+        },
         new()
         {
             Key = "GEN-001-AUX-DSL",
@@ -1873,6 +2083,33 @@ public static class PlantAndBessSensorDescriptors
 
         descriptor = null;
         return false;
+    }
+
+    public static bool IsInstalledForContext(
+        SensorDescriptor<PlantBessGridState, PlantSensorContext> descriptor,
+        PlantSensorContext ctx)
+    {
+        if (string.Equals(descriptor.Key, "SUB-001-POI-DLR", StringComparison.OrdinalIgnoreCase))
+        {
+            return ctx.IsSubstationBuilt && ctx.HasPoiDlr;
+        }
+        if (string.Equals(descriptor.ControllerModuleId, "SUB-001-IDS-GW", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Equals(descriptor.HostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                ? ctx.IsBessBuilt
+                : ctx.IsSubstationBuilt;
+        }
+        return descriptor.HostEntityId switch
+        {
+            "SUB-001" => ctx.IsSubstationBuilt,
+            "BES-001" => ctx.IsBessBuilt,
+            "FDR-001" => ctx.IsFeederABuilt,
+            "FDR-002" => ctx.IsFeederBBuilt,
+            "GEN-001" => ctx.IsDieselBuilt,
+            "UPS-001" => ctx.IsUpsBuilt,
+            "ATS-001" => ctx.IsAtsBuilt,
+            _ => true
+        };
     }
 
     public static SensorHealthRecord[] CreateDefaultPlantHealthRecords(int startDay = 1)

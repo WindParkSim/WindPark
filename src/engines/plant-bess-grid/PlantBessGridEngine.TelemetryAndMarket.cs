@@ -985,9 +985,25 @@ public sealed partial class PlantBessGridEngine
         IReadOnlyList<BessRackTelemetry> nextRacks,
         IReadOnlyList<SensorHealthRecord> plantSensors,
         IReadOnlyList<ElectricalAssetState> assets,
-        ElectricalAssetState? bessAsset)
+        ElectricalAssetState? bessAsset,
+        bool isSubstationBuilt = true,
+        bool isBessBuilt = true,
+        bool isUpsBuilt = true,
+        bool isAtsBuilt = true,
+        bool isDieselBuilt = true)
     {
-        var activePlantControllers = ControllerModuleCatalog.BuildPlantModules(nextRacks);
+        var activeFeederIds = assets
+            .Where(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
+            .Select(static a => a.AssetId)
+            .ToList();
+        var activePlantControllers = ControllerModuleCatalog.BuildPlantModules(
+            nextRacks,
+            isSubstationBuilt: isSubstationBuilt,
+            isBessBuilt: isBessBuilt,
+            isUpsBuilt: isUpsBuilt,
+            isAtsBuilt: isAtsBuilt,
+            isDieselBuilt: isDieselBuilt,
+            activeFeederIds: activeFeederIds);
         var plantControllerRecords = new List<SubsystemSupervisionRecord>(activePlantControllers.Count);
         foreach (var mod in activePlantControllers)
         {

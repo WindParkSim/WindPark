@@ -183,24 +183,52 @@ public static class ControllerModuleCatalog
             "34.5 kV Collector Feeder B Relay (IED)", ControllerModuleKind.IED, EngineId.PLANT_BESS_GRID),
         new("SUB-001-RTU-AUX", "SUB-001-RTU-AUX", "SUB-001", "station-aux",
             "Station Service & Sync (ANSI 25) RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
+        new("UPS-001-PLC", "UPS-001-PLC", "UPS-001", "station-ups",
+            "Station Emergency UPS PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
+        new("ATS-001-PLC", "ATS-001-PLC", "ATS-001", "station-ats",
+            "Automatic Transfer Switch PLC", ControllerModuleKind.PLC, EngineId.PLANT_BESS_GRID),
         new("GEN-001-RTU-AUX", "GEN-001-RTU-AUX", "GEN-001", "diesel-gen",
             "Backup Diesel Generator Control RTU", ControllerModuleKind.RTU, EngineId.PLANT_BESS_GRID),
         new("SUB-001-IDS-GW", "SUB-001-IDS-GW", "SUB-001", "ot-cybersecurity",
             "Substation & BESS OT-IDS TAP", ControllerModuleKind.OT_SECURITY_GATEWAY, EngineId.PLANT_BESS_GRID)
     ];
 
-    public static IReadOnlyList<ControllerModuleDefinition> BuildPlantModules(IReadOnlyList<BessRackTelemetry>? racks = null)
+    public static IReadOnlyList<ControllerModuleDefinition> BuildPlantModules(
+        IReadOnlyList<BessRackTelemetry>? racks = null,
+        bool isSubstationBuilt = true,
+        bool isBessBuilt = true,
+        bool isUpsBuilt = true,
+        bool isAtsBuilt = true,
+        bool isDieselBuilt = true,
+        IReadOnlyCollection<string>? activeFeederIds = null)
     {
-        var activeRacks = racks ?? PlantBessSubstationTelemetry.DefaultRacks;
+        var activeRacks = isBessBuilt
+            ? (racks ?? PlantBessSubstationTelemetry.DefaultRacks)
+            : Array.Empty<BessRackTelemetry>();
         var list = new List<ControllerModuleDefinition>(PlantModules.Count + activeRacks.Count);
-        list.Add(PlantModules[0]); // BES-001-PLC-BMS
-        foreach (var r in activeRacks)
+        foreach (var mod in PlantModules)
         {
-            list.Add(CreateBessRackModule(r.RackId));
-        }
-        for (int i = 1; i < PlantModules.Count; i++)
-        {
-            list.Add(PlantModules[i]);
+            bool include = mod.HostEntityId switch
+            {
+                "SUB-001" => mod.ControllerModuleId == "SUB-001-IDS-GW" ? (isSubstationBuilt || isBessBuilt) : isSubstationBuilt,
+                "BES-001" => isBessBuilt,
+                "UPS-001" => isUpsBuilt,
+                "ATS-001" => isAtsBuilt,
+                "GEN-001" => isDieselBuilt,
+                "FDR-001" or "FDR-002" => activeFeederIds is null
+                    ? isSubstationBuilt
+                    : activeFeederIds.Contains(mod.HostEntityId, StringComparer.OrdinalIgnoreCase),
+                _ => true
+            };
+            if (!include) continue;
+            list.Add(mod);
+            if (string.Equals(mod.ControllerModuleId, "BES-001-PLC-BMS", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var r in activeRacks)
+                {
+                    list.Add(CreateBessRackModule(r.RackId));
+                }
+            }
         }
         return list;
     }

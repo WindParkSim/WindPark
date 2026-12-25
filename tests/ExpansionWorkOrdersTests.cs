@@ -257,19 +257,38 @@ public sealed class ExpansionWorkOrdersTests
         Assert.True(sawCommissionEvent, "Expected EXP-111 commissioning event on Tier 1 completion.");
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveSubstationUpgrade);
         Assert.Equal(1, orch.CurrentState.PlantBessGrid.SubstationTier);
-        // Contractor hands over newly built greenfield circuits OPEN and IN LOTO; operator must energize!
+        // Contractor hands over newly built greenfield Tier 1 Substation with ONLY SUB-001 (OPEN + LOTO) (BL-133).
         var assets = orch.CurrentState.PlantBessGrid.ElectricalAssets!;
         Assert.Contains(assets, a => a.AssetId == "SUB-001" && !a.BreakerClosed && a.LotoLocked);
-        Assert.Contains(assets, a => a.AssetId == "GEN-001" && !a.BreakerClosed && a.LotoLocked);
-        Assert.Contains(assets, a => a.AssetId == "FDR-001" && !a.BreakerClosed && a.LotoLocked);
-        Assert.Contains(assets, a => a.AssetId == "FDR-002" && !a.BreakerClosed && a.LotoLocked);
+        Assert.DoesNotContain(assets, a => a.AssetId == "GEN-001");
+        Assert.DoesNotContain(assets, a => a.AssetId == "FDR-001");
+        Assert.DoesNotContain(assets, a => a.AssetId == "FDR-002");
         Assert.Equal(AuxBusSource.DE_ENERGIZED, orch.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.Equal(4, orch.CurrentState.WorkEmergency.MaxHireablePlantCrews);
+
+        // Energize via UPS-001 + ATS-001 first so ATS-001-BUS-V lights SUB-001 control power (zero 0 V stopgap!).
+        orch.EnqueueCommand(new CommandEnvelope("nv-bld-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "UPS-001", CommandType.ORDER_PLANT_UPGRADE, new Dictionary<string, string> { ["upgradeId"] = "BUILD_UPS_001" }));
+        orch.EnqueueCommand(new CommandEnvelope("nv-bld-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "ATS-001", CommandType.ORDER_PLANT_UPGRADE, new Dictionary<string, string> { ["upgradeId"] = "BUILD_ATS_001" }));
+        for (int i = 0; i < 245; i++)
+        {
+            await orch.StepTickAsync();
+            if (orch.CurrentState.PlantBessGrid.IsUpsBuilt && orch.CurrentState.PlantBessGrid.IsAtsBuilt) break;
+        }
+        orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("nv-start-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
+        await orch.StepTickAsync();
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("nv-close-ups", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "UPS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
+        orch.EnqueueCommand(new CommandEnvelope("nv-close-ats", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "ATS-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
 
         // Operator removes LOTO and closes SUB-001 -> station auxiliary bus energizes cleanly onto Grid Station Service!
         orch.EnqueueCommand(new CommandEnvelope("nv-loto-off-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("nv-close-sub", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001", CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        await orch.StepTickAsync();
         await orch.StepTickAsync();
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, orch.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "SUB-001" && a.BreakerClosed && !a.LotoLocked);

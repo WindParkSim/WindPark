@@ -1391,7 +1391,9 @@ public sealed partial class WorkFleetEmergencyEngine
 
         double maxSoc = hasExistingRacks ? racks.Max(static r => r.RackSocPct) : plant.BessSocPct;
         bool socCleared = !hasExistingRacks || racks.All(static r => r.RackSocPct <= BessRackTelemetry.ConstructionMaxSocPct + 0.01);
-        bool lotoCleared = besAsset is not null && !besAsset.BreakerClosed && besAsset.LotoLocked;
+        var besAuxAsset = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+        bool besAuxCleared = besAuxAsset is null || (!besAuxAsset.BreakerClosed && besAuxAsset.LotoLocked);
+        bool lotoCleared = besAsset is not null && !besAsset.BreakerClosed && besAsset.LotoLocked && besAuxCleared;
 
         if (socCleared && lotoCleared)
         {

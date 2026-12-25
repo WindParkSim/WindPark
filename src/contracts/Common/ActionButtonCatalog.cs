@@ -325,6 +325,16 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 "PLANT:AUX_SOURCE"),
 
+            CommandType.SET_AUX_UNIT_MODE => new(
+                $"ACTION_BTN:AUX:UNIT_MODE:{SanitizeToken(GetParam("mode", "operatingMode"), "AUTO_STANDBY")}",
+                ActionButtonKind.STATEFUL,
+                $"{scope}:UNIT_MODE"),
+
+            CommandType.SET_ATS_TRANSFER_MODE => new(
+                $"ACTION_BTN:AUX:ATS_MODE:{SanitizeToken(GetParam("mode", "transferMode"), "AUTO")}",
+                ActionButtonKind.STATEFUL,
+                "ATS-001:TRANSFER_MODE"),
+
             CommandType.START_SEQUENTIAL_RAMP_IN => new(
                 "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
                 ActionButtonKind.ONE_SHOT,

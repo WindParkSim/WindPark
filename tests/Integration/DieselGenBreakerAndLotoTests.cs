@@ -286,6 +286,7 @@ public sealed class DieselGenBreakerAndLotoTests
         var allOpenLoto = new List<ElectricalAssetState>
         {
             new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker", BreakerClosed: false, LotoLocked: true),
+            new("ATS-001", "Automatic Transfer Switch", "480 V AC / 125 V DC", "Station Aux Bus Tie", BreakerClosed: true, LotoLocked: false),
             new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true),
             new("FDR-001", "MV Collector Feeder A", "34.5 kV AC", "FDR-001", BreakerClosed: false, LotoLocked: true),
             new("FDR-002", "MV Collector Feeder B", "34.5 kV AC", "FDR-002", BreakerClosed: false, LotoLocked: true)
@@ -301,9 +302,17 @@ public sealed class DieselGenBreakerAndLotoTests
             {
                 CashBalanceUsd = 10_000_000.0,
                 SubstationTier = 1,
+                IsAtsBuilt = true,
+                IsDieselBuilt = true,
+                IsUpsBuilt = true,
+                UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                DieselOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                AtsTransferMode = AtsTransferMode.AUTO,
                 UtilityBlackoutActive = true,
                 AuxBusSource = AuxBusSource.DE_ENERGIZED,
                 UpsChargePct = 0.0,
+                UpsOutputVoltageV = 0.0,
+                AtsBusVoltageV = 0.0,
                 DieselFuelReservePct = dieselFuelPct,
                 DieselStarterBatteryVoltageV = dieselStarterBattV,
                 DieselFailedToStartLocked = dieselLocked,
@@ -333,9 +342,18 @@ public sealed class DieselGenBreakerAndLotoTests
             minutesPerTick: 1);
         Assert.DoesNotContain(orchA.CurrentState.WorkEmergency.CrewRoster ?? [], c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
 
-        // 1. Feeder breaker close remains blocked by AUX-403 while dead-bus.
+        // 1. Feeder breaker close remains blocked (LOTO-203 while locked, then AUX-403 once unlocked at 0 V dead-bus).
         orchA.EnqueueCommand(new CommandEnvelope(
-            "blk-fdr1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
+            "blk-fdr1-loto", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
+            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        var rFdrLoto = await orchA.StepTickAsync();
+        Assert.Contains(rFdrLoto.EmittedEvents, e => e.AlarmCode == "LOTO-203" && e.TargetEntityId == "FDR-001");
+        orchA.EnqueueCommand(new CommandEnvelope(
+            "rm-loto-fdr1", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
+            CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        await orchA.StepTickAsync();
+        orchA.EnqueueCommand(new CommandEnvelope(
+            "blk-fdr1", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         var rFdr = await orchA.StepTickAsync();
         Assert.Contains(rFdr.EmittedEvents, e => e.AlarmCode == "AUX-403" && e.TargetEntityId == "FDR-001");
@@ -351,20 +369,31 @@ public sealed class DieselGenBreakerAndLotoTests
         Assert.False(genA.LotoLocked);
         Assert.False(genA.BreakerClosed);
 
-        // 3. Close GEN-001 tie breaker at 0 V control power.
+        // 3. BL-133: Warm up GEN-001 with breaker OPEN via Start / Run until GEN-001-OUT-V reaches 480 V AC, then close GEN-001!
+        var startEvents = new List<EventEnvelope>();
+        orchA.EnqueueCommand(new CommandEnvelope(
+            "start-run-gen", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
+            CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
+        for (int i = 0; i < 4; i++)
+        {
+            var r = await orchA.StepTickAsync();
+            startEvents.AddRange(r.EmittedEvents);
+        }
+        Assert.Equal(480.0, orchA.CurrentState.PlantBessGrid.DieselOutputVoltageV, 1);
+
         orchA.EnqueueCommand(new CommandEnvelope(
             "close-gen", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         var rCloseGen = await orchA.StepTickAsync();
+        startEvents.AddRange(rCloseGen.EmittedEvents);
         Assert.Contains(rCloseGen.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "GEN-001");
         Assert.True(orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "GEN-001").BreakerClosed);
 
-        // 4. Start backup diesel -> spools up 3 ticks and re-energizes Station Aux Bus (AUX-102), recharging UPS.
+        // 4. Confirm Station Aux Bus energized via BACKUP_DIESEL_GENERATOR (AUX-102), recharging UPS.
         orchA.EnqueueCommand(new CommandEnvelope(
             "start-gen", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
-        var startEvents = new List<EventEnvelope>();
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 4; i++)
         {
             var r = await orchA.StepTickAsync();
             startEvents.AddRange(r.EmittedEvents);
@@ -381,14 +410,10 @@ public sealed class DieselGenBreakerAndLotoTests
             minutesPerTick: 60);
         Assert.DoesNotContain(orchB.CurrentState.WorkEmergency.CrewRoster ?? [], c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
 
-        // Remove GEN-001 LOTO and close GEN-001 breaker at 0 V.
+        // Remove GEN-001 LOTO at 0 V (breaker closes automatically after OEM service + refuel or manually once 480 V).
         orchB.EnqueueCommand(new CommandEnvelope(
             "rm-loto-b", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
             CommandType.REMOVE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
-        await orchB.StepTickAsync();
-        orchB.EnqueueCommand(new CommandEnvelope(
-            "close-gen-b", orchB.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
-            CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orchB.StepTickAsync();
 
         // Dispatch External Contractor Bulk Fuel Delivery and OEM Diesel Field Service / Jump-Start (0 plant crews).
@@ -410,13 +435,34 @@ public sealed class DieselGenBreakerAndLotoTests
             }));
 
         var eventsB = new List<EventEnvelope>();
-        for (int i = 0; i < 16; i++)
+        bool startedAfterService = false;
+        for (int i = 0; i < 22; i++)
         {
             var r = await orchB.StepTickAsync();
             eventsB.AddRange(r.EmittedEvents);
-            if (orchB.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
-                && orchB.CurrentState.PlantBessGrid.DieselFuelReservePct >= 99.0
-                && !orchB.CurrentState.PlantBessGrid.DieselFailedToStartLocked)
+            var p = orchB.CurrentState.PlantBessGrid;
+            if (!startedAfterService && p.DieselFuelReservePct >= 99.0 && !p.DieselFailedToStartLocked && p.DieselStarterBatteryVoltageV >= 25.0)
+            {
+                startedAfterService = true;
+                orchB.EnqueueCommand(new CommandEnvelope(
+                    "start-gen-b", orchB.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
+                    CommandType.SET_AUX_UNIT_MODE, new Dictionary<string, string> { ["mode"] = "START_RUN" }));
+            }
+            if (p.DieselOutputVoltageV >= 400.0 && !p.ElectricalAssets!.Single(a => a.AssetId == "GEN-001").BreakerClosed)
+            {
+                orchB.EnqueueCommand(new CommandEnvelope(
+                    "close-gen-b", orchB.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "GEN-001",
+                    CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+            }
+            if (p.ElectricalAssets!.Single(a => a.AssetId == "GEN-001").BreakerClosed && p.AuxBusSource == AuxBusSource.DE_ENERGIZED)
+            {
+                orchB.EnqueueCommand(new CommandEnvelope(
+                    "aux-gen-b", orchB.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+                    CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
+            }
+            if (p.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                && p.DieselFuelReservePct >= 99.0
+                && !p.DieselFailedToStartLocked)
             {
                 break;
             }

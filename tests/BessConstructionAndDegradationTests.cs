@@ -102,10 +102,12 @@ public sealed class BessConstructionAndDegradationTests
         Assert.Equal(WorkOrderStatus.WAITING_OFFLINE_WINDOW, phase1.Status);
         Assert.Equal(WorkOrderStatus.QUEUED, phase2.Status);
 
-        // Engage BES-001 Isolation + LOTO while SoC is STILL 70% (> 45%) -> build MUST remain held!
+        // Engage BES-001 + dedicated BES-AUX Isolation + LOTO while SoC is STILL 70% (> 45%) -> build MUST remain held!
         orch.EnqueueCommand(new CommandEnvelope("iso-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("iso-aux-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         orch.EnqueueCommand(new CommandEnvelope("loto-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        orch.EnqueueCommand(new CommandEnvelope("loto-aux-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         await orch.StepTickAsync();
 
@@ -392,8 +394,10 @@ public sealed class BessConstructionAndDegradationTests
         await using var neSession = new WindPark.Adapters.Session.SimulationSessionHost("Nebraska Test", neOrch);
 
         neSession.SubmitCommand(new CommandEnvelope("iso-s5", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
+        neSession.SubmitCommand(new CommandEnvelope("iso-aux-s5", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await neSession.StepOnceAsync();
         neSession.SubmitCommand(new CommandEnvelope("loto-s5", neSession.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
+        neSession.SubmitCommand(new CommandEnvelope("loto-aux-s5", neSession.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-AUX", CommandType.ENGAGE_ELECTRICAL_LOTO, new Dictionary<string, string>()));
         neSession.SubmitCommand(new CommandEnvelope("ord-s5", neSession.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "BES-001", CommandType.ORDER_NEW_BESS_RACK, new Dictionary<string, string>()));
         var neSnap = neSession.CurrentSnapshot;
         for (int i = 0; i < 76; i++)

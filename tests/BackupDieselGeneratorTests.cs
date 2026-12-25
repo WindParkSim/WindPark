@@ -36,6 +36,11 @@ public sealed class BackupDieselGeneratorTests
             var bundle = MapPresetLoader.LoadMap(dataDir, id);
             var world = MapPresetLoader.CreateInitialWorld(bundle);
             double fuel = world.PlantBessGrid.DieselFuelReservePct;
+            if (!world.PlantBessGrid.IsDieselBuilt)
+            {
+                Assert.Equal(0.0, fuel);
+                continue;
+            }
             Assert.InRange(fuel, 1.0, 100.0);
             Assert.False(seenFuelLevels.ContainsKey(fuel), $"Map '{id}' duplicates starting diesel fuel {fuel}% with '{seenFuelLevels.GetValueOrDefault(fuel)}'.");
             seenFuelLevels[fuel] = id;

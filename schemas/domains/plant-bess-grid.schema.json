@@ -163,7 +163,17 @@
         "dieselStarterBatteryVoltageV": { "type": "number", "minimum": 0, "maximum": 32, "description": "24 V DC backup diesel starting battery voltage (drops on cranking, recharges while running, decays slowly when idle; fails to start below 21.0 V; zero automatic OEM SCADA alarm, BL-116)." },
         "dieselAtsAutoStarted": { "type": "boolean", "default": false, "description": "True when Substation ATS automatically started the backup diesel during an outage so ATS auto-retransfers to GRID_STATION_SERVICE once 138 kV power and SUB-001 stabilize." },
         "dieselAtsRetransferTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS grid-stabilization window before automatically shutting down an ATS-started diesel generator." },
-        "dieselAtsStartDelayTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS engine-start confirmation window while 125 V UPS bridges the auxiliary bus before ATS cranks the backup diesel generator." }
+        "dieselAtsStartDelayTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS engine-start confirmation window while 125 V UPS bridges the auxiliary bus before ATS cranks the backup diesel generator." },
+        "isUpsBuilt": { "type": "boolean", "default": true, "description": "True once the Station Emergency UPS (UPS-001) has been commissioned (false on greenfield Tier 0 maps until built)." },
+        "isAtsBuilt": { "type": "boolean", "default": true, "description": "True once the Automatic Transfer Switch (ATS-001) has been commissioned (false on greenfield Tier 0 maps until built)." },
+        "isDieselBuilt": { "type": "boolean", "default": true, "description": "True once the Backup Diesel Generator (GEN-001) has been commissioned (false on greenfield Tier 0 maps until built)." },
+        "upsOperatingMode": { "type": "string", "enum": ["IDLE_OFF", "AUTO_STANDBY", "START_RUN"], "default": "AUTO_STANDBY", "description": "Symmetric 3-mode operating control for UPS-001 (BL-133)." },
+        "dieselOperatingMode": { "type": "string", "enum": ["IDLE_OFF", "AUTO_STANDBY", "START_RUN"], "default": "AUTO_STANDBY", "description": "Symmetric 3-mode operating control for GEN-001 (BL-133)." },
+        "atsTransferMode": { "type": "string", "enum": ["AUTO", "MANUAL_GRID", "MANUAL_DIESEL", "MANUAL_BESS", "MANUAL_UPS", "MANUAL_OFF"], "default": "AUTO", "description": "ATS-001 source transfer mode selector (BL-133)." },
+        "upsEnergizeTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining ticks for UPS-001 inverter output voltage stabilization after commanding START_RUN." },
+        "upsOutputVoltageV": { "type": "number", "minimum": 0, "default": 125.0, "description": "Live UPS-001 125 V DC output bus voltage reading (backing sensor UPS-001-OUT-V)." },
+        "dieselOutputVoltageV": { "type": "number", "minimum": 0, "default": 0.0, "description": "Live GEN-001 480 V AC generator output voltage reading (backing sensor GEN-001-OUT-V)." },
+        "atsBusVoltageV": { "type": "number", "minimum": 0, "default": 480.0, "description": "Live ATS-001 station auxiliary output bus voltage reading (backing sensor ATS-001-BUS-V)." }
       }
     },
     "feeders": {

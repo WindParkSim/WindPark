@@ -951,11 +951,14 @@ public static class DispatchPricingPolicy
 
     public static IReadOnlyList<ElectricalAssetState> CreateDefaultElectricalAssets() =>
     [
-        new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks"),
-        new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
-        new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002"),
+        new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker"),
+        new("ATS-001", "Automatic Transfer Switch", "480 V AC / 125 V DC", "Station Aux Bus Tie"),
+        new("UPS-001", "Station Emergency UPS", "125 V DC", "DC Bank & Charger"),
         new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset"),
-        new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker")
+        new("BES-001", "BESS Main Power Breaker", "34.5 kV AC", "LFP Yard Grid Tie"),
+        new("BES-AUX", "BESS-to-ATS Aux Isolator", "480 V AC", "Prevents ATS Back-Feed During LOTO"),
+        new("FDR-001", "MV Collector Feeder A (South Line)", "34.5 kV AC", "FDR-001"),
+        new("FDR-002", "MV Collector Feeder B (North Line)", "34.5 kV AC", "FDR-002")
     ];
 }
 

@@ -113,7 +113,10 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        if (world.PlantBessGrid.HasPlantUpgrade(spec.Id))
+        if (world.PlantBessGrid.HasPlantUpgrade(spec.Id)
+            || (string.Equals(spec.Id, "BUILD_UPS_001", StringComparison.OrdinalIgnoreCase) && world.PlantBessGrid.IsUpsBuilt)
+            || (string.Equals(spec.Id, "BUILD_ATS_001", StringComparison.OrdinalIgnoreCase) && world.PlantBessGrid.IsAtsBuilt)
+            || (string.Equals(spec.Id, "BUILD_GEN_001", StringComparison.OrdinalIgnoreCase) && world.PlantBessGrid.IsDieselBuilt))
         {
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
@@ -134,6 +137,30 @@ public sealed partial class WorkFleetEmergencyEngine
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
                 $"{displayName} requires Substation Tier {spec.MinSubstationTier}."));
+            return;
+        }
+
+        if (spec.RequiresUps && !world.PlantBessGrid.IsUpsBuilt)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                $"{displayName} requires UPS-001 to be built first."));
+            return;
+        }
+
+        if (spec.RequiresAts && !world.PlantBessGrid.IsAtsBuilt)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                $"{displayName} requires ATS-001 to be built first."));
+            return;
+        }
+
+        if (spec.RequiresDiesel && !world.PlantBessGrid.IsDieselBuilt)
+        {
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED,
+                $"{displayName} requires GEN-001 to be built first."));
             return;
         }
 
@@ -179,7 +206,9 @@ public sealed partial class WorkFleetEmergencyEngine
         string targetEntityId = ResolveUpgradeTargetEntityId(spec);
         bool requiresLoto = spec.LotoGateKind is UpgradeLotoGateKind.SUB_LOTO
             or UpgradeLotoGateKind.BESS_LOTO
-            or UpgradeLotoGateKind.GEN_LOTO;
+            or UpgradeLotoGateKind.GEN_LOTO
+            or UpgradeLotoGateKind.UPS_LOTO
+            or UpgradeLotoGateKind.ATS_LOTO;
 
         RegisterWorkOrder(
             orders,
@@ -456,17 +485,35 @@ public sealed partial class WorkFleetEmergencyEngine
             bool ready = sub is not null && !sub.BreakerClosed && sub.LotoLocked;
             return ready ? null : "Awaiting SUB-001 Breaker Open + Electrical LOTO.";
         }
-        if (gateKind == UpgradeLotoGateKind.BESS_LOTO)
+        if (gateKind is UpgradeLotoGateKind.BESS_LOTO or UpgradeLotoGateKind.BESS_SOC_AND_LOTO)
         {
             var bes = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
-            bool ready = bes is not null && !bes.BreakerClosed && bes.LotoLocked;
-            return ready ? null : "Awaiting BES-001 Isolation + Electrical LOTO.";
+            var besAux = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+            bool besReady = bes is not null && !bes.BreakerClosed && bes.LotoLocked;
+            bool auxReady = besAux is null || (!besAux.BreakerClosed && besAux.LotoLocked);
+            return (besReady && auxReady)
+                ? null
+                : (!besReady
+                    ? "Awaiting BES-001 Isolation + Electrical LOTO."
+                    : "Awaiting BES-AUX 480 V Isolator Open + Electrical LOTO (zero ATS back-feed).");
         }
         if (gateKind == UpgradeLotoGateKind.GEN_LOTO)
         {
             var gen = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
             bool ready = gen is not null && !gen.BreakerClosed && gen.LotoLocked;
             return ready ? null : "Awaiting GEN-001 Breaker Open + Electrical LOTO.";
+        }
+        if (gateKind == UpgradeLotoGateKind.UPS_LOTO)
+        {
+            var ups = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
+            bool ready = ups is not null && !ups.BreakerClosed && ups.LotoLocked;
+            return ready ? null : "Awaiting UPS-001 Breaker Open + Electrical LOTO.";
+        }
+        if (gateKind == UpgradeLotoGateKind.ATS_LOTO)
+        {
+            var ats = electricalAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase));
+            bool ready = ats is not null && !ats.BreakerClosed && ats.LotoLocked;
+            return ready ? null : "Awaiting ATS-001 Breaker Open + Electrical LOTO.";
         }
         return null;
     }
@@ -572,6 +619,14 @@ public sealed partial class WorkFleetEmergencyEngine
         if (spec.Scope.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
         {
             return "GEN-001";
+        }
+        if (spec.Scope.StartsWith("UPS-", StringComparison.OrdinalIgnoreCase))
+        {
+            return "UPS-001";
+        }
+        if (spec.Scope.StartsWith("ATS-", StringComparison.OrdinalIgnoreCase))
+        {
+            return "ATS-001";
         }
         return spec.SysTab switch
         {
