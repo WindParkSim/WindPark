@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
@@ -73,22 +73,22 @@ public sealed record PlantControllerDetailItem(
 public sealed partial class BessGridControlViewModel : ObservableBase
 {
     private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush LotoBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
-    private static readonly Brush BrightTextBrush = Freeze(Color.FromRgb(248, 250, 252));
-    private static readonly Brush LotoRowBgBrush = Freeze(Color.FromRgb(23, 27, 33));
-    private static readonly Brush FaultRowBgBrush = Freeze(Color.FromRgb(33, 19, 23));
-    private static readonly Brush WarnRowBgBrush = Freeze(Color.FromRgb(30, 26, 18));
-    private static readonly Brush DefaultRowBgBrush = Freeze(Color.FromRgb(15, 23, 34));
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush InfoBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush LotoBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextMuted;
+    private static Brush BrightTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush LotoRowBgBrush => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush FaultRowBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush WarnRowBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush DefaultRowBgBrush => ScadaThemeManager.CurrentPalette.BgWell;
     private static Brush NeutralRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
-    private static readonly Brush LampOffFillBrush = Freeze(Color.FromRgb(35, 48, 64));
-    private static readonly Brush LampOffBorderBrush = Freeze(Color.FromRgb(75, 99, 126));
-    private static readonly Brush LampOnBorderBrush = Freeze(Color.FromRgb(153, 246, 228));
-    private static readonly Brush LampFaultBorderBrush = Freeze(Color.FromRgb(253, 230, 138));
-    private static readonly Brush HighlightBorderBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static Brush LampOffFillBrush => ScadaThemeManager.CurrentPalette.BgBtn;
+    private static Brush LampOffBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush LampOnBorderBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush LampFaultBorderBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush HighlightBorderBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
 
     private readonly ISimulationSessionHost _session;
     private readonly Dictionary<string, (bool TargetClosed, long IssuedTick)> _pendingBreakerTargets = new(StringComparer.OrdinalIgnoreCase);

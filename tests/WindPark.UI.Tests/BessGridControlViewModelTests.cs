@@ -667,8 +667,8 @@ public sealed class BessGridControlViewModelTests
             ((System.Windows.Media.SolidColorBrush)b).Color;
 
         var teal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentNominal.Color;
-        var amber = System.Windows.Media.Color.FromRgb(245, 158, 11);
-        var red = System.Windows.Media.Color.FromRgb(244, 63, 94);
+        var amber = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentWarn.Color;
+        var red = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentCrit.Color;
 
         // Good (> 22.2 V) -> Green
         var goodSnap = session.CurrentSnapshot with

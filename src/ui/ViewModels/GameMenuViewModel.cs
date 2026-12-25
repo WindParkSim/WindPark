@@ -1,8 +1,10 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Persistence;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -36,12 +38,12 @@ public sealed record SaveSlotCardItem(
 
 public sealed class GameMenuViewModel : ObservableBase
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush NominalBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush ActiveBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush ActiveBg = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush MutedBrush = Freeze(Color.FromRgb(148, 163, 184));
-    private static readonly Brush NeutralBg = Freeze(Color.FromRgb(22, 32, 44));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush NominalBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush ActiveBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush ActiveBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
+    private static Brush NeutralBg => ScadaThemeManager.CurrentPalette.BgToolbar;
 
     private readonly SaveSlotRepository _repository;
     private readonly string? _activeSlotId;

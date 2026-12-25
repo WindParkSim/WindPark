@@ -276,4 +276,71 @@ public sealed class FlatHmiStage4And5Tests
             }
         });
     }
+
+    [Fact]
+    public void Stage4_SubWindows_DualTheme_RenderCleanly_AndCapturePngs()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE45_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            var session = CreateLiveSession();
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            try
+            {
+                string turId = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+
+                void CheckPair(string label, Func<Window> factory)
+                {
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    var wDark = factory();
+                    try
+                    {
+                        var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(wDark, Out($"stage4-{label}-dark.png"));
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, $"Stage4 {label} Dark");
+                    }
+                    finally
+                    {
+                        wDark.Close();
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        var wLight = factory();
+                        try
+                        {
+                            WpfVisualCaptureHelper.ShowAndCaptureWindow(wLight, Out($"stage4-{label}-light.png"));
+                        }
+                        finally
+                        {
+                            wLight.Close();
+                        }
+                    }
+                }
+
+                CheckPair("turbine-detail", () => new TurbineDetailWindow(session, turId));
+                CheckPair("bess-switchyard", () => new BessGridControlWindow(session));
+                CheckPair("dispatch", () => new DispatchOrderWindow(session, new DispatchPrepopulateRequest(DispatchResourceType.PLANT_WORKFORCE, turId)));
+                CheckPair("construction", () => new FarmExpansionWindow(session));
+                CheckPair("dashboards", () => new PlantDashboardsWindow(session));
+                CheckPair("crew-status", () => new CrewResourceStatusWindow(session));
+                CheckPair("settings", () => new SettingsWindow(audio, initialSectionId: "plant", activeSession: session));
+                CheckPair("confirm", () => new ConfirmActionDialog(
+                    title: "CONFIRM SUPERVISORY COMMAND",
+                    targetLine: $"ENGAGE LOTO ISOLATION  ->  {turId}",
+                    impactSummary: $"Engage mechanical & electrical Lock-Out / Tag-Out on {turId}. Turbine will remain parked until cleared.",
+                    isHighRisk: true));
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

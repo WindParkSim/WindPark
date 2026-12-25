@@ -186,7 +186,7 @@
                         <Grid Grid.Row="1" Grid.Column="1" Margin="0,0,0,2">
                             <Button x:Name="WP_STICKY_CTRL_BTN"
                                     Style="{StaticResource StickyEntityLinkButtonStyle}"
-                                    Foreground="{x:Static theme:ScadaAlarmPalette.ControllerLinkBrush}"
+                                    Foreground="{DynamicResource ScadaControllerLinkBrush}"
                                     Click="ControllerLinkButton_Click" />
                             <TextBlock x:Name="WP_STICKY_CTRL_TEXT"
                                        FontFamily="Consolas"

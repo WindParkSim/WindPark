@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
@@ -26,19 +26,19 @@ public sealed record CrewJobHistoryRowItem(
 
 public sealed class CrewDetailViewModel : ObservableBase
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush NominalBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush WorkingBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush WorkingBg = Freeze(Color.FromRgb(15, 41, 66));
-    private static readonly Brush EmergencyBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush EmergencyBg = Freeze(Color.FromRgb(74, 17, 29));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush WarningBg = Freeze(Color.FromRgb(54, 42, 12));
-    private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush GreyBg = Freeze(Color.FromRgb(38, 46, 58));
-    private static readonly Brush NeutralBorder = Freeze(Color.FromRgb(38, 52, 69));
-    private static readonly Brush PrimaryTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush MutedTextBrush = Freeze(Color.FromRgb(139, 158, 176));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush NominalBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush WorkingBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush WorkingBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
+    private static Brush EmergencyBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush EmergencyBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush WarningBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush GreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush GreyBg => ScadaThemeManager.CurrentPalette.AccentLotoBg;
+    private static Brush NeutralBorder => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush PrimaryTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush MutedTextBrush => ScadaThemeManager.CurrentPalette.TextMuted;
 
     private readonly ISimulationSessionHost _session;
     private readonly string _crewId;

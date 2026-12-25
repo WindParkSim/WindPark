@@ -1,4 +1,4 @@
-<Window x:Class="WindPark.UI.FarmExpansionWindow"
+﻿<Window x:Class="WindPark.UI.FarmExpansionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
@@ -9,16 +9,17 @@
         MinWidth="1120"
         MinHeight="720"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-EXP-WINDOW] Unified Plant Construction, Infrastructure &amp; Upgrades Console">
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-EXP-WINDOW] Unified Plant Construction, Infrastructure &amp; Upgrades Console"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
 
     <Window.Resources>
         <Style x:Key="SystemTabButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
-            <Setter Property="Background" Value="#111923" />
-            <Setter Property="BorderBrush" Value="#263445" />
+            <Setter Property="Background" Value="{DynamicResource ScadaTableHdrBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMinorBrush}" />
             <Setter Property="BorderThickness" Value="1,1,1,0" />
-            <Setter Property="Foreground" Value="#8B9EB0" />
+            <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
             <Setter Property="Padding" Value="12,7" />
             <Setter Property="Margin" Value="0,0,3,0" />
             <Setter Property="FontSize" Value="11.5" />
@@ -33,18 +34,18 @@
             <Setter Property="Margin" Value="0,0,5,0" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                    <Setter Property="Background" Value="#164E56" />
-                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                    <Setter Property="Foreground" Value="#FFFFFF" />
+                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="WoTagButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1B2838" />
-            <Setter Property="BorderBrush" Value="#3B526B" />
+            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#38BDF8" />
+            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontSize" Value="10.5" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -53,14 +54,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#273A50" />
-                                <Setter Property="BorderBrush" Value="#60A5FA" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -86,7 +87,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3"
+                                CornerRadius="0"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
@@ -99,9 +100,9 @@
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsEnabled" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="PinBd" Property="Background" Value="#0F2942" />
-                                <Setter TargetName="PinBd" Property="BorderBrush" Value="#38BDF8" />
-                                <Setter Property="Foreground" Value="#38BDF8" />
+                                <Setter TargetName="PinBd" Property="Background" Value="{DynamicResource ScadaInfoBgBrush}" />
+                                <Setter TargetName="PinBd" Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -112,7 +113,7 @@
         <!-- Clean dark ControlTemplate for clickable Matrix Retrofit Column Headers -->
         <Style x:Key="MatrixHeaderButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#E6EDF3" />
+            <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontSize" Value="10.5" />
@@ -123,13 +124,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="HdrBd" Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="HdrBd" Background="{TemplateBinding Background}" CornerRadius="0" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="HdrBd" Property="Background" Value="#0F2942" />
-                                <Setter Property="Foreground" Value="#38BDF8" />
+                                <Setter TargetName="HdrBd" Property="Background" Value="{DynamicResource ScadaInfoBgBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -153,6 +154,9 @@
         </Style>
     </Window.Resources>
 
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" WalkthroughSurfaceId="farm-expansion" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -175,14 +179,14 @@
                 </StackPanel>
 
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="PLANT CONSTRUCTION, INFRASTRUCTURE &amp; CAPABILITY MATRIX" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                    <TextBlock Text="PLANT CONSTRUCTION, INFRASTRUCTURE &amp; CAPABILITY MATRIX" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                        <TextBlock Text="Nameplate: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                        <TextBlock Text="{Binding HeroNameplateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" Typography.NumeralAlignment="Tabular" />
-                        <TextBlock Text="  •  Fleet Retrofit Coverage: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                        <TextBlock Text="{Binding HeroRetrofitCoverageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
-                        <TextBlock Text="  •  On-Site Crews: " FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                        <TextBlock Text="{Binding HeroCrewsDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E6EDF3" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="Nameplate: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroNameplateDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="  •  Fleet Retrofit Coverage: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroRetrofitCoverageDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="  •  On-Site Crews: " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
+                        <TextBlock Text="{Binding HeroCrewsDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                 </StackPanel>
             </DockPanel>
@@ -193,22 +197,22 @@
                      debug:DebugTag.Info="[WP-EXP-KPI-STRIP] Substation Tier, Pads/BESS, Active Builds/HQ &amp; Capital KPI Ribbon">
             <Border Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding KpiSubstationBorder}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="SUBSTATION TIER" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="SUBSTATION TIER" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                     <TextBlock Text="{Binding KpiSubstationTitle}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding KpiSubstationBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
                     <StackPanel Orientation="Horizontal">
-                        <Border Background="{Binding Tier1BadgeBg}" BorderBrush="{Binding Tier1BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                        <Border Background="{Binding Tier1BadgeBg}" BorderBrush="{Binding Tier1BadgeBorder}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                             <TextBlock Text="T1" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier1BadgeFg}" />
                         </Border>
-                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
-                        <Border Background="{Binding Tier2BadgeBg}" BorderBrush="{Binding Tier2BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier2BadgeBg}" BorderBrush="{Binding Tier2BadgeBorder}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                             <TextBlock Text="T2" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier2BadgeFg}" />
                         </Border>
-                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
-                        <Border Background="{Binding Tier3BadgeBg}" BorderBrush="{Binding Tier3BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier3BadgeBg}" BorderBrush="{Binding Tier3BadgeBorder}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                             <TextBlock Text="T3" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier3BadgeFg}" />
                         </Border>
-                        <TextBlock Text="→" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
-                        <Border Background="{Binding Tier4BadgeBg}" BorderBrush="{Binding Tier4BadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,1">
+                        <TextBlock Text="→" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="3,0" VerticalAlignment="Center" />
+                        <Border Background="{Binding Tier4BadgeBg}" BorderBrush="{Binding Tier4BadgeBorder}" BorderThickness="1" CornerRadius="0" Padding="5,1">
                             <TextBlock Text="T4" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Tier4BadgeFg}" />
                         </Border>
                     </StackPanel>
@@ -217,25 +221,25 @@
 
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="PADS &amp; BESS BUILD-OUT" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding KpiPadsBessValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
-                    <TextBlock Text="{Binding KpiTierCapsSubline}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="PADS &amp; BESS BUILD-OUT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                    <TextBlock Text="{Binding KpiPadsBessValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="{Binding KpiTierCapsSubline}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource ScadaCardBorderStyle}" BorderBrush="{Binding KpiActiveBuildsBorder}" Padding="11,8" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="ACTIVE BUILDS &amp; HQ STAFF" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="ACTIVE BUILDS &amp; HQ STAFF" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                     <TextBlock Text="{Binding KpiActiveBuildsValue}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding KpiActiveBuildsBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
-                    <TextBlock Text="{Binding KpiHqUpgradesSubline}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding KpiHqUpgradesSubline}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource ScadaCardBorderStyle}" Padding="11,8">
                 <StackPanel>
-                    <TextBlock Text="AVAILABLE CAPITAL (CASH)" FontSize="10" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                    <TextBlock Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="#38BDF8" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
-                    <TextBlock Text="Planned Window CapEx Funding" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                    <TextBlock Text="AVAILABLE CAPITAL (CASH)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                    <TextBlock Text="{Binding CashBalanceDisplay}" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" Margin="0,2,0,3" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="Planned Window CapEx Funding" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -255,13 +259,13 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasActiveProjectHolds}" Value="True">
-                                    <Setter Property="BorderBrush" Value="#F59E0B" />
-                                    <Setter Property="Foreground" Value="#FCD34D" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaWarningBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaWarningBrush}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding IsActiveTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -273,9 +277,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsTurbinesTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -287,9 +291,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsSubstationTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -301,9 +305,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsBessTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -315,9 +319,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsWorkforceTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -329,9 +333,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsPlantTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -343,9 +347,9 @@
                         <Style TargetType="Button" BasedOn="{StaticResource SystemTabButtonStyle}">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsHqTab}" Value="True">
-                                    <Setter Property="Background" Value="#164E56" />
-                                    <Setter Property="BorderBrush" Value="#2DD4BF" />
-                                    <Setter Property="Foreground" Value="#FFFFFF" />
+                                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -354,7 +358,7 @@
             </StackPanel>
 
             <!-- Unified Tab Content Container -->
-            <Border x:Name="WP_EXP_TAB_CONTENT" Grid.Row="1" Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="0,4,4,4"
+            <Border x:Name="WP_EXP_TAB_CONTENT" Grid.Row="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0"
                     debug:DebugTag.Info="[WP-EXP-TAB-CONTENT] Active System Tab Capability Surface">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -364,12 +368,12 @@
                     </Grid.RowDefinitions>
 
                     <!-- Tab Banner Bar -->
-                    <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="11,8">
+                    <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,0,0,1" Padding="11,8">
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                    <Border Visibility="{Binding PlantAccessBadgeVisibility}" Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding PlantAccessBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" />
+                                    <Border Visibility="{Binding PlantAccessBadgeVisibility}" Background="{DynamicResource ScadaInfoBgBrush}" BorderBrush="{DynamicResource ScadaInfoAccentBrush}" BorderThickness="1" CornerRadius="0" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding PlantAccessBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
                                     </Border>
                                     <Button x:Name="WP_EXP_PRIMARY_TAB_BTN"
                                             Content="{Binding PrimaryTabActionLabel}"
@@ -392,29 +396,29 @@
                                 </StackPanel>
 
                                 <StackPanel>
-                                    <TextBlock Text="{Binding TabBannerTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                                    <TextBlock Text="{Binding TabBannerHint}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,1,0,0" />
+                                    <TextBlock Text="{Binding TabBannerTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                    <TextBlock Text="{Binding TabBannerHint}" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,1,0,0" />
                                 </StackPanel>
                             </DockPanel>
 
                             <!-- Turbines Legend Row -->
                             <DockPanel Visibility="{Binding TurbinesMatrixVisibility}" Margin="0,6,0,0">
-                                <TextBlock Text="{Binding TurbinesDimensionsSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" DockPanel.Dock="Right" />
+                                <TextBlock Text="{Binding TurbinesDimensionsSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" DockPanel.Dock="Right" />
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="● " FontFamily="Consolas" FontSize="10.5" Foreground="#2DD4BF" />
-                                    <TextBlock Text="Installed   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
-                                    <TextBlock Text="◆ " FontFamily="Consolas" FontSize="10.5" Foreground="#38BDF8" />
-                                    <TextBlock Text="OEM Stock   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
-                                    <TextBlock Text="◐ " FontFamily="Consolas" FontSize="10.5" Foreground="#F59E0B" />
-                                    <TextBlock Text="In Progress   " FontFamily="Consolas" FontSize="10.5" Foreground="#CBD5E1" />
-                                    <TextBlock Text="· " FontFamily="Consolas" FontSize="10.5" Foreground="#8B9EB0" />
-                                    <TextBlock Text="Click Pin to Order   T2 Locked • -- N/A" FontFamily="Consolas" FontSize="10.5" Foreground="#8B9EB0" />
+                                    <TextBlock Text="● " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                    <TextBlock Text="Installed   " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                    <TextBlock Text="◆ " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
+                                    <TextBlock Text="OEM Stock   " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                    <TextBlock Text="◐ " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaWarningBrush}" />
+                                    <TextBlock Text="In Progress   " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                    <TextBlock Text="· " FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                    <TextBlock Text="Click Pin to Order   T2 Locked • -- N/A" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 </StackPanel>
                             </DockPanel>
 
                             <!-- Sub-Group Filter Chips Row (for System Card Tabs) -->
                             <DockPanel Visibility="{Binding SubGroupStripVisibility}" Margin="0,6,0,0">
-                                <TextBlock Text="{Binding TabInstalledCountSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TabInstalledCountSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" DockPanel.Dock="Right" VerticalAlignment="Center" />
                                 <ItemsControl ItemsSource="{Binding SubGroupChips}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -435,7 +439,7 @@
                     </Border>
 
                     <!-- BESS Sequential Rack Bay Ribbon (Tab 3 only) -->
-                    <Border Grid.Row="1" Visibility="{Binding BessRibbonVisibility}" Background="#0F1722" BorderBrush="#223042" BorderThickness="0,0,0,1" Padding="12,8">
+                    <Border Grid.Row="1" Visibility="{Binding BessRibbonVisibility}" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="0,0,0,1" Padding="12,8">
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding BessRackChips}">
                                 <ItemsControl.ItemsPanel>
@@ -446,7 +450,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Button Click="BessRackChip_Click" Tag="{Binding IsClickable}" Style="{StaticResource FlatCardButtonStyle}" Margin="0,0,6,0" Opacity="{Binding Opacity}">
-                                            <Border MinWidth="118" Background="{Binding Bg}" BorderBrush="{Binding Border}" BorderThickness="1" CornerRadius="4" Padding="8,5">
+                                            <Border MinWidth="118" Background="{Binding Bg}" BorderBrush="{Binding Border}" BorderThickness="1" CornerRadius="0" Padding="8,5">
                                                 <StackPanel>
                                                     <DockPanel>
                                                         <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding LabelFg}" />
@@ -473,9 +477,9 @@
                                   GridLinesVisibility="All"
                                   HorizontalGridLinesBrush="#223042"
                                   VerticalGridLinesBrush="#1C2735"
-                                  Background="#0E151E"
-                                  RowBackground="#131B24"
-                                  AlternatingRowBackground="#17202B"
+                                  Background="{DynamicResource ScadaWellBrush}"
+                                  RowBackground="{DynamicResource ScadaPanelBrush}"
+                                  AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                   AlternationCount="2"
                                   BorderThickness="0"
                                   RowHeight="30"
@@ -490,7 +494,7 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
                                             <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Foreground" Value="#2DD4BF" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ScadaNominalBrush}" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                             <Setter Property="Padding" Value="8,0" />
                                         </Style>
@@ -500,7 +504,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding ModelName}" ToolTip="{Binding ModelToolTip}"
-                                                       Foreground="#E6EDF3" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource ScadaTextBrush}" FontSize="11.5" TextTrimming="CharacterEllipsis"
                                                        VerticalAlignment="Center" Padding="8,0" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -509,8 +513,8 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding CoverageCoveredText}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" Foreground="#2DD4BF" />
-                                                <TextBlock Text="{Binding CoverageTotalText}" FontFamily="Consolas" FontSize="11" Foreground="#8B9EB0" />
+                                                <TextBlock Text="{Binding CoverageCoveredText}" FontFamily="Consolas" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                                <TextBlock Text="{Binding CoverageTotalText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -520,7 +524,7 @@
 
                         <TextBlock Text="No turbines commissioned yet. Build Tier 1 Substation, then order your first turbine pad."
                                    Visibility="{Binding EmptyTurbinesNoticeVisibility}"
-                                   Foreground="{StaticResource ScadaMutedBrush}" FontSize="12"
+                                   Foreground="{DynamicResource ScadaMutedBrush}" FontSize="12"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
 
@@ -534,18 +538,18 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{Binding CardBg}" BorderBrush="{Binding CardBorder}" BorderThickness="1" CornerRadius="5" Padding="12,10" Margin="0,0,9,9">
+                                    <Border Background="{Binding CardBg}" BorderBrush="{Binding CardBorder}" BorderThickness="1" CornerRadius="0" Padding="12,10" Margin="0,0,9,9">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Bottom" BorderBrush="#223042" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,6,0,0">
+                                            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource ScadaRowHoverBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,6,0,0">
                                                 <DockPanel>
                                                     <Button Content="{Binding ButtonLabel}" IsEnabled="{Binding CanOrder}" ToolTip="{Binding ButtonToolTip}"
                                                             Tag="{Binding UpgradeId}" Click="OrderCardUpgradeButton_Click"
                                                             Style="{StaticResource ScadaButtonStyle}" FontSize="11" Padding="11,5" DockPanel.Dock="Right" VerticalAlignment="Center" />
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding CapexLabel}" FontSize="9.5" FontWeight="Bold" Foreground="#8B9EB0" />
+                                                        <TextBlock Text="{Binding CapexLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                         <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding CapexDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="#38BDF8" Typography.NumeralAlignment="Tabular" />
-                                                            <TextBlock Text="{Binding DurationDisplay}" FontFamily="Consolas" FontSize="10" Foreground="#8B9EB0" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                                            <TextBlock Text="{Binding CapexDisplay}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" Typography.NumeralAlignment="Tabular" />
+                                                            <TextBlock Text="{Binding DurationDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="5,0,0,0" />
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </DockPanel>
@@ -554,31 +558,31 @@
                                             <StackPanel>
                                                 <DockPanel Margin="0,0,0,5">
                                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                                                        <Border Background="#0F2942" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="3" Padding="6,1" Margin="0,0,5,0">
-                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#38BDF8" />
+                                                        <Border Background="{DynamicResource ScadaInfoBgBrush}" BorderBrush="{DynamicResource ScadaInfoAccentBrush}" BorderThickness="1" CornerRadius="0" Padding="6,1" Margin="0,0,5,0">
+                                                            <TextBlock Text="{Binding Code}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" />
                                                         </Border>
-                                                        <Border Background="#0E151E" BorderBrush="#33465C" BorderThickness="1" CornerRadius="3" Padding="6,1">
-                                                            <TextBlock Text="{Binding Scope}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" />
+                                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,1">
+                                                            <TextBlock Text="{Binding Scope}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
                                                         </Border>
                                                     </StackPanel>
-                                                    <Border Background="{Binding StatusBg}" BorderBrush="{Binding StatusBorder}" BorderThickness="1" CornerRadius="3" Padding="6,1" HorizontalAlignment="Right">
+                                                    <Border Background="{Binding StatusBg}" BorderBrush="{Binding StatusBorder}" BorderThickness="1" CornerRadius="0" Padding="6,1" HorizontalAlignment="Right">
                                                         <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding StatusFg}" />
                                                     </Border>
                                                 </DockPanel>
 
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                                <TextBlock Text="{Binding Effect}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,0,0,5" />
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                <TextBlock Text="{Binding Effect}" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,5" />
 
                                                 <ItemsControl ItemsSource="{Binding Perks}" Margin="2,0,0,4">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <TextBlock Text="{Binding StringFormat=• {0}}" FontSize="11" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,2" />
+                                                            <TextBlock Text="{Binding StringFormat=• {0}}" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,2" />
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
 
                                                 <TextBlock Text="{Binding OtSensorNote, StringFormat=OT: {0}}" Visibility="{Binding OtSensorVisibility}"
-                                                           FontFamily="Consolas" FontSize="10" Foreground="#2DD4BF" TextWrapping="Wrap" />
+                                                           FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaNominalBrush}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
@@ -596,9 +600,9 @@
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
                                   HorizontalGridLinesBrush="#223042"
-                                  Background="#0E151E"
-                                  RowBackground="#131B24"
-                                  AlternatingRowBackground="#17202B"
+                                  Background="{DynamicResource ScadaWellBrush}"
+                                  RowBackground="{DynamicResource ScadaPanelBrush}"
+                                  AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                   AlternationCount="2"
                                   BorderThickness="0"
                                   RowHeight="42"
@@ -619,7 +623,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontWeight" Value="SemiBold" />
-                                            <Setter Property="Foreground" Value="#F8FAFC" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                             <Setter Property="Padding" Value="4,0" />
@@ -630,7 +634,7 @@
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
-                                            <Setter Property="Foreground" Value="#CBD5E1" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ScadaSecondaryTextBrush}" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                             <Setter Property="Padding" Value="4,0" />
                                         </Style>
@@ -640,9 +644,9 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center" Margin="6,0">
-                                                <TextBlock Text="{Binding PhaseDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="#E6EDF3" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding PhaseDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
                                                 <ProgressBar Value="{Binding ProgressPct}" Minimum="0" Maximum="100" Height="6" Margin="0,4,0,0"
-                                                             Background="#1B2736" Foreground="{Binding ProgressBrush}" BorderThickness="0" />
+                                                             Background="{DynamicResource ScadaToolbarBrush}" Foreground="{Binding ProgressBrush}" BorderThickness="0" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -652,7 +656,7 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="FontFamily" Value="Consolas" />
                                             <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Foreground" Value="#38BDF8" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
                                             <Setter Property="Padding" Value="4,0" />
@@ -663,7 +667,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center" Margin="4,0">
-                                                <Border Background="{Binding GateBg}" BorderBrush="{Binding GateFg}" BorderThickness="1" CornerRadius="3" Padding="5,1" HorizontalAlignment="Left">
+                                                <Border Background="{Binding GateBg}" BorderBrush="{Binding GateFg}" BorderThickness="1" CornerRadius="0" Padding="5,1" HorizontalAlignment="Left">
                                                     <TextBlock Text="{Binding GateBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding GateFg}" />
                                                 </Border>
                                                 <TextBlock Text="{Binding GateSubline}" FontFamily="Consolas" FontSize="10" Foreground="{Binding GateFg}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
@@ -676,7 +680,7 @@
 
                         <TextBlock Text="No construction projects queued. Order a project by selecting &quot;New Project...&quot;."
                                    Visibility="{Binding EmptyActiveProjectsVisibility}"
-                                   Foreground="{StaticResource ScadaMutedBrush}" FontSize="12"
+                                   Foreground="{DynamicResource ScadaMutedBrush}" FontSize="12"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                 </Grid>
@@ -684,10 +688,11 @@
         </Grid>
 
         <!-- ROW 3: CLEAN PINNED FOOTER (CLOSE ONLY; ZERO STATUS BAR TEXT) -->
-        <Border Grid.Row="3" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
+        <Border Grid.Row="3" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
             <Button x:Name="WP_EXP_CLOSE_BTN" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" MinWidth="104" Padding="14,6"
                     HorizontalAlignment="Right" IsCancel="True" Click="CloseButton_Click"
                     debug:DebugTag.Info="[WP-EXP-CLOSE-BTN] Close Plant Construction Console" />
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

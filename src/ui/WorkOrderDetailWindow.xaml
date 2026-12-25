@@ -1,4 +1,4 @@
-<Window x:Class="WindPark.UI.WorkOrderDetailWindow"
+﻿<Window x:Class="WindPark.UI.WorkOrderDetailWindow"
         x:Name="WP_WODET_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,9 +11,12 @@
         MinWidth="880"
         MinHeight="580"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-WODET-WINDOW] Unified Live Work Order Detail &amp; Management Dialog">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -34,12 +37,12 @@
                            Text="{Binding WorkOrderId, StringFormat=WORK ORDER RECORD: {0}}"
                            FontSize="15"
                            FontWeight="Bold"
-                           Foreground="{StaticResource ScadaNominalBrush}"
+                           Foreground="{DynamicResource ScadaNominalBrush}"
                            TextTrimming="CharacterEllipsis"
                            debug:DebugTag.Info="[WP-WODET-TITLE] Unique Work Order Identifier Header" />
                 <TextBlock Text="{Binding LockReasonDisplay}"
                            FontSize="11.5"
-                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            Margin="0,2,0,0"
                            TextWrapping="Wrap" />
             </StackPanel>
@@ -48,7 +51,7 @@
                     Background="{Binding StatusBg}"
                     BorderBrush="{Binding StatusBrush}"
                     BorderThickness="1.2"
-                    CornerRadius="3"
+                    CornerRadius="0"
                     Padding="9,3"
                     VerticalAlignment="Top"
                     debug:DebugTag.Info="[WP-WODET-STATUS-BADGE] Live Work Order Lifecycle Status Badge">
@@ -71,7 +74,7 @@
         </ScrollViewer>
 
         <!-- ROW 2: CLEAN DECLUTTERED PINNED FOOTER (CANCEL / SAVE CHANGES / CLOSE) -->
-        <Border Grid.Row="2" BorderBrush="#243447" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,1,0,0" Padding="0,11,0,0" Margin="0,11,0,0">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -113,4 +116,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

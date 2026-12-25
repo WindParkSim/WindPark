@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
@@ -6,6 +6,8 @@ using WindPark.Adapters.Session;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -34,13 +36,13 @@ public sealed record DashboardLegendItem(
 /// </summary>
 public sealed class PlantDashboardsViewModel : INotifyPropertyChanged
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush LotoBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush LightTextBrush = Freeze(Color.FromRgb(230, 237, 243));
-    private static readonly Brush MutedBrush = Freeze(Color.FromRgb(139, 158, 176));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush SkyBlueBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush LotoBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush LightTextBrush => ScadaThemeManager.CurrentPalette.TextPrimary;
+    private static Brush MutedBrush => ScadaThemeManager.CurrentPalette.TextMuted;
 
     private readonly ISimulationSessionHost _session;
     private ScadaSnapshot _latestSnapshot;

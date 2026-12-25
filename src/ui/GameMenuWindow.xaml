@@ -1,4 +1,4 @@
-<Window x:Class="WindPark.UI.GameMenuWindow"
+﻿<Window x:Class="WindPark.UI.GameMenuWindow"
         x:Name="WP_MENU_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -9,9 +9,13 @@
         MinWidth="740"
         MinHeight="540"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-MENU-WINDOW] Main Game Menu &amp; Save Slot Manager (Unified Click-Anywhere Selection)">
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
+        debug:DebugTag.Info="[WP-MENU-WINDOW] Main Game Menu &amp; Save Slot Manager (Unified Click-Anywhere Selection)"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -23,8 +27,8 @@
         <Border x:Name="WP_MENU_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,12"
                 debug:DebugTag.Info="[WP-MENU-HEADER] WindPark Title &amp; Save Slots Instructions Header">
             <StackPanel>
-                <TextBlock Text="WINDPARK // INDUSTRIAL SCADA OPERATIONS SIMULATOR" FontSize="17" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                <TextBlock Text="{Binding HeaderSubtitle}" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="WINDPARK // INDUSTRIAL SCADA OPERATIONS SIMULATOR" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                <TextBlock Text="{Binding HeaderSubtitle}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
 
@@ -51,28 +55,28 @@
                         <Setter.Value>
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="CardRoot"
-                                        Background="{StaticResource ScadaPanelAltBrush}"
-                                        CornerRadius="4"
+                                        Background="{DynamicResource ScadaPanelAltBrush}"
+                                        CornerRadius="0"
                                         UseLayoutRounding="True"
                                         SnapsToDevicePixels="True">
                                     <Grid>
                                         <ContentPresenter Margin="13" />
                                         <Border x:Name="CardOutline"
-                                                BorderBrush="#263547"
+                                                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                                 BorderThickness="1.4"
-                                                CornerRadius="4"
+                                                CornerRadius="0"
                                                 IsHitTestVisible="False"
                                                 SnapsToDevicePixels="True" />
                                     </Grid>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="CardRoot" Property="Background" Value="#1D2938" />
-                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="#4B637E" />
+                                        <Setter TargetName="CardRoot" Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="{DynamicResource ScadaHoverBorderBrush}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="CardRoot" Property="Background" Value="#231836" />
-                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="{StaticResource ScadaProceedBorderBrush}" />
+                                        <Setter TargetName="CardRoot" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                        <Setter TargetName="CardOutline" Property="BorderBrush" Value="{DynamicResource ScadaProceedBorderBrush}" />
                                         <Setter TargetName="CardOutline" Property="BorderThickness" Value="2.2" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>
@@ -92,18 +96,18 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- SLOT BADGE -->
-                        <Border Grid.Column="0" Background="{Binding BadgeBackgroundBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1.2" CornerRadius="4" Padding="6,10" VerticalAlignment="Stretch">
+                        <Border Grid.Column="0" Background="{Binding BadgeBackgroundBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="1.2" CornerRadius="0" Padding="6,10" VerticalAlignment="Stretch">
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding SlotBadgeText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding SlotBadgeText}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Center" />
                                 <TextBlock Text="{Binding StateBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding AccentBrush}" HorizontalAlignment="Center" Margin="0,3,0,0" />
                             </StackPanel>
                         </Border>
 
                         <!-- DETAILS & GUIDING SUBTEXT -->
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TitleText}" FontSize="14.5" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding PrimaryMetaText}" FontFamily="Consolas" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding SecondaryMetaText}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding TitleText}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding PrimaryMetaText}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SecondaryMetaText}" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
                 </DataTemplate>
@@ -117,7 +121,7 @@
                 <TextBlock Text="{Binding StatusMessage}"
                            ToolTip="{Binding StatusMessage}"
                            FontSize="11"
-                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            Height="16"
                            Margin="0,0,0,8"
                            TextWrapping="NoWrap"
@@ -183,4 +187,5 @@
             </StackPanel>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

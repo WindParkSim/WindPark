@@ -1,8 +1,10 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows.Media;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -25,10 +27,10 @@ public sealed record DailyFinancialRowItem(
 
 public sealed class FinancialReportViewModel : ObservableBase
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush WarningBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush WarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush CriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush InfoBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
 
     private readonly ISimulationSessionHost _session;
     private string _cashBalanceDisplay = "$0";

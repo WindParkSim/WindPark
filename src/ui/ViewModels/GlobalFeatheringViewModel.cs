@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.CommandRouter;
@@ -18,15 +18,15 @@ public sealed class FleetFeatheringRow : ObservableBase
 {
     public const string FleetMasterTurbineId = "TUR-000";
 
-    private static readonly Brush ActiveTealBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static Brush ActiveTealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static readonly Brush SlewingTealBrush = ActiveTealBrush;
-    private static readonly Brush MixedSkyBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush LockedRedBrush = Freeze(Color.FromRgb(244, 63, 94));
-    private static readonly Brush LotoGreyBrush = Freeze(Color.FromRgb(156, 163, 175));
-    private static readonly Brush NormalRowBgBrush = Freeze(Color.FromRgb(26, 36, 48));
-    private static readonly Brush NormalRowBorderBrush = Freeze(Color.FromRgb(42, 57, 74));
-    private static readonly Brush MasterRowBgBrush = Freeze(Color.FromRgb(22, 33, 46));
-    private static readonly Brush MasterRowBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
+    private static Brush MixedSkyBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush LockedRedBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush LotoGreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
+    private static Brush NormalRowBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static Brush NormalRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
+    private static Brush MasterRowBgBrush => ScadaThemeManager.CurrentPalette.BgToolbar;
+    private static Brush MasterRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
 
     private static readonly IReadOnlyList<double> YawOffsetChoices = [-15.0, -10.0, -5.0, 0.0, 5.0, 10.0, 15.0];
     private static readonly IReadOnlyList<YawOffsetOption> YawOptionCatalog =

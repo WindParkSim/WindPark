@@ -26,6 +26,7 @@
     <SolidColorBrush x:Key="ScadaHeaderTextBrush" Color="#C8D2DC" />
 
     <SolidColorBrush x:Key="ScadaSteelAccentBrush" Color="#58A4D6" />
+    <SolidColorBrush x:Key="ScadaControllerLinkBrush" Color="#A78BFA" />
     <SolidColorBrush x:Key="ScadaSteelAccentBgBrush" Color="#183044" />
     <SolidColorBrush x:Key="ScadaSelectionAccentBrush" Color="#58A4D6" />
     <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#162D20" />

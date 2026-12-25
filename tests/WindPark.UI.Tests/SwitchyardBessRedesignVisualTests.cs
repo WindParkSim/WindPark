@@ -319,11 +319,12 @@ public sealed class SwitchyardBessRedesignVisualTests
 
             static Color StrokeColor(Line l) => ((SolidColorBrush)l.Stroke).Color;
             static Color ChevronAngleColor(Polygon p) => ((SolidColorBrush)p.Fill).Color;
-            Color teal = Color.FromRgb(45, 212, 191);
-            Color amber = Color.FromRgb(245, 158, 11);
-            Color sky = Color.FromRgb(56, 189, 248);
-            Color red = Color.FromRgb(244, 63, 94);
-            Color neutral = Color.FromRgb(38, 52, 69);
+            var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
+            Color teal = pal.AccentNominal.Color;
+            Color amber = pal.AccentWarn.Color;
+            Color sky = pal.AccentInfo.Color;
+            Color red = pal.AccentCrit.Color;
+            Color neutral = pal.BorderMajor.Color;
 
             static double ChevronAngle(Polygon p) => ((RotateTransform)p.RenderTransform).Angle;
 

@@ -77,7 +77,7 @@ public sealed class UiStyleGuideVisualStateTests
             LocationId: "SUB-001"));
         Assert.Equal(ScadaButtonVisualState.EmergencySelected, emgVm.EmergencyResourceVisualState);
         Assert.Equal(ScadaButtonVisualState.Selected, emgVm.EmergencyPriorityVisualState);
-        Assert.Equal(Color.FromRgb(244, 63, 94), ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
+        Assert.Equal(ScadaThemeManager.CurrentPalette.AccentCrit.Color, ((SolidColorBrush)emgVm.PreviewCardBorderBrush).Color);
     }
 
     [Fact]

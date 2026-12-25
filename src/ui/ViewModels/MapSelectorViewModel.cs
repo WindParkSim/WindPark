@@ -1,8 +1,10 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Presets;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -29,16 +31,16 @@ public sealed record MapCardItem(
 /// </summary>
 public sealed class MapSelectorViewModel : ObservableBase
 {
-    private static readonly Brush BeginnerBrush = Freeze(Color.FromRgb(52, 211, 153));
-    private static readonly Brush BeginnerBg = Freeze(Color.FromRgb(12, 46, 36));
-    private static readonly Brush StandardBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush StandardBg = Freeze(Color.FromRgb(12, 42, 44));
-    private static readonly Brush ChallengeBrush = Freeze(Color.FromRgb(251, 191, 36));
-    private static readonly Brush ChallengeBg = Freeze(Color.FromRgb(48, 36, 12));
-    private static readonly Brush ExtremeBrush = Freeze(Color.FromRgb(248, 113, 113));
-    private static readonly Brush ExtremeBg = Freeze(Color.FromRgb(54, 18, 22));
-    private static readonly Brush OffshoreBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush OffshoreBg = Freeze(Color.FromRgb(14, 38, 62));
+    private static Brush BeginnerBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush BeginnerBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush StandardBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush StandardBg => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush ChallengeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush ChallengeBg => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush ExtremeBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush ExtremeBg => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush OffshoreBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush OffshoreBg => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
     private MapCardItem? _selectedMap;
 

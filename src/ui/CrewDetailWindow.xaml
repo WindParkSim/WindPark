@@ -1,4 +1,4 @@
-<Window x:Class="WindPark.UI.CrewDetailWindow"
+﻿<Window x:Class="WindPark.UI.CrewDetailWindow"
         x:Name="WP_CREWDET_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,14 +11,14 @@
         SizeToContent="Height"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaBgBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-CREWDET-WINDOW] Crew &amp; Resource Detail, Rename, Financial Spend &amp; 50-Job History Dialog">
     <Window.Resources>
         <Style x:Key="ScadaDetailWoTagStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1B2838" />
-            <Setter Property="Foreground" Value="#38BDF8" />
-            <Setter Property="BorderBrush" Value="#3B526B" />
+            <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource ScadaInfoAccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="6,1" />
             <Setter Property="Margin" Value="0,0,7,0" />
@@ -34,20 +34,20 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="3"
+                                CornerRadius="0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="#273A50" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="#60A5FA" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaBorderMajorBrush}" />
+                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaInfoAccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsEmergencyWorkOrder}" Value="True">
-                                <Setter TargetName="TagBorder" Property="Background" Value="#2E141B" />
-                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="#F43F5E" />
-                                <Setter Property="Foreground" Value="#FDA4AF" />
+                                <Setter TargetName="TagBorder" Property="Background" Value="{DynamicResource ScadaSoftDangerBgBrush}" />
+                                <Setter TargetName="TagBorder" Property="BorderBrush" Value="{DynamicResource ScadaCriticalBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ScadaSoftDangerTextBrush}" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -57,22 +57,25 @@
 
         <DataTemplate x:Key="DetailSevenDayBarTemplate">
             <StackPanel Width="16" Margin="2,0" VerticalAlignment="Bottom" ToolTip="{Binding ToolTipText}">
-                <Border Height="24" Background="#131B24" CornerRadius="2" VerticalAlignment="Bottom">
+                <Border Height="24" Background="{DynamicResource ScadaPanelBrush}" CornerRadius="0" VerticalAlignment="Bottom">
                     <Border Height="{Binding BarHeightPx}"
                             Background="{Binding BarBrush}"
-                            CornerRadius="2,2,0,0"
+                            CornerRadius="0"
                             VerticalAlignment="Bottom" />
                 </Border>
                 <TextBlock Text="{Binding DayLabel}"
                            FontFamily="Consolas"
                            FontSize="8.5"
-                           Foreground="#64748B"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            HorizontalAlignment="Center"
                            Margin="0,2,0,0" />
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -83,10 +86,10 @@
         <!-- ROW 0: HEADER CARD MATCHING TurbineDetailWindow LOCKED PREFIX + INLINE RENAME STYLE -->
         <Border x:Name="WP_CREWDET_HEADER"
                 Grid.Row="0"
-                Background="#131B24"
+                Background="{DynamicResource ScadaPanelBrush}"
                 BorderBrush="{Binding HeaderBorderBrush}"
                 BorderThickness="1.5"
-                CornerRadius="4"
+                CornerRadius="0"
                 Padding="12,10"
                 Margin="0,0,0,10"
                 debug:DebugTag.Info="[WP-CREWDET-HEADER] Locked Canonical Prefix, Inline Plant Crew Rename &amp; Live Status Badges">
@@ -109,7 +112,7 @@
                                    Text="{Binding HeaderPrefix}"
                                    FontSize="15.5"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource ScadaNominalBrush}"
+                                   Foreground="{DynamicResource ScadaNominalBrush}"
                                    VerticalAlignment="Center"
                                    debug:DebugTag.Info="[WP-CREWDET-TITLE-PREFIX] Permanently Locked Canonical SCADA Unit Prefix" />
 
@@ -119,7 +122,7 @@
                                        Text="{Binding CustomNameDisplay}"
                                        FontSize="15.5"
                                        FontWeight="Bold"
-                                       Foreground="#F8FAFC"
+                                       Foreground="{DynamicResource ScadaTextBrush}"
                                        TextTrimming="CharacterEllipsis"
                                        MaxWidth="340"
                                        VerticalAlignment="Center"
@@ -143,9 +146,9 @@
                                      Text="{Binding CustomNameDraft, UpdateSourceTrigger=PropertyChanged}"
                                      MaxLength="40"
                                      Width="220"
-                                     Background="#0E151E"
-                                     Foreground="#F8FAFC"
-                                     BorderBrush="#33465C"
+                                     Background="{DynamicResource ScadaWellBrush}"
+                                     Foreground="{DynamicResource ScadaTextBrush}"
+                                     BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                      Padding="6,2"
                                      FontFamily="Consolas"
                                      FontSize="12"
@@ -178,7 +181,7 @@
                                Text="{Binding HeaderSubtitle}"
                                FontFamily="Consolas"
                                FontSize="11"
-                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Foreground="{DynamicResource ScadaMutedBrush}"
                                Margin="0,3,0,0"
                                TextTrimming="CharacterEllipsis"
                                debug:DebugTag.Info="[WP-CREWDET-SUBTITLE] Default Designation, Station, Live ETA &amp; Wind Limit" />
@@ -186,10 +189,10 @@
 
                 <!-- Right Status & Resource Type Badges -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="{Binding TypeBadgeBg}" BorderBrush="{Binding TypeBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="7,3" Margin="0,0,6,0">
+                    <Border Background="{Binding TypeBadgeBg}" BorderBrush="{Binding TypeBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="7,3" Margin="0,0,6,0">
                         <TextBlock Text="{Binding TypeBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding TypeBadgeBrush}" />
                     </Border>
-                    <Border Background="{Binding StatusBadgeBg}" BorderBrush="{Binding StatusBadgeBrush}" BorderThickness="1.5" CornerRadius="4" Padding="9,3">
+                    <Border Background="{Binding StatusBadgeBg}" BorderBrush="{Binding StatusBadgeBrush}" BorderThickness="1.5" CornerRadius="0" Padding="9,3">
                         <TextBlock Text="{Binding StatusBadgeText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding StatusBadgeBrush}" />
                     </Border>
                 </StackPanel>
@@ -217,7 +220,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="ACTIVE ASSIGNMENT &amp; READINESS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                <TextBlock Text="ACTIVE ASSIGNMENT &amp; READINESS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,5,0,0" VerticalAlignment="Center">
                                     <Button x:Name="WP_CREWDET_WO_TAG"
                                             Visibility="{Binding ActiveWorkOrderVisibility}"
@@ -225,13 +228,13 @@
                                             Style="{StaticResource ScadaDetailWoTagStyle}"
                                             Click="OpenActiveWorkOrder_Click"
                                             ToolTip="Open Work Order Details to cancel this job or change priority" />
-                                    <TextBlock Text="{Binding TaskSummaryDisplay}" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding TaskSummaryDisplay}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <TextBlock Visibility="{Binding RestCountdownVisibility}"
                                            Text="{Binding RestCountdownDisplay}"
                                            FontFamily="Consolas"
                                            FontSize="10.5"
-                                           Foreground="#CBD5E1"
+                                           Foreground="{DynamicResource ScadaSecondaryTextBrush}"
                                            Margin="0,3,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
@@ -265,7 +268,7 @@
                         </Grid>
 
                         <Border Visibility="{Binding StaminaBlockVisibility}"
-                                BorderBrush="#223042"
+                                BorderBrush="{DynamicResource ScadaRowHoverBrush}"
                                 BorderThickness="0,1,0,0"
                                 Margin="0,10,0,0"
                                 Padding="0,8,0,0">
@@ -275,12 +278,12 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Crew Stamina / Rest Reserve" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <TextBlock Grid.Column="0" Text="Crew Stamina / Rest Reserve" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                                     <TextBlock Grid.Column="1" Text="{Binding StaminaPctDisplay}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding StaminaBarBrush}" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
                                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding StaminaPct, Mode=OneWay}"
-                                             Height="8" Background="#080C12" BorderBrush="#263445" BorderThickness="1" Foreground="{Binding StaminaBarBrush}" />
-                                <TextBlock Text="{Binding StaminaRuleDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                             Height="8" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Foreground="{Binding StaminaBarBrush}" />
+                                <TextBlock Text="{Binding StaminaRuleDisplay}" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -288,35 +291,35 @@
 
                 <!-- 2. CUMULATIVE PERFORMANCE + INDIVIDUAL 7-DAY LOAD STRIP -->
                 <UniformGrid Columns="4" Margin="0,0,0,10">
-                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,6,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="0,0,6,0">
                         <StackPanel>
-                            <TextBlock Text="COMPLETED JOBS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding CompletedJobsDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock Text="Recorded this career" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                            <TextBlock Text="COMPLETED JOBS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                            <TextBlock Text="{Binding CompletedJobsDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="Recorded this career" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="3,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="3,0">
                         <StackPanel>
-                            <TextBlock Text="EMERGENCY RESPONSES" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding EmergencyResponsesDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock Text="Priority / 911 dispatches" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                            <TextBlock Text="EMERGENCY RESPONSES" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                            <TextBlock Text="{Binding EmergencyResponsesDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="Priority / 911 dispatches" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="3,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="3,0">
                         <StackPanel>
-                            <TextBlock Text="TOTAL FIELD HOURS" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding TotalFieldHoursDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock Text="Logged on-site work" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                            <TextBlock Text="TOTAL FIELD HOURS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                            <TextBlock Text="{Binding TotalFieldHoursDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,3,0,0" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="Logged on-site work" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="6,0,0,0">
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,8" Margin="6,0,0,0">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding FourthMetricLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
+                                <TextBlock Grid.Column="0" Text="{Binding FourthMetricLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                 <TextBlock Grid.Column="1" Text="{Binding FourthMetricValue}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding FourthMetricValueBrush}" Typography.NumeralAlignment="Tabular" />
                             </Grid>
                             <ItemsControl Visibility="{Binding SevenDayBarsVisibility}"
@@ -333,7 +336,7 @@
                                        Text="{Binding EmergencyEtaNote}"
                                        FontFamily="Consolas"
                                        FontSize="10"
-                                       Foreground="{StaticResource ScadaMutedBrush}"
+                                       Foreground="{DynamicResource ScadaMutedBrush}"
                                        TextWrapping="Wrap"
                                        Margin="0,8,0,0" />
                         </StackPanel>
@@ -342,10 +345,10 @@
 
                 <!-- 3. CUMULATIVE FINANCIAL SPEND NOTE -->
                 <Border x:Name="WP_CREWDET_SPEND_CARD"
-                        Background="#0E151E"
+                        Background="{DynamicResource ScadaWellBrush}"
                         BorderBrush="{Binding SpendCardBorderBrush}"
                         BorderThickness="1"
-                        CornerRadius="4"
+                        CornerRadius="0"
                         Padding="12,9"
                         Margin="0,0,0,10"
                         debug:DebugTag.Info="[WP-CREWDET-SPEND-CARD] Cumulative Financial Spend Breakdown For This Crew / Resource">
@@ -356,25 +359,25 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding SpendCardLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" />
-                            <TextBlock Text="{Binding SpendBreakdownDisplay}" FontFamily="Consolas" FontSize="11" Foreground="#CBD5E1" Margin="0,3,0,0" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="{Binding SpendCardLabel}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                            <TextBlock Text="{Binding SpendBreakdownDisplay}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,3,0,0" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <TextBlock Text="{Binding SpendTotalDisplay}" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{Binding SpendTotalBrush}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock Text="{Binding SpendSubDisplay}" FontFamily="Consolas" FontSize="9.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding SpendSubDisplay}" FontFamily="Consolas" FontSize="9.5" Foreground="{DynamicResource ScadaMutedBrush}" HorizontalAlignment="Right" />
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- 4. CHRONOLOGICAL COMPLETED JOB HISTORY (LAST 50 RECORDED) -->
-                <Border Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="4">
+                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="220" />
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" Background="#111923" BorderBrush="#243447" BorderThickness="0,0,0,1" Padding="10,7">
+                        <Border Grid.Row="0" Background="{DynamicResource ScadaTableHdrBrush}" BorderBrush="{DynamicResource ScadaSectionHdrBrush}" BorderThickness="0,0,0,1" Padding="10,7">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -382,9 +385,9 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="COMPLETED JOB HISTORY (LAST 50 RECORDED)" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                                    <TextBlock Text="COMPLETED JOB HISTORY (LAST 50 RECORDED)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
                                     <TextBlock Text="Persisted across saves. Displays completed, preempted, aborted, and failed work orders with billed cost."
-                                               FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" />
+                                               FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                     <ComboBox x:Name="WP_CREWDET_HIST_FILTER"
@@ -397,8 +400,8 @@
                                         <ComboBoxItem Content="Completed Only" />
                                         <ComboBoxItem Content="Aborted / Failed" />
                                     </ComboBox>
-                                    <Border Background="#0E151E" BorderBrush="#2A3B4F" BorderThickness="1" CornerRadius="3" Padding="8,3" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding HistoryShowingDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
+                                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,3" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding HistoryShowingDisplay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaNominalBrush}" Typography.NumeralAlignment="Tabular" />
                                     </Border>
                                 </StackPanel>
                             </Grid>
@@ -417,9 +420,9 @@
                                       HeadersVisibility="Column"
                                       GridLinesVisibility="Horizontal"
                                       HorizontalGridLinesBrush="#223042"
-                                      Background="#0E141C"
-                                      RowBackground="#131B24"
-                                      AlternatingRowBackground="#17202B"
+                                      Background="{DynamicResource ScadaWellBrush}"
+                                      RowBackground="{DynamicResource ScadaPanelBrush}"
+                                      AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
                                       BorderThickness="0"
                                       MinRowHeight="26"
                                       ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -459,10 +462,10 @@
                             </DataGrid>
 
                             <Border Visibility="{Binding HistoryEmptyVisibility}"
-                                    Background="#0E141C" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="16"
+                                    Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" CornerRadius="0" Padding="16"
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Text="No completed jobs recorded for this resource yet."
-                                           FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
+                                           FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" />
                             </Border>
                         </Grid>
                     </Grid>
@@ -484,7 +487,7 @@
                                          Height="30"
                                          UseMonospaceMessage="True"
                                          MessageText="{Binding FooterStatusMessage}"
-                                         MessageForegroundOverride="{StaticResource ScadaMutedBrush}"
+                                         MessageForegroundOverride="{DynamicResource ScadaMutedBrush}"
                                          VerticalAlignment="Center"
                                          debug:DebugTag.Info="[WP-CREWDET-STATUS-BAR] Crew Detail Footer Status Bar" />
                 <Button x:Name="WP_CREWDET_CLOSE_BTN"
@@ -500,4 +503,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

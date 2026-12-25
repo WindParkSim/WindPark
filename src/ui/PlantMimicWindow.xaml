@@ -1,4 +1,4 @@
-<Window x:Class="WindPark.UI.PlantMimicWindow"
+﻿<Window x:Class="WindPark.UI.PlantMimicWindow"
         x:Name="WP_MIMIC_POPOUT_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,7 +13,11 @@
         Background="{DynamicResource ScadaCanvasBrush}"
         Foreground="{DynamicResource ScadaTextBrush}"
         KeyDown="PlantMimicWindow_KeyDown"
-        debug:DebugTag.Info="[WP-MIMIC-POPOUT-WINDOW] Standalone Multi-Monitor Plant &amp; Grid One-Line Wallboard Mimic">
+        debug:DebugTag.Info="[WP-MIMIC-POPOUT-WINDOW] Standalone Multi-Monitor Plant &amp; Grid One-Line Wallboard Mimic"
+        xmlns:controls="clr-namespace:WindPark.UI.Controls">
+    
+    <DockPanel LastChildFill="True">
+        <controls:ScadaWindowMenuBar DockPanel.Dock="Top" />
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -109,4 +113,5 @@
                     debug:DebugTag.Info="[WP-MIMIC-POPOUT-CANVAS] Passive Pop-Out Plant &amp; Grid One-Line Mimic Canvas" />
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

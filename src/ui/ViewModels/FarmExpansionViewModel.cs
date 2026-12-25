@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Adapters.Catalog;
@@ -8,6 +8,8 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Helpers;
+
+using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
 
@@ -40,10 +42,10 @@ public sealed class ExpansionTurbineModelOptionViewModel : ObservableBase
     public double MapAdjustedCapexUsd { get; }
     public RelayCommand OrderCommand { get; }
 
-    private static readonly Brush MegaBadgeBrush = Freeze(Color.FromRgb(250, 204, 21));
-    private static readonly Brush HeavyBadgeBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly Brush StandardBadgeBrush = Freeze(Color.FromRgb(45, 212, 191));
-    private static readonly Brush CompactBadgeBrush = Freeze(Color.FromRgb(148, 163, 184));
+    private static Brush MegaBadgeBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
+    private static Brush HeavyBadgeBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush StandardBadgeBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush CompactBadgeBrush => ScadaThemeManager.CurrentPalette.TextSecondary;
 
     public string ModelId => Model.ModelId;
     public string DisplayName => Model.DisplayName;

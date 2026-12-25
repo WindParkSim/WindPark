@@ -1,15 +1,15 @@
-<UserControl x:Class="WindPark.UI.Settings.AudioSettingsSection"
+﻿<UserControl x:Class="WindPark.UI.Settings.AudioSettingsSection"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:debug="clr-namespace:WindPark.UI.Debug"
              Background="Transparent"
-             Foreground="{StaticResource ScadaTextBrush}">
+             Foreground="{DynamicResource ScadaTextBrush}">
     <UserControl.Resources>
         <DataTemplate x:Key="SoundSettingRowTemplate">
-            <Border Background="{StaticResource ScadaPanelAltBrush}"
-                    BorderBrush="#263445"
+            <Border Background="{DynamicResource ScadaPanelAltBrush}"
+                    BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
                     BorderThickness="1"
-                    CornerRadius="4"
+                    CornerRadius="0"
                     Padding="10,8"
                     Margin="0,0,0,8"
                     debug:DebugTag.Info="[WP-AUDIO-ROW-CARD] Per-Alert Sound Volume, Enable, Preview &amp; Custom WAV Override Card">
@@ -34,7 +34,7 @@
                                 Background="{Binding CategoryBgBrush}"
                                 BorderBrush="{Binding CategoryBrush}"
                                 BorderThickness="1"
-                                CornerRadius="3"
+                                CornerRadius="0"
                                 Padding="6,2"
                                 VerticalAlignment="Center">
                             <TextBlock Text="{Binding CategoryLabel}"
@@ -48,15 +48,15 @@
                                    Text="{Binding DisplayName}"
                                    FontSize="12.5"
                                    FontWeight="Bold"
-                                   Foreground="#F8FAFC"
+                                   Foreground="{DynamicResource ScadaTextBrush}"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
 
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="#0E151E" BorderBrush="#2E4057" BorderThickness="1" CornerRadius="3" Padding="6,2" Margin="0,0,6,0">
-                                <TextBlock Text="{Binding CadenceBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource ScadaMutedBrush}" />
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2" Margin="0,0,6,0">
+                                <TextBlock Text="{Binding CadenceBadge}" FontFamily="Consolas" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaMutedBrush}" />
                             </Border>
-                            <Border Background="#0E151E" BorderBrush="{Binding SourceBadgeBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2">
+                            <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{Binding SourceBadgeBrush}" BorderThickness="1" CornerRadius="0" Padding="6,2">
                                 <TextBlock Text="{Binding SourceBadgeText}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{Binding SourceBadgeBrush}" />
                             </Border>
                         </StackPanel>
@@ -66,12 +66,12 @@
                     <StackPanel Grid.Row="1" Margin="0,0,0,8">
                         <TextBlock Text="{Binding AcousticDescription}"
                                    FontSize="11"
-                                   Foreground="{StaticResource ScadaTextBrush}"
+                                   Foreground="{DynamicResource ScadaTextBrush}"
                                    TextWrapping="Wrap" />
-                        <TextBlock Margin="0,2,0,0" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap">
+                        <TextBlock Margin="0,2,0,0" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" TextWrapping="Wrap">
                             <Run Text="{Binding TriggersSummary, Mode=OneWay}" />
                             <Run Text="  •  File: " />
-                            <Run Text="{Binding WavFileName, Mode=OneWay}" FontFamily="Consolas" Foreground="#94A3B8" />
+                            <Run Text="{Binding WavFileName, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
                         </TextBlock>
                     </StackPanel>
 
@@ -88,7 +88,7 @@
                         <CheckBox Grid.Column="0"
                                   Content="Enabled"
                                   IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                  Foreground="{StaticResource ScadaTextBrush}"
+                                  Foreground="{DynamicResource ScadaTextBrush}"
                                   FontSize="11.5"
                                   FontWeight="SemiBold"
                                   VerticalAlignment="Center"
@@ -105,7 +105,7 @@
                                 <ColumnDefinition Width="6" />
                                 <ColumnDefinition Width="58" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Vol" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="Vol" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                             <Slider Grid.Column="2"
                                     Minimum="0"
                                     Maximum="100"
@@ -119,7 +119,7 @@
                                        FontFamily="Consolas"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="#F8FAFC"
+                                       Foreground="{DynamicResource ScadaTextBrush}"
                                        Typography.NumeralAlignment="Tabular"
                                        HorizontalAlignment="Right"
                                        VerticalAlignment="Center" />
@@ -127,7 +127,7 @@
                                        Text="{Binding EffectiveVolumeDisplay}"
                                        FontFamily="Consolas"
                                        FontSize="10"
-                                       Foreground="{StaticResource ScadaMutedBrush}"
+                                       Foreground="{DynamicResource ScadaMutedBrush}"
                                        Typography.NumeralAlignment="Tabular"
                                        HorizontalAlignment="Right"
                                        VerticalAlignment="Center" />
@@ -193,7 +193,7 @@
                               Grid.Column="0"
                               Content="Enable SCADA Audio"
                               IsChecked="{Binding MasterEnabled, Mode=TwoWay}"
-                              Foreground="#F8FAFC"
+                              Foreground="{DynamicResource ScadaTextBrush}"
                               FontSize="12.5"
                               FontWeight="Bold"
                               VerticalAlignment="Center"
@@ -214,7 +214,7 @@
                                FontFamily="Consolas"
                                FontSize="12.5"
                                FontWeight="Bold"
-                               Foreground="{StaticResource ScadaNominalBrush}"
+                               Foreground="{DynamicResource ScadaNominalBrush}"
                                Typography.NumeralAlignment="Tabular"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center" />
@@ -222,7 +222,7 @@
 
                 <TextBlock Text="{Binding AudioOverrideHint}"
                            FontSize="10.5"
-                           Foreground="{StaticResource ScadaMutedBrush}"
+                           Foreground="{DynamicResource ScadaMutedBrush}"
                            TextWrapping="Wrap"
                            Margin="0,0,0,9" />
 
@@ -275,10 +275,10 @@
                     <TextBlock Text="CHANNEL A: MONOPHONIC PRIORITY ALARM ANNUNCIATOR (HIGHEST PRIORITY WINS)"
                                FontSize="11"
                                FontWeight="Bold"
-                               Foreground="{StaticResource ScadaWarningBrush}" />
+                               Foreground="{DynamicResource ScadaWarningBrush}" />
                     <TextBlock Text="Only one alarm tone plays at a time to prevent auditory masking. Higher priorities immediately preempt lower ones; SILENCE (F9) silences current horns while new alarms still ring; MUTE ALARMS (Ctrl+M) holds all Channel A alarms until re-established."
                                FontSize="10.5"
-                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Foreground="{DynamicResource ScadaMutedBrush}"
                                Margin="0,2,0,0"
                                TextWrapping="Wrap" />
                 </StackPanel>
@@ -292,10 +292,10 @@
                     <TextBlock Text="CHANNEL B: CONTROL-ROOM TACTILE MECHANICAL CUES (INDEPENDENT ONE-SHOTS)"
                                FontSize="11"
                                FontWeight="Bold"
-                               Foreground="{StaticResource ScadaNominalBrush}" />
+                               Foreground="{DynamicResource ScadaNominalBrush}" />
                     <TextBlock Text="Short mechanical feedback clicks that remain crisp even while MUTE ALARMS (Ctrl+M) holds alarm horns."
                                FontSize="10.5"
-                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Foreground="{DynamicResource ScadaMutedBrush}"
                                Margin="0,2,0,0"
                                TextWrapping="Wrap" />
                 </StackPanel>
