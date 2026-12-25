@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.PlantDashboardsWindow"
+<Window x:Class="WindPark.UI.PlantDashboardsWindow"
         x:Name="WP_DASHBOARDS_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -26,7 +26,7 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER & TIMEFRAME SELECTOR -->
-        <Border x:Name="WP_DASH_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
+        <Border x:Name="WP_DASH_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-DASH-HEADER] Plant Dashboards Title Banner &amp; Horizon Timeframe Selector">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -35,7 +35,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="PLANT ANALYTICS &amp; HISTORICAL DASHBOARDS" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                    <TextBlock Text="PLANT ANALYTICS &amp; HISTORICAL DASHBOARDS" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                     <TextBlock Text="Historical telemetry trends, supply vs. demand balance, wholesale market pricing, and financial visualizations" FontSize="11.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -45,7 +45,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Is2hRange}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                         <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -58,7 +58,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Is24hRange}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                         <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -71,7 +71,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Is7dRange}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                         <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -84,7 +84,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Is30dRange}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                         <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -104,7 +104,7 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsGenerationTab}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -117,7 +117,7 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsDemandTab}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -130,7 +130,7 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsMarketTab}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </DataTrigger>
                         </Style.Triggers>
@@ -143,7 +143,7 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsFinancialsTab}" Value="True">
                                 <Setter Property="Background" Value="{DynamicResource ScadaSelectedFillBrush}" />
-                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaNominalBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ScadaTextBrush}" />
                             </DataTrigger>
                         </Style.Triggers>

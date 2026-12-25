@@ -25,7 +25,7 @@
             </Grid.RowDefinitions>
 
             <!-- PERSISTENT 4-TIER SENSOR IDENTITY & STATUS HEADER -->
-            <Border x:Name="WP_SENSDET_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+            <Border x:Name="WP_SENSDET_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                     debug:DebugTag.Info="[WP-SENSDET-HEADER] Sensor Status Badge, Name, 4-Tier Linkage Metadata &amp; Watch Toggle Header">
                 <Grid>
                     <Grid.ColumnDefinitions>

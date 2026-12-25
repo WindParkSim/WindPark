@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.ProjectCatalogBrowserWindow"
+<Window x:Class="WindPark.UI.ProjectCatalogBrowserWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
@@ -93,7 +93,6 @@
                       SelectionMode="Single"
                       HeadersVisibility="Column"
                       GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="#223042"
                       Background="{DynamicResource ScadaWellBrush}"
                       RowBackground="{DynamicResource ScadaPanelBrush}"
                       AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
@@ -230,7 +229,7 @@
                                     <TextBlock Text="SAFETY GATE &amp; PREREQUISITES" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="10" Margin="0,0,0,4" />
                                     <TextBlock Text="{Binding SelectedItemLoto, StringFormat=Safety: {0}}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding SelectedItemTierLine}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,3,0,0" />
-                                    <TextBlock Text="{Binding SelectedItemOtNote}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaNominalBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding SelectedItemOtNote}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSteelAccentBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

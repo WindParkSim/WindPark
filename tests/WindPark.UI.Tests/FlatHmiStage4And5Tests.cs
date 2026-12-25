@@ -137,12 +137,51 @@ public sealed class FlatHmiStage4And5Tests
                 Assert.DoesNotContain(canvas.Children.OfType<Ellipse>(), el => Math.Abs(el.Width - 3.6) < 0.1);
                 Assert.DoesNotContain(canvas.Children.OfType<Line>(), l => Math.Abs(l.StrokeThickness - 1.6) < 0.05);
 
-                // Enlarged 62x62 wind compass
+                // Assert: Enlarged 62x62 wind compass positioned strictly BELOW wind readout (>= 14px)
                 var compass = canvas.Children.OfType<Ellipse>()
                     .FirstOrDefault(el => (el.ToolTip?.ToString() ?? string.Empty).Contains("Wind Flow Direction:", StringComparison.Ordinal));
+                var readout = canvas.Children.OfType<Border>()
+                    .FirstOrDefault(b => (b.ToolTip?.ToString() ?? string.Empty).Contains("Average Fleet Wind Speed", StringComparison.Ordinal));
                 Assert.NotNull(compass);
+                Assert.NotNull(readout);
                 Assert.Equal(62.0, compass!.Width);
                 Assert.Equal(62.0, compass.Height);
+                Assert.True(Canvas.GetTop(readout!) < Canvas.GetTop(compass),
+                    $"Expected wind readout above compass, got readoutTop={Canvas.GetTop(readout):F1}, compassTop={Canvas.GetTop(compass):F1}");
+                var readoutText = Assert.IsType<TextBlock>(readout.Child);
+                Assert.True(readoutText.FontSize >= 14.0, $"Expected readout FontSize >= 14, got {readoutText.FontSize}");
+
+                // Assert: Selecting vs deselecting turbine keeps blade plane coordinates and color identical (0.00px shift)
+                var bladeBefore = FindBlade(northId)!;
+                double bx1 = bladeBefore.X1, by1 = bladeBefore.Y1, bx2 = bladeBefore.X2, by2 = bladeBefore.Y2;
+                Brush brushBefore = bladeBefore.Stroke;
+
+                var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                vm.SelectTurbineById(northId);
+                applyCoalesced.Invoke(win, [baseSnap with { TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines } }]);
+                win.UpdateLayout();
+
+                var bladeAfter = FindBlade(northId)!;
+                Assert.Equal(bx1, bladeAfter.X1, 3);
+                Assert.Equal(by1, bladeAfter.Y1, 3);
+                Assert.Equal(bx2, bladeAfter.X2, 3);
+                Assert.Equal(by2, bladeAfter.Y2, 3);
+                Assert.Same(brushBefore, bladeAfter.Stroke);
+
+                // Outer 24x24 selection halo ring exists without enlarging inner 17x17 node
+                var halo = canvas.Children.OfType<Ellipse>().FirstOrDefault(el => Math.Abs(el.Width - 24.0) < 0.1 && Math.Abs(el.Height - 24.0) < 0.1);
+                var nNodeSelected = FindNode(northId)!;
+                Assert.NotNull(halo);
+                Assert.Equal(17.0, nNodeSelected.Width, 1);
+
+                // Assert: Right rail widened to 452px, scaled clock >= 13.5px, and full-span weather register
+                var split = Assert.IsType<Grid>(win.FindName("WP_MAIN_SPLIT"));
+                Assert.Equal(452.0, split.ColumnDefinitions[2].Width.Value, 1);
+                var topTick = Assert.IsType<TextBlock>(win.FindName("WP_TOP_TICK"));
+                Assert.True(topTick.FontSize >= 13.5, $"Expected WP_TOP_TICK FontSize >= 13.5, got {topTick.FontSize}");
+                var topKpisFrame = Assert.IsType<Border>(win.FindName("WP_TOP_KPIS_FRAME"));
+                Assert.Equal(1, Grid.GetColumn(topKpisFrame));
+                Assert.Equal(HorizontalAlignment.Stretch, topKpisFrame.HorizontalAlignment);
             }
             finally
             {
@@ -236,7 +275,11 @@ public sealed class FlatHmiStage4And5Tests
                     var sevBar = Assert.IsType<Rectangle>(note!.FindName("WP_STICKY_SEV_BAR"));
                     var memoBox = Assert.IsType<TextBox>(note.FindName("WP_STICKY_MEMO_BOX"));
                     var memoArrowRotate = Assert.IsType<RotateTransform>(note.FindName("WP_STICKY_MEMO_ARROW_ROTATE"));
+                    var stickySummary = Assert.IsType<TextBlock>(note.FindName("WP_STICKY_SUMMARY"));
 
+                    Assert.True(note.AllowsTransparency);
+                    Assert.Equal(WindowStyle.None, note.WindowStyle);
+                    Assert.True(stickySummary.FontSize >= 13.0);
                     Assert.Equal(4.0, sevBar.Height);
                     Assert.Equal(0, Grid.GetRow(sevBar));
                     Assert.False(note.IsMemoExpanded);
@@ -250,17 +293,21 @@ public sealed class FlatHmiStage4And5Tests
                         WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-collapsed-light.png"));
                         note.SetMemoExpanded(true);
                         note.MemoText = "Verify cooling pump differential pressure.";
+                        note.UpdateLayout();
                         WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-expanded-light.png"));
                         ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
                         WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-expanded-dark.png"));
                     }
                     else
                     {
+                        note.Show();
                         note.SetMemoExpanded(true);
+                        note.UpdateLayout();
                     }
 
                     Assert.True(note.IsMemoExpanded);
                     Assert.Equal(Visibility.Visible, memoBox.Visibility);
+                    Assert.True(memoBox.ActualHeight >= 60.0, $"Expected visible editable memo box >= 60px tall, got {memoBox.ActualHeight:F1}");
                     Assert.Equal(90.0, memoArrowRotate.Angle);
                 }
                 finally
@@ -603,6 +650,181 @@ public sealed class FlatHmiStage4And5Tests
             {
                 vm.DetachAudioHandlers();
                 session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    [Fact]
+    public void Bl152Slice_And_StyleUnification_RenderCleanly_AndVerifyFiltersAndStateIcons()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE45_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        // 1. Verify all 8 maps resolve distinct US state outlines & postal codes
+        var seenCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string mapId in WindPark.UI.Helpers.UsStateOutlineCatalog.KnownMapIds)
+        {
+            var icon = WindPark.UI.Helpers.UsStateOutlineCatalog.Resolve(mapId);
+            Assert.True(icon.IsStateOutline);
+            Assert.True(seenCodes.Add(icon.PostalCode), $"Duplicate postal code {icon.PostalCode}");
+            Assert.NotNull(icon.OutlineGeometry);
+        }
+        Assert.Equal(8, seenCodes.Count);
+
+        // 2. Verify zero leftover #223042 / #1C2735 / #7F1D1D hexes outside Theme/
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(System.IO.Path.Combine(dir.FullName, "src", "ui")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+        foreach (string xamlPath in Directory.GetFiles(System.IO.Path.Combine(dir!.FullName, "src", "ui"), "*.xaml", SearchOption.AllDirectories))
+        {
+            if (xamlPath.Contains($"{System.IO.Path.DirectorySeparatorChar}Theme{System.IO.Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)) continue;
+            string txt = File.ReadAllText(xamlPath);
+            Assert.DoesNotContain("#223042", txt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("#1C2735", txt, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("#7F1D1D", txt, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // 3. Verify MapSelector filtering & live full-buildout preview + GameMenuWindow state icon rendering
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"wp-bl152-test-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                // MapSelectorDialog filter + preview + Dark/Light captures
+                var mapDlg = new MapSelectorDialog();
+                try
+                {
+                    var mapVm = Assert.IsType<MapSelectorViewModel>(mapDlg.DataContext);
+                    Assert.Equal(8, mapVm.MapsView.Cast<object>().Count());
+                    mapVm.AccessFilter = "OFFSHORE";
+                    Assert.Single(mapVm.MapsView.Cast<object>());
+                    mapVm.AccessFilter = "ALL";
+                    mapVm.SearchText = "Nebraska";
+                    Assert.Single(mapVm.MapsView.Cast<object>());
+                    mapVm.SearchText = string.Empty;
+                    Assert.Equal(8, mapVm.MapsView.Cast<object>().Count());
+
+                    mapVm.SelectedMap = mapVm.Maps.First(m => m.MapId == "nebraska-great-plains");
+                    var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(mapDlg, Out("bl152-mapselector-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, "BL-152 MapSelector Dark");
+
+                    var preview = Assert.IsType<Canvas>(mapDlg.FindName("WP_MAPSEL_PREVIEW_CANVAS"));
+                    Assert.True(preview.Children.Count > 10, $"Expected full-buildout preview shapes, got {preview.Children.Count}");
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(mapDlg, Out("bl152-mapselector-light.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    }
+                }
+                finally
+                {
+                    mapDlg.Close();
+                }
+
+                // GameMenuWindow with 1 occupied Nebraska slot + 1 empty +NEW slot
+                var repo = new WindPark.Persistence.SaveSlotRepository(System.IO.Path.Combine(tempDir, "saves"));
+                string dataDir = MapPresetLoader.LocateDataDirectory();
+                var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+                var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+                repo.SaveSlot("slot-1", new WindPark.Persistence.SaveGameDocument(
+                    SchemaVersion: WindPark.Persistence.SaveGameMigrator.CurrentSchemaVersion,
+                    SaveId: "slot-1",
+                    MapId: bundle.Map.MapId,
+                    SavedAtIso: "2026-12-25T16:00:00Z",
+                    MasterSeed: bundle.Map.DefaultSeed,
+                    CurrentTick: 142,
+                    State: world,
+                    HistorianSummary: new WindPark.Persistence.SaveHistorianSummary(120, 1),
+                    MapTitle: bundle.Map.DisplayName,
+                    SimulatedMinutesPerTick: bundle.Map.SimulatedMinutesPerTick));
+                using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+                var menuWin = new GameMenuWindow(repo, activeSlotId: "slot-1", isStartupLaunch: false, audioService: audio);
+                try
+                {
+                    var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(menuWin, Out("bl152-gamemenu-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, "BL-152 GameMenu Dark");
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(menuWin, Out("bl152-gamemenu-light.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    }
+                }
+                finally
+                {
+                    menuWin.Close();
+                }
+
+                // Additional Dark/Light captures for visual verification of tweaked MainWindow, Settings, FinancialReport, Help
+                if (!string.IsNullOrWhiteSpace(captureDir))
+                {
+                    using var audio2 = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+                    var liveSession = CreateLiveSession();
+                    var mainWin = new MainWindow(liveSession, enableDebugTags: false, audioService: audio2)
+                    {
+                        Width = 1560,
+                        Height = 900
+                    };
+                    try
+                    {
+                        var vm = Assert.IsType<ScadaMainViewModel>(mainWin.DataContext);
+                        vm.SelectTurbineById(liveSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId);
+                        var richSnap = liveSession.CurrentSnapshot with
+                        {
+                            ActiveAlarms = CreateMixedAlarms(liveSession.CurrentSnapshot.Tick, liveSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId)
+                        };
+                        var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                        applyCoalesced.Invoke(mainWin, [richSnap]);
+                        WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out("tweaks-mainwindow-dark.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(mainWin, Out("tweaks-mainwindow-light.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+
+                        var finWin = new FinancialReportWindow(liveSession);
+                        try
+                        {
+                            WpfVisualCaptureHelper.ShowAndCaptureWindow(finWin, Out("align-financial-dark.png"));
+                            ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                            WpfVisualCaptureHelper.CaptureRenderedWindow(finWin, Out("align-financial-light.png"));
+                            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                        }
+                        finally { finWin.Close(); }
+
+                        var helpWin = new ControlRoomHelpWindow();
+                        try
+                        {
+                            WpfVisualCaptureHelper.ShowAndCaptureWindow(helpWin, Out("align-help-dark.png"));
+                            ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                            WpfVisualCaptureHelper.CaptureRenderedWindow(helpWin, Out("align-help-light.png"));
+                            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                        }
+                        finally { helpWin.Close(); }
+                    }
+                    finally
+                    {
+                        mainWin.Close();
+                        liveSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    }
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                if (Directory.Exists(tempDir))
+                {
+                    Directory.Delete(tempDir, recursive: true);
+                }
             }
         });
     }

@@ -20,7 +20,7 @@ public partial class AlarmStickyNoteWindow : Window
     private ScadaSnapshot _latestSnapshot;
     private ScadaAlarmCardModel? _latestCard;
 
-    private const double MemoExpandedDeltaHeight = 52.0;
+    private const double MemoExpandedDeltaHeight = 86.0;
 
     public string EventId => _rawEvent.EventId;
 
@@ -44,11 +44,19 @@ public partial class AlarmStickyNoteWindow : Window
         IsMemoExpanded = expanded;
         WP_STICKY_MEMO_BOX.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         WP_STICKY_MEMO_ARROW_ROTATE.Angle = expanded ? 90.0 : 0.0;
-        double targetHeight = expanded
-            ? Height + MemoExpandedDeltaHeight
-            : Math.Max(MinHeight, Height - MemoExpandedDeltaHeight);
-        Height = targetHeight;
+        double baseH = ActualHeight > 1.0 ? ActualHeight : Height;
+        Height = expanded
+            ? baseH + MemoExpandedDeltaHeight
+            : Math.Max(MinHeight, baseH - MemoExpandedDeltaHeight);
         UpdateMemoHint();
+        if (expanded && IsVisible)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                WP_STICKY_MEMO_BOX.Focus();
+                WP_STICKY_MEMO_BOX.CaretIndex = WP_STICKY_MEMO_BOX.Text.Length;
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
     }
 
     private void UpdateMemoHint()

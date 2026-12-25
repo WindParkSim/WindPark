@@ -5,15 +5,16 @@
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="Alert Note"
-        Width="340"
-        Height="202"
-        MinWidth="280"
-        MinHeight="168"
+        Width="384"
+        Height="244"
+        MinWidth="320"
+        MinHeight="200"
         WindowStyle="None"
+        AllowsTransparency="True"
         ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False"
         WindowStartupLocation="Manual"
-        Background="{DynamicResource ScadaPanelBrush}"
+        Background="Transparent"
         Foreground="{DynamicResource ScadaTextBrush}"
         debug:DebugTag.Info="[WP-STICKY-NOTE-WINDOW] Detached Draggable Alert Reminder Note">
     <Window.Resources>
@@ -27,7 +28,7 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -47,7 +48,7 @@
         <Style x:Key="StickyMemoToggleButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Padding" Value="10,7" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -94,7 +95,7 @@
                     Grid.Row="1"
                     BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                     BorderThickness="0,0,0,1"
-                    Padding="8,5"
+                    Padding="10,6"
                     Cursor="SizeAll"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown"
                     debug:DebugTag.Info="[WP-STICKY-HEADER] Drag Handle &amp; Alert Identity Band">
@@ -106,21 +107,21 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="NOTE // "
                                    FontFamily="Consolas"
-                                   FontSize="9.5"
+                                   FontSize="11"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource ScadaMutedBrush}"
                                    VerticalAlignment="Center" />
                         <TextBlock x:Name="WP_STICKY_CODE"
                                    Text="ALM-000"
                                    FontFamily="Consolas"
-                                   FontSize="12.5"
+                                   FontSize="14.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="0,0,6,0" />
                         <TextBlock x:Name="WP_STICKY_SEVERITY"
                                    Text="INFO"
                                    FontFamily="Consolas"
-                                   FontSize="10"
+                                   FontSize="11.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
                     </StackPanel>
@@ -128,22 +129,22 @@
                         <Border x:Name="WP_STICKY_STATE_BADGE"
                                 BorderThickness="1"
                                 CornerRadius="0"
-                                Padding="5,1"
+                                Padding="6,2"
                                 Margin="0,0,6,0"
                                 VerticalAlignment="Center">
                             <TextBlock x:Name="WP_STICKY_STATE_TEXT"
                                        Text="ACTIVE"
                                        FontFamily="Consolas"
-                                       FontSize="9"
+                                       FontSize="10.5"
                                        FontWeight="Bold" />
                         </Border>
                         <Button x:Name="WP_STICKY_CLOSE_BTN"
                                 Content="✕"
                                 Style="{StaticResource ScadaButtonStyle}"
-                                Width="21"
-                                Height="21"
+                                Width="24"
+                                Height="24"
                                 Padding="0"
-                                FontSize="9.5"
+                                FontSize="11"
                                 Click="CloseButton_Click"
                                 debug:DebugTag.PlayerTip="Close detached alert note"
                                 debug:DebugTag.Info="[WP-STICKY-CLOSE-BTN] Close Alert Sticky Note" />
@@ -153,10 +154,10 @@
 
             <!-- Scrollable Alert Details Body -->
             <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Background="{DynamicResource ScadaWellBrush}">
-                <StackPanel Margin="9,7">
-                    <Grid Margin="0,0,0,6">
+                <StackPanel Margin="10,8">
+                    <Grid Margin="0,0,0,7">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="64" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
@@ -167,8 +168,8 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="ASSET" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,2" />
-                        <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,2">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="ASSET" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,3" />
+                        <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,3">
                             <Button x:Name="WP_STICKY_ASSET_BTN"
                                     Style="{StaticResource StickyEntityLinkButtonStyle}"
                                     Foreground="{DynamicResource ScadaSteelAccentBrush}"
@@ -176,52 +177,52 @@
                                     Click="AssetLinkButton_Click" />
                             <TextBlock x:Name="WP_STICKY_ASSET_TEXT"
                                        FontFamily="Consolas"
-                                       FontSize="10.5"
+                                       FontSize="12"
                                        FontWeight="Bold"
                                        Foreground="{DynamicResource ScadaSteelAccentBrush}"
                                        TextTrimming="CharacterEllipsis" />
                         </Grid>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="TIER-3" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,2" />
-                        <Grid Grid.Row="1" Grid.Column="1" Margin="0,0,0,2">
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="TIER-3" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,3" />
+                        <Grid Grid.Row="1" Grid.Column="1" Margin="0,0,0,3">
                             <Button x:Name="WP_STICKY_CTRL_BTN"
                                     Style="{StaticResource StickyEntityLinkButtonStyle}"
                                     Foreground="{DynamicResource ScadaControllerLinkBrush}"
                                     Click="ControllerLinkButton_Click" />
                             <TextBlock x:Name="WP_STICKY_CTRL_TEXT"
                                        FontFamily="Consolas"
-                                       FontSize="10.5"
+                                       FontSize="12"
                                        Foreground="{DynamicResource ScadaSecondaryTextBrush}"
                                        TextTrimming="CharacterEllipsis" />
                         </Grid>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="SOURCE" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,2" />
-                        <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,2">
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="SOURCE" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,3" />
+                        <Grid Grid.Row="2" Grid.Column="1" Margin="0,0,0,3">
                             <Button x:Name="WP_STICKY_SOURCE_BTN"
                                     Style="{StaticResource StickyEntityLinkButtonStyle}"
                                     Foreground="{DynamicResource ScadaNominalBrush}"
                                     Click="SourceLinkButton_Click" />
                             <TextBlock x:Name="WP_STICKY_SOURCE_TEXT"
                                        FontFamily="Consolas"
-                                       FontSize="10.5"
+                                       FontSize="12"
                                        Foreground="{DynamicResource ScadaSecondaryTextBrush}"
                                        TextWrapping="Wrap" />
                         </Grid>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="TIME" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,2" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="TIME" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,3" />
                         <TextBlock x:Name="WP_STICKY_TIME_TEXT"
                                    Grid.Row="3" Grid.Column="1"
                                    FontFamily="Consolas"
-                                   FontSize="10.5"
+                                   FontSize="12"
                                    Typography.NumeralAlignment="Tabular"
                                    Foreground="{DynamicResource ScadaSecondaryTextBrush}"
-                                   Margin="0,0,0,2" />
+                                   Margin="0,0,0,3" />
 
-                        <TextBlock x:Name="WP_STICKY_READ_LBL" Grid.Row="4" Grid.Column="0" Text="READ" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="WP_STICKY_READ_LBL" Grid.Row="4" Grid.Column="0" Text="READ" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                         <TextBlock x:Name="WP_STICKY_READ_TEXT"
                                    Grid.Row="4" Grid.Column="1"
                                    FontFamily="Consolas"
-                                   FontSize="10.5"
+                                   FontSize="12"
                                    Typography.NumeralAlignment="Tabular"
                                    Foreground="{DynamicResource ScadaTextBrush}"
                                    TextWrapping="Wrap" />
@@ -229,8 +230,8 @@
 
                     <TextBlock x:Name="WP_STICKY_SUMMARY"
                                FontFamily="Segoe UI"
-                               FontSize="11.5"
-                               LineHeight="16"
+                               FontSize="13"
+                               LineHeight="18.5"
                                Foreground="{DynamicResource ScadaTextBrush}"
                                TextWrapping="Wrap" />
                 </StackPanel>
@@ -256,12 +257,12 @@
                             <Path x:Name="WP_STICKY_MEMO_ARROW"
                                   Grid.Column="0"
                                   Data="M 0,0 L 6,4 L 0,8 Z"
-                                  Width="7"
-                                  Height="8"
+                                  Width="8"
+                                  Height="9"
                                   Stretch="Fill"
                                   Fill="{DynamicResource ScadaSecondaryTextBrush}"
                                   VerticalAlignment="Center"
-                                  Margin="0,0,6,0"
+                                  Margin="0,0,7,0"
                                   RenderTransformOrigin="0.45,0.5">
                                 <Path.RenderTransform>
                                     <RotateTransform x:Name="WP_STICKY_MEMO_ARROW_ROTATE" Angle="0" />
@@ -270,15 +271,15 @@
                             <TextBlock Grid.Column="1"
                                        Text="OPERATOR MEMO"
                                        FontFamily="Consolas"
-                                       FontSize="9.5"
+                                       FontSize="11.5"
                                        FontWeight="Bold"
-                                       Foreground="{DynamicResource ScadaMutedBrush}"
+                                       Foreground="{DynamicResource ScadaHeaderTextBrush}"
                                        VerticalAlignment="Center" />
                             <TextBlock x:Name="WP_STICKY_MEMO_HINT"
                                        Grid.Column="2"
                                        Text=""
                                        FontFamily="Consolas"
-                                       FontSize="9"
+                                       FontSize="10.5"
                                        Foreground="{DynamicResource ScadaNominalBrush}"
                                        VerticalAlignment="Center" />
                         </Grid>
@@ -287,11 +288,17 @@
                              Visibility="Collapsed"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
-                             Height="46"
-                             Margin="8,0,8,6"
+                             Height="72"
+                             Margin="10,2,10,10"
+                             Padding="7,5"
+                             Background="{DynamicResource ScadaWellBrush}"
+                             Foreground="{DynamicResource ScadaTextBrush}"
+                             CaretBrush="{DynamicResource ScadaTextBrush}"
+                             BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                             BorderThickness="1"
                              VerticalScrollBarVisibility="Auto"
                              FontFamily="Consolas"
-                             FontSize="11"
+                             FontSize="12.5"
                              TextChanged="MemoBox_TextChanged"
                              debug:DebugTag.PlayerTip="Type an optional reminder note for this detached alert"
                              debug:DebugTag.Info="[WP-STICKY-MEMO-BOX] Operator Scratchpad Memo" />

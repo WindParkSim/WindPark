@@ -25,7 +25,7 @@
             </Grid.RowDefinitions>
 
             <!-- ROW 0: PERSISTENT TITLE & 4-CELL CLINICAL HEALTH COUNTER STRIP -->
-            <Border x:Name="WP_OTCTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,8"
+            <Border x:Name="WP_OTCTRL_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                     debug:DebugTag.Info="[WP-OTCTRL-HEADER] Tier-3 OT Controllers Health Counter Strip">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -34,7 +34,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="TIER-3 OT CONTROLLERS &amp; SUPERVISION" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="14" />
+                        <TextBlock Text="TIER-3 OT CONTROLLERS &amp; SUPERVISION" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                         <TextBlock Text="Live supervision readout across PLCs, RTUs, IEDs, I/O modules, and PIDS/PACS panels wired to plant field sensors."
                                    FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     </StackPanel>

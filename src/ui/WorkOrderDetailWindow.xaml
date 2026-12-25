@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.WorkOrderDetailWindow"
+<Window x:Class="WindPark.UI.WorkOrderDetailWindow"
         x:Name="WP_WODET_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,10 +34,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock x:Name="WP_WODET_TITLE"
-                           Text="{Binding WorkOrderId, StringFormat=WORK ORDER RECORD: {0}}"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource ScadaNominalBrush}"
+                           Text="{Binding WorkOrderId, StringFormat=WORK ORDER RECORD: {0}}" Style="{StaticResource ScadaWindowTitleTextStyle}"
                            TextTrimming="CharacterEllipsis"
                            debug:DebugTag.Info="[WP-WODET-TITLE] Unique Work Order Identifier Header" />
                 <TextBlock Text="{Binding LockReasonDisplay}"

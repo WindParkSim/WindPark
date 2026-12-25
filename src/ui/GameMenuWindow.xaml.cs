@@ -4,6 +4,7 @@ using WindPark.Adapters.Session;
 using WindPark.Persistence;
 using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
 
 namespace WindPark.UI;
@@ -44,13 +45,23 @@ public partial class GameMenuWindow : Window
             ContentRendered += OnStartupContentRendered;
         }
 
+        ScadaThemeManager.ThemeChanged += OnThemeChanged;
+
         Closed += (_, _) =>
         {
+            ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             if (_ownsAudioService)
             {
                 _audioService.Dispose();
             }
         };
+    }
+
+    private void OnThemeChanged(UiThemeMode _)
+    {
+        if (Dispatcher.CheckAccess()) _viewModel.RefreshTheme();
+        else if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+            Dispatcher.BeginInvoke(() => _viewModel.RefreshTheme());
     }
 
     private void OnStartupContentRendered(object? sender, EventArgs e)

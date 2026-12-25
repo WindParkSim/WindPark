@@ -290,9 +290,7 @@
 
                 <StackPanel Margin="0,8,0,6">
                     <TextBlock Text="CHANNEL B: CONTROL-ROOM TACTILE MECHANICAL CUES (INDEPENDENT ONE-SHOTS)"
-                               FontSize="11"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource ScadaNominalBrush}" />
+                               Style="{StaticResource ScadaCardHeaderTextStyle}" />
                     <TextBlock Text="Short mechanical feedback clicks that remain crisp even while MUTE ALARMS (Ctrl+M) holds alarm horns."
                                FontSize="10.5"
                                Foreground="{DynamicResource ScadaMutedBrush}"

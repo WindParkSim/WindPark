@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.NewProjectWalkthroughWindow"
+<Window x:Class="WindPark.UI.NewProjectWalkthroughWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WindPark.UI.Controls"
@@ -211,7 +211,6 @@
                                   SelectionMode="Single"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
                                   Background="{DynamicResource ScadaWellBrush}"
                                   RowBackground="{DynamicResource ScadaPanelBrush}"
                                   AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"

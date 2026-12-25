@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="WindPark.UI.Settings.PlantSettingsSection"
+<UserControl x:Class="WindPark.UI.Settings.PlantSettingsSection"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:debug="clr-namespace:WindPark.UI.Debug"
@@ -36,7 +36,7 @@
             <Border x:Name="WP_SETTINGS_PLANT_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-PLANT-CARD] Wind Park &amp; Career Display Name Customization">
                 <StackPanel>
-                    <TextBlock Text="PLANT &amp; CAREER IDENTITY" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="PLANT &amp; CAREER IDENTITY" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="{Binding ActiveSlotHint}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap" />
 
                     <TextBlock Text="WIND PARK DISPLAY NAME (SHOWN IN SCADA HEADER &amp; SAVE SLOTS):" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,0,6" />
@@ -84,7 +84,7 @@
             <Border x:Name="WP_SETTINGS_STARTUP_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-STARTUP-CARD] SCADA Startup Link-Up Hydration Sequence Preference Card">
                 <StackPanel>
-                    <TextBlock Text="STARTUP &amp; CONTROL ROOM LINK-UP" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="STARTUP &amp; CONTROL ROOM LINK-UP" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="When loading or starting a career, WindPark progressively brings SCADA layers online (Master &amp; Met Mast, 138 kV Substation, MV Feeders &amp; BESS, and Fleet Sensors) while holding the simulation paused. Click anywhere or press Esc to skip at any time."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
@@ -100,7 +100,7 @@
             <Border x:Name="WP_SETTINGS_WALKTHROUGH_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-WALKTHROUGH-CARD] Interactive Spotlight UI Walkthrough &amp; First-Time Orientation Preferences">
                 <StackPanel>
-                    <TextBlock Text="INTERACTIVE UI WALKTHROUGHS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="INTERACTIVE UI WALKTHROUGHS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="Highlight major SCADA console controls and sub-panels on first visit with step-by-step orientation callouts. The simulation automatically pauses while a walkthrough is active."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
@@ -139,7 +139,7 @@
             <Border x:Name="WP_SETTINGS_TOOLTIPS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-TOOLTIPS-CARD] Hover Tooltip Visibility &amp; Pause Duration Preferences">
                 <StackPanel>
-                    <TextBlock Text="HOVER TOOLTIPS" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="HOVER TOOLTIPS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="Hover tooltips are disabled by default to keep the console uncluttered. Enable them here to show hover guidance across SCADA controls, indicators, and tables, and adjust the pause duration before display."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
@@ -173,7 +173,7 @@
             <Border x:Name="WP_SETTINGS_DEBUG_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-DEBUG-CARD] Playtester Debug &amp; Test Mode Configuration Card">
                 <StackPanel>
-                    <TextBlock Text="DEBUG AND TEST MODE" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="DEBUG AND TEST MODE" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="Enable the debug test panel and UI overlay tooltips for playtesting without launching with a command-line flag. Both tools are managed in the lower-right corner of the main window."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,12" TextWrapping="Wrap" />
 
@@ -201,7 +201,7 @@
             <Border x:Name="WP_SETTINGS_DIAGNOSTICS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="14" Margin="0,0,0,10"
                     debug:DebugTag.Info="[WP-SETTINGS-DIAGNOSTICS-CARD] Offline Playtester Diagnostic Bundle &amp; Crash Report Export Card">
                 <StackPanel>
-                    <TextBlock Text="DIAGNOSTIC BUNDLES AND BUG REPORTS (OFFLINE)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
+                    <TextBlock Text="DIAGNOSTIC BUNDLES AND BUG REPORTS (OFFLINE)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,4" />
                     <TextBlock Text="Export a single sanitized ZIP containing rolling session logs, crash reports, settings, and system metadata. WindPark never uploads files automatically. Local Windows usernames and profile paths are scrubbed before zipping."
                                FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,10" TextWrapping="Wrap" />
 

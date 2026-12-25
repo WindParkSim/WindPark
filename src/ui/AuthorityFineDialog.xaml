@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.AuthorityFineDialog"
+<Window x:Class="WindPark.UI.AuthorityFineDialog"
         x:Name="WP_AUTH_FINE_DIALOG"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -35,7 +35,7 @@
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
                           Margin="0,0,0,14">
-                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="#7F1D1D" BorderThickness="1" CornerRadius="0" Padding="12">
+                <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaCriticalBarBrush}" BorderThickness="1" CornerRadius="0" Padding="12">
                     <TextBlock x:Name="FineBodyText"
                                FontSize="12.5" LineHeight="19" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap"
                                debug:DebugTag.Info="[WP-AUTH-FINE-BODY] Detailed Local Authorities Penalty Notice" />

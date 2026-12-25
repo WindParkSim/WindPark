@@ -7,10 +7,10 @@
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Industrial Operations Console"
-        Height="880"
-        Width="1540"
+        Height="900"
+        Width="1560"
         MinHeight="720"
-        MinWidth="1260"
+        MinWidth="1280"
         PreviewKeyDown="MainWindow_PreviewKeyDown"
         Background="{DynamicResource ScadaChromeBrush}"
         Foreground="{DynamicResource ScadaTextBrush}">
@@ -63,7 +63,7 @@
           debug:DebugTag.Info="[WP-ROOT-GRID] Main SCADA Window Container Grid">
         <Grid.RowDefinitions>
             <RowDefinition Height="28" />
-            <RowDefinition Height="34" />
+            <RowDefinition Height="38" />
             <RowDefinition Height="31" />
             <RowDefinition Height="*" />
             <RowDefinition Height="24" />
@@ -334,20 +334,25 @@
                 Background="{DynamicResource ScadaToolbarBrush}"
                 BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="8,3"
+                Padding="6,3"
                 debug:DebugTag.Info="[WP-TOP-BAR] Ultra-Clean Industrial Toolbar: Brand, clock, speed controls, and weather registers">
-            <DockPanel LastChildFill="False">
-                <StackPanel x:Name="WP_TOP_CONTROLS" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel x:Name="WP_TOP_CONTROLS" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
                             debug:DebugTag.Info="[WP-TOP-CONTROLS] Clock &amp; Speed Controls">
-                    <TextBlock x:Name="WP_TOP_BRAND" Text="WINDPARK SCADA" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                    <TextBlock x:Name="WP_TOP_BRAND" Text="WINDPARK SCADA" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" VerticalAlignment="Center" Margin="2,0,10,0"
                                debug:DebugTag.Info="[WP-TOP-BRAND] Application Title Badge" />
-                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" MinWidth="104"
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10,0" Height="30" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" MinWidth="172"
                                    debug:DebugTag.PlayerTip="Plant 24-hour operational clock"
                                    debug:DebugTag.Info="[WP-TOP-TICK] Plant Day &amp; 24h Clock" />
                     </Border>
                     <Button x:Name="WP_TOP_SPEED_PAUSE" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,4,0"
-                            Width="32" Height="24" Padding="0" VerticalAlignment="Center"
+                            Width="34" Height="28" Padding="0" VerticalAlignment="Center"
                             UseLayoutRounding="True" SnapsToDevicePixels="True"
                             AutomationProperties.Name="Pause"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:0"
@@ -355,43 +360,43 @@
                             theme:ScadaControlState.VisualState="{Binding SpeedPauseVisualState}"
                             debug:DebugTag.PlayerTip="Pause plant clock (Space)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause (0x)">
-                        <Grid Width="8" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        <Grid Width="8" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center"
                               UseLayoutRounding="True" SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2.5" />
                                 <ColumnDefinition Width="3" />
                                 <ColumnDefinition Width="2.5" />
                             </Grid.ColumnDefinitions>
-                            <Rectangle Grid.Column="0" Width="2.5" Height="9"
+                            <Rectangle Grid.Column="0" Width="2.5" Height="10"
                                        Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                            <Rectangle Grid.Column="2" Width="2.5" Height="9"
+                            <Rectangle Grid.Column="2" Width="2.5" Height="10"
                                        Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </Grid>
                     </Button>
                     <Border x:Name="WP_TOP_SPEED_SEPARATOR"
-                            Width="1" Height="16" Background="{DynamicResource ScadaBorderMajorBrush}"
+                            Width="1" Height="18" Background="{DynamicResource ScadaBorderMajorBrush}"
                             VerticalAlignment="Center" Margin="2,0,6,0"
                             UseLayoutRounding="True" SnapsToDevicePixels="True" IsHitTestVisible="False"
                             debug:DebugTag.Info="[WP-TOP-SPEED-SEPARATOR] Visual Separator Between Pause and Speed Multipliers" />
-                    <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,3,0" Height="24" Padding="8,0"
+                    <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:1"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
                             theme:ScadaControlState.VisualState="{Binding Speed1xVisualState}"
                             debug:DebugTag.PlayerTip="1X speed (1 plant hour = 10 real minutes)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-1X] Set Speed to 1X" />
-                    <Button x:Name="WP_TOP_SPEED_10X" Content="10X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="10" Margin="0,0,3,0" Height="24" Padding="8,0"
+                    <Button x:Name="WP_TOP_SPEED_10X" Content="10X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="10" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:10"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
                             theme:ScadaControlState.VisualState="{Binding Speed10xVisualState}"
                             debug:DebugTag.PlayerTip="10X speed (auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-10X] Set Speed to 10X" />
-                    <Button x:Name="WP_TOP_SPEED_50X" Content="50X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="50" Margin="0,0,3,0" Height="24" Padding="8,0"
+                    <Button x:Name="WP_TOP_SPEED_50X" Content="50X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="50" Margin="0,0,3,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:50"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
                             theme:ScadaControlState.VisualState="{Binding Speed50xVisualState}"
                             debug:DebugTag.PlayerTip="50X speed (auto-resets to 1X on WARNING+ alert)"
                             debug:DebugTag.Info="[WP-TOP-SPEED-50X] Set Speed to 50X" />
-                    <Button x:Name="WP_TOP_SPEED_100X" Content="100X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="100" Margin="0,0,8,0" Height="24" Padding="8,0"
+                    <Button x:Name="WP_TOP_SPEED_100X" Content="100X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="100" Margin="0,0,10,0" Height="28" Padding="9,0" FontSize="11.5"
                             theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:100"
                             theme:ActionButton.Kind="INSTANT_TOGGLE"
                             theme:ScadaControlState.VisualState="{Binding Speed100xVisualState}"
@@ -399,37 +404,42 @@
                             debug:DebugTag.Info="[WP-TOP-SPEED-100X] Set Speed to 100X" />
                 </StackPanel>
 
-                <!-- FLUSH 3-CELL WEATHER REGISTER -->
-                <Border x:Name="WP_TOP_KPIS_FRAME" DockPanel.Dock="Right" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" VerticalAlignment="Center">
-                    <StackPanel x:Name="WP_TOP_KPIS" Orientation="Horizontal"
-                                debug:DebugTag.Info="[WP-TOP-KPIS] Live Site Weather Registers">
-                        <Border x:Name="WP_TOP_KPI_WIND" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="8,2" MinWidth="138"
+                <!-- FULL-SPAN 3-CELL WEATHER REGISTER -->
+                <Border x:Name="WP_TOP_KPIS_FRAME" Grid.Column="1" HorizontalAlignment="Stretch" Height="30" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" VerticalAlignment="Center">
+                    <Grid x:Name="WP_TOP_KPIS"
+                          debug:DebugTag.Info="[WP-TOP-KPIS] Live Site Weather Registers">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*" />
+                            <ColumnDefinition Width="1.45*" />
+                            <ColumnDefinition Width="1.05*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="WP_TOP_KPI_WIND" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="10,0"
                                 debug:DebugTag.PlayerTip="Free-stream wind speed (m/s) and meteorological direction"
                                 debug:DebugTag.Info="[WP-TOP-KPI-WIND] Free-Stream Wind Speed &amp; Direction">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="WIND" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="WIND" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="8,2" MinWidth="208"
+                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="10,0"
                                 debug:DebugTag.PlayerTip="Ambient temperature, relative humidity, and sky cloud cover (METAR)"
                                 debug:DebugTag.Info="[WP-TOP-KPI-WEATHER-SUMMARY] Ambient Temp, RH &amp; Sky Cover">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="AMB" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="AMB" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
-                        <Border x:Name="WP_TOP_KPI_RAIN" Padding="8,2" MinWidth="148"
+                        <Border x:Name="WP_TOP_KPI_RAIN" Grid.Column="2" Padding="10,0"
                                 debug:DebugTag.PlayerTip="Active site precipitation rate (mm/h)"
                                 debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="PRECIP" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
-                                <TextBlock Text="{Binding RainDisplay}" Typography.NumeralAlignment="Tabular" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="PRECIP" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding RainDisplay}" Typography.NumeralAlignment="Tabular" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
-                    </StackPanel>
+                    </Grid>
                 </Border>
-            </DockPanel>
+            </Grid>
         </Border>
 
         <!-- ROW 2: PERMANENT PLANT-WIDE STATUS STRIP (Fixed Height=30, Zero Jitter) -->
@@ -450,7 +460,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="304" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="412" />
+                <ColumnDefinition Width="452" />
             </Grid.ColumnDefinitions>
 
             <!-- LEFT COLUMN: FLAT CLINICAL SCADA ALARM ANNUNCIATOR -->
@@ -2140,10 +2150,10 @@
                                                 debug:DebugTag.PlayerTip="Live wind generation (MW). Click to open Generation dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-GEN] Clickable Hero Wind Generation Register">
                                             <StackPanel>
-                                                <TextBlock Text="WIND GEN" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="WIND GEN" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
-                                                    <TextBlock Text="{Binding PlantHeroGenNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="16.5" FontWeight="Bold" Foreground="{Binding PlantHeroGenBrush}" />
-                                                    <TextBlock Text=" MW" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                                                    <TextBlock Text="{Binding PlantHeroGenNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{Binding PlantHeroGenBrush}" />
+                                                    <TextBlock Text=" MW" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -2153,10 +2163,10 @@
                                                 debug:DebugTag.PlayerTip="Live utility grid demand (MW). Click to open Demand &amp; BESS dashboard."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-DEMAND] Clickable Hero Grid Demand Register">
                                             <StackPanel>
-                                                <TextBlock Text="GRID DEMAND" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="GRID DEMAND" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
-                                                    <TextBlock Text="{Binding PlantHeroDemandNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="16.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
-                                                    <TextBlock Text=" MW" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                                                    <TextBlock Text="{Binding PlantHeroDemandNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <TextBlock Text=" MW" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>
@@ -2166,12 +2176,12 @@
                                                 debug:DebugTag.PlayerTip="Cash balance and net hourly rate. Click to open Financial Ledger."
                                                 debug:DebugTag.Info="[WP-PLANT-STAT-CASH] Clickable Hero Cash Balance Register">
                                             <StackPanel>
-                                                <TextBlock Text="CASH BALANCE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="CASH BALANCE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
                                                 <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,1,0,0">
-                                                    <TextBlock x:Name="WP_PLANT_STAT_CASH_VAL" Text="{Binding CashDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="15" FontWeight="Bold" Foreground="{Binding PlantHeroCashValueBrush}"
+                                                    <TextBlock x:Name="WP_PLANT_STAT_CASH_VAL" Text="{Binding CashDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="16.5" FontWeight="Bold" Foreground="{Binding PlantHeroCashValueBrush}"
                                                                debug:DebugTag.Info="[WP-PLANT-STAT-CASH-VAL] Live Plant Cash Balance Value" />
                                                 </Viewbox>
-                                                <TextBlock x:Name="WP_PLANT_STAT_CASH_RATE" Text="{Binding PlantHeroCashRateText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding PlantHeroCashRateBrush}" TextTrimming="CharacterEllipsis"
+                                                <TextBlock x:Name="WP_PLANT_STAT_CASH_RATE" Text="{Binding PlantHeroCashRateText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding PlantHeroCashRateBrush}" TextTrimming="CharacterEllipsis"
                                                            debug:DebugTag.Info="[WP-PLANT-STAT-CASH-RATE] Live Net Hourly Cashflow Rate" />
                                             </StackPanel>
                                         </Border>
@@ -2188,8 +2198,8 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding PlantBalanceHeaderText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding PlantBalanceBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding PlantBalanceBadgeBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                                <TextBlock Grid.Column="0" Text="{Binding PlantBalanceHeaderText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding PlantBalanceBadgeText}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding PlantBalanceBadgeBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                                             </Grid>
                                             <Canvas x:Name="WP_POWER_BALANCE_CANVAS"
                                                     Height="44"
@@ -2210,12 +2220,12 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="LMP SPOT: " FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding PlantHeroPriceNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" VerticalAlignment="Center" />
-                                                <TextBlock Text="/MWh " FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding PlantHeroPriceTierLabel, StringFormat=[{0}]}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="LMP SPOT: " FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding PlantHeroPriceNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="/MWh " FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding PlantHeroPriceTierLabel, StringFormat=[{0}]}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{Binding PlantHeroPriceBrush}" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="Market ↗" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Market ↗" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
 
@@ -2232,8 +2242,8 @@
                                                     Grid.Column="0"
                                                     Content="Construction..."
                                                     Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="30"
-                                                    FontSize="11.5"
+                                                    MinHeight="32"
+                                                    FontSize="12"
                                                     Click="OpenFarmExpansionButton_Click"
                                                     HorizontalAlignment="Stretch"
                                                     debug:DebugTag.PlayerTip="Build or upgrade Substation tiers, BESS blocks, turbine pads, and workforce capacity"
@@ -2244,8 +2254,8 @@
                                                     Command="{Binding PlantEmergencyStopCommand}"
                                                     ToolTip="{Binding PlantEmergencyStopToolTip}"
                                                     ToolTipService.ShowOnDisabled="True"
-                                                    MinHeight="30"
-                                                    FontSize="11"
+                                                    MinHeight="32"
+                                                    FontSize="12"
                                                     Padding="6,4"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:EMERGENCY_STOP"
                                                     theme:ActionButton.Kind="EMERGENCY_RED"
@@ -2297,9 +2307,9 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock x:Name="WP_DETAIL_TITLE" Text="{Binding SelectedTurbineHeaderPrefix}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                    <TextBlock x:Name="WP_DETAIL_TITLE" Text="{Binding SelectedTurbineHeaderPrefix}" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" Margin="0,0,5,0" VerticalAlignment="Center"
                                                                debug:DebugTag.Info="[WP-DETAIL-TITLE] Selected Turbine Identifier" />
-                                                    <TextBlock x:Name="WP_DETAIL_NAME" Text="{Binding SelectedTurbineHeaderName}" ToolTip="{Binding SelectedTurbineHeaderName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="156" VerticalAlignment="Center"
+                                                    <TextBlock x:Name="WP_DETAIL_NAME" Text="{Binding SelectedTurbineHeaderName}" ToolTip="{Binding SelectedTurbineHeaderName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="192" VerticalAlignment="Center"
                                                                debug:DebugTag.Info="[WP-DETAIL-NAME] Selected Turbine Display Name" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2307,7 +2317,7 @@
                                                             debug:DebugTag.Info="[WP-DETAIL-ALARM-PILL] Exception-Only Selected Unit Alarm Pill">
                                                         <TextBlock Text="{Binding SelectedUnitAlarmBadgeText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SelectedUnitAlarmBadgeBrush}" />
                                                     </Border>
-                                                    <TextBlock x:Name="WP_DETAIL_STATE_BADGE" Text="{Binding SelectedStateDisplay}" Foreground="{Binding SelectedStateBrush}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                    <TextBlock x:Name="WP_DETAIL_STATE_BADGE" Text="{Binding SelectedStateDisplay}" Foreground="{Binding SelectedStateBrush}" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"
                                                                debug:DebugTag.Info="[WP-DETAIL-STATE-BADGE] Selected Unit Operational State" />
                                                 </StackPanel>
                                             </Grid>
@@ -2321,11 +2331,11 @@
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,3">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="ACTIVE OUTPUT: " FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
-                                                        <TextBlock Text="{Binding SelectedActivePowerNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedActivePowerBrush}" VerticalAlignment="Center" />
-                                                        <TextBlock Text="{Binding SelectedRatedPowerSuffix}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="3,0,0,0" />
+                                                        <TextBlock Text="ACTIVE OUTPUT: " FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding SelectedActivePowerNumber}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{Binding SelectedActivePowerBrush}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding SelectedRatedPowerSuffix}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" Margin="3,0,0,0" />
                                                     </StackPanel>
-                                                    <TextBlock Text="{Binding SelectedOutputPctLabel}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding SelectedOutputPctBrush}" />
+                                                    <TextBlock Text="{Binding SelectedOutputPctLabel}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SelectedOutputPctBrush}" />
                                                 </Grid>
                                                 <ProgressBar Minimum="0" Maximum="100" Value="{Binding SelectedOutputBarPct, Mode=OneWay}" Height="8"
                                                              Background="{DynamicResource ScadaPanelBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1"
@@ -2337,7 +2347,7 @@
                                         <controls:ScadaStatusBar x:Name="WP_DETAIL_STATUS_BAR"
                                                                  Variant="TwoLineBanner"
                                                                  Height="48"
-                                                                 BadgeWidth="98"
+                                                                 BadgeWidth="104"
                                                                  BadgeText="{Binding SelectedStatusBadge}"
                                                                  MessageText="{Binding SelectedStatusDetailText}"
                                                                  BorderBrushOverride="{Binding SelectedStatusBannerBrush}"
@@ -2371,40 +2381,40 @@
 
                                             <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,5">
                                                 <StackPanel>
-                                                    <TextBlock Text="LOCAL WIND" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedLocalWindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <TextBlock Text="LOCAL WIND" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedLocalWindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Row="0" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,1,1" Padding="9,5">
                                                 <StackPanel>
-                                                    <TextBlock Text="ROTOR SPEED" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedRotorRpmDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <TextBlock Text="ROTOR SPEED" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedRotorRpmDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,1,0,1" Padding="9,5">
                                                 <StackPanel>
-                                                    <TextBlock Text="BLADE PITCH" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedBladePitchDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
+                                                    <TextBlock Text="BLADE PITCH" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedBladePitchDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" />
                                                 </StackPanel>
                                             </Border>
 
                                             <Border x:Name="WP_DETAIL_INTERLOCKS" Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5"
                                                     debug:DebugTag.Info="[WP-DETAIL-INTERLOCKS] Breaker, LOTO &amp; Controller Interlock Registers">
                                                 <StackPanel>
-                                                    <TextBlock Text="BREAKER" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedBreakerPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SelectedBreakerPillFg}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="BREAKER" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedBreakerPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedBreakerPillFg}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
                                                 <StackPanel>
-                                                    <TextBlock Text="LOTO STATE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedLotoPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SelectedLotoPillFg}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="LOTO STATE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedLotoPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedLotoPillFg}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
                                             <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
                                                 <StackPanel>
-                                                    <TextBlock Text="CONTROLLER" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                    <TextBlock Text="{Binding SelectedPlcPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SelectedPlcPillFg}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="CONTROLLER" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                    <TextBlock Text="{Binding SelectedPlcPillText}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12.5" FontWeight="Bold" Foreground="{Binding SelectedPlcPillFg}" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Border>
                                         </Grid>
@@ -2413,8 +2423,8 @@
                                             <Button x:Name="WP_DETAIL_VIEW_DETAILS_BTN"
                                                     Content="Unit Details..."
                                                     Style="{StaticResource ScadaButtonStyle}"
-                                                    MinHeight="28"
-                                                    FontSize="11.5"
+                                                    MinHeight="30"
+                                                    FontSize="12"
                                                     Click="ViewDetailsButton_Click"
                                                     HorizontalAlignment="Stretch"
                                                     debug:DebugTag.PlayerTip="Open full 8-tab Turbine Detail Console"
@@ -2439,18 +2449,18 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,4">
+                                        <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
                                             <StackPanel>
-                                                <TextBlock Text="138KV POI / BREAKERS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding SwitchyardPoiDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{Binding SwitchyardPoiBrush}" Margin="0,1,0,0" />
-                                                <TextBlock Text="{Binding SwitchyardPoiSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="138KV POI / BREAKERS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding SwitchyardPoiDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding SwitchyardPoiBrush}" Margin="0,1,0,0" />
+                                                <TextBlock Text="{Binding SwitchyardPoiSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,4">
+                                        <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
                                             <StackPanel>
-                                                <TextBlock Text="AUX BUS / BESS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                                <TextBlock Text="{Binding SwitchyardAuxDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{Binding SwitchyardAuxBrush}" Margin="0,1,0,0" />
-                                                <TextBlock Text="{Binding SwitchyardAuxSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="AUX BUS / BESS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <TextBlock Text="{Binding SwitchyardAuxDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding SwitchyardAuxBrush}" Margin="0,1,0,0" />
+                                                <TextBlock Text="{Binding SwitchyardAuxSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -2458,8 +2468,8 @@
                                         <Button x:Name="WP_SYS_SWITCHYARD_CONSOLE_BTN"
                                                 Content="Switchyard &amp; Auxiliary Power..."
                                                 Style="{StaticResource ScadaButtonStyle}"
-                                                MinHeight="28"
-                                                FontSize="11.5"
+                                                MinHeight="30"
+                                                FontSize="12"
                                                 Click="OpenBessGridControlButton_Click"
                                                 HorizontalAlignment="Stretch"
                                                 debug:DebugTag.PlayerTip="Open Switchyard one-line, black-start transfer, breakers &amp; Electrical LOTO console"
@@ -2498,17 +2508,17 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,1" Padding="9,5">
                                     <StackPanel>
-                                        <TextBlock Text="CREWS AVAILABLE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                        <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding CrewReadyDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{Binding PlantCrewSummaryBrush}" Margin="0,1,0,0"
+                                        <TextBlock Text="CREWS AVAILABLE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        <TextBlock x:Name="WP_WO_CREW_SUMMARY" Text="{Binding CrewReadyDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{Binding PlantCrewSummaryBrush}" Margin="0,1,0,0"
                                                    debug:DebugTag.Info="[WP-WO-CREW-SUMMARY] Plant Crew Readiness Summary" />
-                                        <TextBlock Text="{Binding CrewStaminaSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CrewStaminaSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="9,5">
                                     <StackPanel>
-                                        <TextBlock Text="ACTIVE TICKETS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
-                                        <TextBlock Text="{Binding OpenWorkOrderCountDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,1,0,0" />
-                                        <TextBlock Text="{Binding OpenWorkOrderSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="ACTIVE TICKETS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                        <TextBlock Text="{Binding OpenWorkOrderCountDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" Margin="0,1,0,0" />
+                                        <TextBlock Text="{Binding OpenWorkOrderSubDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -2518,6 +2528,8 @@
                                 <Button x:Name="WP_WO_DISPATCH_BTN"
                                         Content="DISPATCH &amp; TICKETING... (Ctrl+D)"
                                         Style="{StaticResource ScadaDispatchButtonStyle}"
+                                        MinHeight="38"
+                                        FontSize="13"
                                         HorizontalAlignment="Stretch"
                                         Click="OpenDispatchConsoleButton_Click"
                                         debug:DebugTag.PlayerTip="Open Dispatch &amp; CMMS Ticketing for Plant Workforce, Contractors, or Emergency Services (Ctrl+D)"
@@ -2529,8 +2541,8 @@
                                 <Button x:Name="WP_WO_EMERGENCY_911_BTN"
                                         Content="EMERGENCY SERVICES (911)"
                                         Style="{StaticResource ScadaSoftDangerButtonStyle}"
-                                        MinHeight="31"
-                                        FontSize="11.5"
+                                        MinHeight="33"
+                                        FontSize="12"
                                         HorizontalAlignment="Stretch"
                                         Click="OpenEmergencyDispatchButton_Click"
                                         debug:DebugTag.PlayerTip="Open Emergency Services dispatch (Police, Fire, EMS, SAR, USCG)"

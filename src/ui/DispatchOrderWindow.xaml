@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.DispatchOrderWindow"
+<Window x:Class="WindPark.UI.DispatchOrderWindow"
         x:Name="WP_DISP_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -35,17 +35,10 @@
 
             <StackPanel Grid.Column="0">
                 <TextBlock x:Name="WP_DISP_TITLE"
-                           Text="DISPATCH &amp; CMMS TICKETING"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           Foreground="{DynamicResource ScadaNominalBrush}"
+                           Text="DISPATCH &amp; CMMS TICKETING" Style="{StaticResource ScadaWindowTitleTextStyle}"
                            debug:DebugTag.Info="[WP-DISP-TITLE] Dispatch Console Primary Title" />
                 <TextBlock x:Name="WP_DISP_SUBTITLE"
-                           Text="Select project scope at top, pick a template on the left, and set team, assignee, priority, or due date on the right."
-                           FontSize="11.5"
-                           Foreground="{DynamicResource ScadaMutedBrush}"
-                           Margin="0,2,0,0"
-                           TextWrapping="Wrap"
+                           Text="Select project scope at top, pick a template on the left, and set team, assignee, priority, or due date on the right." Style="{StaticResource ScadaWindowSubtitleTextStyle}"
                            debug:DebugTag.Info="[WP-DISP-SUBTITLE] Dispatch Console Usage Summary" />
             </StackPanel>
 

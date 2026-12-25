@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using WindPark.Persistence;
-
+using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
 namespace WindPark.UI.ViewModels;
@@ -34,7 +34,10 @@ public sealed record SaveSlotCardItem(
     bool IsOccupied,
     bool IsCurrentActiveSlot,
     string PrimaryActionLabel,
-    Visibility DeleteVisibility);
+    Visibility DeleteVisibility,
+    Geometry? IconGeometry = null,
+    string RegionCodeBadge = "",
+    Visibility RegionBadgeVisibility = Visibility.Collapsed);
 
 public sealed class GameMenuViewModel : ObservableBase
 {
@@ -127,7 +130,7 @@ public sealed class GameMenuViewModel : ObservableBase
 
             if (_selectedSlot is null)
             {
-                return "Click anywhere on a save card above to select it, then click Start New Map or Load Map.";
+                return "Select a save card above, then click Start New Map or Load Map.";
             }
 
             if (_selectedSlot.IsCurrentActiveSlot)
@@ -169,6 +172,7 @@ public sealed class GameMenuViewModel : ObservableBase
             string savedLocal = DateTimeOffset.TryParse(meta.SavedAtIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto)
                 ? dto.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
                 : meta.SavedAtIso;
+            var icon = UsStateOutlineCatalog.Resolve(meta.MapId);
 
             Slots.Add(new SaveSlotCardItem(
                 SlotId: meta.SlotId,
@@ -179,12 +183,15 @@ public sealed class GameMenuViewModel : ObservableBase
                 TitleText: meta.MapTitle,
                 PrimaryMetaText: $"Day {meta.DayNumber} {mins / 60:D2}:{mins % 60:D2} (T+{meta.CurrentTick:D4})  •  Cash: ${meta.CashBalanceUsd:N0}  •  Avail: {meta.PlantAvailabilityPct:F1}% ({meta.TurbineCount} units)",
                 SecondaryMetaText: isActive
-                    ? $"Last Saved: {savedLocal}  •  Active session (click anywhere to select, or click Return to Game)."
-                    : $"Last Saved: {savedLocal}  •  Click anywhere on this card to select it, then click Load Map.",
+                    ? $"Last Saved: {savedLocal}  •  Active control-room session"
+                    : $"Last Saved: {savedLocal}",
                 IsOccupied: true,
                 IsCurrentActiveSlot: isActive,
                 PrimaryActionLabel: "Load Map",
-                DeleteVisibility: Visibility.Visible));
+                DeleteVisibility: Visibility.Visible,
+                IconGeometry: icon.OutlineGeometry,
+                RegionCodeBadge: icon.PostalCode,
+                RegionBadgeVisibility: Visibility.Visible));
         }
 
         if (trailingEmpty is not null)
@@ -196,18 +203,31 @@ public sealed class GameMenuViewModel : ObservableBase
                 AccentBrush: MutedBrush,
                 BadgeBackgroundBrush: NeutralBg,
                 TitleText: "New Wind Power Plant",
-                PrimaryMetaText: "Start a fresh career across 8 US-state maps (Great Plains, Desert From-Scratch, Mountain, Canyon, Northern, Aged Coastal, or Offshore).",
-                SecondaryMetaText: "Click anywhere on this card to select it, then click Start New Map.",
+                PrimaryMetaText: "Choose from 8 US-state onshore and offshore operating regions.",
+                SecondaryMetaText: "Select this card and click Start New Map.",
                 IsOccupied: false,
                 IsCurrentActiveSlot: false,
                 PrimaryActionLabel: "Start New Map",
-                DeleteVisibility: Visibility.Collapsed));
+                DeleteVisibility: Visibility.Collapsed,
+                IconGeometry: UsStateOutlineCatalog.NewPlantEmblemGeometry,
+                RegionCodeBadge: "NEW",
+                RegionBadgeVisibility: Visibility.Visible));
         }
 
         // Start unselected so players deliberately click a card -> Purple highlight -> active Purple action button.
         _selectedSlot = null;
         OnPropertyChanged(nameof(SelectedSlot));
         NotifySelectionStateChanged();
+    }
+
+    public void RefreshTheme()
+    {
+        string? prevSlotId = _selectedSlot?.SlotId;
+        RefreshSlots();
+        if (!string.IsNullOrWhiteSpace(prevSlotId))
+        {
+            SelectedSlot = Slots.FirstOrDefault(s => string.Equals(s.SlotId, prevSlotId, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     public bool DeleteSlot(string slotId)

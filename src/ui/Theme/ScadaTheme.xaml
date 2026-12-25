@@ -1333,6 +1333,58 @@
         <Setter Property="ToolTipService.ShowDuration" Value="15000" />
     </Style>
 
+    <Style x:Key="ScadaWindowHeaderCardStyle" TargetType="Border" BasedOn="{StaticResource ScadaCardBorderStyle}">
+        <Setter Property="Background" Value="{DynamicResource ScadaSectionHdrBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <Style x:Key="ScadaWindowTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaHeaderTextBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style x:Key="ScadaWindowSubtitleTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaSecondaryTextBrush}" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="ScadaFieldLabelTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Consolas" />
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource ScadaMutedBrush}" />
+    </Style>
+
+    <Style x:Key="ScadaWellBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource ScadaWellBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <Style x:Key="ScadaDialogFooterCardStyle" TargetType="Border" BasedOn="{StaticResource ScadaCardBorderStyle}">
+        <Setter Property="Background" Value="{DynamicResource ScadaToolbarBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMajorBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,10,0,0" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
     <!-- Thin, flat clinical ScrollBar style -->
     <Style x:Key="ScadaScrollThumbStyle" TargetType="Thumb">
         <Setter Property="OverridesDefaultStyle" Value="True" />

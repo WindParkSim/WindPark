@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.DebugControlsWindow"
+<Window x:Class="WindPark.UI.DebugControlsWindow"
         x:Name="WP_DBG_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -26,7 +26,7 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <Border x:Name="WP_DBG_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,10" Padding="12"
+        <Border x:Name="WP_DBG_HEADER" Grid.Row="0" Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-DBG-HEADER] Debug Toolbox Header &amp; Active Mode Readout">
             <StackPanel>
                 <TextBlock Text="DEBUG CONTROLS &amp; SIMULATION DIAGNOSTICS TOOLBOX (-debug-ui)" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" />
@@ -49,7 +49,7 @@
                         <Border x:Name="WP_DBG_TIME_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10" Margin="0,0,0,10"
                                 debug:DebugTag.Info="[WP-DBG-TIME-BOX] Deterministic Multi-Tick Fast-Forward Controls">
                             <StackPanel>
-                                <TextBlock Text="DETERMINISTIC TIME JUMP (FAST-FORWARD SIMULATION CLOCK)" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" />
+                                <TextBlock Text="DETERMINISTIC TIME JUMP (FAST-FORWARD SIMULATION CLOCK)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
                                 <TextBlock Text="Executes real deterministic ticks through all 5 engines cleanly without interrupting the seed or Chaos Firewall."
                                            FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,8" TextWrapping="Wrap" />
                                 <WrapPanel>
@@ -124,7 +124,7 @@
                         <Border x:Name="WP_DBG_SENSOR_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10"
                                 debug:DebugTag.Info="[WP-DBG-SENSOR-BOX] Individual SCADA Sensor Timeout, Degradation, Hardware Failure &amp; Heal Injection">
                             <StackPanel>
-                                <TextBlock Text="INDIVIDUAL SCADA SENSOR FAULT / HEAL INJECTION" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,6" />
+                                <TextBlock Text="INDIVIDUAL SCADA SENSOR FAULT / HEAL INJECTION" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
                                 <ComboBox x:Name="WP_DBG_SENSOR_COMBO"
                                           ItemsSource="{Binding SensorOptions}"
                                           SelectedItem="{Binding SelectedSensor}"
@@ -209,7 +209,7 @@
                         <Border x:Name="WP_DBG_GRID_BOX" Background="{DynamicResource ScadaPanelAltBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="10" Margin="0,0,0,10"
                                 debug:DebugTag.Info="[WP-DBG-GRID-BOX] Quick Grid Posture, Utility Blackout &amp; Consumer Lighting Test Shortcuts">
                             <StackPanel>
-                                <TextBlock Text="PLANT GRID POSTURE &amp; UTILITY BLACKOUT TESTS" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,8" />
+                                <TextBlock Text="PLANT GRID POSTURE &amp; UTILITY BLACKOUT TESTS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,8" />
                                 <WrapPanel>
                                     <Button x:Name="WP_DBG_GRID_BLACKOUT" Content="Force 138 kV Blackout (Aux Diesel)" Style="{StaticResource ScadaDangerButtonStyle}" Command="{Binding GridEconomyOverrideCommand}" CommandParameter="FORCE_GRID_BLACKOUT" Margin="0,0,6,6"
                                             debug:DebugTag.Info="[WP-DBG-GRID-BLACKOUT] Open 138 kV POI Breaker, Force Utility Blackout &amp; Switch Station Aux to Backup UPS/Diesel" />
@@ -278,7 +278,7 @@
                             <TextBlock Text="ACTIVE HIDDEN ROOT CAUSES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaCriticalBrush}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_ROOTCAUSE_GRID" ItemsSource="{Binding ActiveRootCauses}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="130" Margin="0,0,0,10"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
-                                      Foreground="{DynamicResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
+                                      Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
                                       debug:DebugTag.Info="[WP-DBG-ROOTCAUSE-GRID] Active Hidden Chaos Root Causes &amp; Seepage Progress">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="200" />
@@ -292,7 +292,7 @@
                             <TextBlock Text="EVENT RUNTIME TRACKERS &amp; ZONE COOLDOWNS (BL-046)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_TRACKERS_GRID" ItemsSource="{Binding EventTrackers}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="130" Margin="0,0,0,10"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
-                                      Foreground="{DynamicResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
+                                      Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
                                       debug:DebugTag.Info="[WP-DBG-TRACKERS-GRID] Dynamic Event Trackers, Trigger Counts &amp; Multi-Year Cooldowns">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Event ID" Binding="{Binding EventId}" Width="210" />
@@ -306,7 +306,7 @@
                             <TextBlock Text="HIDDEN EQUIPMENT PROPERTIES (BL-022)" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_PROPS_GRID" ItemsSource="{Binding HiddenProperties}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="140" Margin="0,0,0,10"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
-                                      Foreground="{DynamicResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
+                                      Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
                                       debug:DebugTag.Info="[WP-DBG-PROPS-GRID] Hidden Equipment &amp; Sensor Scenario Properties">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Entity" Binding="{Binding EntityId}" Width="120" />
@@ -319,7 +319,7 @@
                             <TextBlock Text="HIDDEN RAW SENSOR HEALTH &amp; STRAIN" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" Margin="0,0,0,4" />
                             <DataGrid x:Name="WP_DBG_SENSORS_GRID" ItemsSource="{Binding HiddenSensors}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="180"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="{DynamicResource ScadaWellBrush}" RowBackground="{DynamicResource ScadaPanelBrush}" AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
-                                      Foreground="{DynamicResource ScadaTextBrush}" HorizontalGridLinesBrush="#223042" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
+                                      Foreground="{DynamicResource ScadaTextBrush}" ColumnHeaderStyle="{StaticResource ScadaDataGridHeaderStyle}" CellStyle="{StaticResource ScadaDataGridCellStyle}" BorderThickness="1" BorderBrush="{DynamicResource ScadaSectionHdrBrush}"
                                       debug:DebugTag.Info="[WP-DBG-SENSORS-GRID] Raw Hidden Sensor Health %, Expected Lifespan &amp; Strain Flags">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Sensor ID" Binding="{Binding SensorId}" Width="155" />

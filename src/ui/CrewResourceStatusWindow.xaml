@@ -1,4 +1,4 @@
-﻿<Window x:Class="WindPark.UI.CrewResourceStatusWindow"
+<Window x:Class="WindPark.UI.CrewResourceStatusWindow"
         x:Name="WP_CREW_WINDOW"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -88,9 +88,7 @@
         <!-- ROW 0: HEADER + VARIANT A 4-TILE BALANCED KPI STRIP -->
         <Border x:Name="WP_CREW_HEADER_CARD"
                 Grid.Row="0"
-                Style="{StaticResource ScadaCardBorderStyle}"
-                Margin="0,0,0,10"
-                Padding="12,10"
+                Style="{StaticResource ScadaWindowHeaderCardStyle}"
                 debug:DebugTag.Info="[WP-CREW-HEADER-CARD] Fleet Crew Availability, 7-Day Crew Load KPIs, Hire/Dismiss Controls &amp; 30-Day 911/OSHA Record">
             <StackPanel>
                 <!-- Top Title & Workforce Hire/Dismiss Row -->
@@ -101,10 +99,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="CREW &amp; EMERGENCY RESOURCE STATUS REPORT"
-                                   FontSize="15.5"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource ScadaNominalBrush}" />
+                        <TextBlock Text="CREW &amp; EMERGENCY RESOURCE STATUS REPORT" Style="{StaticResource ScadaWindowTitleTextStyle}" />
                         <TextBlock Text="Live readiness, rolling 7-day plant workload, and compliance records. Single-click any WO tag to open that work order, or double-click any row for details, custom names, and job history."
                                    FontSize="11"
                                    Foreground="{DynamicResource ScadaMutedBrush}"
@@ -361,7 +356,6 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
                                   Background="{DynamicResource ScadaWellBrush}"
                                   RowBackground="{DynamicResource ScadaPanelBrush}"
                                   AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
@@ -528,7 +522,6 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
                                   Background="{DynamicResource ScadaWellBrush}"
                                   RowBackground="{DynamicResource ScadaPanelBrush}"
                                   AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
@@ -676,7 +669,6 @@
                                   CanUserResizeRows="False"
                                   HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#223042"
                                   Background="{DynamicResource ScadaWellBrush}"
                                   RowBackground="{DynamicResource ScadaPanelBrush}"
                                   AlternatingRowBackground="{DynamicResource ScadaTableZebraBrush}"
