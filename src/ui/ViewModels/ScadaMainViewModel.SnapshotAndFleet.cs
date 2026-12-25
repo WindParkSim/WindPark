@@ -122,17 +122,23 @@ public sealed partial class ScadaMainViewModel
         UpdateTurbineMatrixCountAndSelection(snapshot);
 
         // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms
-        // and sync in place so hover/scroll/selection remain jitter-free across live ticks.
+        // and sync newest-first in place so hover/scroll/selection remain jitter-free across live ticks.
         string? prevAlarmId = _selectedAlarmId;
         var activeAlarmIds = new HashSet<string>(snapshot.ActiveAlarms.Select(static a => a.EventId), StringComparer.OrdinalIgnoreCase);
         _readAlarmEventIds.IntersectWith(activeAlarmIds);
 
-        var nextAlarms = new List<AlarmRowItem>(snapshot.ActiveAlarms.Count);
-        foreach (var alarm in snapshot.ActiveAlarms)
-        {
-            nextAlarms.Add(BuildAlarmRowItem(alarm, snapshot, turbineIds, _readAlarmEventIds.Contains(alarm.EventId)));
-        }
-        SyncAlarmsInPlace(ActiveAlarms, nextAlarms);
+        SyncNewestFirstInPlace(
+            ActiveAlarms,
+            snapshot.ActiveAlarms,
+            static a => a.EventId,
+            static r => r.EventId,
+            a => BuildAlarmRowItem(a, snapshot, turbineIds, _readAlarmEventIds.Contains(a.EventId)),
+            (existing, src) =>
+                existing.IsRead == _readAlarmEventIds.Contains(src.EventId)
+                && existing.RawEvent.Tick == src.Tick
+                && string.Equals(existing.RawEvent.AlarmCode, src.AlarmCode, StringComparison.Ordinal)
+                && existing.RawEvent.Severity == src.Severity
+                && string.Equals(existing.RawEvent.Summary, src.Summary, StringComparison.Ordinal));
 
         _audioService?.ProcessSnapshotAlarms(snapshot.ActiveAlarms);
 
@@ -144,10 +150,36 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(AlarmDetailVisibility));
         OnPropertyChanged(nameof(SelectedAlarmHasUnitVisibility));
 
-        var nextAckAlarms = new List<AlarmHistoryRowItem>(snapshot.AcknowledgedAlarms?.Count ?? 0);
-        if (snapshot.AcknowledgedAlarms is not null)
+        RefreshAcknowledgedAlarms(snapshot);
+        RefreshWorkOrders(snapshot);
+        RefreshInspections(snapshot);
+
+        RefreshPlantCrewSummary(snapshot);
+        RefreshElectricalAssets(snapshot);
+        RefreshPlantWideOverview(snapshot);
+        RefreshScadaSensors(snapshot);
+        RefreshWatchlist(snapshot);
+        RefreshOperationalLog(snapshot);
+
+        RefreshSelectedTurbineDetails(snapshot);
+    }
+
+    private void RefreshAcknowledgedAlarms(ScadaSnapshot snapshot)
+    {
+        if (!_isAlarmsHistoryTabVisible)
         {
-            foreach (var ack in snapshot.AcknowledgedAlarms)
+            _alarmsHistoryRefreshDeferred = true;
+            return;
+        }
+
+        _alarmsHistoryRefreshDeferred = false;
+        var source = snapshot.AcknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>();
+        SyncNewestFirstInPlace(
+            AcknowledgedAlarms,
+            source,
+            static ack => $"{ack.Alarm.EventId}@{ack.AcknowledgedAtTick}",
+            static row => $"{row.EventId}@{row.AcknowledgedAtTick}",
+            ack =>
             {
                 string capturedEventId = ack.Alarm.EventId;
                 string capturedCode = string.IsNullOrWhiteSpace(ack.Alarm.AlarmCode) ? "EVT-000" : ack.Alarm.AlarmCode.Trim().ToUpperInvariant();
@@ -160,7 +192,7 @@ public sealed partial class ScadaMainViewModel
                     snapshot.WeatherSite.MinuteOfDay);
                 string ackClock = ScadaAlarmPresentation.FormatLongTimestamp(ackDay, ackMin);
 
-                nextAckAlarms.Add(new AlarmHistoryRowItem(
+                return new AlarmHistoryRowItem(
                     EventId: ack.Alarm.EventId,
                     RaisedTickDisplay: card.LongTimeDisplay,
                     AckTickDisplay: ackClock,
@@ -174,11 +206,20 @@ public sealed partial class ScadaMainViewModel
                     RowBorderBrush: card.Palette.UnreadBorder,
                     CodeForegroundBrush: card.Palette.UnreadCodeForeground,
                     ReactivateCommand: reactivateCmd,
-                    Card: card));
-            }
-        }
-        SyncAlarmHistoryInPlace(AcknowledgedAlarms, nextAckAlarms);
+                    Card: card,
+                    AcknowledgedAtTick: ack.AcknowledgedAtTick);
+            });
+    }
 
+    private void RefreshWorkOrders(ScadaSnapshot snapshot)
+    {
+        if (!_isWorkOrdersTabVisible)
+        {
+            _workOrdersRefreshDeferred = true;
+            return;
+        }
+
+        _workOrdersRefreshDeferred = false;
         var nextWorkOrders = new List<WorkOrderRowItem>();
         if (snapshot.WorkEmergency.WorkOrders is not null)
         {
@@ -194,86 +235,28 @@ public sealed partial class ScadaMainViewModel
                     snapshot.PlantBessGrid.PlantEmergencyHoldMinutesRemaining));
             }
         }
-        SyncCollectionInPlace(WorkOrders, nextWorkOrders);
-        RefreshWorkOrdersViewAndCount();
-        RefreshInspections(snapshot);
-
-        RefreshPlantCrewSummary(snapshot);
-        RefreshElectricalAssets(snapshot);
-        RefreshPlantWideOverview(snapshot);
-        RefreshScadaSensors(snapshot);
-
-        var nextLog = new List<OperationalLogRowItem>(snapshot.OperationalLog?.Count ?? 0);
-        if (snapshot.OperationalLog is not null)
+        if (SyncCollectionInPlace(WorkOrders, nextWorkOrders) || WorkOrdersMatchCountDisplay == "0 / 0")
         {
-            foreach (var entry in snapshot.OperationalLog)
-            {
-                nextLog.Add(BuildOperationalLogRow(entry));
-            }
-        }
-        SyncCollectionInPlace(OperationalLog, nextLog);
-
-        RefreshSelectedTurbineDetails(snapshot);
-    }
-
-    private static void SyncAlarmsInPlace(ObservableCollection<AlarmRowItem> target, IReadOnlyList<AlarmRowItem> next)
-    {
-        for (int i = 0; i < next.Count; i++)
-        {
-            var candidate = next[i];
-            if (i < target.Count)
-            {
-                var existing = target[i];
-                bool same = string.Equals(existing.EventId, candidate.EventId, StringComparison.OrdinalIgnoreCase)
-                    && existing.IsRead == candidate.IsRead
-                    && string.Equals(existing.TickDisplay, candidate.TickDisplay, StringComparison.Ordinal)
-                    && string.Equals(existing.AlarmCodeDisplay, candidate.AlarmCodeDisplay, StringComparison.Ordinal)
-                    && string.Equals(existing.SeverityLabel, candidate.SeverityLabel, StringComparison.Ordinal)
-                    && string.Equals(existing.Summary, candidate.Summary, StringComparison.Ordinal);
-                if (!same)
-                {
-                    target[i] = candidate;
-                }
-            }
-            else
-            {
-                target.Add(candidate);
-            }
-        }
-
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
+            RefreshWorkOrdersViewAndCount();
         }
     }
 
-    private static void SyncAlarmHistoryInPlace(ObservableCollection<AlarmHistoryRowItem> target, IReadOnlyList<AlarmHistoryRowItem> next)
+    private void RefreshOperationalLog(ScadaSnapshot snapshot)
     {
-        for (int i = 0; i < next.Count; i++)
+        if (!_isOperationalLogTabVisible)
         {
-            var candidate = next[i];
-            if (i < target.Count)
-            {
-                var existing = target[i];
-                bool same = string.Equals(existing.EventId, candidate.EventId, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(existing.AckTickDisplay, candidate.AckTickDisplay, StringComparison.Ordinal)
-                    && string.Equals(existing.AlarmCode, candidate.AlarmCode, StringComparison.Ordinal)
-                    && string.Equals(existing.Summary, candidate.Summary, StringComparison.Ordinal);
-                if (!same)
-                {
-                    target[i] = candidate;
-                }
-            }
-            else
-            {
-                target.Add(candidate);
-            }
+            _operationalLogRefreshDeferred = true;
+            return;
         }
 
-        while (target.Count > next.Count)
-        {
-            target.RemoveAt(target.Count - 1);
-        }
+        _operationalLogRefreshDeferred = false;
+        var source = snapshot.OperationalLog ?? Array.Empty<OperationalLogEntry>();
+        SyncNewestFirstInPlace(
+            OperationalLog,
+            source,
+            static entry => entry.EntryId,
+            static row => row.EntryId,
+            BuildOperationalLogRow);
     }
 
     private static string ResolveSensorSource(EventEnvelope ev)

@@ -88,8 +88,10 @@ public static class DemoSaveGenerator
             SavedAtIso = "2026-01-01T00:00:00.0000000+00:00"
         };
 
-        string json = SaveGameSerializer.Serialize(saveDoc);
-        await File.WriteAllTextAsync(outPath, json, cancellationToken).ConfigureAwait(false);
+        using (var fs = new FileStream(outPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 65536))
+        {
+            SaveGameSerializer.SerializeToStream(fs, saveDoc);
+        }
 
         var snap = session.CurrentSnapshot;
         return new GeneratedDemoSaveSummary(

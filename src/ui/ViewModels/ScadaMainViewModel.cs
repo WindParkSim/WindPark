@@ -155,37 +155,214 @@ public sealed record AlarmHistoryRowItem(
     Brush RowBorderBrush,
     Brush CodeForegroundBrush,
     RelayCommand ReactivateCommand,
-    ScadaAlarmCardModel Card);
+    ScadaAlarmCardModel Card,
+    long AcknowledgedAtTick = 0);
 
-public sealed record ScadaSensorRowItem(
-    string SensorId,
-    string Category,
-    string LocationDisplay,
-    string SensorName,
-    string StatusLabel,
-    Brush StatusBrush,
-    bool IsWatched,
-    string WatchedLabel,
-    Brush WatchedBrush,
-    bool IsAlertOrFault = false,
-    string HostEntityId = "",
-    string ComponentKey = "",
-    string ComponentDisplay = "",
-    string ControllerModuleId = "",
-    string ControllerDisplayName = "");
+public sealed class ScadaSensorRowItem : ObservableBase
+{
+    private string _statusLabel;
+    private Brush _statusBrush;
+    private bool _isWatched;
+    private string _watchedLabel;
+    private Brush _watchedBrush;
+    private bool _isAlertOrFault;
 
-public sealed record WatchlistRowItem(
-    string EntryId,
-    WatchlistEntryKind Kind,
-    string TargetId,
-    string HostEntityId,
-    string TypeLabel,
-    string LocationDisplay,
-    string ItemName,
-    string LiveReadingDisplay,
-    string StatusLabel,
-    Brush StatusBrush,
-    string AlertCountDisplay);
+    public ScadaSensorRowItem(
+        string SensorId,
+        string Category,
+        string LocationDisplay,
+        string SensorName,
+        string StatusLabel,
+        Brush StatusBrush,
+        bool IsWatched,
+        string WatchedLabel,
+        Brush WatchedBrush,
+        bool IsAlertOrFault = false,
+        string HostEntityId = "",
+        string ComponentKey = "",
+        string ComponentDisplay = "",
+        string ControllerModuleId = "",
+        string ControllerDisplayName = "")
+    {
+        this.SensorId = SensorId;
+        this.Category = Category;
+        this.LocationDisplay = LocationDisplay;
+        this.SensorName = SensorName;
+        _statusLabel = StatusLabel;
+        _statusBrush = StatusBrush;
+        _isWatched = IsWatched;
+        _watchedLabel = WatchedLabel;
+        _watchedBrush = WatchedBrush;
+        _isAlertOrFault = IsAlertOrFault;
+        this.HostEntityId = HostEntityId;
+        this.ComponentKey = ComponentKey;
+        this.ComponentDisplay = ComponentDisplay;
+        this.ControllerModuleId = ControllerModuleId;
+        this.ControllerDisplayName = ControllerDisplayName;
+    }
+
+    public string SensorId { get; }
+    public string Category { get; }
+    public string LocationDisplay { get; }
+    public string SensorName { get; }
+    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
+    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
+    public bool IsWatched { get => _isWatched; private set => SetProperty(ref _isWatched, value); }
+    public string WatchedLabel { get => _watchedLabel; private set => SetProperty(ref _watchedLabel, value); }
+    public Brush WatchedBrush { get => _watchedBrush; private set => SetProperty(ref _watchedBrush, value); }
+    public bool IsAlertOrFault { get => _isAlertOrFault; private set => SetProperty(ref _isAlertOrFault, value); }
+    public string HostEntityId { get; }
+    public string ComponentKey { get; }
+    public string ComponentDisplay { get; }
+    public string ControllerModuleId { get; }
+    public string ControllerDisplayName { get; }
+
+    internal (bool StatusChanged, bool WatchedChanged, bool AlertChanged) UpdateLiveState(
+        string statusLabel,
+        Brush statusBrush,
+        bool isWatched,
+        string watchedLabel,
+        Brush watchedBrush,
+        bool isAlertOrFault)
+    {
+        bool statusChanged = false;
+        if (!string.Equals(_statusLabel, statusLabel, StringComparison.Ordinal))
+        {
+            _statusLabel = statusLabel;
+            OnPropertyChanged(nameof(StatusLabel));
+            statusChanged = true;
+        }
+        if (!ReferenceEquals(_statusBrush, statusBrush))
+        {
+            _statusBrush = statusBrush;
+            OnPropertyChanged(nameof(StatusBrush));
+        }
+
+        bool watchedChanged = false;
+        if (_isWatched != isWatched)
+        {
+            _isWatched = isWatched;
+            OnPropertyChanged(nameof(IsWatched));
+            watchedChanged = true;
+        }
+        if (!string.Equals(_watchedLabel, watchedLabel, StringComparison.Ordinal))
+        {
+            _watchedLabel = watchedLabel;
+            OnPropertyChanged(nameof(WatchedLabel));
+        }
+        if (!ReferenceEquals(_watchedBrush, watchedBrush))
+        {
+            _watchedBrush = watchedBrush;
+            OnPropertyChanged(nameof(WatchedBrush));
+        }
+
+        bool alertChanged = false;
+        if (_isAlertOrFault != isAlertOrFault)
+        {
+            _isAlertOrFault = isAlertOrFault;
+            OnPropertyChanged(nameof(IsAlertOrFault));
+            alertChanged = true;
+        }
+
+        return (statusChanged, watchedChanged, alertChanged);
+    }
+}
+
+public sealed class WatchlistRowItem : ObservableBase
+{
+    private string _locationDisplay;
+    private string _itemName;
+    private string _liveReadingDisplay;
+    private string _statusLabel;
+    private Brush _statusBrush;
+    private string _alertCountDisplay;
+
+    public WatchlistRowItem(
+        string EntryId,
+        WatchlistEntryKind Kind,
+        string TargetId,
+        string HostEntityId,
+        string TypeLabel,
+        string LocationDisplay,
+        string ItemName,
+        string LiveReadingDisplay,
+        string StatusLabel,
+        Brush StatusBrush,
+        string AlertCountDisplay)
+    {
+        this.EntryId = EntryId;
+        this.Kind = Kind;
+        this.TargetId = TargetId;
+        this.HostEntityId = HostEntityId;
+        this.TypeLabel = TypeLabel;
+        _locationDisplay = LocationDisplay;
+        _itemName = ItemName;
+        _liveReadingDisplay = LiveReadingDisplay;
+        _statusLabel = StatusLabel;
+        _statusBrush = StatusBrush;
+        _alertCountDisplay = AlertCountDisplay;
+    }
+
+    public string EntryId { get; }
+    public WatchlistEntryKind Kind { get; }
+    public string TargetId { get; }
+    public string HostEntityId { get; }
+    public string TypeLabel { get; }
+    public string LocationDisplay { get => _locationDisplay; private set => SetProperty(ref _locationDisplay, value); }
+    public string ItemName { get => _itemName; private set => SetProperty(ref _itemName, value); }
+    public string LiveReadingDisplay { get => _liveReadingDisplay; private set => SetProperty(ref _liveReadingDisplay, value); }
+    public string StatusLabel { get => _statusLabel; private set => SetProperty(ref _statusLabel, value); }
+    public Brush StatusBrush { get => _statusBrush; private set => SetProperty(ref _statusBrush, value); }
+    public string AlertCountDisplay { get => _alertCountDisplay; private set => SetProperty(ref _alertCountDisplay, value); }
+
+    internal bool UpdateLiveState(
+        string locationDisplay,
+        string itemName,
+        string liveReadingDisplay,
+        string statusLabel,
+        Brush statusBrush,
+        string alertCountDisplay)
+    {
+        bool changed = false;
+        if (!string.Equals(_locationDisplay, locationDisplay, StringComparison.Ordinal))
+        {
+            _locationDisplay = locationDisplay;
+            OnPropertyChanged(nameof(LocationDisplay));
+            changed = true;
+        }
+        if (!string.Equals(_itemName, itemName, StringComparison.Ordinal))
+        {
+            _itemName = itemName;
+            OnPropertyChanged(nameof(ItemName));
+            changed = true;
+        }
+        if (!string.Equals(_liveReadingDisplay, liveReadingDisplay, StringComparison.Ordinal))
+        {
+            _liveReadingDisplay = liveReadingDisplay;
+            OnPropertyChanged(nameof(LiveReadingDisplay));
+            changed = true;
+        }
+        if (!string.Equals(_statusLabel, statusLabel, StringComparison.Ordinal))
+        {
+            _statusLabel = statusLabel;
+            OnPropertyChanged(nameof(StatusLabel));
+            changed = true;
+        }
+        if (!ReferenceEquals(_statusBrush, statusBrush))
+        {
+            _statusBrush = statusBrush;
+            OnPropertyChanged(nameof(StatusBrush));
+            changed = true;
+        }
+        if (!string.Equals(_alertCountDisplay, alertCountDisplay, StringComparison.Ordinal))
+        {
+            _alertCountDisplay = alertCountDisplay;
+            OnPropertyChanged(nameof(AlertCountDisplay));
+            changed = true;
+        }
+        return changed;
+    }
+}
 
 public sealed record WorkOrderRowItem(
     string WorkOrderId,
@@ -828,7 +1005,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             {
                 bool next = !_session.IsSensorWatched(sensorId);
                 _session.SetSensorWatched(sensorId, next);
-                RefreshScadaSensors(_session.CurrentSnapshot);
+                var snap = _session.CurrentSnapshot;
+                RefreshScadaSensors(snap);
+                RefreshWatchlist(snap);
                 LastCommandStatus = next
                     ? $"Added sensor '{sensorId}' to Watchlist."
                     : $"Removed sensor '{sensorId}' from Watchlist.";
@@ -841,7 +1020,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             {
                 if (_session.RemoveWatchlistEntry(entryId))
                 {
-                    RefreshScadaSensors(_session.CurrentSnapshot);
+                    var snap = _session.CurrentSnapshot;
+                    RefreshScadaSensors(snap);
+                    RefreshWatchlist(snap);
                     LastCommandStatus = "Removed item from Watchlist.";
                 }
             }

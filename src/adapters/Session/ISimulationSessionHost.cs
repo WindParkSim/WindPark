@@ -28,6 +28,8 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool IsPaused { get; }
     ScadaActionButtonTracker ActionButtons => DefaultActionTrackers.GetOrCreateValue(this);
     private static readonly ConditionalWeakTable<ISimulationSessionHost, ScadaActionButtonTracker> DefaultActionTrackers = new();
+    private static readonly IReadOnlyDictionary<string, int> EmptySensorAlertCounts =
+        new Dictionary<string, int>(0, StringComparer.OrdinalIgnoreCase);
 
     event Action<ScadaSnapshot>? SnapshotUpdated;
     event Action<EventEnvelope>? SpeedAutoResetTo1x;
@@ -49,6 +51,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     bool SaveNow(string? overrideSlotId = null);
     IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId);
     SensorAlertHistorySummary GetSensorAlertHistory(string sensorId);
+    IReadOnlyDictionary<string, int> GetSensorAlertCounts() => EmptySensorAlertCounts;
     bool IsSensorWatched(string sensorId);
     void SetSensorWatched(string sensorId, bool watched);
     int SetSensorsWatchedBatch(IEnumerable<string> sensorIds, bool watched)

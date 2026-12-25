@@ -192,7 +192,7 @@ public static class Program
                                     HistorianSummary: new SaveHistorianSummary(120, 0),
                                     MapTitle: bundle.Map.DisplayName,
                                     SimulatedMinutesPerTick: bundle.Map.SimulatedMinutesPerTick);
-                                _ = Encoding.UTF8.GetByteCount(SaveGameSerializer.Serialize(doc));
+                                _ = SaveGameSerializer.MeasureSerializedUtf8Bytes(doc);
                                 sw.Stop();
                                 serializationRuns++;
                                 maxSerializationMs = Math.Max(maxSerializationMs, sw.Elapsed.TotalMilliseconds);

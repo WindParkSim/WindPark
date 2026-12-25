@@ -106,7 +106,7 @@ public partial class MainWindow : Window
         _audioService = audioService ?? new ScadaAudioService();
         _debugUiEnabled = enableDebugTags;
         _viewModel = CreateBoundViewModel(session, enableDebugTags);
-        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS?.IsSelected == true);
+        SyncOperationalTabVisibility();
         _latestSnapshot = session.CurrentSnapshot;
         DataContext = _viewModel;
 
@@ -222,6 +222,7 @@ public partial class MainWindow : Window
         }
 
         _viewModel = CreateBoundViewModel(newSession, _debugUiEnabled);
+        SyncOperationalTabVisibility();
         _latestSnapshot = newSession.CurrentSnapshot;
 
         if (willStartHydration)
@@ -697,7 +698,11 @@ public partial class MainWindow : Window
 
     private void OnWatchedSensorsChanged()
     {
-        Dispatcher.BeginInvoke(() => _viewModel.RefreshScadaSensors(_latestSnapshot));
+        Dispatcher.BeginInvoke(() =>
+        {
+            _viewModel.RefreshScadaSensors(_latestSnapshot);
+            _viewModel.RefreshWatchlist(_latestSnapshot);
+        });
     }
 
     private void OnSpeedAutoResetTo1x(WindPark.Contracts.Common.EventEnvelope triggerAlarm)
@@ -1688,8 +1693,20 @@ public partial class MainWindow : Window
 
     private void OperationalTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!ReferenceEquals(e.Source, WP_TABS_CONTROL) || _viewModel is null || WP_TAB_SENSORS is null) return;
-        _viewModel.SetSensorsTabVisible(WP_TAB_SENSORS.IsSelected);
+        if (!ReferenceEquals(e.Source, WP_TABS_CONTROL) || _viewModel is null) return;
+        SyncOperationalTabVisibility();
+    }
+
+    private void SyncOperationalTabVisibility()
+    {
+        if (_viewModel is null) return;
+        _viewModel.SetOperationalTabsVisibility(
+            sensors: WP_TAB_SENSORS?.IsSelected == true,
+            watchlist: WP_TAB_WATCHLIST?.IsSelected == true,
+            operationalLog: WP_TAB_OPERATIONAL_LOG?.IsSelected == true,
+            workOrders: WP_TAB_WORKORDERS?.IsSelected == true,
+            inspections: WP_TAB_INSPECTIONS?.IsSelected == true,
+            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true);
     }
 
     private void SyncDiagramAnimationHook()

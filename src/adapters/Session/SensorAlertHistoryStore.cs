@@ -13,6 +13,8 @@ namespace WindPark.Adapters.Session;
 public sealed class SensorAlertHistoryStore
 {
     public const int MaxAlertsPerSensor = 50;
+    private static readonly IReadOnlyDictionary<string, int> EmptyTotalCounts =
+        new Dictionary<string, int>(0, StringComparer.OrdinalIgnoreCase);
 
     private readonly object _lock = new();
     private readonly Dictionary<string, SensorAlertBucket> _buckets = new(StringComparer.OrdinalIgnoreCase);
@@ -108,6 +110,28 @@ public sealed class SensorAlertHistoryStore
             }
 
             return new SensorAlertHistorySummary(canonical, bucket.TotalCount, bucket.Recent.ToList());
+        }
+    }
+
+    public IReadOnlyDictionary<string, int> GetTotalAlertCounts()
+    {
+        lock (_lock)
+        {
+            if (_buckets.Count == 0)
+            {
+                return EmptyTotalCounts;
+            }
+
+            var counts = new Dictionary<string, int>(_buckets.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in _buckets)
+            {
+                if (kv.Value.TotalCount > 0)
+                {
+                    counts[kv.Key] = kv.Value.TotalCount;
+                }
+            }
+
+            return counts.Count == 0 ? EmptyTotalCounts : counts;
         }
     }
 
