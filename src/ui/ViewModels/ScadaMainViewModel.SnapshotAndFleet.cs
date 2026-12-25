@@ -1156,6 +1156,11 @@ public sealed partial class ScadaMainViewModel
         BessBlackStartVisualState = _errorBessMode == BessPcsMode.ISLANDED_BLACK_START
             ? ScadaButtonVisualState.Error
             : (blkStartActive ? activeState : ScadaButtonVisualState.Normal);
+        OnPropertyChanged(nameof(IsBessModeAuto));
+        OnPropertyChanged(nameof(IsBessModeIdle));
+        OnPropertyChanged(nameof(IsBessModeCharge));
+        OnPropertyChanged(nameof(IsBessModeDischarge));
+        OnPropertyChanged(nameof(IsBessModeBlackStart));
         _errorBessMode = null;
     }
 

@@ -178,20 +178,36 @@ public sealed class FlatHmiStage1And2Tests
                 void AssertPinnedDeckBounds(string label)
                 {
                     var detailCard = Assert.IsType<Border>(win.FindName("WP_DETAIL_CARD"));
+                    var heroCard = Assert.IsType<Border>(win.FindName("WP_PLANT_STATS_CARD"));
+                    var turbineBlock = Assert.IsType<StackPanel>(win.FindName("WP_DETAIL_HEADER_BLOCK"));
+                    var switchyardCard = Assert.IsType<Border>(win.FindName("WP_SYS_SWITCHYARD_CARD"));
                     var dispatchDeck = Assert.IsType<Border>(win.FindName("WP_WO_DISPATCH_CARD"));
                     var dispatchBtn = Assert.IsType<Button>(win.FindName("WP_WO_DISPATCH_BTN"));
                     var emg911Btn = Assert.IsType<Button>(win.FindName("WP_WO_EMERGENCY_911_BTN"));
                     var plantEmgBtn = Assert.IsType<Button>(win.FindName("WP_ACT_PLANT_EMERGENCY"));
 
+                    Assert.Null(win.FindName("WP_ALARMS_MUTE_BTN"));
+
                     var deckBottom = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, dispatchDeck.ActualHeight)).Y;
                     Assert.True(deckBottom <= detailCard.ActualHeight + 1.0, $"[{label}] Dispatch deck clipped past bottom of WP_DETAIL_CARD.");
-                    Assert.True(dispatchBtn.ActualHeight >= 26.0, $"[{label}] Dispatch button too short.");
-                    Assert.True(emg911Btn.ActualHeight >= 26.0, $"[{label}] 911 button too short.");
-                    Assert.True(plantEmgBtn.ActualHeight >= 26.0, $"[{label}] Plant Emergency button too short.");
+                    Assert.True(dispatchBtn.ActualHeight >= 34.0, $"[{label}] Dispatch button too short.");
+                    Assert.True(emg911Btn.ActualHeight >= 28.0, $"[{label}] 911 button too short.");
+                    Assert.True(plantEmgBtn.ActualHeight >= 28.0, $"[{label}] Plant Emergency button too short.");
 
-                    var emg911Right = emg911Btn.TransformToAncestor(dispatchDeck).Transform(new Point(emg911Btn.ActualWidth, 0)).X;
-                    var plantEmgLeft = plantEmgBtn.TransformToAncestor(dispatchDeck).Transform(new Point(0, 0)).X;
-                    Assert.True(emg911Right <= plantEmgLeft + 0.5, $"[{label}] 911 and Plant Emergency buttons overlap.");
+                    double plantEmgTop = plantEmgBtn.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                    double heroBottom = heroCard.TransformToAncestor(detailCard).Transform(new Point(0, heroCard.ActualHeight)).Y;
+                    double selectedTop = turbineBlock.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                    double switchyardTop = switchyardCard.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+                    double dispatchDeckTop = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, 0)).Y;
+
+                    Assert.True(plantEmgTop < heroBottom, $"[{label}] Plant Emergency must live inside Hero KPI section.");
+                    Assert.True(plantEmgTop < selectedTop, $"[{label}] Plant Emergency must be above Selected Turbine Details.");
+                    Assert.True(selectedTop < switchyardTop, $"[{label}] Selected Turbine Details must be above Switchyard.");
+                    Assert.True(switchyardTop < dispatchDeckTop || detailCard.ActualHeight <= 740.0, $"[{label}] Switchyard must be above pinned Dispatch deck.");
+
+                    double dispatchBottom = dispatchBtn.TransformToAncestor(dispatchDeck).Transform(new Point(0, dispatchBtn.ActualHeight)).Y;
+                    double emg911Top = emg911Btn.TransformToAncestor(dispatchDeck).Transform(new Point(0, 0)).Y;
+                    Assert.True(dispatchBottom <= emg911Top + 0.5, $"[{label}] Dispatch and 911 buttons overlap.");
                 }
 
                 string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);

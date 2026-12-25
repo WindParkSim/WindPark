@@ -58,6 +58,10 @@ public sealed class ScadaThemePalette
     public required SolidColorBrush EstopBorder { get; init; }
     public required SolidColorBrush EstopText { get; init; }
 
+    public required SolidColorBrush DispatchBtnBg { get; init; }
+    public required SolidColorBrush DispatchBtnBorder { get; init; }
+    public required SolidColorBrush DispatchBtnText { get; init; }
+
     public required SolidColorBrush Offline { get; init; }
     public required SolidColorBrush ProceedBorder { get; init; }
     public required SolidColorBrush SoftDangerText { get; init; }
@@ -115,6 +119,10 @@ public sealed class ScadaThemePalette
         EstopHover = Freeze(0xA3, 0x20, 0x28),
         EstopBorder = Freeze(0xC9, 0x38, 0x40),
         EstopText = Freeze(0xF5, 0xF7, 0xF9),
+
+        DispatchBtnBg = Freeze(0x24, 0x3B, 0x4E),
+        DispatchBtnBorder = Freeze(0x58, 0xA4, 0xD6),
+        DispatchBtnText = Freeze(0xEF, 0xF6, 0xFC),
 
         Offline = Freeze(0x64, 0x74, 0x8B),
         ProceedBorder = Freeze(0xA8, 0x55, 0xF7),
@@ -174,6 +182,10 @@ public sealed class ScadaThemePalette
         EstopHover = Freeze(0xB5, 0x22, 0x29),
         EstopBorder = Freeze(0x69, 0x10, 0x15),
         EstopText = Freeze(0xFF, 0xFF, 0xFF),
+
+        DispatchBtnBg = Freeze(0xC9, 0xDC, 0xEC),
+        DispatchBtnBorder = Freeze(0x18, 0x5A, 0x87),
+        DispatchBtnText = Freeze(0x0E, 0x24, 0x36),
 
         Offline = Freeze(0x63, 0x70, 0x7C),
         ProceedBorder = Freeze(0x7E, 0x22, 0xCE),

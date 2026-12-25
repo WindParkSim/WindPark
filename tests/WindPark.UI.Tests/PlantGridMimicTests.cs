@@ -1225,9 +1225,9 @@ public sealed class PlantGridMimicTests
                 .Where(c => c.HasValue)
                 .Select(c => c!.Value)
                 .ToList();
-            Assert.Contains(System.Windows.Media.Color.FromRgb(45, 212, 191), strokeColors);
-            Assert.Contains(System.Windows.Media.Color.FromRgb(245, 158, 11), strokeColors);
-            Assert.Contains(System.Windows.Media.Color.FromRgb(56, 189, 248), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(78, 173, 115), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(224, 154, 43), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(88, 164, 214), strokeColors);
         });
     }
 
@@ -1263,7 +1263,7 @@ public sealed class PlantGridMimicTests
             var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
             var staticLayer = Assert.IsType<Canvas>(root.Children[0]);
             var bg = Assert.IsType<System.Windows.Media.SolidColorBrush>(staticLayer.Background);
-            Assert.Equal(System.Windows.Media.Color.FromRgb(9, 13, 18), bg.Color);
+            Assert.Equal(System.Windows.Media.Color.FromRgb(14, 17, 20), bg.Color);
 
             var cache = Assert.IsType<System.Windows.Media.BitmapCache>(staticLayer.CacheMode);
             Assert.True(cache.EnableClearType);

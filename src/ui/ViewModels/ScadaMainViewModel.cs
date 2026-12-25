@@ -1144,7 +1144,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public RelayCommand ToggleAudioMuteCommand { get; }
 
     public string SilenceHornButtonLabel =>
-        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE!" : "SILENCE";
+        _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? "SILENCE HORN! (F9)" : "SILENCE HORN (F9)";
+
+    public bool IsAudioMuted => _audioService?.IsIncidentMuted == true;
 
     public Brush SilenceHornBorderBrush =>
         _audioService is { HasActiveUnsilencedHorn: true, IsIncidentMuted: false } ? CriticalBrush : NeutralRowBorderBrush;
@@ -1468,6 +1470,11 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public ScadaButtonVisualState BessChargeVisualState { get => _bessChargeVisualState; private set => SetProperty(ref _bessChargeVisualState, value); }
     public ScadaButtonVisualState BessDischargeVisualState { get => _bessDischargeVisualState; private set => SetProperty(ref _bessDischargeVisualState, value); }
     public ScadaButtonVisualState BessBlackStartVisualState { get => _bessBlackStartVisualState; private set => SetProperty(ref _bessBlackStartVisualState, value); }
+    public bool IsBessModeAuto => _bessAutoVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeIdle => _bessIdleVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeCharge => _bessChargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeDischarge => _bessDischargeVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
+    public bool IsBessModeBlackStart => _bessBlackStartVisualState is ScadaButtonVisualState.Selected or ScadaButtonVisualState.Executing;
     public bool CanCommandBess
     {
         get => _canCommandBess;

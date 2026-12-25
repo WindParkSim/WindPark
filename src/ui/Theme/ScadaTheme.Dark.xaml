@@ -44,6 +44,11 @@
     <SolidColorBrush x:Key="ScadaEstopTextBrush" Color="#F5F7F9" />
     <SolidColorBrush x:Key="ScadaSoftDangerBgBrush" Color="#301619" />
 
+    <SolidColorBrush x:Key="ScadaDispatchBtnBgBrush" Color="#243B4E" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnHoverBgBrush" Color="#2F4D66" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnBorderBrush" Color="#58A4D6" />
+    <SolidColorBrush x:Key="ScadaDispatchBtnTextBrush" Color="#EFF6FC" />
+
     <!-- Canonical Legacy Alias Mapping (keeps every existing window consistent in Dark) -->
     <SolidColorBrush x:Key="ScadaBgBrush" Color="#121519" />
     <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#1E2329" />

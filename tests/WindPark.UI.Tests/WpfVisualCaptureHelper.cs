@@ -84,7 +84,7 @@ internal static class WpfVisualCaptureHelper
     public static void PumpDispatcher(Dispatcher dispatcher)
     {
         var frame = new DispatcherFrame();
-        dispatcher.BeginInvoke(DispatcherPriority.Render, new DispatcherOperationCallback(_ =>
+        dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new DispatcherOperationCallback(_ =>
         {
             frame.Continue = false;
             return null;

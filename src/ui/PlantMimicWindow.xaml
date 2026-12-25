@@ -10,8 +10,8 @@
         MinHeight="380"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}"
+        Background="{DynamicResource ScadaCanvasBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}"
         KeyDown="PlantMimicWindow_KeyDown"
         debug:DebugTag.Info="[WP-MIMIC-POPOUT-WINDOW] Standalone Multi-Monitor Plant &amp; Grid One-Line Wallboard Mimic">
     <Grid Margin="10">
@@ -33,12 +33,12 @@
                            FontFamily="Consolas"
                            FontWeight="Bold"
                            FontSize="13"
-                           Foreground="{StaticResource ScadaNominalBrush}"
+                           Foreground="{DynamicResource ScadaHeaderTextBrush}"
                            VerticalAlignment="Center" />
-                <Border Background="#0E151E"
-                        BorderBrush="#263445"
+                <Border Background="{DynamicResource ScadaWellBrush}"
+                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                         BorderThickness="1"
-                        CornerRadius="3"
+                        CornerRadius="0"
                         Padding="8,2"
                         Margin="10,0,0,0"
                         VerticalAlignment="Center">
@@ -47,16 +47,16 @@
                                FontFamily="Consolas"
                                FontSize="10.5"
                                Typography.NumeralAlignment="Tabular"
-                               Foreground="{StaticResource ScadaMutedBrush}"
+                               Foreground="{DynamicResource ScadaSecondaryTextBrush}"
                                debug:DebugTag.Info="[WP-MIMIC-POPOUT-MAP-PILL] Active Map, Access Mode, Substation Tier &amp; Turbine Count" />
                 </Border>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                <Border Background="#0E151E"
-                        BorderBrush="#263445"
+                <Border Background="{DynamicResource ScadaWellBrush}"
+                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                         BorderThickness="1"
-                        CornerRadius="3"
+                        CornerRadius="0"
                         Padding="8,2"
                         Margin="0,0,6,0"
                         VerticalAlignment="Center">
@@ -65,8 +65,8 @@
                                FontFamily="Consolas"
                                FontSize="10.5"
                                Typography.NumeralAlignment="Tabular"
-                               Foreground="{StaticResource ScadaTextBrush}"
-                               debug:DebugTag.Info="[WP-MIMIC-POPOUT-TELEMETRY] Live Simulation Clock &amp; Wind Readout" />
+                               Foreground="{DynamicResource ScadaTextBrush}"
+                               debug:DebugTag.Info="[WP-MIMIC-POPOUT-TELEMETRY] Live Plant Clock &amp; Wind Readout" />
                 </Border>
                 <Button x:Name="WP_MIMIC_POPOUT_RESET_BTN"
                         Content="Reset (100%)"
@@ -92,10 +92,10 @@
         <!-- PASSIVE WALLBOARD VIEWPORT (VIEWPORT-ONLY ZOOM & PAN) -->
         <Border x:Name="WP_MIMIC_POPOUT_VIEWPORT"
                 Grid.Row="1"
-                Background="#090D12"
-                BorderBrush="#1F2C3B"
+                Background="{DynamicResource ScadaWellBrush}"
+                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                 BorderThickness="1"
-                CornerRadius="3"
+                CornerRadius="0"
                 ClipToBounds="True"
                 MouseWheel="Viewport_MouseWheel"
                 MouseLeftButtonDown="Viewport_MouseLeftButtonDown"

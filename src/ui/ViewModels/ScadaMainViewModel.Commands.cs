@@ -658,6 +658,7 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SilenceHornButtonLabel));
         OnPropertyChanged(nameof(SilenceHornBorderBrush));
         OnPropertyChanged(nameof(SilenceHornForegroundBrush));
+        OnPropertyChanged(nameof(IsAudioMuted));
         OnPropertyChanged(nameof(AudioMuteButtonLabel));
         OnPropertyChanged(nameof(AudioMuteBorderBrush));
         OnPropertyChanged(nameof(AudioMuteForegroundBrush));
