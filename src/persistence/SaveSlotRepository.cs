@@ -150,8 +150,8 @@ public sealed class SaveSlotRepository
 
                     try
                     {
-                        string json = File.ReadAllText(validatedPath);
-                        var doc = SaveGameSerializer.Deserialize(json);
+                        using var fs = File.OpenRead(validatedPath);
+                        var doc = SaveGameSerializer.Deserialize(fs);
                         var meta = ExtractMetadata(slotId, slotNumber > 0 ? slotNumber : maxSlotNumber + 1, doc);
                         var savedAt = DateTimeOffset.TryParse(meta.SavedAtIso, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dto)
                             ? dto
@@ -197,14 +197,34 @@ public sealed class SaveSlotRepository
                 : document.SavedAtIso
         };
 
-        string json = SaveGameSerializer.Serialize(normalizedDoc);
         lock (_ioLock)
         {
             Directory.CreateDirectory(_savesDirectory);
             string targetPath = GetSlotFilePath(normalized);
             string tempPath = $"{targetPath}.tmp.{Guid.NewGuid():N}";
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, targetPath, overwrite: true);
+            try
+            {
+                using (var fs = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 65536))
+                {
+                    SaveGameSerializer.SerializeToStream(fs, normalizedDoc);
+                }
+                File.Move(tempPath, targetPath, overwrite: true);
+            }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch
+                {
+                    // Best-effort orphan temp-file cleanup.
+                }
+                throw;
+            }
         }
     }
 
@@ -219,8 +239,8 @@ public sealed class SaveSlotRepository
                 return null;
             }
 
-            string json = File.ReadAllText(path);
-            return SaveGameSerializer.Deserialize(json);
+            using var fs = File.OpenRead(path);
+            return SaveGameSerializer.Deserialize(fs);
         }
     }
 

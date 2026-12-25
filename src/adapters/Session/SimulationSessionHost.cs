@@ -322,6 +322,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     public SensorAlertHistorySummary GetSensorAlertHistory(string sensorId) =>
         _sensorAlertHistory.GetHistory(sensorId);
 
+    public IReadOnlyDictionary<string, int> GetSensorAlertCounts() =>
+        _sensorAlertHistory.GetTotalAlertCounts();
+
     public bool IsSensorWatched(string sensorId)
     {
         string canonical = ScadaSensorStatusBuilder.NormalizeSensorId(sensorId);
@@ -448,10 +451,9 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
     {
         var sw = Stopwatch.StartNew();
         var doc = BuildSaveDocument("stress-inmemory");
-        string json = SaveGameSerializer.Serialize(doc);
-        int bytes = System.Text.Encoding.UTF8.GetByteCount(json);
+        long bytes = SaveGameSerializer.MeasureSerializedUtf8Bytes(doc);
         sw.Stop();
-        return (bytes, sw.Elapsed.TotalMilliseconds);
+        return ((int)Math.Min(int.MaxValue, bytes), sw.Elapsed.TotalMilliseconds);
     }
 
     public IReadOnlySet<string> GetWatchedSensorIds()

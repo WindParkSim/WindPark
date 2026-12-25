@@ -716,4 +716,97 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.True(m2.LotoLocked);
         Assert.True(m2.EmergencyStopLockout);
     }
+
+    [Fact]
+    public void SaveGameSerializer_WritesCompactParallelSensorHistory_AndReadsLegacyAndFutureBl094Keys()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+
+        var points = Enumerable.Range(0, 64)
+            .Select(i => new SensorHistoryPoint(Tick: i * 15, DayNumber: 1, MinuteOfDay: (i * 15) % 1440, Value: 12.5f + i * 0.25f))
+            .ToList();
+
+        var buffers = SaveGameMigrator.CreateEmptySessionBuffers() with
+        {
+            SensorHistory = new Dictionary<string, List<SensorHistoryPoint>>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["TUR-001-OIL-TEMP"] = points,
+                ["MET-001-ANEM-90"] = points.Take(5).ToList()
+            }
+        };
+
+        var doc = new SaveGameDocument(
+            SchemaVersion: SaveGameMigrator.CurrentSchemaVersion,
+            SaveId: "slot-1",
+            MapId: bundle.Map.MapId,
+            SavedAtIso: "2026-12-24T12:00:00Z",
+            MasterSeed: 149042UL,
+            CurrentTick: 960,
+            State: world,
+            HistorianSummary: new SaveHistorianSummary(120, 0),
+            MapTitle: bundle.Map.DisplayName,
+            SimulatedMinutesPerTick: 1,
+            SessionBuffers: buffers);
+
+        // 1. Streaming compact JSON output has no indentation and uses {"t","d","m","v"} parallel arrays.
+        using var ms = new MemoryStream();
+        SaveGameSerializer.SerializeToStream(ms, doc);
+        Assert.Equal(ms.Length, SaveGameSerializer.MeasureSerializedUtf8Bytes(doc));
+        ms.Position = 0;
+
+        string compactJson = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+        Assert.DoesNotContain("\n  ", compactJson, StringComparison.Ordinal);
+
+        var parsedRoot = JsonNode.Parse(compactJson)!.AsObject();
+        var compactEntry = parsedRoot["sessionBuffers"]!["sensorHistory"]!["TUR-001-OIL-TEMP"]!.AsObject();
+        Assert.Equal(64, compactEntry["t"]!.AsArray().Count);
+        Assert.Equal(64, compactEntry["d"]!.AsArray().Count);
+        Assert.Equal(64, compactEntry["m"]!.AsArray().Count);
+        Assert.Equal(64, compactEntry["v"]!.AsArray().Count);
+
+        // 2. Round-trip Deserialize(Stream) preserves all points accurately.
+        ms.Position = 0;
+        var roundTripped = SaveGameSerializer.Deserialize(ms);
+        Assert.Equal(64, roundTripped.SessionBuffers!.SensorHistory["TUR-001-OIL-TEMP"].Count);
+        Assert.Equal(points[0], roundTripped.SessionBuffers.SensorHistory["TUR-001-OIL-TEMP"][0]);
+        Assert.Equal(points[63], roundTripped.SessionBuffers.SensorHistory["TUR-001-OIL-TEMP"][63]);
+        Assert.Equal(5, roundTripped.SessionBuffers.SensorHistory["MET-001-ANEM-90"].Count);
+
+        // 3. Inject an unknown future BL-094 metadata key ("i": 5) on compact entry + replace second entry with legacy object array.
+        compactEntry["i"] = 5;
+        var legacyArr = new JsonArray
+        {
+            new JsonObject { ["tick"] = 10, ["dayNumber"] = 2, ["minuteOfDay"] = 120, ["value"] = 8.25f },
+            new JsonObject { ["tick"] = 25, ["dayNumber"] = 2, ["minuteOfDay"] = 135, ["value"] = 9.5f }
+        };
+        parsedRoot["sessionBuffers"]!["sensorHistory"]!["MET-001-ANEM-90"] = legacyArr;
+
+        var mixedDoc = SaveGameSerializer.Deserialize(parsedRoot.ToJsonString());
+        Assert.Equal(64, mixedDoc.SessionBuffers!.SensorHistory["TUR-001-OIL-TEMP"].Count);
+        Assert.Equal(
+            [new SensorHistoryPoint(10, 2, 120, 8.25f), new SensorHistoryPoint(25, 2, 135, 9.5f)],
+            mixedDoc.SessionBuffers.SensorHistory["MET-001-ANEM-90"]);
+
+        // 4. SaveSlotRepository atomic streaming SaveSlot / LoadSlot / ListAllSlots round-trip.
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"windpark-bl149-save-{Guid.NewGuid():N}");
+        try
+        {
+            var repo = new SaveSlotRepository(tempRoot);
+            repo.SaveSlot("slot-1", doc);
+            var loaded = repo.LoadSlot("slot-1");
+            Assert.NotNull(loaded);
+            Assert.Equal(64, loaded!.SessionBuffers!.SensorHistory["TUR-001-OIL-TEMP"].Count);
+            var slots = repo.ListAllSlots();
+            Assert.Contains(slots, s => s.SlotId == "slot-1" && s.IsOccupied);
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
+    }
 }

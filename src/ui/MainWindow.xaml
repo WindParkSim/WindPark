@@ -1116,6 +1116,7 @@
                                               HeadersVisibility="Column"
                                               GridLinesVisibility="Horizontal"
                                               VerticalAlignment="Stretch"
+                                              EnableRowVirtualization="True"
                                               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                               ScrollViewer.VerticalScrollBarVisibility="Visible"
                                               Background="#0E141C"

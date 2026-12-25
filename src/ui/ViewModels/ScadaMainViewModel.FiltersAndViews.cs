@@ -207,6 +207,21 @@ public sealed partial class ScadaMainViewModel
     /// </summary>
     private bool _isSensorsTabVisible = true;
     private bool _sensorsRefreshDeferred;
+    private bool _isWatchlistTabVisible = true;
+    private bool _watchlistRefreshDeferred;
+    private bool _isOperationalLogTabVisible = true;
+    private bool _operationalLogRefreshDeferred;
+    private bool _isWorkOrdersTabVisible = true;
+    private bool _workOrdersRefreshDeferred;
+    private bool _isInspectionsTabVisible = true;
+    private bool _inspectionsRefreshDeferred;
+    private bool _isAlarmsHistoryTabVisible = true;
+    private bool _alarmsHistoryRefreshDeferred;
+
+    private readonly Dictionary<string, ScadaSensorRowItem> _sensorRowsById = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, WatchlistRowItem> _watchlistRowsByEntryId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ScadaSensorStatusItem> _watchlistSensorLookup = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, TurbineUnitState> _watchlistTurbineLookup = new(StringComparer.OrdinalIgnoreCase);
 
     public void SetSensorsTabVisible(bool visible)
     {
@@ -219,7 +234,66 @@ public sealed partial class ScadaMainViewModel
         if (visible && _sensorsRefreshDeferred)
         {
             _sensorsRefreshDeferred = false;
-            RefreshScadaSensors(_session.CurrentSnapshot);
+            RefreshScadaSensors(_lastAppliedSnapshot ?? _session.CurrentSnapshot);
+        }
+    }
+
+    public void SetOperationalTabsVisibility(
+        bool sensors,
+        bool watchlist,
+        bool operationalLog,
+        bool workOrders,
+        bool inspections,
+        bool alarmsHistory)
+    {
+        var snap = _lastAppliedSnapshot ?? _session.CurrentSnapshot;
+
+        bool sensorsBecameVisible = !_isSensorsTabVisible && sensors;
+        _isSensorsTabVisible = sensors;
+        if (sensorsBecameVisible && _sensorsRefreshDeferred)
+        {
+            _sensorsRefreshDeferred = false;
+            RefreshScadaSensors(snap);
+        }
+
+        bool watchlistBecameVisible = !_isWatchlistTabVisible && watchlist;
+        _isWatchlistTabVisible = watchlist;
+        if (watchlistBecameVisible && _watchlistRefreshDeferred)
+        {
+            _watchlistRefreshDeferred = false;
+            RefreshWatchlist(snap);
+        }
+
+        bool opLogBecameVisible = !_isOperationalLogTabVisible && operationalLog;
+        _isOperationalLogTabVisible = operationalLog;
+        if (opLogBecameVisible && _operationalLogRefreshDeferred)
+        {
+            _operationalLogRefreshDeferred = false;
+            RefreshOperationalLog(snap);
+        }
+
+        bool workOrdersBecameVisible = !_isWorkOrdersTabVisible && workOrders;
+        _isWorkOrdersTabVisible = workOrders;
+        if (workOrdersBecameVisible && _workOrdersRefreshDeferred)
+        {
+            _workOrdersRefreshDeferred = false;
+            RefreshWorkOrders(snap);
+        }
+
+        bool inspectionsBecameVisible = !_isInspectionsTabVisible && inspections;
+        _isInspectionsTabVisible = inspections;
+        if (inspectionsBecameVisible && _inspectionsRefreshDeferred)
+        {
+            _inspectionsRefreshDeferred = false;
+            RefreshInspections(snap);
+        }
+
+        bool alarmsHistBecameVisible = !_isAlarmsHistoryTabVisible && alarmsHistory;
+        _isAlarmsHistoryTabVisible = alarmsHistory;
+        if (alarmsHistBecameVisible && _alarmsHistoryRefreshDeferred)
+        {
+            _alarmsHistoryRefreshDeferred = false;
+            RefreshAcknowledgedAlarms(snap);
         }
     }
 
@@ -229,7 +303,7 @@ public sealed partial class ScadaMainViewModel
         if (_sensorsRefreshDeferred)
         {
             _sensorsRefreshDeferred = false;
-            RefreshScadaSensors(_session.CurrentSnapshot);
+            RefreshScadaSensors(_lastAppliedSnapshot ?? _session.CurrentSnapshot);
         }
         string targetCategory = string.IsNullOrWhiteSpace(request.Category)
             ? "All Categories"
@@ -281,9 +355,19 @@ public sealed partial class ScadaMainViewModel
         private set => SetProperty(ref _sensorsMatchCountDisplay, value);
     }
 
-    private void RefreshSensorsViewAndCount()
+    private void RefreshSensorsViewAndCount(bool forceViewRefresh = true)
     {
-        ScadaSensorsView?.Refresh();
+        if (forceViewRefresh)
+        {
+            ScadaSensorsView?.Refresh();
+        }
+
+        if (!HasActiveSensorFilters)
+        {
+            SensorsMatchCountDisplay = $"{ScadaSensors.Count} / {ScadaSensors.Count}";
+            return;
+        }
+
         int visible = ScadaSensorsView?.Cast<object>().Count() ?? ScadaSensors.Count;
         SensorsMatchCountDisplay = $"{visible} / {ScadaSensors.Count}";
     }
@@ -512,52 +596,170 @@ public sealed partial class ScadaMainViewModel
         if (!_isSensorsTabVisible && ScadaSensors.Count > 0)
         {
             _sensorsRefreshDeferred = true;
-            RefreshWatchlist(snapshot);
             return;
         }
 
         _sensorsRefreshDeferred = false;
         var watched = _session.GetWatchedSensorIds();
         var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
-        var nextSensorRows = new List<ScadaSensorRowItem>(allSensors.Count);
-        foreach (var sensor in allSensors)
+
+        bool structuralChanged = false;
+        bool anyStatusChanged = false;
+        bool anyWatchedChanged = false;
+        bool anyAlertChanged = false;
+
+        bool sameOrder = ScadaSensors.Count == allSensors.Count;
+        if (sameOrder)
         {
-            Brush statusBrush = sensor.HealthLevel switch
+            for (int i = 0; i < allSensors.Count; i++)
             {
-                ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
-                ScadaSensorHealthLevel.WARNING => WarningBrush,
-                _ => NominalBrush
-            };
-            bool isWatched = watched.Contains(sensor.SensorId);
-            bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
-                || sensor.SoftGlitchActive
-                || sensor.HardwareFaultActive
-                || sensor.RebootTicksRemaining > 0;
-            nextSensorRows.Add(new ScadaSensorRowItem(
-                SensorId: sensor.SensorId,
-                Category: sensor.Category,
-                LocationDisplay: sensor.LocationDisplay,
-                SensorName: sensor.SensorName,
-                StatusLabel: sensor.StatusLabel,
-                StatusBrush: statusBrush,
-                IsWatched: isWatched,
-                WatchedLabel: isWatched ? "★ YES" : "-",
-                WatchedBrush: isWatched ? NominalBrush : MutedTickBrush,
-                IsAlertOrFault: isAlertOrFault,
-                HostEntityId: sensor.HostEntityId,
-                ComponentKey: sensor.ComponentKey,
-                ComponentDisplay: sensor.ComponentDisplay,
-                ControllerModuleId: sensor.ControllerModuleId,
-                ControllerDisplayName: sensor.ControllerDisplayName));
+                if (!string.Equals(ScadaSensors[i].SensorId, allSensors[i].SensorId, StringComparison.OrdinalIgnoreCase))
+                {
+                    sameOrder = false;
+                    break;
+                }
+            }
         }
-        bool sensorsChanged = SyncCollectionInPlace(ScadaSensors, nextSensorRows);
-        if (sensorsChanged || SensorCategoryFilters.Count == 0)
+
+        if (sameOrder)
+        {
+            for (int i = 0; i < allSensors.Count; i++)
+            {
+                var sensor = allSensors[i];
+                Brush statusBrush = ResolveSensorStatusBrush(sensor.HealthLevel);
+                bool isWatched = watched.Contains(sensor.SensorId);
+                bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
+                    || sensor.SoftGlitchActive
+                    || sensor.HardwareFaultActive
+                    || sensor.RebootTicksRemaining > 0;
+                var delta = ScadaSensors[i].UpdateLiveState(
+                    statusLabel: sensor.StatusLabel,
+                    statusBrush: statusBrush,
+                    isWatched: isWatched,
+                    watchedLabel: isWatched ? "★ YES" : "-",
+                    watchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+                    isAlertOrFault: isAlertOrFault);
+                anyStatusChanged |= delta.StatusChanged;
+                anyWatchedChanged |= delta.WatchedChanged;
+                anyAlertChanged |= delta.AlertChanged;
+            }
+        }
+        else
+        {
+            structuralChanged = true;
+            var desiredIds = new HashSet<string>(allSensors.Count, StringComparer.OrdinalIgnoreCase);
+            var uniqueSensors = new List<ScadaSensorStatusItem>(allSensors.Count);
+            for (int i = 0; i < allSensors.Count; i++)
+            {
+                var s = allSensors[i];
+                if (desiredIds.Add(s.SensorId))
+                {
+                    uniqueSensors.Add(s);
+                }
+            }
+
+            for (int i = ScadaSensors.Count - 1; i >= 0; i--)
+            {
+                string existingId = ScadaSensors[i].SensorId;
+                if (!desiredIds.Contains(existingId))
+                {
+                    ScadaSensors.RemoveAt(i);
+                    _sensorRowsById.Remove(existingId);
+                }
+            }
+
+            for (int i = 0; i < uniqueSensors.Count; i++)
+            {
+                var sensor = uniqueSensors[i];
+                Brush statusBrush = ResolveSensorStatusBrush(sensor.HealthLevel);
+                bool isWatched = watched.Contains(sensor.SensorId);
+                bool isAlertOrFault = sensor.HealthLevel != ScadaSensorHealthLevel.ONLINE
+                    || sensor.SoftGlitchActive
+                    || sensor.HardwareFaultActive
+                    || sensor.RebootTicksRemaining > 0;
+
+                if (_sensorRowsById.TryGetValue(sensor.SensorId, out var existingRow))
+                {
+                    var delta = existingRow.UpdateLiveState(
+                        statusLabel: sensor.StatusLabel,
+                        statusBrush: statusBrush,
+                        isWatched: isWatched,
+                        watchedLabel: isWatched ? "★ YES" : "-",
+                        watchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+                        isAlertOrFault: isAlertOrFault);
+                    anyStatusChanged |= delta.StatusChanged;
+                    anyWatchedChanged |= delta.WatchedChanged;
+                    anyAlertChanged |= delta.AlertChanged;
+
+                    int currentIdx = -1;
+                    for (int j = i; j < ScadaSensors.Count; j++)
+                    {
+                        if (ReferenceEquals(ScadaSensors[j], existingRow))
+                        {
+                            currentIdx = j;
+                            break;
+                        }
+                    }
+
+                    if (currentIdx < 0)
+                    {
+                        ScadaSensors.Insert(i, existingRow);
+                    }
+                    else if (currentIdx != i)
+                    {
+                        ScadaSensors.Move(currentIdx, i);
+                    }
+                }
+                else
+                {
+                    var created = new ScadaSensorRowItem(
+                        SensorId: sensor.SensorId,
+                        Category: sensor.Category,
+                        LocationDisplay: sensor.LocationDisplay,
+                        SensorName: sensor.SensorName,
+                        StatusLabel: sensor.StatusLabel,
+                        StatusBrush: statusBrush,
+                        IsWatched: isWatched,
+                        WatchedLabel: isWatched ? "★ YES" : "-",
+                        WatchedBrush: isWatched ? NominalBrush : MutedTickBrush,
+                        IsAlertOrFault: isAlertOrFault,
+                        HostEntityId: sensor.HostEntityId,
+                        ComponentKey: sensor.ComponentKey,
+                        ComponentDisplay: sensor.ComponentDisplay,
+                        ControllerModuleId: sensor.ControllerModuleId,
+                        ControllerDisplayName: sensor.ControllerDisplayName);
+                    _sensorRowsById[sensor.SensorId] = created;
+                    ScadaSensors.Insert(i, created);
+                }
+            }
+
+            while (ScadaSensors.Count > uniqueSensors.Count)
+            {
+                string removedId = ScadaSensors[^1].SensorId;
+                ScadaSensors.RemoveAt(ScadaSensors.Count - 1);
+                _sensorRowsById.Remove(removedId);
+            }
+        }
+
+        if (structuralChanged || SensorCategoryFilters.Count <= 1)
         {
             UpdateCascadingSensorFilterOptions(resetInvalidChildren: false);
-            RefreshSensorsViewAndCount();
+            RefreshSensorsViewAndCount(forceViewRefresh: HasActiveSensorFilters);
         }
-        RefreshWatchlist(snapshot);
+        else if ((_sensorsAlertsOnly && anyAlertChanged)
+            || (_sensorsWatchedOnly && anyWatchedChanged)
+            || (!string.IsNullOrWhiteSpace(_sensorsFilterText) && (anyStatusChanged || anyWatchedChanged)))
+        {
+            RefreshSensorsViewAndCount(forceViewRefresh: true);
+        }
     }
+
+    private static Brush ResolveSensorStatusBrush(ScadaSensorHealthLevel healthLevel) => healthLevel switch
+    {
+        ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
+        ScadaSensorHealthLevel.WARNING => WarningBrush,
+        _ => NominalBrush
+    };
 
     /// <summary>
     /// Refreshes Category -> Location -> Component cascading sensor filter dropdowns (BL-115).
@@ -665,68 +867,189 @@ public sealed partial class ScadaMainViewModel
 
     public void RefreshWatchlist(ScadaSnapshot snapshot)
     {
-        var entries = _session.GetWatchlistEntries();
-        if (entries.Count == 0)
+        if (!_isWatchlistTabVisible)
         {
-            if (Watchlist.Count > 0) Watchlist.Clear();
-            OnPropertyChanged(nameof(WatchlistEmptyVisibility));
+            _watchlistRefreshDeferred = true;
             return;
         }
 
-        var sensorMap = ScadaSensorStatusBuilder.BuildAllSensors(snapshot)
-            .ToDictionary(static s => s.SensorId, StringComparer.OrdinalIgnoreCase);
-        var turbineMap = snapshot.TurbineFleet.Turbines
-            .ToDictionary(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase);
-
-        var next = new List<WatchlistRowItem>(entries.Count);
-        foreach (var entry in entries)
+        _watchlistRefreshDeferred = false;
+        int prevCount = Watchlist.Count;
+        var entries = _session.GetWatchlistEntries();
+        if (entries.Count == 0)
         {
-            if (entry.Kind == WatchlistEntryKind.SENSOR)
+            if (Watchlist.Count > 0)
             {
-                sensorMap.TryGetValue(entry.TargetId, out var s);
-                Brush sb = s?.HealthLevel switch
-                {
-                    ScadaSensorHealthLevel.CRITICAL or ScadaSensorHealthLevel.COMMS_LOSS => CriticalBrush,
-                    ScadaSensorHealthLevel.WARNING => WarningBrush,
-                    _ => NominalBrush
-                };
-                int alertCount = _session.GetSensorAlertHistory(entry.TargetId).TotalAlertCount;
-                next.Add(new WatchlistRowItem(
-                    EntryId: entry.EntryId,
-                    Kind: WatchlistEntryKind.SENSOR,
-                    TargetId: entry.TargetId,
-                    HostEntityId: s?.HostEntityId ?? entry.HostEntityId,
-                    TypeLabel: "Sensor",
-                    LocationDisplay: s?.LocationDisplay ?? ScadaSensorStatusBuilder.ResolveLocationDisplay(entry.HostEntityId),
-                    ItemName: s?.SensorName ?? entry.DisplayName,
-                    LiveReadingDisplay: s?.CurrentValueDisplay ?? "--",
-                    StatusLabel: s?.StatusLabel ?? "ONLINE",
-                    StatusBrush: sb,
-                    AlertCountDisplay: alertCount.ToString()));
+                Watchlist.Clear();
+                _watchlistRowsByEntryId.Clear();
+                OnPropertyChanged(nameof(WatchlistEmptyVisibility));
+                OnPropertyChanged(nameof(WatchlistCountDisplay));
             }
-            else
+            return;
+        }
+
+        var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snapshot);
+        _watchlistSensorLookup.Clear();
+        for (int i = 0; i < allSensors.Count; i++)
+        {
+            _watchlistSensorLookup.TryAdd(allSensors[i].SensorId, allSensors[i]);
+        }
+
+        var turbines = snapshot.TurbineFleet.Turbines;
+        _watchlistTurbineLookup.Clear();
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            _watchlistTurbineLookup.TryAdd(turbines[i].TurbineId, turbines[i]);
+        }
+
+        var alertCounts = _session.GetSensorAlertCounts();
+
+        bool sameOrder = Watchlist.Count == entries.Count;
+        if (sameOrder)
+        {
+            for (int i = 0; i < entries.Count; i++)
             {
-                turbineMap.TryGetValue(entry.HostEntityId, out var u);
-                var tel = u?.SafeTelemetry ?? TurbineComponentTelemetry.Default;
-                var (reading, status, brush) = ResolveWatchedComponentSummary(entry.TargetId, u, tel);
-                next.Add(new WatchlistRowItem(
-                    EntryId: entry.EntryId,
-                    Kind: WatchlistEntryKind.TURBINE_COMPONENT,
-                    TargetId: entry.TargetId,
-                    HostEntityId: entry.HostEntityId,
-                    TypeLabel: "Component",
-                    LocationDisplay: entry.HostEntityId,
-                    ItemName: entry.DisplayName,
-                    LiveReadingDisplay: reading,
-                    StatusLabel: status,
-                    StatusBrush: brush,
-                    AlertCountDisplay: "--"));
+                if (!string.Equals(Watchlist[i].EntryId, entries[i].EntryId, StringComparison.OrdinalIgnoreCase))
+                {
+                    sameOrder = false;
+                    break;
+                }
             }
         }
 
-        SyncCollectionInPlace(Watchlist, next);
-        OnPropertyChanged(nameof(WatchlistEmptyVisibility));
-        OnPropertyChanged(nameof(WatchlistCountDisplay));
+        if (sameOrder)
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var fields = ResolveWatchlistEntryFields(entries[i], alertCounts);
+                Watchlist[i].UpdateLiveState(
+                    fields.LocationDisplay,
+                    fields.ItemName,
+                    fields.LiveReadingDisplay,
+                    fields.StatusLabel,
+                    fields.StatusBrush,
+                    fields.AlertCountDisplay);
+            }
+        }
+        else
+        {
+            var desiredIds = new HashSet<string>(entries.Count, StringComparer.OrdinalIgnoreCase);
+            var uniqueEntries = new List<WatchlistEntry>(entries.Count);
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var e = entries[i];
+                if (desiredIds.Add(e.EntryId))
+                {
+                    uniqueEntries.Add(e);
+                }
+            }
+
+            for (int i = Watchlist.Count - 1; i >= 0; i--)
+            {
+                string existingId = Watchlist[i].EntryId;
+                if (!desiredIds.Contains(existingId))
+                {
+                    Watchlist.RemoveAt(i);
+                    _watchlistRowsByEntryId.Remove(existingId);
+                }
+            }
+
+            for (int i = 0; i < uniqueEntries.Count; i++)
+            {
+                var entry = uniqueEntries[i];
+                var fields = ResolveWatchlistEntryFields(entry, alertCounts);
+                if (_watchlistRowsByEntryId.TryGetValue(entry.EntryId, out var existingRow))
+                {
+                    existingRow.UpdateLiveState(
+                        fields.LocationDisplay,
+                        fields.ItemName,
+                        fields.LiveReadingDisplay,
+                        fields.StatusLabel,
+                        fields.StatusBrush,
+                        fields.AlertCountDisplay);
+
+                    int currentIdx = -1;
+                    for (int j = i; j < Watchlist.Count; j++)
+                    {
+                        if (ReferenceEquals(Watchlist[j], existingRow))
+                        {
+                            currentIdx = j;
+                            break;
+                        }
+                    }
+
+                    if (currentIdx < 0)
+                    {
+                        Watchlist.Insert(i, existingRow);
+                    }
+                    else if (currentIdx != i)
+                    {
+                        Watchlist.Move(currentIdx, i);
+                    }
+                }
+                else
+                {
+                    var created = new WatchlistRowItem(
+                        EntryId: entry.EntryId,
+                        Kind: entry.Kind,
+                        TargetId: entry.TargetId,
+                        HostEntityId: fields.HostEntityId,
+                        TypeLabel: entry.Kind == WatchlistEntryKind.SENSOR ? "Sensor" : "Component",
+                        LocationDisplay: fields.LocationDisplay,
+                        ItemName: fields.ItemName,
+                        LiveReadingDisplay: fields.LiveReadingDisplay,
+                        StatusLabel: fields.StatusLabel,
+                        StatusBrush: fields.StatusBrush,
+                        AlertCountDisplay: fields.AlertCountDisplay);
+                    _watchlistRowsByEntryId[entry.EntryId] = created;
+                    Watchlist.Insert(i, created);
+                }
+            }
+
+            while (Watchlist.Count > uniqueEntries.Count)
+            {
+                string removedId = Watchlist[^1].EntryId;
+                Watchlist.RemoveAt(Watchlist.Count - 1);
+                _watchlistRowsByEntryId.Remove(removedId);
+            }
+        }
+
+        if (Watchlist.Count != prevCount)
+        {
+            OnPropertyChanged(nameof(WatchlistEmptyVisibility));
+            OnPropertyChanged(nameof(WatchlistCountDisplay));
+        }
+    }
+
+    private (string HostEntityId, string LocationDisplay, string ItemName, string LiveReadingDisplay, string StatusLabel, Brush StatusBrush, string AlertCountDisplay)
+        ResolveWatchlistEntryFields(WatchlistEntry entry, IReadOnlyDictionary<string, int> alertCounts)
+    {
+        if (entry.Kind == WatchlistEntryKind.SENSOR)
+        {
+            _watchlistSensorLookup.TryGetValue(entry.TargetId, out var s);
+            Brush sb = s is null ? NominalBrush : ResolveSensorStatusBrush(s.HealthLevel);
+            int alertCount = alertCounts.TryGetValue(entry.TargetId, out int count) ? count : 0;
+            return (
+                HostEntityId: s?.HostEntityId ?? entry.HostEntityId,
+                LocationDisplay: s?.LocationDisplay ?? ScadaSensorStatusBuilder.ResolveLocationDisplay(entry.HostEntityId),
+                ItemName: s?.SensorName ?? entry.DisplayName,
+                LiveReadingDisplay: s?.CurrentValueDisplay ?? "--",
+                StatusLabel: s?.StatusLabel ?? "ONLINE",
+                StatusBrush: sb,
+                AlertCountDisplay: alertCount.ToString(CultureInfo.InvariantCulture));
+        }
+
+        _watchlistTurbineLookup.TryGetValue(entry.HostEntityId, out var u);
+        var tel = u?.SafeTelemetry ?? TurbineComponentTelemetry.Default;
+        var (reading, status, brush) = ResolveWatchedComponentSummary(entry.TargetId, u, tel);
+        return (
+            HostEntityId: entry.HostEntityId,
+            LocationDisplay: entry.HostEntityId,
+            ItemName: entry.DisplayName,
+            LiveReadingDisplay: reading,
+            StatusLabel: status,
+            StatusBrush: brush,
+            AlertCountDisplay: "--");
     }
 
     private static (string Reading, string Status, Brush Brush) ResolveWatchedComponentSummary(
@@ -865,6 +1188,13 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshInspections(ScadaSnapshot snapshot)
     {
+        if (!_isInspectionsTabVisible)
+        {
+            _inspectionsRefreshDeferred = true;
+            return;
+        }
+
+        _inspectionsRefreshDeferred = false;
         var customTrackers = _session.GetCustomInspectionTrackers();
         var dataRows = InspectionTrackerCatalog.BuildRows(
             snapshot,
@@ -941,6 +1271,154 @@ public sealed partial class ScadaMainViewModel
         }
 
         while (target.Count > next.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private static bool SyncNewestFirstInPlace<TSource, TRow>(
+        ObservableCollection<TRow> target,
+        IReadOnlyList<TSource> source,
+        Func<TSource, string> getSourceKey,
+        Func<TRow, string> getRowKey,
+        Func<TSource, TRow> buildRow,
+        Func<TRow, TSource, bool>? isRowUpToDate = null)
+    {
+        if (source.Count == 0)
+        {
+            if (target.Count > 0)
+            {
+                target.Clear();
+                return true;
+            }
+            return false;
+        }
+
+        if (target.Count == 0)
+        {
+            for (int i = 0; i < source.Count; i++)
+            {
+                target.Add(buildRow(source[i]));
+            }
+            return true;
+        }
+
+        // Fast Path A: unchanged list (0 allocations, 0 collection events).
+        if (target.Count == source.Count)
+        {
+            bool identical = true;
+            for (int i = 0; i < source.Count; i++)
+            {
+                if (!string.Equals(getRowKey(target[i]), getSourceKey(source[i]), StringComparison.OrdinalIgnoreCase)
+                    || (isRowUpToDate is not null && !isRowUpToDate(target[i], source[i])))
+                {
+                    identical = false;
+                    break;
+                }
+            }
+            if (identical)
+            {
+                return false;
+            }
+        }
+
+        // Fast Path B: pure prepend of k new entries with optional bounded tail trim.
+        string existingHeadKey = getRowKey(target[0]);
+        int prependCount = -1;
+        for (int k = 0; k < source.Count; k++)
+        {
+            if (string.Equals(getSourceKey(source[k]), existingHeadKey, StringComparison.OrdinalIgnoreCase))
+            {
+                prependCount = k;
+                break;
+            }
+        }
+
+        if (prependCount >= 0)
+        {
+            int overlap = source.Count - prependCount;
+            if (overlap <= target.Count)
+            {
+                bool suffixMatches = true;
+                for (int j = 0; j < overlap; j++)
+                {
+                    if (!string.Equals(getRowKey(target[j]), getSourceKey(source[prependCount + j]), StringComparison.OrdinalIgnoreCase)
+                        || (isRowUpToDate is not null && !isRowUpToDate(target[j], source[prependCount + j])))
+                    {
+                        suffixMatches = false;
+                        break;
+                    }
+                }
+
+                if (suffixMatches)
+                {
+                    while (target.Count > overlap)
+                    {
+                        target.RemoveAt(target.Count - 1);
+                    }
+                    for (int i = prependCount - 1; i >= 0; i--)
+                    {
+                        target.Insert(0, buildRow(source[i]));
+                    }
+                    return true;
+                }
+            }
+        }
+
+        // General keyed reconciliation (middle removal / single ack / reorder, zero Reset events).
+        var desiredKeys = new HashSet<string>(source.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < source.Count; i++)
+        {
+            desiredKeys.Add(getSourceKey(source[i]));
+        }
+
+        bool changed = false;
+        for (int i = target.Count - 1; i >= 0; i--)
+        {
+            if (!desiredKeys.Contains(getRowKey(target[i])))
+            {
+                target.RemoveAt(i);
+                changed = true;
+            }
+        }
+
+        for (int i = 0; i < source.Count; i++)
+        {
+            string srcKey = getSourceKey(source[i]);
+            int existingIdx = -1;
+            for (int j = i; j < target.Count; j++)
+            {
+                if (string.Equals(getRowKey(target[j]), srcKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    existingIdx = j;
+                    break;
+                }
+            }
+
+            if (existingIdx >= 0)
+            {
+                if (existingIdx != i)
+                {
+                    target.Move(existingIdx, i);
+                    changed = true;
+                }
+                if (isRowUpToDate is not null && !isRowUpToDate(target[i], source[i]))
+                {
+                    target[i] = buildRow(source[i]);
+                    changed = true;
+                }
+            }
+            else
+            {
+                target.Insert(i, buildRow(source[i]));
+                changed = true;
+            }
+        }
+
+        while (target.Count > source.Count)
         {
             target.RemoveAt(target.Count - 1);
             changed = true;

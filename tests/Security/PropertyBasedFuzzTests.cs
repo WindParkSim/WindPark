@@ -139,6 +139,38 @@ public sealed class PropertyBasedFuzzTests
     }
 
     [Property(MaxTest = 200)]
+    public bool SaveGameSerializer_DeserializeStream_HandlesArbitraryUntrustedUtf8BytesWithoutUnhandledCrashes(byte[]? untrustedBytes)
+    {
+        if (untrustedBytes is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            using var ms = new MemoryStream(untrustedBytes, writable: false);
+            var doc = SaveGameSerializer.Deserialize(ms);
+            return doc is not null && !string.IsNullOrWhiteSpace(doc.SchemaVersion);
+        }
+        catch (JsonException)
+        {
+            return true;
+        }
+        catch (InvalidDataException)
+        {
+            return true;
+        }
+        catch (NotSupportedException)
+        {
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return true;
+        }
+    }
+
+    [Property(MaxTest = 200)]
     public bool CommandRouter_AlwaysRejectsAnyCommandTargetingChaosEngine(
         NonEmptyString commandId,
         NonNegativeInt tick,
