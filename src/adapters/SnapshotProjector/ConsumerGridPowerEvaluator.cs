@@ -41,7 +41,8 @@ public static class ConsumerGridPowerEvaluator
         double loadRatio = totalRatedMw > 0.0 ? exportMw / totalRatedMw : 0.0;
 
         // 1. Major power fault / blackout -> lights OFF.
-        if (posture == PlantPosture.EMERGENCY_PLANT_TRIP || utilityBlackout || subOpen)
+        bool legacyEmergencyTrip = posture == PlantPosture.EMERGENCY_PLANT_TRIP && !snapshot.PlantBessGrid.PlantEmergencyActive;
+        if (legacyEmergencyTrip || utilityBlackout || subOpen)
         {
             return new ConsumerGridAssessment(
                 ConsumerPowerVisualState.MAJOR_FAULT_OUTAGE,

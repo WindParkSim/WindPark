@@ -673,6 +673,7 @@ public static class DispatchPricingPolicy
     public const double DieselStarterBatteryAlternatorChargeVPerHour = 1.8; // Alternator recharge rate while running
     public const double DieselStarterBatteryIdleDecayVPerDay = 0.09; // Gradual idle self-discharge (~60d from 26.4 V -> 21.0 V)
     public const int DieselAtsRetransferDelayMinutes = 3;     // Stable grid + closed SUB-001 hold window before ATS auto-shutoff
+    public const int DieselAtsStartDelayMinutes = 1;          // Confirmation hold on 125 V UPS before ATS cranks backup diesel
     public const double DieselFuelBurnPctPerHour = 0.28;      // ~28 gal/hr => ~14.88 days continuous runtime on 10,000 gal
     public const double DieselBessChargeMaxMw = 1.15;         // 1.50 MW genset - 0.35 MW station aux = 1.15 MW max BESS charge surplus
     public const double DieselBessChargeMaxExtraFuelMultiplier = 2.0;          // 1x base + up to +2x extra = 3x total fuel burn at 1.15 MW BESS charge

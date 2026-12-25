@@ -162,7 +162,8 @@
         "dieselSpoolUpTicksRemaining": { "type": "integer", "minimum": 0, "description": "Remaining simulated minutes while the backup diesel generator cranks, warms up, and synchronizes before connecting to the station auxiliary bus." },
         "dieselStarterBatteryVoltageV": { "type": "number", "minimum": 0, "maximum": 32, "description": "24 V DC backup diesel starting battery voltage (drops on cranking, recharges while running, decays slowly when idle; fails to start below 21.0 V; zero automatic OEM SCADA alarm, BL-116)." },
         "dieselAtsAutoStarted": { "type": "boolean", "default": false, "description": "True when Substation ATS automatically started the backup diesel during an outage so ATS auto-retransfers to GRID_STATION_SERVICE once 138 kV power and SUB-001 stabilize." },
-        "dieselAtsRetransferTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS grid-stabilization window before automatically shutting down an ATS-started diesel generator." }
+        "dieselAtsRetransferTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS grid-stabilization window before automatically shutting down an ATS-started diesel generator." },
+        "dieselAtsStartDelayTicksRemaining": { "type": "integer", "minimum": 0, "default": 0, "description": "Remaining simulated minutes in the Substation ATS engine-start confirmation window while 125 V UPS bridges the auxiliary bus before ATS cranks the backup diesel generator." }
       }
     },
     "feeders": {

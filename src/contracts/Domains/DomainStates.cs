@@ -1303,7 +1303,8 @@ public sealed record PlantBessGridState(
     IReadOnlyList<string>? InstalledPlantUpgrades = null,
     double DieselStarterBatteryVoltageV = 26.4,
     bool DieselAtsAutoStarted = false,
-    int DieselAtsRetransferTicksRemaining = 0)
+    int DieselAtsRetransferTicksRemaining = 0,
+    int DieselAtsStartDelayTicksRemaining = 0)
 {
     [JsonIgnore]
     public double SystemAvgTempC

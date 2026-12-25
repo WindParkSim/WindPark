@@ -480,6 +480,8 @@ public sealed class PlantGridDiagramRenderer
             || a.Substation.PoiSwitchKind != b.Substation.PoiSwitchKind
             || a.Substation.PoiBreakerClosed != b.Substation.PoiBreakerClosed
             || a.Substation.ConstructionOverlay != b.Substation.ConstructionOverlay
+            || !string.Equals(a.Substation.BannerOverrideText, b.Substation.BannerOverrideText, StringComparison.Ordinal)
+            || !string.Equals(a.Substation.StatusFooterText, b.Substation.StatusFooterText, StringComparison.Ordinal)
             || a.Bess.IsBuilt != b.Bess.IsBuilt
             || a.Bess.VisualMode != b.Bess.VisualMode
             || a.Bess.LotoLocked != b.Bess.LotoLocked
@@ -490,6 +492,7 @@ public sealed class PlantGridDiagramRenderer
             || a.AuxBus.Source != b.AuxBus.Source
             || a.AuxBus.IsDeadBus != b.AuxBus.IsDeadBus
             || a.AuxBus.DieselRunning != b.AuxBus.DieselRunning
+            || a.AuxBus.DieselTestOrSpooling != b.AuxBus.DieselTestOrSpooling
             || a.AuxBus.DieselBreakerClosed != b.AuxBus.DieselBreakerClosed
             || a.AuxBus.DieselLotoLocked != b.AuxBus.DieselLotoLocked
             || a.VisibleFeeders.Count != b.VisibleFeeders.Count)
@@ -850,7 +853,7 @@ public sealed class PlantGridDiagramRenderer
         });
         AddCenteredText(root, bus34X, bus34Top - 15, "34.5 kV", 9.0, SkyBrush, FontWeights.Bold);
 
-        bool windToSubActive = !subUnbuilt && !m.UtilityBlackoutActive && !m.PlantEmergencyActive && !m.Substation.LotoLocked
+        bool windToSubActive = !subUnbuilt && !m.UtilityBlackoutActive && !m.Substation.IsTrippedOrBlackout && m.Substation.PoiBreakerClosed && !m.Substation.LotoLocked
             && m.WindToSubstationMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
         bool windToBessActive = !bessUnbuilt && !subUnbuilt && !m.UtilityBlackoutActive && !m.Substation.LotoLocked && !m.Bess.LotoLocked
             && m.Bess.WindToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;

@@ -55,7 +55,8 @@ public sealed partial class PlantBessGridEngine
         double NextUpsChargePct,
         double NextBessRatedPowerMw,
         double NextBessCapacityMwh,
-        int NextBessContainers);
+        int NextBessContainers,
+        bool PlantEmergencyActive);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -548,7 +549,7 @@ public sealed partial class PlantBessGridEngine
         }
         bool buchholzOk = !(subAsset?.Faulted == true || subAsset?.FireActive == true);
         double nextSf6Bar = (subAsset?.Faulted == true) ? 4.85 : 6.20;
-        double nextSyncDeltaHz = (substationOpen || posture == PlantPosture.EMERGENCY_PLANT_TRIP) ? 0.38 : 0.01;
+        double nextSyncDeltaHz = (substationOpen || (posture == PlantPosture.EMERGENCY_PLANT_TRIP && !p.PlantEmergencyActive)) ? 0.38 : 0.01;
         double nextPoiPf = totalMw > 0.1 ? 0.985 : 1.000;
         double nextStationDcV = auxBusSource == AuxBusSource.DE_ENERGIZED
             ? 0.0

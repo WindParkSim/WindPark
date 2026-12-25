@@ -136,14 +136,19 @@ public static class PlantAndBessSensorDescriptors
             ReadValue = static (plant, _) => plant.PoiExportMw,
             EvaluateStatus = static (plant, _, _) =>
             {
-                var sev = plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP
+                bool subOpen = plant.ElectricalAssets?.Any(static a =>
+                    string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase) && !a.BreakerClosed) ?? false;
+                bool tripped = subOpen
+                    || plant.UtilityBlackoutActive
+                    || (plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP && !plant.PlantEmergencyActive);
+                var sev = tripped
                     ? SensorThresholdSeverity.CRITICAL
                     : (plant.PlantPosture == PlantPosture.CURTAILMENT_GRID_HOLD
                         ? SensorThresholdSeverity.WARNING
                         : SensorThresholdSeverity.ONLINE);
                 return new SensorEvaluationResult(
                     sev,
-                    plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP ? "TRIPPED" : "ONLINE");
+                    tripped ? "TRIPPED" : "ONLINE");
             }
         },
 

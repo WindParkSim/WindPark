@@ -268,6 +268,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             : DispatchPricingPolicy.DieselStarterBatteryNominalV;
         bool nextDieselAtsAutoStarted = prev.DieselAtsAutoStarted;
         int nextDieselAtsRetransferTicks = Math.Max(0, prev.DieselAtsRetransferTicksRemaining);
+        int nextDieselAtsStartDelayTicks = Math.Max(0, prev.DieselAtsStartDelayTicksRemaining);
+        bool justEnteredUpsThisTick = false;
         int nextDieselLastTestDay = prev.DieselLastTestDay;
         int nextDieselLastTestMin = prev.DieselLastTestMinuteOfDay;
         bool nextDieselLocked = prev.DieselFailedToStartLocked;
@@ -493,6 +495,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 auxBusSource = AuxBusSource.DE_ENERGIZED;
                 nextDieselAtsAutoStarted = false;
                 nextDieselAtsRetransferTicks = 0;
+                nextDieselAtsStartDelayTicks = 0;
+                nextDieselSpoolUpTicks = 0;
                 nextUpsChargePct = 0.0;
                 emitted.Add(new EventEnvelope(
                     EventId: $"aux-blackout-t{input.Tick}",
@@ -979,6 +983,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         nextDieselTestTicks = 0;
                         nextDieselAtsAutoStarted = false;
                         nextDieselAtsRetransferTicks = 0;
+                        nextDieselAtsStartDelayTicks = 0;
                         auxBusSource = AuxBusSource.BESS_ISLANDED_PCS;
                         if (dieselWasActive)
                         {
@@ -1081,6 +1086,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     nextDieselAtsAutoStarted = false;
                     nextDieselAtsRetransferTicks = 0;
+                    nextDieselAtsStartDelayTicks = 0;
                     if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
                     {
                         nextDieselSpoolUpTicks = 0;
@@ -1160,6 +1166,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     nextDieselTestTicks = 0;
                     nextDieselAtsAutoStarted = false;
                     nextDieselAtsRetransferTicks = 0;
+                    nextDieselAtsStartDelayTicks = 0;
                     auxBusSource = parsedAux;
                     if (parsedAux == AuxBusSource.BESS_ISLANDED_PCS)
                     {
@@ -1239,6 +1246,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     postureTicksRemaining = 0;
                     nextDieselSpoolUpTicks = 0;
                     nextDieselTestTicks = 0;
+                    nextDieselAtsStartDelayTicks = 0;
                     auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
                     if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
                     {
@@ -1315,6 +1323,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                     else if (nextUpsChargePct > 1.0)
                                     {
                                         auxBusSource = AuxBusSource.UPS_BATTERY;
+                                        nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                                        justEnteredUpsThisTick = true;
                                     }
                                     else
                                     {
@@ -1564,7 +1574,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         nextRampInActive = false;
                         nextRampInTicks = 0;
                         // BL-067: Match real utility blackouts (UtilityBlackoutActive + open SUB-001) without setting sticky EMERGENCY_PLANT_TRIP.
-                        auxBusSource = AuxBusSource.UPS_BATTERY;
+                        if (auxBusSource != AuxBusSource.UPS_BATTERY)
+                        {
+                            auxBusSource = AuxBusSource.UPS_BATTERY;
+                            nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                            justEnteredUpsThisTick = true;
+                        }
                         int subIdx = assets.FindIndex(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
                         if (subIdx >= 0)
                         {
@@ -1610,6 +1625,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
                         nextDieselAtsAutoStarted = false;
                         nextDieselAtsRetransferTicks = 0;
+                        nextDieselAtsStartDelayTicks = 0;
+                        nextDieselSpoolUpTicks = 0;
                         for (int ai = 0; ai < assets.Count; ai++)
                         {
                             assets[ai] = assets[ai] with { BreakerClosed = true, LotoLocked = false, Faulted = false, FireActive = false, EmergencyLockout = false };
@@ -2128,6 +2145,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             bessMode = BessPcsMode.IDLE;
         }
 
+        // Cancel an in-flight ATS-auto-started diesel spool-up if 138 kV utility power and SUB-001 restored before cranking finished.
+        if (!nextUtilityBlackout && !substationOpen && nextDieselAtsAutoStarted && nextDieselSpoolUpTicks > 0)
+        {
+            nextDieselSpoolUpTicks = 0;
+            nextDieselAtsAutoStarted = false;
+            nextDieselAtsRetransferTicks = 0;
+            nextDieselAtsStartDelayTicks = 0;
+        }
+
         // Advance backup diesel generator spool-up sequence before BESS & aux bus physics so synchronization connects cleanly.
         if (nextDieselSpoolUpTicks > 0 && !dieselSpoolUpJustStartedThisTick)
         {
@@ -2141,6 +2167,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     bessMode = BessPcsMode.IDLE;
                 }
                 auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+                nextDieselAtsStartDelayTicks = 0;
                 emitted.Add(new EventEnvelope(
                     EventId: $"aux-dsl-online-t{input.Tick}",
                     Tick: input.Tick,
@@ -2198,6 +2225,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 if (auxBusSource is AuxBusSource.DE_ENERGIZED or AuxBusSource.UPS_BATTERY)
                 {
                     auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
+                    nextDieselAtsStartDelayTicks = 0;
                 }
                 double deliverableDemandMw = Math.Min(nextDemandMw, maxExportMw);
                 double excessGenMw = Math.Max(0.0, preBessFarmMw - deliverableDemandMw);
@@ -2348,6 +2376,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             if (!nextUtilityBlackout && !substationOpen)
             {
+                nextDieselAtsStartDelayTicks = 0;
                 if (auxBusSource == AuxBusSource.DE_ENERGIZED)
                 {
                     emitted.Add(new EventEnvelope(
@@ -2413,6 +2442,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 if (auxBusSource == AuxBusSource.GRID_STATION_SERVICE)
                 {
                     auxBusSource = AuxBusSource.UPS_BATTERY;
+                    nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                    justEnteredUpsThisTick = true;
                 }
             }
         }
@@ -2603,29 +2634,42 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         else if (auxBusSource == AuxBusSource.UPS_BATTERY)
         {
             nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (ComputeUpsDischargeRatePctPerHour(currentUpgrades) * tickHours), 2));
-            if (nextUpsChargePct <= 96.5)
+            if (nextUpsChargePct <= 0.0)
             {
-                // Substation Automatic Transfer Switch (ATS) attempts to auto-start backup diesel after ~12 simulated minutes on 125V DC UPS.
-                if (TryStartDieselGenerator("ATS transfer"))
+                TriggerStationBlackoutLockout("station 125 V UPS battery depleted before backup power synchronized");
+            }
+            else if (!justEnteredUpsThisTick && nextDieselSpoolUpTicks == 0)
+            {
+                nextDieselAtsStartDelayTicks = Math.Max(0, nextDieselAtsStartDelayTicks - Math.Max(1, input.SimulatedMinutesPerTick));
+                if (nextDieselAtsStartDelayTicks <= 0)
                 {
-                    auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
-                    nextDieselAtsAutoStarted = true;
-                    nextDieselAtsRetransferTicks = 0;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"ats-auto-diesel-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "AUX_BUS_ATS_AUTO_DIESEL",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-205",
-                        Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS hold window.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)" }));
-                }
-                else
-                {
-                    TriggerStationBlackoutLockout("backup diesel unavailable on ATS transfer");
+                    if (TryStartDieselGenerator("ATS transfer"))
+                    {
+                        nextDieselSpoolUpTicks = 3;
+                        dieselSpoolUpJustStartedThisTick = true;
+                        nextDieselAtsAutoStarted = true;
+                        nextDieselAtsRetransferTicks = 0;
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"ats-auto-diesel-t{input.Tick}",
+                            Tick: input.Tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "SUB-001",
+                            EventType: "AUX_BUS_ATS_AUTO_DIESEL",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "GRID-205",
+                            Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS confirmation window; engine cranking and synchronizing.",
+                            Metadata: new Dictionary<string, string>
+                            {
+                                ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                                ["sensorId"] = "GEN-001-DSL-RUN",
+                                ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
+                            }));
+                    }
+                    else
+                    {
+                        TriggerStationBlackoutLockout("backup diesel unavailable on ATS transfer");
+                    }
                 }
             }
         }
@@ -2954,7 +2998,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             NextUpsChargePct: nextUpsChargePct,
             NextBessRatedPowerMw: nextBessRatedPowerMw,
             NextBessCapacityMwh: nextBessCapacityMwh,
-            NextBessContainers: nextBessContainers));
+            NextBessContainers: nextBessContainers,
+            PlantEmergencyActive: plantEmergencyActive));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -3028,6 +3073,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             DieselStarterBatteryVoltageV = Math.Round(nextDieselStarterBattV, 6),
             DieselAtsAutoStarted = nextDieselAtsAutoStarted,
             DieselAtsRetransferTicksRemaining = nextDieselAtsRetransferTicks,
+            DieselAtsStartDelayTicksRemaining = nextDieselAtsStartDelayTicks,
             DieselLastTestDay = nextDieselLastTestDay,
             DieselLastTestMinuteOfDay = nextDieselLastTestMin,
             DieselFailedToStartLocked = nextDieselLocked,
