@@ -6,6 +6,49 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-122]` UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing
+- **Status:** Complete
+- **Priority:** 🟠 High
+- **Approximate Effort:** Low
+- **Completed:** 2026-12-22
+- **Details:** Address the profiling-verified UI responsiveness, Mimic animation stutter, 1.57 GB/s GC allocation spike, and idle CPU polling hotspots identified by live `dotnet-trace`, `dotnet-counters`, and `dotnet-gcdump` testing on both normal gameplay and the 48-turbine 100x Mimic stress-test scenario:
+
+  - **Coalesce `SnapshotUpdated` UI Refreshes Across All Windows (Eliminates 48x Fleet-Action Freeze):**
+    - Replace uncoalesced `Dispatcher.BeginInvoke` / synchronous `SnapshotUpdated` fan-out in `MainWindow`, `PlantMimicWindow`, and open operational consoles with a shared race-free UI snapshot coalescer so rapid bursts (such as 48 per-turbine commands in `GlobalFeatheringViewModel.ExecuteFleetSupervisoryAction` or 100x ticks) collapse cleanly into a single UI refresh per frame using the latest `ScadaSnapshot`.
+  - **Skip Hidden Map Tab Redraws & Redundant Mimic Visual-Tree Rebuilds:**
+    - Guard `DrawSiteWakeMap()` and `DrawHistorianSparkline()` in `MainWindow.RedrawVisuals()` behind `WP_MAP_TAB_OVERVIEW.IsSelected` so the hidden 2D Site Wake Map and Historian canvases are never torn down and rebuilt while the Plant & Grid Mimic or Market Forecast tab is active.
+    - Skip rebuilding the WPF visual tree in `PlantGridDiagramRenderer.Render(...)` when the projected `PlantGridMimicModel` and fluid logical width are unchanged, and ensure `DebugTag.ApplyToElement` has a fast no-op path when debug UI mode is disabled.
+  - **Cache `ScadaSensorStatusBuilder.BuildAllSensors` Per Snapshot + O(1) Controller & Sensor Lookups:**
+    - Cache `BuildAllSensors(snapshot)` per immutable `ScadaSnapshot` via `ConditionalWeakTable` so `SensorHistoryStore`, `UserSensorAlarmStore`, `ScadaMainViewModel.RefreshScadaSensors`, `ScadaMainViewModel.RefreshWatchlist`, `SensorDetailViewModel`, and helper queries share one built inventory per tick instead of rebuilding 2,600+ sensors repeatedly.
+    - Index `snapshot.SystemHealth` into an O(1) dictionary once per build and cache/direct-resolve `ControllerModuleCatalog.ResolveByModuleId` (eliminating millions of linear `EqualsIgnoreCase` scans and ~125K temporary object allocations per build), plus avoid rebuilding default turbine sensor lists when `unit.Sensors` is already complete.
+  - **Eliminate Synchronous Disk & Catalog Loading on UI Dialog Open:**
+    - Cache `MapCatalogAdapter.LoadMapBundle` and `MapCatalogAdapter.DiscoverAvailableMaps` in memory (and index `UpgradeCatalog.Find` + warm-load catalogs during background session start) so opening `TurbineDetailWindow`, `FarmExpansionWindow`, `PlantMimicWindow`, and other consoles never re-reads JSON or scans all Chaos events/wrenches from disk on the UI thread.
+  - **Replace 20 Hz Idle Polling in `SimulationSessionHost.RunLoopAsync` With an Event-Driven Wake Signal:**
+    - Replace the continuous `await Task.Delay(50)` (`SleepSliceMs`) polling loop with a `SemaphoreSlim` wake signal triggered by `SetPaused`, `SetSpeedMultiplier`, and disposal so paused and 1x idle intervals generate zero ThreadPool/TimerQueue wakeups per second while preserving instantaneous speed/pause responsiveness.
+- **Technical Notes:** Targeted, localized optimization pass (zero schema changes, zero engine physics changes, zero cross-engine imports):
+  - **UI Snapshot Coalescing & Hidden Map Guards:** Add reusable `src/ui/Helpers/UiSnapshotCoalescer.cs`; wire into `MainWindow.xaml.cs`, `PlantMimicWindow.xaml.cs`, and secondary live consoles (`AlertsManagementWindow`, `BessGridControlWindow`, `CrewDetailWindow`, `CrewResourceStatusWindow`, `FarmExpansionWindow`, `FinancialReportWindow`, `GlobalFeatheringWindow`, `LogisticsStatusWindow`, `PlantDashboardsWindow`, `SensorDetailWindow`, `TurbineDetailWindow`, `WorkOrderDetailWindow`). Guard `DrawSiteWakeMap`/`DrawHistorianSparkline` on `WP_MAP_TAB_OVERVIEW.IsSelected`, add structural change detection in `PlantGridDiagramRenderer.Render`, and fast-path `DebugTag.ApplyToElement`.
+  - **Sensor & Controller Indexing:** `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs` (core, `.Turbine.cs`, `.PlantAndSite.cs`), `src/contracts/Domains/SensorHealthContracts.cs` (`ControllerModuleCatalog`), and `src/contracts/Domains/SensorCatalog.PlantAndSite.cs` / `.Turbine.cs`.
+  - **Catalog Caching:** `src/adapters/Catalog/MapCatalogAdapter.cs`, `src/contracts/Presets/UpgradeCatalog.cs`, and warm-up inside `src/app/App.xaml.cs` background session init.
+  - **Event-Driven Pacing:** `src/adapters/Session/SimulationSessionHost.cs` (`_pacingSignal`, `RunLoopAsync`, `SetPaused`, `SetSpeedMultiplier`, `DisposeAsync`).
+  - **Verification (Completed):**
+    - Added `tests/Integration/PerfOptimizationQuickWinsTests.cs` (`BuildAllSensors` caching + O(1) controller `COMMS_LOSS` cascade, `MapCatalogAdapter`/`UpgradeCatalog` caching, `SimulationSessionHost` event-driven pacing wake-up) and `tests/WindPark.UI.Tests/UiSnapshotCoalescerAndMimicPerfTests.cs` (48-snapshot burst coalescing, cancel-on-close, and live 48-turbine `MainWindow` Mimic + Pop-Out `PlantMimicWindow` + 2,600-sensor 48-command fleet burst benchmark).
+    - Live automated 48-turbine 100x before-vs-after profiling (`dotnet-counters` + `dotnet-trace`): allocation rate dropped from `78.4 MB/s avg (1,501 MB/s peak)` to `1.28 MB/s avg (10.8 MB/s peak)`, GC collections/sec from `0.56 avg (23/s peak)` to `0.02 avg (1/s peak)`, GC pause from `153.7 ms/s peak` to `21.3 ms/s peak`, Working Set from `309 MB avg` to `240 MB avg`, `BuildAllSensors` from `25.30 ms/s` to `1.30 ms/s`, `ApplyLiveControllerMetadata` from `11.80 ms/s` to `0.20 ms/s`, `RunLoopAsync` from `1.73 ms/s` to `0.06 ms/s`, and `DebugTag.ApplyToElement` (fixed O(N^2) dead-weakref scan) from `2.52 ms/s` to `0.00 ms/s`.
+    - Automated 48-turbine Mimic + Pop-Out Mimic + 2,600-sensor 48-command fleet burst test completed in **30 ms** with **4.69 MB** total UI-thread allocation while confirming hidden `SiteWakeCanvas` stayed skipped.
+    - Full Release `dotnet build WindPark.sln -c Release` (`0w/0e`), `dotnet test WindPark.sln --no-build -c Release` (`314/314` `WindPark.Tests` + `153/153` `WindPark.UI.Tests`), `validate.py`, `backlog.py validate`, and `7/7` backlog tests all passed.
+
+### ✅ `[BL-117]` Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-22
+- **Details:** Add a dedicated **circuit breaker** and **2-step Electrical LOTO** control for the backup diesel generator (`GEN-001`) so operators can safely isolate and lock out the generator for construction projects and heavy repairs:
+  - **Breaker & 2-Step LOTO Control:** Expose `GEN-001` alongside `SUB-001`, `BES-001`, and MV feeders (`FDR-001`/`FDR-002`) with explicit breaker Open/Close and Electrical LOTO Apply/Release controls and `ACTION_BTN` confirmation feedback.
+  - **Construction Upgrade & Major Overhaul Work-Order Gating:** Enable work jobs targeting `GEN-001` to require `GEN-001` breaker open + Electrical LOTO, including:
+    - **Construction Projects** such as `INF_BLACKSTART_DIESEL_UPG` (Prime-Rated Black-Start Diesel & 72h Bulk Fuel Tank), upgrading it from an un-gated stub to an enforced `GEN_LOTO` prerequisite.
+    - **Major Overhaul / Heavy Repair Work Orders** when the diesel generator becomes damaged or exhausts its cumulative `DieselLifespanPct` (`BL-104`), restoring full generator lifespan and health once safely locked out and completed.
+  - **Safety & Operational Interlocks:** Prevent the diesel generator from energizing the station auxiliary bus (manual start or blackout ATS transfer) while its breaker is open or LOTO is applied, and prevent applying Electrical LOTO while the diesel generator is actively running/energized.
+- **Technical Notes:** Implemented dedicated GEN-001 Backup Diesel Generator tie breaker and 2-step Electrical LOTO control: added GEN_LOTO to UpgradeLotoGateKind (schemas/presets/upgrade-catalog.schema.json, schemas/domains/work-emergency.schema.json, UpgradeCatalog.cs) and upgraded INF_BLACKSTART_DIESEL_UPG to enforce GEN_LOTO; added GEN-001 location and LOTO-gated pw-diesel-gen-overhaul template to dispatch-catalog.json; added GEN-001 to default ElectricalAssets with legacy save backfill in PlantBessGridEngine and SaveGameMigrator; implemented safety interlocks blocking manual/ATS diesel start while GEN-001 open or LOTO'd (AUX-204), shutting down running diesel on GEN-001 breaker open, blocking LOTO while running (LOTO-202), and preserving GEN-001 during Plant Emergency Step 6; handled pw-diesel-gen-overhaul completion to restore DieselLifespanPct/Health/Battery and clear lockouts; updated Switchyard Console ordering/controls and Plant Mimic GEN-001 open/LOTO rendering. Verified: validate.py PASSED, 17/17 core integration/emergency tests + 19/19 UI mimic/switchyard tests PASSED.
+
 ### ✅ `[BL-116]` Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics
 - **Status:** Complete
 - **Priority:** 🔵 Medium

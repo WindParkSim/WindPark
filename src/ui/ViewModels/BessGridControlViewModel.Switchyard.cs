@@ -1,0 +1,913 @@
+using System.Windows;
+using System.Windows.Media;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
+
+namespace WindPark.UI.ViewModels;
+
+public sealed partial class BessGridControlViewModel
+{
+    // 5 Switchyard Console Hero KPI Tiles + Header BESS Pill
+    public string HeroPoiValue { get; private set; } = "UNBUILT";
+    public string HeroPoiSub { get; private set; } = "Tier 0 Site Prep";
+    public Brush HeroPoiValueBrush { get; private set; } = BrightTextBrush;
+    public Brush HeroPoiBorderBrush { get; private set; } = NeutralRowBorderBrush;
+
+    public string HeroAuxValue { get; private set; } = "UNBUILT";
+    public string HeroAuxSub { get; private set; } = "Build ATS-001";
+    public Brush HeroAuxValueBrush { get; private set; } = NominalBrush;
+    public Brush HeroAuxBorderBrush { get; private set; } = NeutralRowBorderBrush;
+
+    public string HeroUpsValue { get; private set; } = "UNBUILT";
+    public string HeroUpsSub { get; private set; } = "Build UPS-001";
+    public Brush HeroUpsValueBrush { get; private set; } = BrightTextBrush;
+    public Brush HeroUpsBorderBrush { get; private set; } = NeutralRowBorderBrush;
+
+    public string HeroGenValue { get; private set; } = "UNBUILT";
+    public string HeroGenSub { get; private set; } = "Build GEN-001";
+    public Brush HeroGenValueBrush { get; private set; } = BrightTextBrush;
+    public Brush HeroGenBorderBrush { get; private set; } = NeutralRowBorderBrush;
+
+    public string HeroSwitchyardValue { get; private set; } = "0 / 0 BUILT";
+    public string HeroSwitchyardSub { get; private set; } = "Tier 0 | No Feeders";
+    public Brush HeroSwitchyardValueBrush { get; private set; } = BrightTextBrush;
+    public Brush HeroSwitchyardBorderBrush { get; private set; } = NeutralRowBorderBrush;
+
+    public string HeaderBessPillText { get; private set; } = "BESS: UNBUILT";
+    public Brush HeaderBessPillForeground { get; private set; } = MutedBrush;
+    public Brush HeaderBessPillBorder { get; private set; } = NeutralRowBorderBrush;
+
+    // ATS-001 Transfer Mode ACTION_BTN Lifecycle States
+    public ActionButtonLifecycleState AtsModeAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
+    public ActionButtonLifecycleState AtsModeGridActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AtsModeDieselActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AtsModeBessActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AtsModeUpsActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+    public ActionButtonLifecycleState AtsModeOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+
+    private void NotifySwitchyardPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(HeroPoiValue));
+        OnPropertyChanged(nameof(HeroPoiSub));
+        OnPropertyChanged(nameof(HeroPoiValueBrush));
+        OnPropertyChanged(nameof(HeroPoiBorderBrush));
+        OnPropertyChanged(nameof(HeroAuxValue));
+        OnPropertyChanged(nameof(HeroAuxSub));
+        OnPropertyChanged(nameof(HeroAuxValueBrush));
+        OnPropertyChanged(nameof(HeroAuxBorderBrush));
+        OnPropertyChanged(nameof(HeroUpsValue));
+        OnPropertyChanged(nameof(HeroUpsSub));
+        OnPropertyChanged(nameof(HeroUpsValueBrush));
+        OnPropertyChanged(nameof(HeroUpsBorderBrush));
+        OnPropertyChanged(nameof(HeroGenValue));
+        OnPropertyChanged(nameof(HeroGenSub));
+        OnPropertyChanged(nameof(HeroGenValueBrush));
+        OnPropertyChanged(nameof(HeroGenBorderBrush));
+        OnPropertyChanged(nameof(HeroSwitchyardValue));
+        OnPropertyChanged(nameof(HeroSwitchyardSub));
+        OnPropertyChanged(nameof(HeroSwitchyardValueBrush));
+        OnPropertyChanged(nameof(HeroSwitchyardBorderBrush));
+        OnPropertyChanged(nameof(HeaderBessPillText));
+        OnPropertyChanged(nameof(HeaderBessPillForeground));
+        OnPropertyChanged(nameof(HeaderBessPillBorder));
+        OnPropertyChanged(nameof(AtsModeAutoActionState));
+        OnPropertyChanged(nameof(AtsModeGridActionState));
+        OnPropertyChanged(nameof(AtsModeDieselActionState));
+        OnPropertyChanged(nameof(AtsModeBessActionState));
+        OnPropertyChanged(nameof(AtsModeUpsActionState));
+        OnPropertyChanged(nameof(AtsModeOffActionState));
+    }
+
+    private void RefreshBlackStartAndAtsStates(
+        ScadaSnapshot snapshot,
+        PlantBessGridState plant,
+        PlantBessSubstationTelemetry tel,
+        ActionButtonLifecycleState pausedOrExec)
+    {
+        bool dieselSpoolingUp = plant.DieselSpoolUpTicksRemaining > 0;
+        var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
+        bool auxRejectedOnSnapshot = activeActuators.Any(static a =>
+            string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
+            && a.ProgressState == ActuatorProgressState.REJECTED);
+        bool auxExecutingOnSnapshot = dieselSpoolingUp
+            || activeActuators.Any(static a =>
+                string.Equals(a.MutexGroupKey, "PLANT:AUX_SOURCE", StringComparison.OrdinalIgnoreCase)
+                && a.ProgressState == ActuatorProgressState.EXECUTING);
+
+        if (_pendingAuxLabel is not null)
+        {
+            bool confirmedMatch = string.Equals(plant.AuxBusSource.ToString(), _pendingAuxLabel, StringComparison.OrdinalIgnoreCase);
+            bool settledWithoutMatch = !auxExecutingOnSnapshot && snapshot.Tick > _pendingAuxIssuedTick;
+            if (confirmedMatch || auxRejectedOnSnapshot || settledWithoutMatch)
+            {
+                _pendingAuxLabel = null;
+                _pendingAuxIssuedTick = -1;
+            }
+        }
+
+        bool rampInRejected = activeActuators.Any(static a =>
+            string.Equals(a.ActionBtnTag, "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", StringComparison.OrdinalIgnoreCase)
+            && a.ProgressState == ActuatorProgressState.REJECTED);
+        if (_pendingRampIn && (plant.SequentialRampInActive || rampInRejected || snapshot.Tick > _pendingRampInIssuedTick))
+        {
+            _pendingRampIn = false;
+            _pendingRampInIssuedTick = -1;
+        }
+
+        string? activePendingAux = _pendingAuxLabel ?? (dieselSpoolingUp ? nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) : null);
+        bool auxExec = activePendingAux is not null && !string.Equals(plant.AuxBusSource.ToString(), activePendingAux, StringComparison.OrdinalIgnoreCase);
+        string activeAuxName = activePendingAux ?? plant.AuxBusSource.ToString();
+
+        var trackedGrid = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE", "SUB-001", plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE);
+        var trackedDiesel = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR", "SUB-001", plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+        var trackedBess = _session.ResolveStateful("ACTION_BTN:AUX:SOURCE:BESS_ISLANDED_PCS", "SUB-001", plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS);
+
+        AuxGridActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.GRID_STATION_SERVICE), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedGrid;
+        AuxDieselActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedDiesel;
+        AuxBessActionState = auxExec
+            ? (string.Equals(activeAuxName, nameof(AuxBusSource.BESS_ISLANDED_PCS), StringComparison.OrdinalIgnoreCase) ? pausedOrExec : ActionButtonLifecycleState.IDLE)
+            : trackedBess;
+
+        // Reconcile ATS-001 transfer mode
+        var atsRejected = activeActuators.FirstOrDefault(static a =>
+            string.Equals(a.MutexGroupKey, "ATS-001:TRANSFER_MODE", StringComparison.OrdinalIgnoreCase)
+            && a.ProgressState == ActuatorProgressState.REJECTED);
+        if (_pendingAtsMode.HasValue)
+        {
+            bool confirmed = plant.AtsTransferMode == _pendingAtsMode.Value.TargetMode;
+            bool settled = snapshot.Tick > _pendingAtsMode.Value.IssuedTick
+                && !_session.ActionButtons.TryGetPendingByMutex("ATS-001:TRANSFER_MODE", out _);
+            if (confirmed || atsRejected is not null || settled)
+            {
+                if (atsRejected is not null)
+                {
+                    StatusMessage = atsRejected.StatusMessage ?? "ATS-001 transfer mode change rejected.";
+                    StatusBrush = CriticalBrush;
+                }
+                _pendingAtsMode = null;
+            }
+        }
+
+        AtsTransferMode ResolveAtsStateTarget() => _pendingAtsMode?.TargetMode ?? plant.AtsTransferMode;
+        ActionButtonLifecycleState AtsBtnState(AtsTransferMode mode)
+        {
+            if (_pendingAtsMode.HasValue && _pendingAtsMode.Value.TargetMode == mode && plant.AtsTransferMode != mode)
+            {
+                return pausedOrExec;
+            }
+            return _session.ResolveStateful($"ACTION_BTN:AUX:ATS_MODE:{mode}", "ATS-001", ResolveAtsStateTarget() == mode);
+        }
+
+        AtsModeAutoActionState = AtsBtnState(AtsTransferMode.AUTO);
+        AtsModeGridActionState = AtsBtnState(AtsTransferMode.MANUAL_GRID);
+        AtsModeDieselActionState = AtsBtnState(AtsTransferMode.MANUAL_DIESEL);
+        AtsModeBessActionState = AtsBtnState(AtsTransferMode.MANUAL_BESS);
+        AtsModeUpsActionState = AtsBtnState(AtsTransferMode.MANUAL_UPS);
+        AtsModeOffActionState = AtsBtnState(AtsTransferMode.MANUAL_OFF);
+
+        bool rampInRunning = _pendingRampIn || plant.SequentialRampInActive;
+        var trackedRampIn = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", rampInRunning);
+        RampInActionState = rampInRunning && trackedRampIn == ActionButtonLifecycleState.IDLE
+            ? pausedOrExec
+            : trackedRampIn;
+
+        bool isStationBlackout = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        string gridStatus = plant.SubstationTier <= 0
+            ? "TIER 0 (NO SUBSTATION)"
+            : (plant.UtilityBlackoutActive ? "138kV UTILITY BLACKOUT" : "138kV UTILITY ONLINE");
+        string auxText = dieselSpoolingUp
+            ? "TRANSFERRING → BACKUP_DIESEL_GENERATOR (SPOOLING UP)"
+            : (_pendingAuxLabel is not null
+                ? $"TRANSFERRING → {_pendingAuxLabel}"
+                : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString()));
+        string dieselLockTag = plant.DieselFailedToStartLocked ? " [LOCKED]" : string.Empty;
+        string rampStatusTag = plant.SequentialRampInActive
+            ? "  •  Ramp-In: Staging Export"
+            : (_pendingRampIn ? "  •  Ramp-In: Queued" : string.Empty);
+        BlackStartSummary =
+            $"{gridStatus}  •  Aux Bus: {auxText}{rampStatusTag}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({plant.DieselTotalRuntimeHours:F1} hr)  •  " +
+            $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync dHz: {tel.PoiSyncDeltaHz:F2}";
+        BlackStartBrush = (plant.UtilityBlackoutActive || (isStationBlackout && (plant.IsAtsBuilt || plant.SubstationTier >= 1)))
+            ? CriticalBrush
+            : (plant.AuxBusSource is not (AuxBusSource.GRID_STATION_SERVICE or AuxBusSource.DE_ENERGIZED) ? WarningBrush : NominalBrush);
+
+        if ((plant.IsAtsBuilt || plant.SubstationTier >= 1) && isStationBlackout)
+        {
+            var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+            var genForGuidance = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+            var upsForGuidance = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
+            DarkBlackoutRecoveryVisibility = Visibility.Visible;
+
+            if (genForGuidance?.LotoLocked == true)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Remove Electrical LOTO on GEN-001 below (virtual LOTO removal allowed at 0 V), set Start / Run, close GEN-001, then close ATS-001.";
+            }
+            else if (genForGuidance is { BreakerClosed: false })
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Set GEN-001 to Start / Run to energize 480 V AC, close the GEN-001 breaker, then close ATS-001 to restore station auxiliary power.";
+            }
+            else if (plant.IsDieselBuilt && plant.DieselFuelReservePct <= 0.5)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 fuel tank is empty. Dispatch External Contractor Bulk Diesel Fuel Delivery (0 plant crews required) to refuel and restore station aux power.";
+            }
+            else if (plant.IsDieselBuilt && (plant.DieselFailedToStartLocked || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV))
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 start lockout or low 24 V starting battery active. Dispatch OEM Diesel Generator Field Service & Jump-Start (External Contractor, 0 plant crews required) or Plant Crew Diesel Service.";
+            }
+            else if (upsForGuidance is not null && plant.UpsChargePct > 0.1)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Remove Electrical LOTO on UPS-001 or GEN-001, set Start / Run, close its breaker, then close ATS-001 to re-energize the auxiliary bus.";
+            }
+            else
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Station auxiliary bus is at 0 V. Energize UPS-001, GEN-001, or BESS (if SoC > 10%) and close ATS-001 to restore SCADA switching.";
+            }
+        }
+        else
+        {
+            DarkBlackoutRecoveryVisibility = Visibility.Collapsed;
+            DarkBlackoutRecoveryGuidance = string.Empty;
+        }
+    }
+
+    private void RefreshSwitchyardHeroAndRows(
+        ScadaSnapshot snapshot,
+        PlantBessGridState plant,
+        PlantBessSubstationTelemetry tel,
+        IReadOnlyDictionary<string, SupervisionHealthState> healthMap,
+        bool hasSubstation,
+        bool hasBess,
+        ActionButtonLifecycleState pausedOrExec)
+    {
+        // Strict BL-133 greenfield parity: never synthesize phantom breakers when ElectricalAssets is empty!
+        var rawAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var assets = rawAssets
+            .OrderBy(static a => AssetSortOrder(a.AssetId))
+            .ThenBy(static a => a.AssetId, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var sub = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
+        var ats = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase));
+        var ups = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
+        var gen = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+        var bes = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
+
+        int closedCount = assets.Count(static a => a.BreakerClosed);
+        int lotoCount = assets.Count(static a => a.LotoLocked);
+        int feederCount = assets.Count(static a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase));
+
+        // 5 Hero KPI Tiles matching switchyard-bess-redesign-mockup.html
+        if (!hasSubstation || sub is null)
+        {
+            HeroPoiValue = "UNBUILT";
+            HeroPoiSub = "Tier 0 Site Prep";
+            HeroPoiValueBrush = BrightTextBrush;
+            HeroPoiBorderBrush = NeutralRowBorderBrush;
+        }
+        else if (plant.UtilityBlackoutActive)
+        {
+            HeroPoiValue = "BLACKOUT 0.0 kV";
+            HeroPoiSub = "Utility Loss | dHz ---";
+            HeroPoiValueBrush = CriticalBrush;
+            HeroPoiBorderBrush = CriticalBrush;
+        }
+        else
+        {
+            HeroPoiValue = "ONLINE 138.0 kV";
+            HeroPoiSub = $"Exp {plant.PoiExportMw:F1}/{plant.EffectivePoiCapMw:F1} MW | dHz {tel.PoiSyncDeltaHz:F2}";
+            HeroPoiValueBrush = BrightTextBrush;
+            HeroPoiBorderBrush = NeutralRowBorderBrush;
+        }
+
+        if (!plant.IsAtsBuilt || ats is null)
+        {
+            HeroAuxValue = "UNBUILT";
+            HeroAuxSub = "Build ATS-001";
+            HeroAuxValueBrush = MutedBrush;
+            HeroAuxBorderBrush = NeutralRowBorderBrush;
+        }
+        else
+        {
+            bool auxDead = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+            bool auxNormal = plant.AuxBusSource == AuxBusSource.GRID_STATION_SERVICE;
+            HeroAuxValue = plant.AuxBusSource switch
+            {
+                AuxBusSource.GRID_STATION_SERVICE => "GRID 480 V",
+                AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL 480 V",
+                AuxBusSource.BESS_ISLANDED_PCS => "BESS 480 V",
+                AuxBusSource.UPS_BATTERY => "UPS 125 V DC",
+                _ => "DARK 0 V"
+            };
+            string atsModeShort = plant.AtsTransferMode.ToString().Replace("MANUAL_", "MAN:");
+            string atsStateShort = ats.LotoLocked ? "LOTO" : (ats.BreakerClosed ? "CLS" : "OPN");
+            HeroAuxSub = $"Mode {atsModeShort} | {atsStateShort}";
+            HeroAuxValueBrush = auxDead ? CriticalBrush : (auxNormal ? NominalBrush : WarningBrush);
+            HeroAuxBorderBrush = auxDead ? CriticalBrush : (auxNormal ? NeutralRowBorderBrush : WarningBrush);
+        }
+
+        if (!plant.IsUpsBuilt || ups is null)
+        {
+            HeroUpsValue = "UNBUILT";
+            HeroUpsSub = "Build UPS-001";
+            HeroUpsValueBrush = MutedBrush;
+            HeroUpsBorderBrush = NeutralRowBorderBrush;
+        }
+        else
+        {
+            bool upsCrit = !ups.LotoLocked && plant.UpsChargePct <= 15.0;
+            bool upsWarn = !ups.LotoLocked && plant.UpsChargePct > 15.0 && plant.UpsChargePct < 50.0;
+            HeroUpsValue = ups.LotoLocked
+                ? $"LOTO ({plant.UpsChargePct:F0}%)"
+                : $"{plant.UpsChargePct:F0}% | {plant.UpsOutputVoltageV:F0} V";
+            bool charging = plant.AuxBusSource is not (AuxBusSource.DE_ENERGIZED or AuxBusSource.UPS_BATTERY)
+                && ups.BreakerClosed && !ups.LotoLocked && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY && plant.UpsChargePct < 99.5;
+            HeroUpsSub = $"{FormatUnitModeShort(plant.UpsOperatingMode)}{(charging ? " | Chg" : string.Empty)}";
+            HeroUpsValueBrush = ups.LotoLocked ? LotoBrush : (upsCrit ? CriticalBrush : (upsWarn ? WarningBrush : BrightTextBrush));
+            HeroUpsBorderBrush = ups.LotoLocked ? LotoBrush : (upsCrit ? CriticalBrush : (upsWarn ? WarningBrush : NeutralRowBorderBrush));
+        }
+
+        if (!plant.IsDieselBuilt || gen is null)
+        {
+            HeroGenValue = "UNBUILT";
+            HeroGenSub = "Build GEN-001";
+            HeroGenValueBrush = MutedBrush;
+            HeroGenBorderBrush = NeutralRowBorderBrush;
+        }
+        else
+        {
+            bool genRunning = tel.DieselRunState == 1 || plant.DieselOutputVoltageV >= 400.0;
+            bool genWarn = !gen.LotoLocked && (plant.DieselFuelReservePct <= 5.0 || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV || plant.DieselFailedToStartLocked);
+            HeroGenValue = gen.LotoLocked
+                ? "LOTO"
+                : (genRunning ? "RUN 480 V" : (plant.DieselSpoolUpTicksRemaining > 0 ? $"SPOOL {plant.DieselSpoolUpTicksRemaining}t" : $"STBY {plant.DieselFuelReservePct:F0}%"));
+            HeroGenSub = $"Batt {plant.DieselStarterBatteryVoltageV:F1} V | {plant.DieselTotalRuntimeHours:F1} hr";
+            HeroGenValueBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : BrightTextBrush);
+            HeroGenBorderBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : NeutralRowBorderBrush);
+        }
+
+        if (assets.Count == 0)
+        {
+            HeroSwitchyardValue = "0 / 0 BUILT";
+            HeroSwitchyardSub = "Tier 0 | No Feeders";
+            HeroSwitchyardValueBrush = BrightTextBrush;
+            HeroSwitchyardBorderBrush = NeutralRowBorderBrush;
+        }
+        else
+        {
+            HeroSwitchyardValue = $"{closedCount}/{assets.Count} CLOSED";
+            HeroSwitchyardSub = $"{lotoCount} LOTO | {feederCount} FDR | Oil {tel.MainXfmrTopOilTempC:F1} C";
+            HeroSwitchyardValueBrush = BrightTextBrush;
+            HeroSwitchyardBorderBrush = lotoCount > 0 ? LotoBrush : NeutralRowBorderBrush;
+        }
+
+        if (!hasBess || bes is null)
+        {
+            HeaderBessPillText = "BESS: UNBUILT";
+            HeaderBessPillForeground = MutedBrush;
+            HeaderBessPillBorder = NeutralRowBorderBrush;
+        }
+        else
+        {
+            string modeShort = plant.BessPcsMode == BessPcsMode.AUTO_PLANT_BALANCE ? "AUTO" : plant.BessPcsMode.ToString();
+            HeaderBessPillText = $"BESS: {plant.BessSocPct:F1}% SoC • {(bes.LotoLocked ? "LOTO" : modeShort)}";
+            HeaderBessPillForeground = bes.LotoLocked ? LotoBrush : NominalBrush;
+            HeaderBessPillBorder = bes.LotoLocked ? LotoBrush : NominalBrush;
+        }
+
+        if (assets.Count == 0)
+        {
+            var activeSub = snapshot.WorkEmergency.ActiveSubstationUpgrade;
+            SwitchyardEmptyVisibility = Visibility.Visible;
+            if (activeSub is not null)
+            {
+                string etaStr = activeSub.TicksRemaining >= 60
+                    ? $"~{activeSub.TicksRemaining / 60.0:F1} hr"
+                    : $"~{activeSub.TicksRemaining} min";
+                SwitchyardEmptyTitle = $"TIER {activeSub.TargetTier} SUBSTATION UNDER CONSTRUCTION ({activeSub.UpgradeId})";
+                SwitchyardEmptyMessage = $"External HV Contractor is building SUB-001 ({etaStr} remaining). No switchyard LOTO is required for greenfield commissioning; breakers and auxiliary bus controls unlock automatically once Tier 1 is energized.";
+            }
+            else
+            {
+                SwitchyardEmptyTitle = "TIER 0 GREENFIELD PRE-COMMISSIONING";
+                SwitchyardEmptyMessage = "No electrical breakers exist yet. Order SUB-001, ATS-001, UPS-001, or GEN-001 in Construction... Feeders FDR-001 and FDR-002 appear automatically when Turbine #1 and Turbine #2 are built.";
+            }
+        }
+        else
+        {
+            SwitchyardEmptyVisibility = Visibility.Collapsed;
+            SwitchyardEmptyTitle = string.Empty;
+            SwitchyardEmptyMessage = string.Empty;
+        }
+
+        var activeActuators = snapshot.ActiveActuators ?? Array.Empty<ActiveActuatorRecord>();
+        bool bes001Loto = bes?.LotoLocked == true;
+        var nextFeeders = new List<DynamicFeederBreakerItem>(assets.Count);
+        foreach (var a in assets)
+        {
+            string scope = a.AssetId.ToUpperInvariant();
+            string breakerMutex = $"{scope}:BREAKER";
+            string lotoMutex = $"{scope}:ELEC_LOTO";
+            string unitModeMutex = $"{scope}:UNIT_MODE";
+            var breakerRejectReceipt = activeActuators.FirstOrDefault(r =>
+                string.Equals(r.MutexGroupKey, breakerMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+            var lotoRejectReceipt = activeActuators.FirstOrDefault(r =>
+                string.Equals(r.MutexGroupKey, lotoMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+            var modeRejectReceipt = activeActuators.FirstOrDefault(r =>
+                string.Equals(r.MutexGroupKey, unitModeMutex, StringComparison.OrdinalIgnoreCase)
+                && r.ProgressState == ActuatorProgressState.REJECTED);
+
+            // Sensor-verified control power lamp state (shared single source of truth with PlantBessGridEngine)
+            var cp = BreakerControlPowerEvaluator.Evaluate(a.AssetId, plant, healthMap);
+            var (cpLabel, cpFill, cpBorder) = cp.State switch
+            {
+                BreakerControlPowerState.ENERGIZED => ("PWR", NominalBrush, LampOnBorderBrush),
+                BreakerControlPowerState.SENSOR_FAULT => ("FLT", WarningBrush, LampFaultBorderBrush),
+                _ => ("0V", LampOffFillBrush, LampOffBorderBrush)
+            };
+            string cpTooltip = $"Control Power: {cp.State} ({cp.BackingSensorId}: {cp.ReadingDisplay})\n{cp.Reason}";
+
+            bool isGenRunning = string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                && (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                    || plant.DieselSpoolUpTicksRemaining > 0
+                    || plant.DieselTestRunTicksRemaining > 0
+                    || tel.DieselRunState == 1);
+
+            bool isBlackStartEmergencyReconnect = (string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase))
+                && plant.PlantEmergencyPhase is PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION
+                    or PlantEmergencyPhase.STEP_8_READY_FOR_RESET
+                    or PlantEmergencyPhase.STEP_9_SYS_ARMING;
+            bool besAuxBlockedByBesLoto = string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase) && bes001Loto;
+
+            bool breakerRejected = breakerRejectReceipt is not null;
+            if (_pendingBreakerTargets.TryGetValue(a.AssetId, out var pb))
+            {
+                bool blockedByEmergency = plant.PlantEmergencyActive && !isBlackStartEmergencyReconnect;
+                bool blockedByCp = cp.State != BreakerControlPowerState.ENERGIZED;
+                bool blocked = pb.TargetClosed && (blockedByEmergency || blockedByCp || besAuxBlockedByBesLoto || a.LotoLocked || a.Faulted || a.EmergencyLockout || a.FireActive);
+                bool settledOnLaterTick = snapshot.Tick > pb.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(breakerMutex, out _);
+                if (a.BreakerClosed == pb.TargetClosed)
+                {
+                    _pendingBreakerTargets.Remove(a.AssetId);
+                }
+                else if (breakerRejectReceipt is not null || (snapshot.Tick > pb.IssuedTick && blocked) || settledOnLaterTick)
+                {
+                    _pendingBreakerTargets.Remove(a.AssetId);
+                    if (breakerRejectReceipt is not null || blocked)
+                    {
+                        breakerRejected = true;
+                        StatusMessage = breakerRejectReceipt?.StatusMessage
+                            ?? (blockedByEmergency
+                                ? $"{a.AssetId}: Breaker close failed. Plant Emergency isolation is active."
+                                : (besAuxBlockedByBesLoto
+                                    ? "BES-AUX: Close blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed)."
+                                    : (blockedByCp ? $"{a.AssetId}: {cp.Reason}" : $"{a.AssetId}: Breaker command rejected.")));
+                        StatusBrush = CriticalBrush;
+                    }
+                }
+            }
+
+            bool lotoRejected = lotoRejectReceipt is not null;
+            if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
+            {
+                bool blocked = pl.TargetLocked && (a.BreakerClosed || isGenRunning);
+                bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
+                    && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
+                if (a.LotoLocked == pl.TargetLocked)
+                {
+                    _pendingLotoTargets.Remove(a.AssetId);
+                }
+                else if (lotoRejectReceipt is not null || (snapshot.Tick > pl.IssuedTick && blocked) || settledOnLaterTick)
+                {
+                    _pendingLotoTargets.Remove(a.AssetId);
+                    if (lotoRejectReceipt is not null || blocked)
+                    {
+                        lotoRejected = true;
+                        StatusMessage = lotoRejectReceipt?.StatusMessage ?? $"{a.AssetId}: Electrical LOTO command rejected.";
+                        StatusBrush = CriticalBrush;
+                    }
+                }
+            }
+
+            // 3-mode selector support (strictly UPS-001 and GEN-001)
+            bool supportsUnitMode = string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase);
+            ActionButtonLifecycleState modeIdleState = ActionButtonLifecycleState.IDLE;
+            ActionButtonLifecycleState modeAutoState = ActionButtonLifecycleState.IDLE;
+            ActionButtonLifecycleState modeStartState = ActionButtonLifecycleState.IDLE;
+            bool canCommandMode = false;
+            if (supportsUnitMode)
+            {
+                var actualMode = string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                    ? plant.UpsOperatingMode
+                    : plant.DieselOperatingMode;
+                if (_pendingUnitModes.TryGetValue(a.AssetId, out var pm))
+                {
+                    bool settled = snapshot.Tick > pm.IssuedTick
+                        && !_session.ActionButtons.TryGetPendingByMutex(unitModeMutex, out _);
+                    if (actualMode == pm.TargetMode || modeRejectReceipt is not null || settled)
+                    {
+                        if (modeRejectReceipt is not null)
+                        {
+                            StatusMessage = modeRejectReceipt.StatusMessage ?? $"{a.AssetId}: Mode change rejected.";
+                            StatusBrush = CriticalBrush;
+                        }
+                        _pendingUnitModes.Remove(a.AssetId);
+                    }
+                }
+
+                AuxUnitOperatingMode effMode = _pendingUnitModes.TryGetValue(a.AssetId, out var pm2) ? pm2.TargetMode : actualMode;
+                bool modePending = _pendingUnitModes.ContainsKey(a.AssetId) && effMode != actualMode;
+                canCommandMode = !a.Faulted && !a.EmergencyLockout && !a.FireActive;
+
+                ActionButtonLifecycleState ResolveModeBtn(AuxUnitOperatingMode m)
+                {
+                    if (modePending && effMode == m) return pausedOrExec;
+                    return _session.ResolveStateful($"ACTION_BTN:AUX:UNIT_MODE:{m}", a.AssetId, effMode == m);
+                }
+
+                modeIdleState = ResolveModeBtn(AuxUnitOperatingMode.IDLE_OFF);
+                modeAutoState = ResolveModeBtn(AuxUnitOperatingMode.AUTO_STANDBY);
+                modeStartState = ResolveModeBtn(AuxUnitOperatingMode.START_RUN);
+            }
+
+            bool? pendingBreakerTarget = _pendingBreakerTargets.TryGetValue(a.AssetId, out var pbt) ? pbt.TargetClosed : null;
+            bool? pendingLotoTarget = _pendingLotoTargets.TryGetValue(a.AssetId, out var plt) ? plt.TargetLocked : null;
+            bool isLoto = a.LotoLocked;
+            bool isIsolated = !a.BreakerClosed;
+
+            var (badge, brush, rowBg) = a.FireActive
+                ? ("FIRE", CriticalBrush, FaultRowBgBrush)
+                : (a.Faulted || a.EmergencyLockout
+                    ? ("FAULTED", CriticalBrush, FaultRowBgBrush)
+                    : (pendingLotoTarget.HasValue
+                        ? (pendingLotoTarget.Value ? ("ENGAGING LOTO...", InfoBrush, LotoRowBgBrush) : ("REMOVING LOTO...", InfoBrush, DefaultRowBgBrush))
+                        : (pendingBreakerTarget.HasValue
+                            ? (pendingBreakerTarget.Value ? ("CLOSING...", InfoBrush, DefaultRowBgBrush) : ("OPENING...", InfoBrush, DefaultRowBgBrush))
+                            : (isLoto
+                                ? ("LOTO\nISOLATED", LotoBrush, LotoRowBgBrush)
+                                : (isIsolated
+                                    ? ("OPEN\nSTANDBY", WarningBrush, DefaultRowBgBrush)
+                                    : ("CLOSED\nONLINE", NominalBrush, cp.State == BreakerControlPowerState.SENSOR_FAULT ? WarnRowBgBrush : DefaultRowBgBrush))))));
+
+            string actionLabel = pendingBreakerTarget.HasValue
+                ? (pendingBreakerTarget.Value ? "Closing..." : "Opening...")
+                : (a.BreakerClosed ? "Open Breaker" : "Close Breaker");
+            // Spring-trip OPEN is always allowed at any voltage; CLOSE requires ENERGIZED control power and BES-AUX cross-interlock.
+            bool canToggleBreaker = !pendingBreakerTarget.HasValue
+                && !pendingLotoTarget.HasValue
+                && (a.BreakerClosed || (!isLoto && !a.Faulted && !a.EmergencyLockout && !a.FireActive && !besAuxBlockedByBesLoto && cp.State == BreakerControlPowerState.ENERGIZED));
+
+            string lotoBtnLabel = pendingLotoTarget.HasValue
+                ? (pendingLotoTarget.Value ? "Engaging LOTO..." : "Removing LOTO...")
+                : (isLoto ? "LOTO OFF" : "LOTO ON");
+            bool canToggleLoto = !pendingLotoTarget.HasValue
+                && !pendingBreakerTarget.HasValue
+                && (isLoto || (isIsolated && !isGenRunning));
+
+            Brush rowBorderBrush = (a.FireActive || a.Faulted || a.EmergencyLockout)
+                ? CriticalBrush
+                : (isLoto
+                    ? LotoBrush
+                    : (cp.State == BreakerControlPowerState.SENSOR_FAULT || isIsolated ? WarningBrush : NeutralRowBorderBrush));
+
+            string breakerTag = (pendingBreakerTarget ?? !a.BreakerClosed)
+                ? "ACTION_BTN:SWITCHYARD:BREAKER:CLOSE"
+                : "ACTION_BTN:SWITCHYARD:BREAKER:OPEN";
+            ActionButtonLifecycleState breakerActionState = breakerRejected
+                ? ActionButtonLifecycleState.REJECTED
+                : ResolveSwitchyardActionState(breakerTag, a.AssetId, pendingBreakerTarget.HasValue);
+
+            string lotoTag = (pendingLotoTarget ?? !isLoto)
+                ? "ACTION_BTN:SWITCHYARD:LOTO:ON"
+                : "ACTION_BTN:SWITCHYARD:LOTO:OFF";
+            ActionButtonLifecycleState lotoActionState = lotoRejected
+                ? ActionButtonLifecycleState.REJECTED
+                : ResolveSwitchyardActionState(lotoTag, a.AssetId, pendingLotoTarget.HasValue);
+
+            var (ctrlId, hostEntityId, compKey) = ResolveAssetControllerMetadata(a.AssetId);
+            var ctrlState = healthMap.TryGetValue(ctrlId, out var hs) ? hs : SupervisionHealthState.ONLINE;
+            string ctrlStatusText = $"[{ctrlId} • {ctrlState}]";
+            Brush ctrlStatusBrush = ctrlState == SupervisionHealthState.ONLINE
+                ? NominalBrush
+                : (ctrlState == SupervisionHealthState.DEGRADED ? WarningBrush : CriticalBrush);
+
+            bool highlighted = _highlightedAssetId is not null
+                && string.Equals(a.AssetId, _highlightedAssetId, StringComparison.OrdinalIgnoreCase);
+
+            nextFeeders.Add(new DynamicFeederBreakerItem(
+                AssetId: a.AssetId,
+                DisplayName: a.DisplayName,
+                VoltageClass: a.VoltageClass,
+                ScopeDisplay: a.LinkedFeederOrScope,
+                StatusBadge: badge,
+                ActionLabel: actionLabel,
+                CanToggleBreaker: canToggleBreaker,
+                LotoButtonLabel: lotoBtnLabel,
+                CanToggleLoto: canToggleLoto,
+                StatusBrush: brush,
+                RowBackgroundBrush: rowBg,
+                RowBorderBrush: highlighted ? HighlightBorderBrush : rowBorderBrush,
+                BreakerButtonVisualState: ActionButtonDispatch.ToLegacy(breakerActionState),
+                LotoButtonVisualState: ActionButtonDispatch.ToLegacy(lotoActionState),
+                BreakerActionState: breakerActionState,
+                LotoActionState: lotoActionState,
+                ControlPowerState: cp.State,
+                ControlPowerLabel: cpLabel,
+                ControlPowerLampFill: cpFill,
+                ControlPowerLampBorder: cpBorder,
+                ControlPowerToolTip: cpTooltip,
+                ControllerModuleId: ctrlId,
+                ControllerStatusText: ctrlStatusText,
+                ControllerStatusBrush: ctrlStatusBrush,
+                SensorHostEntityId: hostEntityId,
+                SensorComponentKey: compKey,
+                SupportsUnitMode: supportsUnitMode,
+                UnitModeVisibility: supportsUnitMode ? Visibility.Visible : Visibility.Collapsed,
+                ModeIdleActionState: modeIdleState,
+                ModeAutoActionState: modeAutoState,
+                ModeStartActionState: modeStartState,
+                CanCommandUnitMode: canCommandMode,
+                IsHighlighted: highlighted));
+        }
+        SyncInPlace(Feeders, nextFeeders);
+    }
+
+    private void SetAuxUnitMode(string? parameter)
+    {
+        if (string.IsNullOrWhiteSpace(parameter)) return;
+        string[] parts = parameter.Split('|', 2, StringSplitOptions.TrimEntries);
+        if (parts.Length != 2) return;
+        string assetId = parts[0].ToUpperInvariant();
+        if (!Enum.TryParse<AuxUnitOperatingMode>(parts[1], ignoreCase: true, out var targetMode)) return;
+
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-aux-mode-{assetId}-{Guid.NewGuid():N}",
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: assetId,
+            CommandType: CommandType.SET_AUX_UNIT_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = targetMode.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingUnitModes[assetId] = (targetMode, snap.Tick);
+            StatusMessage = $"[{assetId}] Operating mode queued: {FormatUnitModeShort(targetMode)}.";
+            StatusBrush = NominalBrush;
+            RefreshFromSnapshot(snap);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? $"[{assetId}] Operating mode change rejected.";
+            StatusBrush = CriticalBrush;
+        }
+    }
+
+    private void SetAtsTransferMode(string? modeName)
+    {
+        if (string.IsNullOrWhiteSpace(modeName)) return;
+        if (!Enum.TryParse<AtsTransferMode>(modeName.Trim(), ignoreCase: true, out var targetMode)) return;
+
+        var snap = _session.CurrentSnapshot;
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-ats-mode-{Guid.NewGuid():N}",
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "ATS-001",
+            CommandType: CommandType.SET_ATS_TRANSFER_MODE,
+            Payload: new Dictionary<string, string> { ["mode"] = targetMode.ToString() }));
+
+        if (res.IsValid)
+        {
+            _pendingAtsMode = (targetMode, snap.Tick);
+            StatusMessage = $"[ATS-001] Transfer mode queued: {targetMode.ToString().Replace('_', ' ')}.";
+            StatusBrush = targetMode == AtsTransferMode.MANUAL_OFF ? WarningBrush : NominalBrush;
+            RefreshFromSnapshot(snap);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? "[ATS-001] Transfer mode rejected.";
+            StatusBrush = CriticalBrush;
+        }
+    }
+
+    private void SetAuxBusSource(string? sourceName)
+    {
+        if (string.IsNullOrWhiteSpace(sourceName)) return;
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-aux-src-{Guid.NewGuid():N}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.SET_AUX_BLACK_START_SOURCE,
+            Payload: new Dictionary<string, string> { ["source"] = sourceName }));
+
+        if (res.IsValid)
+        {
+            _pendingAuxLabel = sourceName;
+            _pendingAuxIssuedTick = _session.CurrentSnapshot.Tick;
+            StatusMessage = sourceName.ToUpperInvariant() switch
+            {
+                nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) => "Command queued: Backup diesel generator start and bus synchronization ordered.",
+                nameof(AuxBusSource.BESS_ISLANDED_PCS) => "Command queued: Auxiliary bus transfer to BESS Islanded PCS ordered (backup diesel shutdown if running).",
+                nameof(AuxBusSource.GRID_STATION_SERVICE) => "Command queued: Auxiliary bus transfer to Grid Station Service ordered (backup diesel shutdown if running).",
+                _ => $"Command queued: Auxiliary bus transfer to {sourceName} ordered."
+            };
+            StatusBrush = WarningBrush;
+            RefreshFromSnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? "Aux Bus transfer rejected.";
+            StatusBrush = CriticalBrush;
+        }
+    }
+
+    private void StartSequentialRampIn()
+    {
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-ramp-in-{Guid.NewGuid():N}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.START_SEQUENTIAL_RAMP_IN,
+            Payload: new Dictionary<string, string>()));
+
+        if (res.IsValid)
+        {
+            _pendingRampIn = true;
+            _pendingRampInIssuedTick = _session.CurrentSnapshot.Tick;
+            StatusMessage = "Command queued: Sequential Ramp-In sent to plant switchyard.";
+            StatusBrush = NominalBrush;
+            RefreshFromSnapshot(_session.CurrentSnapshot);
+        }
+        else
+        {
+            StatusMessage = res.RejectionReason ?? "Sequential Ramp-In rejected.";
+            StatusBrush = WarningBrush;
+        }
+    }
+
+    private void ToggleFeederBreaker(string? assetId)
+    {
+        if (string.IsNullOrWhiteSpace(assetId) || _pendingBreakerTargets.ContainsKey(assetId) || _pendingLotoTargets.ContainsKey(assetId))
+        {
+            return;
+        }
+
+        var snap = _session.CurrentSnapshot;
+        var assets = snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
+        if (asset is null)
+        {
+            StatusMessage = $"[{assetId}] Asset is not built yet. Commission it in Construction... first.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+
+        var cmdType = asset.BreakerClosed ? CommandType.ISOLATE_ELECTRICAL_ASSET : CommandType.RESTORE_ELECTRICAL_ASSET;
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-fdr-{assetId}-{Guid.NewGuid():N}",
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: assetId,
+            CommandType: cmdType,
+            Payload: new Dictionary<string, string>()));
+
+        if (res.IsValid)
+        {
+            _pendingBreakerTargets[assetId] = (TargetClosed: !asset.BreakerClosed, IssuedTick: snap.Tick);
+            RefreshFromSnapshot(snap);
+        }
+
+        StatusMessage = res.IsValid
+            ? $"[{assetId}] {(asset.BreakerClosed ? "Ordered breaker OPEN / isolation (switchgear actuating)." : "Ordered breaker CLOSE / restore (switchgear actuating).")}"
+            : (res.RejectionReason ?? "Breaker command rejected.");
+        StatusBrush = res.IsValid ? WarningBrush : CriticalBrush;
+    }
+
+    private void ToggleElectricalLoto(string? assetId)
+    {
+        if (string.IsNullOrWhiteSpace(assetId) || _pendingLotoTargets.ContainsKey(assetId) || _pendingBreakerTargets.ContainsKey(assetId))
+        {
+            return;
+        }
+
+        var snap = _session.CurrentSnapshot;
+        var assets = snap.PlantBessGrid.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var asset = assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
+        if (asset is null)
+        {
+            StatusMessage = $"[{assetId}] Asset is not built yet. Commission it in Construction... first.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+
+        bool currentlyLocked = asset.LotoLocked;
+        if (!currentlyLocked && asset.BreakerClosed)
+        {
+            StatusMessage = $"[{assetId}] Open breaker before engaging Electrical LOTO.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+
+        if (currentlyLocked && ConfirmRemoveElectricalLoto is not null && !ConfirmRemoveElectricalLoto(assetId))
+        {
+            StatusMessage = $"[{assetId}] Electrical LOTO removal cancelled.";
+            StatusBrush = WarningBrush;
+            return;
+        }
+
+        var cmdType = currentlyLocked ? CommandType.REMOVE_ELECTRICAL_LOTO : CommandType.ENGAGE_ELECTRICAL_LOTO;
+        var res = _session.SubmitAction(new CommandEnvelope(
+            CommandId: $"cmd-loto-{assetId}-{Guid.NewGuid():N}",
+            IssuedAtTick: snap.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: assetId,
+            CommandType: cmdType,
+            Payload: new Dictionary<string, string>()));
+
+        if (res.IsValid)
+        {
+            _pendingLotoTargets[assetId] = (TargetLocked: !currentlyLocked, IssuedTick: snap.Tick);
+            RefreshFromSnapshot(snap);
+        }
+
+        StatusMessage = res.IsValid
+            ? (currentlyLocked
+                ? $"[{assetId}] Ordered Electrical LOTO removal on {asset.DisplayName} (awaiting confirmation)."
+                : $"[{assetId}] Ordered Electrical LOTO engagement on {asset.DisplayName} (awaiting confirmation).")
+            : (res.RejectionReason ?? "Electrical LOTO command rejected.");
+        StatusBrush = res.IsValid ? NominalBrush : CriticalBrush;
+    }
+
+    private ActionButtonLifecycleState ResolveSwitchyardActionState(
+        string actionBtnTag,
+        string assetId,
+        bool hasLocalPendingTarget)
+    {
+        var tracked = _session.ResolveStateful(actionBtnTag, assetId, isConfirmedOnSnapshot: false);
+        if (tracked is ActionButtonLifecycleState.QUEUED_PAUSED or ActionButtonLifecycleState.EXECUTING)
+        {
+            return tracked;
+        }
+
+        return hasLocalPendingTarget
+            ? (_session.IsPaused ? ActionButtonLifecycleState.QUEUED_PAUSED : ActionButtonLifecycleState.EXECUTING)
+            : ActionButtonLifecycleState.IDLE;
+    }
+
+    private static int AssetSortOrder(string assetId) => assetId.ToUpperInvariant() switch
+    {
+        "SUB-001" => 0,
+        "ATS-001" => 1,
+        "UPS-001" => 2,
+        "GEN-001" => 3,
+        "BES-001" => 4,
+        "BES-AUX" => 5,
+        _ => 10
+    };
+
+    private static (string ControllerId, string HostEntityId, string ComponentKey) ResolveAssetControllerMetadata(string assetId)
+    {
+        string id = assetId.ToUpperInvariant();
+        return id switch
+        {
+            "SUB-001" => ("SUB-001-IED-POI", "SUB-001", "substation-poi"),
+            "ATS-001" => ("ATS-001-PLC", "ATS-001", "station-ats"),
+            "UPS-001" => ("UPS-001-PLC", "UPS-001", "station-ups"),
+            "GEN-001" => ("GEN-001-RTU-AUX", "GEN-001", "diesel-gen"),
+            "BES-001" => ("BES-001-PLC-BMS", "BES-001", "bess-bank"),
+            "BES-AUX" => ("BES-001-PLC-PCS", "BES-001", "bess-pcs"),
+            "FDR-001" => ("FDR-001-IED", "FDR-001", "mv-feeder"),
+            "FDR-002" => ("FDR-002-IED", "FDR-002", "mv-feeder"),
+            _ when id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) => ($"{id}-IED", id, "mv-feeder"),
+            _ => ($"{id}-PLC", id, "station-aux")
+        };
+    }
+
+    private static string FormatUnitModeShort(AuxUnitOperatingMode mode) => mode switch
+    {
+        AuxUnitOperatingMode.IDLE_OFF => "Idle / Off",
+        AuxUnitOperatingMode.AUTO_STANDBY => "Auto / Stby",
+        AuxUnitOperatingMode.START_RUN => "Start / Run",
+        _ => mode.ToString()
+    };
+}

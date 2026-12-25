@@ -683,6 +683,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private Brush _bessBreakerBrush = NominalBrush;
     private string _bessSystemSummaryDisplay = "BESS 50.0% SoC • IDLE • Aux: GRID";
     private Brush _bessSystemBrush = NominalBrush;
+    private string _switchyardRailSummaryDisplay = "AUX: UNBUILT • POI: TIER 0 • CB: 0/0";
+    private Brush _switchyardRailBrush = MutedTickBrush;
     private bool _canCommandBess = true;
     private bool _canCommandBessEmergencyCapableModes = true;
     private bool _canCommandBessNormalModes = true;
@@ -1333,6 +1335,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public Brush BessBreakerBrush { get => _bessBreakerBrush; private set => SetProperty(ref _bessBreakerBrush, value); }
     public string BessSystemSummaryDisplay { get => _bessSystemSummaryDisplay; private set => SetProperty(ref _bessSystemSummaryDisplay, value); }
     public Brush BessSystemBrush { get => _bessSystemBrush; private set => SetProperty(ref _bessSystemBrush, value); }
+    public string SwitchyardRailSummaryDisplay { get => _switchyardRailSummaryDisplay; private set => SetProperty(ref _switchyardRailSummaryDisplay, value); }
+    public Brush SwitchyardRailBrush { get => _switchyardRailBrush; private set => SetProperty(ref _switchyardRailBrush, value); }
     public Brush BessAutoBorder { get => _bessAutoBorder; private set => SetProperty(ref _bessAutoBorder, value); }
     public Brush BessIdleBorder { get => _bessIdleBorder; private set => SetProperty(ref _bessIdleBorder, value); }
     public Brush BessChargeBorder { get => _bessChargeBorder; private set => SetProperty(ref _bessChargeBorder, value); }

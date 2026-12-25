@@ -989,6 +989,32 @@ public sealed partial class ScadaMainViewModel
                 BessPcsMode.FAULT_ISOLATED => "ISOLATED / LOTO",
                 _ => "IDLE STANDBY"
             };
+        string auxRailShort = !plant.IsAtsBuilt
+            ? "UNBUILT"
+            : plant.AuxBusSource switch
+            {
+                AuxBusSource.GRID_STATION_SERVICE => "GRID 480V",
+                AuxBusSource.BACKUP_DIESEL_GENERATOR => "DIESEL 480V",
+                AuxBusSource.BESS_ISLANDED_PCS => "BESS 480V",
+                AuxBusSource.UPS_BATTERY => "UPS 125V DC",
+                _ => "DARK 0V"
+            };
+        string poiRailShort = plant.SubstationTier <= 0
+            ? "TIER 0"
+            : (plant.UtilityBlackoutActive ? "BLACKOUT" : "138 kV ONLINE");
+        var railAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        int railClosed = railAssets.Count(static a => a.BreakerClosed);
+        int railLoto = railAssets.Count(static a => a.LotoLocked);
+        bool railDeadAux = plant.IsAtsBuilt && plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+        SwitchyardRailSummaryDisplay = $"AUX: {auxRailShort} • POI: {poiRailShort} • CB: {railClosed}/{railAssets.Count}";
+        SwitchyardRailBrush = (railDeadAux || plant.UtilityBlackoutActive)
+            ? CriticalBrush
+            : (railAssets.Count == 0 && !plant.IsAtsBuilt
+                ? MutedTickBrush
+                : (railLoto > 0
+                    ? LotoBrush
+                    : (railClosed < railAssets.Count || plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush)));
+
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0
                 ? "NO SUBSTATION / NO BESS INSTALLED • Open Construction..."

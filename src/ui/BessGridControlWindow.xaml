@@ -5,15 +5,15 @@
         xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
-        Title="WindPark SCADA - BESS Arbitrage, Black-Start &amp; Dynamic Switchyard Console"
-        Width="980"
-        Height="700"
-        MinWidth="820"
-        MinHeight="560"
+        Title="WindPark SCADA - Switchyard &amp; Auxiliary Power Console"
+        Width="1140"
+        Height="760"
+        MinWidth="960"
+        MinHeight="620"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource ScadaBgBrush}"
         Foreground="{StaticResource ScadaTextBrush}"
-        debug:DebugTag.Info="[WP-BESS-WINDOW] BESS Energy Arbitrage, Black-Start Recovery &amp; Dynamic MV Switchyard Console">
+        debug:DebugTag.Info="[WP-BESS-WINDOW] Switchyard &amp; Auxiliary Power Console (One-Line, Black-Start, Control-Power Lamps &amp; 2-Step Electrical LOTO)">
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -21,175 +21,242 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- HEADER -->
-        <Border x:Name="WP_BESS_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                debug:DebugTag.Info="[WP-BESS-HEADER] Live BESS SoC/SoH/Spot Price &amp; Thermal Safety Summary">
+        <!-- 1. TOP TITLE CARD + 5 HERO METRICS -->
+        <Border x:Name="WP_BESS_HEADER" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+                debug:DebugTag.Info="[WP-BESS-HEADER] Switchyard &amp; Auxiliary Power Console Hero Metrics">
             <StackPanel>
-                <TextBlock Text="BESS ENERGY ARBITRAGE, BLACK-START &amp; SWITCHYARD CONSOLE" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
-                <TextBlock Text="{Binding BessHeadlineSummary}" FontFamily="Consolas" FontSize="11.5" Foreground="#F8FAFC" Margin="0,4,0,0" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding BessThermalSafetySummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding BessThermalBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                <Grid Margin="0,0,0,9">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="SWITCHYARD &amp; AUXILIARY POWER CONSOLE" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" />
+                        <TextBlock Text="HV/MV one-line, black-start aux transfer, sensor-verified breaker control power &amp; 2-step Electrical LOTO."
+                                   FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#0E151E" BorderBrush="{Binding HeaderBessPillBorder}" BorderThickness="1" CornerRadius="3" Padding="8,4" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding HeaderBessPillText}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding HeaderBessPillForeground}" />
+                        </Border>
+                        <Button x:Name="WP_BESS_OPEN_BESS_CONTROLS_BTN" Content="BESS Controls..." Style="{StaticResource ScadaButtonStyle}" Padding="10,5" Click="OpenBessControlsButton_Click"
+                                debug:DebugTag.PlayerTip="Open dedicated BESS Energy Storage, EMS Auto-Arbitrage, LFP Racks &amp; Controllers console"
+                                debug:DebugTag.Info="[WP-BESS-OPEN-BESS-CONTROLS-BTN] Launch Dedicated BESS Controls Sub-Window (940x680)" />
+                    </StackPanel>
+                </Grid>
+
+                <UniformGrid Columns="5" Margin="-4,0,-4,0">
+                    <Border Background="#0E151E" BorderBrush="{Binding HeroPoiBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="138 KV POI GRID" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroPoiValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroPoiValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroPoiSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#0E151E" BorderBrush="{Binding HeroAuxBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="AUX BUS (ATS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroAuxValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroAuxValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroAuxSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#0E151E" BorderBrush="{Binding HeroUpsBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="STATION UPS (UPS-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroUpsValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroUpsValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroUpsSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#0E151E" BorderBrush="{Binding HeroGenBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="BACKUP DIESEL (GEN-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroGenValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroGenValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroGenSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#0E151E" BorderBrush="{Binding HeroSwitchyardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
+                        <StackPanel>
+                            <TextBlock Text="SWITCHYARD &amp; XFMR" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroSwitchyardValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroSwitchyardValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding HeroSwitchyardSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
             </StackPanel>
         </Border>
 
         <!-- SCROLLABLE MAIN CONTENT -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+        <ScrollViewer x:Name="WP_BESS_BODY_SCROLL" Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
             <StackPanel>
-                <!-- EMS AUTO-ARBITRAGE RULES -->
-                <Border x:Name="WP_BESS_EMS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-EMS-CARD] EMS Automatic Price-Threshold Arbitrage Rules">
+                <!-- 2. SWITCHYARD & AUXILIARY ONE-LINE DIAGRAM -->
+                <Border x:Name="WP_BESS_ONELINE_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-BESS-ONELINE-CARD] Interactive Switchyard &amp; Auxiliary Power One-Line Diagram (Dedicated BES-AUX &amp; FEEDERS [X/Y])">
                     <StackPanel>
-                        <TextBlock Text="EMS AUTO-ARBITRAGE RULES (89% ROUND-TRIP EFFICIENCY)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
-                        <TextBlock Text="Automatically charge BESS below the low-price threshold and discharge above the peak threshold while honoring reserve SoC floor."
-                                   FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                        <WrapPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6" VerticalAlignment="Center">
-                                <TextBlock Text="Auto-Arbitrage:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <Button x:Name="WP_BESS_EMS_ENABLE_BTN" Content="ENABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="true"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageEnableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0"
-                                        debug:DebugTag.Info="[WP-BESS-EMS-ENABLE-BTN] Enable Automatic BESS Price Arbitrage" />
-                                <Button x:Name="WP_BESS_EMS_DISABLE_BTN" Content="DISABLE" Command="{Binding SetAutoArbitrageEnabledCommand}" CommandParameter="false"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:EMS_AUTO_ARB:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoArbitrageDisableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4"
-                                        debug:DebugTag.Info="[WP-BESS-EMS-DISABLE-BTN] Disable Automatic BESS Price Arbitrage" />
+                        <Grid Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="SWITCHYARD &amp; AUXILIARY ONE-LINE DIAGRAM" Style="{StaticResource ScadaCardHeaderTextStyle}" />
+                                <TextBlock Text="Live energized bus paths &amp; control-power LED dots. Click any breaker or FEEDERS summary block to jump to its row below."
+                                           FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Charge &lt;= $/MWh:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_CHARGE_BOX" Text="{Binding ChargeBelowUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-CHARGE-BOX] Spot Price Threshold To Automatically Charge BESS" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Discharge &gt;= $/MWh:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_DISCHARGE_BOX" Text="{Binding DischargeAboveUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-DISCHARGE-BOX] Spot Price Threshold To Automatically Discharge BESS" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
-                                <TextBlock Text="Reserve SoC Floor %:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_EMS_FLOOR_BOX" Text="{Binding ReserveSocFloorPct, UpdateSourceTrigger=PropertyChanged}" Width="54" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-EMS-FLOOR-BOX] Minimum BESS Reserve State-Of-Charge Floor (%)" />
-                            </StackPanel>
-                            <Button x:Name="WP_BESS_EMS_APPLY_BTN" Content="Apply EMS Rules" Command="{Binding ApplyEmsRulesCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:APPLY_EMS_RULES" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEmsRulesActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,8,6"
-                                    debug:DebugTag.Info="[WP-BESS-EMS-APPLY-BTN] Submit Updated EMS Auto-Arbitrage Rules" />
-                            <Button x:Name="WP_BESS_AUTO_BALANCE_BTN" Content="Mode: Auto Plant Balance" Command="{Binding SetAutoPlantBalanceCommand}" IsEnabled="{Binding CanEnableAutoPlantBalance}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AutoPlantBalanceActionState}" Padding="10,5" Margin="0,0,0,6"
-                                    debug:DebugTag.PlayerTip="Engage automatic plant-demand balance mode (disabled while BESS Islanded PCS energizes the station auxiliary bus)"
-                                    debug:DebugTag.Info="[WP-BESS-AUTO-BALANCE-BTN] Engage BESS AUTO_PLANT_BALANCE Demand-Following Mode (BL-042)" />
-                        </WrapPanel>
+                            <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Rectangle Width="14" Height="3" Fill="#2DD4BF" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Grid/MV Live" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Rectangle Width="14" Height="3" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Backup Aux" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Rectangle Width="14" Height="3" Fill="#9CA3AF" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="LOTO" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Rectangle Width="14" Height="3" Fill="#33465C" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="0 V" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Ellipse Width="8" Height="8" Fill="#2DD4BF" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="CP Lit" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                    <Ellipse Width="8" Height="8" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Sensor Fault" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                            </WrapPanel>
+                        </Grid>
+
+                        <Border Background="#090D12" BorderBrush="#1F2C3B" BorderThickness="1" CornerRadius="4" Padding="6">
+                            <Viewbox Stretch="Uniform" MaxHeight="265">
+                                <Canvas x:Name="SwitchyardOneLineCanvas" Width="860" Height="238" />
+                            </Viewbox>
+                        </Border>
                     </StackPanel>
                 </Border>
 
-                <!-- DISPATCH, ECONOMIC CURTAILMENT FLOOR & MANUAL POI EXPORT CAP (BL-049) -->
-                <Border x:Name="WP_BESS_CURTAILMENT_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-CURTAILMENT-CARD] PPC Economic Curtailment Floor &amp; Operator Manual POI Export Cap Controls">
-                    <StackPanel>
-                        <TextBlock Text="POI EXPORT CAP &amp; ECONOMIC CURTAILMENT CONTROLS" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,3" />
-                        <TextBlock Text="{Binding CurtailmentSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding CurtailmentSummaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                        <WrapPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,6" VerticalAlignment="Center">
-                                <TextBlock Text="Economic Curtailment:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <Button x:Name="WP_BESS_CURT_ENABLE_BTN" Content="ENABLE" Command="{Binding SetEconomicCurtailmentEnabledCommand}" CommandParameter="true"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:ENABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EconCurtailEnableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4" Margin="0,0,4,0"
-                                        debug:DebugTag.Info="[WP-BESS-CURT-ENABLE-BTN] Enable Automatic PPC Curtailment Below Spot Price Floor" />
-                                <Button x:Name="WP_BESS_CURT_DISABLE_BTN" Content="DISABLE" Command="{Binding SetEconomicCurtailmentEnabledCommand}" CommandParameter="false"
-                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:DISABLE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding EconCurtailDisableActionState}"
-                                        FontWeight="SemiBold" FontSize="11" Padding="10,4"
-                                        debug:DebugTag.Info="[WP-BESS-CURT-DISABLE-BTN] Disable Automatic PPC Curtailment Below Spot Price Floor" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,10,6">
-                                <TextBlock Text="Floor $/MWh:" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_CURT_FLOOR_BOX" Text="{Binding EconomicCurtailmentFloorUsdPerMwh, UpdateSourceTrigger=PropertyChanged}" Width="62" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-CURT-FLOOR-BOX] Economic Curtailment Wholesale Spot Price Floor ($/MWh)" />
-                            </StackPanel>
-                            <Button x:Name="WP_BESS_CURT_APPLY_BTN" Content="Apply Floor" Command="{Binding ApplyEconomicCurtailmentCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:ECON_CURTAIL:APPLY" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ApplyEconFloorActionState}" FontWeight="SemiBold" Padding="10,4" Margin="0,0,18,6"
-                                    debug:DebugTag.Info="[WP-BESS-CURT-APPLY-BTN] Submit Economic Curtailment Toggle &amp; Floor Rule" />
-
-                            <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
-                                <TextBlock Text="Manual POI Cap (MW):" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" />
-                                <TextBox x:Name="WP_BESS_CURT_POICAP_BOX" Text="{Binding ManualPoiCapText, UpdateSourceTrigger=PropertyChanged}" Width="64" Background="#0E151E" Foreground="#F8FAFC" BorderBrush="#2E4057" Padding="4,2"
-                                         debug:DebugTag.Info="[WP-BESS-CURT-POICAP-BOX] Optional Operator Manual POI Export Limit (MW)" />
-                            </StackPanel>
-                            <Button x:Name="WP_BESS_CURT_POICAP_APPLY_BTN" Content="Set POI Cap" Command="{Binding ApplyManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:POI_CAP:SET" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding SetPoiCapActionState}" Padding="10,4" Margin="0,0,6,6"
-                                    debug:DebugTag.Info="[WP-BESS-CURT-POICAP-APPLY-BTN] Apply Manual POI Export Ceiling (MW)" />
-                            <Button x:Name="WP_BESS_CURT_POICAP_CLEAR_BTN" Content="Clear Cap" Command="{Binding ClearManualPoiCapCommand}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:GRID:POI_CAP:CLEAR" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding ClearPoiCapActionState}" Padding="10,4" Margin="0,0,0,6"
-                                    debug:DebugTag.Info="[WP-BESS-CURT-POICAP-CLEAR-BTN] Clear Operator Manual POI Export Cap" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-
-                <!-- BLACK-START AUX BUS & SEQUENTIAL RAMP-IN -->
-                <Border x:Name="WP_BESS_BLACKSTART_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-BLACKSTART-CARD] Utility Blackout Survival, Station Aux Bus Transfer &amp; Sequential Ramp-In">
+                <!-- 3. BLACK-START CONTROLS -->
+                <Border x:Name="WP_BESS_BLACKSTART_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+                        debug:DebugTag.Info="[WP-BESS-BLACKSTART-CARD] ATS-001 Transfer Mode Controls, Utility Blackout Survival &amp; Sequential Ramp-In">
                     <StackPanel>
                         <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,2" />
-                        <TextBlock Text="Select station auxiliary power during grid outages, or run Sequential Ramp-In after a blackout to stage plant export back onto the 138 kV POI without ramp-rate trips."
+                        <TextBlock Text="Select ATS-001 transfer mode to manage station auxiliary power during outages, or stage plant export back onto the 138 kV POI."
                                    FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                         <Border x:Name="WP_BESS_BLACKOUT_RECOVERY_BANNER" Visibility="{Binding DarkBlackoutRecoveryVisibility}"
-                                Background="#2A161A" BorderBrush="#F87171" BorderThickness="1" CornerRadius="3" Padding="9,6" Margin="0,0,0,8"
+                                Background="#2A161A" BorderBrush="#F43F5E" BorderThickness="1" CornerRadius="3" Padding="9,6" Margin="0,0,0,8"
                                 debug:DebugTag.Info="[WP-BESS-BLACKOUT-RECOVERY-BANNER] Contextual Zero-Crew Dark-Blackout Recovery Guidance When Station Aux Bus Is De-Energized (AUX-403)">
                             <TextBlock Text="{Binding DarkBlackoutRecoveryGuidance}" FontFamily="Consolas" FontSize="10.5" Foreground="#FECACA" TextWrapping="Wrap" />
                         </Border>
                         <WrapPanel>
-                            <Button x:Name="WP_BESS_AUX_GRID_BTN" Content="Aux: Grid Station Service" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="GRID_STATION_SERVICE" IsEnabled="{Binding CanOperateSubstationAux}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxGridActionState}" Padding="10,5" Margin="0,0,8,4"
-                                    debug:DebugTag.PlayerTip="Transfer the station auxiliary bus to 138 kV utility grid service and shut down the backup diesel generator"
-                                    debug:DebugTag.Info="[WP-BESS-AUX-GRID-BTN] Transfer Station Aux Bus To Normal 138kV Grid Service" />
-                            <Button x:Name="WP_BESS_AUX_DIESEL_BTN" Content="Aux: Backup Diesel Gen" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BACKUP_DIESEL_GENERATOR" IsEnabled="{Binding CanOperateSubstationAux}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxDieselActionState}" Padding="10,5" Margin="0,0,8,4"
-                                    debug:DebugTag.PlayerTip="Start and synchronize the backup diesel generator to energize the station auxiliary bus"
-                                    debug:DebugTag.Info="[WP-BESS-AUX-DIESEL-BTN] Start Backup Diesel Generator For Blackout Station Aux" />
-                            <Button x:Name="WP_BESS_AUX_BESS_BTN" Content="Aux: BESS Islanded PCS" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="BESS_ISLANDED_PCS" IsEnabled="{Binding CanOperateSubstationAux}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:BESS_ISLANDED_PCS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxBessActionState}" Padding="10,5" Margin="0,0,14,4"
-                                    debug:DebugTag.PlayerTip="Transfer the station auxiliary bus to BESS Islanded Black-Start mode and shut down the backup diesel generator"
-                                    debug:DebugTag.Info="[WP-BESS-AUX-BESS-BTN] Energize Station Aux Bus From BESS In Islanded Black-Start Mode" />
-                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" IsEnabled="{Binding CanOperateSubstationAux}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,5" Margin="0,0,0,4"
+                            <Button x:Name="WP_BESS_ATS_AUTO_BTN" Content="AUTO" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="AUTO" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeAutoActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-AUTO-BTN] Set ATS-001 Automatic Source Transfer Mode" />
+                            <Button x:Name="WP_BESS_ATS_GRID_BTN" Content="Manual: Grid" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_GRID" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_GRID" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeGridActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-GRID-BTN] Lock ATS-001 To 138 kV Grid Station Service" />
+                            <Button x:Name="WP_BESS_ATS_DIESEL_BTN" Content="Manual: Diesel" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_DIESEL" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_DIESEL" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeDieselActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-DIESEL-BTN] Lock ATS-001 To GEN-001 Backup Diesel Feed" />
+                            <Button x:Name="WP_BESS_ATS_BESS_BTN" Content="Manual: BESS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_BESS" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_BESS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeBessActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-BESS-BTN] Lock ATS-001 To BES-001 Islanded PCS Feed" />
+                            <Button x:Name="WP_BESS_ATS_UPS_BTN" Content="Manual: UPS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_UPS" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_UPS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeUpsActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-UPS-BTN] Lock ATS-001 To UPS-001 125 V DC Battery Feed" />
+                            <Button x:Name="WP_BESS_ATS_OFF_BTN" Content="Manual: Off" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_OFF" IsEnabled="{Binding CanOperateAts}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeOffActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,14,4"
+                                    debug:DebugTag.Info="[WP-BESS-ATS-OFF-BTN] Force ATS-001 Auxiliary Output Off" />
+                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" IsEnabled="{Binding CanRunSequentialRampIn}"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,4" FontSize="10.5" Margin="0,0,0,4"
                                     debug:DebugTag.PlayerTip="Return the station auxiliary bus to grid service and stage plant export smoothly onto the 138 kV POI after a blackout"
                                     debug:DebugTag.Info="[WP-BESS-RAMP-IN-BTN] Execute Staged Post-Blackout Sequential Ramp-In" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
 
-                <!-- UNIFIED SWITCHYARD, ELECTRICAL ISOLATION & 2-STEP LOTO (MOVED FROM WP-TAB-PLANT-ISOLATION) -->
-                <Border x:Name="WP_BESS_SWITCHYARD_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-SWITCHYARD-CARD] Unified Switchyard, Electrical Isolation &amp; 2-Step LOTO Controls (SUB-001, BES-001, FDR-001..FDR-008)">
+                <!-- 4. SWITCHYARD CONTROLS (BREAKERS, CONTROL-POWER LED, 3-MODE UNITS, 2-STEP LOTO & INLINE SENSORS) -->
+                <Border x:Name="WP_BESS_SWITCHYARD_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10"
+                        debug:DebugTag.Info="[WP-BESS-SWITCHYARD-CARD] Unified Switchyard, Aux Unit 3-Mode Controls, Control-Power Lamps, 2-Step LOTO &amp; Inline Sensors">
                     <StackPanel>
                         <StackPanel Margin="0,0,0,8">
                             <TextBlock Text="SWITCHYARD, ELECTRICAL ISOLATION &amp; LOCK-OUT / TAG-OUT (LOTO)" Style="{StaticResource ScadaCardHeaderTextStyle}" />
-                            <TextBlock Text="Open breaker to isolate before engaging Electrical LOTO. Assets in LOTO display grey across the console and Plant Diagram."
+                            <TextBlock Text="Control-power LED dot indicates sensor-verified closing coil power (hover for sensor ID). Open breaker before applying LOTO; LOTO removal works at 0 V. Use Sensors on any row to inspect its Tier-3 controller and Tier-4 readings."
                                        FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <ItemsControl x:Name="WP_BESS_FEEDERS_LIST" ItemsSource="{Binding Feeders}"
-                                      debug:DebugTag.Info="[WP-BESS-FEEDERS-LIST] Active Substation, BESS &amp; Dynamic MV Feeder Isolation &amp; LOTO Controls">
+                                      debug:DebugTag.Info="[WP-BESS-FEEDERS-LIST] Commissioned Switchyard, Aux Power, BESS &amp; Dynamic MV Feeder Rows">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1.2" CornerRadius="4" Padding="9,7" Margin="0,0,0,7">
+                                    <Border Background="{Binding RowBackgroundBrush}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1.2" CornerRadius="4" Padding="10,7" Margin="0,0,0,7">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="126" />
+                                                <ColumnDefinition Width="108" />
+                                                <ColumnDefinition Width="36" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Background="#0E151E" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="3" Padding="6,5" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+
+                                            <!-- Status Badge -->
+                                            <Border Grid.Column="0" Background="#0E151E" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="3" Padding="5,4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+
+                                            <!-- Control-Power LED Well -->
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding ControlPowerToolTip}">
+                                                <Ellipse Width="12" Height="12" Fill="{Binding ControlPowerLampFill}" Stroke="{Binding ControlPowerLampBorder}" StrokeThickness="1.2" />
+                                                <TextBlock Text="{Binding ControlPowerLabel}" FontFamily="Consolas" FontSize="8.5" Foreground="{StaticResource ScadaMutedBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                                            </StackPanel>
+
+                                            <!-- Asset Name, Metadata & Inline Tier-3 Controller Status -->
+                                            <StackPanel Grid.Column="2" Margin="8,0,10,0" VerticalAlignment="Center">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,7,0" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding ControllerStatusText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding ControllerStatusBrush}" VerticalAlignment="Center" />
+                                                </WrapPanel>
+                                                <TextBlock FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
                                                     <Run Text="{Binding AssetId, Mode=OneWay}" />
-                                                    <Run Text="  •  " />
+                                                    <Run Text=" • " />
                                                     <Run Text="{Binding VoltageClass, Mode=OneWay}" />
-                                                    <Run Text="  •  " />
+                                                    <Run Text=" • " />
                                                     <Run Text="{Binding ScopeDisplay, Mode=OneWay}" />
                                                 </TextBlock>
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+
+                                            <!-- Row Actions: Optional 3-Mode Segmented Control + Open/Close Breaker + LOTO ON/OFF + Sensors -->
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Visibility="{Binding UnitModeVisibility}" Background="#0B1016" BorderBrush="#263445" BorderThickness="1" CornerRadius="3" Padding="2" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Button Content="Idle / Off" Tag="IDLE_OFF" IsEnabled="{Binding CanCommandUnitMode}" Click="AuxUnitModeButton_Click"
+                                                                Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:UNIT_MODE:IDLE_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ModeIdleActionState}" Padding="6,3" FontSize="9.5" Margin="0,0,2,0"
+                                                                debug:DebugTag.Info="[WP-BESS-UNIT-MODE-IDLE-BTN] Set Aux Unit (UPS-001 or GEN-001) To Idle / Off Mode" />
+                                                        <Button Content="Auto / Stby" Tag="AUTO_STANDBY" IsEnabled="{Binding CanCommandUnitMode}" Click="AuxUnitModeButton_Click"
+                                                                Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:UNIT_MODE:AUTO_STANDBY" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ModeAutoActionState}" Padding="6,3" FontSize="9.5" Margin="0,0,2,0"
+                                                                debug:DebugTag.Info="[WP-BESS-UNIT-MODE-AUTO-BTN] Set Aux Unit (UPS-001 or GEN-001) To Auto / Standby Mode" />
+                                                        <Button Content="Start / Run" Tag="START_RUN" IsEnabled="{Binding CanCommandUnitMode}" Click="AuxUnitModeButton_Click"
+                                                                Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:UNIT_MODE:START_RUN" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding ModeStartActionState}" Padding="6,3" FontSize="9.5"
+                                                                debug:DebugTag.Info="[WP-BESS-UNIT-MODE-RUN-BTN] Set Aux Unit (UPS-001 or GEN-001) To Manual Start / Run Mode" />
+                                                    </StackPanel>
+                                                </Border>
+
                                                 <Button Content="{Binding ActionLabel}" IsEnabled="{Binding CanToggleBreaker}"
                                                         Command="{Binding DataContext.ToggleFeederBreakerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" Padding="10,5" FontSize="11" Margin="0,0,6,0"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:BREAKER" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding BreakerActionState}" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-ISOLATE-BTN] Open Breaker To Isolate or Close Breaker To Restore Electrical Asset" />
                                                 <Button Content="{Binding LotoButtonLabel}" IsEnabled="{Binding CanToggleLoto}"
                                                         Command="{Binding DataContext.ToggleElectricalLotoCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding AssetId}"
-                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:LOTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LotoActionState}" FontWeight="SemiBold" Padding="10,5" FontSize="11"
+                                                        Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:SWITCHYARD:LOTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding LotoActionState}" FontWeight="SemiBold" Padding="8,4" FontSize="10.5" Margin="0,0,5,0"
                                                         debug:DebugTag.Info="[WP-BESS-ELEC-LOTO-BTN] Engage or Remove Electrical LOTO On Isolated Asset (Confirmation Required To Remove)" />
+                                                <Button Content="Sensors" Click="BreakerRowSensorsButton_Click"
+                                                        Style="{StaticResource ScadaButtonStyle}" Padding="8,4" FontSize="10.5"
+                                                        debug:DebugTag.Info="[WP-BESS-ROW-SENSORS-BTN] Jump To Filtered WP-TAB-SENSORS For This Breaker's Tier-3 Controller" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -206,82 +273,12 @@
                         </Border>
                     </StackPanel>
                 </Border>
-
-                <!-- COMMISSIONED BESS RACKS (DYNAMIC BES-101..BES-1XX HEALTH, CYCLES & CONVERTER TEMPS) -->
-                <Border x:Name="WP_BESS_RACKS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-RACKS-CARD] Commissioned BESS LFP Racks (Capacity Fade, Thermal-Inrush Cycles, DC/AC &amp; AC/DC Temps, EOL Isolation)">
-                    <StackPanel>
-                        <TextBlock Text="COMMISSIONED BESS LFP RACKS (INTEGRATED DC/AC INVERTER &amp; AC/DC CHARGE CONTROLLER)" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
-                        <ItemsControl x:Name="WP_BESS_RACKS_LIST" ItemsSource="{Binding Racks}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="#0E151E" BorderBrush="{Binding RowBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="9,7" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="106" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding RackId}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" />
-                                                <TextBlock Text="{Binding StatusBadge}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                                <TextBlock Text="{Binding CapacityLine}" FontFamily="Consolas" FontSize="10.5" Foreground="#F8FAFC" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding ElectricalThermalLine}" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding HealthCycleLine}" FontFamily="Consolas" FontSize="10" Foreground="{Binding StatusBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Border x:Name="WP_BESS_RACKS_EMPTY" Visibility="{Binding BessRacksEmptyVisibility}"
-                                Background="#0E151E" BorderBrush="#263445" BorderThickness="1" CornerRadius="4" Padding="12,10"
-                                debug:DebugTag.Info="[WP-BESS-RACKS-EMPTY] Empty-State Notice When Zero BESS Racks Are Commissioned">
-                            <TextBlock Text="No BESS racks commissioned yet. Commission Tier 1 Substation, then order sequential LFP racks under Construction... -> BESS."
-                                       FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <!-- RIGID 4-TIER OT/SCADA: COMPONENTS DETAIL, PLCs, RTUs -->
-                <Border x:Name="WP_BESS_CONTROLLERS_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12"
-                        debug:DebugTag.Info="[WP-BESS-CONTROLLERS-CARD] Tracked Tier-3 BESS, Substation &amp; Feeder PLCs/RTUs/IEDs">
-                    <StackPanel>
-                        <TextBlock Text="COMPONENTS DETAIL, PLCs, RTUs" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,6" />
-                        <ItemsControl x:Name="WP_BESS_CONTROLLERS_LIST" ItemsSource="{Binding Controllers}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="#0E151E" BorderBrush="#243447" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="12" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0">
-                                                <WrapPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,8,0" />
-                                                    <TextBlock Text="{Binding BadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding BadgeBrush}" VerticalAlignment="Center" />
-                                                </WrapPanel>
-                                                <TextBlock Text="{Binding DetailLine}" FontFamily="Consolas" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                            <Button Grid.Column="2" Content="Sensors" Tag="{Binding}" Click="ControllerSensorsButton_Click"
-                                                    Style="{StaticResource ScadaButtonStyle}" Padding="10,4" VerticalAlignment="Center"
-                                                    debug:DebugTag.Info="[WP-BESS-CTRL-SENSORS-BTN] Jump To Filtered WP-TAB-SENSORS For This Tracked OT Controller" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </ScrollViewer>
 
         <!-- FOOTER -->
         <Border x:Name="WP_BESS_FOOTER" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Padding="10,8" Margin="0,10,0,0"
-                debug:DebugTag.Info="[WP-BESS-FOOTER] BESS Console Command Status Feedback &amp; Close">
+                debug:DebugTag.Info="[WP-BESS-FOOTER] Switchyard Console Command Status Feedback &amp; Close">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -289,9 +286,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <controls:ScadaStatusBar x:Name="WP_BESS_STATUS_BAR" Grid.Column="0" Variant="CompactInline" Height="30" MessageText="{Binding StatusMessage}" MessageForegroundOverride="{Binding StatusBrush}" VerticalAlignment="Center"
-                                         debug:DebugTag.Info="[WP-BESS-STATUS-BAR] BESS &amp; Switchyard Live Command Status Bar" />
+                                         debug:DebugTag.Info="[WP-BESS-STATUS-BAR] Switchyard &amp; Aux Power Live Command Status Bar" />
                 <Button x:Name="WP_BESS_CLOSE_BTN" Grid.Column="2" Content="CLOSE" Style="{StaticResource ScadaButtonStyle}" FontWeight="SemiBold" MinWidth="100" Padding="14,6" Click="CloseButton_Click" IsCancel="True"
-                        debug:DebugTag.Info="[WP-BESS-CLOSE-BTN] Close BESS &amp; Switchyard Console" />
+                        debug:DebugTag.Info="[WP-BESS-CLOSE-BTN] Close Switchyard &amp; Auxiliary Power Console" />
             </Grid>
         </Border>
     </Grid>

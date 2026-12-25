@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     private TurbineDetailWindow? _detailWindow;
     private GlobalFeatheringWindow? _globalFeatheringWindow;
     private BessGridControlWindow? _bessGridControlWindow;
+    private BessControlsWindow? _bessControlsWindow;
     private LogisticsStatusWindow? _logisticsStatusWindow;
     private FarmExpansionWindow? _farmExpansionWindow;
     private CrewResourceStatusWindow? _crewStatusWindow;
@@ -381,6 +382,7 @@ public partial class MainWindow : Window
         _detailWindow?.Close();
         _globalFeatheringWindow?.Close();
         _bessGridControlWindow?.Close();
+        _bessControlsWindow?.Close();
         _logisticsStatusWindow?.Close();
         _farmExpansionWindow?.Close();
         _crewStatusWindow?.Close();
@@ -1017,10 +1019,16 @@ public partial class MainWindow : Window
                     DrawSiteWakeMap();
                     OpenTurbineDetailWindow(id);
                 }
+                else if (id.StartsWith("BES-1", StringComparison.OrdinalIgnoreCase))
+                {
+                    OpenBessControlsWindow();
+                }
                 else if (id.StartsWith("SUB-", StringComparison.OrdinalIgnoreCase)
                     || id.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)
                     || id.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase)
-                    || id.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase))
+                    || id.StartsWith("GEN-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("UPS-", StringComparison.OrdinalIgnoreCase)
+                    || id.StartsWith("ATS-", StringComparison.OrdinalIgnoreCase))
                 {
                     OpenBessGridControlButton_Click(this, new RoutedEventArgs());
                 }
@@ -1050,7 +1058,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        _bessGridControlWindow = new BessGridControlWindow(_session, OpenFilteredSensors)
+        _bessGridControlWindow = new BessGridControlWindow(_session, OpenFilteredSensors, OpenBessControlsWindow)
         {
             Owner = this
         };
@@ -1058,6 +1066,25 @@ public partial class MainWindow : Window
         UiWalkthroughCoordinator.AttachOnFirstOpen(_bessGridControlWindow, UiWalkthroughCatalog.BessSwitchyardSurfaceId, _session, _audioService.SettingsStore);
         _bessGridControlWindow.Closed += (_, _) => _bessGridControlWindow = null;
         _bessGridControlWindow.Show();
+    }
+
+    private void OpenBessControlsButton_Click(object sender, RoutedEventArgs e) => OpenBessControlsWindow();
+
+    private void OpenBessControlsWindow()
+    {
+        if (_bessControlsWindow is not null && _bessControlsWindow.IsLoaded)
+        {
+            _bessControlsWindow.Activate();
+            return;
+        }
+
+        _bessControlsWindow = new BessControlsWindow(_session, OpenFilteredSensors)
+        {
+            Owner = this
+        };
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_bessControlsWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        _bessControlsWindow.Closed += (_, _) => _bessControlsWindow = null;
+        _bessControlsWindow.Show();
     }
 
     private void GlobalFeatheringButton_Click(object sender, RoutedEventArgs e)

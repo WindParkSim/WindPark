@@ -88,7 +88,7 @@ public sealed class UiStyleGuideVisualStateTests
 
         // Nominal ENERGIZED feeder row uses quiet neutral outer border (#263445)
         var sub = vm.Feeders.Single(f => f.AssetId == "SUB-001");
-        Assert.Equal("ENERGIZED", sub.StatusBadge);
+        Assert.Equal("CLOSED\nONLINE", sub.StatusBadge);
         Assert.Equal(Color.FromRgb(38, 52, 69), ((SolidColorBrush)sub.RowBorderBrush).Color);
         Assert.Equal(ScadaButtonVisualState.Normal, sub.BreakerButtonVisualState);
 
@@ -97,9 +97,18 @@ public sealed class UiStyleGuideVisualStateTests
         vm.SetAutoArbitrageEnabledCommand.Execute("true");
         Assert.Equal(ScadaButtonVisualState.Executing, vm.AutoArbitrageEnableVisualState);
 
-        Assert.Equal(ScadaButtonVisualState.Selected, vm.EconCurtailDisableVisualState);
-        vm.SetEconomicCurtailmentEnabledCommand.Execute("true");
-        Assert.Equal(ScadaButtonVisualState.Executing, vm.EconCurtailEnableVisualState);
+        var tempStorePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"wp-style-{Guid.NewGuid():N}.json");
+        try
+        {
+            var gfVm = new GlobalFeatheringViewModel(session, new WindPark.Adapters.Presets.FeatheringProfileStore(tempStorePath));
+            Assert.Equal(ScadaButtonVisualState.Selected, gfVm.EconCurtailDisableVisualState);
+            gfVm.SetEconomicCurtailmentEnabledCommand.Execute("true");
+            Assert.Equal(ScadaButtonVisualState.Executing, gfVm.EconCurtailEnableVisualState);
+        }
+        finally
+        {
+            if (System.IO.File.Exists(tempStorePath)) System.IO.File.Delete(tempStorePath);
+        }
 
         // Aux Bus 3-way selector transitions from Selected -> Executing on transfer
         Assert.Equal(ScadaButtonVisualState.Selected, vm.AuxGridVisualState);

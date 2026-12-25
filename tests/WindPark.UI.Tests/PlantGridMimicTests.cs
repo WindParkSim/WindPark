@@ -1052,9 +1052,11 @@ public sealed class PlantGridMimicTests
             Assert.NotEqual(MimicBessVisualMode.BLACKOUT_FAULT, m.Bess.VisualMode);
         }
 
-        // 2. Step 6 (breakers opened, instant UPS pickup): open POI switch, BUS DE-ENERGIZED, UPS bridging ATS (never DEAD BUS).
+        // 2. Step 6 (breakers opened, instant UPS pickup): open POI/BESS/feeder switches while preserving GEN-001, UPS-001 & ATS-001 closed.
         var openAssets = baseSnap.PlantBessGrid.ElectricalAssets!
             .Select(a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase)
                 ? a
                 : a with { BreakerClosed = false })
             .ToList();
@@ -1098,9 +1100,10 @@ public sealed class PlantGridMimicTests
         Assert.True(spoolModel.AuxBus.DieselRunning);
         Assert.Equal("SPOOLING", spoolModel.AuxBus.DieselSubLabel);
 
-        // 4. Step 8 BESS reconnect: ISLANDED_BLACK_START and diesel-to-BESS charging render cleanly instead of BLACKOUT_FAULT.
+        // 4. Step 8 BESS reconnect: closing BES-001 and BES-AUX allows ISLANDED_BLACK_START and diesel-to-BESS charging to render cleanly.
         var step8BessClosedAssets = openAssets
             .Select(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)
                 ? a with { BreakerClosed = true }
                 : a)
             .ToList();

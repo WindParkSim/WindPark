@@ -961,7 +961,10 @@ public sealed partial class FarmExpansionViewModel
             return new("READY", $"{cov}/{turbines.Count} ({elig} Open)", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
-        if (plant.HasPlantUpgrade(item.Id))
+        if (plant.HasPlantUpgrade(item.Id)
+            || (string.Equals(item.Id, "BUILD_UPS_001", StringComparison.OrdinalIgnoreCase) && plant.IsUpsBuilt)
+            || (string.Equals(item.Id, "BUILD_ATS_001", StringComparison.OrdinalIgnoreCase) && plant.IsAtsBuilt)
+            || (string.Equals(item.Id, "BUILD_GEN_001", StringComparison.OrdinalIgnoreCase) && plant.IsDieselBuilt))
             return new("INSTALLED", "Installed", TealBrush, TealBadgeBgBrush, TealBrush, false, "Already installed and active.");
         if (work.SafeActivePlantUpgrades.Any(p => string.Equals(p.UpgradeId, item.Id, StringComparison.OrdinalIgnoreCase)))
             return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction currently in progress.");
@@ -969,6 +972,12 @@ public sealed partial class FarmExpansionViewModel
             return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
         if (item.RequiresBess && plant.SafeSubstationTelemetry.SafeRacks.Count < 1)
             return new("LOCKED", "Requires BESS", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission at least 1 BESS rack bay first.");
+        if (item.RequiresUps && !plant.IsUpsBuilt)
+            return new("LOCKED", "Requires UPS", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission Station Emergency UPS (UPS-001) first.");
+        if (item.RequiresAts && !plant.IsAtsBuilt)
+            return new("LOCKED", "Requires ATS", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission Automatic Transfer Switch (ATS-001) first.");
+        if (item.RequiresDiesel && !plant.IsDieselBuilt)
+            return new("LOCKED", "Requires GEN-001", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission Backup Diesel Generator (GEN-001) first.");
         if (plant.CashBalanceUsd < item.CapexUsd)
             return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
         return new("READY", "Available", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);

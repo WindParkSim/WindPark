@@ -1046,37 +1046,55 @@ public static class PlantGridMimicModelBuilder
         double dieselToBessMw)
     {
         var src = plant.AuxBusSource;
-        var genAsset = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
-            .FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
-        bool dieselBreakerClosed = genAsset?.BreakerClosed ?? true;
-        bool dieselLotoLocked = genAsset?.LotoLocked ?? false;
+        var elecAssets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        var genAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+        var upsAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
+        var atsAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "ATS-001", StringComparison.OrdinalIgnoreCase));
+        var besAuxAsset = elecAssets.FirstOrDefault(static a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase));
+
+        bool atsBuilt = plant.IsAtsBuilt;
+        bool upsBuilt = plant.IsUpsBuilt;
+        bool dieselBuilt = plant.IsDieselBuilt;
+        bool atsClosedAndOnline = atsBuilt && (atsAsset?.BreakerClosed ?? true) && !(atsAsset?.LotoLocked == true) && !(atsAsset?.Faulted == true);
+        bool upsBreakerClosed = upsBuilt && (upsAsset?.BreakerClosed ?? true);
+        bool upsLotoLocked = upsBuilt && (upsAsset?.LotoLocked == true);
+        bool besAuxClosedOk = besAuxAsset is null || (besAuxAsset.BreakerClosed && !besAuxAsset.LotoLocked && !besAuxAsset.Faulted && !besAuxAsset.FireActive);
+
+        bool dieselBreakerClosed = dieselBuilt && (genAsset?.BreakerClosed ?? true);
+        bool dieselLotoLocked = dieselBuilt && (genAsset?.LotoLocked ?? false);
         bool dieselFaulted = genAsset is not null && (genAsset.Faulted || genAsset.FireActive || genAsset.EmergencyLockout);
-        bool dieselStartFailed = plant.DieselFailedToStartLocked;
-        bool dieselTestOrSpool = subBuilt && (plant.DieselTestRunTicksRemaining > 0 || plant.DieselSpoolUpTicksRemaining > 0);
-        bool dieselRunning = subBuilt
+        bool dieselStartFailed = dieselBuilt && plant.DieselFailedToStartLocked;
+        bool dieselTestOrSpool = dieselBuilt && (plant.DieselTestRunTicksRemaining > 0 || plant.DieselSpoolUpTicksRemaining > 0);
+        bool dieselRunning = dieselBuilt
             && (src == AuxBusSource.BACKUP_DIESEL_GENERATOR || subTel.DieselRunState == 1 || dieselTestOrSpool)
             && dieselBreakerClosed && !dieselLotoLocked && !dieselFaulted;
 
         // Evaluate every physical incoming power path into the Station Aux ATS bus.
-        bool gridFeedLive = subBuilt
+        bool gridFeedLive = atsClosedAndOnline
+            && subBuilt
             && subBreakerClosed
             && !subLoto
             && !subAssetFault
             && !utilityBlackout
             && !plantEmergency
             && src == AuxBusSource.GRID_STATION_SERVICE;
-        bool dieselFeedLive = subBuilt
+        bool dieselFeedLive = atsClosedAndOnline
+            && dieselBuilt
             && src == AuxBusSource.BACKUP_DIESEL_GENERATOR
             && !dieselStartFailed
             && dieselBreakerClosed
             && !dieselLotoLocked
             && !dieselFaulted;
-        bool bessFeedLive = subBuilt
+        bool bessFeedLive = atsClosedAndOnline
             && bessBuilt
             && !bessLoto
+            && besAuxClosedOk
             && bessToAuxMw > FlowActiveThresholdMw
             && src == AuxBusSource.BESS_ISLANDED_PCS;
-        bool upsFeedLive = subBuilt
+        bool upsFeedLive = atsClosedAndOnline
+            && upsBuilt
+            && upsBreakerClosed
+            && !upsLotoLocked
             && src == AuxBusSource.UPS_BATTERY
             && plant.UpsChargePct > 0.1;
 
@@ -1098,13 +1116,13 @@ public static class PlantGridMimicModelBuilder
             BessFeedLive: bessFeedLive,
             UpsFeedLive: upsFeedLive);
 
-        bool deadBus = subBuilt && (src == AuxBusSource.DE_ENERGIZED || !atsPower.IsReceivingPower);
+        bool deadBus = atsBuilt && (src == AuxBusSource.DE_ENERGIZED || !atsPower.IsReceivingPower);
         bool gridAuxActive = atsPower.GridFeedLive;
         bool dslToAts = atsPower.DieselFeedLive;
         bool upsToAts = atsPower.UpsFeedLive;
-        bool atsToUps = atsPower.CanFeedUps;
+        bool atsToUps = upsBuilt && upsBreakerClosed && !upsLotoLocked && atsPower.CanFeedUps;
 
-        string atsLabel = !subBuilt
+        string atsLabel = !atsBuilt
             ? "UNBUILT"
             : atsPower.ActiveInputFeed switch
             {
@@ -1115,8 +1133,8 @@ public static class PlantGridMimicModelBuilder
                 _ => "DEAD"
             };
 
-        string atsSub = !subBuilt
-            ? "TIER 0"
+        string atsSub = !atsBuilt
+            ? "BUILD ATS"
             : deadBus
                 ? "NO POWER"
                 : (atsPower.DieselFeedLive && dieselToBessMw > FlowActiveThresholdMw)
@@ -1128,15 +1146,15 @@ public static class PlantGridMimicModelBuilder
         double liveDieselMw = subTel.DieselActivePowerKw > 0.01
             ? subTel.DieselActivePowerKw / 1000.0
             : (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0) + Math.Max(0.0, dieselToBessMw);
-        string dieselVal = !subBuilt
+        string dieselVal = !dieselBuilt
             ? "UNBUILT"
             : dieselLotoLocked
                 ? "LOTO"
                 : (!dieselBreakerClosed
                     ? "OPEN"
                     : (dieselStartFailed ? "FAIL" : $"{plant.DieselFuelReservePct:F0}%"));
-        string dieselSub = !subBuilt
-            ? "TIER 0"
+        string dieselSub = !dieselBuilt
+            ? "BUILD GEN"
             : dieselLotoLocked
                 ? "LOCKED OUT"
                 : (!dieselBreakerClosed
@@ -1151,11 +1169,15 @@ public static class PlantGridMimicModelBuilder
                                     ? $"{liveDieselMw:F2} MW"
                                     : "STANDBY"));
 
-        string upsSub = !subBuilt
-            ? "OFFLINE"
-            : deadBus
-                ? (plant.UpsChargePct <= 0.1 ? "DEPLETED" : "NO FEED")
-                : (upsToAts ? "BRIDGING" : "FLOAT");
+        string upsSub = !upsBuilt
+            ? "UNBUILT"
+            : upsLotoLocked
+                ? "LOTO"
+                : (!upsBreakerClosed
+                    ? "OPEN"
+                    : (deadBus
+                        ? (plant.UpsChargePct <= 0.1 ? "DEPLETED" : "NO FEED")
+                        : (upsToAts ? "BRIDGING" : "FLOAT")));
 
         return new MimicAuxBusModel(
             Source: src,
