@@ -55,13 +55,13 @@ public static class StressTestPhasePlan
             Phase5UiFilterPeak,
             "P5_UI_AND_FILTER_PEAK",
             "UI Console & Cascading Filter Peak",
-            0.72,
+            0.66,
             "Fleet policy flip + peak 2,600+ row Sensors/Watchlist filter churn & child console cycling"),
         new(
             Phase6PlantEmergencyFinale,
             "P6_PLANT_EMERGENCY_FINALE",
             "Plant-Wide Emergency Shutdown Finale",
-            0.84,
+            0.78,
             "PLANT_EMERGENCY_STOP cascade across fleet, switchyard breakers, and UPS/diesel aux bus")
     ];
 

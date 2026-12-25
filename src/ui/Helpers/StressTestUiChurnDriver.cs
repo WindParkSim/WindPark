@@ -16,7 +16,7 @@ namespace WindPark.UI.Helpers;
 /// </summary>
 public sealed class StressTestUiChurnDriver : IDisposable
 {
-    private const double CleanupFraction = 0.92;
+    private const double CleanupFraction = 0.88;
     private static readonly string[] ConsoleCycle =
     [
         "PlantMimic",

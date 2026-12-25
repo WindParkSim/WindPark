@@ -349,6 +349,10 @@ def parse_speedscope_json(path: Path, duration_seconds: float) -> dict[str, Any]
         if not effective_stack:
             return
 
+        # Skip parked CLR finalizer-thread wait samples where RunFinalizers is the leaf frame.
+        if not is_ui and "System.GC.RunFinalizers" in effective_stack[-1]:
+            return
+
         if is_ui:
             ui_managed_ms += dt_ms
             ui_leaf[effective_stack[-1]] += dt_ms

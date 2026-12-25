@@ -324,6 +324,48 @@ class AnalyzePerfTests(unittest.TestCase):
             self.assertIn("CHILD_WINDOW_LEAK:", " ".join(report2["triageSignals"]))
             self.assertIn("FAIL:", summary2)
 
+    def test_analyze_ignores_idle_runfinalizers_leaf_but_counts_real_finalizer_frames(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cap_dir = Path(tmp)
+            speedscope = {
+                "shared": {
+                    "frames": [
+                        {"name": "System.Private.CoreLib!System.GC.RunFinalizers()"},
+                        {"name": "System.Private.CoreLib!System.Runtime.CompilerServices.ConditionalWeakTable+Container.Finalize()"},
+                        {"name": "CPU_TIME"},
+                    ]
+                },
+                "profiles": [
+                    {
+                        "type": "evented",
+                        "name": "Thread (999) (.NET Finalizer Thread)",
+                        "events": [
+                            # 900 ms idle parked at bare RunFinalizers() leaf -> must be ignored
+                            {"type": "O", "at": 0.0, "frame": 0},
+                            {"type": "O", "at": 0.0, "frame": 2},
+                            {"type": "C", "at": 900.0, "frame": 2},
+                            # 100 ms active finalizer underneath RunFinalizers() -> must be counted
+                            {"type": "O", "at": 900.0, "frame": 1},
+                            {"type": "O", "at": 900.0, "frame": 2},
+                            {"type": "C", "at": 1000.0, "frame": 2},
+                            {"type": "C", "at": 1000.0, "frame": 1},
+                            {"type": "C", "at": 1000.0, "frame": 0},
+                        ],
+                    }
+                ],
+            }
+            (cap_dir / "trace.speedscope.json").write_text(json.dumps(speedscope), encoding="utf-8")
+            rc = analyze_perf.main([
+                "analyze",
+                "--dir", str(cap_dir),
+                "--duration", "10",
+                "--mode", "Stress",
+                "--label", "finalizer-filter-test",
+            ])
+            self.assertEqual(rc, 0)
+            report = json.loads((cap_dir / "report.json").read_text(encoding="utf-8"))
+            self.assertAlmostEqual(report["trace"]["finalizerThreadMsPerSec"], 10.0, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()
