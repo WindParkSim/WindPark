@@ -1801,7 +1801,7 @@ public partial class MainWindow : Window
         }
 
         DrawPlantOverviewVisuals();
-        DrawSiteWakeMap();
+        DrawSiteWakeMap(force: false);
         DrawHistorianSparkline();
         DrawPlantDiagram();
         DrawMarketForecast();
@@ -1894,14 +1894,59 @@ public partial class MainWindow : Window
         return _cachedMimicMapPreset;
     }
 
-    private void DrawSiteWakeMap()
+    private static readonly FontFamily WakeMapConsolasFont = new("Consolas");
+    private static readonly SolidColorBrush WakeMapEmptyBrush = FreezeWakeBrush(Color.FromRgb(148, 163, 184));
+    private static readonly SolidColorBrush WakeMapGridBrush = FreezeWakeBrush(Color.FromArgb(30, 148, 163, 184));
+    private static readonly SolidColorBrush WakeMapFeederBrush = FreezeWakeBrush(Color.FromArgb(120, 56, 189, 248));
+    private static readonly DoubleCollection WakeMapFeederDash = FreezeWakeDash(4, 3);
+    private static readonly SolidColorBrush WakeMapLotoBgBrush = FreezeWakeBrush(Color.FromArgb(215, 71, 80, 94));
+    private static readonly SolidColorBrush WakeMapLotoBorderBrush = FreezeWakeBrush(Color.FromRgb(156, 163, 175));
+    private static readonly SolidColorBrush WakeMapLotoStrokeBrush = FreezeWakeBrush(Color.FromRgb(226, 232, 240));
+    private static readonly SolidColorBrush WakeMapLotoTextBrush = FreezeWakeBrush(Color.FromRgb(241, 245, 249));
+    private static readonly SolidColorBrush WakeMapCompassFillBrush = FreezeWakeBrush(Color.FromArgb(145, 15, 23, 42));
+    private static readonly SolidColorBrush WakeMapCompassStrokeBrush = FreezeWakeBrush(Color.FromRgb(71, 85, 105));
+    private static readonly SolidColorBrush WakeMapArrowBrush = FreezeWakeBrush(Color.FromRgb(245, 158, 11));
+    private static readonly SolidColorBrush WakeMapReadoutBgBrush = FreezeWakeBrush(Color.FromArgb(190, 12, 19, 28));
+    private static readonly SolidColorBrush WakeMapReadoutBorderBrush = FreezeWakeBrush(Color.FromRgb(51, 65, 85));
+    private static readonly SolidColorBrush WakeMapReadoutFgBrush = FreezeWakeBrush(Color.FromRgb(248, 250, 252));
+    private static readonly Dictionary<uint, SolidColorBrush> WakeMapDynamicBrushCache = new();
+    private static readonly string[] CardinalDirections = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+    private long _lastWakeMapDrawTimestamp;
+    private string? _lastWakeMapFingerprint;
+
+    private static SolidColorBrush FreezeWakeBrush(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    private static DoubleCollection FreezeWakeDash(double on, double off)
+    {
+        var d = new DoubleCollection { on, off };
+        d.Freeze();
+        return d;
+    }
+
+    private static SolidColorBrush GetCachedWakeBrush(byte a, byte r, byte g, byte b)
+    {
+        uint key = ((uint)a << 24) | ((uint)r << 16) | ((uint)g << 8) | b;
+        if (!WakeMapDynamicBrushCache.TryGetValue(key, out var brush))
+        {
+            brush = FreezeWakeBrush(Color.FromArgb(a, r, g, b));
+            WakeMapDynamicBrushCache[key] = brush;
+        }
+        return brush;
+    }
+
+    private void DrawSiteWakeMap(bool force = true)
     {
         if (WP_MAP_TAB_OVERVIEW is not null && !WP_MAP_TAB_OVERVIEW.IsSelected) return;
         double w = SiteWakeCanvas.ActualWidth;
         double h = SiteWakeCanvas.ActualHeight;
         if (w < 40 || h < 40) return;
 
-        SiteWakeCanvas.Children.Clear();
         var turbines = _latestSnapshot.TurbineFleet.Turbines;
         if (turbines.Count != _lastRenderedTurbineCount)
         {
@@ -1913,14 +1958,37 @@ public partial class MainWindow : Window
             {
                 WP_MAP_RESET_VIEW.Content = "Reset View (100%)";
             }
+            force = true;
         }
+
+        // High-speed numeric redraw throttling: skip steady-state numeric-only rebuilds at 10x-100x,
+        // while redrawing immediately on selection, zoom/pan, wake mode, wind direction, or state transitions.
+        int minNumericIntervalMs = _session.SpeedMultiplier >= 50
+            ? 350
+            : (_session.SpeedMultiplier >= 10 ? 150 : 0);
+        string structuralFp = BuildWakeMapStructuralFingerprint(w, h, turbines);
+        long nowStamp = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!force
+            && minNumericIntervalMs > 0
+            && SiteWakeCanvas.Children.Count > 0
+            && string.Equals(_lastWakeMapFingerprint, structuralFp, StringComparison.Ordinal)
+            && _lastWakeMapDrawTimestamp != 0
+            && System.Diagnostics.Stopwatch.GetElapsedTime(_lastWakeMapDrawTimestamp, nowStamp).TotalMilliseconds < minNumericIntervalMs)
+        {
+            return;
+        }
+
+        _lastWakeMapFingerprint = structuralFp;
+        _lastWakeMapDrawTimestamp = nowStamp;
+
+        SiteWakeCanvas.Children.Clear();
         if (turbines.Count == 0)
         {
             var emptyText = new TextBlock
             {
                 Text = "0 Turbines Commissioned. Open Construction... to build Pad #1.",
-                Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
-                FontFamily = new FontFamily("Consolas"),
+                Foreground = WakeMapEmptyBrush,
+                FontFamily = WakeMapConsolasFont,
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
                 TextAlignment = TextAlignment.Center
@@ -1950,11 +2018,10 @@ public partial class MainWindow : Window
             h - (offsetY + ((ym - minY) * scale)));
 
         // Subtle grid lines.
-        var gridBrush = new SolidColorBrush(Color.FromArgb(30, 148, 163, 184));
         for (int i = 1; i < 6; i++)
         {
-            SiteWakeCanvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = gridBrush, StrokeThickness = 1, IsHitTestVisible = false });
-            SiteWakeCanvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = gridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            SiteWakeCanvas.Children.Add(new Line { X1 = w * i / 6.0, Y1 = 0, X2 = w * i / 6.0, Y2 = h, Stroke = WakeMapGridBrush, StrokeThickness = 1, IsHitTestVisible = false });
+            SiteWakeCanvas.Children.Add(new Line { X1 = 0, Y1 = h * i / 6.0, X2 = w, Y2 = h * i / 6.0, Stroke = WakeMapGridBrush, StrokeThickness = 1, IsHitTestVisible = false });
         }
 
         // Draw MV feeder collector lines.
@@ -1971,9 +2038,9 @@ public partial class MainWindow : Window
                     Y1 = p1.Y,
                     X2 = p2.X,
                     Y2 = p2.Y,
-                    Stroke = new SolidColorBrush(Color.FromArgb(120, 56, 189, 248)),
+                    Stroke = WakeMapFeederBrush,
                     StrokeThickness = 2.0,
-                    StrokeDashArray = [4, 3]
+                    StrokeDashArray = WakeMapFeederDash
                 };
                 DebugTag.ApplyDynamicTooltip(
                     feederLine,
@@ -2018,8 +2085,8 @@ public partial class MainWindow : Window
 
             var poly = new Polygon
             {
-                Fill = new SolidColorBrush(Color.FromArgb(fillAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B)),
-                Stroke = new SolidColorBrush(Color.FromArgb(strokeAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B)),
+                Fill = GetCachedWakeBrush(fillAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B),
+                Stroke = GetCachedWakeBrush(strokeAlpha, baseWakeColor.R, baseWakeColor.G, baseWakeColor.B),
                 StrokeThickness = t.PitchAlgorithm == PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT ? 1.6 : 1.0,
                 Points =
                 [
@@ -2052,8 +2119,8 @@ public partial class MainWindow : Window
             {
                 var lotoBackdrop = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(215, 71, 80, 94)),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(156, 163, 175)),
+                    Background = WakeMapLotoBgBrush,
+                    BorderBrush = WakeMapLotoBorderBrush,
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(12),
                     Width = 114,
@@ -2070,7 +2137,7 @@ public partial class MainWindow : Window
                 Width = radius * 2,
                 Height = radius * 2,
                 Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
-                Stroke = selected ? Brushes.White : (isLoto ? new SolidColorBrush(Color.FromRgb(226, 232, 240)) : Brushes.Black),
+                Stroke = selected ? Brushes.White : (isLoto ? WakeMapLotoStrokeBrush : Brushes.Black),
                 StrokeThickness = selected ? 2.5 : (isLoto ? 1.6 : 1.0),
                 Cursor = Cursors.Hand
             };
@@ -2090,10 +2157,10 @@ public partial class MainWindow : Window
             var label = new TextBlock
             {
                 Text = isLoto ? $"{t.TurbineId} [LOTO]" : $"{t.TurbineId}  {t.ActivePowerMw:F1}MW",
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = WakeMapConsolasFont,
                 FontSize = 10.5,
                 FontWeight = isLoto ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = isLoto ? new SolidColorBrush(Color.FromRgb(241, 245, 249)) : Brushes.White,
+                Foreground = isLoto ? WakeMapLotoTextBrush : Brushes.White,
                 Cursor = Cursors.Hand
             };
             label.MouseLeftButtonDown += (_, args) => HandleMapTurbineClick(capturedId, args);
@@ -2120,8 +2187,8 @@ public partial class MainWindow : Window
         {
             Width = 48,
             Height = 48,
-            Fill = new SolidColorBrush(Color.FromArgb(145, 15, 23, 42)),
-            Stroke = new SolidColorBrush(Color.FromRgb(71, 85, 105)),
+            Fill = WakeMapCompassFillBrush,
+            Stroke = WakeMapCompassStrokeBrush,
             StrokeThickness = 1.4
         };
         DebugTag.ApplyDynamicTooltip(
@@ -2137,10 +2204,10 @@ public partial class MainWindow : Window
         var northMark = new TextBlock
         {
             Text = "N",
-            FontFamily = new FontFamily("Consolas"),
+            FontFamily = WakeMapConsolasFont,
             FontSize = 8.5,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+            Foreground = WakeMapEmptyBrush,
             IsHitTestVisible = false
         };
         Canvas.SetLeft(northMark, cx - 3);
@@ -2148,7 +2215,6 @@ public partial class MainWindow : Window
         SiteWakeCanvas.Children.Add(northMark);
 
         // Wind direction shaft + filled arrowhead pointing in the direction the wind blows
-        var arrowBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11));
         double tailX = cx - (downX * 14);
         double tailY = cy - (downYScreen * 14);
         double tipX = cx + (downX * 16);
@@ -2162,13 +2228,13 @@ public partial class MainWindow : Window
             Y1 = tailY,
             X2 = headBaseX,
             Y2 = headBaseY,
-            Stroke = arrowBrush,
+            Stroke = WakeMapArrowBrush,
             StrokeThickness = 2.6,
             IsHitTestVisible = false
         });
         SiteWakeCanvas.Children.Add(new Polygon
         {
-            Fill = arrowBrush,
+            Fill = WakeMapArrowBrush,
             Points =
             [
                 new Point(tipX, tipY),
@@ -2181,18 +2247,18 @@ public partial class MainWindow : Window
         // Live average wind speed & direction readout directly beneath WP-MAP-COMPASS
         var compassReadout = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(190, 12, 19, 28)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(51, 65, 85)),
+            Background = WakeMapReadoutBgBrush,
+            BorderBrush = WakeMapReadoutBorderBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(3),
             Padding = new Thickness(6, 2, 6, 2),
             Child = new TextBlock
             {
                 Text = $"{avgWindMps:F1} m/s • {windDirDeg:F0}° {cardinal}",
-                FontFamily = new FontFamily("Consolas"),
+                FontFamily = WakeMapConsolasFont,
                 FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(248, 250, 252))
+                Foreground = WakeMapReadoutFgBrush
             }
         };
         DebugTag.ApplyDynamicTooltip(
@@ -2206,11 +2272,32 @@ public partial class MainWindow : Window
         SiteWakeCanvas.Children.Add(compassReadout);
     }
 
+    private string BuildWakeMapStructuralFingerprint(double w, double h, IReadOnlyList<TurbineUnitState> turbines)
+    {
+        var sb = new System.Text.StringBuilder(160);
+        sb.Append((int)Math.Round(w)).Append('x').Append((int)Math.Round(h))
+            .Append('|').Append(turbines.Count)
+            .Append('|').Append(_viewModel.SelectedTurbineId)
+            .Append('|').Append(_wakeConeMode)
+            .Append('|').Append(Math.Round(_mapZoom, 3))
+            .Append('|').Append(Math.Round(_mapPanX, 1))
+            .Append('|').Append(Math.Round(_mapPanY, 1))
+            .Append('|').Append((int)Math.Round(_latestSnapshot.WeatherSite.WindDirectionDeg));
+        for (int i = 0; i < turbines.Count; i++)
+        {
+            var t = turbines[i];
+            sb.Append('|').Append((int)t.OperationalState)
+                .Append(':').Append(t.LotoLocked ? '1' : '0')
+                .Append(':').Append((int)t.PitchAlgorithm)
+                .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg));
+        }
+        return sb.ToString();
+    }
+
     private static string ToCardinalDirection(double deg)
     {
-        string[] dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
         int idx = (int)Math.Round(((deg % 360.0 + 360.0) % 360.0) / 22.5) % 16;
-        return dirs[idx];
+        return CardinalDirections[idx];
     }
 
     private void DrawHistorianSparkline()
