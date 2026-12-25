@@ -6,6 +6,22 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-116]` Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-22
+- **Details:** Expand the backup diesel generator (`GEN-001`) with **7 new single-value Tier-4 SCADA sensors** and realistic load-coupled telemetry plus starting battery voltage mechanics:
+  - **Load-Coupled Operating Sensors:** Add **Watts Generated** (electrical power output), **Stator Winding Temperature**, **Pad Vibration**, **Lubricating Oil Temperature**, and **Fuel Flow Rate**. When the generator carries higher electrical load (such as recharging the BESS during a blackout), these sensors must update realistically with load and cool/return to baseline when unloaded or stopped.
+  - **Engine RPM Sensor:** Add a dedicated **RPM** sensor that ramps during spool-up, holds stable rated synchronous speed when running normally, and reads zero when stopped.
+  - **Starting Battery Voltage Sensor & Start-Failure Mechanic:** Add a **Starting Battery Voltage** sensor with realistic electrical lifecycle behavior:
+    - Voltage **drops during cranking** whenever a generator start is attempted.
+    - Voltage **climbs/recharges** via alternator/charger while the generator is running.
+    - Voltage **slowly declines over time** while the generator sits idle.
+    - **Low-Voltage Failure to Start:** Once starting battery voltage reaches low voltage (below the minimum cranking threshold), subsequent generator start attempts must fail to start.
+    - **No SCADA Alarm for Battery Voltage:** Do **NOT** create any automatic OEM/SCADA alarm for starting battery voltage. Operators must proactively check the sensor (or set their own custom user sensor monitor / routine inspection) before a blackout.
+- **Technical Notes:** Implemented 7 single-value Tier-4 GEN-001 sensors (GEN-001-PWR-KW, GEN-001-STAT-TEMP, GEN-001-PAD-VIB, GEN-001-OIL-TEMP, GEN-001-FUEL-FLOW, GEN-001-ENG-RPM, GEN-001-BATT-V) with load-coupled physics, starting battery crank/alternator/silent-idle-decay/fail-to-start lifecycle (zero OEM alarm on GEN-001-BATT-V), live diesel MW on PlantGridMimicModel (0.35 MW aux-only scaling to 1.50 MW when charging BESS), and Substation ATS 3-minute auto-retransfer/shutoff on stable grid restore while preserving manual operator diesel runs. Touched: schemas/domains/plant-bess-grid.schema.json, src/contracts/Domains/{DispatchContracts,DomainStates,SensorCatalog.PlantAndSite}.cs, src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.PlantAndSite.cs, src/engines/plant-bess-grid/PlantBessGridEngine{.cs,.Diesel.cs,.TelemetryAndMarket.cs}, src/persistence/SaveGameMigrator.cs, src/ui/Rendering/PlantGridMimicModel.cs, src/ui/ViewModels/BessGridControlViewModel.cs, CODEBASE_MAP.md, tests/Integration/DieselExpandedSensorsAndAtsTests.cs, tests/WindPark.UI.Tests/PlantGridMimicTests.cs. Verified: validate.py PASSED, 63/63 sensor/diesel/audit/firewall tests + 12/12 UI mimic/filter tests PASSED.
+
 ### ✅ `[BL-115]` Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation
 - **Status:** Complete
 - **Priority:** 🔵 Medium

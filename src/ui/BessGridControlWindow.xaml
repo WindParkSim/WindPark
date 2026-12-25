@@ -124,6 +124,11 @@
                         <TextBlock Text="Select station auxiliary power during grid outages, or run Sequential Ramp-In after a blackout to stage plant export back onto the 138 kV POI without ramp-rate trips."
                                    FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="11" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                        <Border x:Name="WP_BESS_BLACKOUT_RECOVERY_BANNER" Visibility="{Binding DarkBlackoutRecoveryVisibility}"
+                                Background="#2A161A" BorderBrush="#F87171" BorderThickness="1" CornerRadius="3" Padding="9,6" Margin="0,0,0,8"
+                                debug:DebugTag.Info="[WP-BESS-BLACKOUT-RECOVERY-BANNER] Contextual Zero-Crew Dark-Blackout Recovery Guidance When Station Aux Bus Is De-Energized (AUX-403)">
+                            <TextBlock Text="{Binding DarkBlackoutRecoveryGuidance}" FontFamily="Consolas" FontSize="10.5" Foreground="#FECACA" TextWrapping="Wrap" />
+                        </Border>
                         <WrapPanel>
                             <Button x:Name="WP_BESS_AUX_GRID_BTN" Content="Aux: Grid Station Service" Command="{Binding SetAuxBusSourceCommand}" CommandParameter="GRID_STATION_SERVICE" IsEnabled="{Binding CanOperateSubstationAux}" Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:SOURCE:GRID_STATION_SERVICE" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AuxGridActionState}" Padding="10,5" Margin="0,0,8,4"
                                     debug:DebugTag.PlayerTip="Transfer the station auxiliary bus to 138 kV utility grid service and shut down the backup diesel generator"

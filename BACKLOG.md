@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `98` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `99` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -27,12 +27,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (26)
+## 📋 Planned (25)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
-| [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** | Deps: `BL-135` |
 | [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` |
 | [`BL-094`](docs/backlog/BL-094.md) | 🔵 Medium | Medium | **`SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)** | Deps: `BL-093`, `BL-135`, `BL-141` |
 | [`BL-107`](docs/backlog/BL-107.md) | 🔵 Medium | High | **Realistic HV Breaker Actuation Timing & Simultaneous Breaker-Close Surge / Out-of-Sync Consequences** | — |
@@ -64,6 +63,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-127`](docs/backlog/BL-127.md) | 🟠 High | Medium | **Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)** |
 | [`BL-139`](docs/backlog/BL-139.md) | 🟠 High | Medium | **Fix Plant Emergency Shutdown Steps 1-5 Premature Power Loss & UPS/ATS Handover Sequencing** |
 | [`BL-148`](docs/backlog/BL-148.md) | 🔵 Medium | Low | **Surgical Simulation & UI Hot-Path Optimizations (Turbine Sync Fast-Path, Mimic Health Map & Wake-Map Frozen Brushes)** |
 | [`BL-149`](docs/backlog/BL-149.md) | 🟠 High | Medium | **UI Collection Sync, Hidden-Tab Gating & Streaming Compact Save Serialization Optimization** |
@@ -88,9 +88,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-123`](docs/backlog/BL-123.md) | 🟠 High | Medium | **Plant & Grid Mimic 30 FPS Animation Engine Optimization & True Sustained-Speed Stress-Test Mode** |
 | [`BL-122`](docs/backlog/BL-122.md) | 🟠 High | Low | **UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing** |
 | [`BL-117`](docs/backlog/BL-117.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls** |
-| [`BL-116`](docs/backlog/BL-116.md) | 🔵 Medium | Medium | **Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics** |
 
-> **Archived History:** `98` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `99` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

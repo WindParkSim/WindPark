@@ -1627,6 +1627,42 @@
       "responderGroup": "EXTERNAL_CONTRACTOR",
       "jobActionType": "SERV",
       "allowedControllerKeys": [
+        "diesel-gen",
+        "station-aux"
+      ],
+      "requiresVehicleExit": false,
+      "stagingDelayMultiplier": 1.0,
+      "demobilizationBaseMinutes": 0
+    },
+    {
+      "templateId": "ec-diesel-gen-service",
+      "displayName": "OEM Diesel Generator Field Service & Jump-Start",
+      "resourceType": "EXTERNAL_CONTRACTOR",
+      "emergencyAgency": "NONE",
+      "emergencyRole": "NONE",
+      "mappedWorkType": "CORRECTIVE",
+      "mappedSubsystem": "MV_FEEDER_SUBSTATION",
+      "allowedLocationCategories": [
+        "ELECTRICAL_SYSTEM"
+      ],
+      "requiresLoto": false,
+      "baseCostUsd": 4200,
+      "normalPlanningHoursMin": 3,
+      "normalPlanningHoursMax": 8,
+      "emergencyStagingMin": 25,
+      "workDurationTicks": 90,
+      "description": "Dispatch an external OEM diesel service technician to jump-start a depleted 24 V starting battery, service fuel/oil systems, clear start-fault lockouts, and restore GEN-001 readiness with zero plant crews required.",
+      "workOrderTypeCode": "ELC",
+      "workOrderRoleCode": "DSLS",
+      "workOrderGroup": "Electrical & BESS Specialists",
+      "allowedTiers": [
+        "ASSET_LOCATION",
+        "CONTROLLER_SUBSYSTEM"
+      ],
+      "responderGroup": "EXTERNAL_CONTRACTOR",
+      "jobActionType": "SERV",
+      "allowedControllerKeys": [
+        "diesel-gen",
         "station-aux"
       ],
       "requiresVehicleExit": false,

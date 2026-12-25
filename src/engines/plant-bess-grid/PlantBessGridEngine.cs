@@ -470,7 +470,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 || (string.Equals(ev.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
                     && !(ev.Metadata is not null && ev.Metadata.TryGetValue("templateId", out var dTid)
                         && (dTid.StartsWith("pw-diesel-gen-", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(dTid, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))))));
+                            || string.Equals(dTid, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(dTid, "ec-diesel-gen-service", StringComparison.OrdinalIgnoreCase))))));
         bool xfmrDgaCreepTriggered = false;
 
         bool TryStartDieselGenerator(string contextLabel) =>
@@ -734,10 +735,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && !nextThermalLockout;
             bool isGenLocalBlackStartBreakerClose = cmd.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET
                 && string.Equals(cmd.TargetEntityId, "GEN-001", StringComparison.OrdinalIgnoreCase);
-            bool isSubGridEnergizeLotoRemove = cmd.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO
-                && string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
-                && !nextUtilityBlackout
-                && !plantEmergencyActive;
             bool isSubGridEnergizeBreakerClose = cmd.CommandType == CommandType.RESTORE_ELECTRICAL_ASSET
                 && string.Equals(cmd.TargetEntityId, "SUB-001", StringComparison.OrdinalIgnoreCase)
                 && !nextUtilityBlackout
@@ -745,15 +742,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             bool isBessLocalBlackStartMode = cmd.CommandType == CommandType.SET_BESS_PCS_MODE
                 && cmd.Payload.TryGetValue("mode", out string? blkMode)
                 && string.Equals(blkMode, nameof(BessPcsMode.ISLANDED_BLACK_START), StringComparison.OrdinalIgnoreCase);
+            // Virtual SCADA Electrical LOTO set/remove is allowed at 0 V control power (BL-127 / BL-133)
+            // so operators can never permanently soft-lock GEN-001, BES-001, or SUB-001 during dark blackout.
+            bool isVirtualLotoCommand = cmd.CommandType is CommandType.REMOVE_ELECTRICAL_LOTO or CommandType.ENGAGE_ELECTRICAL_LOTO;
 
             if (auxBusSource == AuxBusSource.DE_ENERGIZED
                 && cmd.Issuer != CommandIssuer.DEBUG_TOOLS
                 && cmd.CommandType != CommandType.SET_AUX_BLACK_START_SOURCE
                 && cmd.CommandType != CommandType.PLANT_EMERGENCY_STOP
                 && cmd.CommandType != CommandType.RESET_PLANT_EMERGENCY
+                && !isVirtualLotoCommand
                 && !isBessLocalBlackStartBreakerClose
                 && !isGenLocalBlackStartBreakerClose
-                && !isSubGridEnergizeLotoRemove
                 && !isSubGridEnergizeBreakerClose
                 && !isBessLocalBlackStartMode)
             {

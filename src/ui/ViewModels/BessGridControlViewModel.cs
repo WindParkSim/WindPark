@@ -95,6 +95,8 @@ public sealed class BessGridControlViewModel : ObservableBase
     private string _switchyardEmptyTitle = string.Empty;
     private string _switchyardEmptyMessage = string.Empty;
     private Visibility _bessRacksEmptyVisibility = Visibility.Collapsed;
+    private Visibility _darkBlackoutRecoveryVisibility = Visibility.Collapsed;
+    private string _darkBlackoutRecoveryGuidance = string.Empty;
 
     public BessGridControlViewModel(ISimulationSessionHost session)
     {
@@ -263,6 +265,18 @@ public sealed class BessGridControlViewModel : ObservableBase
     {
         get => _bessRacksEmptyVisibility;
         private set => SetProperty(ref _bessRacksEmptyVisibility, value);
+    }
+
+    public Visibility DarkBlackoutRecoveryVisibility
+    {
+        get => _darkBlackoutRecoveryVisibility;
+        private set => SetProperty(ref _darkBlackoutRecoveryVisibility, value);
+    }
+
+    public string DarkBlackoutRecoveryGuidance
+    {
+        get => _darkBlackoutRecoveryGuidance;
+        private set => SetProperty(ref _darkBlackoutRecoveryGuidance, value);
     }
 
     public ActionButtonLifecycleState AutoArbitrageEnableActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
@@ -448,6 +462,38 @@ public sealed class BessGridControlViewModel : ObservableBase
             $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync ΔHz: {tel.PoiSyncDeltaHz:F2}";
         BlackStartBrush = (plant.UtilityBlackoutActive || isStationBlackout) ? CriticalBrush : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush);
 
+        if (hasSubstation && isStationBlackout)
+        {
+            var genForGuidance = (plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>())
+                .FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
+            DarkBlackoutRecoveryVisibility = Visibility.Visible;
+            if (genForGuidance?.LotoLocked == true)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Remove Electrical LOTO on GEN-001 below, close the GEN-001 breaker, then select Aux: Backup Diesel Gen to re-energize the station auxiliary bus.";
+            }
+            else if (genForGuidance is { BreakerClosed: false })
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Close the GEN-001 breaker below, then select Aux: Backup Diesel Gen (or close BES-001 if SoC > 10% and select Aux: BESS Islanded PCS) to restore SCADA switching.";
+            }
+            else if (plant.DieselFuelReservePct <= 0.5)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 fuel tank is empty. Dispatch External Contractor Bulk Diesel Fuel Delivery (0 plant crews required) to refuel and restore station aux power.";
+            }
+            else if (plant.DieselFailedToStartLocked || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV)
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 start lockout or low 24 V starting battery active. Dispatch OEM Diesel Generator Field Service & Jump-Start (External Contractor, 0 plant crews required) or Plant Crew Diesel Service.";
+            }
+            else
+            {
+                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Select Aux: Backup Diesel Gen (GEN-001 ready) or Aux: BESS Islanded PCS (if SoC > 10%) to re-energize the station auxiliary bus.";
+            }
+        }
+        else
+        {
+            DarkBlackoutRecoveryVisibility = Visibility.Collapsed;
+            DarkBlackoutRecoveryGuidance = string.Empty;
+        }
+
         OnPropertyChanged(nameof(BessHeadlineSummary));
         OnPropertyChanged(nameof(BessThermalSafetySummary));
         OnPropertyChanged(nameof(BessThermalBrush));
@@ -582,9 +628,8 @@ public sealed class BessGridControlViewModel : ObservableBase
             bool lotoRejected = lotoRejectReceipt is not null;
             if (_pendingLotoTargets.TryGetValue(a.AssetId, out var pl))
             {
-                bool blocked = (snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED
-                        && !(canLocalSubGridEnergize && !pl.TargetLocked))
-                    || (pl.TargetLocked && a.BreakerClosed);
+                // Virtual SCADA LOTO set/remove is permitted at 0 V control power (BL-127 / BL-133).
+                bool blocked = pl.TargetLocked && (a.BreakerClosed || isGenRunning);
                 bool settledOnLaterTick = snapshot.Tick > pl.IssuedTick
                     && !_session.ActionButtons.TryGetPendingByMutex(lotoMutex, out _);
                 if (a.LotoLocked == pl.TargetLocked)

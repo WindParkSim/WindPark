@@ -375,6 +375,103 @@ public sealed class BessGridControlViewModelTests
         Assert.False(bessVm.CanEnableAutoPlantBalance);
     }
 
+    [Fact]
+    public void DarkBlackoutAux403_AllAssetsLoto_ShowsRecoveryGuidance_AndKeepsGen001LotoAndBreakerControlsActionable()
+    {
+        var session = new StubBessSessionHost();
+        var allOpenLoto = new List<ElectricalAssetState>
+        {
+            new("SUB-001", "Central Switchyard & Main Substation", "34.5 kV → 138 kV", "POI Main HV Breaker", BreakerClosed: false, LotoLocked: true),
+            new("BES-001", "BESS Battery Storage Yard", "34.5 kV / 1500V DC", "BESS PCS & LFP Racks", BreakerClosed: false, LotoLocked: true),
+            new("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true),
+            new("FDR-001", "MV Collector Feeder A", "34.5 kV AC", "FDR-001", BreakerClosed: false, LotoLocked: true)
+        };
+        var baseBlackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 20,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 20,
+                SubstationTier = 1,
+                UtilityBlackoutActive = true,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UpsChargePct = 0.0,
+                DieselFuelReservePct = 80.0,
+                DieselStarterBatteryVoltageV = 26.4,
+                DieselFailedToStartLocked = false,
+                ElectricalAssets = allOpenLoto
+            }
+        };
+
+        // 1. All assets open & LOTO locked at 0 V: banner visible and directs removing LOTO on GEN-001.
+        session.SetSnapshot(baseBlackoutSnap);
+        var vm = new BessGridControlViewModel(session);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.DarkBlackoutRecoveryVisibility);
+        Assert.Contains("Remove Electrical LOTO on GEN-001", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+
+        var genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
+        Assert.True(genRow.CanToggleLoto);
+        Assert.Equal("Remove LOTO", genRow.LotoButtonLabel);
+        Assert.False(genRow.CanToggleBreaker);
+
+        // Execute Remove LOTO -> submits REMOVE_ELECTRICAL_LOTO and enters pending REMOVING LOTO... state without false blackout reject.
+        vm.ToggleElectricalLotoCommand.Execute("GEN-001");
+        Assert.Contains(session.Commands, c => c.CommandType == CommandType.REMOVE_ELECTRICAL_LOTO && c.TargetEntityId == "GEN-001");
+        Assert.Equal("REMOVING LOTO...", vm.Feeders.Single(f => f.AssetId == "GEN-001").StatusBadge);
+
+        // 2. GEN-001 LOTO removed (still open at 0 V): breaker close becomes enabled and guidance shifts to closing GEN-001.
+        var genUnlockedAssets = allOpenLoto
+            .Select(a => a.AssetId == "GEN-001" ? a with { LotoLocked = false } : a)
+            .ToList();
+        var genUnlockedSnap = baseBlackoutSnap with
+        {
+            Tick = 21,
+            PlantBessGrid = baseBlackoutSnap.PlantBessGrid with
+            {
+                Tick = 21,
+                ElectricalAssets = genUnlockedAssets
+            }
+        };
+        session.SetSnapshot(genUnlockedSnap);
+        vm.RefreshFromSnapshot(genUnlockedSnap);
+        genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
+        Assert.True(genRow.CanToggleBreaker);
+        Assert.Contains("Close the GEN-001 breaker", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+
+        // 3. GEN-001 closed with empty fuel -> guidance directs External Contractor Bulk Diesel Fuel Delivery (0 plant crews).
+        var genClosedAssets = genUnlockedAssets
+            .Select(a => a.AssetId == "GEN-001" ? a with { BreakerClosed = true } : a)
+            .ToList();
+        vm.RefreshFromSnapshot(genUnlockedSnap with
+        {
+            Tick = 22,
+            PlantBessGrid = genUnlockedSnap.PlantBessGrid with
+            {
+                Tick = 22,
+                DieselFuelReservePct = 0.0,
+                ElectricalAssets = genClosedAssets
+            }
+        });
+        Assert.Contains("Bulk Diesel Fuel Delivery", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0 plant crews", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+
+        // 4. GEN-001 closed with fuel but start lockout / depleted 24 V battery -> directs OEM Diesel Generator Field Service (0 plant crews).
+        vm.RefreshFromSnapshot(genUnlockedSnap with
+        {
+            Tick = 23,
+            PlantBessGrid = genUnlockedSnap.PlantBessGrid with
+            {
+                Tick = 23,
+                DieselFuelReservePct = 80.0,
+                DieselStarterBatteryVoltageV = 19.5,
+                DieselFailedToStartLocked = true,
+                ElectricalAssets = genClosedAssets
+            }
+        });
+        Assert.Contains("OEM Diesel Generator Field Service", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0 plant crews", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
@@ -384,6 +481,8 @@ public sealed class BessGridControlViewModelTests
         public string? ActiveSaveSlotId => "slot-1";
         public bool DebugUiEnabled => false;
         public ScadaSnapshot CurrentSnapshot { get; private set; } = CreateSnapshot();
+
+        public void SetSnapshot(ScadaSnapshot snapshot) => CurrentSnapshot = snapshot;
 
         public void SetPlantEmergency(bool active, PlantEmergencyPhase phase)
         {
