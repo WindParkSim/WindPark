@@ -1,0 +1,227 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Debug;
+using WindPark.UI.Helpers;
+using WindPark.UI.Theme;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+[Collection("WpfUi")]
+public sealed class FlatHmiStage1And2Tests
+{
+    private static SimulationSessionHost CreateLiveSession(bool debugUi = false)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+        var orch = new SimulationOrchestrator(42042UL, 1, world, [], enforceWallClockWatchdog: false);
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, debugUiEnabled: debugUi);
+    }
+
+    private static List<EventEnvelope> CreateSampleAlarms(long tick, string turbineId) =>
+    [
+        new("s2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "THRM-201",
+            "Main Step-Up Transformer T1 top-oil temperature exceeded 90.0 C high threshold (91.4 C).",
+            new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = "SUB-001-RTU-XFMR",
+                ["sensorId"] = "SUB-001-XFMR-OIL",
+                ["readingDisplay"] = "91.4 C (crit >= 90.0)"
+            }),
+        new("s2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
+            AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BESS-101",
+            "BESS Rack 3 thermal delta +6.8 C above fleet mean during discharge."),
+        new("s2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
+            "Regional ISO advisory active: peak demand forecast +12 MW."),
+        new("s2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
+            "Lock-Out / Tag-Out permit verified prior to scheduled inspection.",
+            new Dictionary<string, string> { ["isLoto"] = "true" }),
+        new("s2-info", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "WO_DISPATCHED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-100",
+            "Preventive maintenance work order queued for Crew A.")
+    ];
+
+    [Fact]
+    public void MenuBar_HasEightTopMenus_ClockHidesTickOutsideDebug_AndThemePersists()
+    {
+        string tempSettings = Path.Combine(Path.GetTempPath(), $"wp-theme-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new UserSettingsStore(tempSettings);
+            var doc = store.Load();
+            Assert.Equal(UiThemeMode.GraphiteDark, doc.Appearance.Theme);
+            doc.Appearance.Theme = UiThemeMode.WinCcLight;
+            store.Save(doc);
+            Assert.Equal(UiThemeMode.WinCcLight, store.Load().Appearance.Theme);
+
+            WpfTestStaRunner.Run(() =>
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true, settingsStore: store);
+                var session = CreateLiveSession(debugUi: false);
+                var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+                {
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Width = 1540,
+                    Height = 880,
+                    Left = -10000,
+                    Top = -10000,
+                    ShowInTaskbar = false
+                };
+
+                try
+                {
+                    win.Show();
+                    win.UpdateLayout();
+
+                    var menu = Assert.IsType<Menu>(win.FindName("WP_TOP_MENUBAR"));
+                    var headers = menu.Items.OfType<MenuItem>().Select(m => m.Header?.ToString() ?? string.Empty).ToArray();
+                    Assert.Equal(["_File", "_View", "_Plant", "_Operations", "_Turbines", "_Systems", "_Alarms", "_Help"], headers);
+
+                    // BL-150 clinical clock format
+                    var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                    Assert.DoesNotContain("(T+", vm.TickDisplay, StringComparison.Ordinal);
+                    vm.SetDebugModeEnabled(true);
+                    Assert.Contains("(T+", vm.TickDisplay, StringComparison.Ordinal);
+                    vm.SetDebugModeEnabled(false);
+                    Assert.DoesNotContain("(T+", vm.TickDisplay, StringComparison.Ordinal);
+
+                    // BL-090 contextual hint fallback
+                    string originalStatus = vm.LastCommandStatus;
+                    vm.SetContextualHint("Open Dispatch & CMMS Ticketing");
+                    Assert.Equal("Open Dispatch & CMMS Ticketing", vm.FooterStatusOrHintDisplay);
+                    vm.SetContextualHint(null);
+                    Assert.Equal(originalStatus, vm.FooterStatusOrHintDisplay);
+
+                    // Theme switch updates ViewModel checked flags & palette
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    Assert.True(vm.ThemeLightChecked);
+                    Assert.False(vm.ThemeDarkChecked);
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    Assert.True(vm.ThemeDarkChecked);
+                    Assert.False(vm.ThemeLightChecked);
+                }
+                finally
+                {
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                    win.Close();
+                    session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+            });
+        }
+        finally
+        {
+            if (File.Exists(tempSettings)) File.Delete(tempSettings);
+        }
+    }
+
+    [Fact]
+    public void StatusBarHintTracker_PrioritizesDisabledInterlock_AndResolvesPlayerTip()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var btn = new Button { IsEnabled = true, ToolTip = "Fallback tip" };
+            DebugTag.SetPlayerTip(btn, "Player operational tip");
+            Assert.Equal("Player operational tip", StatusBarHintTracker.ResolveHintFromElement(btn));
+
+            btn.IsEnabled = false;
+            btn.ToolTip = "Locked out: clear LOTO first.";
+            Assert.Equal("Locked out: clear LOTO first.", StatusBarHintTracker.ResolveHintFromElement(btn));
+
+            var rawTag = new Button { ToolTip = "[WP-TEST-BTN] internal tag" };
+            Assert.Null(StatusBarHintTracker.ResolveHintFromElement(rawTag));
+        });
+    }
+
+    [Fact]
+    public void Stage2_PinnedDispatchAndEmergencyDeck_VisibleWithoutOverlap_AndCapturesDarkAndLight()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE2_CAPTURE_DIR");
+
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession(debugUi: false);
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1540,
+                Height = 880
+            };
+
+            try
+            {
+                var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                var baseSnap = session.CurrentSnapshot;
+                string uid = baseSnap.TurbineFleet.Turbines[0].TurbineId;
+                var richSnap = baseSnap with { ActiveAlarms = CreateSampleAlarms(baseSnap.Tick, uid) };
+                vm.ApplySnapshot(richSnap);
+                Assert.Equal(5, vm.ActiveAlarms.Count);
+                Assert.Equal(1, vm.CritAlarmCount);
+                Assert.Equal(1, vm.WarnAlarmCount);
+                Assert.Equal(1, vm.AdvAlarmCount);
+                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(1, vm.LotoAlarmCount);
+                vm.SelectedAlarm = vm.ActiveAlarms[0];
+
+                void AssertPinnedDeckBounds(string label)
+                {
+                    var detailCard = Assert.IsType<Border>(win.FindName("WP_DETAIL_CARD"));
+                    var dispatchDeck = Assert.IsType<Border>(win.FindName("WP_WO_DISPATCH_CARD"));
+                    var dispatchBtn = Assert.IsType<Button>(win.FindName("WP_WO_DISPATCH_BTN"));
+                    var emg911Btn = Assert.IsType<Button>(win.FindName("WP_WO_EMERGENCY_911_BTN"));
+                    var plantEmgBtn = Assert.IsType<Button>(win.FindName("WP_ACT_PLANT_EMERGENCY"));
+
+                    var deckBottom = dispatchDeck.TransformToAncestor(detailCard).Transform(new Point(0, dispatchDeck.ActualHeight)).Y;
+                    Assert.True(deckBottom <= detailCard.ActualHeight + 1.0, $"[{label}] Dispatch deck clipped past bottom of WP_DETAIL_CARD.");
+                    Assert.True(dispatchBtn.ActualHeight >= 26.0, $"[{label}] Dispatch button too short.");
+                    Assert.True(emg911Btn.ActualHeight >= 26.0, $"[{label}] 911 button too short.");
+                    Assert.True(plantEmgBtn.ActualHeight >= 26.0, $"[{label}] Plant Emergency button too short.");
+
+                    var emg911Right = emg911Btn.TransformToAncestor(dispatchDeck).Transform(new Point(emg911Btn.ActualWidth, 0)).X;
+                    var plantEmgLeft = plantEmgBtn.TransformToAncestor(dispatchDeck).Transform(new Point(0, 0)).X;
+                    Assert.True(emg911Right <= plantEmgLeft + 0.5, $"[{label}] 911 and Plant Emergency buttons overlap.");
+                }
+
+                string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);
+
+                // 1540x880 Graphite Dark
+                var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("stage2-mainwindow-dark.png"));
+                WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, "Stage 2 MainWindow Graphite Dark");
+                AssertPinnedDeckBounds("1540x880 Dark");
+
+                // 1540x880 WinCC Light
+                ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                var rtbLight = WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("stage2-mainwindow-light.png"));
+                WpfVisualCaptureHelper.AssertLightScadaSurface(rtbLight, "Stage 2 MainWindow WinCC Light", minLightPixelRatio: 0.25);
+                AssertPinnedDeckBounds("1540x880 Light");
+
+                // 1260x720 minimum window size check
+                win.Width = 1260;
+                win.Height = 720;
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("stage2-mainwindow-1260x720-dark.png"));
+                AssertPinnedDeckBounds("1260x720 Dark");
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+}

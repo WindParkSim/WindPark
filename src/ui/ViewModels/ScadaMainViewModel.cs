@@ -710,6 +710,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private static readonly Thickness SpeedDefaultThickness = new(1);
     private static readonly Thickness SpeedActiveThickness = new(2);
     private bool _debugModeEnabled;
+    private readonly System.Windows.Threading.Dispatcher? _createdDispatcher = System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread);
     private string? _contextualHintText;
     private int _critAlarmCount;
     private int _warnAlarmCount;
@@ -1311,6 +1312,14 @@ public sealed partial class ScadaMainViewModel : ObservableBase
 
     private void OnThemeChanged(UiThemeMode _)
     {
+        if (_createdDispatcher is not null && !_createdDispatcher.CheckAccess())
+        {
+            if (ReferenceEquals(_createdDispatcher, Application.Current?.Dispatcher))
+            {
+                _createdDispatcher.BeginInvoke(RefreshThemeProperties);
+            }
+            return;
+        }
         RefreshThemeProperties();
     }
 
@@ -1323,9 +1332,14 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         RefreshAudioButtonStates();
         if (_lastAppliedSnapshot is not null)
         {
-            // Force active alarms to rebuild with the new theme's ScadaAlarmPalette.
+            // Preserve the operator's currently selected alarm across theme-palette rebuilds.
+            string? prevSelectedAlarmId = _selectedAlarmId;
             ActiveAlarms.Clear();
             ApplySnapshot(_lastAppliedSnapshot);
+            if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
+            {
+                SelectedAlarm = ActiveAlarms.FirstOrDefault(a => string.Equals(a.EventId, prevSelectedAlarmId, StringComparison.OrdinalIgnoreCase));
+            }
         }
     }
     public string SelectedTurbineClueSummary { get => _selectedTurbineClueSummary; private set => SetProperty(ref _selectedTurbineClueSummary, value); }

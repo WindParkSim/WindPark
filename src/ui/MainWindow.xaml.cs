@@ -308,10 +308,6 @@ public partial class MainWindow : Window
                 break;
 
             case UiWalkthroughCatalog.ActionShowDispatchTab:
-                if (!WP_OPS_TAB_DISPATCH.IsSelected)
-                {
-                    WP_OPS_TABS_CONTROL.SelectedItem = WP_OPS_TAB_DISPATCH;
-                }
                 UpdateLayout();
                 break;
         }
@@ -442,7 +438,6 @@ public partial class MainWindow : Window
         SiteWakeCanvas.Children.Clear();
         HistorianSparkCanvas.Children.Clear();
         WP_POWER_BALANCE_CANVAS?.Children.Clear();
-        WP_MARKET_PRICE_CANVAS?.Children.Clear();
 
         DimBootElement(WP_TABS_CARD, 0.22);
         DimBootElement(WP_PLANT_STATS_CARD, 0.16);
@@ -451,11 +446,9 @@ public partial class MainWindow : Window
         DimBootElement(WP_PLANT_STAT_CASH, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_BALANCE, BootStandbyDimOpacity);
         DimBootElement(WP_PLANT_STAT_MARKET, BootStandbyDimOpacity);
-        DimBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, BootStandbyDimOpacity);
         DimBootElement(WP_GLOBAL_ACTIONS_CARD, BootStandbyDimOpacity);
-        DimBootElement(WP_OPS_TABS_CARD, BootStandbyDimOpacity);
+        DimBootElement(WP_SYS_SWITCHYARD_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_WO_DISPATCH_CARD, BootStandbyDimOpacity);
-        DimBootElement(WP_SYS_GRID_BESS_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_DETAIL_HEADER_BLOCK, BootStandbyDimOpacity);
         DimBootElement(WP_DETAIL_EMPTY_FLEET_CARD, BootStandbyDimOpacity);
         DimBootElement(WP_MAP_CARD, 0.14);
@@ -497,11 +490,9 @@ public partial class MainWindow : Window
             WP_PLANT_STAT_CASH,
             WP_PLANT_STAT_BALANCE,
             WP_PLANT_STAT_MARKET,
-            WP_PLANT_STAT_SWITCHYARD_BAR,
             WP_GLOBAL_ACTIONS_CARD,
-            WP_OPS_TABS_CARD,
+            WP_SYS_SWITCHYARD_CARD,
             WP_WO_DISPATCH_CARD,
-            WP_SYS_GRID_BESS_CARD,
             WP_DETAIL_HEADER_BLOCK,
             WP_DETAIL_EMPTY_FLEET_CARD,
             WP_MAP_CARD
@@ -560,17 +551,15 @@ public partial class MainWindow : Window
         }
         if (step.OverviewSubStep >= 3)
         {
-            RevealBootElement(WP_PLANT_STAT_SWITCHYARD_BAR, 150);
             RevealBootElement(WP_GLOBAL_ACTIONS_CARD, 160);
         }
         if (step.OverviewSubStep >= 4)
         {
-            RevealBootElement(WP_OPS_TABS_CARD, 160);
             RevealBootElement(WP_WO_DISPATCH_CARD, 160);
         }
         if (step.OverviewSubStep >= 5)
         {
-            RevealBootElement(WP_SYS_GRID_BESS_CARD, 160);
+            RevealBootElement(WP_SYS_SWITCHYARD_CARD, 160);
         }
 
         // Stage 4: Selected Turbine Details panel comes alive.
@@ -1982,7 +1971,6 @@ public partial class MainWindow : Window
             {
                 PlantDiagramCanvas?.Children.Clear();
                 WP_POWER_BALANCE_CANVAS?.Children.Clear();
-                WP_MARKET_PRICE_CANVAS?.Children.Clear();
             }
             return;
         }
@@ -2015,22 +2003,6 @@ public partial class MainWindow : Window
         {
             var balance = _viewModel.LatestPowerBalance ?? PlantOverviewMetricsCalculator.ComputePowerBalance(_latestSnapshot);
             PlantOverviewVisualRenderer.RenderPowerBalance(WP_POWER_BALANCE_CANVAS, balance);
-        }
-
-        if (WP_MARKET_PRICE_CANVAS is not null && WP_MARKET_PRICE_CANVAS.IsVisible)
-        {
-            var hist = _latestSnapshot.RecentHistorian;
-            var prices = hist is { Count: > 0 }
-                ? hist.Select(static s => s.SpotPriceUsdPerMwh).ToList()
-                : new List<double> { _latestSnapshot.PlantBessGrid.SpotPriceUsdPerMwh };
-            var priceInfo = _viewModel.LatestMarketPrice ?? PlantOverviewMetricsCalculator.ComputeMarketPrice(_latestSnapshot);
-            Color posColor = priceInfo.Tier switch
-            {
-                MarketPriceTier.LOW or MarketPriceTier.HIGH => Color.FromRgb(245, 158, 11),
-                MarketPriceTier.GRID_OFFLINE => Color.FromRgb(100, 116, 139),
-                _ => Color.FromRgb(45, 212, 191)
-            };
-            PlantOverviewVisualRenderer.RenderSplitPriceChart(WP_MARKET_PRICE_CANVAS, prices, posColor, compactMode: true);
         }
     }
 

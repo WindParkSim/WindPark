@@ -154,18 +154,14 @@ public sealed class SwitchyardBessRedesignVisualTests
                     gf.Close();
                 }
 
-                    // 08 & 09: MainWindow 3-tab right-rail (Switchyard & BESS tabs)
+                    // 08: MainWindow flattened Switchyard band & pinned Dispatch/Emergency deck
                     var mainWin = new MainWindow(fullSession);
                     try
                     {
-                        var opsTabs = Assert.IsType<TabControl>(mainWin.FindName("WP_OPS_TABS_CONTROL"));
-                        opsTabs.SelectedIndex = 1; // Switchyard tab
+                        Assert.NotNull(mainWin.FindName("WP_SYS_SWITCHYARD_CARD"));
+                        Assert.NotNull(mainWin.FindName("WP_WO_DISPATCH_CARD"));
                         var rtb08 = WpfVisualCaptureHelper.ShowAndCaptureWindow(mainWin, Out(captureDir, "08-mainwindow-right-rail-switchyard.png"));
-                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard Tab");
-
-                        opsTabs.SelectedIndex = 2; // BESS tab
-                        var rtb09 = WpfVisualCaptureHelper.CaptureRenderedWindow(mainWin, Out(captureDir, "09-mainwindow-right-rail-bess.png"));
-                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb09, "09 MainWindow BESS Tab");
+                        WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb08, "08 MainWindow Switchyard & Pinned Dispatch Deck");
                     }
                     finally
                     {

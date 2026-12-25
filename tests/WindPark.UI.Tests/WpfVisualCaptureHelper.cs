@@ -121,4 +121,34 @@ internal static class WpfVisualCaptureHelper
             ratio < maxBrightWhiteRatio,
             $"[{surfaceLabel}] Rendered bright-white pixel ratio {ratio:P2} exceeded dark-SCADA threshold {maxBrightWhiteRatio:P2} (likely unstyled DataGrid RowBackground, Aero2 disabled Button, or CheckBox).");
     }
+
+    public static double ComputeLightPixelRatio(RenderTargetBitmap rtb)
+    {
+        int w = rtb.PixelWidth;
+        int h = rtb.PixelHeight;
+        int stride = w * 4;
+        byte[] pixels = new byte[h * stride];
+        rtb.CopyPixels(pixels, stride, 0);
+        int lightCount = 0;
+        int total = w * h;
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            byte b = pixels[i];
+            byte g = pixels[i + 1];
+            byte r = pixels[i + 2];
+            if (r > 195 && g > 195 && b > 195)
+            {
+                lightCount++;
+            }
+        }
+        return total == 0 ? 0.0 : (double)lightCount / total;
+    }
+
+    public static void AssertLightScadaSurface(RenderTargetBitmap rtb, string surfaceLabel, double minLightPixelRatio = 0.25)
+    {
+        double ratio = ComputeLightPixelRatio(rtb);
+        Assert.True(
+            ratio >= minLightPixelRatio,
+            $"[{surfaceLabel}] Rendered light pixel ratio {ratio:P2} fell below WinCC Light threshold {minLightPixelRatio:P2}.");
+    }
 }
