@@ -116,7 +116,16 @@ public sealed class DieselGenBreakerAndLotoTests
             blackoutEvents.AddRange(r.EmittedEvents);
         }
         Assert.Contains(blackoutEvents, e => e.AlarmCode == "AUX-204");
+        Assert.Equal(AuxBusSource.UPS_BATTERY, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.True(orch.CurrentState.PlantBessGrid.UpsChargePct > 80.0, $"Expected healthy UPS to continue riding through while GEN-001 is in LOTO, got {orch.CurrentState.PlantBessGrid.UpsChargePct:F1}%.");
+
+        // Continuing through natural UPS depletion (18%/hr) transitions to DE_ENERGIZED once battery hits 0%
+        for (int i = 0; i < 360 && orch.CurrentState.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED; i++)
+        {
+            await orch.StepTickAsync();
+        }
         Assert.Equal(AuxBusSource.DE_ENERGIZED, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.True(orch.CurrentState.PlantBessGrid.UpsChargePct <= 0.1, $"Expected UPS depleted (<= 0.1%), got {orch.CurrentState.PlantBessGrid.UpsChargePct:F2}%.");
 
         // 3. Running diesel: LOTO rejected while breaker closed; opening GEN-001 shuts down running diesel cleanly
         await using var runOrch = CreateScenario(auxBusSource: AuxBusSource.BACKUP_DIESEL_GENERATOR, minutesPerTick: 1);

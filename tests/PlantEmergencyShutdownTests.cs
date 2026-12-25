@@ -453,15 +453,26 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, step1.WorldState.PlantBessGrid.AuxBusSource);
 
         bool sawUps = false;
+        var events = new List<EventEnvelope>();
         for (int i = 0; i < 40; i++)
         {
             var r = await orch.StepTickAsync();
+            events.AddRange(r.EmittedEvents);
             if (r.WorldState.PlantBessGrid.AuxBusSource == AuxBusSource.UPS_BATTERY) sawUps = true;
-            if (r.WorldState.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED) break;
         }
 
         Assert.True(sawUps, "Opening SUB-001 on Step 6 must naturally transition aux bus to 125 V UPS before ATS attempts diesel start.");
+        Assert.Contains(events, e => e.AlarmCode == "AUX-401");
+        Assert.Equal(AuxBusSource.UPS_BATTERY, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.True(orch.CurrentState.PlantBessGrid.UpsChargePct > 80.0, $"Expected healthy UPS to continue riding through unfueled diesel failure, got {orch.CurrentState.PlantBessGrid.UpsChargePct:F2}%.");
+
+        // Continuing through natural UPS depletion (18%/hr) transitions to DE_ENERGIZED at <= 0.1%
+        for (int i = 0; i < 360 && orch.CurrentState.PlantBessGrid.AuxBusSource != AuxBusSource.DE_ENERGIZED; i++)
+        {
+            await orch.StepTickAsync();
+        }
         Assert.Equal(AuxBusSource.DE_ENERGIZED, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.True(orch.CurrentState.PlantBessGrid.UpsChargePct <= 0.1, $"Expected UPS depleted (<= 0.1%), got {orch.CurrentState.PlantBessGrid.UpsChargePct:F2}%.");
     }
 
     [Fact]

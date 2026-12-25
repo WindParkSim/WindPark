@@ -742,7 +742,13 @@ public sealed partial class PlantBessGridEngine
                     if (gridIn) { auxBusSource = AuxBusSource.GRID_STATION_SERVICE; nextAtsBusV = 480.0; }
                     else if (genIn) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
                     else if (bessIn) { auxBusSource = AuxBusSource.BESS_ISLANDED_PCS; nextAtsBusV = 480.0; }
-                    else if (upsIn) { auxBusSource = AuxBusSource.UPS_BATTERY; nextAtsBusV = 125.0; }
+                    else if (upsIn)
+                    {
+                        auxBusSource = AuxBusSource.UPS_BATTERY;
+                        nextAtsBusV = 125.0;
+                        nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                        justEnteredUpsThisTick = true;
+                    }
                 }
                 emitted.Add(new EventEnvelope(
                     EventId: $"elec-restored-{asset.AssetId}-t{tick}",

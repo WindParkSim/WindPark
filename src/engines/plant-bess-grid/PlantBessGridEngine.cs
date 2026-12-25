@@ -498,11 +498,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 nextDieselAtsStartDelayTicks = 0;
                 nextDieselSpoolUpTicks = 0;
                 nextAtsBusV = 0.0;
-                if (IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct))
-                {
-                    nextUpsChargePct = 0.0;
-                    nextUpsOutputV = 0.0;
-                }
                 bool anyAuxAssetBuilt = nextSubstationTier >= 1 || nextIsAtsBuilt || nextIsUpsBuilt || nextIsDieselBuilt;
                 if (anyAuxAssetBuilt)
                 {
@@ -1256,7 +1251,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                             if (gridFeedAvail) { auxBusSource = AuxBusSource.GRID_STATION_SERVICE; nextAtsBusV = 480.0; }
                             else if (dieselFeedAvail) { auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR; nextAtsBusV = 480.0; }
                             else if (bessFeedAvail) { auxBusSource = AuxBusSource.BESS_ISLANDED_PCS; nextAtsBusV = 480.0; }
-                            else if (upsFeedAvail) { auxBusSource = AuxBusSource.UPS_BATTERY; nextAtsBusV = 125.0; justEnteredUpsThisTick = true; }
+                            else if (upsFeedAvail)
+                            {
+                                auxBusSource = AuxBusSource.UPS_BATTERY;
+                                nextAtsBusV = 125.0;
+                                nextDieselAtsStartDelayTicks = DispatchPricingPolicy.DieselAtsStartDelayMinutes;
+                                justEnteredUpsThisTick = true;
+                            }
                         }
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, "ATS-001 transfer mode set to AUTO."));
                     }
@@ -2698,7 +2699,11 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             {
                 TriggerStationBlackoutLockout("station 125 V UPS battery depleted or isolated before backup power synchronized");
             }
-            else if (!justEnteredUpsThisTick && nextDieselSpoolUpTicks == 0 && nextAtsMode == AtsTransferMode.AUTO && nextIsDieselBuilt)
+            else if (!justEnteredUpsThisTick
+                && nextDieselSpoolUpTicks == 0
+                && nextDieselAtsStartDelayTicks > 0
+                && nextAtsMode == AtsTransferMode.AUTO
+                && nextIsDieselBuilt)
             {
                 nextDieselAtsStartDelayTicks = Math.Max(0, nextDieselAtsStartDelayTicks - Math.Max(1, input.SimulatedMinutesPerTick));
                 if (nextDieselAtsStartDelayTicks <= 0)
@@ -2725,10 +2730,6 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                                 ["sensorId"] = "GEN-001-DSL-RUN",
                                 ["sensorSource"] = "Substation Aux RTU (SUB-001-RTU-AUX)"
                             }));
-                    }
-                    else
-                    {
-                        TriggerStationBlackoutLockout("backup diesel unavailable on ATS transfer");
                     }
                 }
             }

@@ -421,4 +421,98 @@ public sealed class UpsAndBuildableAuxTests
         Assert.DoesNotContain(tickOut.EmittedEvents, static e =>
             e.AlarmCode is "BESS-201" or "BESS-301" or "BESS-401" or "FIRE-402");
     }
+
+    [Fact]
+    public async Task NevadaGreenfield_ClosingUpsAndAtsWithUnfueledDiesel_Keeps125VControlPowerAndAllowsClosingSubstation()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 8.5);
+        var builtWorld = baseWorld with
+        {
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                SubstationTier = 1,
+                BessCapacityMwh = 0.0,
+                IsUpsBuilt = true,
+                IsAtsBuilt = true,
+                IsDieselBuilt = true,
+                UpsChargePct = 42.0,
+                UpsOperatingMode = AuxUnitOperatingMode.IDLE_OFF,
+                UpsOutputVoltageV = 0.0,
+                AtsTransferMode = AtsTransferMode.AUTO,
+                AtsBusVoltageV = 0.0,
+                DieselFuelReservePct = 0.0,
+                DieselOperatingMode = AuxUnitOperatingMode.IDLE_OFF,
+                DieselOutputVoltageV = 0.0,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UtilityBlackoutActive = false,
+                ElectricalAssets =
+                [
+                    new ElectricalAssetState("SUB-001", "Central Switchyard & 138 kV Main Substation", "138 kV / 34.5 kV", "Main Step-Up Transformer", BreakerClosed: false, LotoLocked: true),
+                    new ElectricalAssetState("UPS-001", "Station Emergency UPS", "125 V DC", "DC Bank & Charger", BreakerClosed: false, LotoLocked: true),
+                    new ElectricalAssetState("ATS-001", "Automatic Transfer Switch", "480 V AC / 125 V DC", "Station Aux Bus Tie", BreakerClosed: false, LotoLocked: true),
+                    new ElectricalAssetState("GEN-001", "Backup Diesel Generator Tie Breaker", "480 V / 34.5 kV Aux", "1.5 MW Black-Start Genset", BreakerClosed: false, LotoLocked: true)
+                ]
+            }
+        };
+
+        var orch = new SimulationOrchestrator(
+            94902UL, 1, builtWorld,
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
+                new PlantBessGridEngine(
+                    economyProfile: bundle.Map.EconomyProfile,
+                    marketProfile: bundle.Map.SafeMarketProfile,
+                    mapMaxPads: bundle.Map.MaxPads),
+                new WorkFleetEmergencyEngine(
+                    turbineModels: bundle.TurbineModels,
+                    activeMap: bundle.Map)
+            ],
+            enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost("Nevada-UPS-ATS-Unfueled-Diesel", orch);
+        await session.StepOnceAsync();
+
+        // Remove LOTO from UPS-001 and ATS-001, then start UPS-001 so it reaches 125 V DC.
+        Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "UPS-001")));
+        Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "ATS-001")));
+        Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "UPS-001", new Dictionary<string, string> { ["mode"] = nameof(AuxUnitOperatingMode.AUTO_STANDBY) })));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+        Assert.Equal(125.0, session.CurrentSnapshot.PlantBessGrid.UpsOutputVoltageV, 1);
+
+        // Close UPS-001 and ATS-001 breakers with unfueled GEN-001 present, then advance 5 ticks.
+        Assert.True(Send(session, Cmd(CommandType.CLOSE_ELECTRICAL_BREAKER, "UPS-001")));
+        await session.StepOnceAsync();
+        Assert.True(Send(session, Cmd(CommandType.CLOSE_ELECTRICAL_BREAKER, "ATS-001")));
+        for (int i = 0; i < 5; i++)
+        {
+            await session.StepOnceAsync();
+        }
+
+        // UPS must stay energized at 125 V DC (>40% SoC) and NOT collapse to 0 V when unfueled GEN-001 fails ATS auto-start.
+        var midPlant = session.CurrentSnapshot.PlantBessGrid;
+        Assert.True(midPlant.UpsChargePct > 40.0, $"Expected UPS SoC > 40%, got {midPlant.UpsChargePct:F2}%.");
+        Assert.Equal(125.0, midPlant.UpsOutputVoltageV, 1);
+        Assert.Equal(AuxBusSource.UPS_BATTERY, midPlant.AuxBusSource);
+        Assert.Equal(125.0, midPlant.AtsBusVoltageV, 1);
+        Assert.Equal(BreakerControlPowerState.ENERGIZED, BreakerControlPowerEvaluator.Evaluate("UPS-001", midPlant).State);
+        Assert.Equal(BreakerControlPowerState.ENERGIZED, BreakerControlPowerEvaluator.Evaluate("ATS-001", midPlant).State);
+        Assert.Equal(BreakerControlPowerState.ENERGIZED, BreakerControlPowerEvaluator.Evaluate("SUB-001", midPlant).State);
+
+        // Removing LOTO and closing SUB-001 succeeds, transfers aux bus to 480 V grid, and begins recharging UPS-001.
+        Assert.True(Send(session, Cmd(CommandType.REMOVE_ELECTRICAL_LOTO, "SUB-001")));
+        await session.StepOnceAsync();
+        Assert.True(Send(session, Cmd(CommandType.CLOSE_ELECTRICAL_BREAKER, "SUB-001")));
+        await session.StepOnceAsync();
+        double socAfterGrid = session.CurrentSnapshot.PlantBessGrid.UpsChargePct;
+        await session.StepOnceAsync();
+
+        var finalPlant = session.CurrentSnapshot.PlantBessGrid;
+        Assert.True(finalPlant.ElectricalAssets!.Single(a => a.AssetId == "SUB-001").BreakerClosed);
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, finalPlant.AuxBusSource);
+        Assert.Equal(480.0, finalPlant.AtsBusVoltageV, 1);
+        Assert.True(finalPlant.UpsChargePct > socAfterGrid, $"Expected UPS recharging on grid power ({socAfterGrid:F2}% -> {finalPlant.UpsChargePct:F2}%).");
+    }
 }
