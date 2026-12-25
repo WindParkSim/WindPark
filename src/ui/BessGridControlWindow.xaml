@@ -72,7 +72,7 @@
                         <StackPanel>
                             <TextBlock Text="BACKUP DIESEL (GEN-001)" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding HeroGenValue}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="13" FontWeight="Bold" Foreground="{Binding HeroGenValueBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding HeroGenSub}" FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            <TextBlock FontFamily="Consolas" Typography.NumeralAlignment="Tabular" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"><Run Text="{Binding HeroGenSubPrefix, Mode=OneWay}" /><Run Text="{Binding HeroGenBattVoltageText, Mode=OneWay}" Foreground="{Binding HeroGenBattVoltageBrush}" /><Run Text="{Binding HeroGenSubSuffix, Mode=OneWay}" /></TextBlock>
                         </StackPanel>
                     </Border>
                     <Border Background="#0E151E" BorderBrush="{Binding HeroSwitchyardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="9,7" Margin="4,0">
@@ -107,11 +107,15 @@
                             <WrapPanel Grid.Column="2" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                     <Rectangle Width="14" Height="3" Fill="#2DD4BF" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Grid/MV Live" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <TextBlock Text="Active Power" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                     <Rectangle Width="14" Height="3" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="Backup Aux" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                    <TextBlock Text="Standby Feed" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
+                                    <Rectangle Width="14" Height="3" Fill="#38BDF8" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                    <TextBlock Text="Float / Chg" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource ScadaMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,2">
                                     <Rectangle Width="14" Height="3" Fill="#9CA3AF" VerticalAlignment="Center" Margin="0,0,4,0" />

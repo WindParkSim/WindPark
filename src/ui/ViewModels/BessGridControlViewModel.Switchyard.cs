@@ -28,6 +28,10 @@ public sealed partial class BessGridControlViewModel
 
     public string HeroGenValue { get; private set; } = "UNBUILT";
     public string HeroGenSub { get; private set; } = "Build GEN-001";
+    public string HeroGenSubPrefix { get; private set; } = "Build GEN-001";
+    public string HeroGenBattVoltageText { get; private set; } = string.Empty;
+    public Brush HeroGenBattVoltageBrush { get; private set; } = MutedBrush;
+    public string HeroGenSubSuffix { get; private set; } = string.Empty;
     public Brush HeroGenValueBrush { get; private set; } = BrightTextBrush;
     public Brush HeroGenBorderBrush { get; private set; } = NeutralRowBorderBrush;
 
@@ -77,6 +81,10 @@ public sealed partial class BessGridControlViewModel
         OnPropertyChanged(nameof(HeroUpsBorderBrush));
         OnPropertyChanged(nameof(HeroGenValue));
         OnPropertyChanged(nameof(HeroGenSub));
+        OnPropertyChanged(nameof(HeroGenSubPrefix));
+        OnPropertyChanged(nameof(HeroGenBattVoltageText));
+        OnPropertyChanged(nameof(HeroGenBattVoltageBrush));
+        OnPropertyChanged(nameof(HeroGenSubSuffix));
         OnPropertyChanged(nameof(HeroGenValueBrush));
         OnPropertyChanged(nameof(HeroGenBorderBrush));
         OnPropertyChanged(nameof(HeroSwitchyardValue));
@@ -468,6 +476,10 @@ public sealed partial class BessGridControlViewModel
         {
             HeroGenValue = "UNBUILT";
             HeroGenSub = "Build GEN-001";
+            HeroGenSubPrefix = "Build GEN-001";
+            HeroGenBattVoltageText = string.Empty;
+            HeroGenBattVoltageBrush = MutedBrush;
+            HeroGenSubSuffix = string.Empty;
             HeroGenValueBrush = MutedBrush;
             HeroGenBorderBrush = NeutralRowBorderBrush;
         }
@@ -479,6 +491,12 @@ public sealed partial class BessGridControlViewModel
                 ? "LOTO"
                 : (genRunning ? "RUN 480 V" : (plant.DieselSpoolUpTicksRemaining > 0 ? "SYNCH" : $"STBY {plant.DieselFuelReservePct:F0}%"));
             HeroGenSub = $"Batt {plant.DieselStarterBatteryVoltageV:F1} V | {plant.DieselTotalRuntimeHours:F1} hr";
+            HeroGenSubPrefix = "Batt ";
+            HeroGenBattVoltageText = $"{plant.DieselStarterBatteryVoltageV:F1} V";
+            HeroGenBattVoltageBrush = plant.DieselStarterBatteryVoltageV > PlantAndBessSensorDescriptors.DieselStarterBatteryWarningV
+                ? NominalBrush
+                : (plant.DieselStarterBatteryVoltageV > DispatchPricingPolicy.DieselStarterBatteryMinCrankV ? WarningBrush : CriticalBrush);
+            HeroGenSubSuffix = $" | {plant.DieselTotalRuntimeHours:F1} hr";
             HeroGenValueBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : BrightTextBrush);
             HeroGenBorderBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : NeutralRowBorderBrush);
         }

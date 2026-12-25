@@ -491,6 +491,13 @@ public sealed class PlantGridDiagramRenderer
             || a.Bess.Racks.Count != b.Bess.Racks.Count
             || a.AuxBus.Source != b.AuxBus.Source
             || a.AuxBus.IsDeadBus != b.AuxBus.IsDeadBus
+            || a.AuxBus.GridAuxFeedActive != b.AuxBus.GridAuxFeedActive
+            || a.AuxBus.GridToAtsStandbyFlow != b.AuxBus.GridToAtsStandbyFlow
+            || a.AuxBus.DieselToAtsFlowActive != b.AuxBus.DieselToAtsFlowActive
+            || a.AuxBus.DieselToAtsStandbyFlow != b.AuxBus.DieselToAtsStandbyFlow
+            || a.AuxBus.UpsToAtsFlowActive != b.AuxBus.UpsToAtsFlowActive
+            || a.AuxBus.UpsToAtsStandbyFlow != b.AuxBus.UpsToAtsStandbyFlow
+            || a.AuxBus.AtsToUpsFlowActive != b.AuxBus.AtsToUpsFlowActive
             || a.AuxBus.DieselRunning != b.AuxBus.DieselRunning
             || a.AuxBus.DieselTestOrSpooling != b.AuxBus.DieselTestOrSpooling
             || a.AuxBus.DieselBreakerClosed != b.AuxBus.DieselBreakerClosed
@@ -967,12 +974,14 @@ public sealed class PlantGridDiagramRenderer
         // 4. DEDICATED RIGHT AUX CONDUIT GUTTER (ZERO CROSSING OVER BESS)
         // =====================================================================
         bool gridAuxActive = m.AuxBus.GridAuxFeedActive;
-        DrawHybridFlow(root, [new Point(auxGutterX, subY + subH), new Point(auxGutterX, auxY)], SkyBrush, gridAuxActive, 2.4, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
-        var tapDot = new Ellipse { Width = 7.2, Height = 7.2, Fill = RecessedBrush, Stroke = gridAuxActive ? SkyBrush : TextDimBrush, StrokeThickness = 1.3 };
+        bool gridAuxStandby = m.AuxBus.GridToAtsStandbyFlow;
+        Brush gridAuxBrush = gridAuxActive ? TealBrush : (gridAuxStandby ? AmberBrush : AuxInactiveTrackBrush);
+        DrawHybridFlow(root, [new Point(auxGutterX, subY + subH), new Point(auxGutterX, auxY)], gridAuxBrush, gridAuxActive || gridAuxStandby, 2.4, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        var tapDot = new Ellipse { Width = 7.2, Height = 7.2, Fill = RecessedBrush, Stroke = (gridAuxActive || gridAuxStandby) ? gridAuxBrush : TextDimBrush, StrokeThickness = 1.3 };
         Canvas.SetLeft(tapDot, auxGutterX - 3.6);
         Canvas.SetTop(tapDot, subY + subH + 6.4);
         root.Children.Add(tapDot);
-        AddText(root, auxGutterX + 6, bessY + (bessH * 0.5) - 4, "AUX", 7.8, gridAuxActive ? SkyBrush : TextDimBrush, FontWeights.Bold);
+        AddText(root, auxGutterX + 6, bessY + (bessH * 0.5) - 4, "AUX", 7.8, (gridAuxActive || gridAuxStandby) ? gridAuxBrush : TextDimBrush, FontWeights.Bold);
 
         // =====================================================================
         // 5. BESS STORAGE YARD & PCS (BES-001) + PATH 2 (SUBSTATION <-> BESS TOP)
@@ -1092,7 +1101,7 @@ public sealed class PlantGridDiagramRenderer
         bool bessIslandedActive = !bessUnbuilt && !bess.LotoLocked && bess.BessToAuxMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
         bool dieselChgBessActive = !bessUnbuilt && !bess.LotoLocked && bess.DieselToBessMw > PlantGridMimicModelBuilder.FlowActiveThresholdMw;
         bool auxBessActive = bessIslandedActive || dieselChgBessActive;
-        Brush auxBessBrush = dieselChgBessActive ? SkyBrush : AmberBrush;
+        Brush auxBessBrush = dieselChgBessActive ? SkyBrush : TealBrush;
 
         DrawHybridFlow(root, [new Point(bessBusX, bessY + bessH), new Point(bessBusX, auxY)], auxBessBrush, auxBessActive, 3.0, reverse: dieselChgBessActive, showChevron: false, inactiveBrush: AuxInactiveTrackBrush);
         if (auxBessActive)
@@ -1136,7 +1145,9 @@ public sealed class PlantGridDiagramRenderer
         double xDsl = xAts + bw3 + innerGap;
         double busMidY = by3 + (bh3 * 0.5);
 
-        DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], AmberBrush, aux.DieselToAtsFlowActive, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+        bool dslAnyFlow = aux.DieselToAtsFlowActive || aux.DieselToAtsStandbyFlow;
+        Brush dslLinkBrush = aux.DieselToAtsFlowActive ? TealBrush : (aux.DieselToAtsStandbyFlow ? AmberBrush : AuxInactiveTrackBrush);
+        DrawHybridFlow(root, [new Point(xDsl, busMidY), new Point(xAts + bw3, busMidY)], dslLinkBrush, dslAnyFlow, 2.6, reverse: false, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
         if (!auxUnbuilt && (aux.DieselLotoLocked || !aux.DieselBreakerClosed))
         {
             double genSwX = xAts + bw3 + (innerGap * 0.5);
@@ -1149,10 +1160,12 @@ public sealed class PlantGridDiagramRenderer
                 0.0,
                 aux.DieselLotoLocked ? LotoBorderBrush : AmberBrush);
         }
+        bool upsToAtsAny = aux.UpsToAtsFlowActive || aux.UpsToAtsStandbyFlow;
+        bool upsFloatChg = !upsToAtsAny && aux.AtsToUpsFlowActive;
         Brush upsLinkBrush = aux.UpsToAtsFlowActive
-            ? (aux.UpsChargePct <= 30.0 ? RedBrush : AmberBrush)
-            : (aux.AtsPower.ActiveInputFeed == MimicAtsInputFeed.GRID_STATION_SERVICE ? SkyBrush : AmberBrush);
-        DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, aux.AtsToUpsFlowActive || aux.UpsToAtsFlowActive, 2.4, reverse: aux.UpsToAtsFlowActive, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
+            ? (aux.UpsChargePct <= 30.0 ? RedBrush : TealBrush)
+            : (aux.UpsToAtsStandbyFlow ? AmberBrush : (upsFloatChg ? SkyBrush : AuxInactiveTrackBrush));
+        DrawHybridFlow(root, [new Point(xAts, busMidY), new Point(xUps + bw3, busMidY)], upsLinkBrush, upsToAtsAny || upsFloatChg, 2.4, reverse: upsToAtsAny, showChevron: true, inactiveBrush: AuxInactiveTrackBrush);
 
         bool upsCrit = aux.AtsPower.UpsFeedLive && aux.UpsChargePct <= 30.0;
         DrawAuxTile(
@@ -1164,8 +1177,8 @@ public sealed class PlantGridDiagramRenderer
             "125V UPS",
             auxUnbuilt ? "--" : $"{aux.UpsChargePct:F0}%",
             aux.UpsSubLabel,
-            !auxUnbuilt && (aux.UpsToAtsFlowActive || aux.IsDeadBus),
-            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : AmberBrush));
+            !auxUnbuilt && (upsToAtsAny || aux.IsDeadBus),
+            auxUnbuilt ? TextDimBrush : ((upsCrit || aux.IsDeadBus) ? RedBrush : (aux.UpsToAtsFlowActive ? TealBrush : AmberBrush)));
         DrawAuxTile(
             root,
             xAts,

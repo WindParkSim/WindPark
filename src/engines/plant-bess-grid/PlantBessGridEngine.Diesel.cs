@@ -409,4 +409,131 @@ public sealed partial class PlantBessGridEngine
             }
         }
     }
+
+    private static void CompleteDieselSpoolUp(
+        long tick,
+        List<ElectricalAssetState> assets,
+        List<EventEnvelope> emitted,
+        bool nextIsDieselBuilt,
+        bool nextIsAtsBuilt,
+        int nextSubstationTier,
+        bool nextUtilityBlackout,
+        bool substationOpen,
+        AuxUnitOperatingMode nextDieselMode,
+        AtsTransferMode nextAtsMode,
+        bool nextDieselAtsAutoStarted,
+        ref AuxBusSource auxBusSource,
+        ref BessPcsMode bessMode,
+        ref double nextDieselOutputV,
+        ref int nextDieselAtsStartDelayTicks)
+    {
+        nextDieselOutputV = 480.0;
+        nextDieselAtsStartDelayTicks = 0;
+        bool genBreakerClosedHealthy = nextIsDieselBuilt && IsAssetAvailable(assets, "GEN-001");
+        bool atsOnlineForDiesel = IsAtsOnline(nextIsAtsBuilt, assets, nextAtsMode);
+        bool gridFeedLiveNow = nextSubstationTier >= 1 && !nextUtilityBlackout && !substationOpen;
+        bool shouldTransferAuxToDiesel = genBreakerClosedHealthy
+            && atsOnlineForDiesel
+            && (nextDieselMode != AuxUnitOperatingMode.START_RUN
+                || nextDieselAtsAutoStarted
+                || nextAtsMode == AtsTransferMode.MANUAL_DIESEL
+                || (nextAtsMode == AtsTransferMode.AUTO && !gridFeedLiveNow));
+
+        if (shouldTransferAuxToDiesel)
+        {
+            bool wasBlackout = auxBusSource == AuxBusSource.DE_ENERGIZED;
+            if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
+            {
+                bessMode = BessPcsMode.IDLE;
+            }
+            auxBusSource = AuxBusSource.BACKUP_DIESEL_GENERATOR;
+            emitted.Add(new EventEnvelope(
+                EventId: $"aux-dsl-online-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "SUB-001",
+                EventType: wasBlackout ? "STATION_AUX_RESTORED" : "AUX_BUS_SOURCE_CHANGED",
+                Severity: AlarmSeverity.INFO,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: wasBlackout ? "AUX-102" : "AUX-101",
+                Summary: wasBlackout
+                    ? "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus re-energized."
+                    : "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus transferred to BACKUP_DIESEL_GENERATOR.",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "SUB-001-RTU-AUX",
+                    ["sensorId"] = "GEN-001-DSL-RUN",
+                    ["sensorSource"] = "Backup Diesel Run State (SUB-001-RTU-AUX)"
+                }));
+            emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
+                tick: tick,
+                sourceEngine: EngineId.PLANT_BESS_GRID,
+                actionBtnTag: "ACTION_BTN:AUX:SOURCE:BACKUP_DIESEL_GENERATOR",
+                commandType: CommandType.SET_AUX_BLACK_START_SOURCE,
+                kind: ActionButtonKind.STATEFUL,
+                targetEntityId: "SUB-001",
+                mutexGroupKey: "PLANT:AUX_SOURCE",
+                progressState: ActuatorProgressState.COMPLETED,
+                statusMessage: "SUB-001: Backup diesel generator synchronized and online."));
+            return;
+        }
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"aux-dsl-stby-t{tick}",
+            Tick: tick,
+            SourceEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "GEN-001",
+            EventType: "DIESEL_GEN_ONLINE_STANDBY",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.PLAYER_SCADA,
+            AlarmCode: "AUX-101",
+            Summary: "GEN-001: Backup diesel generator synchronized and energized at 480 V AC (standby feed ready).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = "GEN-001-RTU-AUX",
+                ["sensorId"] = "GEN-001-DSL-RUN",
+                ["sensorSource"] = "Backup Diesel Run State (GEN-001-RTU-AUX)"
+            }));
+    }
+
+    private static void AdvanceDieselUnloadedManualRun(
+        long tick,
+        double tickHours,
+        double dieselBurnScale,
+        List<EventEnvelope> emitted,
+        ref AuxUnitOperatingMode nextDieselMode,
+        ref double nextDieselOutputV,
+        ref double nextDieselFuelPct,
+        ref double nextDieselTotalHours,
+        ref double nextDieselServiceHours,
+        ref double nextDieselHealthPct,
+        ref double nextDieselLifespanPct)
+    {
+        nextDieselFuelPct = Math.Max(0.0, Math.Round(nextDieselFuelPct - (0.25 * DispatchPricingPolicy.DieselFuelBurnPctPerHour * tickHours * dieselBurnScale), 4));
+        nextDieselTotalHours = Math.Round(nextDieselTotalHours + tickHours, 4);
+        nextDieselServiceHours = Math.Round(nextDieselServiceHours + tickHours, 4);
+        nextDieselHealthPct = Math.Max(0.0, Math.Round(100.0 * (1.0 - (nextDieselServiceHours / DispatchPricingPolicy.DieselServiceIntervalHours)), 2));
+        nextDieselLifespanPct = Math.Max(0.0, Math.Round(nextDieselLifespanPct - ((tickHours / DispatchPricingPolicy.DieselLifespanHours) * 100.0), 4));
+        if (nextDieselFuelPct <= 0.0)
+        {
+            nextDieselMode = AuxUnitOperatingMode.IDLE_OFF;
+            nextDieselOutputV = 0.0;
+            emitted.Add(new EventEnvelope(
+                EventId: $"dsl-fuel-empty-t{tick}",
+                Tick: tick,
+                SourceEngine: EngineId.PLANT_BESS_GRID,
+                TargetEntityId: "GEN-001",
+                EventType: "DIESEL_GEN_FUEL_DEPLETED",
+                Severity: AlarmSeverity.CRITICAL,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "AUX-401",
+                Summary: "GEN-001: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
+                Metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = "GEN-001-RTU-AUX",
+                    ["sensorId"] = "GEN-001-AUX-DSL",
+                    ["sensorSource"] = "Black-Start Diesel Fuel Level (GEN-001-RTU-AUX)"
+                }));
+        }
+    }
 }

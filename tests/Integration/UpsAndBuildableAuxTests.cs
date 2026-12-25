@@ -515,4 +515,50 @@ public sealed class UpsAndBuildableAuxTests
         Assert.Equal(480.0, finalPlant.AtsBusVoltageV, 1);
         Assert.True(finalPlant.UpsChargePct > socAfterGrid, $"Expected UPS recharging on grid power ({socAfterGrid:F2}% -> {finalPlant.UpsChargePct:F2}%).");
     }
+
+    [Fact]
+    public async Task ManualDieselAndUpsStartRun_WithAtsAutoAndLiveGrid_KeepGridFeedingAtsAndEnergizeStandbyFeeds()
+    {
+        await using var session = await CreateSessionAsync("nebraska-great-plains");
+
+        // Ensure nominal grid power, ATS on AUTO, UPS on AUTO_STANDBY, and lower starter battery slightly to verify alternator charge.
+        Assert.Equal(AtsTransferMode.AUTO, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(AuxUnitOperatingMode.AUTO_STANDBY, session.CurrentSnapshot.PlantBessGrid.UpsOperatingMode);
+        Assert.True(session.CurrentSnapshot.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "GEN-001").BreakerClosed);
+
+        double battBefore = session.CurrentSnapshot.PlantBessGrid.DieselStarterBatteryVoltageV;
+        double fuelBefore = session.CurrentSnapshot.PlantBessGrid.DieselFuelReservePct;
+
+        // 1. Manually set GEN-001 to START_RUN while ATS is AUTO and grid is live.
+        Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "GEN-001", new() { ["mode"] = nameof(AuxUnitOperatingMode.START_RUN) })));
+        for (int i = 0; i < 6; i++)
+        {
+            await session.StepOnceAsync();
+        }
+
+        var afterGen = session.CurrentSnapshot.PlantBessGrid;
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, afterGen.AuxBusSource);
+        Assert.Equal(AuxUnitOperatingMode.START_RUN, afterGen.DieselOperatingMode);
+        Assert.Equal(0, afterGen.DieselSpoolUpTicksRemaining);
+        Assert.Equal(480.0, afterGen.DieselOutputVoltageV, 1);
+        Assert.Equal(1, afterGen.SafeSubstationTelemetry.DieselRunState);
+        Assert.Equal(0.0, afterGen.SafeSubstationTelemetry.DieselActivePowerKw, 1);
+        Assert.Equal(DispatchPricingPolicy.DieselRatedSynchronousRpm, afterGen.SafeSubstationTelemetry.DieselRpm, 1);
+        Assert.True(afterGen.DieselFuelReservePct < fuelBefore, "Expected unloaded manual START_RUN to burn light idle fuel.");
+        Assert.True(afterGen.DieselStarterBatteryVoltageV > battBefore - DispatchPricingPolicy.DieselStarterBatteryCrankDropV,
+            $"Expected alternator to charge starter battery during manual START_RUN (start={battBefore:F2}V, now={afterGen.DieselStarterBatteryVoltageV:F2}V).");
+        Assert.Equal(AuxUnitOperatingMode.AUTO_STANDBY, afterGen.UpsOperatingMode);
+
+        // 2. Manually set UPS-001 to START_RUN while ATS is AUTO and grid is live -> grid still feeds ATS, UPS stays energized at 125 V DC.
+        Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "UPS-001", new() { ["mode"] = nameof(AuxUnitOperatingMode.START_RUN) })));
+        await session.StepOnceAsync();
+        await session.StepOnceAsync();
+
+        var afterUps = session.CurrentSnapshot.PlantBessGrid;
+        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, afterUps.AuxBusSource);
+        Assert.Equal(AuxUnitOperatingMode.START_RUN, afterUps.UpsOperatingMode);
+        Assert.Equal(0, afterUps.UpsEnergizeTicksRemaining);
+        Assert.Equal(125.0, afterUps.UpsOutputVoltageV, 1);
+    }
 }

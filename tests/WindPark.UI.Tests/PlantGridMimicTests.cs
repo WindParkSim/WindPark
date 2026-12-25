@@ -1138,4 +1138,96 @@ public sealed class PlantGridMimicTests
         Assert.Equal(MimicBessVisualMode.CHARGE, step8ChgModel.Bess.VisualMode);
         Assert.True(step8ChgModel.Bess.DieselToBessMw > 0.5);
     }
+
+    [Fact]
+    public void MimicModel_StandbyFeeds_MatchSwitchyardOneLineColorGrammar()
+    {
+        var baseSnap = CreateBaseSnapshot(turbineCount: 2);
+
+        // 1. Grid active (Green), Diesel START_RUN closed (Yellow standby), UPS AUTO_STANDBY (Blue float charge).
+        var dslStbySnap = baseSnap with
+        {
+            PlantBessGrid = baseSnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.AUTO,
+                AuxBusSource = AuxBusSource.GRID_STATION_SERVICE,
+                DieselOperatingMode = AuxUnitOperatingMode.START_RUN,
+                DieselOutputVoltageV = 480.0,
+                DieselSpoolUpTicksRemaining = 0,
+                UpsOperatingMode = AuxUnitOperatingMode.AUTO_STANDBY,
+                UpsOutputVoltageV = 125.0
+            }
+        };
+        var dslStbyModel = PlantGridMimicModelBuilder.Build(dslStbySnap);
+        Assert.True(dslStbyModel.AuxBus.GridAuxFeedActive);
+        Assert.False(dslStbyModel.AuxBus.GridToAtsStandbyFlow);
+        Assert.False(dslStbyModel.AuxBus.DieselToAtsFlowActive);
+        Assert.True(dslStbyModel.AuxBus.DieselToAtsStandbyFlow);
+        Assert.True(dslStbyModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(dslStbyModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.Equal("480 V STBY", dslStbyModel.AuxBus.DieselSubLabel);
+
+        // 2. UPS manually set to START_RUN while Grid feeds ATS -> UPS shows standby feed (Yellow), no float charge.
+        var upsStbySnap = dslStbySnap with
+        {
+            PlantBessGrid = dslStbySnap.PlantBessGrid with
+            {
+                UpsOperatingMode = AuxUnitOperatingMode.START_RUN,
+                UpsEnergizeTicksRemaining = 0
+            }
+        };
+        var upsStbyModel = PlantGridMimicModelBuilder.Build(upsStbySnap);
+        Assert.True(upsStbyModel.AuxBus.GridAuxFeedActive);
+        Assert.False(upsStbyModel.AuxBus.AtsToUpsFlowActive);
+        Assert.False(upsStbyModel.AuxBus.UpsToAtsFlowActive);
+        Assert.True(upsStbyModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.Equal("125 V STBY", upsStbyModel.AuxBus.UpsSubLabel);
+
+        // 3. ATS MANUAL_OFF -> active flows false, energized closed sources report standby!
+        var offSnap = upsStbySnap with
+        {
+            PlantBessGrid = upsStbySnap.PlantBessGrid with
+            {
+                AtsTransferMode = AtsTransferMode.MANUAL_OFF,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED
+            }
+        };
+        var offModel = PlantGridMimicModelBuilder.Build(offSnap);
+        Assert.False(offModel.AuxBus.GridAuxFeedActive);
+        Assert.True(offModel.AuxBus.GridToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.DieselToAtsFlowActive);
+        Assert.True(offModel.AuxBus.DieselToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.UpsToAtsFlowActive);
+        Assert.True(offModel.AuxBus.UpsToAtsStandbyFlow);
+        Assert.False(offModel.AuxBus.AtsToUpsFlowActive);
+
+        // 4. Render check: Grid active stroke = Teal, Diesel standby stroke = Amber, UPS float charge = Sky.
+        WpfTestStaRunner.Run(() =>
+        {
+            var renderer = new PlantGridDiagramRenderer();
+            var canvas = new Canvas { Width = 980, Height = 392 };
+            canvas.Measure(new Size(980, 392));
+            canvas.Arrange(new Rect(0, 0, 980, 392));
+            renderer.Render(canvas, dslStbySnap, null, "Texas High Plains");
+            var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
+            static IEnumerable<System.Windows.Shapes.Path> FindPaths(DependencyObject parent)
+            {
+                int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+                for (int i = 0; i < count; i++)
+                {
+                    var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                    if (child is System.Windows.Shapes.Path path) yield return path;
+                    foreach (var nested in FindPaths(child)) yield return nested;
+                }
+            }
+            var strokeColors = FindPaths(root)
+                .Select(p => (p.Stroke as System.Windows.Media.SolidColorBrush)?.Color)
+                .Where(c => c.HasValue)
+                .Select(c => c!.Value)
+                .ToList();
+            Assert.Contains(System.Windows.Media.Color.FromRgb(45, 212, 191), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(245, 158, 11), strokeColors);
+            Assert.Contains(System.Windows.Media.Color.FromRgb(56, 189, 248), strokeColors);
+        });
+    }
 }

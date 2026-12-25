@@ -650,6 +650,63 @@ public sealed class BessGridControlViewModelTests
         Assert.False(fdr1.CanToggleBreaker);
     }
 
+    [Fact]
+    public void HeroGenBattVoltage_ColorsFontByStartPowerThresholds_AndHandlesUnbuilt()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+
+        static System.Windows.Media.Color BrushColor(System.Windows.Media.Brush b) =>
+            ((System.Windows.Media.SolidColorBrush)b).Color;
+
+        var teal = System.Windows.Media.Color.FromRgb(45, 212, 191);
+        var amber = System.Windows.Media.Color.FromRgb(245, 158, 11);
+        var red = System.Windows.Media.Color.FromRgb(244, 63, 94);
+
+        // Good (> 22.2 V) -> Green
+        var goodSnap = session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with { DieselStarterBatteryVoltageV = 26.4 }
+        };
+        vm.RefreshFromSnapshot(goodSnap);
+        Assert.Equal("Batt ", vm.HeroGenSubPrefix);
+        Assert.Equal("26.4 V", vm.HeroGenBattVoltageText);
+        Assert.Equal(teal, BrushColor(vm.HeroGenBattVoltageBrush));
+        Assert.StartsWith(" | ", vm.HeroGenSubSuffix);
+
+        // Warning (> 21.0 V && <= 22.2 V) -> Yellow
+        vm.RefreshFromSnapshot(goodSnap with
+        {
+            PlantBessGrid = goodSnap.PlantBessGrid with { DieselStarterBatteryVoltageV = 21.8 }
+        });
+        Assert.Equal("21.8 V", vm.HeroGenBattVoltageText);
+        Assert.Equal(amber, BrushColor(vm.HeroGenBattVoltageBrush));
+
+        // Low / Zero (<= 21.0 V) -> Red
+        vm.RefreshFromSnapshot(goodSnap with
+        {
+            PlantBessGrid = goodSnap.PlantBessGrid with { DieselStarterBatteryVoltageV = 21.0 }
+        });
+        Assert.Equal("21.0 V", vm.HeroGenBattVoltageText);
+        Assert.Equal(red, BrushColor(vm.HeroGenBattVoltageBrush));
+
+        vm.RefreshFromSnapshot(goodSnap with
+        {
+            PlantBessGrid = goodSnap.PlantBessGrid with { DieselStarterBatteryVoltageV = 0.0 }
+        });
+        Assert.Equal("0.0 V", vm.HeroGenBattVoltageText);
+        Assert.Equal(red, BrushColor(vm.HeroGenBattVoltageBrush));
+
+        // Unbuilt GEN-001
+        vm.RefreshFromSnapshot(goodSnap with
+        {
+            PlantBessGrid = goodSnap.PlantBessGrid with { IsDieselBuilt = false }
+        });
+        Assert.Equal("Build GEN-001", vm.HeroGenSubPrefix);
+        Assert.Equal(string.Empty, vm.HeroGenBattVoltageText);
+        Assert.Equal(string.Empty, vm.HeroGenSubSuffix);
+    }
+
     private sealed class StubBessSessionHost : ISimulationSessionHost
     {
         public List<CommandEnvelope> Commands { get; } = new();
