@@ -207,9 +207,29 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(HighWindStdVisualState));
         OnPropertyChanged(nameof(HighWindHwrtVisualState));
 
-        HwrtDisabledToolTip = modelCaps.HighWindRideThroughSupported
-            ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
-            : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).";
+        // Unified BL-145 subsystem control eligibility & disabled tooltips
+        CanChangePitchProfile = eval.CanChangePitchProfile;
+        PitchProfileToolTip = eval.CanChangePitchProfile
+            ? "Select blade pitch and feathering profile for this turbine."
+            : eval.PitchProfileDisabledReason;
+        CanChangeYawOffset = eval.CanChangeYawOffset;
+        YawOffsetToolTip = eval.CanChangeYawOffset
+            ? "Adjust nacelle yaw wake-steering offset relative to wind direction (-15 to +15 degrees)."
+            : eval.YawOffsetDisabledReason;
+        CanYawUntwist = eval.CanYawUntwist;
+        YawUntwistToolTip = eval.CanYawUntwist
+            ? "Run proactive down-tower cable untwist cycle."
+            : eval.YawUntwistDisabledReason;
+        CanSetHighWindStd = eval.CanChangeHighWindMode;
+        CanSetHighWindHwrt = eval.CanChangeHighWindMode && modelCaps.HighWindRideThroughSupported;
+        HighWindStdToolTip = eval.CanChangeHighWindMode
+            ? $"Cut out at nominal high-wind threshold ({cutOutDisplay:F0} m/s)."
+            : eval.HighWindModeDisabledReason;
+        HwrtDisabledToolTip = !eval.CanChangeHighWindMode
+            ? eval.HighWindModeDisabledReason
+            : (modelCaps.HighWindRideThroughSupported
+                ? $"Enable progressive High-Wind Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s taper; 1.35x storm fatigue)."
+                : $"High-Wind Ride-Through hardware unsupported on {modelDisplayName} (standard cut-out at {cutOutDisplay:F0} m/s, re-cut-in at {reCutDisplay:F0} m/s).");
         string latchTxt = unit.HighWindCutOutLatched ? $"  •  HYSTERESIS LATCHED (awaits <= {reCutDisplay:F0} m/s)" : string.Empty;
         string activeHwrtTxt = unit.HwrtActive ? "  •  HWRT TAPERING ACTIVE" : string.Empty;
         HighWindStatusText = $"Mode: {(hwrtModeSelected ? $"Ride-Through ({modelCaps.HwrtRampStartMps:F0}–{modelCaps.HwrtFinalCutOutMps:F0} m/s)" : $"Standard Cut-Out ({cutOutDisplay:F0} m/s)")}  •  Re-Cut-In: {reCutDisplay:F0} m/s{activeHwrtTxt}{latchTxt}";
@@ -236,12 +256,33 @@ public sealed partial class TurbineDetailViewModel
         OnPropertyChanged(nameof(ReactiveManualVisualState));
         OnPropertyChanged(nameof(ReactiveStatcomVisualState));
 
-        ReactiveToolTip = SupportsOnlineReactive
-            ? $"Converter reactive capability ±{modelCaps.MaxReactiveMvar:F1} MVAr while synchronized."
-            : $"Not equipped on {modelDisplayName} (fixed unity power factor, 0 MVAr).";
-        StatcomToolTip = SupportsStoppedRotorStatcom
-            ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
-            : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).";
+        CanSetReactiveUnity = eval.CanChangeReactiveMode;
+        CanSetReactiveOnline = eval.CanChangeReactiveMode && SupportsOnlineReactive;
+        CanSetReactiveStatcom = eval.CanChangeReactiveMode && SupportsStoppedRotorStatcom;
+        ReactiveUnityToolTip = eval.CanChangeReactiveMode
+            ? "Operate at unity power factor (0 MVAr)."
+            : eval.ReactiveModeDisabledReason;
+        ReactiveToolTip = !eval.CanChangeReactiveMode
+            ? eval.ReactiveModeDisabledReason
+            : (SupportsOnlineReactive
+                ? $"Converter reactive capability ±{modelCaps.MaxReactiveMvar:F1} MVAr while synchronized."
+                : $"Not equipped on {modelDisplayName} (fixed unity power factor, 0 MVAr).");
+        StatcomToolTip = !eval.CanChangeReactiveMode
+            ? eval.ReactiveModeDisabledReason
+            : (SupportsStoppedRotorStatcom
+                ? $"WindFREE™ Stopped-Rotor STATCOM: supply up to ±{modelCaps.MaxReactiveMvar:F1} MVAr even during calm wind lulls or storm cut-outs to earn ancillary revenue and stabilize 138 kV POI voltage."
+                : $"Stopped-Rotor STATCOM unsupported on {modelDisplayName} (requires full-converter or WindFREE-capable OEM model).");
+        CanControlBladeHeaters = eval.CanControlThermalAux && HasBladeHeaterHardware;
+        CanControlIntakeDamper = eval.CanControlThermalAux && SupportsIntakeDamper;
+        CanControlActiveChiller = eval.CanControlThermalAux && HasActiveHvacHardware;
+        BladeHeaterControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : BladeHeaterHardwareNote;
+        IntakeDamperControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
+        ActiveChillerControlToolTip = !eval.CanControlThermalAux ? eval.ThermalAuxDisabledReason : NacelleCoolingHardwareNote;
+        CanChangeEnvOverrides = eval.CanChangeEnvOverrides;
+        CanChangeEnvCustomOverrides = eval.CanChangeEnvOverrides && !unit.SafeEnvironmentalOverrides.InheritFleet;
+        EnvOverridesToolTip = eval.CanChangeEnvOverrides
+            ? "Update per-unit environmental and acoustic compliance overrides."
+            : eval.EnvOverridesDisabledReason;
         bool statcomActiveNow = unit.ActivePowerMw <= 0.01 && Math.Abs(unit.ReactivePowerMvar) >= 0.05;
         string poiVStr = $"POI {snapshot.PlantBessGrid.PoiVoltagePu:F3} p.u. (Req {snapshot.PlantBessGrid.PoiReactiveTargetMvar:+0.0;-0.0;0.0} MVAr)";
         ReactiveStatusText = $"Mode: {shownQMode}  •  Live Q: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr (Cap ±{modelCaps.MaxReactiveMvar:F1})  •  {poiVStr}{(statcomActiveNow ? "  •  WindFREE™ ACTIVE" : string.Empty)}";

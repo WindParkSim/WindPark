@@ -35,13 +35,15 @@
                     <StackPanel>
                         <TextBlock Text="1. KEYBOARD SHORTCUTS AND CONSOLE NAVIGATION" FontSize="12" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" Margin="0,0,0,6" />
                         <TextBlock FontFamily="Consolas" FontSize="11.5" Foreground="#E6EDF3" TextWrapping="Wrap" LineHeight="20">
-                            • Spacebar: Pause or resume the console.<LineBreak />
-                            • 1 / 2 / 3 / 4: Switch time speed between 1X, 10X, 50X, and 100X (drops automatically to 1X on warning or higher alarms).<LineBreak />
+                            • Spacebar: Pause or resume the console (works even after clicking buttons, checkboxes, or dropdowns; disabled while typing in a text field).<LineBreak />
+                            • 1 / 2 / 3 / 4 (or NumPad 1 to 4): Switch time speed between 1X, 10X, 50X, and 100X (drops automatically to 1X on warning or higher alarms).<LineBreak />
                             • Ctrl + D: Open the Dispatch Console.<LineBreak />
                             • Ctrl + S: Save your active career slot immediately (autosave intervals are configurable under MENU then Settings...).<LineBreak />
                             • F9: Silence the active alarm horn without clearing alarms (new alarms will still sound).<LineBreak />
                             • Ctrl + M: Mute or restore alarm audio while managing an active incident.<LineBreak />
                             • F1: Open this Control-Room Operator Handbook.<LineBreak />
+                            • Escape: Close the active dialog or skip the startup console hydration sequence.<LineBreak />
+                            • Shortcuts work from both the main console and open non-modal operational consoles (except while typing in a text field).<LineBreak />
                             • Double-Click Any Row: Open detailed diagnostics in Turbine Matrix, Sensors, Watchlist, Work Orders, or Financial Ledger.
                         </TextBlock>
                     </StackPanel>

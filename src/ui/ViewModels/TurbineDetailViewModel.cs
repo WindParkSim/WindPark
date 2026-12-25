@@ -401,6 +401,28 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     private string _envOverrideStatusText = string.Empty;
     private Brush _envOverrideStatusBrush = NominalBrush;
     private bool _envOverrideCustomEnabled;
+    private bool _canChangePitchProfile = true;
+    private bool _canChangeYawOffset = true;
+    private bool _canYawUntwist = true;
+    private bool _canSetHighWindStd = true;
+    private bool _canSetHighWindHwrt = true;
+    private bool _canSetReactiveUnity = true;
+    private bool _canSetReactiveOnline = true;
+    private bool _canSetReactiveStatcom = true;
+    private bool _canControlBladeHeaters = true;
+    private bool _canControlIntakeDamper = true;
+    private bool _canControlActiveChiller = true;
+    private bool _canChangeEnvOverrides = true;
+    private bool _canChangeEnvCustomOverrides;
+    private string _pitchProfileToolTip = string.Empty;
+    private string _yawOffsetToolTip = string.Empty;
+    private string _yawUntwistToolTip = string.Empty;
+    private string _highWindStdToolTip = string.Empty;
+    private string _reactiveUnityToolTip = string.Empty;
+    private string _bladeHeaterControlToolTip = string.Empty;
+    private string _intakeDamperControlToolTip = string.Empty;
+    private string _activeChillerControlToolTip = string.Empty;
+    private string _envOverridesToolTip = string.Empty;
 
     private string _hazardBannerText = string.Empty;
     private Visibility _hazardBannerVisibility = Visibility.Collapsed;
@@ -479,17 +501,23 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         }, _ => CanRebootPlc);
         UnitEmergencyStopCommand = new RelayCommand(_ => ExecuteUnitEmergencyStop(), _ => CanUnitEmergencyStop);
         UnitSysArmCommand = new RelayCommand(_ => ExecuteUnitSysArm(), _ => CanUnitSysArm);
-        SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()));
-        SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()));
-        SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()));
-        SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()));
-        SetReactiveModeCommand = new RelayCommand(p => SetReactiveMode(p?.ToString()));
-        SetEnvInheritCommand = new RelayCommand(p => SetEnvOverride(inheritFleet: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
-        SetNightLowNoiseCommand = new RelayCommand(p => SetEnvOverride(nightLowNoise: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)));
-        SetShadowOverrideCommand = new RelayCommand(p => SetEnvOverride(shadowOverride: p?.ToString()));
-        SetBatOverrideCommand = new RelayCommand(p => SetEnvOverride(batOverride: p?.ToString()));
-        SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => ControlsUnlocked);
-        YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => ControlsUnlocked);
+        SetBladeHeaterModeCommand = new RelayCommand(p => SetBladeHeaterMode(p?.ToString()), _ => CanControlBladeHeaters);
+        SetHvacModeCommand = new RelayCommand(p => SetHvacMode(p?.ToString()), _ => CanControlIntakeDamper);
+        SetHvacCoolingModeCommand = new RelayCommand(p => SetHvacCoolingMode(p?.ToString()), _ => CanControlActiveChiller);
+        SetHighWindModeCommand = new RelayCommand(p => SetHighWindMode(p?.ToString()), p => string.Equals(p?.ToString(), nameof(HighWindOperationMode.HIGH_WIND_RIDE_THROUGH), StringComparison.OrdinalIgnoreCase) ? CanSetHighWindHwrt : CanSetHighWindStd);
+        SetReactiveModeCommand = new RelayCommand(p => SetReactiveMode(p?.ToString()), p =>
+        {
+            string? m = p?.ToString();
+            if (string.Equals(m, nameof(ReactivePowerMode.STOPPED_ROTOR_STATCOM), StringComparison.OrdinalIgnoreCase)) return CanSetReactiveStatcom;
+            if (string.Equals(m, nameof(ReactivePowerMode.UNITY_PF), StringComparison.OrdinalIgnoreCase)) return CanSetReactiveUnity;
+            return CanSetReactiveOnline;
+        });
+        SetEnvInheritCommand = new RelayCommand(p => SetEnvOverride(inheritFleet: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => CanChangeEnvOverrides);
+        SetNightLowNoiseCommand = new RelayCommand(p => SetEnvOverride(nightLowNoise: string.Equals(p?.ToString(), "true", StringComparison.OrdinalIgnoreCase)), _ => CanChangeEnvOverrides);
+        SetShadowOverrideCommand = new RelayCommand(p => SetEnvOverride(shadowOverride: p?.ToString()), _ => CanChangeEnvCustomOverrides);
+        SetBatOverrideCommand = new RelayCommand(p => SetEnvOverride(batOverride: p?.ToString()), _ => CanChangeEnvCustomOverrides);
+        SetYawOffsetCommand = new RelayCommand(p => SetYawOffset(p?.ToString()), _ => CanChangeYawOffset);
+        YawUntwistCommand = new RelayCommand(_ => ExecuteYawUntwist(), _ => CanYawUntwist);
 
         ApplySnapshot(session.CurrentSnapshot);
     }
@@ -526,6 +554,28 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
     public string EnvOverrideStatusText { get => _envOverrideStatusText; private set => SetProperty(ref _envOverrideStatusText, value); }
     public Brush EnvOverrideStatusBrush { get => _envOverrideStatusBrush; private set => SetProperty(ref _envOverrideStatusBrush, value); }
     public bool EnvOverrideCustomEnabled { get => _envOverrideCustomEnabled; private set => SetProperty(ref _envOverrideCustomEnabled, value); }
+    public bool CanChangePitchProfile { get => _canChangePitchProfile; private set => SetProperty(ref _canChangePitchProfile, value); }
+    public bool CanChangeYawOffset { get => _canChangeYawOffset; private set { if (SetProperty(ref _canChangeYawOffset, value)) SetYawOffsetCommand.RaiseCanExecuteChanged(); } }
+    public bool CanYawUntwist { get => _canYawUntwist; private set { if (SetProperty(ref _canYawUntwist, value)) YawUntwistCommand.RaiseCanExecuteChanged(); } }
+    public bool CanSetHighWindStd { get => _canSetHighWindStd; private set { if (SetProperty(ref _canSetHighWindStd, value)) SetHighWindModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanSetHighWindHwrt { get => _canSetHighWindHwrt; private set { if (SetProperty(ref _canSetHighWindHwrt, value)) SetHighWindModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanSetReactiveUnity { get => _canSetReactiveUnity; private set { if (SetProperty(ref _canSetReactiveUnity, value)) SetReactiveModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanSetReactiveOnline { get => _canSetReactiveOnline; private set { if (SetProperty(ref _canSetReactiveOnline, value)) SetReactiveModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanSetReactiveStatcom { get => _canSetReactiveStatcom; private set { if (SetProperty(ref _canSetReactiveStatcom, value)) SetReactiveModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanControlBladeHeaters { get => _canControlBladeHeaters; private set { if (SetProperty(ref _canControlBladeHeaters, value)) SetBladeHeaterModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanControlIntakeDamper { get => _canControlIntakeDamper; private set { if (SetProperty(ref _canControlIntakeDamper, value)) SetHvacModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanControlActiveChiller { get => _canControlActiveChiller; private set { if (SetProperty(ref _canControlActiveChiller, value)) SetHvacCoolingModeCommand.RaiseCanExecuteChanged(); } }
+    public bool CanChangeEnvOverrides { get => _canChangeEnvOverrides; private set { if (SetProperty(ref _canChangeEnvOverrides, value)) { SetEnvInheritCommand.RaiseCanExecuteChanged(); SetNightLowNoiseCommand.RaiseCanExecuteChanged(); } } }
+    public bool CanChangeEnvCustomOverrides { get => _canChangeEnvCustomOverrides; private set { if (SetProperty(ref _canChangeEnvCustomOverrides, value)) { SetShadowOverrideCommand.RaiseCanExecuteChanged(); SetBatOverrideCommand.RaiseCanExecuteChanged(); } } }
+    public string PitchProfileToolTip { get => _pitchProfileToolTip; private set => SetProperty(ref _pitchProfileToolTip, value); }
+    public string YawOffsetToolTip { get => _yawOffsetToolTip; private set => SetProperty(ref _yawOffsetToolTip, value); }
+    public string YawUntwistToolTip { get => _yawUntwistToolTip; private set => SetProperty(ref _yawUntwistToolTip, value); }
+    public string HighWindStdToolTip { get => _highWindStdToolTip; private set => SetProperty(ref _highWindStdToolTip, value); }
+    public string ReactiveUnityToolTip { get => _reactiveUnityToolTip; private set => SetProperty(ref _reactiveUnityToolTip, value); }
+    public string BladeHeaterControlToolTip { get => _bladeHeaterControlToolTip; private set => SetProperty(ref _bladeHeaterControlToolTip, value); }
+    public string IntakeDamperControlToolTip { get => _intakeDamperControlToolTip; private set => SetProperty(ref _intakeDamperControlToolTip, value); }
+    public string ActiveChillerControlToolTip { get => _activeChillerControlToolTip; private set => SetProperty(ref _activeChillerControlToolTip, value); }
+    public string EnvOverridesToolTip { get => _envOverridesToolTip; private set => SetProperty(ref _envOverridesToolTip, value); }
     public ActionButtonLifecycleState EnvInheritActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState EnvCustomActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState NightNoiseOnActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
@@ -928,6 +978,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase
         set
         {
             if (value is null || value.Algorithm == _selectedPitchAlgorithm) return;
+            if (!_suppressPitchDispatch && !CanChangePitchProfile) return;
             _selectedPitchAlgorithm = value.Algorithm;
             OnPropertyChanged();
             if (!_suppressPitchDispatch)

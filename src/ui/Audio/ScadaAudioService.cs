@@ -32,6 +32,7 @@ public sealed class ScadaAudioService : IDisposable
     private UserSettingsDocument _settingsDocument;
     private bool _hasInitializedSessionSnapshot;
     private bool _isIncidentMuted;
+    private int _menuHornSuspendDepth;
 
     private ScadaAudioSoundId? _lastChannelASound;
     private int _lastChannelAPriority;
@@ -85,6 +86,7 @@ public sealed class ScadaAudioService : IDisposable
     public ScadaAudioSettings CurrentAudioSettings => _settingsDocument.Audio.Clone();
 
     public bool IsIncidentMuted => _isIncidentMuted;
+    public bool IsMenuHornSuspended => _menuHornSuspendDepth > 0;
     public bool IsMasterAudioEnabled => _settingsDocument.Audio.MasterEnabled;
     public bool HasActiveUnsilencedHorn => _activeRepeatingSound.HasValue;
     public string ActiveHornDisplayName => _activeRepeatingSound.HasValue
@@ -336,6 +338,46 @@ public sealed class ScadaAudioService : IDisposable
         PlayAckClickCue();
     }
 
+    /// <summary>
+    /// Temporarily suspends Channel A repeating alarm horns while a modal Game Menu or Settings
+    /// window is open without altering <see cref="IsIncidentMuted"/> or suppressing Settings previews.
+    /// </summary>
+    public void SetMenuHornSuspended(bool suspended, bool resumeUnsilencedHorn = true)
+    {
+        if (_disposed) return;
+
+        if (suspended)
+        {
+            _menuHornSuspendDepth++;
+            if (_menuHornSuspendDepth == 1)
+            {
+                _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+                _lastChannelAPriority = 0;
+                _lastChannelASound = null;
+                RaiseStateChanged();
+            }
+            return;
+        }
+
+        if (_menuHornSuspendDepth <= 0)
+        {
+            return;
+        }
+
+        _menuHornSuspendDepth--;
+        if (_menuHornSuspendDepth == 0)
+        {
+            RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);
+            if (resumeUnsilencedHorn && !_isIncidentMuted && _activeRepeatingSound.HasValue)
+            {
+                var def = ScadaAudioCatalog.Get(_activeRepeatingSound.Value);
+                _lastRepeatPulseUtc = _clock();
+                TryPlayChannelAAlarm(new AlarmAudioClassification(def.SoundId, def.Priority, true), isRepeatPulse: false);
+            }
+            RaiseStateChanged();
+        }
+    }
+
     public void PlayBreakerSwitchCue() => PlayChannelBCue(ScadaAudioSoundId.UI_BREAKER_SWITCH);
 
     public void PlayAckClickCue() => PlayChannelBCue(ScadaAudioSoundId.UI_ALARM_ACK);
@@ -445,7 +487,7 @@ public sealed class ScadaAudioService : IDisposable
     /// </summary>
     public void EvaluateRepeatingCadence()
     {
-        if (_disposed || _isIncidentMuted || !_activeRepeatingSound.HasValue)
+        if (_disposed || _isIncidentMuted || _menuHornSuspendDepth > 0 || !_activeRepeatingSound.HasValue)
         {
             return;
         }
@@ -508,7 +550,7 @@ public sealed class ScadaAudioService : IDisposable
 
     private void TryPlayChannelAAlarm(AlarmAudioClassification incoming, bool isRepeatPulse)
     {
-        if (_isIncidentMuted) return;
+        if (_isIncidentMuted || _menuHornSuspendDepth > 0) return;
         if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(incoming.SoundId)) return;
 
         DateTimeOffset now = _clock();

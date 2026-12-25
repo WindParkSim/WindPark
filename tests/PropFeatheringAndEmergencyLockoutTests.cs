@@ -346,4 +346,93 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         Assert.False(enteredWeatherGate, "EMERGENCY_SAFETY_INSPECTION must never deadlock in WAITING_WEATHER_GATE after an emergency stop.");
         Assert.True(inspectionDone, "Expected EMERGENCY_SAFETY_INSPECTION to complete cleanly while plant/other turbines are still in emergency trip.");
     }
+
+    [Fact]
+    public async Task UnitEmergencyStop_NonFire_EmitsPersistentCriticalEmerg401Alarm_UntilExplicitlyAcknowledged()
+    {
+        var initial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        initial = initial with
+        {
+            WeatherSite = initial.WeatherSite with { FreeStreamWindSpeedMps = 8.0 }
+        };
+        ISimulationEngine[] engines =
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false),
+            new WorkFleetEmergencyEngine()
+        ];
+
+        await using var orch = new SimulationOrchestrator(42020UL, 1, initial, engines, enforceWallClockWatchdog: false);
+        await using var session = new WindPark.Adapters.Session.SimulationSessionHost("Test Map", orch, "test-map");
+
+        // Trigger non-fire EMERGENCY_STOP_TURBINE on TUR-001 at moderate wind (8.0 m/s).
+        orch.EnqueueCommand(new CommandEnvelope(
+            "unit-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        var rStopped = await orch.StepTickAsync();
+
+        // Both BRAKE-201 and separate non-sensor CRITICAL EMERG-401 must be emitted.
+        Assert.Contains(rStopped.EmittedEvents, e => e.AlarmCode == "BRAKE-201" && e.TargetEntityId == "TUR-001");
+        var emerg401 = Assert.Single(rStopped.EmittedEvents, e =>
+            e.AlarmCode == "EMERG-401"
+            && e.EventType == "TURBINE_EMERGENCY_STOP_LOCKOUT"
+            && e.TargetEntityId == "TUR-001");
+        Assert.Equal(AlarmSeverity.CRITICAL, emerg401.Severity);
+        Assert.Equal(EventVisibility.PLAYER_SCADA, emerg401.Visibility);
+        Assert.True(emerg401.Metadata is null || !emerg401.Metadata.ContainsKey("sensorId"));
+        Assert.True(emerg401.Metadata is null || !emerg401.Metadata.ContainsKey("controllerModuleId"));
+        Assert.DoesNotContain("\u2014", emerg401.Summary);
+
+        // Now run through SimulationSessionHost to verify EMERG-401 persists through SYS ARM until explicit ACK.
+        await using var orch2 = new SimulationOrchestrator(42021UL, 1, initial,
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false),
+            new WorkFleetEmergencyEngine()
+        ], enforceWallClockWatchdog: false);
+        await using var session2 = new WindPark.Adapters.Session.SimulationSessionHost("Test Map", orch2, "test-map");
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        await session2.StepOnceAsync();
+
+        var activeEmerg = Assert.Single(session2.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+
+        // Complete LOTO + inspection + repair + SYS ARM.
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-loto-t1", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ENGAGE_TURBINE_LOTO, new Dictionary<string, string>()));
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-insp-t1", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.BOOK_INSPECTION_SERVICE, new Dictionary<string, string>()));
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-rep-t1", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+            CommandType.CREATE_WORK_ORDER, new Dictionary<string, string>
+            {
+                ["targetSubsystem"] = nameof(WorkOrderSubsystem.BRAKING_SPEED),
+                ["workType"] = nameof(WorkOrderType.CORRECTIVE),
+                ["schedulingMode"] = nameof(WorkSchedulingMode.EMERGENCY_EXPEDITED)
+            }));
+        for (int i = 0; i < 80; i++)
+        {
+            await session2.StepOnceAsync();
+            var t1 = session2.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+            if (t1.EmergencyInspectionCompleted && t1.EmergencyRepairCompleted) break;
+        }
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-sysarm-t1", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.ARM_TURBINE_EMERGENCY, new Dictionary<string, string>()));
+        for (int i = 0; i < 6; i++) await session2.StepOnceAsync();
+
+        var t1Armed = session2.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
+        Assert.False(t1Armed.EmergencyStopLockout);
+        Assert.Contains(session2.CurrentSnapshot.ActiveAlarms, a => a.EventId == activeEmerg.EventId);
+
+        // Explicit ACK moves EMERG-401 out of ActiveAlarms into AcknowledgedAlarms.
+        session2.SubmitCommand(new CommandEnvelope(
+            "s-ack-emerg", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
+            CommandType.ACKNOWLEDGE_ALARM, new Dictionary<string, string> { ["eventId"] = activeEmerg.EventId }));
+        Assert.DoesNotContain(session2.CurrentSnapshot.ActiveAlarms, a => a.EventId == activeEmerg.EventId);
+        Assert.Contains(session2.CurrentSnapshot.AcknowledgedAlarms!, h => h.Alarm.EventId == activeEmerg.EventId);
+    }
 }

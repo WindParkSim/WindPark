@@ -426,4 +426,162 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
         Assert.False(reserializedT0.ContainsKey("parkedByOperator"));
         Assert.False(reserializedT0.ContainsKey("highWindCutOutLatched"));
     }
+
+    [Fact]
+    public async Task UnifiedControlLockouts_EnforceParkedDerateAndSubsystemTruthTableAcrossEngineStates()
+    {
+        // 1. Parked unit: Derate, Reactive/STATCOM, Pitch, Untwist, Heaters, HVAC, HWRT, Env Overrides, Reboot PLC allowed;
+        //    Yaw Wake-Steering Offset rejected (yaw brake engaged).
+        await using (var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+        {
+            OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+            ParkedByOperator = true,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            DerateCapPct = 100.0,
+            Telemetry = t.SafeTelemetry with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true }
+        })))
+        {
+            string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+            orch.EnqueueCommand(new CommandEnvelope("park-derate", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" }));
+            orch.EnqueueCommand(new CommandEnvelope("park-pitch", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_PITCH_ALGORITHM, new Dictionary<string, string> { ["algorithm"] = nameof(PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR) }));
+            orch.EnqueueCommand(new CommandEnvelope("park-yaw", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_WAKE_STEERING_OFFSET, new Dictionary<string, string> { ["offsetDeg"] = "10" }));
+            orch.EnqueueCommand(new CommandEnvelope("park-heat", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_BLADE_HEATER_MODE, new Dictionary<string, string> { ["mode"] = nameof(BladeHeaterMode.MANUAL_ON) }));
+            orch.EnqueueCommand(new CommandEnvelope("park-env", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+
+            var r = await orch.StepTickAsync();
+            var u = r.WorldState.TurbineFleet.Turbines[0];
+            Assert.Equal(70.0, u.TargetDerateCapPct ?? u.DerateCapPct, 1);
+            Assert.Equal(PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR, u.TargetPitchAlgorithm ?? u.PitchAlgorithm);
+            Assert.Null(u.TargetWakeSteeringOffsetDeg);
+            Assert.Equal(0.0, u.WakeSteeringOffsetDeg, 1);
+            Assert.Contains(r.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+                && e.EventId.Contains("SET_WAKE_STEERING_OFFSET-REJECTED", StringComparison.OrdinalIgnoreCase));
+            Assert.False(u.SafeEnvironmentalOverrides.InheritFleet);
+            Assert.True(u.SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        }
+
+        // 2. Spin-Down / Incomplete Spin-Up / Yaw Untwist: lock all PLC/actuator controls + Reboot PLC;
+        //    keep Env Overrides accepted; keep Unit E-Stop accepted.
+        TurbineTransitionPhase[] lockedPhases =
+        [
+            TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+            TurbineTransitionPhase.SPINNING_DOWN_BREAKER,
+            TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+            TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
+            TurbineTransitionPhase.STARTING_GRID_SYNC,
+            TurbineTransitionPhase.YAW_UNTWISTING
+        ];
+
+        foreach (var phase in lockedPhases)
+        {
+            await using var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+            {
+                OperationalState = phase == TurbineTransitionPhase.YAW_UNTWISTING
+                    ? TurbineOperationalState.YAW_CABLE_UNTWIST
+                    : TurbineOperationalState.NOMINAL,
+                ParkedByOperator = false,
+                BreakerClosed = phase != TurbineTransitionPhase.YAW_UNTWISTING,
+                PlcHeartbeatOk = true,
+                TransitionPhase = phase,
+                TransitionTicksRemaining = 4,
+                TransitionTotalTicks = 4
+            }));
+            string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+
+            CommandType[] blockedCommands =
+            [
+                CommandType.SET_TURBINE_DERATE_CAP,
+                CommandType.SET_TURBINE_REACTIVE_MODE,
+                CommandType.SET_TURBINE_PITCH_ALGORITHM,
+                CommandType.SET_WAKE_STEERING_OFFSET,
+                CommandType.COMMAND_YAW_UNTWIST,
+                CommandType.SET_TURBINE_BLADE_HEATER_MODE,
+                CommandType.SET_TURBINE_HVAC_MODE,
+                CommandType.SET_TURBINE_HVAC_COOLING_MODE,
+                CommandType.SET_TURBINE_HIGH_WIND_MODE,
+                CommandType.REBOOT_TURBINE_CONTROLLER,
+                CommandType.OPEN_ELECTRICAL_BREAKER,
+                CommandType.CLOSE_ELECTRICAL_BREAKER
+            ];
+
+            int seq = 0;
+            foreach (var cmdType in blockedCommands)
+            {
+                var payload = cmdType switch
+                {
+                    CommandType.SET_TURBINE_DERATE_CAP => new Dictionary<string, string> { ["derateCapPct"] = "70" },
+                    CommandType.SET_TURBINE_REACTIVE_MODE => new Dictionary<string, string> { ["mode"] = nameof(ReactivePowerMode.AUTO_VOLTAGE_Q) },
+                    CommandType.SET_TURBINE_PITCH_ALGORITHM => new Dictionary<string, string> { ["algorithm"] = nameof(PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR) },
+                    CommandType.SET_WAKE_STEERING_OFFSET => new Dictionary<string, string> { ["offsetDeg"] = "10" },
+                    CommandType.SET_TURBINE_BLADE_HEATER_MODE => new Dictionary<string, string> { ["mode"] = nameof(BladeHeaterMode.MANUAL_ON) },
+                    CommandType.SET_TURBINE_HVAC_MODE => new Dictionary<string, string> { ["mode"] = nameof(HvacRecirculationMode.SMOKE_RECIRC) },
+                    CommandType.SET_TURBINE_HVAC_COOLING_MODE => new Dictionary<string, string> { ["mode"] = nameof(HvacCoolingMode.ECO_OFF) },
+                    CommandType.SET_TURBINE_HIGH_WIND_MODE => new Dictionary<string, string> { ["mode"] = nameof(HighWindOperationMode.STANDARD_CUTOUT) },
+                    _ => new Dictionary<string, string>()
+                };
+                orch.EnqueueCommand(new CommandEnvelope($"blk-{phase}-{seq++}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid, cmdType, payload));
+            }
+            orch.EnqueueCommand(new CommandEnvelope($"env-{phase}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+
+            var r = await orch.StepTickAsync();
+            foreach (var cmdType in blockedCommands)
+            {
+                Assert.Contains(r.EmittedEvents, e =>
+                    e.EventType == "ACTUATOR_RECEIPT"
+                    && e.EventId.Contains($"{cmdType}-REJECTED", StringComparison.OrdinalIgnoreCase));
+            }
+            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        }
+
+        // 3. PLC Comms Loss (!PlcHeartbeatOk) during Spin-Down: Reboot PLC MUST remain allowed for recovery.
+        await using (var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+        {
+            ParkedByOperator = false,
+            BreakerClosed = true,
+            PlcHeartbeatOk = false,
+            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+            TransitionTicksRemaining = 3,
+            TransitionTotalTicks = 3
+        })))
+        {
+            string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+            orch.EnqueueCommand(new CommandEnvelope("recover-plc", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
+            var r = await orch.StepTickAsync();
+            Assert.Equal(TurbineTransitionPhase.PLC_REBOOTING, r.WorldState.TurbineFleet.Turbines[0].TransitionPhase);
+        }
+
+        // 4. LOTO: lock all controls (except REMOVE_TURBINE_LOTO and SET_TURBINE_ENV_OVERRIDES).
+        await using (var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+        {
+            OperationalState = TurbineOperationalState.LOTO_MAINTENANCE,
+            LotoLocked = true,
+            ParkedByOperator = true,
+            BreakerClosed = false
+        })))
+        {
+            string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+            orch.EnqueueCommand(new CommandEnvelope("loto-heat", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_BLADE_HEATER_MODE, new Dictionary<string, string> { ["mode"] = nameof(BladeHeaterMode.MANUAL_ON) }));
+            orch.EnqueueCommand(new CommandEnvelope("loto-hvac", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_HVAC_MODE, new Dictionary<string, string> { ["mode"] = nameof(HvacRecirculationMode.SMOKE_RECIRC) }));
+            orch.EnqueueCommand(new CommandEnvelope("loto-react", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_REACTIVE_MODE, new Dictionary<string, string> { ["mode"] = nameof(ReactivePowerMode.AUTO_VOLTAGE_Q) }));
+            orch.EnqueueCommand(new CommandEnvelope("loto-env", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+                CommandType.SET_TURBINE_ENV_OVERRIDES, new Dictionary<string, string> { ["inheritFleet"] = "false", ["nightLowNoiseEnabled"] = "true" }));
+
+            var r = await orch.StepTickAsync();
+            Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_BLADE_HEATER_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_HVAC_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(r.EmittedEvents, e => e.EventId.Contains("SET_TURBINE_REACTIVE_MODE-REJECTED", StringComparison.OrdinalIgnoreCase));
+            Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.NightLowNoiseEnabled);
+        }
+    }
 }

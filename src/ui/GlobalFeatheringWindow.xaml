@@ -269,6 +269,8 @@
                                           SelectedItem="{Binding SelectedAlgorithmSpec}"
                                           DisplayMemberPath="DisplayName"
                                           IsEnabled="{Binding IsEditable}"
+                                          ToolTip="{Binding PitchDisabledToolTip}"
+                                          ToolTipService.ShowOnDisabled="True"
                                           Margin="0,0,0,3"
                                           debug:DebugTag.Info="[WP-GFEATH-ROW-COMBO] Select Target Blade Pitch Program (Updates Immediately; Slews Physically Over Time)" />
                                 <TextBlock Text="{Binding AlgorithmSummary}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextWrapping="Wrap" />
@@ -279,7 +281,9 @@
                                 <ComboBox ItemsSource="{Binding AvailableYawOptions}"
                                           SelectedItem="{Binding SelectedYawOption}"
                                           DisplayMemberPath="DisplayName"
-                                          IsEnabled="{Binding IsEditable}"
+                                          IsEnabled="{Binding IsYawEditable}"
+                                          ToolTip="{Binding YawDisabledToolTip}"
+                                          ToolTipService.ShowOnDisabled="True"
                                           Margin="0,0,0,3"
                                           debug:DebugTag.Info="[WP-GFEATH-YAW-COMBO] Select Target Yaw-Offset Wake Steering (-15°..+15°, Saved With Custom Profiles)" />
                                 <TextBlock Text="{Binding YawSteerSummary}" FontSize="10.5" Foreground="{StaticResource ScadaMutedBrush}" TextTrimming="CharacterEllipsis" />

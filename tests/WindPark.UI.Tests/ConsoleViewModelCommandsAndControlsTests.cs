@@ -261,6 +261,29 @@ public sealed class ConsoleViewModelCommandsAndControlsTests
                 vm.RemoveLotoCommand.Execute(null);
                 Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
 
+                // Under LOTO (before snapshot reflects removal), hardware/actuator controls are locked while Env Overrides stay editable (BL-145).
+                Assert.False(vm.CanControlBladeHeaters);
+                Assert.False(vm.CanControlIntakeDamper);
+                Assert.False(vm.CanControlActiveChiller);
+                Assert.False(vm.CanSetReactiveOnline);
+                Assert.True(vm.CanChangeEnvOverrides);
+
+                // Transition mock snapshot to Parked (LOTO removed) on an active-chiller/heater/STATCOM model so Step 2 exercises all subsystem dispatches.
+                var parkedUnit = lotoUnit with
+                {
+                    ModelId = "direct-drive-6mw",
+                    LotoLocked = false,
+                    OperationalState = TurbineOperationalState.PITCH_TO_FEATHER
+                };
+                session.SetOverrideSnapshot(session.CurrentSnapshot with
+                {
+                    TurbineFleet = session.CurrentSnapshot.TurbineFleet with
+                    {
+                        Turbines = session.CurrentSnapshot.TurbineFleet.Turbines.Select((t, i) => i == 0 ? parkedUnit : t).ToList()
+                    }
+                });
+                vm.ApplySnapshot(session.CurrentSnapshot);
+
                 // 2. Heater, HVAC, Cooling, Reactive, Environmental Overrides & Compliance dispatches
                 vm.SetBladeHeaterModeCommand.Execute(nameof(BladeHeaterMode.MANUAL_ON));
                 vm.SetHvacModeCommand.Execute(nameof(HvacRecirculationMode.SMOKE_RECIRC));

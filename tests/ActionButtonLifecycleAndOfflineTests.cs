@@ -193,9 +193,19 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.Contains(snapPark.ActiveActuators!, a =>
             a.ActionBtnTag == "ACTION_BTN:TURBINE:SPIN_DOWN_PARK" && a.TargetEntityId == "TUR-001" && a.ProgressState == ActuatorProgressState.EXECUTING);
 
-        // 2. PLC reboot aborts in-progress spin-down with REJECTED receipt + PLC-402 alarm
+        // 2a. Player-issued PLC reboot while healthy PLC is actively spinning down must be rejected (BL-145 transition lockout).
         orch.EnqueueCommand(new CommandEnvelope(
-            "reboot-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            "reboot-t1-blocked", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
+        var rRebootBlocked = await orch.StepTickAsync();
+        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);
+        Assert.Contains(rRebootBlocked.EmittedEvents, e =>
+            e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("REBOOT_TURBINE_CONTROLLER-REJECTED", StringComparison.OrdinalIgnoreCase));
+
+        // 2b. Forced PLC reboot (DEBUG_TOOLS) aborts in-progress spin-down with REJECTED receipt + PLC-402 alarm
+        orch.EnqueueCommand(new CommandEnvelope(
+            "reboot-t1", orch.CurrentState.Tick, CommandIssuer.DEBUG_TOOLS, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
         var rReboot = await orch.StepTickAsync();
         Assert.Equal(TurbineTransitionPhase.PLC_REBOOTING, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);

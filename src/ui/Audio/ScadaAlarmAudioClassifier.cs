@@ -42,7 +42,8 @@ public static class ScadaAlarmAudioClassifier
 
         // 3. [P9] Life Safety / EMS / Arc-Flash / LOTO Breach Rescue / E-Stop
         if (code.StartsWith("EMS-9", StringComparison.Ordinal)
-            || eventType is "LOTO_BREACH_EMERGENCY" or "TURBINE_EMERGENCY_STOP")
+            || code == "EMERG-401"
+            || eventType is "LOTO_BREACH_EMERGENCY" or "TURBINE_EMERGENCY_STOP" or "TURBINE_EMERGENCY_STOP_LOCKOUT")
         {
             return FromDef(ScadaAudioSoundId.EMS_LIFE_SAFETY, repeats: true);
         }

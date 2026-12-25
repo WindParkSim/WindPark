@@ -1,3 +1,4 @@
+using System.IO;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -221,5 +222,126 @@ public sealed class TurbineSupervisoryEngineParityTests
         Assert.DoesNotContain("\u2014", eval.RestartDisabledReason);
         Assert.True(eval.CanDerate70);
         Assert.True(eval.CanEngageLoto);
+    }
+
+    [Fact]
+    public void SupervisoryEligibility_BL145_TruthTable_ParkedDerateAllowed_YawLocked_TransitionsLocked_PlcCommsLossRecoverable()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        // 1. Parked: Derate, Reactive, Pitch, Untwist, Heaters/HVAC, HWRT, Env Overrides, Reboot PLC enabled; Yaw Offset disabled.
+        var parked = MutateUnit(baseUnit, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true };
+        var pEval = TurbineSupervisoryEligibility.Evaluate(parked);
+        Assert.True(pEval.CanSelectDerateChoice);
+        Assert.True(pEval.CanChangePitchProfile);
+        Assert.False(pEval.CanChangeYawOffset);
+        Assert.Equal("parked", pEval.YawOffsetSkipBucket);
+        Assert.True(pEval.CanYawUntwist);
+        Assert.True(pEval.CanChangeHighWindMode);
+        Assert.True(pEval.CanChangeReactiveMode);
+        Assert.True(pEval.CanControlThermalAux);
+        Assert.True(pEval.CanChangeEnvOverrides);
+        Assert.True(pEval.CanRebootPlc);
+
+        // 2. Active transitions: all actuator/PLC controls + Reboot PLC locked; Env Overrides stay enabled; E-Stop stays enabled on moving transitions.
+        TurbineTransitionPhase[] movingPhases =
+        [
+            TurbineTransitionPhase.SPINNING_DOWN_PITCH,
+            TurbineTransitionPhase.SPINNING_DOWN_BREAKER,
+            TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+            TurbineTransitionPhase.STARTING_BRAKE_RELEASE,
+            TurbineTransitionPhase.STARTING_GRID_SYNC,
+            TurbineTransitionPhase.YAW_UNTWISTING
+        ];
+        foreach (var phase in movingPhases)
+        {
+            var trans = MutateUnit(baseUnit, parkedByOperator: false, breakerClosed: phase != TurbineTransitionPhase.YAW_UNTWISTING, phase: phase)
+                with { PlcHeartbeatOk = true };
+            var tEval = TurbineSupervisoryEligibility.Evaluate(trans);
+            Assert.False(tEval.CanSelectDerateChoice, $"[{phase}] Derate must be locked.");
+            Assert.False(tEval.CanRebootPlc, $"[{phase}] Reboot PLC must be locked when heartbeat OK.");
+            Assert.False(tEval.CanChangePitchProfile, $"[{phase}] Pitch must be locked.");
+            Assert.False(tEval.CanChangeYawOffset, $"[{phase}] Yaw offset must be locked.");
+            Assert.False(tEval.CanYawUntwist, $"[{phase}] Yaw untwist must be locked.");
+            Assert.False(tEval.CanChangeHighWindMode, $"[{phase}] HWRT must be locked.");
+            Assert.False(tEval.CanChangeReactiveMode, $"[{phase}] Reactive must be locked.");
+            Assert.False(tEval.CanControlThermalAux, $"[{phase}] Thermal/HVAC must be locked.");
+            Assert.True(tEval.CanChangeEnvOverrides, $"[{phase}] Env Overrides must remain editable.");
+            Assert.True(tEval.CanEmergencyStop, $"[{phase}] Unit E-Stop must remain enabled.");
+            Assert.DoesNotContain("\u2014", tEval.PitchProfileDisabledReason);
+            Assert.DoesNotContain("\u2014", tEval.ThermalAuxDisabledReason);
+        }
+
+        // 3. PLC comms loss during spin-down: Reboot PLC MUST stay enabled for recovery.
+        var commsLoss = MutateUnit(baseUnit, parkedByOperator: false, breakerClosed: true, phase: TurbineTransitionPhase.SPINNING_DOWN_PITCH)
+            with { PlcHeartbeatOk = false };
+        var cEval = TurbineSupervisoryEligibility.Evaluate(commsLoss);
+        Assert.True(cEval.CanRebootPlc);
+        Assert.False(cEval.CanChangePitchProfile);
+        Assert.False(cEval.CanChangeEnvOverrides);
+
+        // 4. LOTO: everything locked except LOTO OFF and Env Overrides.
+        var loto = MutateUnit(baseUnit, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true };
+        var lEval = TurbineSupervisoryEligibility.Evaluate(loto);
+        Assert.True(lEval.CanRemoveLoto);
+        Assert.False(lEval.CanSelectDerateChoice);
+        Assert.False(lEval.CanChangePitchProfile);
+        Assert.False(lEval.CanChangeYawOffset);
+        Assert.False(lEval.CanYawUntwist);
+        Assert.False(lEval.CanChangeHighWindMode);
+        Assert.False(lEval.CanChangeReactiveMode);
+        Assert.False(lEval.CanControlThermalAux);
+        Assert.True(lEval.CanChangeEnvOverrides);
+    }
+
+    [Fact]
+    public async Task GlobalFeatheringViewModel_SkipsIneligibleUnits_ReportsSkippedCounts_AndNeverSticksPending()
+    {
+        await using var session = CreateSession(out var orchestrator, world => world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines.Select((t, i) => i switch
+                {
+                    0 => MutateUnit(t, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true },
+                    1 => MutateUnit(t, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true },
+                    _ => MutateUnit(t, parkedByOperator: false, breakerClosed: true) with { PlcHeartbeatOk = true }
+                }).ToList()
+            }
+        });
+        await using var _ = orchestrator;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var store = new WindPark.Adapters.Presets.FeatheringProfileStore(
+                Path.Combine(Path.GetTempPath(), $"wp-gfeath-test-{Guid.NewGuid():N}.json"));
+            var vm = new GlobalFeatheringViewModel(session, store);
+
+            Assert.True(vm.FleetRows[0].IsEditable, "Parked unit must allow Pitch Profile pre-staging.");
+            Assert.False(vm.FleetRows[0].IsYawEditable, "Parked unit must lock Yaw Wake-Steering Offset.");
+            Assert.False(vm.FleetRows[1].IsEditable, "LOTO unit must lock Pitch Profile.");
+            Assert.False(vm.FleetRows[1].IsYawEditable, "LOTO unit must lock Yaw Wake-Steering Offset.");
+
+            vm.SetFleetBladeHeaterModeCommand.Execute(nameof(BladeHeaterMode.MANUAL_ON));
+            Assert.Contains("skipped", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("LOTO-locked", vm.StatusMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("PENDING", vm.FleetHeaterSummary, StringComparison.OrdinalIgnoreCase);
+
+            // Simulate next snapshot where eligible units switched to MANUAL_ON while LOTO unit (index 1) stayed AUTO.
+            var nextSnap = session.CurrentSnapshot with
+            {
+                Tick = session.CurrentSnapshot.Tick + 1,
+                TurbineFleet = session.CurrentSnapshot.TurbineFleet with
+                {
+                    Turbines = session.CurrentSnapshot.TurbineFleet.Turbines.Select((t, i) => i == 1
+                        ? t with { BladeHeaterMode = BladeHeaterMode.AUTO }
+                        : t with { BladeHeaterMode = BladeHeaterMode.MANUAL_ON }).ToList()
+                }
+            };
+            vm.ApplySnapshot(nextSnap);
+            Assert.DoesNotContain("PENDING", vm.FleetHeaterSummary, StringComparison.OrdinalIgnoreCase);
+        });
     }
 }

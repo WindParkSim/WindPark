@@ -290,6 +290,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetBladeHeaterMode(string? rawMode)
     {
+        if (!CanControlBladeHeaters) return;
         if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<BladeHeaterMode>(rawMode, true, out var parsed))
         {
             return;
@@ -322,7 +323,7 @@ public sealed partial class TurbineDetailViewModel
         {
             return;
         }
-        if (parsed == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH && !SupportsHwrt)
+        if (parsed == HighWindOperationMode.HIGH_WIND_RIDE_THROUGH ? !CanSetHighWindHwrt : !CanSetHighWindStd)
         {
             return;
         }
@@ -351,6 +352,16 @@ public sealed partial class TurbineDetailViewModel
     private void SetReactiveMode(string? rawMode)
     {
         if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<ReactivePowerMode>(rawMode, true, out var parsed))
+        {
+            return;
+        }
+        bool allowed = parsed switch
+        {
+            ReactivePowerMode.UNITY_PF => CanSetReactiveUnity,
+            ReactivePowerMode.STOPPED_ROTOR_STATCOM => CanSetReactiveStatcom,
+            _ => CanSetReactiveOnline
+        };
+        if (!allowed)
         {
             return;
         }
@@ -384,6 +395,7 @@ public sealed partial class TurbineDetailViewModel
     {
         var ov = unit.SafeEnvironmentalOverrides;
         EnvOverrideCustomEnabled = !ov.InheritFleet;
+        CanChangeEnvCustomOverrides = CanChangeEnvOverrides && EnvOverrideCustomEnabled;
         EnvInheritActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:INHERIT", _turbineId, ov.InheritFleet);
         EnvCustomActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:CUSTOM", _turbineId, !ov.InheritFleet);
         NightNoiseOnActionState = _session.ResolveStateful("ACTION_BTN:TURBINE:ENV_OVERRIDE:NIGHT_ON", _turbineId, ov.NightLowNoiseEnabled);
@@ -486,6 +498,8 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetEnvOverride(bool? inheritFleet = null, bool? nightLowNoise = null, string? shadowOverride = null, string? batOverride = null)
     {
+        if (!CanChangeEnvOverrides) return;
+        if ((!string.IsNullOrWhiteSpace(shadowOverride) || !string.IsNullOrWhiteSpace(batOverride)) && !CanChangeEnvCustomOverrides) return;
         var payload = new Dictionary<string, string>();
         if (inheritFleet.HasValue) payload["inheritFleet"] = inheritFleet.Value ? "true" : "false";
         if (nightLowNoise.HasValue) payload["nightLowNoiseEnabled"] = nightLowNoise.Value ? "true" : "false";
@@ -535,6 +549,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetHvacMode(string? rawMode)
     {
+        if (!CanControlIntakeDamper) return;
         if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacRecirculationMode>(rawMode, true, out var parsed))
         {
             return;
@@ -563,6 +578,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetHvacCoolingMode(string? rawMode)
     {
+        if (!CanControlActiveChiller) return;
         if (string.IsNullOrWhiteSpace(rawMode) || !Enum.TryParse<HvacCoolingMode>(rawMode, true, out var parsed))
         {
             return;
@@ -593,6 +609,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void SetYawOffset(string? rawDeg)
     {
+        if (!CanChangeYawOffset) return;
         if (string.IsNullOrWhiteSpace(rawDeg)
             || !double.TryParse(rawDeg, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double deg))
         {
@@ -626,6 +643,7 @@ public sealed partial class TurbineDetailViewModel
 
     private void ExecuteYawUntwist()
     {
+        if (!CanYawUntwist) return;
         var snap = _session.CurrentSnapshot;
         var unit = snap.TurbineFleet.Turbines.FirstOrDefault(t => string.Equals(t.TurbineId, _turbineId, StringComparison.OrdinalIgnoreCase));
         if (unit is null || unit.IsYawUntwistSequenceActive)
