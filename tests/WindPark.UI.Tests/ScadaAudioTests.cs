@@ -184,6 +184,14 @@ public sealed class ScadaAudioTests
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4", "EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY"))));
 
         Assert.Equal(
+            (ScadaAudioSoundId.EMS_LIFE_SAFETY, true),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4b", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT"))));
+
+        Assert.Equal(
+            (ScadaAudioSoundId.WARNING_ALARM, false),
+            ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e4c", "BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP"))));
+
+        Assert.Equal(
             (ScadaAudioSoundId.HV_BREAKER_TRIP, true),
             ToTuple(ScadaAlarmAudioClassifier.Classify(MakeAlarm("e5", "GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG"))));
 
@@ -580,6 +588,51 @@ public sealed class ScadaAudioTests
             vm.SelectedAlarm = emergRow;
             vm.AcknowledgeSelectedAlarmCommand.Execute(null);
             Assert.Empty(vm.ActiveAlarms);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void UnitEmergencyStop_FollowUpBrake201AndSameSoundBurst_DoNotInterruptEmsLifeSafetyHorn()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 18, 45, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]); // Initialize empty session.
+
+            // 1. Immediate EMERG-401 at t = 0 ms starts EMS_LIFE_SAFETY (1460 ms clip).
+            var emerg401T1 = MakeAlarm("emerg-401-init-TUR-001-t1", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401T1]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 2. Next tick 750 ms later emits BRAKE-201 (TURBINE_EMERGENCY_STOP) alongside EMERG-401 -> must NOT re-trigger or interrupt.
+            now = now.AddMilliseconds(750);
+            var brake201T1 = MakeAlarm("estop-TUR-001-t2", "BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP");
+            svc.ProcessSnapshotAlarms([brake201T1, emerg401T1]);
+            Assert.Single(backend.Plays);
+
+            // 3. A second turbine's EMERG-401 arriving 700 ms later (still within 1550 ms playing window) must NOT cut off and restart itself.
+            var emerg401T2 = MakeAlarm("emerg-401-init-TUR-002-t2", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401T2, brake201T1, emerg401T1]);
+            Assert.Single(backend.Plays);
+
+            // 4. Acknowledge both EMERG-401 alarms while BRAKE-201 remains unacknowledged -> P9 repeating horn MUST stop!
+            svc.NotifyAlarmsAcknowledged([emerg401T1.EventId, emerg401T2.EventId]);
+            svc.ProcessSnapshotAlarms([brake201T1]);
             Assert.False(svc.HasActiveUnsilencedHorn);
         }
         finally

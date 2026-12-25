@@ -15,7 +15,7 @@ public sealed class ScadaAudioService : IDisposable
 {
     private const int EqualPriorityCoalesceMs = 450;
     private const int InfoBellDebounceMs = 1500;
-    private const int ChannelAPlayingWindowMs = 1350;
+    private const int ChannelAPlayingWindowMs = 1550;
     private const string ImmediateGeneralEvacSyntheticId = "__immediate_general_evacuation__";
 
     private readonly UserSettingsStore _settingsStore;
@@ -604,6 +604,12 @@ public sealed class ScadaAudioService : IDisposable
         // Strict Channel A monophonic priority rules:
         if (!isRepeatPulse && msSinceLastA < ChannelAPlayingWindowMs)
         {
+            // Never cut off and restart the exact same alert sound while it is still playing.
+            if (incoming.SoundId == _lastChannelASound)
+            {
+                return;
+            }
+
             // Lower priority NEVER interrupts an active higher-priority alert.
             if (incoming.Priority < _lastChannelAPriority)
             {
