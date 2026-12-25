@@ -21,6 +21,19 @@ public static class PlantOverviewVisualRenderer
     private static readonly SolidColorBrush TealEdgeBrush = Freeze(Color.FromArgb(190, 45, 212, 191));
     private static readonly SolidColorBrush SkyBlueBrush = Freeze(Color.FromRgb(56, 189, 248));
     private static readonly SolidColorBrush SkyEdgeBrush = Freeze(Color.FromArgb(190, 56, 189, 248));
+    private static readonly SolidColorBrush SlateStrokeBrush = Freeze(Color.FromRgb(100, 116, 139));
+    private static readonly LinearGradientBrush TealAreaFillBrush = FreezeGradient(
+        Color.FromArgb(72, 45, 212, 191), Color.FromArgb(8, 45, 212, 191));
+    private static readonly LinearGradientBrush AmberAreaFillBrush = FreezeGradient(
+        Color.FromArgb(72, 245, 158, 11), Color.FromArgb(8, 245, 158, 11));
+    private static readonly LinearGradientBrush SlateAreaFillBrush = FreezeGradient(
+        Color.FromArgb(72, 100, 116, 139), Color.FromArgb(8, 100, 116, 139));
+    private static readonly LinearGradientBrush NegAreaFillBrush = FreezeGradient(
+        Color.FromArgb(20, 244, 63, 94), Color.FromArgb(92, 244, 63, 94));
+    private static readonly DoubleCollection PpaDashArray = FreezeDash(4, 3);
+    private static readonly DoubleCollection ZeroAxisDashArray = FreezeDash(3, 2);
+    private static readonly double[] CompactGridFractions = [0.25, 0.75];
+    private static readonly double[] ExpandedGridFractions = [0.0, 0.25, 0.5, 0.75, 1.0];
     private static readonly SolidColorBrush AmberBrush = Freeze(Color.FromRgb(245, 158, 11));
     private static readonly SolidColorBrush CrimsonBrush = Freeze(Color.FromRgb(244, 63, 94));
     private static readonly SolidColorBrush MutedGridBrush = Freeze(Color.FromRgb(27, 39, 54));
@@ -246,7 +259,7 @@ public static class PlantOverviewVisualRenderer
         double clampedZeroY = Math.Clamp(zeroY, padT, padT + plotH);
 
         // 1. Subtle horizontal gridlines
-        foreach (double frac in compactMode ? new[] { 0.25, 0.75 } : new[] { 0.0, 0.25, 0.5, 0.75, 1.0 })
+        foreach (double frac in compactMode ? CompactGridFractions : ExpandedGridFractions)
         {
             double gy = Math.Round(padT + (plotH * frac)) + 0.5;
             canvas.Children.Add(new Line
@@ -290,7 +303,7 @@ public static class PlantOverviewVisualRenderer
                     Y2 = ry,
                     Stroke = TealEdgeBrush,
                     StrokeThickness = 1.1,
-                    StrokeDashArray = new DoubleCollection { 4, 3 }
+                    StrokeDashArray = PpaDashArray
                 });
                 if (!compactMode && !string.IsNullOrWhiteSpace(referenceLabel))
                 {
@@ -308,21 +321,34 @@ public static class PlantOverviewVisualRenderer
             }
         }
 
-        // 3. Split-Color Positive (>= $0) & Negative (< $0) Fills + Segments (ZERO Jump on Crossing!)
-        var posStrokeBrush = Freeze(positiveColor);
-        var posFillBrush = new LinearGradientBrush(
-            Color.FromArgb(72, positiveColor.R, positiveColor.G, positiveColor.B),
-            Color.FromArgb(8, positiveColor.R, positiveColor.G, positiveColor.B),
-            new Point(0, 0),
-            new Point(0, 1));
-        posFillBrush.Freeze();
+        // 3. Split-Color Positive (>= $0) & Negative (< $0) Fills + Segments batched into <= 4 frozen StreamGeometry Paths.
+        var (posStrokeBrush, posFillBrush) = ResolvePositivePalette(positiveColor);
+        double strokeThickness = compactMode ? 1.9 : 2.2;
 
-        var negFillBrush = new LinearGradientBrush(
-            Color.FromArgb(20, 244, 63, 94),
-            Color.FromArgb(92, 244, 63, 94),
-            new Point(0, 0),
-            new Point(0, 1));
-        negFillBrush.Freeze();
+        StreamGeometry? posFillGeo = null;
+        StreamGeometryContext? posFillCtx = null;
+        StreamGeometry? negFillGeo = null;
+        StreamGeometryContext? negFillCtx = null;
+        StreamGeometry? posStrokeGeo = null;
+        StreamGeometryContext? posStrokeCtx = null;
+        StreamGeometry? negStrokeGeo = null;
+        StreamGeometryContext? negStrokeCtx = null;
+        double posLastX = double.NaN, posLastY = double.NaN;
+        double negLastX = double.NaN, negLastY = double.NaN;
+
+        void AddSegment(bool isNeg, double x1, double y1, double x2, double y2)
+        {
+            if (isNeg)
+            {
+                AddFillQuad(ref negFillGeo, ref negFillCtx, x1, y1, x2, y2, clampedZeroY);
+                AddStrokeSeg(ref negStrokeGeo, ref negStrokeCtx, ref negLastX, ref negLastY, x1, y1, x2, y2);
+            }
+            else
+            {
+                AddFillQuad(ref posFillGeo, ref posFillCtx, x1, y1, x2, y2, clampedZeroY);
+                AddStrokeSeg(ref posStrokeGeo, ref posStrokeCtx, ref posLastX, ref posLastY, x1, y1, x2, y2);
+            }
+        }
 
         for (int i = 0; i < series.Count - 1; i++)
         {
@@ -335,19 +361,23 @@ public static class PlantOverviewVisualRenderer
 
             if ((v1 >= 0.0 && v2 >= 0.0) || (v1 <= 0.0 && v2 <= 0.0))
             {
-                bool isNeg = v1 < 0.0 || v2 < 0.0;
-                DrawPriceSegment(canvas, x1, y1, x2, y2, clampedZeroY, isNeg ? CrimsonBrush : posStrokeBrush, isNeg ? negFillBrush : posFillBrush, compactMode ? 1.9 : 2.2);
+                AddSegment(v1 < 0.0 || v2 < 0.0, x1, y1, x2, y2);
             }
             else
             {
-                // Interpolate exact $0 crossing so positive & negative segments meet seamlessly at zeroY!
+                // Interpolate exact $0 crossing so positive & negative geometries meet seamlessly at zeroY!
                 double t = v1 / (v1 - v2);
                 double xCross = x1 + ((x2 - x1) * t);
                 bool firstNeg = v1 < 0.0;
-                DrawPriceSegment(canvas, x1, y1, xCross, zeroY, clampedZeroY, firstNeg ? CrimsonBrush : posStrokeBrush, firstNeg ? negFillBrush : posFillBrush, compactMode ? 1.9 : 2.2);
-                DrawPriceSegment(canvas, xCross, zeroY, x2, y2, clampedZeroY, firstNeg ? posStrokeBrush : CrimsonBrush, firstNeg ? posFillBrush : negFillBrush, compactMode ? 1.9 : 2.2);
+                AddSegment(firstNeg, x1, y1, xCross, zeroY);
+                AddSegment(!firstNeg, xCross, zeroY, x2, y2);
             }
         }
+
+        EmitFillPath(canvas, posFillGeo, posFillCtx, posFillBrush);
+        EmitFillPath(canvas, negFillGeo, negFillCtx, NegAreaFillBrush);
+        EmitStrokePath(canvas, posStrokeGeo, posStrokeCtx, posStrokeBrush, strokeThickness);
+        EmitStrokePath(canvas, negStrokeGeo, negStrokeCtx, CrimsonBrush, strokeThickness);
 
         // 4. $0 Break-Even Axis & Compact Right-Edge Labels
         bool showZero = zeroY >= padT - 1.0 && zeroY <= padT + plotH + 1.0;
@@ -362,7 +392,7 @@ public static class PlantOverviewVisualRenderer
                 Y2 = zy,
                 Stroke = ZeroAxisBrush,
                 StrokeThickness = 1.0,
-                StrokeDashArray = new DoubleCollection { 3, 2 }
+                StrokeDashArray = ZeroAxisDashArray
             });
 
             if (compactMode)
@@ -419,44 +449,102 @@ public static class PlantOverviewVisualRenderer
         canvas.Children.Add(dot);
     }
 
-    private static void DrawPriceSegment(
-        Canvas canvas,
+    private static (Brush Stroke, Brush Fill) ResolvePositivePalette(Color color)
+    {
+        if (color == Color.FromRgb(45, 212, 191)) return (TealBrush, TealAreaFillBrush);
+        if (color == Color.FromRgb(245, 158, 11)) return (AmberBrush, AmberAreaFillBrush);
+        if (color == Color.FromRgb(100, 116, 139)) return (SlateStrokeBrush, SlateAreaFillBrush);
+        return (
+            Freeze(color),
+            FreezeGradient(Color.FromArgb(72, color.R, color.G, color.B), Color.FromArgb(8, color.R, color.G, color.B)));
+    }
+
+    private static void AddFillQuad(
+        ref StreamGeometry? geo,
+        ref StreamGeometryContext? ctx,
         double x1,
         double y1,
         double x2,
         double y2,
-        double baseY,
-        Brush stroke,
-        Brush fill,
-        double strokeThickness)
+        double baseY)
     {
-        var poly = new Polygon
+        if (geo is null)
         {
-            Points = new PointCollection
-            {
-                new(x1, baseY),
-                new(x1, y1),
-                new(x2, y2),
-                new(x2, baseY)
-            },
+            geo = new StreamGeometry();
+            ctx = geo.Open();
+        }
+        ctx!.BeginFigure(new Point(x1, baseY), isFilled: true, isClosed: true);
+        ctx.LineTo(new Point(x1, y1), isStroked: false, isSmoothJoin: false);
+        ctx.LineTo(new Point(x2, y2), isStroked: false, isSmoothJoin: false);
+        ctx.LineTo(new Point(x2, baseY), isStroked: false, isSmoothJoin: false);
+    }
+
+    private static void AddStrokeSeg(
+        ref StreamGeometry? geo,
+        ref StreamGeometryContext? ctx,
+        ref double lastX,
+        ref double lastY,
+        double x1,
+        double y1,
+        double x2,
+        double y2)
+    {
+        if (geo is null)
+        {
+            geo = new StreamGeometry();
+            ctx = geo.Open();
+        }
+        if (double.IsNaN(lastX) || Math.Abs(lastX - x1) > 1e-4 || Math.Abs(lastY - y1) > 1e-4)
+        {
+            ctx!.BeginFigure(new Point(x1, y1), isFilled: false, isClosed: false);
+        }
+        ctx!.LineTo(new Point(x2, y2), isStroked: true, isSmoothJoin: false);
+        lastX = x2;
+        lastY = y2;
+    }
+
+    private static void EmitFillPath(Canvas canvas, StreamGeometry? geo, StreamGeometryContext? ctx, Brush fill)
+    {
+        if (geo is null || ctx is null) return;
+        ctx.Close();
+        geo.Freeze();
+        canvas.Children.Add(new System.Windows.Shapes.Path
+        {
+            Data = geo,
             Fill = fill,
             IsHitTestVisible = false
-        };
-        canvas.Children.Add(poly);
+        });
+    }
 
-        var line = new Line
+    private static void EmitStrokePath(Canvas canvas, StreamGeometry? geo, StreamGeometryContext? ctx, Brush stroke, double strokeThickness)
+    {
+        if (geo is null || ctx is null) return;
+        ctx.Close();
+        geo.Freeze();
+        canvas.Children.Add(new System.Windows.Shapes.Path
         {
-            X1 = x1,
-            Y1 = y1,
-            X2 = x2,
-            Y2 = y2,
+            Data = geo,
             Stroke = stroke,
             StrokeThickness = strokeThickness,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
             IsHitTestVisible = false
-        };
-        canvas.Children.Add(line);
+        });
+    }
+
+    private static LinearGradientBrush FreezeGradient(Color top, Color bottom)
+    {
+        var b = new LinearGradientBrush(top, bottom, new Point(0, 0), new Point(0, 1));
+        b.Freeze();
+        return b;
+    }
+
+    private static DoubleCollection FreezeDash(double on, double off)
+    {
+        var d = new DoubleCollection { on, off };
+        d.Freeze();
+        return d;
     }
 
     private static Brush CreateDiagonalZebraBrush(Color stripeColor, Color baseColor)

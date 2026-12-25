@@ -6,6 +6,19 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-106]` 7-Area Post-Emergency Safety Inspection Per-Location PACS Alarms & Realistic Crew Workflow
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-22
+- **Details:** Upgrade the mandatory 7-area post-emergency safety inspection so SCADA alarms and crew progression reflect realistic site security and field workflow instead of emitting a single generic `[SITE-WIDE]` authorized badge alarm at the main gate:
+  - **Gated vs. Open-Field Location PACS Mapping (Onshore & Offshore Parity):**
+    - **Gated Zones** (`Main Access Gate` / `MAIN-GATE` (`GAT-001`), `Administrative Building` (`ADM-001`), `Central Switchyard` (`SUB-001`), `BESS Yard` (`BES-001`), `Auxiliary Access Gate` / `AUX-GATE` (`GAT-002`), plus Offshore gated equivalents): emit location-accurate PACS badge or entry-code access events (`ADM-001` entry code, gate/yard badge access).
+    - **Open Field Zones** (`Collector Feeders`, `Wind Turbine Field`, plus Offshore subsea/turbine field): log open drive-through/vessel patrol reports with no PACS badge event.
+  - **Balanced Alarm Cadence (2 per Gated Zone, ~12 INFO Entries Total):** Emit location-specific PACS Entry/Code on arrival at each gated zone, followed by a combined "Exited & Verified Secure" report when inspection of that zone finishes (and single field-clear patrol reports for open zones).
+  - **Full Realistic Crew Lifecycle & `SYS ARM` Unlock Timing:** Model traveling to each location -> entering via PACS where required -> inspecting -> reporting results -> moving to the next location -> reporting overall inspection complete after Zone 7 -> physically returning to the maintenance bay (`BAY-001`). Unlock Plant Emergency `SYS ARM` immediately when Zone 7 clears and the crew radios "Inspection Complete" while the crew drives back to `BAY-001`.
+- **Technical Notes:** Completed: Replaced generic single PACS arrival alarm on 7-area post-emergency safety inspections with per-location gated vs. open-field PACS mapping across onshore and offshore routes in WorkFleetEmergencyEngine.cs, .FleetAndCrews.cs, and .EmergencyAndGates.cs (5 gated zones emit location-accurate SEC-101 arrival badge/entry-code + combined exited-and-verified SAFE-10X; 2 open zones emit single open drive-through/vessel patrol SAFE-10X with zero PACS; all non-silenciable Non-Sensor Operational Events); Zone 7 clear immediately unlocks Plant SYS ARM (SAFE-100 / STEP_8_READY_FOR_RESET) while transitioning the work order to WorkOrderStatus.RETURNING until crew physically arrives at BAY-001. Verified with expanded onshore + offshore PlantEmergencyShutdownTests and OtScada audit tests (5/5).
+
 ### ✅ `[BL-104]` Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS
 - **Status:** Complete
 - **Priority:** 🔵 Medium

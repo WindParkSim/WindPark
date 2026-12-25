@@ -121,6 +121,8 @@ public sealed partial class FarmExpansionViewModel
     private string _activeSubGroup = "ALL";
     private string? _highlightedTurbineId;
     private ScadaSnapshot? _latestSnap;
+    private string? _lastTurbineMatrixFingerprint;
+    private string? _lastBessRibbonFingerprint;
 
     // Terse non-redundant hero metrics under window header
     private string _heroNameplateDisplay = "0.0 MW";
@@ -548,6 +550,38 @@ public sealed partial class FarmExpansionViewModel
         var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
         int tier = snap.PlantBessGrid.SubstationTier;
 
+        var fpBuilder = new System.Text.StringBuilder(256);
+        fpBuilder.Append((int)access).Append('|').Append(tier).Append('|').Append(_highlightedTurbineId ?? string.Empty).Append('|').Append(turbines.Count).Append('|');
+        for (int ti = 0; ti < turbines.Count; ti++)
+        {
+            var t = turbines[ti];
+            fpBuilder.Append(t.TurbineId).Append(':').Append(t.ModelId).Append(':');
+            var installed = t.SafeInstalledRetrofits;
+            for (int ri = 0; ri < installed.Count; ri++)
+            {
+                fpBuilder.Append(installed[ri]).Append(',');
+            }
+            fpBuilder.Append(';');
+        }
+        for (int oi = 0; oi < orders.Count; oi++)
+        {
+            var w = orders[oi];
+            if (string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
+                && !w.IsMasterWorkOrder
+                && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED)
+            {
+                fpBuilder.Append('#').Append(w.WorkOrderId).Append(':').Append(w.TargetEntityId).Append(':').Append(w.MajorComponentName ?? string.Empty);
+            }
+        }
+        string matrixFingerprint = fpBuilder.ToString();
+        if (string.Equals(_lastTurbineMatrixFingerprint, matrixFingerprint, StringComparison.Ordinal)
+            && TurbineMatrixRows.Count == turbines.Count
+            && RetrofitColumns.Count == retrofits.Count)
+        {
+            return;
+        }
+        _lastTurbineMatrixFingerprint = matrixFingerprint;
+
         RetrofitColumns.Clear();
         foreach (var r in retrofits)
         {
@@ -640,6 +674,13 @@ public sealed partial class FarmExpansionViewModel
         var active = snap.WorkEmergency.ActiveBessConstructionProject;
         int tier = snap.PlantBessGrid.SubstationTier;
         var nextSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle);
+        string ribbonFingerprint = $"{tier}|{built.Count}|{specs.Count}|{active?.ProjectId ?? string.Empty}|{active?.TicksRemaining ?? 0}|{nextSt.CanOrder}|{nextSt.Code}";
+        if (string.Equals(_lastBessRibbonFingerprint, ribbonFingerprint, StringComparison.Ordinal)
+            && BessRackChips.Count == specs.Count)
+        {
+            return;
+        }
+        _lastBessRibbonFingerprint = ribbonFingerprint;
 
         BessRackChips.Clear();
         for (int i = 0; i < specs.Count; i++)

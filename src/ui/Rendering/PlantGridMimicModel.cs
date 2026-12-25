@@ -216,6 +216,37 @@ public static class PlantGridMimicModelBuilder
         var workOrders = work.WorkOrders ?? Array.Empty<WorkOrderRecord>();
         var systemHealth = snapshot.SystemHealth ?? Array.Empty<PlayerSystemHealthRecord>();
 
+        // Single upfront pass collecting faulted controllers & turbine prefixes (zero allocations when plant is healthy).
+        HashSet<string>? faultedModules = null;
+        HashSet<string>? faultedTurbineIds = null;
+        for (int hi = 0; hi < systemHealth.Count; hi++)
+        {
+            var entry = systemHealth[hi];
+            if (entry.HealthState is not (SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT))
+            {
+                continue;
+            }
+
+            string moduleId = entry.ModuleId;
+            if (string.IsNullOrEmpty(moduleId))
+            {
+                continue;
+            }
+
+            faultedModules ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            faultedModules.Add(moduleId);
+
+            if (moduleId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase))
+            {
+                int secondDash = moduleId.IndexOf('-', 4);
+                if (secondDash > 4)
+                {
+                    faultedTurbineIds ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    faultedTurbineIds.Add(moduleId[..secondDash]);
+                }
+            }
+        }
+
         bool isOffshore = wx.SiteAccessMode == SiteAccessMode.OFFSHORE;
         bool utilityBlackout = plant.UtilityBlackoutActive;
         bool plantEmergency = plant.PlantEmergencyActive || plant.PlantPosture == PlantPosture.EMERGENCY_PLANT_TRIP;
@@ -226,8 +257,8 @@ public static class PlantGridMimicModelBuilder
         bool subLoto = subAsset?.LotoLocked == true;
         bool subBreakerClosed = subBuilt && (subAsset?.BreakerClosed ?? true) && !plantEmergency && !utilityBlackout;
         bool subAssetFault = subAsset is not null && (subAsset.Faulted || subAsset.FireActive || subAsset.EmergencyLockout);
-        bool subCommsLoss = HasControllerFault(systemHealth, "SUB-001-RTU-XFMR")
-            || HasControllerFault(systemHealth, "SUB-001-IED-POI");
+        bool subCommsLoss = faultedModules is not null
+            && (faultedModules.Contains("SUB-001-RTU-XFMR") || faultedModules.Contains("SUB-001-IED-POI"));
         var subTel = plant.SafeSubstationTelemetry;
         bool subBuchholzTrip = !subTel.MainXfmrBuchholzNormal;
         bool subThermalWarn = subTel.MainXfmrThermalDerateActive || subTel.MainXfmrTopOilTempC >= 75.0;
@@ -297,7 +328,7 @@ public static class PlantGridMimicModelBuilder
                 var (tState, speedMult) = ClassifyTurbine(
                     t,
                     fdrBlocked,
-                    systemHealth,
+                    faultedTurbineIds,
                     work.ActiveConstructionProject,
                     openWorkOrders);
 
@@ -400,7 +431,7 @@ public static class PlantGridMimicModelBuilder
             bessAsset,
             work.ActiveBessConstructionProject,
             openWorkOrders,
-            systemHealth,
+            faultedModules,
             subBuilt,
             subLoto,
             utilityBlackout,
@@ -493,7 +524,7 @@ public static class PlantGridMimicModelBuilder
     private static (MimicTurbineVisualState State, double SpeedMult) ClassifyTurbine(
         TurbineUnitState t,
         bool feederBlocked,
-        IReadOnlyList<PlayerSystemHealthRecord> systemHealth,
+        HashSet<string>? faultedTurbineIds,
         ConstructionProjectRecord? activeConstruction,
         IReadOnlyList<WorkOrderRecord> openWorkOrders)
     {
@@ -529,7 +560,7 @@ public static class PlantGridMimicModelBuilder
             return (MimicTurbineVisualState.LOTO, 0.0);
         }
 
-        if (!t.PlcHeartbeatOk || HasTurbineControllerTimeout(systemHealth, t.TurbineId))
+        if (!t.PlcHeartbeatOk || (faultedTurbineIds is not null && faultedTurbineIds.Contains(t.TurbineId)))
         {
             return (MimicTurbineVisualState.COMMS_TIMEOUT, 0.0);
         }
@@ -620,7 +651,7 @@ public static class PlantGridMimicModelBuilder
         ElectricalAssetState? bessAsset,
         BessConstructionProjectRecord? activeBessBuild,
         IReadOnlyList<WorkOrderRecord> openWorkOrders,
-        IReadOnlyList<PlayerSystemHealthRecord> systemHealth,
+        HashSet<string>? faultedModules,
         bool subBuilt,
         bool subLoto,
         bool utilityBlackout,
@@ -634,9 +665,10 @@ public static class PlantGridMimicModelBuilder
         bool bessLoto = bessAsset?.LotoLocked == true;
         bool bessAssetFault = bessAsset is not null && (bessAsset.Faulted || bessAsset.FireActive || bessAsset.EmergencyLockout);
         bool bessBreakerClosed = !bessLoto && !bessAssetFault && (bessAsset?.BreakerClosed ?? true);
-        bool bessCommsLoss = HasControllerFault(systemHealth, "BES-001-PLC-BMS")
-            || HasControllerFault(systemHealth, "BES-001-PLC-PCS")
-            || HasControllerFault(systemHealth, "BES-001-RTU-SAFE");
+        bool bessCommsLoss = faultedModules is not null
+            && (faultedModules.Contains("BES-001-PLC-BMS")
+                || faultedModules.Contains("BES-001-PLC-PCS")
+                || faultedModules.Contains("BES-001-RTU-SAFE"));
         bool bessFaultedOrLocked = plant.BessPcsMode == BessPcsMode.FAULT_ISOLATED
             || plant.BessThermalLockoutActive
             || plant.BessOffGasDetected
@@ -798,7 +830,7 @@ public static class PlantGridMimicModelBuilder
         foreach (var r in racks)
         {
             MimicBessRackVisualState rState;
-            if (HasControllerFault(systemHealth, $"{r.RackId}-IO-CELL"))
+            if (faultedModules is not null && faultedModules.Contains($"{r.RackId}-IO-CELL"))
             {
                 rState = MimicBessRackVisualState.COMMS_TIMEOUT;
             }
@@ -1216,17 +1248,4 @@ public static class PlantGridMimicModelBuilder
 
     private static ElectricalAssetState? FindAsset(IReadOnlyList<ElectricalAssetState> assets, string assetId) =>
         assets.FirstOrDefault(a => string.Equals(a.AssetId, assetId, StringComparison.OrdinalIgnoreCase));
-
-    private static bool HasControllerFault(IReadOnlyList<PlayerSystemHealthRecord> health, string moduleId) =>
-        health.Any(h =>
-            string.Equals(h.ModuleId, moduleId, StringComparison.OrdinalIgnoreCase)
-            && h.HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT);
-
-    private static bool HasTurbineControllerTimeout(IReadOnlyList<PlayerSystemHealthRecord> health, string turbineId)
-    {
-        string prefix = $"{turbineId}-";
-        return health.Any(h =>
-            h.ModuleId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            && h.HealthState is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT);
-    }
 }

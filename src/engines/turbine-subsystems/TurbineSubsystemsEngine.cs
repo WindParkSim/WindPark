@@ -24,6 +24,8 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
     public const double EmergencyStopHighWindFireChance = 0.05;
 
     private readonly IReadOnlyList<ISubsystemModule> _subsystems;
+    private readonly ISubsystemModule[] _gearedSubsystems;
+    private readonly ISubsystemModule[] _directDriveSubsystems;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset>? _turbineModels;
     private readonly bool _enforceSubmoduleWatchdog;
 
@@ -40,7 +42,14 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         bool enforceSubmoduleWatchdog = true,
         IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels = null)
     {
-        _subsystems = (subsystems ?? DefaultSubsystemFactory.CreateDefault()).ToList();
+        var ordered = (subsystems ?? DefaultSubsystemFactory.CreateDefault())
+            .OrderBy(static m => m.SubsystemId, StringComparer.Ordinal)
+            .ToArray();
+        _subsystems = ordered;
+        _gearedSubsystems = ordered;
+        _directDriveSubsystems = ordered
+            .Where(static m => m.SubsystemId != "drivetrain-gearbox")
+            .ToArray();
         _turbineModels = turbineModels;
         SimulatedLatencyTicks = simulatedLatencyTicks;
         WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(3);
@@ -60,6 +69,32 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             || input.Commands.Any(static c => c.CommandType == CommandType.PLANT_EMERGENCY_STOP);
         bool normalizeControlsNow = input.IncomingEvents.Any(static e => e.EventType == "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS");
         bool plantEmergencyActive = input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive || parkTurbinesNow;
+
+        // Pre-bucket commands once per tick instead of re-filtering input.Commands inside every (turbine x subsystem) call.
+        List<CommandEnvelope>? globalCommands = null;
+        Dictionary<string, List<CommandEnvelope>>? commandsByTurbine = null;
+        if (input.Commands.Count > 0)
+        {
+            for (int ci = 0; ci < input.Commands.Count; ci++)
+            {
+                var cmd = input.Commands[ci];
+                if (cmd.TargetEntityId is null)
+                {
+                    globalCommands ??= new List<CommandEnvelope>(input.Commands.Count);
+                    globalCommands.Add(cmd);
+                }
+                else
+                {
+                    commandsByTurbine ??= new Dictionary<string, List<CommandEnvelope>>(StringComparer.Ordinal);
+                    if (!commandsByTurbine.TryGetValue(cmd.TargetEntityId, out var list))
+                    {
+                        list = new List<CommandEnvelope>(2);
+                        commandsByTurbine[cmd.TargetEntityId] = list;
+                    }
+                    list.Add(cmd);
+                }
+            }
+        }
 
         foreach (var turbine in input.ReadOnlyWorld.TurbineFleet.Turbines)
         {
@@ -151,24 +186,54 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                 };
             }
 
-            var activeModules = _subsystems
-                .Where(m => !(workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS && m.SubsystemId == "drivetrain-gearbox"))
-                .ToList();
+            ISubsystemModule[] activeModules = workingTurbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+                ? _directDriveSubsystems
+                : _gearedSubsystems;
+            IReadOnlyList<CommandEnvelope> turbineCommands = ResolveCommandsForTurbine(
+                input.Commands,
+                globalCommands,
+                commandsByTurbine,
+                workingTurbine.TurbineId);
 
-            var moduleTasks = activeModules.Select(module => RunSubsystemIsolatedAsync(
-                module,
-                input,
-                workingTurbine,
-                localWind,
-                cancellationToken)).ToArray();
+            // Fast-path: collect synchronous subsystem completions without allocating Task[] or Task.WhenAll.
+            var results = new (SubsystemTickOutput? Output, SubsystemSupervisionRecord Record, EventEnvelope? FaultEvent)[activeModules.Length];
+            List<(int Index, Task<(SubsystemTickOutput? Output, SubsystemSupervisionRecord Record, EventEnvelope? FaultEvent)> Task)>? pendingTasks = null;
+            for (int mi = 0; mi < activeModules.Length; mi++)
+            {
+                var moduleTask = RunSubsystemIsolatedAsync(
+                    activeModules[mi],
+                    input,
+                    workingTurbine,
+                    localWind,
+                    turbineCommands,
+                    cancellationToken);
+                if (moduleTask.IsCompletedSuccessfully)
+                {
+                    results[mi] = moduleTask.Result;
+                }
+                else
+                {
+                    pendingTasks ??= new(activeModules.Length);
+                    pendingTasks.Add((mi, moduleTask));
+                }
+            }
 
-            var results = await Task.WhenAll(moduleTasks).ConfigureAwait(false);
+            if (pendingTasks is not null)
+            {
+                for (int pi = 0; pi < pendingTasks.Count; pi++)
+                {
+                    var (idx, pendingTask) = pendingTasks[pi];
+                    results[idx] = await pendingTask.ConfigureAwait(false);
+                }
+            }
 
             TurbineUnitState nextTurbine = workingTurbine;
             bool anySubsystemFaulted = false;
 
-            foreach (var r in results.OrderBy(static x => x.Record.ModuleId, StringComparer.Ordinal))
+            // activeModules is pre-sorted ordinally by SubsystemId, so "{turbineId}-{SubsystemId}" is already sorted.
+            for (int ri = 0; ri < results.Length; ri++)
             {
+                var r = results[ri];
                 childSupervision.Add(r.Record);
                 if (r.FaultEvent is not null)
                 {
@@ -181,7 +246,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                     nextTurbine = r.Output.TurbinePatch(nextTurbine);
                 }
 
-                if (r.Output is not null)
+                if (r.Output is not null && r.Output.EmittedEvents.Count > 0)
                 {
                     events.AddRange(r.Output.EmittedEvents);
                 }
@@ -607,34 +672,80 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             ? preset.EffectiveCapabilities
             : TurbineModelCapabilities.DefaultFor(archetype);
 
+    private static IReadOnlyList<CommandEnvelope> ResolveCommandsForTurbine(
+        IReadOnlyList<CommandEnvelope> allCommands,
+        List<CommandEnvelope>? globalCommands,
+        Dictionary<string, List<CommandEnvelope>>? commandsByTurbine,
+        string turbineId)
+    {
+        if (allCommands.Count == 0)
+        {
+            return Array.Empty<CommandEnvelope>();
+        }
+
+        List<CommandEnvelope>? targeted = null;
+        commandsByTurbine?.TryGetValue(turbineId, out targeted);
+
+        if (globalCommands is null)
+        {
+            return targeted is not null ? targeted : Array.Empty<CommandEnvelope>();
+        }
+
+        if (targeted is null)
+        {
+            return globalCommands;
+        }
+
+        // Preserve original command ordering when both global and targeted commands exist this tick.
+        var merged = new List<CommandEnvelope>(globalCommands.Count + targeted.Count);
+        for (int i = 0; i < allCommands.Count; i++)
+        {
+            var cmd = allCommands[i];
+            if (cmd.TargetEntityId is null || cmd.TargetEntityId == turbineId)
+            {
+                merged.Add(cmd);
+            }
+        }
+        return merged;
+    }
+
     private async Task<(SubsystemTickOutput? Output, SubsystemSupervisionRecord Record, EventEnvelope? FaultEvent)> RunSubsystemIsolatedAsync(
         ISubsystemModule module,
         EngineTickInput engineInput,
         TurbineUnitState turbine,
         TurbineWindSample localWind,
+        IReadOnlyList<CommandEnvelope> turbineCommands,
         CancellationToken parentToken)
     {
         string scopedModuleId = $"{turbine.TurbineId}-{module.SubsystemId}";
-        using var watchdogCts = _enforceSubmoduleWatchdog
-            ? new CancellationTokenSource(module.WatchdogTimeout)
-            : new CancellationTokenSource();
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(parentToken, watchdogCts.Token);
-
         var subInput = new SubsystemTickInput(
             Tick: engineInput.Tick,
             TurbineId: turbine.TurbineId,
             CurrentTurbine: turbine,
             LocalWind: localWind,
-            Commands: engineInput.Commands.Where(c => c.TargetEntityId is null || c.TargetEntityId == turbine.TurbineId).ToList(),
+            Commands: turbineCommands,
             IncomingEvents: engineInput.IncomingEvents,
             Rng: engineInput.Rng.DeriveSubstream(scopedModuleId));
 
         try
         {
-            Task<SubsystemTickOutput> task = module.ExecuteTickAsync(subInput, linked.Token);
-            SubsystemTickOutput output = _enforceSubmoduleWatchdog
-                ? await task.WaitAsync(module.WatchdogTimeout, parentToken).ConfigureAwait(false)
-                : await task.ConfigureAwait(false);
+            Task<SubsystemTickOutput> task = module.ExecuteTickAsync(subInput, parentToken);
+            SubsystemTickOutput output;
+            if (task.IsCompletedSuccessfully)
+            {
+                // Synchronous in-process fast-path: zero timer-backed CancellationTokenSource or Task.WaitAsync allocations.
+                output = task.Result;
+            }
+            else if (task.IsCompleted)
+            {
+                output = await task.ConfigureAwait(false);
+            }
+            else
+            {
+                output = _enforceSubmoduleWatchdog
+                    ? await task.WaitAsync(module.WatchdogTimeout, parentToken).ConfigureAwait(false)
+                    : await task.ConfigureAwait(false);
+            }
 
             var okRecord = new SubsystemSupervisionRecord(
                 ModuleId: scopedModuleId,
@@ -652,7 +763,7 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
         {
             return BuildSubmoduleFault(module, scopedModuleId, turbine.TurbineId, engineInput.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", ex.Message, ex);
         }
-        catch (OperationCanceledException ex) when (watchdogCts.IsCancellationRequested && !parentToken.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (!parentToken.IsCancellationRequested)
         {
             return BuildSubmoduleFault(module, scopedModuleId, turbine.TurbineId, engineInput.Tick, SupervisionHealthState.COMMS_LOSS, "SYS-902", "Subsystem watchdog timeout.", ex);
         }

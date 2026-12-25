@@ -1490,6 +1490,21 @@ public sealed partial class WorkFleetEmergencyEngine
 
     private static void SyncPlantWideMasterWorkOrders(List<WorkOrderRecord> orders)
     {
+        bool hasActiveMaster = false;
+        for (int i = 0; i < orders.Count; i++)
+        {
+            var o = orders[i];
+            if (o.IsMasterWorkOrder && !o.IsCapitalExpansion && o.Status is not (WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED))
+            {
+                hasActiveMaster = true;
+                break;
+            }
+        }
+        if (!hasActiveMaster)
+        {
+            return;
+        }
+
         for (int i = 0; i < orders.Count; i++)
         {
             var master = orders[i];
@@ -1498,65 +1513,106 @@ public sealed partial class WorkFleetEmergencyEngine
                 continue;
             }
 
-            var children = orders
-                .Where(o => string.Equals(o.ParentWorkOrderId, master.WorkOrderId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            if (children.Count == 0) continue;
+            int childCount = 0;
+            int doneCount = 0;
+            int cancelledCount = 0;
+            int failedCount = 0;
+            int remainingTicks = 0;
+            int waitingOfflineCount = 0;
+            int waitingWeatherCount = 0;
+            bool anyInProgress = false;
+            bool anyDemob = false;
+            bool anyReturning = false;
+            bool anyEmergencyHold = false;
+            bool anyEnRoute = false;
+            bool anyStaging = false;
+            bool anyScheduled = false;
 
-            int doneCount = children.Count(static c => c.Status == WorkOrderStatus.COMPLETED);
-            int cancelledCount = children.Count(static c => c.Status == WorkOrderStatus.CANCELLED);
-            int failedCount = children.Count(static c => c.Status == WorkOrderStatus.ABORTED_FAILED);
-            int remainingTicks = children
-                .Where(static c => c.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED)
-                .Sum(static c => c.RemainingWorkTicks + c.RemainingStagingTicks + c.RemainingTravelTicks + c.RemainingDemobTicks + c.RemainingReturnTicks);
+            for (int j = 0; j < orders.Count; j++)
+            {
+                var c = orders[j];
+                if (!string.Equals(c.ParentWorkOrderId, master.WorkOrderId, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                childCount++;
+                switch (c.Status)
+                {
+                    case WorkOrderStatus.COMPLETED:
+                        doneCount++;
+                        break;
+                    case WorkOrderStatus.CANCELLED:
+                        cancelledCount++;
+                        break;
+                    case WorkOrderStatus.ABORTED_FAILED:
+                        failedCount++;
+                        break;
+                    default:
+                        remainingTicks += c.RemainingWorkTicks + c.RemainingStagingTicks + c.RemainingTravelTicks + c.RemainingDemobTicks + c.RemainingReturnTicks;
+                        switch (c.Status)
+                        {
+                            case WorkOrderStatus.IN_PROGRESS: anyInProgress = true; break;
+                            case WorkOrderStatus.DEMOBILIZING: anyDemob = true; break;
+                            case WorkOrderStatus.RETURNING: anyReturning = true; break;
+                            case WorkOrderStatus.EMERGENCY_HOLD: anyEmergencyHold = true; break;
+                            case WorkOrderStatus.WAITING_OFFLINE_WINDOW: waitingOfflineCount++; break;
+                            case WorkOrderStatus.WAITING_WEATHER_GATE: waitingWeatherCount++; break;
+                            case WorkOrderStatus.EN_ROUTE_STAGING: anyEnRoute = true; break;
+                            case WorkOrderStatus.STAGING: anyStaging = true; break;
+                            case WorkOrderStatus.SCHEDULED: anyScheduled = true; break;
+                        }
+                        break;
+                }
+            }
+
+            if (childCount == 0) continue;
 
             WorkOrderStatus nextStatus;
             string? blocker = null;
-            if (doneCount == children.Count)
+            if (doneCount == childCount)
             {
                 nextStatus = WorkOrderStatus.COMPLETED;
             }
-            else if (doneCount + cancelledCount + failedCount == children.Count)
+            else if (doneCount + cancelledCount + failedCount == childCount)
             {
                 nextStatus = failedCount > 0 ? WorkOrderStatus.ABORTED_FAILED : WorkOrderStatus.CANCELLED;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.IN_PROGRESS))
+            else if (anyInProgress)
             {
                 nextStatus = WorkOrderStatus.IN_PROGRESS;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.DEMOBILIZING))
+            else if (anyDemob)
             {
                 nextStatus = WorkOrderStatus.DEMOBILIZING;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.RETURNING))
+            else if (anyReturning)
             {
                 nextStatus = WorkOrderStatus.RETURNING;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.EMERGENCY_HOLD))
+            else if (anyEmergencyHold)
             {
                 nextStatus = WorkOrderStatus.EMERGENCY_HOLD;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW))
+            else if (waitingOfflineCount > 0)
             {
                 nextStatus = WorkOrderStatus.WAITING_OFFLINE_WINDOW;
-                int blockedCount = children.Count(static c => c.Status == WorkOrderStatus.WAITING_OFFLINE_WINDOW);
-                blocker = $"One or more child work orders are waiting on LOTO safety clearance ({blockedCount} ticket(s)).";
+                blocker = $"One or more child work orders are waiting on LOTO safety clearance ({waitingOfflineCount} ticket(s)).";
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.WAITING_WEATHER_GATE))
+            else if (waitingWeatherCount > 0)
             {
                 nextStatus = WorkOrderStatus.WAITING_WEATHER_GATE;
-                int blockedCount = children.Count(static c => c.Status == WorkOrderStatus.WAITING_WEATHER_GATE);
-                blocker = $"One or more child work orders are holding for weather or site gates ({blockedCount} ticket(s)).";
+                blocker = $"One or more child work orders are holding for weather or site gates ({waitingWeatherCount} ticket(s)).";
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.EN_ROUTE_STAGING))
+            else if (anyEnRoute)
             {
                 nextStatus = WorkOrderStatus.EN_ROUTE_STAGING;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.STAGING))
+            else if (anyStaging)
             {
                 nextStatus = WorkOrderStatus.STAGING;
             }
-            else if (children.Any(static c => c.Status == WorkOrderStatus.SCHEDULED))
+            else if (anyScheduled)
             {
                 nextStatus = WorkOrderStatus.SCHEDULED;
             }
@@ -1573,7 +1629,7 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 Status = nextStatus,
                 RemainingWorkTicks = remainingTicks,
-                DisplayTitle = $"{baseTitle} [{doneCount}/{children.Count} Done]",
+                DisplayTitle = $"{baseTitle} [{doneCount}/{childCount} Done]",
                 GateBlockedReason = blocker
             };
         }
