@@ -412,11 +412,13 @@ public sealed class FleetFeatheringRow : ObservableBase
     public void SyncFromUnit(
         TurbineUnitState unit,
         ConstructionProjectRecord? activeConstruction = null,
-        bool stationAuxDeEnergized = false)
+        bool stationAuxDeEnergized = false,
+        bool? pendingLotoLocked = null)
     {
         var eval = TurbineSupervisoryEligibility.Evaluate(
             unit,
             activeConstruction,
+            pendingLotoLocked: pendingLotoLocked,
             stationAuxDeEnergized: stationAuxDeEnergized);
         bool isLoto = eval.IsLotoLocked;
         IsEditable = eval.CanChangePitchProfile;
@@ -967,7 +969,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             foreach (var t in turbines)
             {
                 var row = new FleetFeatheringRow(t, DispatchTurbineAlgorithm, DispatchTurbineYawOffset);
-                row.SyncFromUnit(t, activeProj, auxDead);
+                row.SyncFromUnit(t, activeProj, auxDead, ResolvePendingLoto(t));
                 FleetRows.Add(row);
             }
             FleetMasterRow.SyncFromFleet(FleetRows);
@@ -977,9 +979,38 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         // Update rows IN PLACE so open ComboBoxes and blinking animations never stutter or reset!
         for (int i = 0; i < turbines.Count; i++)
         {
-            FleetRows[i].SyncFromUnit(turbines[i], activeProj, auxDead);
+            FleetRows[i].SyncFromUnit(turbines[i], activeProj, auxDead, ResolvePendingLoto(turbines[i]));
         }
         FleetMasterRow.SyncFromFleet(FleetRows);
+    }
+
+    private bool? ResolvePendingLoto(TurbineUnitState unit)
+    {
+        if (_pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl))
+        {
+            return pl;
+        }
+        if (_session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+            && lotoAct is not null)
+        {
+            return lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+        }
+        return null;
+    }
+
+    private Dictionary<string, bool> BuildMergedPendingLoto(IReadOnlyList<TurbineUnitState> turbines)
+    {
+        var merged = new Dictionary<string, bool>(_pendingFleetLoto, StringComparer.OrdinalIgnoreCase);
+        foreach (var unit in turbines)
+        {
+            if (!merged.ContainsKey(unit.TurbineId)
+                && _session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+                && lotoAct is not null)
+            {
+                merged[unit.TurbineId] = lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+            }
+        }
+        return merged;
     }
 
     private static string FormatSkipReasons(Dictionary<string, int> counts)
@@ -1247,7 +1278,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
         foreach (var unit in snap.TurbineFleet.Turbines)
         {
-            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, stationAuxDeEnergized: auxDead);
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
             if (!eval.CanControlThermalAux)
             {
                 string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
@@ -1339,7 +1370,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
         foreach (var unit in snap.TurbineFleet.Turbines)
         {
-            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, stationAuxDeEnergized: auxDead);
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
             if (!eval.CanControlThermalAux)
             {
                 string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
@@ -1400,7 +1431,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
 
         foreach (var unit in snap.TurbineFleet.Turbines)
         {
-            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, stationAuxDeEnergized: auxDead);
+            var eval = TurbineSupervisoryEligibility.Evaluate(unit, activeProj, pendingLotoLocked: ResolvePendingLoto(unit), stationAuxDeEnergized: auxDead);
             if (!eval.CanControlThermalAux)
             {
                 string bucket = string.IsNullOrWhiteSpace(eval.ThermalAuxSkipBucket) ? "locked" : eval.ThermalAuxSkipBucket;
@@ -1551,13 +1582,14 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
             }
         }
 
-        var derate70Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.DERATE_70, _pendingFleetDerates, _pendingFleetLoto);
-        var full100Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.FULL_100, _pendingFleetDerates, _pendingFleetLoto);
-        var parkPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.PARK, _pendingFleetDerates, _pendingFleetLoto);
-        var engageLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.ENGAGE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
-        var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, _pendingFleetLoto);
-        var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, _pendingFleetLoto);
-        var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, _pendingFleetLoto);
+        var mergedPendingLoto = BuildMergedPendingLoto(turbines);
+        var derate70Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.DERATE_70, _pendingFleetDerates, mergedPendingLoto);
+        var full100Plan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.FULL_100, _pendingFleetDerates, mergedPendingLoto);
+        var parkPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.PARK, _pendingFleetDerates, mergedPendingLoto);
+        var engageLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.ENGAGE_LOTO, _pendingFleetDerates, mergedPendingLoto);
+        var removeLotoPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REMOVE_LOTO, _pendingFleetDerates, mergedPendingLoto);
+        var restartPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.RESTART, _pendingFleetDerates, mergedPendingLoto);
+        var rebootPlcPlan = TurbineSupervisoryEligibility.BuildFleetPlan(snapshot, FleetSupervisoryAction.REBOOT_PLC, _pendingFleetDerates, mergedPendingLoto);
 
         _fleetPlans[FleetSupervisoryAction.DERATE_70] = derate70Plan;
         _fleetPlans[FleetSupervisoryAction.FULL_100] = full100Plan;
@@ -1587,7 +1619,7 @@ public sealed class GlobalFeatheringViewModel : ObservableBase
         foreach (var unit in turbines)
         {
             double? pendingDerate = _pendingFleetDerates.TryGetValue(unit.TurbineId, out double pd) ? pd : null;
-            bool? pendingLoto = _pendingFleetLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
+            bool? pendingLoto = mergedPendingLoto.TryGetValue(unit.TurbineId, out bool pl) ? pl : null;
             var eval = TurbineSupervisoryEligibility.Evaluate(unit, snapshot.WorkEmergency.ActiveConstructionProject, pendingDerate, pendingLoto, stationAuxDeEnergized: stationAuxDeEnergized);
             if (eval.IsUnderConstruction)
             {

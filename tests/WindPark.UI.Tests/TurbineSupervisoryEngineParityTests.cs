@@ -344,4 +344,107 @@ public sealed class TurbineSupervisoryEngineParityTests
             Assert.DoesNotContain("PENDING", vm.FleetHeaterSummary, StringComparison.OrdinalIgnoreCase);
         });
     }
+
+    [Theory]
+    [InlineData(true, false, "LOTO OFF transition is pending")]
+    [InlineData(false, true, "LOTO ON transition is pending")]
+    public void SupervisoryEligibility_PendingLotoTransition_LocksOutSpinUpAndAllHardwareControlsUntilConfirmed(
+        bool actualLotoLocked,
+        bool pendingTargetLotoLocked,
+        string expectedReasonSubstring)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
+        var baseUnit = MapPresetLoader.CreateInitialWorld(bundle).TurbineFleet.Turbines[0];
+
+        var unit = MutateUnit(
+            baseUnit,
+            lotoLocked: actualLotoLocked,
+            parkedByOperator: true,
+            breakerClosed: false) with { PlcHeartbeatOk = true };
+
+        var eval = TurbineSupervisoryEligibility.Evaluate(unit, pendingLotoLocked: pendingTargetLotoLocked);
+
+        Assert.False(eval.CanRestart);
+        Assert.False(eval.CanDerate70);
+        Assert.False(eval.CanFull100);
+        Assert.False(eval.CanSelectDerateChoice);
+        Assert.False(eval.CanPark);
+        Assert.False(eval.CanEngageLoto);
+        Assert.False(eval.CanRemoveLoto);
+        Assert.False(eval.CanRebootPlc);
+        Assert.False(eval.CanEmergencyStop);
+        Assert.False(eval.CanChangePitchProfile);
+        Assert.False(eval.CanChangeYawOffset);
+        Assert.False(eval.CanYawUntwist);
+        Assert.False(eval.CanChangeHighWindMode);
+        Assert.False(eval.CanChangeReactiveMode);
+        Assert.False(eval.CanControlThermalAux);
+        Assert.True(eval.CanChangeEnvOverrides);
+        Assert.False(eval.IsLotoOnSelected);
+        Assert.False(eval.IsLotoOffSelected);
+        Assert.Contains(expectedReasonSubstring, eval.RestartDisabledReason, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("LOTO transitioning", eval.RestartSkipBucket);
+    }
+
+    [Fact]
+    public async Task TurbineDetailViewModel_LotoOffPendingWhilePaused_KeepsSpinUpAndControlsLockedUntilSnapshotConfirmsOff()
+    {
+        await using var session = CreateSession(out var orchestrator, world => world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = world.TurbineFleet.Turbines.Select((t, i) => i == 0
+                    ? MutateUnit(t, lotoLocked: true, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true }
+                    : t).ToList()
+            }
+        });
+        await using var _ = orchestrator;
+        session.SetPaused(true);
+
+        string tid = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var vm = new TurbineDetailViewModel(session, tid)
+            {
+                ConfirmRemoveLoto = _ => true
+            };
+            try
+            {
+                Assert.True(vm.CanRemoveLoto);
+                Assert.False(vm.CanRestart);
+
+                vm.RemoveLotoCommand.Execute(null);
+
+                Assert.False(vm.CanRestart, "Spin-Up / Run must stay disabled while LOTO OFF is pending.");
+                Assert.False(vm.CanDerate70);
+                Assert.False(vm.CanFull100);
+                Assert.False(vm.CanEngageLoto);
+                Assert.False(vm.CanRemoveLoto);
+                Assert.False(vm.CanRebootPlc);
+                Assert.Equal("REMOVING LOTO", vm.StateLabel);
+
+                // Once engine snapshot confirms LOTO OFF, Parked controls unlock cleanly.
+                var unlockedSnap = session.CurrentSnapshot with
+                {
+                    Tick = session.CurrentSnapshot.Tick + 1,
+                    TurbineFleet = session.CurrentSnapshot.TurbineFleet with
+                    {
+                        Turbines = session.CurrentSnapshot.TurbineFleet.Turbines.Select((t, i) => i == 0
+                            ? MutateUnit(t, lotoLocked: false, parkedByOperator: true, breakerClosed: false) with { PlcHeartbeatOk = true }
+                            : t).ToList()
+                    }
+                };
+                vm.ApplySnapshot(unlockedSnap);
+
+                Assert.True(vm.CanRestart);
+                Assert.True(vm.CanDerate70);
+            }
+            finally
+            {
+                vm.Cleanup();
+            }
+        });
+    }
 }

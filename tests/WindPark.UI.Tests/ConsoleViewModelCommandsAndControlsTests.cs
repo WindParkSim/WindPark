@@ -261,7 +261,10 @@ public sealed class ConsoleViewModelCommandsAndControlsTests
                 vm.RemoveLotoCommand.Execute(null);
                 Assert.Contains(session.SubmittedCommands, c => c.CommandType == CommandType.REMOVE_TURBINE_LOTO);
 
-                // Under LOTO (before snapshot reflects removal), hardware/actuator controls are locked while Env Overrides stay editable (BL-145).
+                // Under LOTO (and while LOTO OFF transition is pending before snapshot confirms removal),
+                // Spin-Up and hardware/actuator controls are locked while Env Overrides stay editable (BL-145).
+                Assert.False(vm.CanRestart);
+                Assert.False(vm.CanDerate70);
                 Assert.False(vm.CanControlBladeHeaters);
                 Assert.False(vm.CanControlIntakeDamper);
                 Assert.False(vm.CanControlActiveChiller);

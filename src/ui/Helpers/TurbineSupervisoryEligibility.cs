@@ -214,7 +214,8 @@ public static class TurbineSupervisoryEligibility
                 CanChangeEnvOverrides: false, EnvOverridesDisabledReason: msg);
         }
 
-        bool isLoto = pendingLotoLocked ?? (TurbineLockoutPolicy.HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE);
+        bool actualIsLoto = TurbineLockoutPolicy.HasLoto(unit.LockoutReasons) || unit.OperationalState == TurbineOperationalState.LOTO_MAINTENANCE;
+        bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != actualIsLoto;
         bool isHardLocked = TurbineLockoutPolicy.HasNonLotoHardSafetyLockout(unit.LockoutReasons) || pendingEmergencyStop;
 
         bool isSpinningDown = TurbineLockoutPolicy.IsSpinningDown(unit.TransitionPhase);
@@ -228,6 +229,38 @@ public static class TurbineSupervisoryEligibility
             unit, "Environmental compliance overrides", stationAuxDeEnergized: false, underConstruction: false,
             out string envOverrideReason, out _);
 
+        if (isLotoTransitioning)
+        {
+            string lotoTransLabel = pendingLotoLocked!.Value ? "LOTO ON" : "LOTO OFF";
+            string lotoTransReason = $"Command disabled while {lotoTransLabel} transition is pending on {unit.TurbineId}.";
+            const string lotoTransBucket = "LOTO transitioning";
+            return new TurbineSupervisoryEvaluation(
+                TurbineId: unit.TurbineId,
+                IsUnderConstruction: false,
+                IsLotoLocked: actualIsLoto,
+                IsHardLocked: isHardLocked,
+                IsSafelyStopped: true,
+                CanDerate70: false, Derate70DisabledReason: lotoTransReason, Derate70SkipBucket: lotoTransBucket,
+                CanFull100: false, Full100DisabledReason: lotoTransReason, Full100SkipBucket: lotoTransBucket,
+                CanPark: false, ParkDisabledReason: lotoTransReason, ParkSkipBucket: lotoTransBucket,
+                CanEngageLoto: false, EngageLotoDisabledReason: lotoTransReason, EngageLotoSkipBucket: lotoTransBucket,
+                CanRemoveLoto: false, RemoveLotoDisabledReason: lotoTransReason, RemoveLotoSkipBucket: lotoTransBucket,
+                CanRestart: false, RestartDisabledReason: lotoTransReason, RestartSkipBucket: lotoTransBucket,
+                CanRebootPlc: false, RebootPlcDisabledReason: lotoTransReason, RebootPlcSkipBucket: lotoTransBucket,
+                CanEmergencyStop: false, EmergencyStopDisabledReason: lotoTransReason, EmergencyStopSkipBucket: lotoTransBucket,
+                IsLotoOnSelected: false,
+                IsLotoOffSelected: false,
+                IsParkedSelected: false,
+                IsRunningSelected: false,
+                CanChangePitchProfile: false, PitchProfileDisabledReason: lotoTransReason, PitchProfileSkipBucket: lotoTransBucket,
+                CanChangeYawOffset: false, YawOffsetDisabledReason: lotoTransReason, YawOffsetSkipBucket: lotoTransBucket,
+                CanYawUntwist: false, YawUntwistDisabledReason: lotoTransReason, YawUntwistSkipBucket: lotoTransBucket,
+                CanChangeHighWindMode: false, HighWindModeDisabledReason: lotoTransReason, HighWindModeSkipBucket: lotoTransBucket,
+                CanChangeReactiveMode: false, ReactiveModeDisabledReason: lotoTransReason, ReactiveModeSkipBucket: lotoTransBucket,
+                CanControlThermalAux: false, ThermalAuxDisabledReason: lotoTransReason, ThermalAuxSkipBucket: lotoTransBucket,
+                CanChangeEnvOverrides: canChangeEnvOverrides, EnvOverridesDisabledReason: envOverrideReason);
+        }
+
         bool isSafelyStoppedForLoto = unit.TransitionPhase == TurbineTransitionPhase.NONE
             && !isYawUntwisting
             && !isPlcOffline
@@ -239,7 +272,7 @@ public static class TurbineSupervisoryEligibility
             || unit.OperationalState is TurbineOperationalState.PITCH_TO_FEATHER
                 or TurbineOperationalState.FAULT_TRIP;
 
-        if (isLoto)
+        if (actualIsLoto)
         {
             string lotoReason = $"Command disabled while LOTO isolation is active on {unit.TurbineId}.";
             bool canRemove = !isRebootingPlc && !isPlcOffline && !isSysArming;

@@ -117,15 +117,24 @@ public sealed partial class TurbineDetailViewModel
             }
         }
 
+        bool? pendingLotoLocked = _pendingUnitAction?.TargetLoto;
+        if (!pendingLotoLocked.HasValue
+            && _session.ActionButtons.TryGetPendingByMutex($"{unit.TurbineId.ToUpperInvariant()}:LOTO", out var lotoAct)
+            && lotoAct is not null)
+        {
+            pendingLotoLocked = lotoAct.CommandType == CommandType.ENGAGE_TURBINE_LOTO;
+        }
+
         var eval = TurbineSupervisoryEligibility.Evaluate(
             unit,
             snapshot.WorkEmergency.ActiveConstructionProject,
             pendingDeratePct: _pendingUnitAction?.TargetDeratePct,
-            pendingLotoLocked: _pendingUnitAction?.TargetLoto,
+            pendingLotoLocked: pendingLotoLocked,
             pendingEmergencyStop: _pendingUnitAction?.IsEmergencyStop == true,
             stationAuxDeEnergized: snapshot.PlantBessGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED);
         _lastEval = eval;
         bool isLoto = eval.IsLotoLocked;
+        bool isLotoTransitioning = pendingLotoLocked.HasValue && pendingLotoLocked.Value != isLoto;
 
         string displaySuffix = string.IsNullOrWhiteSpace(shownCustomName) ? modelDisplayName : shownCustomName!;
         WindowTitle = $"WindPark SCADA - Turbine {unit.TurbineId} ({displaySuffix}) Detail Console";
@@ -288,9 +297,11 @@ public sealed partial class TurbineDetailViewModel
         ReactiveStatusText = $"Mode: {shownQMode}  •  Live Q: {unit.ReactivePowerMvar:+0.00;-0.00;0.00} MVAr (Cap ±{modelCaps.MaxReactiveMvar:F1})  •  {poiVStr}{(statcomActiveNow ? "  •  WindFREE™ ACTIVE" : string.Empty)}";
         ReactiveStatusBrush = statcomActiveNow ? InfoBrush : (Math.Abs(snapshot.PlantBessGrid.PoiVoltagePu - 1.0) >= 0.05 ? WarningBrush : NominalBrush);
         OverviewModesSummary = $"Pitch: {PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).DisplayName}  •  Yaw Offset: {unit.WakeSteeringOffsetDeg:+0;-0;0}°  •  Heaters: {unit.BladeHeaterMode}  •  HVAC: {unit.HvacRecirculationMode}";
-        StateLabel = isLoto
-            ? "LOTO (LOCKED OUT)"
-            : unit.TransitionPhase switch
+        StateLabel = isLotoTransitioning
+            ? (pendingLotoLocked!.Value ? "LOCKING LOTO" : "REMOVING LOTO")
+            : (isLoto
+                ? "LOTO (LOCKED OUT)"
+                : unit.TransitionPhase switch
             {
                 TurbineTransitionPhase.SPINNING_DOWN_PITCH => unit.SpinDownEmergencyBraking ? "EMERG SPIN-DOWN" : (unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (PARK)" : "SPINNING DOWN (PITCH)"),
                 TurbineTransitionPhase.SPINNING_DOWN_BREAKER => unit.YawUntwistAfterSpinDown ? "YAW UNTWIST (BRK)" : "BREAKER TRIPPING",
@@ -305,7 +316,7 @@ public sealed partial class TurbineDetailViewModel
                     : (unit.IsYawUntwistSequenceActive
                         ? "YAW UNTWIST"
                         : unit.OperationalState.ToString())
-            };
+            });
         StateBrush = isLoto
             ? LotoBorderBrush
             : (unit.TransitionPhase != TurbineTransitionPhase.NONE
@@ -319,8 +330,8 @@ public sealed partial class TurbineDetailViewModel
         bool isParkPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK;
         bool isRestartPending = _pendingUnitAction?.ActionType == CommandType.COMMAND_TURBINE_RESTART;
         bool isRebootPending = _pendingUnitAction?.ActionType == CommandType.REBOOT_TURBINE_CONTROLLER;
-        bool isLotoPendingOn = _pendingUnitAction?.TargetLoto == true;
-        bool isLotoPendingOff = _pendingUnitAction?.TargetLoto == false;
+        bool isLotoPendingOn = pendingLotoLocked == true && !isLoto;
+        bool isLotoPendingOff = pendingLotoLocked == false && isLoto;
         bool lotoPending = isLotoPendingOn || isLotoPendingOff;
 
         bool isParkedSelected = eval.IsParkedSelected && !isRestartPending && !isRebootPending && !lotoPending;
@@ -391,9 +402,9 @@ public sealed partial class TurbineDetailViewModel
             ? $"Engage emergency mechanical holding brake and lock out {unit.TurbineId} (confirmation required)."
             : eval.EmergencyStopDisabledReason;
 
-        if (_pendingUnitAction?.TargetLoto is bool targetLoto)
+        if (isLotoTransitioning)
         {
-            LotoButtonLabel = targetLoto ? "Engaging LOTO..." : "Removing LOTO...";
+            LotoButtonLabel = pendingLotoLocked!.Value ? "Engaging LOTO..." : "Removing LOTO...";
             CanToggleLoto = false;
             LotoToolTip = "LOTO transition pending PLC confirmation.";
         }
