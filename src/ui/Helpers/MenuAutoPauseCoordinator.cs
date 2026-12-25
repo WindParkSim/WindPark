@@ -20,7 +20,12 @@ public static class MenuAutoPauseCoordinator
         if (!wasPausedBeforeMenu)
         {
             session.SetPaused(true);
+            audioService?.SetSimulationPaused(true);
             syncPlaybackUi?.Invoke();
+        }
+        else
+        {
+            audioService?.SetSimulationPaused(true);
         }
 
         audioService?.SetMenuHornSuspended(true);
@@ -34,12 +39,14 @@ public static class MenuAutoPauseCoordinator
         }
         finally
         {
-            audioService?.SetMenuHornSuspended(false, resumeUnsilencedHorn: allowResume);
-            if (allowResume && !wasPausedBeforeMenu)
+            bool willResumeRunning = allowResume && !wasPausedBeforeMenu;
+            if (willResumeRunning)
             {
                 session.SetPaused(false);
+                audioService?.SetSimulationPaused(false, resumeUnsilencedHorn: false);
                 syncPlaybackUi?.Invoke();
             }
+            audioService?.SetMenuHornSuspended(false, resumeUnsilencedHorn: willResumeRunning);
         }
     }
 }

@@ -216,4 +216,76 @@ public sealed class MenuAutoPauseTests
         Assert.False(session.IsPaused);
         Assert.True(backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR) > hornPlaysBefore);
     }
+
+    [Fact]
+    public async Task ManualPause_DuringEmerg401_StopsRepeatingHornImmediately_AndResumesOnlyOnUnpause()
+    {
+        await using var session = CreateSession(out var orch);
+        await using var _ = orch;
+        session.SetPaused(false);
+
+        var backend = new RecordingAudioBackend();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        using var audio = CreateAudioService(backend, ref now);
+
+        var vm = new WindPark.UI.ViewModels.ScadaMainViewModel(session, false, audio);
+        var emerg401 = new EventEnvelope(
+            "emerg-401-pause", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout active.");
+        audio.ProcessSnapshotAlarms([emerg401]);
+        int playsBeforePause = backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+        Assert.True(playsBeforePause >= 1);
+
+        vm.SetSpeedCommand.Execute("0");
+
+        Assert.True(session.IsPaused);
+        Assert.True(audio.IsSimulationPaused);
+        Assert.Contains(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR, backend.Stops);
+
+        // Cadence ticks while paused must NOT replay EMERG-401 horn.
+        audio.EvaluateRepeatingCadence();
+        Assert.Equal(playsBeforePause, backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR));
+
+        // Unpausing resumes the unsilenced EMERG-401 horn.
+        vm.SetSpeedCommand.Execute("1");
+        Assert.False(session.IsPaused);
+        Assert.False(audio.IsSimulationPaused);
+        Assert.True(backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR) > playsBeforePause);
+    }
+
+    [Fact]
+    public async Task ManuallyPausedSession_MenuReturn_DuringEmerg401_DoesNotReTriggerHornWhileStillPaused()
+    {
+        await using var session = CreateSession(out var orch);
+        await using var _ = orch;
+        session.SetPaused(false);
+
+        var backend = new RecordingAudioBackend();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        using var audio = CreateAudioService(backend, ref now);
+
+        audio.ProcessSnapshotAlarms(Array.Empty<EventEnvelope>());
+        var emerg401 = new EventEnvelope(
+            "emerg-401-manual-pause", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout active.");
+        audio.ProcessSnapshotAlarms([emerg401]);
+        int playsBeforePause = backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+        Assert.True(playsBeforePause >= 1);
+
+        session.SetPaused(true);
+        audio.SetSimulationPaused(true);
+
+        MenuAutoPauseCoordinator.ExecuteWithAutoPause(
+            session,
+            audio,
+            syncPlaybackUi: null,
+            showDialog: () => "RETURN_TO_CURRENT",
+            shouldResumeSession: static r => r == "RETURN_TO_CURRENT");
+
+        Assert.True(session.IsPaused);
+        Assert.True(audio.IsSimulationPaused);
+        Assert.False(audio.IsMenuHornSuspended);
+        audio.EvaluateRepeatingCadence();
+        Assert.Equal(playsBeforePause, backend.Plays.Count(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR));
+    }
 }

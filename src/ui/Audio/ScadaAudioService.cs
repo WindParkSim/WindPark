@@ -32,6 +32,7 @@ public sealed class ScadaAudioService : IDisposable
     private UserSettingsDocument _settingsDocument;
     private bool _hasInitializedSessionSnapshot;
     private bool _isIncidentMuted;
+    private bool _isSimulationPaused;
     private int _menuHornSuspendDepth;
 
     private ScadaAudioSoundId? _lastChannelASound;
@@ -86,6 +87,7 @@ public sealed class ScadaAudioService : IDisposable
     public ScadaAudioSettings CurrentAudioSettings => _settingsDocument.Audio.Clone();
 
     public bool IsIncidentMuted => _isIncidentMuted;
+    public bool IsSimulationPaused => _isSimulationPaused;
     public bool IsMenuHornSuspended => _menuHornSuspendDepth > 0;
     public bool IsMasterAudioEnabled => _settingsDocument.Audio.MasterEnabled;
     public bool HasActiveUnsilencedHorn => _activeRepeatingSound.HasValue;
@@ -104,6 +106,7 @@ public sealed class ScadaAudioService : IDisposable
         _silencedEventIds.Clear();
         _activeAlarmClassifications.Clear();
         _hasInitializedSessionSnapshot = false;
+        _isSimulationPaused = false;
         _activeRepeatingSound = null;
         _lastChannelASound = null;
         _lastChannelAPriority = 0;
@@ -125,7 +128,7 @@ public sealed class ScadaAudioService : IDisposable
         _silencedEventIds.Remove(ImmediateGeneralEvacSyntheticId);
         _activeRepeatingSound = def.SoundId;
 
-        TryPlayChannelAAlarm(cls, isRepeatPulse: false);
+        TryPlayChannelAAlarm(cls, isRepeatPulse: false, allowWhileSimulationPaused: true);
         RaiseStateChanged();
     }
 
@@ -222,7 +225,8 @@ public sealed class ScadaAudioService : IDisposable
                 .First()
                 .Classification;
 
-            TryPlayChannelAAlarm(topNew, isRepeatPulse: false);
+            bool allowInitialWhilePaused = topNew.SoundId == ScadaAudioSoundId.GENERAL_EVACUATION_ALARM;
+            TryPlayChannelAAlarm(topNew, isRepeatPulse: false, allowWhileSimulationPaused: allowInitialWhilePaused);
         }
 
         // Update repeating horn target (handles step-down if higher alarm cleared, or silence if all cleared).
@@ -354,6 +358,7 @@ public sealed class ScadaAudioService : IDisposable
                 _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
                 _lastChannelAPriority = 0;
                 _lastChannelASound = null;
+                _lastChannelAPlayUtc = DateTimeOffset.MinValue;
                 RaiseStateChanged();
             }
             return;
@@ -368,7 +373,7 @@ public sealed class ScadaAudioService : IDisposable
         if (_menuHornSuspendDepth == 0)
         {
             RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);
-            if (resumeUnsilencedHorn && !_isIncidentMuted && _activeRepeatingSound.HasValue)
+            if (resumeUnsilencedHorn && !_isIncidentMuted && !_isSimulationPaused && _activeRepeatingSound.HasValue)
             {
                 var def = ScadaAudioCatalog.Get(_activeRepeatingSound.Value);
                 _lastRepeatPulseUtc = _clock();
@@ -376,6 +381,36 @@ public sealed class ScadaAudioService : IDisposable
             }
             RaiseStateChanged();
         }
+    }
+
+    /// <summary>
+    /// Suspends Channel A repeating alarm horns while the simulation is paused (manual pause or
+    /// auto-pause in Game Menu / Settings) without modifying <see cref="IsIncidentMuted"/> or
+    /// affecting Settings previews or the frame-0 Plant Emergency evacuation klaxon.
+    /// </summary>
+    public void SetSimulationPaused(bool paused, bool resumeUnsilencedHorn = true)
+    {
+        if (_disposed || _isSimulationPaused == paused) return;
+
+        _isSimulationPaused = paused;
+        if (paused)
+        {
+            _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
+            _lastChannelAPriority = 0;
+            _lastChannelASound = null;
+            _lastChannelAPlayUtc = DateTimeOffset.MinValue;
+            RaiseStateChanged();
+            return;
+        }
+
+        RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);
+        if (resumeUnsilencedHorn && !_isIncidentMuted && _menuHornSuspendDepth == 0 && _activeRepeatingSound.HasValue)
+        {
+            var def = ScadaAudioCatalog.Get(_activeRepeatingSound.Value);
+            _lastRepeatPulseUtc = _clock();
+            TryPlayChannelAAlarm(new AlarmAudioClassification(def.SoundId, def.Priority, true), isRepeatPulse: false);
+        }
+        RaiseStateChanged();
     }
 
     public void PlayBreakerSwitchCue() => PlayChannelBCue(ScadaAudioSoundId.UI_BREAKER_SWITCH);
@@ -487,7 +522,7 @@ public sealed class ScadaAudioService : IDisposable
     /// </summary>
     public void EvaluateRepeatingCadence()
     {
-        if (_disposed || _isIncidentMuted || _menuHornSuspendDepth > 0 || !_activeRepeatingSound.HasValue)
+        if (_disposed || _isIncidentMuted || _menuHornSuspendDepth > 0 || _isSimulationPaused || !_activeRepeatingSound.HasValue)
         {
             return;
         }
@@ -548,9 +583,9 @@ public sealed class ScadaAudioService : IDisposable
         }
     }
 
-    private void TryPlayChannelAAlarm(AlarmAudioClassification incoming, bool isRepeatPulse)
+    private void TryPlayChannelAAlarm(AlarmAudioClassification incoming, bool isRepeatPulse, bool allowWhileSimulationPaused = false)
     {
-        if (_isIncidentMuted || _menuHornSuspendDepth > 0) return;
+        if (_isIncidentMuted || _menuHornSuspendDepth > 0 || (_isSimulationPaused && !allowWhileSimulationPaused)) return;
         if (!_settingsDocument.Audio.IsSoundEffectivelyEnabled(incoming.SoundId)) return;
 
         DateTimeOffset now = _clock();

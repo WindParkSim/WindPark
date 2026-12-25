@@ -597,6 +597,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             {
                 _wasAutoSlowedTo1x = false;
                 _session.SetSpeedMultiplier(speed);
+                _audioService?.SetSimulationPaused(speed <= 0);
                 SpeedStatusDisplay = speed == 0 ? "PAUSED" : $"{_session.SpeedMultiplier}X LIVE";
                 UpdateSpeedHighlight();
             }
@@ -864,6 +865,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
 
         InitializeCollectionViews();
         UpdateSpeedHighlight();
+        _audioService?.SetSimulationPaused(_session.IsPaused || _session.SpeedMultiplier <= 0);
         ApplySnapshot(session.CurrentSnapshot);
     }
 
@@ -898,7 +900,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     /// </summary>
     public void SyncPlaybackState()
     {
-        if (_session.IsPaused || _session.SpeedMultiplier <= 0)
+        bool isPaused = _session.IsPaused || _session.SpeedMultiplier <= 0;
+        _audioService?.SetSimulationPaused(isPaused);
+        if (isPaused)
         {
             if (!SpeedStatusDisplay.StartsWith("PAUSED", StringComparison.Ordinal))
             {
