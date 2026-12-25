@@ -72,7 +72,7 @@ public sealed record PlantControllerDetailItem(
 /// </summary>
 public sealed partial class BessGridControlViewModel : ObservableBase
 {
-    private static readonly Brush NominalBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static Brush NominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
     private static readonly Brush WarningBrush = Freeze(Color.FromRgb(245, 158, 11));
     private static readonly Brush CriticalBrush = Freeze(Color.FromRgb(244, 63, 94));
     private static readonly Brush InfoBrush = Freeze(Color.FromRgb(56, 189, 248));
@@ -83,7 +83,7 @@ public sealed partial class BessGridControlViewModel : ObservableBase
     private static readonly Brush FaultRowBgBrush = Freeze(Color.FromRgb(33, 19, 23));
     private static readonly Brush WarnRowBgBrush = Freeze(Color.FromRgb(30, 26, 18));
     private static readonly Brush DefaultRowBgBrush = Freeze(Color.FromRgb(15, 23, 34));
-    private static readonly Brush NeutralRowBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
+    private static Brush NeutralRowBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
     private static readonly Brush LampOffFillBrush = Freeze(Color.FromRgb(35, 48, 64));
     private static readonly Brush LampOffBorderBrush = Freeze(Color.FromRgb(75, 99, 126));
     private static readonly Brush LampOnBorderBrush = Freeze(Color.FromRgb(153, 246, 228));

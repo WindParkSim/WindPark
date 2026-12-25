@@ -65,6 +65,10 @@ internal static class WpfTestStaRunner
                     };
                     app.Resources.MergedDictionaries.Add(new ResourceDictionary
                     {
+                        Source = new Uri("pack://application:,,,/WindPark.UI;component/Theme/ScadaTheme.Dark.xaml", UriKind.Absolute)
+                    });
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                    {
                         Source = new Uri("pack://application:,,,/WindPark.UI;component/Theme/ScadaTheme.xaml", UriKind.Absolute)
                     });
                 }

@@ -100,10 +100,10 @@ public static class UiWalkthroughCatalog
                     Body:
                         "Look here for live operational reports that help you gather important details quickly across your fleet, sensors, watchlist, work orders, and alarm history. Double-click any row in a grid to inspect or command individual elements and tasks."),
                 new(
-                    TargetElementName: "WP_TOP_HELP_BTN",
+                    TargetElementName: "WP_TOP_HELP_MENU",
                     Title: "Help & Operator Handbook",
                     Body:
-                        "Anytime you get lost, check the Help system (or press F1) for guidance. Locate detailed subsystem guides, a utility SCADA glossary, and much more."),
+                        "Anytime you get lost, open the Help menu (or press F1) for guidance. Locate detailed subsystem guides, a utility SCADA glossary, and replay walkthroughs on demand."),
                 new(
                     TargetElementName: "WP_DETAIL_CARD",
                     Title: "Plant Controls & Dispatch",

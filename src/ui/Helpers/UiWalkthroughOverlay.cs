@@ -200,6 +200,17 @@ public static class UiWalkthroughCoordinator
 
         var def = UiWalkthroughCatalog.FindBySurfaceId(surfaceId);
         if (def is null) return false;
+        return StartImmediate(window, def, session, settingsStore, onBeforeStepDisplay);
+    }
+
+    public static bool StartImmediate(
+        Window window,
+        UiWalkthroughDefinition def,
+        ISimulationSessionHost? session,
+        UserSettingsStore? settingsStore = null,
+        Action<UiWalkthroughStep>? onBeforeStepDisplay = null)
+    {
+        ArgumentNullException.ThrowIfNull(def);
         if (window.Content is not UIElement rootElement) return false;
 
         var layer = AdornerLayer.GetAdornerLayer(rootElement);

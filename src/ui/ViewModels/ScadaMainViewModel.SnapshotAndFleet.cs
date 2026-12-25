@@ -30,7 +30,9 @@ public sealed partial class ScadaMainViewModel
         int mm = mins % 60;
         TickDisplay = _session.IsStandbyMode
             ? "STANDBY // OFFLINE"
-            : $"Day {snapshot.WeatherSite.DayNumber} {hh:D2}:{mm:D2} (T+{snapshot.Tick:D4})";
+            : (_debugModeEnabled
+                ? $"DAY {snapshot.WeatherSite.DayNumber:D2}  {hh:D2}:{mm:D2} (T+{snapshot.Tick:D4})"
+                : $"DAY {snapshot.WeatherSite.DayNumber:D2}  {hh:D2}:{mm:D2}");
         WindDisplay = $"{snapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s @ {snapshot.WeatherSite.WindDirectionDeg:F0}°";
         string skyCode = NwsWeatherBulletinFormatter.FormatSkyCoverCode(snapshot.WeatherSite.CloudCoverPct);
         WeatherSummaryDisplay = $"{snapshot.WeatherSite.AmbientTempC:F1}°C • RH {snapshot.WeatherSite.RelativeHumidityPct:F0}% • {skyCode} {snapshot.WeatherSite.CloudCoverPct:F0}%";
@@ -149,6 +151,8 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(SelectedAlarm));
         OnPropertyChanged(nameof(AlarmDetailVisibility));
         OnPropertyChanged(nameof(SelectedAlarmHasUnitVisibility));
+
+        RefreshAlarmCounts();
 
         RefreshAcknowledgedAlarms(snapshot);
         RefreshWorkOrders(snapshot);
@@ -765,6 +769,9 @@ public sealed partial class ScadaMainViewModel
         {
             PlantCrewSummaryDisplay = "Plant Workforce: No active crews";
             PlantCrewSummaryBrush = OfflineBrush;
+            CrewReadyDisplay = "0 / 0 READY";
+            CrewStaminaSubDisplay = "No active crews";
+            RefreshOpenWorkOrderCounts(snapshot);
             return;
         }
 
@@ -774,6 +781,8 @@ public sealed partial class ScadaMainViewModel
         PlantCrewSummaryDisplay = plantCrews.Count == 1
             ? $"{primary.DisplayName}: {primaryStatusLabel} (Stamina {primary.FatiguePct:F0}%)"
             : $"Plant Crews Ready: {ready}/{plantCrews.Count} (Avg Stamina {snapshot.WorkEmergency.CrewFatiguePct:F0}%)";
+        CrewReadyDisplay = $"{ready} / {plantCrews.Count} READY";
+        CrewStaminaSubDisplay = $"Avg Stamina {snapshot.WorkEmergency.CrewFatiguePct:F0}%";
         PlantCrewSummaryBrush = primary.Status switch
         {
             CrewOperationalStatus.EMERGENCY => CriticalBrush,
@@ -782,6 +791,65 @@ public sealed partial class ScadaMainViewModel
             CrewOperationalStatus.UNAVAILABLE or CrewOperationalStatus.CREW_REST => LotoBrush,
             _ => NominalBrush
         };
+        RefreshOpenWorkOrderCounts(snapshot);
+    }
+
+    private void RefreshAlarmCounts()
+    {
+        int crit = 0, warn = 0, adv = 0, info = 0, loto = 0, unread = 0;
+        foreach (var a in ActiveAlarms)
+        {
+            if (!a.IsRead) unread++;
+            if (a.Card.IsLoto)
+            {
+                loto++;
+            }
+            else
+            {
+                switch (a.RawEvent.Severity)
+                {
+                    case AlarmSeverity.EMERGENCY:
+                    case AlarmSeverity.CRITICAL:
+                        crit++;
+                        break;
+                    case AlarmSeverity.WARNING:
+                        warn++;
+                        break;
+                    case AlarmSeverity.ADVISORY:
+                        adv++;
+                        break;
+                    default:
+                        info++;
+                        break;
+                }
+            }
+        }
+
+        CritAlarmCount = crit;
+        WarnAlarmCount = warn;
+        AdvAlarmCount = adv;
+        InfoAlarmCount = info;
+        LotoAlarmCount = loto;
+        AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unread} UNREAD";
+    }
+
+    private void RefreshOpenWorkOrderCounts(ScadaSnapshot snapshot)
+    {
+        var orders = snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        int open = 0, emg = 0, active = 0;
+        foreach (var wo in orders)
+        {
+            if (wo.Status is WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED)
+            {
+                continue;
+            }
+            open++;
+            if (wo.Priority == DispatchPriority.EMERGENCY) emg++;
+            if (wo.Status == WorkOrderStatus.IN_PROGRESS) active++;
+        }
+
+        OpenWorkOrderCountDisplay = $"{open} OPEN WO{(open == 1 ? string.Empty : "s")}";
+        OpenWorkOrderSubDisplay = $"{emg} Emg • {active} Active";
     }
 
     private void RefreshElectricalAssets(ScadaSnapshot snapshot)
@@ -1014,6 +1082,36 @@ public sealed partial class ScadaMainViewModel
                 : (railLoto > 0
                     ? LotoBrush
                     : (railClosed < railAssets.Count || plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush)));
+
+        SwitchyardPoiDisplay = plant.SubstationTier <= 0
+            ? "TIER 0"
+            : (plant.UtilityBlackoutActive ? "BLACKOUT" : (sub?.BreakerClosed == false ? "OPEN" : "CLOSED"));
+        SwitchyardPoiSubDisplay = plant.SubstationTier <= 0
+            ? "No Substation"
+            : $"CB {railClosed}/{railAssets.Count} • {plant.PoiExportMw:F1} MW";
+        SwitchyardPoiBrush = plant.UtilityBlackoutActive
+            ? CriticalBrush
+            : (plant.SubstationTier <= 0
+                ? MutedTickBrush
+                : (sub?.LotoLocked == true ? LotoBrush : (sub?.BreakerClosed == false ? WarningBrush : NominalBrush)));
+
+        SwitchyardAuxDisplay = auxRailShort;
+        SwitchyardAuxSubDisplay = !hasBess
+            ? "No BESS"
+            : $"BESS {plant.BessSocPct:F0}% • {plant.BessPcsMode switch
+            {
+                BessPcsMode.AUTO_PLANT_BALANCE => "AUTO",
+                BessPcsMode.CHARGE_ARBITRAGE or BessPcsMode.CHARGE_CURTAILMENT => "CHG",
+                BessPcsMode.DISCHARGE_FIRM or BessPcsMode.DISCHARGE_ARBITRAGE => "DIS",
+                BessPcsMode.ISLANDED_BLACK_START => "BLK-START",
+                BessPcsMode.FAULT_ISOLATED => "ISOL",
+                _ => "IDLE"
+            }}";
+        SwitchyardAuxBrush = railDeadAux
+            ? CriticalBrush
+            : (!plant.IsAtsBuilt
+                ? MutedTickBrush
+                : (plant.AuxBusSource != AuxBusSource.GRID_STATION_SERVICE ? WarningBrush : NominalBrush));
 
         BessSystemSummaryDisplay = !hasBess
             ? (plant.SubstationTier <= 0

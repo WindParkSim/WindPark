@@ -36,7 +36,12 @@ public sealed partial class ScadaMainViewModel
 
     public void SetDebugModeEnabled(bool enabled)
     {
+        _debugModeEnabled = enabled;
         DebugControlsVisibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        if (_lastAppliedSnapshot is not null)
+        {
+            ApplySnapshot(_lastAppliedSnapshot);
+        }
     }
 
     public IReadOnlyList<WorkOrderSubsystem> WorkSubsystems { get; }

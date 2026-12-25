@@ -646,6 +646,7 @@ public sealed partial class ScadaMainViewModel
 
     public void DetachAudioHandlers()
     {
+        ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         if (_audioService is not null)
         {
             _audioService.StateChanged -= RefreshAudioButtonStates;

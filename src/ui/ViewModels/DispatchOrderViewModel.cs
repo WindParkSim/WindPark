@@ -57,7 +57,7 @@ public sealed record DispatchSensorChoice(
 /// </summary>
 public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicketContext
 {
-    private static readonly Brush TealBrush = Freeze(Color.FromRgb(45, 212, 191));
+    private static Brush TealBrush => ScadaThemeManager.CurrentPalette.AccentSteel;
     private static readonly Brush TealBgBrush = Freeze(Color.FromRgb(12, 42, 44));
     private static readonly Brush BlueBrush = Freeze(Color.FromRgb(56, 189, 248));
     private static readonly Brush BlueBgBrush = Freeze(Color.FromRgb(15, 41, 66));
@@ -68,7 +68,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
     private static readonly Brush GreyBrush = Freeze(Color.FromRgb(156, 163, 175));
     private static readonly Brush GreyBgBrush = Freeze(Color.FromRgb(30, 41, 59));
     private static readonly Brush DefaultBorderBrush = Freeze(Color.FromRgb(51, 70, 92));
-    private static readonly Brush NeutralCardBorderBrush = Freeze(Color.FromRgb(38, 52, 69));
+    private static Brush NeutralCardBorderBrush => ScadaThemeManager.CurrentPalette.BorderMinor;
 
     private static readonly SiteLocationDefinition SiteWideLocation = new(
         LocationId: "SITE-WIDE",

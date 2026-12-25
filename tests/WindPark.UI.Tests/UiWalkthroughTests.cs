@@ -43,7 +43,7 @@ public sealed class UiWalkthroughTests
             {
                 Assert.Equal(7, surface.Steps.Count);
                 Assert.Equal(
-                    ["WP_ALARMS_PANEL", "WP_TOP_BAR", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_BTN", "WP_DETAIL_CARD"],
+                    ["WP_ALARMS_PANEL", "WP_TOP_BAR", "WP_MAP_CARD", "WP_MAP_CARD", "WP_TABS_CARD", "WP_TOP_HELP_MENU", "WP_DETAIL_CARD"],
                     surface.Steps.Select(static s => s.TargetElementName).ToArray());
                 Assert.Equal("WP_ALARMS_LIST", surface.Steps[0].SecondaryTargetElementName);
                 Assert.Equal(UiWalkthroughCatalog.ActionSelectWelcomeAlarm, surface.Steps[0].StepActionId);
@@ -420,7 +420,7 @@ public sealed class UiWalkthroughTests
             new(10, 10, viewW - 20, 82),                // WP_TOP_BAR
             new(282, 96, viewW * 0.42, viewH * 0.46),   // WP_MAP_CARD
             new(282, viewH * 0.56, viewW * 0.42, viewH * 0.36), // WP_TABS_CARD
-            new(viewW - 48, 18, 28, 24),                // WP_TOP_HELP_BTN
+            new(260, 0, 44, 24),                        // WP_TOP_HELP_MENU
             new(viewW - 360, 96, 350, viewH - 140),     // WP_DETAIL_CARD
             Rect.Empty                                  // Fallback centered
         ];

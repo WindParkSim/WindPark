@@ -22,7 +22,7 @@
                     Background="{Binding EffectiveBadgeBackground, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     BorderBrush="{Binding EffectiveBadgeBorderBrush, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     BorderThickness="1"
-                    CornerRadius="3"
+                    CornerRadius="0"
                     Padding="{Binding EffectiveBadgePadding, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     Margin="0,0,10,0"
                     VerticalAlignment="Center">

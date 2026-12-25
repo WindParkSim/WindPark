@@ -11,128 +11,233 @@
         MinHeight="720"
         MinWidth="1260"
         PreviewKeyDown="MainWindow_PreviewKeyDown"
-        Background="{StaticResource ScadaBgBrush}"
-        Foreground="{StaticResource ScadaTextBrush}">
-    <Grid x:Name="WP_ROOT_GRID" Margin="10"
+        Background="{DynamicResource ScadaChromeBrush}"
+        Foreground="{DynamicResource ScadaTextBrush}">
+    <Grid x:Name="WP_ROOT_GRID" Margin="0"
           debug:DebugTag.Info="[WP-ROOT-GRID] Main SCADA Window Container Grid">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="24" />
+            <RowDefinition Height="34" />
+            <RowDefinition Height="31" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="24" />
         </Grid.RowDefinitions>
 
-        <!-- TOP CONTROL & PERMANENT PLANT-WIDE STATUS BAR (BL-097: ZERO STARTUP/EMERGENCY LAYOUT JITTER) -->
-        <Border x:Name="WP_TOP_BAR" Grid.Row="0" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,0,0,8" Padding="10,8"
-                debug:DebugTag.Info="[WP-TOP-BAR] Unified Top Control &amp; Permanent Plant-Wide Status Bar: Time controls, weather telemetry, plant status strip, and help shortcut">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="30" />
-                </Grid.RowDefinitions>
+        <!-- ROW 0: 8-ITEM CLINICAL WIN32 MENU BAR -->
+        <Menu x:Name="WP_TOP_MENUBAR" Grid.Row="0"
+              debug:DebugTag.Info="[WP-TOP-MENUBAR] Primary Industrial Menu Bar (File, View, Plant, Operations, Turbines, Systems, Alarms, Help)">
+            <MenuItem Header="_File">
+                <MenuItem Header="Main Menu &amp; Save Slots..." Click="OpenGameMenuButton_Click" />
+                <MenuItem Header="Save Career Now" InputGestureText="Ctrl+S" Click="SaveNowButton_Click" />
+                <Separator />
+                <MenuItem Header="Settings..." Click="OpenSettingsMenuItem_Click" />
+                <MenuItem Header="Export Diagnostic Bundle..." Click="ExportDiagnosticsMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Exit WindPark" Click="ExitMenuItem_Click" />
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem x:Name="WP_MENU_THEME_DARK" Header="Theme: Graphite Dark" IsCheckable="True" IsChecked="{Binding ThemeDarkChecked, Mode=OneWay}" Click="SetDarkThemeMenuItem_Click" />
+                <MenuItem x:Name="WP_MENU_THEME_LIGHT" Header="Theme: WinCC Light" IsCheckable="True" IsChecked="{Binding ThemeLightChecked, Mode=OneWay}" Click="SetLightThemeMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Site Overview" Click="ShowSiteOverviewMenuItem_Click" />
+                <MenuItem Header="Plant &amp; Grid Mimic" Click="ShowPlantMimicMenuItem_Click" />
+                <MenuItem Header="Pop-Out Plant Mimic..." Click="OpenPlantMimicPopoutButton_Click" />
+                <MenuItem Header="Grid Market &amp; Forecast" Click="ShowMarketForecastMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Wake Cones">
+                    <MenuItem Header="All Turbines" Click="WakeModeAllMenuItem_Click" />
+                    <MenuItem Header="Selected Turbine Only" Click="WakeModeSelectedMenuItem_Click" />
+                    <MenuItem Header="Off" Click="WakeModeOffMenuItem_Click" />
+                </MenuItem>
+                <MenuItem Header="Reset Active Viewport (100%)" Click="ResetMapViewButton_Click" />
+                <Separator Visibility="{Binding DebugControlsVisibility}" />
+                <MenuItem Header="Debug Controls..." Visibility="{Binding DebugControlsVisibility}" Click="OpenDebugControlsButton_Click" />
+                <MenuItem x:Name="WP_MENU_DEBUG_TAGS" Header="Show Debug Element Tags" IsCheckable="True" Visibility="{Binding DebugControlsVisibility}" Click="ToggleDebugTagsMenuItem_Click" />
+            </MenuItem>
+            <MenuItem Header="_Plant">
+                <MenuItem Header="Plant Dashboards..." Click="OpenPlantDashboardsButton_Click" />
+                <MenuItem Header="Financial Ledger &amp; P&amp;L..." Click="OpenFinancialReportButton_Click" />
+                <Separator />
+                <MenuItem Header="Construction &amp; Expansion..." Click="OpenFarmExpansionButton_Click" />
+                <Separator />
+                <MenuItem Header="{Binding PlantEmergencyButtonLabel}" Command="{Binding PlantEmergencyStopCommand}"
+                          theme:ActionButton.Tag="ACTION_BTN:PLANT:EMERGENCY_STOP"
+                          theme:ActionButton.Kind="EMERGENCY_RED" />
+            </MenuItem>
+            <MenuItem Header="_Operations">
+                <MenuItem Header="Dispatch &amp; Ticketing..." InputGestureText="Ctrl+D" Click="OpenDispatchConsoleButton_Click" />
+                <MenuItem Header="Emergency Services (911)..." Click="OpenEmergencyDispatchButton_Click" />
+                <Separator />
+                <MenuItem Header="Crew Status Report..." Click="CrewStatusReportButton_Click" />
+                <MenuItem Header="Logistics &amp; Heavy Cranes..." Click="OpenLogisticsStatusButton_Click" />
+                <Separator />
+                <MenuItem Header="Work Orders Queue" Click="ShowWorkOrdersTabMenuItem_Click" />
+                <MenuItem Header="Inspections Tracker" Click="ShowInspectionsTabMenuItem_Click" />
+                <MenuItem Header="Operational Log" Click="ShowOperationalLogTabMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="Add Operational Log Note..." Click="AddLogNoteButton_Click" />
+                <MenuItem Header="New Custom Inspection Tracker..." Click="AddInspectionTrackerButton_Click" />
+            </MenuItem>
+            <MenuItem Header="_Turbines">
+                <MenuItem Header="Selected Unit Details..." Click="ViewDetailsButton_Click" />
+                <MenuItem Header="Fleet Policies &amp; Blade Pitch..." Click="GlobalFeatheringButton_Click" />
+                <Separator />
+                <MenuItem Header="Turbine Matrix" Click="ShowTurbineMatrixTabMenuItem_Click" />
+            </MenuItem>
+            <MenuItem Header="_Systems">
+                <MenuItem Header="Switchyard &amp; Auxiliary Power..." Click="OpenBessGridControlButton_Click" />
+                <MenuItem Header="BESS Energy Storage..." Click="OpenBessControlsButton_Click" />
+                <MenuItem Header="BESS PCS Mode">
+                    <MenuItem Header="Auto Balance" Command="{Binding SetBessModeCommand}" CommandParameter="AUTO_PLANT_BALANCE" IsEnabled="{Binding CanCommandBessNormalModes}"
+                              theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:AUTO_PLANT_BALANCE" theme:ActionButton.Kind="STATEFUL" />
+                    <MenuItem Header="Standby Idle" Command="{Binding SetBessModeCommand}" CommandParameter="IDLE" IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
+                              theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:IDLE" theme:ActionButton.Kind="STATEFUL" />
+                    <MenuItem Header="Charge Arbitrage" Command="{Binding SetBessModeCommand}" CommandParameter="CHARGE_ARBITRAGE" IsEnabled="{Binding CanCommandBessEmergencyCapableModes}"
+                              theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:CHARGE_ARBITRAGE" theme:ActionButton.Kind="STATEFUL" />
+                    <MenuItem Header="Firm Discharge" Command="{Binding SetBessModeCommand}" CommandParameter="DISCHARGE_FIRM" IsEnabled="{Binding CanCommandBessNormalModes}"
+                              theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:DISCHARGE_FIRM" theme:ActionButton.Kind="STATEFUL" />
+                    <MenuItem Header="Islanded Black-Start" Command="{Binding SetBessModeCommand}" CommandParameter="ISLANDED_BLACK_START" IsEnabled="{Binding CanCommandBess}"
+                              theme:ActionButton.Tag="ACTION_BTN:BESS:PCS_MODE:ISLANDED_BLACK_START" theme:ActionButton.Kind="STATEFUL" />
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="Controllers..." Click="OpenOtControllersMenuItem_Click" />
+                <MenuItem Header="SCADA Sensors Directory" Click="ShowSensorsTabMenuItem_Click" />
+                <MenuItem Header="Operator Watchlist" Click="ShowWatchlistTabMenuItem_Click" />
+            </MenuItem>
+            <MenuItem Header="_Alarms">
+                <MenuItem Header="Acknowledge All Alarms" Command="{Binding AcknowledgeAllAlarmsCommand}" />
+                <MenuItem Header="Silence Active Horn" InputGestureText="F9" Command="{Binding SilenceAlarmsCommand}" />
+                <MenuItem Header="Mute Alarm Audio" InputGestureText="Ctrl+M" Command="{Binding ToggleAudioMuteCommand}" />
+                <Separator />
+                <MenuItem Header="Custom Alerts Management (USR-*)..." Click="OpenAlertsManagementButton_Click" />
+                <MenuItem Header="Alarms History" Click="ShowAlarmsHistoryTabMenuItem_Click" />
+            </MenuItem>
+            <MenuItem x:Name="WP_TOP_HELP_MENU" Header="_Help">
+                <MenuItem Header="Operator Handbook &amp; Quick Reference" InputGestureText="F1" Click="OpenHelpHandbookButton_Click" />
+                <MenuItem Header="Replay Current Screen Walkthrough" Click="ReplayMainWalkthroughMenuItem_Click" />
+                <Separator />
+                <MenuItem Header="About WindPark SCADA" Click="AboutMenuItem_Click" />
+            </MenuItem>
+        </Menu>
 
-                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,6">
-                    <StackPanel x:Name="WP_TOP_CONTROLS" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"
-                                debug:DebugTag.Info="[WP-TOP-CONTROLS] Simulation Clock, Speed &amp; Plant Posture Controls">
-                        <Button x:Name="WP_TOP_MENU_BTN" Content="MENU" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" FontSize="10.5" Padding="8,4" Margin="0,0,5,0" Click="OpenGameMenuButton_Click"
-                                debug:DebugTag.PlayerTip="Open Main Game Menu &amp; 5-Slot Save Manager"
-                                debug:DebugTag.Info="[WP-TOP-MENU-BTN] Open Main Game Menu &amp; 5-Slot Save Manager" />
-                        <Button x:Name="WP_TOP_SAVE_BTN" Content="SAVE" Style="{StaticResource ScadaButtonStyle}" FontSize="10.5" Padding="7,4" Margin="0,0,10,0" Click="SaveNowButton_Click"
-                                debug:DebugTag.PlayerTip="Save current career progress immediately (autosaves every 6 game hours and on exit)"
-                                debug:DebugTag.Info="[WP-TOP-SAVE-BTN] Save Active Career Slot Immediately" />
-                        <TextBlock x:Name="WP_TOP_BRAND" Text="WINDPARK SCADA" FontSize="15" FontWeight="Bold" Foreground="{StaticResource ScadaNominalBrush}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                   debug:DebugTag.Info="[WP-TOP-BRAND] Application Title Badge" />
-                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="156" Margin="0,0,10,0"
-                                   debug:DebugTag.Info="[WP-TOP-TICK] Simulation Day, 24h Clock &amp; Tick Counter (1 simulated minute per tick; 1 game hr = 10 real min at 1x)" />
-                        <Button x:Name="WP_TOP_SPEED_PAUSE" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,6,0"
-                                Width="35" Padding="0" VerticalAlignment="Stretch"
-                                UseLayoutRounding="True" SnapsToDevicePixels="True"
-                                AutomationProperties.Name="Pause Simulation"
-                                theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:0"
-                                theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                theme:ScadaControlState.VisualState="{Binding SpeedPauseVisualState}"
-                                debug:DebugTag.PlayerTip="Pause simulation (0x)"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause Simulation (0x)">
-                            <Grid Width="9" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  UseLayoutRounding="True" SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="3" />
-                                    <ColumnDefinition Width="3" />
-                                    <ColumnDefinition Width="3" />
-                                </Grid.ColumnDefinitions>
-                                <Rectangle Grid.Column="0" Width="3" Height="10"
-                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                <Rectangle Grid.Column="2" Width="3" Height="10"
-                                           Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                            </Grid>
-                        </Button>
-                        <Border x:Name="WP_TOP_SPEED_SEPARATOR"
-                                Width="1" Height="18" Background="#2E4057"
-                                VerticalAlignment="Center" Margin="0,0,6,0"
-                                UseLayoutRounding="True" SnapsToDevicePixels="True" IsHitTestVisible="False"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-SEPARATOR] Visual Separator Between Pause and Simulation Speed Multipliers" />
-                        <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,4,0"
-                                theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:1"
-                                theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                theme:ScadaControlState.VisualState="{Binding Speed1xVisualState}"
-                                debug:DebugTag.PlayerTip="1X speed (1 game hr = 10 real min)"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-1X] Set Simulation Speed to 1X (1 game hr = 10 real min; 1 tick every 10s)" />
-                        <Button x:Name="WP_TOP_SPEED_10X" Content="10X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="10" Margin="0,0,4,0"
-                                theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:10"
-                                theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                theme:ScadaControlState.VisualState="{Binding Speed10xVisualState}"
-                                debug:DebugTag.PlayerTip="10X speed (1 game hr = 1 real min; auto-resets to 1X on WARNING+ alert)"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-10X] Set Simulation Speed to 10X (1 game hr = 1 real min; auto-resets to 1X on WARNING+ alert)" />
-                        <Button x:Name="WP_TOP_SPEED_50X" Content="50X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="50" Margin="0,0,4,0"
-                                theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:50"
-                                theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                theme:ScadaControlState.VisualState="{Binding Speed50xVisualState}"
-                                debug:DebugTag.PlayerTip="50X speed (1 game hr = 12 real sec; auto-resets to 1X on WARNING+ alert)"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-50X] Set Simulation Speed to 50X (1 game hr = 12 real sec; auto-resets to 1X on WARNING+ alert)" />
-                        <Button x:Name="WP_TOP_SPEED_100X" Content="100X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="100" Margin="0,0,10,0"
-                                theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:100"
-                                theme:ActionButton.Kind="INSTANT_TOGGLE"
-                                theme:ScadaControlState.VisualState="{Binding Speed100xVisualState}"
-                                debug:DebugTag.PlayerTip="100X speed (1 game hr = 6 real sec; auto-resets to 1X on WARNING+ alert)"
-                                debug:DebugTag.Info="[WP-TOP-SPEED-100X] Set Simulation Speed to 100X Fast-Forward (1 game hr = 6 real sec; auto-resets to 1X on WARNING+ alert)" />
+        <!-- ROW 1: ULTRA-CLEAN PRIMARY TOOLBAR (BL-150 CLINICAL CLOCK, SPEED & WEATHER REGISTERS) -->
+        <Border x:Name="WP_TOP_BAR" Grid.Row="1"
+                Background="{DynamicResource ScadaToolbarBrush}"
+                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,3"
+                debug:DebugTag.Info="[WP-TOP-BAR] Ultra-Clean Industrial Toolbar: Brand, clock, speed controls, and weather registers">
+            <DockPanel LastChildFill="False">
+                <StackPanel x:Name="WP_TOP_CONTROLS" Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center"
+                            debug:DebugTag.Info="[WP-TOP-CONTROLS] Clock &amp; Speed Controls">
+                    <TextBlock x:Name="WP_TOP_BRAND" Text="WINDPARK SCADA" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource ScadaHeaderTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"
+                               debug:DebugTag.Info="[WP-TOP-BRAND] Application Title Badge" />
+                    <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="WP_TOP_TICK" Text="{Binding TickDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" MinWidth="104"
+                                   debug:DebugTag.PlayerTip="Plant 24-hour operational clock"
+                                   debug:DebugTag.Info="[WP-TOP-TICK] Plant Day &amp; 24h Clock" />
+                    </Border>
+                    <Button x:Name="WP_TOP_SPEED_PAUSE" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="0" Margin="0,0,4,0"
+                            Width="32" Height="24" Padding="0" VerticalAlignment="Center"
+                            UseLayoutRounding="True" SnapsToDevicePixels="True"
+                            AutomationProperties.Name="Pause"
+                            theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:0"
+                            theme:ActionButton.Kind="INSTANT_TOGGLE"
+                            theme:ScadaControlState.VisualState="{Binding SpeedPauseVisualState}"
+                            debug:DebugTag.PlayerTip="Pause plant clock (Space)"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-PAUSE] Pause (0x)">
+                        <Grid Width="8" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              UseLayoutRounding="True" SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.5" />
+                                <ColumnDefinition Width="3" />
+                                <ColumnDefinition Width="2.5" />
+                            </Grid.ColumnDefinitions>
+                            <Rectangle Grid.Column="0" Width="2.5" Height="9"
+                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                            <Rectangle Grid.Column="2" Width="2.5" Height="9"
+                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                        </Grid>
+                    </Button>
+                    <Border x:Name="WP_TOP_SPEED_SEPARATOR"
+                            Width="1" Height="16" Background="{DynamicResource ScadaBorderMajorBrush}"
+                            VerticalAlignment="Center" Margin="2,0,6,0"
+                            UseLayoutRounding="True" SnapsToDevicePixels="True" IsHitTestVisible="False"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-SEPARATOR] Visual Separator Between Pause and Speed Multipliers" />
+                    <Button x:Name="WP_TOP_SPEED_1X" Content="1X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="1" Margin="0,0,3,0" Height="24" Padding="8,0"
+                            theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:1"
+                            theme:ActionButton.Kind="INSTANT_TOGGLE"
+                            theme:ScadaControlState.VisualState="{Binding Speed1xVisualState}"
+                            debug:DebugTag.PlayerTip="1X speed (1 plant hour = 10 real minutes)"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-1X] Set Speed to 1X" />
+                    <Button x:Name="WP_TOP_SPEED_10X" Content="10X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="10" Margin="0,0,3,0" Height="24" Padding="8,0"
+                            theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:10"
+                            theme:ActionButton.Kind="INSTANT_TOGGLE"
+                            theme:ScadaControlState.VisualState="{Binding Speed10xVisualState}"
+                            debug:DebugTag.PlayerTip="10X speed (auto-resets to 1X on WARNING+ alert)"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-10X] Set Speed to 10X" />
+                    <Button x:Name="WP_TOP_SPEED_50X" Content="50X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="50" Margin="0,0,3,0" Height="24" Padding="8,0"
+                            theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:50"
+                            theme:ActionButton.Kind="INSTANT_TOGGLE"
+                            theme:ScadaControlState.VisualState="{Binding Speed50xVisualState}"
+                            debug:DebugTag.PlayerTip="50X speed (auto-resets to 1X on WARNING+ alert)"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-50X] Set Speed to 50X" />
+                    <Button x:Name="WP_TOP_SPEED_100X" Content="100X" Style="{StaticResource ScadaButtonStyle}" Command="{Binding SetSpeedCommand}" CommandParameter="100" Margin="0,0,8,0" Height="24" Padding="8,0"
+                            theme:ActionButton.Tag="ACTION_BTN:SIM:SPEED:100"
+                            theme:ActionButton.Kind="INSTANT_TOGGLE"
+                            theme:ScadaControlState.VisualState="{Binding Speed100xVisualState}"
+                            debug:DebugTag.PlayerTip="100X fast-forward (auto-resets to 1X on WARNING+ alert)"
+                            debug:DebugTag.Info="[WP-TOP-SPEED-100X] Set Speed to 100X" />
+                </StackPanel>
+
+                <!-- FLUSH 3-CELL WEATHER REGISTER -->
+                <Border x:Name="WP_TOP_KPIS_FRAME" DockPanel.Dock="Right" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" CornerRadius="0" VerticalAlignment="Center">
+                    <StackPanel x:Name="WP_TOP_KPIS" Orientation="Horizontal"
+                                debug:DebugTag.Info="[WP-TOP-KPIS] Live Site Weather Registers">
+                        <Border x:Name="WP_TOP_KPI_WIND" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="8,2" MinWidth="138"
+                                debug:DebugTag.PlayerTip="Free-stream wind speed (m/s) and meteorological direction"
+                                debug:DebugTag.Info="[WP-TOP-KPI-WIND] Free-Stream Wind Speed &amp; Direction">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="WIND" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="8,2" MinWidth="208"
+                                debug:DebugTag.PlayerTip="Ambient temperature, relative humidity, and sky cloud cover (METAR)"
+                                debug:DebugTag.Info="[WP-TOP-KPI-WEATHER-SUMMARY] Ambient Temp, RH &amp; Sky Cover">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="AMB" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="WP_TOP_KPI_RAIN" Padding="8,2" MinWidth="148"
+                                debug:DebugTag.PlayerTip="Active site precipitation rate (mm/h)"
+                                debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="PRECIP" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                <TextBlock Text="{Binding RainDisplay}" Typography.NumeralAlignment="Tabular" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-
-                    <StackPanel x:Name="WP_TOP_KPIS" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                debug:DebugTag.Info="[WP-TOP-KPIS] Live Site Weather Telemetry &amp; Help Shortcut">
-                        <Border x:Name="WP_TOP_KPI_WIND" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="126" Margin="0,0,6,0"
-                                debug:DebugTag.Info="[WP-TOP-KPI-WIND] Free-Stream Wind Speed (m/s) &amp; Meteorological Wind Direction (deg)">
-                            <TextBlock Text="{Binding WindDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" TextAlignment="Center" />
-                        </Border>
-                        <Border x:Name="WP_TOP_KPI_WEATHER_SUMMARY" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="198" Margin="0,0,6,0"
-                                debug:DebugTag.PlayerTip="Live Ambient Temperature (°C), Relative Humidity (%), and Sky Cloud Cover (NWS METAR code)"
-                                debug:DebugTag.Info="[WP-TOP-KPI-WEATHER-SUMMARY] Live Site Ambient Temperature, Relative Humidity &amp; Sky Cloud Cover Summary">
-                            <TextBlock Text="{Binding WeatherSummaryDisplay}" Typography.NumeralAlignment="Tabular" FontFamily="Consolas" FontSize="12" TextAlignment="Center" />
-                        </Border>
-                        <Border x:Name="WP_TOP_KPI_RAIN" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="8,4" MinWidth="124" Margin="0,0,6,0"
-                                debug:DebugTag.Info="[WP-TOP-KPI-RAIN] Active Site Precipitation Rate (mm/h): Rain Alert Badge">
-                            <TextBlock Text="{Binding RainDisplay}" Typography.NumeralAlignment="Tabular" Foreground="{Binding RainBrush}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" />
-                        </Border>
-                        <Button x:Name="WP_TOP_HELP_BTN" Content="?" Style="{StaticResource ScadaButtonStyle}" FontWeight="Bold" FontSize="12" Width="28" Padding="0,3" Click="OpenHelpHandbookButton_Click"
-                                debug:DebugTag.PlayerTip="Open Control-Room Quick Reference &amp; Operator Handbook (F1)"
-                                debug:DebugTag.Info="[WP-TOP-HELP-BTN] Open Control-Room Quick Reference Handbook (F1)" />
-                    </StackPanel>
-                </DockPanel>
-
-                <!-- PERMANENT PLANT-WIDE STATUS BAR (Fixed Height=30; Priority: GENERAL ALARM -> Standby/Link-Up -> Plant Condition -> Nominal) -->
-                <controls:ScadaStatusBar x:Name="WP_TOP_PLANT_STATUS_BAR"
-                                         Grid.Row="1"
-                                         Variant="CompactInline"
-                                         Height="30"
-                                         UseMonospaceMessage="True"
-                                         Severity="{Binding TopPlantStatusSeverity}"
-                                         BadgeText="{Binding TopPlantStatusBadgeText}"
-                                         MessageText="{Binding TopPlantStatusMessageText}"
-                                         AccentText="{Binding TopPlantStatusAccentText}"
-                                         debug:DebugTag.Info="[WP-TOP-PLANT-STATUS-BAR] Permanent Plant-Wide Status Bar (Zero Startup &amp; Emergency Vertical Jitter)" />
-            </Grid>
+                </Border>
+            </DockPanel>
         </Border>
 
-        <!-- MAIN WORKSPACE: LEFT (VERTICAL ALARMS RAIL) | CENTER (2D SITE MAP + MATRIX/WORK ORDERS) | RIGHT (DETAIL DRAWER) -->
-        <Grid x:Name="WP_MAIN_SPLIT" Grid.Row="1">
+        <!-- ROW 2: PERMANENT PLANT-WIDE STATUS STRIP (Fixed Height=30, Zero Jitter) -->
+        <Border Grid.Row="2" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1">
+            <controls:ScadaStatusBar x:Name="WP_TOP_PLANT_STATUS_BAR"
+                                     Variant="CompactInline"
+                                     Height="30"
+                                     UseMonospaceMessage="True"
+                                     Severity="{Binding TopPlantStatusSeverity}"
+                                     BadgeText="{Binding TopPlantStatusBadgeText}"
+                                     MessageText="{Binding TopPlantStatusMessageText}"
+                                     AccentText="{Binding TopPlantStatusAccentText}"
+                                     debug:DebugTag.Info="[WP-TOP-PLANT-STATUS-BAR] Permanent Plant-Wide Status Bar (Zero Startup &amp; Emergency Vertical Jitter)" />
+        </Border>
+
+        <!-- ROW 3: MAIN 3-COLUMN ORTHOGONAL WORKSPACE -->
+        <Grid x:Name="WP_MAIN_SPLIT" Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="264" />
                 <ColumnDefinition Width="1.45*" />
@@ -2309,49 +2414,72 @@
             </Border>
         </Grid>
 
-        <!-- FOOTER COMMAND STATUS BAR -->
-        <Border x:Name="WP_FOOTER_BAR" Grid.Row="2" Style="{StaticResource ScadaCardBorderStyle}" Margin="0,8,0,0" Padding="8,5"
-                debug:DebugTag.Info="[WP-FOOTER-BAR] Bottom Command Feedback, Debug Tooltip Toggle &amp; Architecture Status Bar">
+        <!-- ROW 4: CLASSIC WIN32 SEGMENTED STATUS BAR (BL-090 HOVER & INTERLOCK HINT LINE) -->
+        <Border x:Name="WP_FOOTER_BAR" Grid.Row="4"
+                Background="{DynamicResource ScadaMenuBarBrush}"
+                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="0"
+                debug:DebugTag.Info="[WP-FOOTER-BAR] Segmented Win32 Status Bar with Contextual Hints &amp; Architecture Status">
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="WP_FOOTER_STATUS" Grid.Column="0" Text="{Binding LastCommandStatus}" FontSize="11.5" Foreground="{StaticResource ScadaTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           debug:DebugTag.Info="[WP-FOOTER-STATUS] Last Operator Command Result &amp; Feedback Message" />
+
+                <!-- Cell 0: Posture Dot + Short Label -->
+                <Border Grid.Column="0" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,1,0" Padding="9,0" VerticalAlignment="Stretch">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Rectangle Width="7" Height="7" Fill="{Binding PostureDotBrush}" Margin="0,0,6,0" SnapsToDevicePixels="True" />
+                        <TextBlock Text="{Binding PostureShortLabel}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Cell 1: Grow — BL-090 Contextual Hint / LastCommandStatus -->
+                <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,1,0" Padding="10,0" VerticalAlignment="Stretch">
+                    <TextBlock x:Name="WP_FOOTER_STATUS" Text="{Binding FooterStatusOrHintDisplay}" FontFamily="Segoe UI" FontSize="11" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               debug:DebugTag.Info="[WP-FOOTER-STATUS] Contextual Control Hint (BL-090) or Last Operator Command Feedback" />
+                </Border>
+
+                <!-- Cell 2: Debug Controls (Collapsed unless Debug Mode is active) -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="WP_FOOTER_DEBUG_BTN"
                             Content="Debug..."
                             Visibility="Collapsed"
                             Style="{StaticResource ScadaButtonStyle}"
-                            FontSize="10.5"
-                            Padding="8,2"
-                            Margin="0,0,10,0"
+                            FontSize="10"
+                            Padding="7,1"
+                            Margin="6,0,6,0"
                             VerticalAlignment="Center"
                             Click="OpenDebugControlsButton_Click"
-                            debug:DebugTag.PlayerTip="Open Debug Controls &amp; Event Injection dialog (Debug &amp; Test mode)"
-                            debug:DebugTag.Info="[WP-FOOTER-DEBUG-BTN] Open Debug Controls Dialog (Visible When Debug &amp; Test Mode Is Active)" />
+                            debug:DebugTag.PlayerTip="Open Debug Controls &amp; Event Injection dialog (Debug Mode)"
+                            debug:DebugTag.Info="[WP-FOOTER-DEBUG-BTN] Open Debug Controls Dialog" />
                     <CheckBox x:Name="WP_FOOTER_DEBUG_TOGGLE"
                               Content="Debug Tags"
                               IsChecked="True"
                               Visibility="Collapsed"
-                              Foreground="{StaticResource ScadaNominalBrush}"
-                              FontSize="11"
-                              Margin="0,0,14,0"
+                              Foreground="{DynamicResource ScadaNominalBrush}"
+                              FontSize="10.5"
+                              Margin="0,0,10,0"
                               VerticalAlignment="Center"
                               Checked="DebugTooltipsToggle_Changed"
                               Unchecked="DebugTooltipsToggle_Changed"
                               debug:DebugTag.PlayerTip="Toggle [WP-...] debug tags on/off"
-                              debug:DebugTag.Info="[WP-FOOTER-DEBUG-TOGGLE] Toggle Debug Element ID Tooltips On/Off Across All Window Elements" />
-                    <TextBlock x:Name="WP_FOOTER_ARCH_BADGE" Text="SCADA Firewall Active • Engines &amp; Subsystems Isolated on Worker Threads" FontSize="11" Foreground="{StaticResource ScadaMutedBrush}" VerticalAlignment="Center"
-                               debug:DebugTag.Info="[WP-FOOTER-ARCH-BADGE] Runtime Architecture Status Indicator" />
-                    <Border x:Name="WP_TOP_KPI_WATCHDOG" Visibility="Collapsed" Background="{StaticResource ScadaPanelAltBrush}" CornerRadius="3" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center"
-                            debug:DebugTag.PlayerTip="Supervised Multi-Threaded Module Health Ratio (Debug &amp; Test mode)"
-                            debug:DebugTag.Info="[WP-TOP-KPI-WATCHDOG] Debug Metric: Supervised Multi-Threaded Module Health Ratio (Visible When Debug &amp; Test Mode Is Active)">
-                        <TextBlock Text="{Binding WatchdogDisplay}" Foreground="{Binding WatchdogBrush}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" />
+                              debug:DebugTag.Info="[WP-FOOTER-DEBUG-TOGGLE] Toggle Debug Element ID Tooltips" />
+                    <Border x:Name="WP_TOP_KPI_WATCHDOG" Visibility="Collapsed" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1,0,0,0" Padding="8,0" VerticalAlignment="Stretch"
+                            debug:DebugTag.PlayerTip="Supervised Multi-Threaded Module Health Ratio (Debug Mode)"
+                            debug:DebugTag.Info="[WP-TOP-KPI-WATCHDOG] Debug Metric: Supervised Module Health Ratio">
+                        <TextBlock Text="{Binding WatchdogDisplay}" Foreground="{Binding WatchdogBrush}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
                     </Border>
                 </StackPanel>
+
+                <!-- Cell 3: Architecture Firewall Badge -->
+                <Border Grid.Column="3" Padding="10,0" VerticalAlignment="Stretch">
+                    <TextBlock x:Name="WP_FOOTER_ARCH_BADGE" Text="SCADA FIREWALL: ACTIVE" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center"
+                               debug:DebugTag.Info="[WP-FOOTER-ARCH-BADGE] Runtime Architecture Status Indicator" />
+                </Border>
             </Grid>
         </Border>
     </Grid>

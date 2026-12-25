@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private readonly GridForecastChartRenderer _marketForecastRenderer = new();
     private readonly FeatheringProfileStore _featheringProfileStore = new();
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
+    private StatusBarHintTracker? _hintTracker;
     private bool _diagramAnimHookAttached;
     private long _lastDiagramAnimTimestamp;
     private TimeSpan _lastDiagramRenderingTime = TimeSpan.MinValue;
@@ -130,6 +131,7 @@ public partial class MainWindow : Window
         }
 
         SubscribeToSession(_session);
+        _hintTracker = new StatusBarHintTracker(this, hint => _viewModel?.SetContextualHint(hint));
         Loaded += (_, _) =>
         {
             RedrawVisuals();
@@ -158,6 +160,8 @@ public partial class MainWindow : Window
             SetPerfRenderSamplingAttached(false);
             SetDiagramAnimationAttached(false);
             _snapshotCoalescer.Cancel();
+            _hintTracker?.Dispose();
+            _hintTracker = null;
             StopAndDisposeBootHydration();
             UnsubscribeFromSession(_session);
             if (!_session.IsStandbyMode)
@@ -632,6 +636,7 @@ public partial class MainWindow : Window
             WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Visible;
             WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Visible;
             WP_FOOTER_DEBUG_TOGGLE.IsChecked = true;
+            if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = true;
             WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Visible;
         }
         else
@@ -640,6 +645,7 @@ public partial class MainWindow : Window
             WP_FOOTER_DEBUG_BTN.Visibility = Visibility.Collapsed;
             WP_FOOTER_DEBUG_TOGGLE.Visibility = Visibility.Collapsed;
             WP_FOOTER_DEBUG_TOGGLE.IsChecked = false;
+            if (WP_MENU_DEBUG_TAGS is not null) WP_MENU_DEBUG_TAGS.IsChecked = false;
             WP_TOP_KPI_WATCHDOG.Visibility = Visibility.Collapsed;
             _debugControlsWindow?.Close();
         }
@@ -1269,6 +1275,160 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
         }
+    }
+
+    private void OpenSettingsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        MenuAutoPauseCoordinator.ExecuteWithAutoPause(
+            _session,
+            _audioService,
+            syncPlaybackUi: () => _viewModel.SyncPlaybackState(),
+            showDialog: () =>
+            {
+                var settings = new SettingsWindow(_audioService, activeSession: _session)
+                {
+                    Owner = this
+                };
+                return settings.ShowDialog();
+            },
+            shouldResumeSession: _ => true);
+    }
+
+    private void ExportDiagnosticsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var result = DiagnosticExportHelper.ExportOfflineBundle(_session, includeActiveSaveSlot: !_session.IsStandbyMode);
+            _viewModel.SetStatusMessage($"Diagnostic bundle exported: {System.IO.Path.GetFileName(result.ZipFilePath)}");
+        }
+        catch (Exception ex)
+        {
+            _viewModel.SetStatusMessage($"Diagnostic export failed: {ex.Message}");
+        }
+    }
+
+    private void ExitMenuItem_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void SetDarkThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.GraphiteDark);
+
+    private void SetLightThemeMenuItem_Click(object sender, RoutedEventArgs e) => ApplyAndPersistTheme(UiThemeMode.WinCcLight);
+
+    private void ApplyAndPersistTheme(UiThemeMode mode)
+    {
+        WindPark.UI.Theme.ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+        try
+        {
+            var settings = _audioService.SettingsStore.Load();
+            settings.Appearance.Theme = mode;
+            _audioService.SettingsStore.Save(settings);
+        }
+        catch
+        {
+            // Theme applies cleanly in-session even if user settings persistence is unavailable.
+        }
+        _viewModel.RefreshThemeProperties();
+        RedrawVisuals();
+        _viewModel.SetStatusMessage(mode == UiThemeMode.WinCcLight
+            ? "Display theme switched to WinCC Light."
+            : "Display theme switched to Graphite Dark.");
+    }
+
+    private void ShowSiteOverviewMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_OVERVIEW;
+
+    private void ShowPlantMimicMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_PLANT_DIAGRAM;
+
+    private void ShowMarketForecastMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_MAP_TABS_CONTROL.SelectedItem = WP_MAP_TAB_MARKET_FORECAST;
+
+    private void WakeModeAllMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 0;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: All";
+        DrawSiteWakeMap();
+    }
+
+    private void WakeModeSelectedMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 1;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: Selected";
+        DrawSiteWakeMap();
+    }
+
+    private void WakeModeOffMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _wakeConeMode = 2;
+        WP_MAP_WAKE_TOGGLE.Content = "Wakes: Off";
+        DrawSiteWakeMap();
+    }
+
+    private void ToggleDebugTagsMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        bool enabled = WP_MENU_DEBUG_TAGS?.IsChecked == true;
+        if (WP_FOOTER_DEBUG_TOGGLE is not null)
+        {
+            WP_FOOTER_DEBUG_TOGGLE.IsChecked = enabled;
+        }
+        DebugTag.SetEnabled(enabled);
+        RedrawVisuals();
+    }
+
+    private void ShowWorkOrdersTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WORKORDERS;
+
+    private void ShowInspectionsTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_INSPECTIONS;
+
+    private void ShowOperationalLogTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_OPERATIONAL_LOG;
+
+    private void ShowTurbineMatrixTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_MATRIX;
+
+    private void ShowSensorsTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_SENSORS;
+
+    private void ShowWatchlistTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_WATCHLIST;
+
+    private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e) =>
+        WP_TABS_CONTROL.SelectedItem = WP_TAB_ALARM_HISTORY;
+
+    private void OpenOtControllersMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ScadaMessageDialog(
+            title: "OT CONTROLLERS CONSOLE",
+            messageBody: "The dedicated Tier-3 OT Controllers Console (PLCs, RTUs, IEDs, PIDS/PACS panels, and OT-IDS gateways) will be added in Stage 5 of the experimental flat HMI branch. For now, use SCADA Sensors Directory to inspect individual sensors and their parent controller IDs.",
+            eyebrow: "EXPERIMENTAL",
+            dismissButtonLabel: "CLOSE")
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+    }
+
+    private void ReplayMainWalkthroughMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        var def = UiWalkthroughCatalog.FindBySurfaceId(UiWalkthroughCatalog.MainConsoleSurfaceId);
+        if (def is not null)
+        {
+            UiWalkthroughCoordinator.StartImmediate(this, def, _session, onBeforeStepDisplay: ApplyMainWalkthroughStepAction);
+        }
+    }
+
+    private void AboutMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        string version = DiagnosticExportHelper.ResolveAppVersion();
+        var dialog = new ScadaMessageDialog(
+            title: "ABOUT WINDPARK SCADA",
+            messageBody: $"WindPark SCADA v{version}\n\nStandalone Windows 11 industrial wind power plant SCADA console.\n\nExperimental Branch: exp/ui-flat-hmi (Flat Clinical Dual-Theme HMI with Graphite Dark and WinCC Light palettes).\n\n100% offline, zero telemetry. WindParkSim Contributors.",
+            eyebrow: "OFFLINE HMI",
+            dismissButtonLabel: "CLOSE")
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
     }
 
     private void OpenHelpHandbookButton_Click(object sender, RoutedEventArgs e)

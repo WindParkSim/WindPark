@@ -666,7 +666,7 @@ public sealed class BessGridControlViewModelTests
         static System.Windows.Media.Color BrushColor(System.Windows.Media.Brush b) =>
             ((System.Windows.Media.SolidColorBrush)b).Color;
 
-        var teal = System.Windows.Media.Color.FromRgb(45, 212, 191);
+        var teal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette.AccentNominal.Color;
         var amber = System.Windows.Media.Color.FromRgb(245, 158, 11);
         var red = System.Windows.Media.Color.FromRgb(244, 63, 94);
 

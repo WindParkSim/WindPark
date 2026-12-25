@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- CONCEPT 01: WINCC LIGHT PALETTE -->
+    <SolidColorBrush x:Key="ScadaChromeBrush" Color="#CFD5DB" />
+    <SolidColorBrush x:Key="ScadaMenuBarBrush" Color="#DFE4E9" />
+    <SolidColorBrush x:Key="ScadaToolbarBrush" Color="#D6DCE2" />
+    <SolidColorBrush x:Key="ScadaSectionHdrBrush" Color="#C7CFD7" />
+    <SolidColorBrush x:Key="ScadaPanelBrush" Color="#E7EBEF" />
+    <SolidColorBrush x:Key="ScadaCanvasBrush" Color="#F5F7F8" />
+    <SolidColorBrush x:Key="ScadaWellBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaTableHdrBrush" Color="#D9DFE5" />
+    <SolidColorBrush x:Key="ScadaTableZebraBrush" Color="#EDF0F3" />
+    <SolidColorBrush x:Key="ScadaRowHoverBrush" Color="#DCE6EF" />
+    <SolidColorBrush x:Key="ScadaRowSelectedBrush" Color="#C5DCF0" />
+    <SolidColorBrush x:Key="ScadaTabInactiveBrush" Color="#D1D7DE" />
+    <SolidColorBrush x:Key="ScadaTabActiveBrush" Color="#F5F7F8" />
+    <SolidColorBrush x:Key="ScadaBtnHiBrush" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="ScadaBtnLoBrush" Color="#96A1AD" />
+    <SolidColorBrush x:Key="ScadaBtnActiveBrush" Color="#C6D1DC" />
+
+    <SolidColorBrush x:Key="ScadaBorderMajorBrush" Color="#85919E" />
+    <SolidColorBrush x:Key="ScadaBorderMinorBrush" Color="#BEC6CF" />
+    <SolidColorBrush x:Key="ScadaBorderGridBrush" Color="#D2D8DF" />
+
+    <SolidColorBrush x:Key="ScadaSecondaryTextBrush" Color="#47535E" />
+    <SolidColorBrush x:Key="ScadaHeaderTextBrush" Color="#1B242D" />
+
+    <SolidColorBrush x:Key="ScadaSteelAccentBrush" Color="#185A87" />
+    <SolidColorBrush x:Key="ScadaSteelAccentBgBrush" Color="#D6E7F5" />
+    <SolidColorBrush x:Key="ScadaSelectionAccentBrush" Color="#185A87" />
+    <SolidColorBrush x:Key="ScadaNominalBgBrush" Color="#DFEEE5" />
+    <SolidColorBrush x:Key="ScadaWarningBarBrush" Color="#D68100" />
+    <SolidColorBrush x:Key="ScadaWarningBgBrush" Color="#FAEDD4" />
+    <SolidColorBrush x:Key="ScadaCriticalBarBrush" Color="#C9242D" />
+    <SolidColorBrush x:Key="ScadaCriticalBgBrush" Color="#F8DFDF" />
+    <SolidColorBrush x:Key="ScadaInfoAccentBrush" Color="#1A5C8A" />
+    <SolidColorBrush x:Key="ScadaInfoBgBrush" Color="#DCEBF7" />
+    <SolidColorBrush x:Key="ScadaLotoBarBrush" Color="#6E7A86" />
+    <SolidColorBrush x:Key="ScadaLotoBgBrush" Color="#DFE4E8" />
+
+    <SolidColorBrush x:Key="ScadaEstopBgBrush" Color="#9E1C22" />
+    <SolidColorBrush x:Key="ScadaEstopHoverBrush" Color="#B52229" />
+    <SolidColorBrush x:Key="ScadaEstopBorderBrush" Color="#691015" />
+    <SolidColorBrush x:Key="ScadaEstopTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaSoftDangerBgBrush" Color="#F8DFDF" />
+
+    <!-- Canonical Legacy Alias Mapping (keeps every existing window legible in Light) -->
+    <SolidColorBrush x:Key="ScadaBgBrush" Color="#F5F7F8" />
+    <SolidColorBrush x:Key="ScadaPanelAltBrush" Color="#DFE4E9" />
+    <SolidColorBrush x:Key="ScadaBorderBrush" Color="#85919E" />
+    <SolidColorBrush x:Key="ScadaTextBrush" Color="#151A1F" />
+    <SolidColorBrush x:Key="ScadaMutedBrush" Color="#63707C" />
+    <SolidColorBrush x:Key="ScadaNominalBrush" Color="#1E6B3E" />
+    <SolidColorBrush x:Key="ScadaWarningBrush" Color="#9C5600" />
+    <SolidColorBrush x:Key="ScadaLotoBrush" Color="#4F5964" />
+    <SolidColorBrush x:Key="ScadaCriticalBrush" Color="#A61B22" />
+    <SolidColorBrush x:Key="ScadaOfflineBrush" Color="#63707C" />
+    <SolidColorBrush x:Key="ScadaNeutralButtonBgBrush" Color="#E1E6EB" />
+    <SolidColorBrush x:Key="ScadaNeutralButtonBorderBrush" Color="#85919E" />
+    <SolidColorBrush x:Key="ScadaHoverBgBrush" Color="#EEF2F6" />
+    <SolidColorBrush x:Key="ScadaHoverBorderBrush" Color="#5F6D7B" />
+    <SolidColorBrush x:Key="ScadaSelectedFillBrush" Color="#C5DCF0" />
+    <SolidColorBrush x:Key="ScadaProceedBorderBrush" Color="#7E22CE" />
+    <SolidColorBrush x:Key="ScadaSoftDangerTextBrush" Color="#A61B22" />
+    <SolidColorBrush x:Key="ScadaEmergencySelectedFillBrush" Color="#F8DFDF" />
+    <SolidColorBrush x:Key="ScadaErrorFlashFillBrush" Color="#FECACA" />
+    <SolidColorBrush x:Key="ScadaTooltipBgBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScadaScrollTrackBrush" Color="#E2E7EC" />
+    <SolidColorBrush x:Key="ScadaScrollThumbBrush" Color="#A7B2BD" />
+    <SolidColorBrush x:Key="ScadaScrollThumbHoverBrush" Color="#7E8B98" />
+    <SolidColorBrush x:Key="ScadaDisabledBgBrush" Color="#ECEFF2" />
+    <SolidColorBrush x:Key="ScadaDisabledBorderBrush" Color="#C5CDD5" />
+    <SolidColorBrush x:Key="ScadaDisabledTextBrush" Color="#7D8894" />
+</ResourceDictionary>
