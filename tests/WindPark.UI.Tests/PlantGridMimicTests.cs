@@ -1230,4 +1230,52 @@ public sealed class PlantGridMimicTests
             Assert.Contains(System.Windows.Media.Color.FromRgb(56, 189, 248), strokeColors);
         });
     }
+
+    [Fact]
+    public void StaticCacheRenderScale_MatchesNativeDpiAndZoom_WithTextureWidthCap()
+    {
+        // 100%, 125%, 150% DPI at 1.0x fit scale
+        Assert.Equal(1.0, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.0, 960.0));
+        Assert.Equal(1.25, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.25, 960.0));
+        Assert.Equal(1.5, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.0, 1.5, 960.0));
+
+        // 1280x580 pop-out scale (~1.33x) at 100% and 125% DPI
+        Assert.Equal(1.33, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.0, 960.0));
+        Assert.Equal(1.67, PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(1.333, 1.25, 960.0));
+
+        // Clamped so logicalWidth * scale <= 4096 and <= 4.0
+        double cappedWide = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(3.0, 2.0, 1280.0);
+        Assert.True(cappedWide * 1280.0 <= 4096.0 + 0.01);
+        Assert.Equal(3.2, cappedWide);
+
+        double cappedMin = PlantGridDiagramRenderer.ComputeStaticCacheRenderScale(3.5, 2.0, 960.0);
+        Assert.Equal(4.0, cappedMin);
+
+        // Verify live WPF static layer uses opaque background, ClearType, native scale, and keeps scale steady on pan.
+        WpfTestStaRunner.Run(() =>
+        {
+            var renderer = new PlantGridDiagramRenderer();
+            var canvas = new Canvas { Width = 1280, Height = 580 };
+            canvas.Measure(new Size(1280, 580));
+            canvas.Arrange(new Rect(0, 0, 1280, 580));
+            renderer.Render(canvas, CreateBaseSnapshot(turbineCount: 2), null, "Texas High Plains");
+
+            var root = Assert.IsType<Canvas>(Assert.Single(canvas.Children));
+            var staticLayer = Assert.IsType<Canvas>(root.Children[0]);
+            var bg = Assert.IsType<System.Windows.Media.SolidColorBrush>(staticLayer.Background);
+            Assert.Equal(System.Windows.Media.Color.FromRgb(9, 13, 18), bg.Color);
+
+            var cache = Assert.IsType<System.Windows.Media.BitmapCache>(staticLayer.CacheMode);
+            Assert.True(cache.EnableClearType);
+            double baseCacheScale = cache.RenderAtScale;
+            Assert.True(baseCacheScale >= 1.3, $"Expected native-scale BitmapCache >= 1.3, got {baseCacheScale}");
+
+            Assert.True(renderer.ZoomAt(canvas, 2.0, new Point(640, 290)));
+            double zoomedCacheScale = cache.RenderAtScale;
+            Assert.True(zoomedCacheScale > baseCacheScale, $"Expected cache scale to grow on zoom ({baseCacheScale} -> {zoomedCacheScale})");
+
+            Assert.True(renderer.PanBy(canvas, 40.0, 20.0));
+            Assert.Equal(zoomedCacheScale, cache.RenderAtScale);
+        });
+    }
 }

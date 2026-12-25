@@ -311,6 +311,18 @@ public sealed class PlantGridDiagramRenderer
     }
 
     /// <summary>
+    /// Computes the GPU BitmapCache rasterization scale matching the real physical pixel density
+    /// (viewport fit * zoom * Windows DPI) while bounding texture width to <= 4096 px.
+    /// </summary>
+    public static double ComputeStaticCacheRenderScale(double effectiveScale, double dpiScale, double logicalWidth)
+    {
+        double safeDpi = dpiScale > 0.0 ? Math.Max(1.0, dpiScale) : 1.0;
+        double safeEffective = effectiveScale > 0.0 ? effectiveScale : 1.0;
+        double maxScaleForTextureCap = 4096.0 / Math.Max(MinLogicalWidth, logicalWidth);
+        return Math.Round(Math.Clamp(safeEffective * safeDpi, 1.0, Math.Min(4.0, maxScaleForTextureCap)), 2);
+    }
+
+    /// <summary>
     /// Updates the uniform fit + zoom/pan transform when the host canvas resizes without rebuilding vector shapes.
     /// </summary>
     public void UpdateViewportFit(Canvas hostCanvas)
@@ -348,8 +360,9 @@ public sealed class PlantGridDiagramRenderer
 
         if (_staticLayer?.CacheMode is BitmapCache cache)
         {
-            double targetScale = _zoomFactor > 1.05 ? 1.5 : 1.0;
-            if (Math.Abs(cache.RenderAtScale - targetScale) > 0.05)
+            double dpiScale = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
+            double targetScale = ComputeStaticCacheRenderScale(effectiveScale, dpiScale, _currentLogicalWidth);
+            if (Math.Abs(cache.RenderAtScale - targetScale) >= 0.1)
             {
                 cache.RenderAtScale = targetScale;
             }
@@ -428,16 +441,18 @@ public sealed class PlantGridDiagramRenderer
         // Split into a GPU-cached static layer (cards, borders, text, towers, inactive tracks) and a lean
         // dynamic animation layer (spinning rotors, TranslateTransform pips, flow dashes, halos) so 30 FPS
         // animation frames trigger zero layout passes and zero DirectWrite/static re-rasterization (BL-123).
+        double initScale = Math.Min(w / _currentLogicalWidth, h / LogicalHeight) * _zoomFactor;
+        double initDpi = VisualTreeHelper.GetDpi(hostCanvas).DpiScaleX;
         _staticLayer = new Canvas
         {
             Width = _currentLogicalWidth,
             Height = LogicalHeight,
-            Background = Brushes.Transparent,
+            Background = BgBrush,
             IsHitTestVisible = false,
             CacheMode = new BitmapCache
             {
-                RenderAtScale = _zoomFactor > 1.05 ? 1.5 : 1.0,
-                EnableClearType = false,
+                RenderAtScale = ComputeStaticCacheRenderScale(initScale, initDpi, _currentLogicalWidth),
+                EnableClearType = true,
                 SnapsToDevicePixels = true
             }
         };
