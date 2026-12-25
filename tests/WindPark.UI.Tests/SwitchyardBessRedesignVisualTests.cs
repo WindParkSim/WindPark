@@ -11,6 +11,7 @@ using WindPark.Contracts.Runtime;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
 using WindPark.UI;
+using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
 using Xunit;
 
@@ -49,8 +50,12 @@ public sealed class SwitchyardBessRedesignVisualTests
 
             WpfTestStaRunner.Run(() =>
             {
-                // 01: Switchyard Full Plant Online
-                var swFull = new BessGridControlWindow(fullSession);
+                bool prevSuspended = DialogSizeMemory.IsSuspended;
+                DialogSizeMemory.IsSuspended = true;
+                try
+                {
+                    // 01: Switchyard Full Plant Online
+                    var swFull = new BessGridControlWindow(fullSession);
                 try
                 {
                     var rtb01 = WpfVisualCaptureHelper.ShowAndCaptureWindow(swFull, Out(captureDir, "01-switchyard-full.png"));
@@ -165,6 +170,11 @@ public sealed class SwitchyardBessRedesignVisualTests
                 finally
                 {
                     mainWin.Close();
+                }
+                }
+                finally
+                {
+                    DialogSizeMemory.IsSuspended = prevSuspended;
                 }
             });
         }

@@ -147,32 +147,41 @@ public sealed class DialogFirstOpenSizingTests
     {
         WpfTestStaRunner.Run(() =>
         {
-            var host = new WindPark.Adapters.Session.StandbySimulationSessionHost();
-            var sw = new BessGridControlWindow(host);
-            Assert.Equal(1140.0, sw.Width);
-            Assert.Equal(760.0, sw.Height);
-            foreach (string name in new[]
+            bool prevSuspended = DialogSizeMemory.IsSuspended;
+            DialogSizeMemory.IsSuspended = true;
+            try
             {
-                "WP_BESS_WINDOW", "WP_BESS_HEADER", "WP_BESS_OPEN_BESS_CONTROLS_BTN",
-                "WP_BESS_ONELINE_CARD", "WP_BESS_BLACKSTART_CARD", "WP_BESS_SWITCHYARD_CARD",
-                "WP_BESS_FEEDERS_LIST", "WP_BESS_FOOTER", "WP_BESS_CLOSE_BTN"
-            })
-            {
-                var el = Assert.IsAssignableFrom<DependencyObject>(sw.FindName(name));
-                Assert.False(string.IsNullOrWhiteSpace(WindPark.UI.Debug.DebugTag.GetInfo(el)), $"Missing DebugTag on {name}");
-            }
+                var host = new WindPark.Adapters.Session.StandbySimulationSessionHost();
+                var sw = new BessGridControlWindow(host);
+                Assert.Equal(1140.0, sw.Width);
+                Assert.Equal(760.0, sw.Height);
+                foreach (string name in new[]
+                {
+                    "WP_BESS_WINDOW", "WP_BESS_HEADER", "WP_BESS_OPEN_BESS_CONTROLS_BTN",
+                    "WP_BESS_ONELINE_CARD", "WP_BESS_BLACKSTART_CARD", "WP_BESS_SWITCHYARD_CARD",
+                    "WP_BESS_FEEDERS_LIST", "WP_BESS_FOOTER", "WP_BESS_CLOSE_BTN"
+                })
+                {
+                    var el = Assert.IsAssignableFrom<DependencyObject>(sw.FindName(name));
+                    Assert.False(string.IsNullOrWhiteSpace(WindPark.UI.Debug.DebugTag.GetInfo(el)), $"Missing DebugTag on {name}");
+                }
 
-            var bess = new BessControlsWindow(host);
-            Assert.Equal(940.0, bess.Width);
-            Assert.Equal(680.0, bess.Height);
-            foreach (string name in new[]
+                var bess = new BessControlsWindow(host);
+                Assert.Equal(940.0, bess.Width);
+                Assert.Equal(680.0, bess.Height);
+                foreach (string name in new[]
+                {
+                    "WP_BESS_CTRL_WINDOW", "WP_BESS_CTRL_HEADER", "WP_BESS_EMS_CARD",
+                    "WP_BESS_RACKS_CARD", "WP_BESS_CONTROLLERS_CARD", "WP_BESS_CTRL_FOOTER", "WP_BESS_CTRL_CLOSE_BTN"
+                })
+                {
+                    var el = Assert.IsAssignableFrom<DependencyObject>(bess.FindName(name));
+                    Assert.False(string.IsNullOrWhiteSpace(WindPark.UI.Debug.DebugTag.GetInfo(el)), $"Missing DebugTag on {name}");
+                }
+            }
+            finally
             {
-                "WP_BESS_CTRL_WINDOW", "WP_BESS_CTRL_HEADER", "WP_BESS_EMS_CARD",
-                "WP_BESS_RACKS_CARD", "WP_BESS_CONTROLLERS_CARD", "WP_BESS_CTRL_FOOTER", "WP_BESS_CTRL_CLOSE_BTN"
-            })
-            {
-                var el = Assert.IsAssignableFrom<DependencyObject>(bess.FindName(name));
-                Assert.False(string.IsNullOrWhiteSpace(WindPark.UI.Debug.DebugTag.GetInfo(el)), $"Missing DebugTag on {name}");
+                DialogSizeMemory.IsSuspended = prevSuspended;
             }
         });
     }
