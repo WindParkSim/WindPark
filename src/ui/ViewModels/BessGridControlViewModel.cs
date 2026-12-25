@@ -366,7 +366,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase
         bool hasBess = plant.BessCapacityMwh > 0.01 && plant.BessRatedPowerMw > 0.01;
         CanOperateSubstationAux = hasSubstation || plant.IsAtsBuilt;
         CanOperateAts = plant.IsAtsBuilt;
-        CanRunSequentialRampIn = hasSubstation;
         CanEnableAutoPlantBalance = hasSubstation
             && hasBess
             && !plant.PlantEmergencyActive

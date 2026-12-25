@@ -1516,7 +1516,17 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         var pGrid = snapshot.PlantBessGrid;
         var wx = snapshot.WeatherSite;
 
-        if (pGrid.UtilityBlackoutActive)
+        bool atsDeEnergized = (pGrid.IsAtsBuilt || pGrid.SubstationTier >= 1) && pGrid.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+
+        if (atsDeEnergized)
+        {
+            _onlinePlantStatusSeverity = ScadaStatusSeverity.Critical;
+            _onlinePlantStatusBadgeText = "PLANT BLACKOUT";
+            _onlinePlantStatusMessageText = pGrid.UtilityBlackoutActive
+                ? "PLANT BLACKOUT (AUX-403) // POWER TO ATS-001 BUS AT 0 V • 138 kV UTILITY GRID OFFLINE • REMOTE SCADA SWITCHING LOCKED"
+                : "PLANT BLACKOUT (AUX-403) // POWER TO ATS-001 BUS AT 0 V • REMOTE SCADA SWITCHING LOCKED";
+        }
+        else if (pGrid.UtilityBlackoutActive)
         {
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Warning;
             _onlinePlantStatusBadgeText = "GRID OUTAGE";
@@ -1552,7 +1562,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         {
             _onlinePlantStatusSeverity = ScadaStatusSeverity.Nominal;
             _onlinePlantStatusBadgeText = "PLANT ONLINE";
-            _onlinePlantStatusMessageText = $"{MapTitle.ToUpperInvariant()} // SITE DEVELOPMENT ACTIVE (0 UNITS COMMISSIONED) • STATION AUXILIARY ONLINE";
+            string auxNote = (!pGrid.IsAtsBuilt && pGrid.SubstationTier == 0)
+                ? "STATION AUXILIARY UNBUILT"
+                : "STATION AUXILIARY ONLINE";
+            _onlinePlantStatusMessageText = $"{MapTitle.ToUpperInvariant()} // SITE DEVELOPMENT ACTIVE (0 UNITS COMMISSIONED) • {auxNote}";
         }
         else
         {

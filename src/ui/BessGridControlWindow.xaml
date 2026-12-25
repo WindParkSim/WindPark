@@ -154,27 +154,26 @@
                             <TextBlock Text="{Binding DarkBlackoutRecoveryGuidance}" FontFamily="Consolas" FontSize="10.5" Foreground="#FECACA" TextWrapping="Wrap" />
                         </Border>
                         <WrapPanel>
-                            <Button x:Name="WP_BESS_ATS_AUTO_BTN" Content="AUTO" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="AUTO" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_AUTO_BTN" Content="AUTO" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="AUTO" IsEnabled="{Binding CanSelectAtsAuto}"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:AUTO" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeAutoActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-AUTO-BTN] Set ATS-001 Automatic Source Transfer Mode" />
-                            <Button x:Name="WP_BESS_ATS_GRID_BTN" Content="Manual: Grid" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_GRID" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_GRID_BTN" Content="Manual: Grid" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_GRID" IsEnabled="{Binding CanSelectAtsGrid}" ToolTip="{Binding AtsGridToolTip}" ToolTipService.ShowOnDisabled="True"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_GRID" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeGridActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-GRID-BTN] Lock ATS-001 To 138 kV Grid Station Service" />
-                            <Button x:Name="WP_BESS_ATS_DIESEL_BTN" Content="Manual: Diesel" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_DIESEL" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_DIESEL_BTN" Content="Manual: Diesel" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_DIESEL" IsEnabled="{Binding CanSelectAtsDiesel}" ToolTip="{Binding AtsDieselToolTip}" ToolTipService.ShowOnDisabled="True"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_DIESEL" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeDieselActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-DIESEL-BTN] Lock ATS-001 To GEN-001 Backup Diesel Feed" />
-                            <Button x:Name="WP_BESS_ATS_BESS_BTN" Content="Manual: BESS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_BESS" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_BESS_BTN" Content="Manual: BESS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_BESS" IsEnabled="{Binding CanSelectAtsBess}" ToolTip="{Binding AtsBessToolTip}" ToolTipService.ShowOnDisabled="True"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_BESS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeBessActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-BESS-BTN] Lock ATS-001 To BES-001 Islanded PCS Feed" />
-                            <Button x:Name="WP_BESS_ATS_UPS_BTN" Content="Manual: UPS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_UPS" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_UPS_BTN" Content="Manual: UPS" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_UPS" IsEnabled="{Binding CanSelectAtsUps}" ToolTip="{Binding AtsUpsToolTip}" ToolTipService.ShowOnDisabled="True"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_UPS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeUpsActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-UPS-BTN] Lock ATS-001 To UPS-001 125 V DC Battery Feed" />
-                            <Button x:Name="WP_BESS_ATS_OFF_BTN" Content="Manual: Off" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_OFF" IsEnabled="{Binding CanOperateAts}"
+                            <Button x:Name="WP_BESS_ATS_OFF_BTN" Content="Manual: Off" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_OFF" IsEnabled="{Binding CanSelectAtsOff}"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeOffActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,14,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-OFF-BTN] Force ATS-001 Auxiliary Output Off" />
-                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" IsEnabled="{Binding CanRunSequentialRampIn}"
+                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" IsEnabled="{Binding CanRunSequentialRampIn}" ToolTip="{Binding RampInToolTip}" ToolTipService.ShowOnDisabled="True"
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,4" FontSize="10.5" Margin="0,0,0,4"
-                                    debug:DebugTag.PlayerTip="Return the station auxiliary bus to grid service and stage plant export smoothly onto the 138 kV POI after a blackout"
                                     debug:DebugTag.Info="[WP-BESS-RAMP-IN-BTN] Execute Staged Post-Blackout Sequential Ramp-In" />
                         </WrapPanel>
                     </StackPanel>

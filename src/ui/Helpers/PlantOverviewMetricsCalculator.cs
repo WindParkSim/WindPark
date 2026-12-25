@@ -245,14 +245,20 @@ public static class PlantOverviewMetricsCalculator
         var exceptions = new List<string>();
         OverviewStatusSeverity stripSeverity = OverviewStatusSeverity.NOMINAL;
 
-        if (plant.UtilityBlackoutActive)
+        bool atsDeEnergized = (plant.IsAtsBuilt || plant.SubstationTier >= 1) && plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
+
+        if (atsDeEnergized)
         {
-            exceptions.Add($"138 kV BLACKOUT ({auxShort})");
+            exceptions.Add("PLANT BLACKOUT (AUX-403): ATS BUS 0 V");
+            if (plant.UtilityBlackoutActive)
+            {
+                exceptions.Add("138 kV GRID OFFLINE");
+            }
             stripSeverity = OverviewStatusSeverity.CRITICAL;
         }
-        else if (plant.AuxBusSource == AuxBusSource.DE_ENERGIZED)
+        else if (plant.UtilityBlackoutActive)
         {
-            exceptions.Add("STATION AUX DEAD BUS");
+            exceptions.Add($"138 kV BLACKOUT ({auxShort})");
             stripSeverity = OverviewStatusSeverity.CRITICAL;
         }
 

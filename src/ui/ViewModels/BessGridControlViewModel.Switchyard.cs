@@ -40,13 +40,26 @@ public sealed partial class BessGridControlViewModel
     public Brush HeaderBessPillForeground { get; private set; } = MutedBrush;
     public Brush HeaderBessPillBorder { get; private set; } = NeutralRowBorderBrush;
 
-    // ATS-001 Transfer Mode ACTION_BTN Lifecycle States
+    // ATS-001 Transfer Mode ACTION_BTN Lifecycle States & Per-Source Live Availability
     public ActionButtonLifecycleState AtsModeAutoActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState AtsModeGridActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AtsModeDieselActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AtsModeBessActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AtsModeUpsActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AtsModeOffActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
+
+    public bool CanSelectAtsAuto { get; private set; }
+    public bool CanSelectAtsGrid { get; private set; }
+    public bool CanSelectAtsDiesel { get; private set; }
+    public bool CanSelectAtsBess { get; private set; }
+    public bool CanSelectAtsUps { get; private set; }
+    public bool CanSelectAtsOff { get; private set; }
+
+    public string AtsGridToolTip { get; private set; } = "Lock ATS-001 to 138 kV grid station service.";
+    public string AtsDieselToolTip { get; private set; } = "Lock ATS-001 to GEN-001 backup diesel feed.";
+    public string AtsBessToolTip { get; private set; } = "Lock ATS-001 to BES-001 islanded PCS feed.";
+    public string AtsUpsToolTip { get; private set; } = "Lock ATS-001 to UPS-001 125 V DC battery feed.";
+    public string RampInToolTip { get; private set; } = "Stage plant export onto the 138 kV POI after an outage.";
 
     private void NotifySwitchyardPropertiesChanged()
     {
@@ -79,6 +92,17 @@ public sealed partial class BessGridControlViewModel
         OnPropertyChanged(nameof(AtsModeBessActionState));
         OnPropertyChanged(nameof(AtsModeUpsActionState));
         OnPropertyChanged(nameof(AtsModeOffActionState));
+        OnPropertyChanged(nameof(CanSelectAtsAuto));
+        OnPropertyChanged(nameof(CanSelectAtsGrid));
+        OnPropertyChanged(nameof(CanSelectAtsDiesel));
+        OnPropertyChanged(nameof(CanSelectAtsBess));
+        OnPropertyChanged(nameof(CanSelectAtsUps));
+        OnPropertyChanged(nameof(CanSelectAtsOff));
+        OnPropertyChanged(nameof(AtsGridToolTip));
+        OnPropertyChanged(nameof(AtsDieselToolTip));
+        OnPropertyChanged(nameof(AtsBessToolTip));
+        OnPropertyChanged(nameof(AtsUpsToolTip));
+        OnPropertyChanged(nameof(RampInToolTip));
     }
 
     private void RefreshBlackStartAndAtsStates(
@@ -172,6 +196,101 @@ public sealed partial class BessGridControlViewModel
         AtsModeUpsActionState = AtsBtnState(AtsTransferMode.MANUAL_UPS);
         AtsModeOffActionState = AtsBtnState(AtsTransferMode.MANUAL_OFF);
 
+        var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
+        static ElectricalAssetState? FindAsset(IReadOnlyList<ElectricalAssetState> list, string id) =>
+            list.FirstOrDefault(a => string.Equals(a.AssetId, id, StringComparison.OrdinalIgnoreCase));
+        static bool IsHealthyClosed(ElectricalAssetState? a) =>
+            a is { BreakerClosed: true, LotoLocked: false, Faulted: false, EmergencyLockout: false, FireActive: false };
+
+        var subAsset = FindAsset(assets, "SUB-001");
+        var genAsset = FindAsset(assets, "GEN-001");
+        var besAsset = FindAsset(assets, "BES-001");
+        var besAuxAsset = FindAsset(assets, "BES-AUX");
+        var upsAsset = FindAsset(assets, "UPS-001");
+
+        bool gridFeedLive = plant.SubstationTier >= 1
+            && !plant.UtilityBlackoutActive
+            && IsHealthyClosed(subAsset);
+        bool dieselFeedLive = plant.IsDieselBuilt
+            && IsHealthyClosed(genAsset)
+            && (plant.DieselOutputVoltageV >= 400.0 || plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
+        bool bessFeedLive = plant.BessCapacityMwh > 0.01
+            && plant.BessSocPct > 10.0
+            && !plant.BessThermalLockoutActive
+            && IsHealthyClosed(besAsset)
+            && (besAuxAsset is null || IsHealthyClosed(besAuxAsset));
+        bool upsFeedLive = plant.IsUpsBuilt
+            && IsHealthyClosed(upsAsset)
+            && plant.UpsOperatingMode != AuxUnitOperatingMode.IDLE_OFF
+            && plant.UpsChargePct > 0.1
+            && plant.UpsEnergizeTicksRemaining == 0
+            && plant.UpsOutputVoltageV >= 100.0;
+
+        CanSelectAtsAuto = plant.IsAtsBuilt;
+        CanSelectAtsGrid = plant.IsAtsBuilt && gridFeedLive;
+        CanSelectAtsDiesel = plant.IsAtsBuilt && dieselFeedLive;
+        CanSelectAtsBess = plant.IsAtsBuilt && bessFeedLive;
+        CanSelectAtsUps = plant.IsAtsBuilt && upsFeedLive;
+        CanSelectAtsOff = plant.IsAtsBuilt;
+
+        AtsGridToolTip = !plant.IsAtsBuilt
+            ? "ATS-001 is not built."
+            : (gridFeedLive
+                ? "Lock ATS-001 to 138 kV grid station service."
+                : (plant.SubstationTier < 1 ? "SUB-001 is not built."
+                    : (plant.UtilityBlackoutActive ? "138 kV utility grid is offline."
+                        : (subAsset?.LotoLocked == true ? "SUB-001 is in Electrical LOTO."
+                            : (subAsset is { BreakerClosed: false } ? "SUB-001 breaker is OPEN." : "SUB-001 feed is faulted or offline.")))));
+
+        AtsDieselToolTip = !plant.IsAtsBuilt
+            ? "ATS-001 is not built."
+            : (dieselFeedLive
+                ? "Lock ATS-001 to GEN-001 backup diesel feed."
+                : (!plant.IsDieselBuilt ? "GEN-001 is not built."
+                    : (genAsset?.LotoLocked == true ? "GEN-001 is in Electrical LOTO."
+                        : (genAsset is { BreakerClosed: false } ? "GEN-001 breaker is OPEN."
+                            : (plant.DieselSpoolUpTicksRemaining > 0 ? $"GEN-001 spooling up ({plant.DieselSpoolUpTicksRemaining} tick(s) remaining)."
+                                : (plant.DieselFuelReservePct <= 0.5 ? "GEN-001 fuel tank is empty (0.0%)."
+                                    : (plant.DieselFailedToStartLocked ? "GEN-001 start lockout active."
+                                        : "GEN-001 output voltage is 0 V AC (not running).")))))));
+
+        AtsBessToolTip = !plant.IsAtsBuilt
+            ? "ATS-001 is not built."
+            : (bessFeedLive
+                ? "Lock ATS-001 to BES-001 islanded PCS feed."
+                : (plant.BessCapacityMwh <= 0.01 ? "BESS is not built."
+                    : (plant.BessThermalLockoutActive ? "BESS thermal lockout active."
+                        : (plant.BessSocPct <= 10.0 ? $"BESS SoC is at or below 10% ({plant.BessSocPct:F1}%)."
+                            : (besAsset?.LotoLocked == true ? "BES-001 is in Electrical LOTO."
+                                : (besAsset is { BreakerClosed: false } ? "BES-001 breaker is OPEN."
+                                    : (besAuxAsset?.LotoLocked == true ? "BES-AUX isolator is in Electrical LOTO."
+                                        : (besAuxAsset is { BreakerClosed: false } ? "BES-AUX isolator is OPEN." : "BESS feed is faulted or offline."))))))));
+
+        AtsUpsToolTip = !plant.IsAtsBuilt
+            ? "ATS-001 is not built."
+            : (upsFeedLive
+                ? "Lock ATS-001 to UPS-001 125 V DC battery feed."
+                : (!plant.IsUpsBuilt ? "UPS-001 is not built."
+                    : (upsAsset?.LotoLocked == true ? "UPS-001 is in Electrical LOTO."
+                        : (upsAsset is { BreakerClosed: false } ? "UPS-001 breaker is OPEN."
+                            : (plant.UpsOperatingMode == AuxUnitOperatingMode.IDLE_OFF ? "UPS-001 is in Idle / Off."
+                                : (plant.UpsChargePct <= 0.1 ? "UPS-001 battery depleted (0%)."
+                                    : (plant.UpsEnergizeTicksRemaining > 0 ? "UPS-001 inverter stabilizing."
+                                        : "UPS-001 output voltage is 0 V DC.")))))));
+
+        CanRunSequentialRampIn = plant.SubstationTier >= 1
+            && !plant.UtilityBlackoutActive
+            && !plant.PlantEmergencyActive
+            && gridFeedLive
+            && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
+        RampInToolTip = CanRunSequentialRampIn
+            ? "Return station auxiliary bus to grid service and stage plant export onto the 138 kV POI."
+            : (plant.SubstationTier < 1 ? "SUB-001 is not built."
+                : (plant.PlantEmergencyActive ? "Plant Emergency Shutdown active."
+                    : (plant.UtilityBlackoutActive ? "138 kV utility grid is offline."
+                        : (plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? "Power to ATS-001 bus is at 0 V."
+                            : "SUB-001 breaker is not closed and energized."))));
+
         bool rampInRunning = _pendingRampIn || plant.SequentialRampInActive;
         var trackedRampIn = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", rampInRunning);
         RampInActionState = rampInRunning && trackedRampIn == ActionButtonLifecycleState.IDLE
@@ -200,35 +319,47 @@ public sealed partial class BessGridControlViewModel
 
         if ((plant.IsAtsBuilt || plant.SubstationTier >= 1) && isStationBlackout)
         {
-            var assets = plant.ElectricalAssets ?? Array.Empty<ElectricalAssetState>();
-            var genForGuidance = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "GEN-001", StringComparison.OrdinalIgnoreCase));
-            var upsForGuidance = assets.FirstOrDefault(static a => string.Equals(a.AssetId, "UPS-001", StringComparison.OrdinalIgnoreCase));
             DarkBlackoutRecoveryVisibility = Visibility.Visible;
-
-            if (genForGuidance?.LotoLocked == true)
+            var facts = new List<string> { "PLANT BLACKOUT (AUX-403): Power to ATS-001 bus at 0 V. Remote SCADA switching locked." };
+            if (plant.UtilityBlackoutActive)
             {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Remove Electrical LOTO on GEN-001 below (virtual LOTO removal allowed at 0 V), set Start / Run, close GEN-001, then close ATS-001.";
+                facts.Add("138 kV utility grid offline.");
             }
-            else if (genForGuidance is { BreakerClosed: false })
+            if (plant.IsDieselBuilt && genAsset is not null)
             {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Set GEN-001 to Start / Run to energize 480 V AC, close the GEN-001 breaker, then close ATS-001 to restore station auxiliary power.";
+                if (genAsset.LotoLocked)
+                {
+                    facts.Add("GEN-001 breaker OPEN (LOTO locked).");
+                }
+                else if (!genAsset.BreakerClosed)
+                {
+                    facts.Add($"GEN-001 breaker OPEN ({(plant.DieselOutputVoltageV >= 400.0 ? $"{plant.DieselOutputVoltageV:F0} V AC" : "0 V AC")}).");
+                }
+                if (plant.DieselFuelReservePct <= 0.5)
+                {
+                    facts.Add("GEN-001 fuel reserve depleted (0.0%).");
+                }
+                else if (plant.DieselFailedToStartLocked || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV)
+                {
+                    facts.Add($"GEN-001 start lockout active (24 V starter battery: {plant.DieselStarterBatteryVoltageV:F1} V).");
+                }
             }
-            else if (plant.IsDieselBuilt && plant.DieselFuelReservePct <= 0.5)
+            if (plant.IsUpsBuilt && upsAsset is not null)
             {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 fuel tank is empty. Dispatch External Contractor Bulk Diesel Fuel Delivery (0 plant crews required) to refuel and restore station aux power.";
+                if (upsAsset.LotoLocked)
+                {
+                    facts.Add("UPS-001 breaker OPEN (LOTO locked).");
+                }
+                else if (plant.UpsChargePct <= 0.1)
+                {
+                    facts.Add("UPS-001 battery depleted (0%).");
+                }
+                else if (!upsAsset.BreakerClosed)
+                {
+                    facts.Add($"UPS-001 breaker OPEN ({plant.UpsChargePct:F0}% SoC, {plant.UpsOutputVoltageV:F0} V DC).");
+                }
             }
-            else if (plant.IsDieselBuilt && (plant.DieselFailedToStartLocked || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV))
-            {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): GEN-001 start lockout or low 24 V starting battery active. Dispatch OEM Diesel Generator Field Service & Jump-Start (External Contractor, 0 plant crews required) or Plant Crew Diesel Service.";
-            }
-            else if (upsForGuidance is not null && plant.UpsChargePct > 0.1)
-            {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Remove Electrical LOTO on UPS-001 or GEN-001, set Start / Run, close its breaker, then close ATS-001 to re-energize the auxiliary bus.";
-            }
-            else
-            {
-                DarkBlackoutRecoveryGuidance = "DARK BLACKOUT RECOVERY (AUX-403): Station auxiliary bus is at 0 V. Energize UPS-001, GEN-001, or BESS (if SoC > 10%) and close ATS-001 to restore SCADA switching.";
-            }
+            DarkBlackoutRecoveryGuidance = string.Join(" ", facts);
         }
         else
         {

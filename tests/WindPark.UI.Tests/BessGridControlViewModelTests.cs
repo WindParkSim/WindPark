@@ -404,11 +404,13 @@ public sealed class BessGridControlViewModelTests
             }
         };
 
-        // 1. All assets open & LOTO locked at 0 V: banner visible and directs removing LOTO on GEN-001.
+        // 1. All assets open & LOTO locked at 0 V: banner visible with fact-only Technical Voice (zero operator coaching).
         session.SetSnapshot(baseBlackoutSnap);
         var vm = new BessGridControlViewModel(session);
         Assert.Equal(System.Windows.Visibility.Visible, vm.DarkBlackoutRecoveryVisibility);
-        Assert.Contains("Remove Electrical LOTO on GEN-001", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("PLANT BLACKOUT (AUX-403): Power to ATS-001 bus at 0 V.", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.Contains("GEN-001 breaker OPEN (LOTO locked)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Remove Electrical LOTO", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
 
         var genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
         Assert.True(genRow.CanToggleLoto);
@@ -439,7 +441,7 @@ public sealed class BessGridControlViewModelTests
         genRow = vm.Feeders.Single(f => f.AssetId == "GEN-001");
         Assert.False(genRow.CanToggleBreaker);
         Assert.Equal(BreakerControlPowerState.UNPOWERED, genRow.ControlPowerState);
-        Assert.Contains("Start / Run", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("GEN-001 breaker OPEN (0 V AC)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
 
         // Once GEN-001 reaches 480 V AC output, control power lamp turns ENERGIZED and Close Breaker unlocks.
         var genLiveSnap = genUnlockedSnap with
@@ -457,7 +459,7 @@ public sealed class BessGridControlViewModelTests
         Assert.True(genRow.CanToggleBreaker);
         Assert.Equal(BreakerControlPowerState.ENERGIZED, genRow.ControlPowerState);
 
-        // 3. GEN-001 closed with empty fuel -> guidance directs External Contractor Bulk Diesel Fuel Delivery (0 plant crews).
+        // 3. GEN-001 closed with empty fuel -> fact-only fuel depleted status (no Dispatch coaching).
         var genClosedAssets = genUnlockedAssets
             .Select(a => a.AssetId == "GEN-001" ? a with { BreakerClosed = true } : a)
             .ToList();
@@ -471,10 +473,10 @@ public sealed class BessGridControlViewModelTests
                 ElectricalAssets = genClosedAssets
             }
         });
-        Assert.Contains("Bulk Diesel Fuel Delivery", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("0 plant crews", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("GEN-001 fuel reserve depleted (0.0%)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dispatch", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
 
-        // 4. GEN-001 closed with fuel but start lockout / depleted 24 V battery -> directs OEM Diesel Generator Field Service (0 plant crews).
+        // 4. GEN-001 closed with fuel but start lockout / depleted 24 V battery -> fact-only start lockout status.
         vm.RefreshFromSnapshot(genUnlockedSnap with
         {
             Tick = 23,
@@ -487,8 +489,87 @@ public sealed class BessGridControlViewModelTests
                 ElectricalAssets = genClosedAssets
             }
         });
-        Assert.Contains("OEM Diesel Generator Field Service", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("0 plant crews", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("GEN-001 start lockout active (24 V starter battery: 19.5 V)", vm.DarkBlackoutRecoveryGuidance, StringComparison.Ordinal);
+        Assert.DoesNotContain("Dispatch", vm.DarkBlackoutRecoveryGuidance, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void BlackStartButtons_DisableWhenSourceOffline_AndTopStatusBarSurfacesAux403PlantBlackout()
+    {
+        var session = new StubBessSessionHost();
+        var vm = new BessGridControlViewModel(session);
+        var mainVm = new ScadaMainViewModel(session);
+
+        // 1. Healthy plant: Grid, BESS, UPS are live; GEN-001 is at 0 V standby so Manual: Diesel is disabled!
+        Assert.True(vm.CanSelectAtsAuto);
+        Assert.True(vm.CanSelectAtsOff);
+        Assert.True(vm.CanSelectAtsGrid);
+        Assert.True(vm.CanSelectAtsBess);
+        Assert.True(vm.CanSelectAtsUps);
+        Assert.False(vm.CanSelectAtsDiesel);
+        Assert.True(vm.CanRunSequentialRampIn);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
+
+        // 2. ATS-001 built with 0 V Aux Bus (even when UtilityBlackoutActive == false) -> PLANT BLACKOUT in top status bar & switchyard strip, all manual feeds & Ramp-In disabled!
+        var allOpen = DispatchPricingPolicy.CreateDefaultElectricalAssets()
+            .Select(a => a.AssetId == "ATS-001" ? a with { BreakerClosed = true } : a with { BreakerClosed = false })
+            .ToList();
+        var blackoutSnap = session.CurrentSnapshot with
+        {
+            Tick = 50,
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                Tick = 50,
+                SubstationTier = 1,
+                IsAtsBuilt = true,
+                IsUpsBuilt = true,
+                IsDieselBuilt = true,
+                UtilityBlackoutActive = false,
+                AuxBusSource = AuxBusSource.DE_ENERGIZED,
+                UpsOutputVoltageV = 0.0,
+                DieselOutputVoltageV = 0.0,
+                BessSocPct = 5.0,
+                ElectricalAssets = allOpen
+            }
+        };
+        session.SetSnapshot(blackoutSnap);
+        vm.RefreshFromSnapshot(blackoutSnap);
+        mainVm.ApplySnapshot(blackoutSnap);
+
+        Assert.True(vm.CanSelectAtsAuto);
+        Assert.True(vm.CanSelectAtsOff);
+        Assert.False(vm.CanSelectAtsGrid);
+        Assert.False(vm.CanSelectAtsDiesel);
+        Assert.False(vm.CanSelectAtsBess);
+        Assert.False(vm.CanSelectAtsUps);
+        Assert.False(vm.CanRunSequentialRampIn);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Critical, mainVm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT BLACKOUT", mainVm.TopPlantStatusBadgeText);
+        Assert.Contains("PLANT BLACKOUT (AUX-403)", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.Contains("0 V", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.Contains("PLANT BLACKOUT (AUX-403)", mainVm.PlantStatusStripText, StringComparison.Ordinal);
+
+        // 3. Greenfield Tier 0 (nothing built yet) -> must NOT raise PLANT BLACKOUT (AUX-403).
+        var tier0Snap = blackoutSnap with
+        {
+            Tick = 51,
+            PlantBessGrid = blackoutSnap.PlantBessGrid with
+            {
+                Tick = 51,
+                SubstationTier = 0,
+                IsAtsBuilt = false,
+                IsUpsBuilt = false,
+                IsDieselBuilt = false,
+                BessCapacityMwh = 0.0,
+                BessRatedPowerMw = 0.0,
+                ElectricalAssets = Array.Empty<ElectricalAssetState>()
+            }
+        };
+        mainVm.ApplySnapshot(tier0Snap);
+        Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
+        Assert.Equal("PLANT ONLINE", mainVm.TopPlantStatusBadgeText);
+        Assert.Contains("STATION AUXILIARY UNBUILT", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);
+        Assert.DoesNotContain("AUX-403", mainVm.PlantStatusStripText, StringComparison.Ordinal);
     }
 
     [Fact]
