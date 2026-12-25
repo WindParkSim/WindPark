@@ -51,6 +51,19 @@ public interface ISimulationSessionHost : IAsyncDisposable
     SensorAlertHistorySummary GetSensorAlertHistory(string sensorId);
     bool IsSensorWatched(string sensorId);
     void SetSensorWatched(string sensorId, bool watched);
+    int SetSensorsWatchedBatch(IEnumerable<string> sensorIds, bool watched)
+    {
+        int count = 0;
+        foreach (string sensorId in sensorIds)
+        {
+            if (string.IsNullOrWhiteSpace(sensorId)) continue;
+            SetSensorWatched(sensorId, watched);
+            count++;
+        }
+        return count;
+    }
+    int SampleAllSensorHistoryNow() => 0;
+    (int Utf8ByteCount, double ElapsedMs) RunInMemorySerializationStressPass() => (0, 0.0);
     IReadOnlySet<string> GetWatchedSensorIds();
     bool IsTurbineComponentWatched(string turbineId, string componentKey);
     void SetTurbineComponentWatched(string turbineId, string componentKey, string displayName, bool watched);

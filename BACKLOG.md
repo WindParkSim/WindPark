@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `94` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `95` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -27,7 +27,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (29)
+## 📋 Planned (28)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -50,7 +50,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** | Deps: `BL-135` |
 | [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** | Deps: `BL-135` |
 | [`BL-138`](docs/backlog/BL-138.md) | 🔵 Medium | High | **Static 2.5D Model-Unique Turbine Rendered Mimic, Persistent Wall of Gauges & Split Turbine Detail Sub-Pages (Mock-Ups First)** | Deps: `BL-137` |
-| [`BL-141`](docs/backlog/BL-141.md) | 🔵 Medium | Medium | **Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration** | — |
 | [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** | — |
 | [`BL-146`](docs/backlog/BL-146.md) | 🔵 Medium | Medium | **Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)** | — |
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Medium | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** | — |
@@ -67,6 +66,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-141`](docs/backlog/BL-141.md) | 🔵 Medium | Medium | **Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration** |
 | [`BL-145`](docs/backlog/BL-145.md) | 🔵 Medium | Medium | **Enforce Unified Turbine Control Lockouts During Spin-Down, Incomplete Spin-Up & LOTO (Keep Parked Derate Settable)** |
 | [`BL-143`](docs/backlog/BL-143.md) | 🔵 Medium | Low | **Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return** |
 | [`BL-142`](docs/backlog/BL-142.md) | 🟠 High | Low | **Fix Spacebar Pause Shortcut Focus Lockout & Add Automated Keyboard Shortcut Verification Suite** |
@@ -91,9 +91,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-115`](docs/backlog/BL-115.md) | 🔵 Medium | Medium | **Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation** |
 | [`BL-106`](docs/backlog/BL-106.md) | 🔵 Medium | Medium | **7-Area Post-Emergency Safety Inspection Per-Location PACS Alarms & Realistic Crew Workflow** |
 | [`BL-104`](docs/backlog/BL-104.md) | 🔵 Medium | Low | **Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS** |
-| [`BL-113`](docs/backlog/BL-113.md) | 🔵 Medium | Low | **Advance Simulation 1 Tick on First Start / --clean-start for Populated UI Walkthrough & SCADA-100** |
 
-> **Archived History:** `94` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `95` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

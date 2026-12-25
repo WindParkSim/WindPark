@@ -199,4 +199,32 @@ public sealed class LaunchOptionsTests
 
         Assert.False(LaunchOptions.TryParseSafeSlotId(badSlot, out _));
     }
+
+    [Fact]
+    public void Parse_SupportsStressProfileDurationAndWarmup_WithClamping()
+    {
+        var defaults = LaunchOptions.Parse(["--stress-test"], _ => null);
+        Assert.Equal("phased", defaults.StressTestProfile);
+        Assert.True(defaults.IsPhasedStressProfile);
+        Assert.Equal(30, defaults.StressTestDurationSeconds);
+        Assert.Equal(5, defaults.StressTestWarmupSeconds);
+
+        var eqForm = LaunchOptions.Parse(
+            ["--stress-test", "--stress-profile=steady", "--stress-duration=45", "--stress-warmup=8"],
+            _ => null);
+        Assert.Equal("steady", eqForm.StressTestProfile);
+        Assert.False(eqForm.IsPhasedStressProfile);
+        Assert.Equal(45, eqForm.StressTestDurationSeconds);
+        Assert.Equal(8, eqForm.StressTestWarmupSeconds);
+
+        var spaceAndClamp = LaunchOptions.Parse(
+            ["--stress-test", "--stress-profile", "phased", "--stress-duration", "2", "--stress-warmup", "999"],
+            _ => null);
+        Assert.Equal("phased", spaceAndClamp.StressTestProfile);
+        Assert.Equal(10, spaceAndClamp.StressTestDurationSeconds);
+        Assert.Equal(120, spaceAndClamp.StressTestWarmupSeconds);
+
+        var unknownProfile = LaunchOptions.Parse(["--stress-profile=unknown"], _ => null);
+        Assert.Equal("phased", unknownProfile.StressTestProfile);
+    }
 }

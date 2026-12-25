@@ -34,15 +34,15 @@ powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 `
   -Note "Opened Plant Mimic + Sensors tab, ran Fleet Spin-Down and Feeder toggle"
 ```
 
-### B. Repeatable Automated Stress Benchmarks (`1x` or True Sustained `100x`)
-`-Mode Stress` launches a Release build with `--stress-test` (48 turbines, 2,638 sensors, 420 controllers, speed-locked without warning/critical auto-slowdown), captures CPU stacks + `System.Runtime` & `WindPark-Perf` counters + `StressTestProfiler` UI frame percentiles, and exits cleanly:
+### B. Repeatable Automated Stress Benchmarks (`Phased` Ultra-Hard or `Steady`)
+`-Mode Stress` launches a Release build with `--stress-test` (48 turbines, 2,600+ sensors, 420+ controllers, speed-locked without warning/critical auto-slowdown). By default (`-StressProfile Phased`), it runs the 6-phase ultra-hard harness (fleet feathering/policies, all-sensor Watchlist + 72 calibrated `USR-*` rules, 12-unit `PLC_COMMS_LOSS` + reboot recovery, weather/BESS/16-crew saturation, in-memory save serialization + `SensorHistoryStore` sweeps, continuous 11-console & 2,600+ row filter churn, and a `PLANT_EMERGENCY_STOP` finale), captures before/after `dotnet-gcdump` snapshots for automatic child-window leak detection, and writes `summary.md` + `report.json`:
 
 ```powershell
-# 30 FPS Mimic animation baseline at 1x speed (15s)
-powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -Speed 1 -Mimic -DurationSeconds 15 -Label "mimic-1x-before"
+# Default ultra-hard 6-phase stress test at 100x with automatic before/after window-leak check (30s)
+powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -Speed 100 -DurationSeconds 30 -Label "phased-100x-baseline"
 
-# True sustained 100x Mimic + full simulation stress test (20s)
-powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -Speed 100 -Mimic -DurationSeconds 20 -Label "mimic-100x-before"
+# Steady 30 FPS Mimic animation baseline at 1x speed (skipping gcdump for fast iteration)
+powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 -Mode Stress -StressProfile Steady -Speed 1 -Mimic -NoMemoryDiff -DurationSeconds 15 -Label "mimic-1x-steady"
 ```
 
 *(Pass `-NoBuild` on back-to-back runs if you have not modified code.)*
@@ -98,9 +98,10 @@ powershell -ExecutionPolicy Bypass -File .\tools\Profile-WindPark.ps1 `
 | `-WarmupSeconds` | `5` | Startup settle wait for `Launch`/`Stress` when `-WaitForEnter` is off. |
 | `-TargetPid` | auto | Explicit PID for `-Mode Attach` (auto-discovers running `WindPark` process when omitted). |
 | `-Speed` / `-Mimic` | `100` / off | Simulation speed (`1`, `10`, `50`, `100`) and `--stress-mimic` tab selection (`Stress` and `Launch` modes). |
+| `-StressProfile` | `Phased` | `Phased` (default 6-phase ultra-hard harness with all-sensor Watchlist, UI/console churn & plant emergency finale) or `Steady` (steady-state benchmark). |
 | `-LoadSlot` | `""` | Dev-only save slot ID (e.g., `slot-1` or `1`) for `-Mode Launch`; passes `--load-slot=<id>` in read-only mode so repeated benchmarks never mutate the save file. |
 | `-IncludeMemory` | off | Captures an end-of-run `dotnet-gcdump` heap snapshot (`mem.gcdump` + `mem.gcdump.txt`). |
-| `-MemoryDiff` | off | Captures before and after `dotnet-gcdump` snapshots and reports top growing retained types. |
+| `-MemoryDiff` / `-NoMemoryDiff` | auto in `Stress` | Captures before and after `dotnet-gcdump` snapshots, reports top growing retained types, and runs the automatic `WindPark.UI.*Window` leak check. `-Mode Stress` enables this automatically unless `-NoMemoryDiff` is passed. |
 | `-Label` / `-Note` | auto / `""` | Run folder label and scenario note stamped into `summary.md` and `report.json`. |
 | `-DiscardRaw` | off | Deletes raw `.nettrace` and `.gcdump` binaries after generating `summary.md` and `report.json`. |
 | `-NoBuild` / `-KeepOpen` | off | Skips `dotnet build` or leaves launched `WindPark.exe` open after capture finishes. |

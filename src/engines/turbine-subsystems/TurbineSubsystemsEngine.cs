@@ -777,6 +777,18 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
             throw new InvalidOperationException($"Debug-injected converter PLC watchdog fault on {input.TurbineId}.");
         }
 
+        // Support opt-in debug PLC comms-loss injection to exercise COMMS_LOSS cascades & reboot recovery.
+        bool debugPlcCommsLoss = input.Commands.Any(c =>
+            c.CommandType == CommandType.DEBUG_INJECT_TURBINE_FAULT
+            && (c.TargetEntityId is null || c.TargetEntityId == input.TurbineId)
+            && c.Payload.TryGetValue("faultType", out string? ft)
+            && string.Equals(ft, "PLC_COMMS_LOSS", StringComparison.OrdinalIgnoreCase));
+
+        if (debugPlcCommsLoss)
+        {
+            throw new TimeoutException($"Debug-injected converter PLC comms loss on {input.TurbineId}.");
+        }
+
         var trigger = input.IncomingEvents.FirstOrDefault(e =>
             e.Visibility == EventVisibility.INTERNAL_BUS_ONLY
             && e.EventType == "INTERNAL_GROUND_FAULT_TRIGGER"

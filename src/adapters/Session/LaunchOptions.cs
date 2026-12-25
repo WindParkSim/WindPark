@@ -30,10 +30,14 @@ public sealed record LaunchOptions(
     bool StartMuted = false,
     string? LoadSlotId = null,
     int? RequestedSpeed = null,
-    bool ReleaseSmokeTest = false)
+    bool ReleaseSmokeTest = false,
+    string StressTestProfile = "phased",
+    int StressTestDurationSeconds = 30,
+    int StressTestWarmupSeconds = 5)
 {
     public bool HasFixedScreenSize => FixedScreenWidth.HasValue && FixedScreenHeight.HasValue;
     public bool HasLoadSlot => !string.IsNullOrWhiteSpace(LoadSlotId);
+    public bool IsPhasedStressProfile => !string.Equals(StressTestProfile, "steady", StringComparison.OrdinalIgnoreCase);
 
     public static LaunchOptions Parse(
         IEnumerable<string>? args,
@@ -61,6 +65,9 @@ public sealed record LaunchOptions(
         string? loadSlotId = null;
         int? requestedSpeed = null;
         bool releaseSmokeTest = false;
+        string stressProfile = "phased";
+        int stressDurationSeconds = 30;
+        int stressWarmupSeconds = 5;
 
         if (args is not null)
         {
@@ -180,6 +187,56 @@ public sealed record LaunchOptions(
                     || string.Equals(arg, "-stress-mimic", StringComparison.OrdinalIgnoreCase))
                 {
                     stressOpenMimic = true;
+                }
+                else if (arg.StartsWith("--stress-profile=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-stress-profile=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawProfile = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    stressProfile = NormalizeStressProfile(rawProfile);
+                }
+                else if (string.Equals(arg, "--stress-profile", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-stress-profile", StringComparison.OrdinalIgnoreCase))
+                {
+                    stressProfile = NormalizeStressProfile(NextValue());
+                }
+                else if (arg.StartsWith("--stress-duration=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-stress-duration=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawDur = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    if (int.TryParse(rawDur, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedDur))
+                    {
+                        stressDurationSeconds = Math.Clamp(parsedDur, 10, 3600);
+                    }
+                }
+                else if (string.Equals(arg, "--stress-duration", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-stress-duration", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawDur = NextValue();
+                    if (int.TryParse(rawDur, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedDur))
+                    {
+                        stressDurationSeconds = Math.Clamp(parsedDur, 10, 3600);
+                    }
+                }
+                else if (arg.StartsWith("--stress-warmup=", StringComparison.OrdinalIgnoreCase)
+                    || arg.StartsWith("-stress-warmup=", StringComparison.OrdinalIgnoreCase))
+                {
+                    int eqIdx = arg.IndexOf('=');
+                    string rawWarm = eqIdx >= 0 ? arg[(eqIdx + 1)..] : string.Empty;
+                    if (int.TryParse(rawWarm, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedWarm))
+                    {
+                        stressWarmupSeconds = Math.Clamp(parsedWarm, 0, 120);
+                    }
+                }
+                else if (string.Equals(arg, "--stress-warmup", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(arg, "-stress-warmup", StringComparison.OrdinalIgnoreCase))
+                {
+                    string? rawWarm = NextValue();
+                    if (int.TryParse(rawWarm, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedWarm))
+                    {
+                        stressWarmupSeconds = Math.Clamp(parsedWarm, 0, 120);
+                    }
                 }
                 else if (string.Equals(arg, "--ticks", StringComparison.OrdinalIgnoreCase))
                 {
@@ -329,8 +386,16 @@ public sealed record LaunchOptions(
             StartMuted: startMutedOverride == true,
             LoadSlotId: loadSlotId,
             RequestedSpeed: requestedSpeed,
-            ReleaseSmokeTest: releaseSmokeTest);
+            ReleaseSmokeTest: releaseSmokeTest,
+            StressTestProfile: stressProfile,
+            StressTestDurationSeconds: stressDurationSeconds,
+            StressTestWarmupSeconds: stressWarmupSeconds);
     }
+
+    private static string NormalizeStressProfile(string? raw) =>
+        string.Equals(raw?.Trim(), "steady", StringComparison.OrdinalIgnoreCase)
+            ? "steady"
+            : "phased";
 
     private static int ClampSpeedMultiplier(int parsedSpeed) => parsedSpeed switch
     {

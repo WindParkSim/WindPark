@@ -56,6 +56,8 @@ param(
     # Stress / Launch mode parameters (--stress-test locks requested speed without alarm auto-slowdown).
     [ValidateSet(1, 10, 50, 100)]
     [int]$Speed = 100,
+    [ValidateSet("Phased", "Steady")]
+    [string]$StressProfile = "Phased",
     [switch]$Mimic,
     [string]$Seed = "",
 
@@ -75,6 +77,7 @@ param(
     # Managed heap capture switches.
     [switch]$IncludeMemory,
     [switch]$MemoryDiff,
+    [switch]$NoMemoryDiff,
 
     # Output root (defaults to gitignored dist/perf-reports) or explicit directory.
     [string]$OutDir = "",
@@ -262,10 +265,11 @@ if ($Mode -eq "Compare") {
 }
 
 # Resolve required diagnostic tools.
+$effectiveMemoryDiff = $MemoryDiff -or (($Mode -eq "Stress") -and (-not $NoMemoryDiff))
 $TraceTool = Resolve-DiagnosticTool -ToolName "dotnet-trace" -AllowInstall:$InstallTools
 $CountersTool = Resolve-DiagnosticTool -ToolName "dotnet-counters" -AllowInstall:$InstallTools
 $GcDumpTool = $null
-if ($IncludeMemory -or $MemoryDiff) {
+if ($IncludeMemory -or $effectiveMemoryDiff) {
     $GcDumpTool = Resolve-DiagnosticTool -ToolName "dotnet-gcdump" -AllowInstall:$InstallTools
 }
 
@@ -285,7 +289,7 @@ catch {
 if ([string]::IsNullOrWhiteSpace($Label)) {
     if ($Mode -eq "Stress") {
         $mimicSuffix = if ($Mimic) { "-mimic" } else { "" }
-        $Label = "stress-${Speed}x${mimicSuffix}-${DurationSeconds}s"
+        $Label = "stress-$($StressProfile.ToLowerInvariant())-${Speed}x${mimicSuffix}-${DurationSeconds}s"
     }
     elseif ($Mode -eq "Launch" -and (-not [string]::IsNullOrWhiteSpace($LoadSlot))) {
         $speedSuffix = if ($PSBoundParameters.ContainsKey("Speed")) { "-${Speed}x" } else { "" }
@@ -316,7 +320,11 @@ Write-Host "  Mode            : $Mode"
 Write-Host "  Capture Length  : $DurationSeconds seconds"
 Write-Host "  Label           : $Label"
 Write-Host "  Git Commit      : $GitCommit"
-Write-Host "  Memory Capture  : $(if ($MemoryDiff) { 'Before + After Heap Diff' } elseif ($IncludeMemory) { 'End-of-Run Heap Snapshot' } else { 'Counters Only' })"
+Write-Host "  Memory Capture  : $(if ($effectiveMemoryDiff) { 'Before + After Heap Diff' } elseif ($IncludeMemory) { 'End-of-Run Heap Snapshot' } else { 'Counters Only' })"
+if ($Mode -eq "Stress") {
+    Write-Host "  Stress Profile  : $StressProfile"
+    Write-Host "  Window Leak Chk : $(if ($effectiveMemoryDiff) { 'Enabled (dotnet-gcdump before/after)' } else { 'Open-window counter only' })"
+}
 Write-Host "  Output Folder   : $ReportDir"
 if (-not [string]::IsNullOrWhiteSpace($Note)) {
     Write-Host "  Developer Note  : $Note"
@@ -352,7 +360,14 @@ try {
         $launchArgParts = @("--start-muted")
         if ($Mode -eq "Stress") {
             New-Item -ItemType Directory -Force -Path $stressReportDir | Out-Null
+            $effectiveWarmup = $WarmupSeconds + $(if ($effectiveMemoryDiff) { 3 } else { 0 })
             $launchArgParts += "--stress-test"
+            $launchArgParts += "--stress-profile"
+            $launchArgParts += $StressProfile.ToLowerInvariant()
+            $launchArgParts += "--stress-duration"
+            $launchArgParts += "$DurationSeconds"
+            $launchArgParts += "--stress-warmup"
+            $launchArgParts += "$effectiveWarmup"
             $launchArgParts += "--speed"
             $launchArgParts += "$Speed"
             if ($Mimic) {
@@ -410,7 +425,7 @@ try {
         $null = Read-Host
     }
 
-    if ($MemoryDiff) {
+    if ($effectiveMemoryDiff) {
         Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem-before.gcdump") `
             -TextPath (Join-Path $ReportDir "mem-before.gcdump.txt")
@@ -443,7 +458,7 @@ try {
         throw "dotnet-trace convert failed with exit code $convertRc."
     }
 
-    if ($MemoryDiff) {
+    if ($effectiveMemoryDiff) {
         Capture-GcDump -GcDumpTool $GcDumpTool -ProcessId $TargetPid `
             -DumpPath (Join-Path $ReportDir "mem-after.gcdump") `
             -TextPath (Join-Path $ReportDir "mem-after.gcdump.txt")
