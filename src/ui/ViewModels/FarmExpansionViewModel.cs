@@ -7,6 +7,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.ViewModels;
 
@@ -312,6 +313,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
 
     public void RefreshFromSnapshot(ScadaSnapshot snap)
     {
+        _session.ActionButtons.ReconcileSnapshot(snap, suppressEvent: true);
         var map = _bundle.Map;
         var turbines = snap.TurbineFleet.Turbines;
         var plant = snap.PlantBessGrid;
@@ -647,7 +649,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         foreach (var opt in ModelOptions) opt.CanOrder = false;
 
         var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"exp-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24],
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -659,6 +661,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         StatusMessage = res.IsValid
             ? $"Command queued: {option.DisplayName} construction order ({option.CapexDisplay})."
             : $"Turbine order rejected: {res.RejectionReason}";
+        if (res.IsValid) RefreshFromSnapshot(_session.CurrentSnapshot);
     }
 
     public void OrderSubstationUpgrade()
@@ -672,7 +675,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         CanOrderSubstationUpgrade = false;
         SubstationUpgradeButtonLabel = $"Funding Tier {nextTier} Substation...";
 
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"exp-sub-{snap.Tick}-{Guid.NewGuid():N}"[..24],
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -686,6 +689,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
                 ? "Command queued: Greenfield Tier 1 Substation construction funded for SUB-001."
                 : $"Command queued: Substation Tier {nextTier} upgrade funded for SUB-001.")
             : $"Substation construction rejected: {res.RejectionReason}";
+        if (res.IsValid) RefreshFromSnapshot(_session.CurrentSnapshot);
     }
 
     public void OrderNextBessRack()
@@ -697,7 +701,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         OrderBessRackButtonLabel = "Funding BESS Rack...";
 
         var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"bess-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24],
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -709,13 +713,14 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         StatusMessage = res.IsValid
             ? "Command queued: Sequential BESS rack construction funded (3-day external BESS specialist install; requires <= 45% SoC & BES-001 LOTO)."
             : $"BESS rack order rejected: {res.RejectionReason}";
+        if (res.IsValid) RefreshFromSnapshot(_session.CurrentSnapshot);
     }
 
     public void HirePlantCrew()
     {
         if (!CanHirePlantCrew) return;
         var snap = _session.CurrentSnapshot;
-        var res = _session.SubmitCommand(new CommandEnvelope(
+        var res = _session.SubmitAction(new CommandEnvelope(
             CommandId: $"hire-crew-{snap.Tick}-{Guid.NewGuid():N}"[..24],
             IssuedAtTick: snap.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
@@ -727,6 +732,7 @@ public sealed partial class FarmExpansionViewModel : ObservableBase
         StatusMessage = res.IsValid
             ? $"Command queued: Hire additional on-site plant field crew (${PlantCrewHireCapexUsd:N0})."
             : $"Crew hire rejected: {res.RejectionReason}";
+        if (res.IsValid) RefreshFromSnapshot(_session.CurrentSnapshot);
     }
 
     private void UpdateTierTrackBadges(int currentTier)

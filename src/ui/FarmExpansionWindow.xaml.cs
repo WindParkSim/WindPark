@@ -40,14 +40,24 @@ public partial class FarmExpansionWindow : Window
         RebuildTurbineRetrofitMatrixColumns();
         DialogSizeMemory.Attach(this, "FarmExpansionWindow");
         _session.SnapshotUpdated += OnSnapshotUpdated;
+        _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         Closed += (_, _) =>
         {
             _snapshotCoalescer.Cancel();
             _session.SnapshotUpdated -= OnSnapshotUpdated;
+            _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
         };
     }
 
     private void OnSnapshotUpdated(ScadaSnapshot snap) => _snapshotCoalescer.Post(snap);
+
+    private void OnActionButtonStatesChanged()
+    {
+        if (!Dispatcher.HasShutdownStarted)
+        {
+            Dispatcher.BeginInvoke(() => _vm.RefreshFromSnapshot(_session.CurrentSnapshot));
+        }
+    }
 
     private void RebuildTurbineRetrofitMatrixColumns()
     {
@@ -197,7 +207,9 @@ public partial class FarmExpansionWindow : Window
 
     private void ActiveProjectWoTag_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string woId } && !string.IsNullOrWhiteSpace(woId))
+        if (sender is Button { Tag: string woId }
+            && !string.IsNullOrWhiteSpace(woId)
+            && !string.Equals(woId, "QUEUED", StringComparison.OrdinalIgnoreCase))
         {
             var detail = new WorkOrderDetailWindow(_session, woId)
             {

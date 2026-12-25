@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
@@ -380,6 +382,7 @@ public sealed partial class FarmExpansionViewModel
     {
         var access = snap.WeatherSite.SiteAccessMode;
         var catalog = UpgradeCatalog.All;
+        var pending = _session.ActionButtons.GetActiveEntries();
 
         if (IsTurbinesTab)
         {
@@ -387,8 +390,8 @@ public sealed partial class FarmExpansionViewModel
             TabBannerHint = "Frozen left columns with ellipsis model truncation (hover model for full name). Click any available pin or column code header to order.";
             var padSpec = UpgradeCatalog.Find("TURB-NEW-PAD");
             var repSpec = UpgradeCatalog.Find("TURB-REPOWER");
-            var padSt = padSpec is not null ? EvaluateItemStatus(padSpec, snap, _bundle) : null;
-            var repSt = repSpec is not null ? EvaluateItemStatus(repSpec, snap, _bundle) : null;
+            var padSt = padSpec is not null ? EvaluateItemStatus(padSpec, snap, _bundle, pending) : null;
+            var repSt = repSpec is not null ? EvaluateItemStatus(repSpec, snap, _bundle, pending) : null;
             PrimaryTabActionLabel = padSt is not null ? $"Order New Turbine ({padSt.Label})..." : "Order New Turbine...";
             PrimaryTabActionEnabled = padSt?.CanOrder ?? false;
             _primaryTabActionUpgradeId = "TURB-NEW-PAD";
@@ -430,7 +433,7 @@ public sealed partial class FarmExpansionViewModel
         {
             TabBannerTitle = "SUBSTATION, FEEDERS, POWER BUS, TRANSMISSION, DIESEL & UPS";
             TabBannerHint = "Sequential substation tier expansion plus collector feeders, dual-ring HV bus, POI transmission DLR, black-start diesel, station UPS, and transformer cooling/DGA.";
-            var subSt = EvaluateItemStatus(UpgradeCatalog.Find("SUB-TIER-UPG")!, snap, _bundle);
+            var subSt = EvaluateItemStatus(UpgradeCatalog.Find("SUB-TIER-UPG")!, snap, _bundle, pending);
             PrimaryTabActionLabel = snap.PlantBessGrid.SubstationTier <= 0
                 ? $"Build Tier 1 Substation ({subSt.Label})..."
                 : $"Upgrade Substation ({subSt.Label})...";
@@ -441,7 +444,7 @@ public sealed partial class FarmExpansionViewModel
         {
             TabBannerTitle = "BESS RACK BAYS & STORAGE SYSTEMS (BES-001)";
             TabBannerHint = "Pre-engineered sequential rack bay status strip plus BESS liquid chiller, off-gas runaway detection, and SiC PCS inverter upgrades.";
-            var bessSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle);
+            var bessSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle, pending);
             PrimaryTabActionLabel = $"Order Next BESS Rack ({bessSt.Label})...";
             PrimaryTabActionEnabled = bessSt.CanOrder;
             _primaryTabActionUpgradeId = "BESS-RACK-NEXT";
@@ -451,7 +454,7 @@ public sealed partial class FarmExpansionViewModel
         {
             TabBannerTitle = "WORKFORCE FIELD GEAR & O&M MAINTENANCE BAY (BAY-001)";
             TabBannerHint = "Plant field crew capacity, mobility/tooling gear, plus BAY-001 spares crib, break room/bunks, heavy lifts/crane, and calibration bench.";
-            var crwSt = EvaluateItemStatus(UpgradeCatalog.Find("WORK-HIRE-CREW")!, snap, _bundle);
+            var crwSt = EvaluateItemStatus(UpgradeCatalog.Find("WORK-HIRE-CREW")!, snap, _bundle, pending);
             PrimaryTabActionLabel = $"Hire Plant Field Crew ({crwSt.Label})...";
             PrimaryTabActionEnabled = crwSt.CanOrder;
             _primaryTabActionUpgradeId = "WORK-HIRE-CREW";
@@ -493,7 +496,7 @@ public sealed partial class FarmExpansionViewModel
         }
         OnPropertyChanged(nameof(SubGroupStripVisibility));
 
-        int installedCount = tabItems.Count(i => EvaluateItemStatus(i, snap, _bundle).Code == "INSTALLED");
+        int installedCount = tabItems.Count(i => EvaluateItemStatus(i, snap, _bundle, pending).Code == "INSTALLED");
         TabInstalledCountSummary = sysTab == UpgradeSysTab.HQ
             ? $"{installedCount} / {tabItems.Count} Offices Staffed"
             : $"{installedCount} / {tabItems.Count} Installed";
@@ -505,16 +508,17 @@ public sealed partial class FarmExpansionViewModel
         CurrentSystemCards.Clear();
         foreach (var item in visibleItems)
         {
-            var st = EvaluateItemStatus(item, snap, _bundle);
+            var st = EvaluateItemStatus(item, snap, _bundle, pending);
             double capex = ResolveDynamicCapex(item, snap, _bundle);
             bool isInst = st.Code == "INSTALLED";
             bool isAct = st.Code == "ACTIVE";
+            bool isQueued = st.Code == "QUEUED";
             string statusBadge = isInst
                 ? (sysTab == UpgradeSysTab.HQ ? "● STAFFED & ACTIVE" : "● INSTALLED")
-                : (isAct ? "◐ BUILDING" : st.Label);
+                : (isQueued ? "◐ QUEUED" : (isAct ? "◐ BUILDING" : st.Label));
             string btnLabel = isInst
                 ? (sysTab == UpgradeSysTab.HQ ? "Commissioned" : "Installed")
-                : (isAct ? "In Progress" : (st.CanOrder ? (sysTab == UpgradeSysTab.HQ ? "Build Office..." : "Order...") : st.Label));
+                : (isQueued ? "Queued" : (isAct ? "In Progress" : (st.CanOrder ? (sysTab == UpgradeSysTab.HQ ? "Build Office..." : "Order...") : st.Label)));
 
             CurrentSystemCards.Add(new UpgradeCardViewModel
             {
@@ -533,7 +537,7 @@ public sealed partial class FarmExpansionViewModel
                 StatusBg = st.BadgeBg,
                 StatusBorder = st.BadgeBorder,
                 CardBg = isInst ? InstalledCardBgBrush : StandardCardBgBrush,
-                CardBorder = isInst ? InstalledCardBorderBrush : (isAct ? AmberBrush : NeutralBorderBrush),
+                CardBorder = isInst ? InstalledCardBorderBrush : ((isAct || isQueued) ? AmberBrush : NeutralBorderBrush),
                 ButtonLabel = btnLabel,
                 CanOrder = st.CanOrder,
                 ButtonToolTip = string.IsNullOrWhiteSpace(st.Reason) ? "Configure and order in New Project walkthrough" : st.Reason
@@ -548,6 +552,7 @@ public sealed partial class FarmExpansionViewModel
             .ToList();
         var turbines = snap.TurbineFleet.Turbines;
         var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+        var pending = _session.ActionButtons.GetActiveEntries();
         int tier = snap.PlantBessGrid.SubstationTier;
 
         var fpBuilder = new System.Text.StringBuilder(256);
@@ -573,6 +578,14 @@ public sealed partial class FarmExpansionViewModel
                 fpBuilder.Append('#').Append(w.WorkOrderId).Append(':').Append(w.TargetEntityId).Append(':').Append(w.MajorComponentName ?? string.Empty);
             }
         }
+        for (int pi = 0; pi < pending.Count; pi++)
+        {
+            var p = pending[pi];
+            if (p.CommandType == CommandType.ORDER_TURBINE_RETROFIT && IsPendingConstructionState(p.State))
+            {
+                fpBuilder.Append('~').Append(p.ActionBtnTag).Append(':').Append(p.TargetEntityId ?? string.Empty);
+            }
+        }
         string matrixFingerprint = fpBuilder.ToString();
         if (string.Equals(_lastTurbineMatrixFingerprint, matrixFingerprint, StringComparison.Ordinal)
             && TurbineMatrixRows.Count == turbines.Count
@@ -585,7 +598,7 @@ public sealed partial class FarmExpansionViewModel
         RetrofitColumns.Clear();
         foreach (var r in retrofits)
         {
-            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, r, snap, _bundle));
+            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, r, snap, _bundle, pending));
             RetrofitColumns.Add(new RetrofitColumnHeaderViewModel(
                 r.Id,
                 r.ShortCode,
@@ -632,6 +645,10 @@ public sealed partial class FarmExpansionViewModel
                 {
                     pins.Add(new(r.Id, t.TurbineId, "◐", $"{t.TurbineId} / {rName}: Installing Now ({activeRtrWo.WorkOrderId})", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, false));
                 }
+                else if (HasPendingRetrofitForUnit(pending, t.TurbineId, r.Id))
+                {
+                    pins.Add(new(r.Id, t.TurbineId, "◐", $"{t.TurbineId} / {rName}: Queued for next tick", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, false));
+                }
                 else if (tier < r.MinSubstationTier)
                 {
                     pins.Add(new(r.Id, t.TurbineId, $"T{r.MinSubstationTier}", $"{t.TurbineId} / {rName}: Requires Substation Tier {r.MinSubstationTier}", PinLockFgBrush, PinLockBgBrush, NeutralBorderBrush, false, false));
@@ -673,7 +690,8 @@ public sealed partial class FarmExpansionViewModel
         var built = snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
         var active = snap.WorkEmergency.ActiveBessConstructionProject;
         int tier = snap.PlantBessGrid.SubstationTier;
-        var nextSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle);
+        var pending = _session.ActionButtons.GetActiveEntries();
+        var nextSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle, pending);
         string ribbonFingerprint = $"{tier}|{built.Count}|{specs.Count}|{active?.ProjectId ?? string.Empty}|{active?.TicksRemaining ?? 0}|{nextSt.CanOrder}|{nextSt.Code}";
         if (string.Equals(_lastBessRibbonFingerprint, ribbonFingerprint, StringComparison.Ordinal)
             && BessRackChips.Count == specs.Count)
@@ -695,6 +713,10 @@ public sealed partial class FarmExpansionViewModel
             else if (num == built.Count + 1 && active is not null)
             {
                 BessRackChips.Add(new(s.RackId, "◐ BUILD", $"{active.TicksRemaining} min left", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
+            }
+            else if (num == built.Count + 1 && nextSt.Code == "QUEUED")
+            {
+                BessRackChips.Add(new(s.RackId, "◐ QUEUED", "Next tick", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
             }
             else if (num == built.Count + 1 && nextSt.CanOrder)
             {
@@ -810,18 +832,171 @@ public sealed partial class FarmExpansionViewModel
                 held ? AmberBadgeBgBrush : TealBadgeBgBrush,
                 held ? AmberBrush : SkyBrush));
         }
+
+        // Immediate t = 0 ms QUEUED placeholders for construction orders awaiting the next simulation tick.
+        string queuedEta = _session.IsPaused
+            ? "Unpause simulation to dispatch work order"
+            : "Initializing work order on next tick...";
+        var pendingEntries = _session.ActionButtons.GetActiveEntries();
+        for (int pi = 0; pi < pendingEntries.Count; pi++)
+        {
+            var entry = pendingEntries[pi];
+            if (!IsPendingConstructionState(entry.State)) continue;
+
+            switch (entry.CommandType)
+            {
+                case CommandType.ORDER_PLANT_UPGRADE:
+                {
+                    var matchItem = UpgradeCatalog.All.FirstOrDefault(i =>
+                        string.Equals(ResolveUpgradeMutexKey(i), entry.MutexGroupKey, StringComparison.OrdinalIgnoreCase));
+                    if (matchItem is null) break;
+                    if (work.SafeActivePlantUpgrades.Any(u => string.Equals(u.UpgradeId, matchItem.Id, StringComparison.OrdinalIgnoreCase))) break;
+                    ActiveProjectRows.Add(new(
+                        "QUEUED", matchItem.GetDisplayName(snap.WeatherSite.SiteAccessMode), matchItem.Scope,
+                        "Order Queued (Awaiting Next Tick)", 2.0, $"${ResolveDynamicCapex(matchItem, snap, _bundle):N0}",
+                        false, "QUEUED", queuedEta,
+                        AmberBrush, AmberBadgeBgBrush, AmberBrush));
+                    break;
+                }
+                case CommandType.ORDER_SUBSTATION_UPGRADE:
+                {
+                    if (work.ActiveSubstationUpgrade is not null) break;
+                    int nextTier = Math.Min(ExpansionPricingPolicy.MaxSubstationTier, snap.PlantBessGrid.SubstationTier + 1);
+                    double capex = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(nextTier, _bundle.Map);
+                    ActiveProjectRows.Add(new(
+                        "QUEUED", $"Build Tier {nextTier} Substation (SUB-001)", "SUB-001",
+                        "Order Queued (Awaiting Next Tick)", 2.0, $"${capex:N0}",
+                        false, "QUEUED", queuedEta,
+                        AmberBrush, AmberBadgeBgBrush, AmberBrush));
+                    break;
+                }
+                case CommandType.ORDER_NEW_BESS_RACK:
+                case CommandType.EXPAND_BESS_BLOCK:
+                {
+                    if (work.ActiveBessConstructionProject is not null) break;
+                    var bessItem = UpgradeCatalog.Find("BESS-RACK-NEXT");
+                    double capex = bessItem is not null ? ResolveDynamicCapex(bessItem, snap, _bundle) : 0.0;
+                    ActiveProjectRows.Add(new(
+                        "QUEUED", "Commission Next BESS Rack Bay", "BES-001",
+                        "Order Queued (Awaiting Next Tick)", 2.0, $"${capex:N0}",
+                        false, "QUEUED", queuedEta,
+                        AmberBrush, AmberBadgeBgBrush, AmberBrush));
+                    break;
+                }
+                case CommandType.ORDER_NEW_TURBINE:
+                case CommandType.ORDER_TURBINE_REPOWER:
+                {
+                    if (work.ActiveConstructionProject is not null) break;
+                    string label = entry.CommandType == CommandType.ORDER_TURBINE_REPOWER
+                        ? $"Repower {entry.TargetEntityId ?? "Turbine"}"
+                        : "Build New Wind Turbine Pad";
+                    ActiveProjectRows.Add(new(
+                        "QUEUED", label, entry.TargetEntityId ?? "SITE",
+                        "Order Queued (Awaiting Next Tick)", 2.0, "Pending",
+                        false, "QUEUED", queuedEta,
+                        AmberBrush, AmberBadgeBgBrush, AmberBrush));
+                    break;
+                }
+                case CommandType.ORDER_TURBINE_RETROFIT:
+                {
+                    string target = entry.TargetEntityId ?? "TUR";
+                    var matchRtr = UpgradeCatalog.All.FirstOrDefault(i =>
+                        i.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT
+                        && string.Equals(ResolveRetrofitActionTag(i.Id), entry.ActionBtnTag, StringComparison.OrdinalIgnoreCase));
+                    string rtrName = matchRtr?.GetDisplayName(snap.WeatherSite.SiteAccessMode) ?? "Turbine Retrofit";
+                    double capex = matchRtr?.CapexUsd ?? 0.0;
+                    ActiveProjectRows.Add(new(
+                        "QUEUED", rtrName, target,
+                        "Order Queued (Awaiting Next Tick)", 2.0, capex > 0.0 ? $"${capex:N0}" : "Pending",
+                        false, "QUEUED", queuedEta,
+                        AmberBrush, AmberBadgeBgBrush, AmberBrush));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static bool IsPendingConstructionState(ActionButtonLifecycleState state) =>
+        state is ActionButtonLifecycleState.QUEUED_PAUSED or ActionButtonLifecycleState.EXECUTING;
+
+    private static string ResolveUpgradeMutexKey(UpgradeCatalogItem item) =>
+        ActionButtonCatalog.Resolve(
+            CommandType.ORDER_PLANT_UPGRADE,
+            item.Scope,
+            new Dictionary<string, string> { ["upgradeId"] = item.Id }).MutexGroupKey;
+
+    private static string ResolveRetrofitActionTag(string retrofitId) =>
+        ActionButtonCatalog.Resolve(
+            CommandType.ORDER_TURBINE_RETROFIT,
+            "TUR-001",
+            new Dictionary<string, string> { ["retrofitId"] = retrofitId }).ActionBtnTag;
+
+    public static bool HasPendingUpgrade(IReadOnlyList<TrackedActionButtonEntry>? pendingActions, UpgradeCatalogItem item)
+    {
+        if (pendingActions is null || pendingActions.Count == 0) return false;
+        string expectedMutex = ResolveUpgradeMutexKey(item);
+        for (int i = 0; i < pendingActions.Count; i++)
+        {
+            var p = pendingActions[i];
+            if (p.CommandType == CommandType.ORDER_PLANT_UPGRADE
+                && IsPendingConstructionState(p.State)
+                && string.Equals(p.MutexGroupKey, expectedMutex, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static bool HasPendingSubstation(IReadOnlyList<TrackedActionButtonEntry>? pendingActions) =>
+        pendingActions is not null && pendingActions.Any(static p =>
+            p.CommandType == CommandType.ORDER_SUBSTATION_UPGRADE && IsPendingConstructionState(p.State));
+
+    public static bool HasPendingBess(IReadOnlyList<TrackedActionButtonEntry>? pendingActions) =>
+        pendingActions is not null && pendingActions.Any(static p =>
+            p.CommandType is CommandType.ORDER_NEW_BESS_RACK or CommandType.EXPAND_BESS_BLOCK && IsPendingConstructionState(p.State));
+
+    public static bool HasPendingTurbineBuild(IReadOnlyList<TrackedActionButtonEntry>? pendingActions) =>
+        pendingActions is not null && pendingActions.Any(static p =>
+            p.CommandType is CommandType.ORDER_NEW_TURBINE or CommandType.ORDER_TURBINE_REPOWER && IsPendingConstructionState(p.State));
+
+    public static bool HasPendingCrewHire(IReadOnlyList<TrackedActionButtonEntry>? pendingActions) =>
+        pendingActions is not null && pendingActions.Any(static p =>
+            p.CommandType == CommandType.HIRE_PLANT_CREW && IsPendingConstructionState(p.State));
+
+    public static bool HasPendingRetrofit(IReadOnlyList<TrackedActionButtonEntry>? pendingActions, string retrofitId)
+    {
+        if (pendingActions is null || pendingActions.Count == 0) return false;
+        string expectedTag = ResolveRetrofitActionTag(retrofitId);
+        return pendingActions.Any(p =>
+            p.CommandType == CommandType.ORDER_TURBINE_RETROFIT
+            && IsPendingConstructionState(p.State)
+            && string.Equals(p.ActionBtnTag, expectedTag, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static bool HasPendingRetrofitForUnit(IReadOnlyList<TrackedActionButtonEntry>? pendingActions, string turbineId, string retrofitId)
+    {
+        if (pendingActions is null || pendingActions.Count == 0) return false;
+        string expectedTag = ResolveRetrofitActionTag(retrofitId);
+        return pendingActions.Any(p =>
+            p.CommandType == CommandType.ORDER_TURBINE_RETROFIT
+            && IsPendingConstructionState(p.State)
+            && string.Equals(p.ActionBtnTag, expectedTag, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(p.TargetEntityId, turbineId, StringComparison.OrdinalIgnoreCase));
     }
 
     public static bool IsTurbineEligibleForRetrofit(
         TurbineUnitState turbine,
         UpgradeCatalogItem item,
         ScadaSnapshot snap,
-        LoadedMapBundle bundle)
+        LoadedMapBundle bundle,
+        IReadOnlyList<TrackedActionButtonEntry>? pendingActions = null)
     {
         if (turbine.HasRetrofit(item.Id)) return false;
         bundle.TurbineModels.TryGetValue(turbine.ModelId, out var model);
         if (UpgradeCatalog.IsFactoryEquippedOnUnit(turbine, model, item)) return false;
         if (UpgradeCatalog.IsRetrofitNotApplicableToUnit(turbine, item, snap.WeatherSite.SiteAccessMode)) return false;
+        if (HasPendingRetrofitForUnit(pendingActions, turbine.TurbineId, item.Id)) return false;
         var orders = snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
         bool busy = orders.Any(w =>
             string.Equals(w.TargetEntityId, turbine.TurbineId, StringComparison.OrdinalIgnoreCase)
@@ -860,7 +1035,8 @@ public sealed partial class FarmExpansionViewModel
     public static CatalogReadinessStatus EvaluateItemStatus(
         UpgradeCatalogItem item,
         ScadaSnapshot snap,
-        LoadedMapBundle bundle)
+        LoadedMapBundle bundle,
+        IReadOnlyList<TrackedActionButtonEntry>? pendingActions = null)
     {
         var plant = snap.PlantBessGrid;
         var work = snap.WorkEmergency;
@@ -880,6 +1056,8 @@ public sealed partial class FarmExpansionViewModel
                 return new("INSTALLED", "Tier 4 (MAX)", TealBrush, TealBadgeBgBrush, TealBrush, false, "Substation is already at maximum Tier 4.");
             if (work.ActiveSubstationUpgrade is not null)
                 return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction already in progress.");
+            if (HasPendingSubstation(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction order queued for next simulation tick.");
             double cost = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(tier + 1, map);
             if (plant.CashBalanceUsd < cost)
                 return new("LOW_CASH", $"Need ${cost:N0}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
@@ -898,6 +1076,8 @@ public sealed partial class FarmExpansionViewModel
                 return new("LOCKED", $"Requires T{next.RequiredSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Upgrade Substation Tier first.");
             if (work.ActiveBessConstructionProject is not null)
                 return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 BESS rack project runs at a time.");
+            if (HasPendingBess(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "BESS rack construction order queued for next simulation tick.");
             if (plant.CashBalanceUsd < nextCapex)
                 return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
             return new("READY", $"Ready ({next.RackId})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
@@ -914,6 +1094,8 @@ public sealed partial class FarmExpansionViewModel
                 return new("LOCKED", $"Requires T{Math.Max(1, tier + 1)}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Upgrade Substation Tier first.");
             if (work.ActiveConstructionProject is not null)
                 return new("ACTIVE", "Pad Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
+            if (HasPendingTurbineBuild(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine build/repower order queued for next simulation tick.");
             return new("READY", $"Ready (Pad #{nextPad.PadIndex})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
@@ -923,6 +1105,8 @@ public sealed partial class FarmExpansionViewModel
                 return new("LOCKED", "No Turbines", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "Commission at least one turbine first.");
             if (work.ActiveConstructionProject is not null)
                 return new("ACTIVE", "Build Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
+            if (HasPendingTurbineBuild(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine build/repower order queued for next simulation tick.");
             return new("READY", $"{turbines.Count} Eligible", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
@@ -935,6 +1119,8 @@ public sealed partial class FarmExpansionViewModel
                 .Count(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid);
             if (activeCrews >= maxCrews)
                 return new("INSTALLED", $"Cap ({activeCrews}/{maxCrews})", TealBrush, TealBadgeBgBrush, TealBrush, false, "Tier crew cap reached.");
+            if (HasPendingCrewHire(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Crew hire order queued for next simulation tick.");
             if (plant.CashBalanceUsd < item.CapexUsd)
                 return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
             return new("READY", $"Slots {activeCrews}/{maxCrews}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
@@ -946,7 +1132,7 @@ public sealed partial class FarmExpansionViewModel
                 return new("LOCKED", "No Turbines", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "Commission a turbine first.");
             if (tier < item.MinSubstationTier)
                 return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
-            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, item, snap, bundle));
+            int elig = turbines.Count(t => IsTurbineEligibleForRetrofit(t, item, snap, bundle, pendingActions));
             int cov = turbines.Count(t =>
             {
                 bundle.TurbineModels.TryGetValue(t.ModelId, out var m);
@@ -954,6 +1140,8 @@ public sealed partial class FarmExpansionViewModel
             });
             if (elig == 0)
             {
+                if (HasPendingRetrofit(pendingActions, item.Id))
+                    return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Retrofit order queued for next simulation tick.");
                 return cov > 0
                     ? new("INSTALLED", $"Covered ({cov}/{turbines.Count})", TealBrush, TealBadgeBgBrush, TealBrush, false, "All eligible idle turbines are already equipped.")
                     : new("LOCKED", "OEM / Busy", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "No eligible idle units available.");
@@ -968,6 +1156,8 @@ public sealed partial class FarmExpansionViewModel
             return new("INSTALLED", "Installed", TealBrush, TealBadgeBgBrush, TealBrush, false, "Already installed and active.");
         if (work.SafeActivePlantUpgrades.Any(p => string.Equals(p.UpgradeId, item.Id, StringComparison.OrdinalIgnoreCase)))
             return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction currently in progress.");
+        if (HasPendingUpgrade(pendingActions, item))
+            return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction order queued for next simulation tick.");
         if (tier < item.MinSubstationTier)
             return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
         if (item.RequiresBess && plant.SafeSubstationTelemetry.SafeRacks.Count < 1)

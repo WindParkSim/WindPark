@@ -524,6 +524,90 @@ public sealed class Bl100ConstructionUiTests
         });
     }
 
+    [Fact]
+    public async Task QueuedConstructionOrder_ImmediatelyMarksProjectQueued_BlocksDuplicateOrder_AndReconcilesOnNextTick()
+    {
+        await using var nvSession = CreateSession("nevada-mojave-desert");
+        nvSession.SetPaused(true);
+
+        var hubVm = new FarmExpansionViewModel(nvSession);
+        hubVm.SelectTabCommand.Execute("SUBSTATION");
+        Assert.True(hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_ATS_001").CanOrder);
+
+        // 1. Order BUILD_ATS_001 while paused (no tick has elapsed yet).
+        var walkthrough = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_ATS_001");
+        Assert.Equal(2, walkthrough.Step);
+        walkthrough.NextCommand.Execute(null);
+        Assert.Equal(3, walkthrough.Step);
+        Assert.True(walkthrough.TrySubmitProject());
+
+        // Immediately locked in walkthrough (no duplicate submission allowed).
+        Assert.False(walkthrough.CanAdvance);
+        Assert.False(walkthrough.TrySubmitProject());
+
+        // Immediately reflected on Construction Hub cards & Active Projects tab.
+        hubVm.RefreshFromSnapshot(nvSession.CurrentSnapshot);
+        var atsCard = hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_ATS_001");
+        Assert.False(atsCard.CanOrder);
+        Assert.Equal("◐ QUEUED", atsCard.StatusBadge);
+        Assert.Equal("Queued", atsCard.ButtonLabel);
+        Assert.Contains(hubVm.ActiveProjectRows, r => r.WorkOrderId == "QUEUED" && r.GateBadge == "QUEUED" && r.Title.Contains("Transfer Switch", StringComparison.OrdinalIgnoreCase));
+
+        // Opening a brand-new walkthrough before the next tick also sees BUILD_ATS_001 as Queued / non-orderable.
+        var freshWalkthrough = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_ATS_001");
+        Assert.False(freshWalkthrough.BuildReadyOnly);
+        Assert.NotNull(freshWalkthrough.SelectedRow);
+        Assert.False(freshWalkthrough.SelectedRow!.CanOrder);
+        Assert.Equal("Queued", freshWalkthrough.SelectedRow.StatusLabel);
+        Assert.False(freshWalkthrough.CanAdvance);
+
+        // 2. Order SUB-TIER-UPG directly from hubVm while paused -> immediately queued & disabled.
+        var subUpg = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "SUB-TIER-UPG");
+        subUpg.NextCommand.Execute(null);
+        Assert.True(subUpg.TrySubmitProject());
+        hubVm.RefreshFromSnapshot(nvSession.CurrentSnapshot);
+        Assert.False(hubVm.PrimaryTabActionEnabled);
+        Assert.Contains("Queued", hubVm.PrimaryTabActionLabel, StringComparison.OrdinalIgnoreCase);
+
+        // 3. Step simulation by 1 tick with engine-authoritative active projects -> QUEUED placeholders clear cleanly with zero duplicates.
+        var steppedSnap = await nvSession.StepOnceAsync();
+        var nextSnap = steppedSnap with
+        {
+            WorkEmergency = steppedSnap.WorkEmergency with
+            {
+                ActivePlantUpgrades =
+                [
+                    new PlantUpgradeProjectRecord(
+                        ProjectId: "UPGRD-BLD-ATS",
+                        UpgradeId: "BUILD_ATS_001",
+                        DisplayName: "Automatic Transfer Switch (ATS-001)",
+                        Category: "SUBSTATION",
+                        TargetScope: "ATS-001",
+                        CapexUsd: 38_000.0,
+                        TicksRemaining: 240,
+                        TotalTicks: 240,
+                        LotoGateKind: UpgradeLotoGateKind.NONE,
+                        GateBlockedReason: null)
+                ],
+                ActiveSubstationUpgrade = new SubstationUpgradeProjectRecord(
+                    UpgradeId: "SUB-UPG-T3",
+                    TargetTier: 3,
+                    CapexUsd: 500_000.0,
+                    TicksRemaining: 720,
+                    RequiresFullSubstationLoto: true,
+                    GateBlockedReason: null)
+            }
+        };
+        hubVm.RefreshFromSnapshot(nextSnap);
+        Assert.DoesNotContain(hubVm.ActiveProjectRows, r => r.WorkOrderId == "QUEUED");
+        atsCard = hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_ATS_001");
+        Assert.False(atsCard.CanOrder);
+        Assert.Equal("◐ BUILDING", atsCard.StatusBadge);
+        Assert.Equal("In Progress", atsCard.ButtonLabel);
+        Assert.Single(hubVm.ActiveProjectRows, r => r.Target == "ATS-001");
+        Assert.Single(hubVm.ActiveProjectRows, r => r.Target == "SUB-001");
+    }
+
     private static string LocateRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

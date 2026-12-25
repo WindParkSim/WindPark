@@ -8,6 +8,7 @@ using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
+using WindPark.UI.Helpers;
 
 namespace WindPark.UI.ViewModels;
 
@@ -370,7 +371,8 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             {
                 if (!item.IsApplicableToMap(access)) continue;
                 if (_categoryFilter != "ALL" && !string.Equals(item.Category.ToString(), _categoryFilter, StringComparison.OrdinalIgnoreCase)) continue;
-                var st = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle);
+                var pending = _session.ActionButtons.GetActiveEntries();
+                var st = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle, pending);
                 if (_buildReadyOnly && !st.CanOrder) continue;
 
                 string displayName = item.GetDisplayName(access);
@@ -514,23 +516,25 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         else if (item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT)
         {
             var access = _snap.WeatherSite.SiteAccessMode;
-            var orders = _snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
+            var pending = _session.ActionButtons.GetActiveEntries();
             foreach (var t in turbines)
             {
                 _bundle.TurbineModels.TryGetValue(t.ModelId, out var model);
                 bool already = t.HasRetrofit(item.Id);
                 bool oem = UpgradeCatalog.IsFactoryEquippedOnUnit(t, model, item);
                 bool na = UpgradeCatalog.IsRetrofitNotApplicableToUnit(t, item, access);
+                var orders = _snap.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>();
                 bool busy = orders.Any(w =>
                     string.Equals(w.TargetEntityId, t.TurbineId, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(w.TemplateId, "ec-turbine-oem-retrofit", StringComparison.OrdinalIgnoreCase)
                     && !w.IsMasterWorkOrder
                     && w.Status is not WorkOrderStatus.COMPLETED and not WorkOrderStatus.CANCELLED and not WorkOrderStatus.ABORTED_FAILED);
-                bool elig = !already && !oem && !na && !busy;
+                bool queued = FarmExpansionViewModel.HasPendingRetrofitForUnit(pending, t.TurbineId, item.Id);
+                bool elig = !already && !oem && !na && !busy && !queued;
 
-                string tag = already ? "Installed" : (oem ? "OEM Stock" : (busy ? "Busy" : (elig ? $"${item.CapexUsd:N0}" : "N/A")));
-                Brush fg = already ? TealBrush : (oem || elig ? SkyBrush : (busy ? AmberBrush : LotoFg));
-                Brush bg = already ? TealBg : (oem || elig ? SkyBg : (busy ? AmberBg : LotoBg));
+                string tag = already ? "Installed" : (oem ? "OEM Stock" : (queued ? "Queued" : (busy ? "Busy" : (elig ? $"${item.CapexUsd:N0}" : "N/A"))));
+                Brush fg = already ? TealBrush : (oem || elig ? SkyBrush : ((busy || queued) ? AmberBrush : LotoFg));
+                Brush bg = already ? TealBg : (oem || elig ? SkyBg : ((busy || queued) ? AmberBg : LotoBg));
 
                 RetrofitUnits.Add(new WalkthroughUnitChoiceViewModel
                 {
@@ -567,14 +571,15 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         string? block = null;
         double requiredCapex = FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
 
-        if (Step == 1)
+        if (!SelectedRow.CanOrder)
         {
-            if (!SelectedRow.CanOrder)
-            {
-                block = string.IsNullOrWhiteSpace(SelectedRow.Reason)
-                    ? "Selected item cannot be ordered right now (view-only inspection)."
-                    : SelectedRow.Reason;
-            }
+            block = string.IsNullOrWhiteSpace(SelectedRow.Reason)
+                ? "Selected item cannot be ordered right now (view-only inspection)."
+                : SelectedRow.Reason;
+        }
+        else if (Step == 1)
+        {
+            // SelectedRow.CanOrder already validated.
         }
         else if (item.ScopeKind == UpgradeScopeKind.NEW_PAD)
         {
@@ -827,10 +832,52 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                 payload);
         }
 
-        var res = _session.SubmitCommand(cmd);
+        var res = _session.SubmitAction(cmd);
         SubmitResultMessage = res.IsValid
             ? $"Project funded: {SelectedRow.DisplayName}."
             : $"Project rejected: {res.RejectionReason}";
+        if (res.IsValid)
+        {
+            var queuedStatus = FarmExpansionViewModel.EvaluateItemStatus(item, _snap, _bundle, _session.ActionButtons.GetActiveEntries());
+            var refreshedRow = new CatalogRowViewModel
+            {
+                Item = SelectedRow.Item,
+                Code = SelectedRow.Code,
+                DisplayName = SelectedRow.DisplayName,
+                Scope = SelectedRow.Scope,
+                CapexDisplay = SelectedRow.CapexDisplay,
+                DurationLabel = SelectedRow.DurationLabel,
+                StatusLabel = queuedStatus.Label,
+                StatusFg = queuedStatus.BadgeFg,
+                StatusBg = queuedStatus.BadgeBg,
+                StatusBorder = queuedStatus.BadgeBorder,
+                CanOrder = queuedStatus.CanOrder,
+                Reason = queuedStatus.Reason
+            };
+            _rebuildingRows = true;
+            try
+            {
+                int idx = Step1Rows.IndexOf(SelectedRow);
+                if (idx >= 0)
+                {
+                    if (_buildReadyOnly && !refreshedRow.CanOrder)
+                    {
+                        Step1Rows.RemoveAt(idx);
+                    }
+                    else
+                    {
+                        Step1Rows[idx] = refreshedRow;
+                    }
+                }
+                _selectedRow = refreshedRow;
+            }
+            finally
+            {
+                _rebuildingRows = false;
+            }
+            OnPropertyChanged(nameof(SelectedRow));
+            EvaluateStepAndRefreshTicket();
+        }
         return res.IsValid;
     }
 
