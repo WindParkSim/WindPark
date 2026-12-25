@@ -688,6 +688,132 @@ public sealed class ScadaAudioTests
     }
 
     [Fact]
+    public void SynthesizedWavDurations_AreShorterThanRepeatIntervals_AndCoveredByPlaybackGuards()
+    {
+        const int ChannelAPlayingWindowMs = 1550;
+
+        foreach (var def in ScadaAudioCatalog.All)
+        {
+            byte[] wav = ScadaPcmToneSynthesizer.SynthesizeWavBytes(def.SoundId);
+            Assert.True(wav.Length > 44, $"{def.SoundId} synthesized empty WAV.");
+            double durationMs = ((wav.Length - 44) / 2.0) / ScadaPcmToneSynthesizer.SampleRateHz * 1000.0;
+
+            if (def.RepeatsWhenActive)
+            {
+                Assert.True(
+                    def.RepeatIntervalMs >= durationMs - 1.0,
+                    $"{def.SoundId} repeat interval ({def.RepeatIntervalMs} ms) is shorter than its clip duration ({durationMs:F1} ms).");
+
+                int resumeGuardMs = Math.Max(ChannelAPlayingWindowMs, def.RepeatIntervalMs);
+                Assert.True(
+                    resumeGuardMs >= durationMs - 1.0,
+                    $"{def.SoundId} resume guard ({resumeGuardMs} ms) is shorter than its clip duration ({durationMs:F1} ms).");
+
+                if (def.SoundId is not ScadaAudioSoundId.GENERAL_EVACUATION_ALARM and not ScadaAudioSoundId.FIRE_EMERGENCY)
+                {
+                    Assert.True(
+                        durationMs <= ChannelAPlayingWindowMs,
+                        $"{def.SoundId} clip duration ({durationMs:F1} ms) exceeds ChannelAPlayingWindowMs ({ChannelAPlayingWindowMs} ms).");
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED", ScadaAudioSoundId.GENERAL_EVACUATION_ALARM, 11, true)]
+    [InlineData("SEC-902", AlarmSeverity.EMERGENCY, "SECURITY_ARMED_INTRUDER_LOCKDOWN", ScadaAudioSoundId.LOCKDOWN_ARMED_THREAT, 10, true)]
+    [InlineData("FIRE-901", AlarmSeverity.EMERGENCY, "TURBINE_NACELLE_FIRE", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("FIRE-902", AlarmSeverity.EMERGENCY, "EMERGENCY_STOP_NACELLE_FIRE", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("FIRE-904", AlarmSeverity.EMERGENCY, "WILDFIRE_ALERT", ScadaAudioSoundId.FIRE_EMERGENCY, 9, true)]
+    [InlineData("EMS-910", AlarmSeverity.EMERGENCY, "LOTO_BREACH_EMERGENCY", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
+    [InlineData("EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT", ScadaAudioSoundId.EMS_LIFE_SAFETY, 9, true)]
+    [InlineData("GRID-401", AlarmSeverity.CRITICAL, "GRID_POI_BLACKOUT_DEBUG", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
+    [InlineData("ELEC-402", AlarmSeverity.CRITICAL, "TURBINE_GROUND_FAULT_TRIP", ScadaAudioSoundId.HV_BREAKER_TRIP, 8, true)]
+    [InlineData("SEC-408", AlarmSeverity.CRITICAL, "TURBINE_DOOR_FORCED_TAMPER", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
+    [InlineData("CYB-402", AlarmSeverity.CRITICAL, "SUBSTATION_OT_CYBER_INTRUSION", ScadaAudioSoundId.SECURITY_INTRUSION, 8, true)]
+    [InlineData("WX-403", AlarmSeverity.CRITICAL, "EXTREME_FLOODING_ALERT", ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY, 7, true)]
+    [InlineData("GEAR-401", AlarmSeverity.CRITICAL, "GEARBOX_FAILURE", ScadaAudioSoundId.CRITICAL_ALARM, 7, true)]
+    [InlineData("ROTOR-501", AlarmSeverity.CRITICAL, "ROTOR_OVERSPEED", ScadaAudioSoundId.CRITICAL_ALARM, 7, true)]
+    [InlineData("BRAKE-201", AlarmSeverity.WARNING, "TURBINE_EMERGENCY_STOP", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-101", AlarmSeverity.WARNING, "PLANT_EMERGENCY_TURBINES_PARKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-102", AlarmSeverity.INFO, "PLANT_EMERGENCY_BESS_IDLE", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-103", AlarmSeverity.WARNING, "PLANT_EMERGENCY_ELECTRICAL_ISOLATED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("EMERG-104", AlarmSeverity.INFO, "PLANT_EMERGENCY_FLEET_NORMALIZED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-105", AlarmSeverity.INFO, "PLANT_EMERGENCY_SAFETY_INSPECTION_REQUIRED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-201", AlarmSeverity.INFO, "PLANT_EMERGENCY_RESET_BLOCKED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("EMERG-203", AlarmSeverity.INFO, "PLANT_EMERGENCY_COMMAND_BLOCKED", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    [InlineData("LOCK-201", AlarmSeverity.WARNING, "LOCKOUT_BLOCKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("LOTO-200", AlarmSeverity.WARNING, "LOTO_BLOCKED", ScadaAudioSoundId.WARNING_ALARM, 5, false)]
+    [InlineData("MAINT-105", AlarmSeverity.INFO, "EMERGENCY_LOCKOUT_READY_FOR_SYS_ARM", ScadaAudioSoundId.INFO_ADVISORY, 3, false)]
+    public void AlarmClassifier_TheoryMatrix_EnforcesPriorityAndRepeatContracts_AcrossAllAlarmFamilies(
+        string alarmCode,
+        AlarmSeverity severity,
+        string eventType,
+        ScadaAudioSoundId expectedSound,
+        int expectedPriority,
+        bool expectedRepeats)
+    {
+        var cls = ScadaAlarmAudioClassifier.Classify(MakeAlarm($"ev-{alarmCode}", alarmCode, severity, eventType));
+        Assert.Equal(expectedSound, cls.SoundId);
+        Assert.Equal(expectedPriority, cls.Priority);
+        Assert.Equal(expectedRepeats, cls.RepeatsWhenActive);
+    }
+
+    [Fact]
+    public void EmergencyPreemption_PlantEmergencyPreemptsUnitEmergency_AndStepsDownCleanlyOnAck()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 19, 20, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]);
+
+            // 1. Unit emergency (P9) sounds first.
+            var emerg401 = MakeAlarm("emerg-401-t1", "EMERG-401", AlarmSeverity.CRITICAL, "TURBINE_EMERGENCY_STOP_LOCKOUT");
+            svc.ProcessSnapshotAlarms([emerg401]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("ems_life_safety.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 2. Plant emergency (P11) arrives 200 ms later -> preempts immediately!
+            now = now.AddMilliseconds(200);
+            var emerg400 = MakeAlarm("emerg-400-t1", "EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED");
+            svc.ProcessSnapshotAlarms([emerg400, emerg401]);
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 3. Acknowledge EMERG-400 -> steps down cleanly to remaining P9 EMERG-401 horn!
+            now = now.AddSeconds(1);
+            svc.NotifyAlarmsAcknowledged([emerg400.EventId]);
+            svc.ProcessSnapshotAlarms([emerg401]);
+            Assert.True(svc.HasActiveUnsilencedHorn);
+            Assert.Contains("Life Safety", svc.ActiveHornDisplayName, StringComparison.OrdinalIgnoreCase);
+
+            now = now.AddSeconds(4);
+            svc.EvaluateRepeatingCadence();
+            var channelAPlays = backend.Plays.Where(p => p.Slot == ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR).ToList();
+            Assert.Equal(3, channelAPlays.Count);
+            Assert.EndsWith("ems_life_safety.wav", channelAPlays[^1].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // 4. Acknowledge EMERG-401 -> silences completely.
+            svc.NotifyAlarmsAcknowledged([emerg401.EventId]);
+            svc.ProcessSnapshotAlarms([]);
+            Assert.False(svc.HasActiveUnsilencedHorn);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void StartMuted_SetsSessionMasterVolumeZeroWithoutOverwritingPersistedSettings_AndSilencesAllChannels()
     {
         string root = CreateTempDir();
