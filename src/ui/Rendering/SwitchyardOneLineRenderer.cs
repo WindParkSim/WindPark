@@ -422,7 +422,7 @@ public sealed class SwitchyardOneLineRenderer
             AddLedDot(canvas, 674, 163, "GEN-001", genCp);
             AddText(canvas, 754, 158, $"GEN-001 ({plant.DieselFuelReservePct:F0}%)", 12, TextPrimary, bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
             string genModeText = plant.DieselSpoolUpTicksRemaining > 0
-                ? $"SPOOL ({plant.DieselSpoolUpTicksRemaining}t)"
+                ? "SYNCHRONIZING"
                 : plant.DieselOperatingMode.ToString().Replace('_', '/');
             AddText(canvas, 747, 179, genModeText, 12, TextMuted, bold: false, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);
             AddText(canvas, 747, 198, $"{plant.DieselStarterBatteryVoltageV:F1} V | {(genOutLive ? "480 V" : "0 V")}", 12, dslFlow ? Amber : (genOutLive ? Teal : TextMuted), bold: true, mono: true, centerX: true, clickable: true, assetId: "GEN-001", onSelectAsset: onSelectAsset);

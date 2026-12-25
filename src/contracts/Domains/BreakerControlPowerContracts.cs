@@ -47,7 +47,7 @@ public static class BreakerControlPowerEvaluator
                 : new(BreakerControlPowerState.UNPOWERED, "UPS-001-OUT-V", "UPS-001-PLC", "0.0 V DC",
                     !plant.IsUpsBuilt ? "UPS-001 is not built."
                         : (plant.UpsOperatingMode == AuxUnitOperatingMode.IDLE_OFF ? "UPS-001 is in Idle / Off."
-                            : (plant.UpsEnergizeTicksRemaining > 0 ? "UPS-001 output stabilizing (1 tick)."
+                            : (plant.UpsEnergizeTicksRemaining > 0 ? "UPS-001 inverter output stabilizing."
                                 : "UPS-001 battery depleted (0%).")));
         }
 
@@ -64,8 +64,8 @@ public static class BreakerControlPowerEvaluator
                 ? new(BreakerControlPowerState.ENERGIZED, "GEN-001-OUT-V", "GEN-001-RTU-AUX", $"{Math.Max(480.0, plant.DieselOutputVoltageV):F0} V AC", "Verified 480 V AC generator output.")
                 : new(BreakerControlPowerState.UNPOWERED, "GEN-001-OUT-V", "GEN-001-RTU-AUX", "0 V AC",
                     !plant.IsDieselBuilt ? "GEN-001 is not built."
-                        : (plant.DieselSpoolUpTicksRemaining > 0 ? $"GEN-001 spooling up ({plant.DieselSpoolUpTicksRemaining} tick(s) remaining)."
-                            : "Switch GEN-001 to Start / Run to energize 480 V AC output."));
+                        : (plant.DieselSpoolUpTicksRemaining > 0 ? "GEN-001 cranking and synchronizing."
+                            : "GEN-001 output voltage is 0 V AC."));
         }
 
         if (string.Equals(id, "BES-001", StringComparison.OrdinalIgnoreCase))
@@ -112,7 +112,7 @@ public static class BreakerControlPowerEvaluator
             bool inputLive = HasAnyLiveAtsInput(plant);
             return inputLive
                 ? new(BreakerControlPowerState.ENERGIZED, "ATS-001-BUS-V", "ATS-001-PLC", "INPUT LIVE", "Upstream source is feeding ATS-001 terminals.")
-                : new(BreakerControlPowerState.UNPOWERED, "ATS-001-BUS-V", "ATS-001-PLC", "0 V", "No live upstream source feeding ATS-001 (close UPS-001, GEN-001, BES-001/BES-AUX, or SUB-001).");
+                : new(BreakerControlPowerState.UNPOWERED, "ATS-001-BUS-V", "ATS-001-PLC", "0 V", "No live upstream source feeding ATS-001.");
         }
 
         // SUB-001, FDR-001..FDR-008, and all other downstream breakers strictly verify ATS-001-BUS-V (zero 0 V stopgap).
@@ -126,8 +126,8 @@ public static class BreakerControlPowerEvaluator
             ? new(BreakerControlPowerState.ENERGIZED, "ATS-001-BUS-V", "ATS-001-PLC", $"{plant.AtsBusVoltageV:F0} V", $"Verified via ATS-001 ({plant.AuxBusSource}).")
             : new(BreakerControlPowerState.UNPOWERED, "ATS-001-BUS-V", "ATS-001-PLC", "0 V",
                 !plant.IsAtsBuilt
-                    ? "ATS-001 must be built to supply downstream breaker control power."
-                    : "ATS-001 auxiliary bus is unpowered (0 V). Energize UPS-001 or GEN-001 and close ATS-001 first.");
+                    ? "ATS-001 is not built (0 V control power)."
+                    : "ATS-001 auxiliary bus is unpowered (0 V).");
     }
 
     public static bool HasAnyLiveAtsInput(PlantBessGridState plant)

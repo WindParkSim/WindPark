@@ -635,14 +635,21 @@ public sealed class Bl100ConstructionUiTests
 
         hubVm.RefreshFromSnapshot(nvSession.CurrentSnapshot);
         Assert.Equal(Visibility.Collapsed, hubVm.EmptyActiveProjectsVisibility);
-        Assert.Contains(hubVm.ActiveProjectRows, r =>
+        var queuedUpsRow = hubVm.ActiveProjectRows.Single(r =>
             r.WorkOrderId == "QUEUED" && r.GateBadge == "QUEUED" && r.Title.Contains("UPS", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("Job queued", queuedUpsRow.PhaseDisplay);
+        Assert.Equal("Job queued", queuedUpsRow.GateSubline);
+        Assert.DoesNotContain("tick", queuedUpsRow.PhaseDisplay, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("tick", queuedUpsRow.GateSubline, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("simulation", queuedUpsRow.GateSubline, StringComparison.OrdinalIgnoreCase);
 
         hubVm.SelectTabCommand.Execute("SUBSTATION");
         var upsCard = hubVm.CurrentSystemCards.Single(c => c.UpgradeId == "BUILD_UPS_001");
         Assert.False(upsCard.CanOrder);
         Assert.Equal("◐ QUEUED", upsCard.StatusBadge);
         Assert.Equal("Queued", upsCard.ButtonLabel);
+        Assert.DoesNotContain("tick", upsCard.ButtonToolTip, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("simulation", upsCard.ButtonToolTip, StringComparison.OrdinalIgnoreCase);
 
         var freshUps = new NewProjectWalkthroughViewModel(nvSession, hubVm.MapBundle, initialUpgradeId: "BUILD_UPS_001");
         Assert.False(freshUps.BuildReadyOnly);

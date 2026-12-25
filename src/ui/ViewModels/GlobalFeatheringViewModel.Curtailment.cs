@@ -140,7 +140,7 @@ public sealed partial class GlobalFeatheringViewModel
             string pendingNote = EconomicCurtailmentEnabled
                 ? $"PENDING → Economic Curtailment ENABLED (Floor ${EconomicCurtailmentFloorUsdPerMwh:F0}/MWh)"
                 : "PENDING → Economic Curtailment DISABLED";
-            CurtailmentSummary = $"{pendingNote}  •  Reconciling on next tick...";
+            CurtailmentSummary = $"{pendingNote}  •  Queued";
             CurtailmentSummaryBrush = PolicyWarningBrush;
             StatusMessage = $"Economic Curtailment rule queued ({(EconomicCurtailmentEnabled ? $"ON <= ${EconomicCurtailmentFloorUsdPerMwh:F0}/MWh" : "OFF")}).";
         }
@@ -182,11 +182,11 @@ public sealed partial class GlobalFeatheringViewModel
             string pendingNote = clear
                 ? "PENDING → Clearing Manual POI Export Cap"
                 : $"PENDING → Manual POI Export Cap {payloadValue} MW";
-            CurtailmentSummary = $"{pendingNote}  •  Reconciling on next tick...";
+            CurtailmentSummary = $"{pendingNote}  •  Queued";
             CurtailmentSummaryBrush = PolicyWarningBrush;
             StatusMessage = clear
-                ? "Manual POI Export Cap cleared (reconciles on next tick)."
-                : $"Manual POI Export Cap set to {payloadValue} MW (reconciles on next tick).";
+                ? "Manual POI Export Cap clear queued."
+                : $"Manual POI Export Cap queued ({payloadValue} MW).";
         }
         else
         {

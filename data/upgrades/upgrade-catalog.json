@@ -348,7 +348,7 @@
       "effect": "Constructs the Station Emergency UPS (UPS-001) at 42% initial charge, handed over with breaker OPEN, LOTO ON, and in Idle / Off mode for safe greenfield energization.",
       "perks": [
         "Black-start 125 V DC control power source for ATS-001",
-        "Instant 0-tick blackout ride-through once commissioned in Auto / Standby",
+        "Instant blackout ride-through once commissioned in Auto / Standby",
         "Registers UPS-001-PLC and 4 dedicated single-value OT sensors"
       ]
     },

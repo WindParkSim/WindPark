@@ -249,7 +249,7 @@ public sealed partial class BessGridControlViewModel
                 : (!plant.IsDieselBuilt ? "GEN-001 is not built."
                     : (genAsset?.LotoLocked == true ? "GEN-001 is in Electrical LOTO."
                         : (genAsset is { BreakerClosed: false } ? "GEN-001 breaker is OPEN."
-                            : (plant.DieselSpoolUpTicksRemaining > 0 ? $"GEN-001 spooling up ({plant.DieselSpoolUpTicksRemaining} tick(s) remaining)."
+                            : (plant.DieselSpoolUpTicksRemaining > 0 ? "GEN-001 cranking and synchronizing."
                                 : (plant.DieselFuelReservePct <= 0.5 ? "GEN-001 fuel tank is empty (0.0%)."
                                     : (plant.DieselFailedToStartLocked ? "GEN-001 start lockout active."
                                         : "GEN-001 output voltage is 0 V AC (not running).")))))));
@@ -302,7 +302,7 @@ public sealed partial class BessGridControlViewModel
             ? "TIER 0 (NO SUBSTATION)"
             : (plant.UtilityBlackoutActive ? "138kV UTILITY BLACKOUT" : "138kV UTILITY ONLINE");
         string auxText = dieselSpoolingUp
-            ? "TRANSFERRING → BACKUP_DIESEL_GENERATOR (SPOOLING UP)"
+            ? "TRANSFERRING TO BACKUP DIESEL (SYNCHRONIZING)"
             : (_pendingAuxLabel is not null
                 ? $"TRANSFERRING → {_pendingAuxLabel}"
                 : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString()));
@@ -477,7 +477,7 @@ public sealed partial class BessGridControlViewModel
             bool genWarn = !gen.LotoLocked && (plant.DieselFuelReservePct <= 5.0 || plant.DieselStarterBatteryVoltageV < DispatchPricingPolicy.DieselStarterBatteryMinCrankV || plant.DieselFailedToStartLocked);
             HeroGenValue = gen.LotoLocked
                 ? "LOTO"
-                : (genRunning ? "RUN 480 V" : (plant.DieselSpoolUpTicksRemaining > 0 ? $"SPOOL {plant.DieselSpoolUpTicksRemaining}t" : $"STBY {plant.DieselFuelReservePct:F0}%"));
+                : (genRunning ? "RUN 480 V" : (plant.DieselSpoolUpTicksRemaining > 0 ? "SYNCH" : $"STBY {plant.DieselFuelReservePct:F0}%"));
             HeroGenSub = $"Batt {plant.DieselStarterBatteryVoltageV:F1} V | {plant.DieselTotalRuntimeHours:F1} hr";
             HeroGenValueBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : BrightTextBrush);
             HeroGenBorderBrush = gen.LotoLocked ? LotoBrush : (genWarn ? WarningBrush : NeutralRowBorderBrush);
@@ -824,7 +824,7 @@ public sealed partial class BessGridControlViewModel
         if (res.IsValid)
         {
             _pendingAtsMode = (targetMode, snap.Tick);
-            StatusMessage = $"[ATS-001] Transfer mode queued: {targetMode.ToString().Replace('_', ' ')}.";
+            StatusMessage = $"[ATS-001] Transfer mode queued: {FormatAtsModeDisplay(targetMode)}.";
             StatusBrush = targetMode == AtsTransferMode.MANUAL_OFF ? WarningBrush : NominalBrush;
             RefreshFromSnapshot(snap);
         }
@@ -1039,6 +1039,17 @@ public sealed partial class BessGridControlViewModel
         AuxUnitOperatingMode.IDLE_OFF => "Idle / Off",
         AuxUnitOperatingMode.AUTO_STANDBY => "Auto / Stby",
         AuxUnitOperatingMode.START_RUN => "Start / Run",
+        _ => mode.ToString()
+    };
+
+    private static string FormatAtsModeDisplay(AtsTransferMode mode) => mode switch
+    {
+        AtsTransferMode.AUTO => "Auto",
+        AtsTransferMode.MANUAL_GRID => "Manual: Grid",
+        AtsTransferMode.MANUAL_DIESEL => "Manual: Diesel",
+        AtsTransferMode.MANUAL_BESS => "Manual: BESS",
+        AtsTransferMode.MANUAL_UPS => "Manual: UPS",
+        AtsTransferMode.MANUAL_OFF => "Manual: Off",
         _ => mode.ToString()
     };
 }

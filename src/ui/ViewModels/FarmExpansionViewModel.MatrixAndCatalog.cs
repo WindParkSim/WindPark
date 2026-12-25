@@ -647,7 +647,7 @@ public sealed partial class FarmExpansionViewModel
                 }
                 else if (HasPendingRetrofitForUnit(pending, t.TurbineId, r.Id))
                 {
-                    pins.Add(new(r.Id, t.TurbineId, "◐", $"{t.TurbineId} / {rName}: Queued for next tick", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, false));
+                    pins.Add(new(r.Id, t.TurbineId, "◐", $"{t.TurbineId} / {rName}: Job queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, false));
                 }
                 else if (tier < r.MinSubstationTier)
                 {
@@ -716,7 +716,7 @@ public sealed partial class FarmExpansionViewModel
             }
             else if (num == built.Count + 1 && nextSt.Code == "QUEUED")
             {
-                BessRackChips.Add(new(s.RackId, "◐ QUEUED", "Next tick", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
+                BessRackChips.Add(new(s.RackId, "◐ QUEUED", "Job queued", AmberBrush, AmberBrush, BayBuildBgBrush, AmberBrush, 1.0, false));
             }
             else if (num == built.Count + 1 && nextSt.CanOrder)
             {
@@ -835,8 +835,8 @@ public sealed partial class FarmExpansionViewModel
 
         // Immediate t = 0 ms QUEUED placeholders for construction orders awaiting the next simulation tick.
         string queuedEta = _session.IsPaused
-            ? "Unpause simulation to dispatch work order"
-            : "Initializing work order on next tick...";
+            ? "Job queued (paused)"
+            : "Job queued";
         var pendingEntries = _session.ActionButtons.GetActiveEntries();
         for (int pi = 0; pi < pendingEntries.Count; pi++)
         {
@@ -853,7 +853,7 @@ public sealed partial class FarmExpansionViewModel
                     if (work.SafeActivePlantUpgrades.Any(u => string.Equals(u.UpgradeId, matchItem.Id, StringComparison.OrdinalIgnoreCase))) break;
                     ActiveProjectRows.Add(new(
                         "QUEUED", matchItem.GetDisplayName(snap.WeatherSite.SiteAccessMode), matchItem.Scope,
-                        "Order Queued (Awaiting Next Tick)", 2.0, $"${ResolveDynamicCapex(matchItem, snap, _bundle):N0}",
+                        "Job queued", 2.0, $"${ResolveDynamicCapex(matchItem, snap, _bundle):N0}",
                         false, "QUEUED", queuedEta,
                         AmberBrush, AmberBadgeBgBrush, AmberBrush));
                     break;
@@ -865,7 +865,7 @@ public sealed partial class FarmExpansionViewModel
                     double capex = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(nextTier, _bundle.Map);
                     ActiveProjectRows.Add(new(
                         "QUEUED", $"Build Tier {nextTier} Substation (SUB-001)", "SUB-001",
-                        "Order Queued (Awaiting Next Tick)", 2.0, $"${capex:N0}",
+                        "Job queued", 2.0, $"${capex:N0}",
                         false, "QUEUED", queuedEta,
                         AmberBrush, AmberBadgeBgBrush, AmberBrush));
                     break;
@@ -878,7 +878,7 @@ public sealed partial class FarmExpansionViewModel
                     double capex = bessItem is not null ? ResolveDynamicCapex(bessItem, snap, _bundle) : 0.0;
                     ActiveProjectRows.Add(new(
                         "QUEUED", "Commission Next BESS Rack Bay", "BES-001",
-                        "Order Queued (Awaiting Next Tick)", 2.0, $"${capex:N0}",
+                        "Job queued", 2.0, $"${capex:N0}",
                         false, "QUEUED", queuedEta,
                         AmberBrush, AmberBadgeBgBrush, AmberBrush));
                     break;
@@ -892,7 +892,7 @@ public sealed partial class FarmExpansionViewModel
                         : "Build New Wind Turbine Pad";
                     ActiveProjectRows.Add(new(
                         "QUEUED", label, entry.TargetEntityId ?? "SITE",
-                        "Order Queued (Awaiting Next Tick)", 2.0, "Pending",
+                        "Job queued", 2.0, "Pending",
                         false, "QUEUED", queuedEta,
                         AmberBrush, AmberBadgeBgBrush, AmberBrush));
                     break;
@@ -907,7 +907,7 @@ public sealed partial class FarmExpansionViewModel
                     double capex = matchRtr?.CapexUsd ?? 0.0;
                     ActiveProjectRows.Add(new(
                         "QUEUED", rtrName, target,
-                        "Order Queued (Awaiting Next Tick)", 2.0, capex > 0.0 ? $"${capex:N0}" : "Pending",
+                        "Job queued", 2.0, capex > 0.0 ? $"${capex:N0}" : "Pending",
                         false, "QUEUED", queuedEta,
                         AmberBrush, AmberBadgeBgBrush, AmberBrush));
                     break;
@@ -1057,7 +1057,7 @@ public sealed partial class FarmExpansionViewModel
             if (work.ActiveSubstationUpgrade is not null)
                 return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction already in progress.");
             if (HasPendingSubstation(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction order queued for next simulation tick.");
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Substation construction job queued.");
             double cost = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(tier + 1, map);
             if (plant.CashBalanceUsd < cost)
                 return new("LOW_CASH", $"Need ${cost:N0}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
@@ -1077,7 +1077,7 @@ public sealed partial class FarmExpansionViewModel
             if (work.ActiveBessConstructionProject is not null)
                 return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 BESS rack project runs at a time.");
             if (HasPendingBess(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "BESS rack construction order queued for next simulation tick.");
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "BESS rack construction job queued.");
             if (plant.CashBalanceUsd < nextCapex)
                 return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
             return new("READY", $"Ready ({next.RackId})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
@@ -1095,7 +1095,7 @@ public sealed partial class FarmExpansionViewModel
             if (work.ActiveConstructionProject is not null)
                 return new("ACTIVE", "Pad Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
             if (HasPendingTurbineBuild(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine build/repower order queued for next simulation tick.");
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine construction job queued.");
             return new("READY", $"Ready (Pad #{nextPad.PadIndex})", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
@@ -1106,7 +1106,7 @@ public sealed partial class FarmExpansionViewModel
             if (work.ActiveConstructionProject is not null)
                 return new("ACTIVE", "Build Slot Busy", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 turbine build/repower runs at a time.");
             if (HasPendingTurbineBuild(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine build/repower order queued for next simulation tick.");
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Turbine construction job queued.");
             return new("READY", $"{turbines.Count} Eligible", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
@@ -1120,7 +1120,7 @@ public sealed partial class FarmExpansionViewModel
             if (activeCrews >= maxCrews)
                 return new("INSTALLED", $"Cap ({activeCrews}/{maxCrews})", TealBrush, TealBadgeBgBrush, TealBrush, false, "Tier crew cap reached.");
             if (HasPendingCrewHire(pendingActions))
-                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Crew hire order queued for next simulation tick.");
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Crew hire request queued.");
             if (plant.CashBalanceUsd < item.CapexUsd)
                 return new("LOW_CASH", "Low Funds", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Insufficient capital.");
             return new("READY", $"Slots {activeCrews}/{maxCrews}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
@@ -1141,7 +1141,7 @@ public sealed partial class FarmExpansionViewModel
             if (elig == 0)
             {
                 if (HasPendingRetrofit(pendingActions, item.Id))
-                    return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Retrofit order queued for next simulation tick.");
+                    return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Retrofit job queued.");
                 return cov > 0
                     ? new("INSTALLED", $"Covered ({cov}/{turbines.Count})", TealBrush, TealBadgeBgBrush, TealBrush, false, "All eligible idle turbines are already equipped.")
                     : new("LOCKED", "OEM / Busy", LotoBadgeFgBrush, LotoBadgeBgBrush, LotoBadgeBorderBrush, false, "No eligible idle units available.");
@@ -1157,7 +1157,7 @@ public sealed partial class FarmExpansionViewModel
         if (work.SafeActivePlantUpgrades.Any(p => string.Equals(p.UpgradeId, item.Id, StringComparison.OrdinalIgnoreCase)))
             return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction currently in progress.");
         if (HasPendingUpgrade(pendingActions, item))
-            return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Construction order queued for next simulation tick.");
+            return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Job queued.");
         if (tier < item.MinSubstationTier)
             return new("LOCKED", $"Requires T{item.MinSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, $"Requires Substation Tier {item.MinSubstationTier}.");
         if (item.RequiresBess && plant.SafeSubstationTelemetry.SafeRacks.Count < 1)
