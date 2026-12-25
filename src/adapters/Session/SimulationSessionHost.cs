@@ -1556,6 +1556,15 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             continue;
                         }
 
+                        if (ActionButtonCatalog.TryParseReceiptEvent(ev, out var receipt)
+                            && receipt is not null
+                            && receipt.CommandType == CommandType.EMERGENCY_STOP_TURBINE
+                            && receipt.ProgressState == ActuatorProgressState.REJECTED
+                            && !string.IsNullOrWhiteSpace(receipt.TargetEntityId))
+                        {
+                            _pendingImmediateUnitEmergencyAlarms.Remove(receipt.TargetEntityId);
+                        }
+
                         if (ev.Visibility == EventVisibility.PLAYER_SCADA)
                         {
                             if (_pendingImmediatePlantEmergencyAlarm
@@ -1564,6 +1573,18 @@ public sealed class SimulationSessionHost : ISimulationSessionHost
                             {
                                 _pendingImmediatePlantEmergencyAlarm = false;
                                 continue; // Already raised instantaneously at t = 0 ms when operator confirmed PLANT EMERGENCY.
+                            }
+                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                                && string.Equals(ev.EventType, "TURBINE_EMERGENCY_STOP_LOCKOUT", StringComparison.Ordinal)
+                                && string.Equals(ev.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
+                                && _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId))
+                            {
+                                continue; // Already raised instantaneously at t = 0 ms when operator confirmed UNIT EMERGENCY.
+                            }
+                            if (!string.IsNullOrWhiteSpace(ev.TargetEntityId)
+                                && string.Equals(ev.EventType, "EMERGENCY_STOP_NACELLE_FIRE", StringComparison.Ordinal))
+                            {
+                                _pendingImmediateUnitEmergencyAlarms.Remove(ev.TargetEntityId);
                             }
                             if (!IsOemSensorEventSilencedLocked(ev))
                             {

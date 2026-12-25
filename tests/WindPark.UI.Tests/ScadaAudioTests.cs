@@ -642,6 +642,52 @@ public sealed class ScadaAudioTests
     }
 
     [Fact]
+    public void PlantEmergencyTriggeredWhilePaused_UnpauseDuringKlaxonCycle_DoesNotRestartEarly_AndRepeatsAt4Seconds()
+    {
+        string root = CreateTempDir();
+        try
+        {
+            var now = new DateTimeOffset(2026, 12, 24, 18, 55, 0, TimeSpan.Zero);
+            var backend = new RecordingAudioBackend();
+            var store = new UserSettingsStore(Path.Combine(root, "user-settings.json"));
+            var resolver = new ScadaAudioAssetResolver(
+                Path.Combine(root, "user"),
+                Path.Combine(root, "pack"),
+                Path.Combine(root, "cache"));
+
+            using var svc = new ScadaAudioService(store, resolver, backend, () => now, enableDispatcherTimer: false);
+            svc.ProcessSnapshotAlarms([]);
+            svc.SetSimulationPaused(true, resumeUnsilencedHorn: false);
+
+            // Trigger EMERG-400 while paused at t = 0 ms -> plays the 4.0 s ANSI S3.41 klaxon once.
+            var emerg400 = MakeAlarm("plant-emerg-init-t0", "EMERG-400", AlarmSeverity.CRITICAL, "PLANT_EMERGENCY_SHUTDOWN_INITIATED");
+            svc.ProcessSnapshotAlarms([emerg400]);
+            Assert.Single(backend.Plays);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[0].FilePath, StringComparison.OrdinalIgnoreCase);
+
+            // Unpause at t = 2.0 s (midway through the 4.0 s klaxon cycle) -> MUST NOT cut off and restart early.
+            now = now.AddSeconds(2);
+            svc.SetSimulationPaused(false);
+            Assert.Single(backend.Plays);
+
+            // At t = 3.9 s, still inside the 4.0 s cycle -> no early repeat.
+            now = now.AddMilliseconds(1900);
+            svc.EvaluateRepeatingCadence();
+            Assert.Single(backend.Plays);
+
+            // At t = 4.0 s, normal cadence repeat fires on schedule.
+            now = now.AddMilliseconds(100);
+            svc.EvaluateRepeatingCadence();
+            Assert.Equal(2, backend.Plays.Count);
+            Assert.EndsWith("general_evacuation_alarm.wav", backend.Plays[1].FilePath, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void StartMuted_SetsSessionMasterVolumeZeroWithoutOverwritingPersistedSettings_AndSilencesAllChannels()
     {
         string root = CreateTempDir();

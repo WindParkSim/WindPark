@@ -408,8 +408,15 @@ public sealed class ScadaAudioService : IDisposable
         if (resumeUnsilencedHorn && !_isIncidentMuted && _menuHornSuspendDepth == 0 && _activeRepeatingSound.HasValue)
         {
             var def = ScadaAudioCatalog.Get(_activeRepeatingSound.Value);
-            _lastRepeatPulseUtc = _clock();
-            TryPlayChannelAAlarm(new AlarmAudioClassification(def.SoundId, def.Priority, true), isRepeatPulse: false);
+            DateTimeOffset now = _clock();
+            int minResumeGapMs = Math.Max(ChannelAPlayingWindowMs, def.RepeatIntervalMs);
+            bool sameSoundStillInCycle = _lastChannelASound == def.SoundId
+                && (now - _lastChannelAPlayUtc).TotalMilliseconds < minResumeGapMs;
+            if (!sameSoundStillInCycle)
+            {
+                _lastRepeatPulseUtc = now;
+                TryPlayChannelAAlarm(new AlarmAudioClassification(def.SoundId, def.Priority, true), isRepeatPulse: false);
+            }
         }
         RaiseStateChanged();
     }

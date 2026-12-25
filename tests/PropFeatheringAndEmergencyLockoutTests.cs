@@ -483,4 +483,35 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a =>
             a.AlarmCode == "BRAKE-201" && a.TargetEntityId == "TUR-001");
     }
+
+    [Fact]
+    public async Task UnitEmergencyStop_DebugJumpTicks_DeduplicatesEmerg401()
+    {
+        var initial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        initial = initial with
+        {
+            WeatherSite = initial.WeatherSite with { FreeStreamWindSpeedMps = 8.0 }
+        };
+
+        await using var orch = new SimulationOrchestrator(42023UL, 1, initial,
+        [
+            new WeatherSiteEngine(enableDynamicRainFronts: false),
+            new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false),
+            new WorkFleetEmergencyEngine()
+        ], enforceWallClockWatchdog: false);
+        await using var session = new WindPark.Adapters.Session.SimulationSessionHost(
+            "Test Map", orch, "test-map", debugUiEnabled: true);
+
+        session.SubmitCommand(new CommandEnvelope(
+            "jump-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
+            CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+
+        await session.DebugJumpTicksAsync(3);
+        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a =>
+            a.AlarmCode == "BRAKE-201" && a.TargetEntityId == "TUR-001");
+    }
 }
