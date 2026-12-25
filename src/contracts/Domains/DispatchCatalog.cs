@@ -60,11 +60,58 @@ public static class DispatchCatalog
             UnitCode: def.UnitCode ?? CrewUnitState.InferDefaultUnitCode(def.CrewId, def.ResourceType, def.EmergencyAgency, def.IsRemoteMutualAid))).ToList();
     }
 
+    public static bool IsElectricalLocationCommissioned(string? locationId, PlantBessGridState? plant)
+    {
+        if (plant is null || string.IsNullOrWhiteSpace(locationId))
+        {
+            return true;
+        }
+
+        if (string.Equals(locationId, "SUB-001", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.SubstationTier >= 1;
+        }
+        if (string.Equals(locationId, "BES-001", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.BessCapacityMwh > 0.01;
+        }
+        if (string.Equals(locationId, "BES-AUX", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.BessCapacityMwh > 0.01 && plant.IsAtsBuilt;
+        }
+        if (locationId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.BessCapacityMwh > 0.01
+                && plant.SafeSubstationTelemetry.SafeRacks.Any(r =>
+                    string.Equals(r.RackId, locationId, StringComparison.OrdinalIgnoreCase));
+        }
+        if (string.Equals(locationId, "GEN-001", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.IsDieselBuilt;
+        }
+        if (string.Equals(locationId, "UPS-001", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.IsUpsBuilt;
+        }
+        if (string.Equals(locationId, "ATS-001", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.IsAtsBuilt;
+        }
+        if (locationId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
+        {
+            return plant.ElectricalAssets?.Any(a =>
+                string.Equals(a.AssetId, locationId, StringComparison.OrdinalIgnoreCase)) ?? false;
+        }
+
+        return true;
+    }
+
     public static IReadOnlyList<SiteLocationDefinition> BuildAllLocations(
         IReadOnlyList<TurbineUnitState> turbines,
         DispatchCatalogPreset? catalog = null,
         SiteAccessMode siteAccessMode = SiteAccessMode.ONSHORE,
-        IReadOnlyList<BessRackTelemetry>? bessRacks = null)
+        IReadOnlyList<BessRackTelemetry>? bessRacks = null,
+        PlantBessGridState? plant = null)
     {
         var preset = catalog ?? LoadDefault();
         var list = new List<SiteLocationDefinition>(turbines.Count + preset.Locations.Count + (bessRacks?.Count ?? 0));
@@ -92,6 +139,10 @@ public static class DispatchCatalog
             {
                 // Suppress onshore-only perimeter fences, secondary north land gate, and road culverts offshore.
                 if (loc.LocationId is "FNC-001" or "FNC-002" or "GAT-002" or "CLV-001" or "MET-002")
+                {
+                    continue;
+                }
+                if (plant is not null && !IsElectricalLocationCommissioned(loc.LocationId, plant))
                 {
                     continue;
                 }
@@ -146,10 +197,40 @@ public static class DispatchCatalog
         }
         else
         {
-            list.AddRange(preset.Locations);
+            foreach (var loc in preset.Locations)
+            {
+                if (plant is not null && !IsElectricalLocationCommissioned(loc.LocationId, plant))
+                {
+                    continue;
+                }
+                list.Add(loc);
+            }
         }
 
-        if (bessRacks is { Count: > 0 })
+        if (plant?.ElectricalAssets is { Count: > 0 })
+        {
+            foreach (var asset in plant.ElectricalAssets)
+            {
+                if (!asset.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (list.Any(l => string.Equals(l.LocationId, asset.AssetId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+                list.Add(new SiteLocationDefinition(
+                    LocationId: asset.AssetId,
+                    DisplayName: asset.DisplayName,
+                    Category: SiteLocationCategory.ELECTRICAL_SYSTEM,
+                    CompassSector: "MV Collector Corridor",
+                    RelativeOrientationNote: $"{asset.DisplayName} (Requires Electrical LOTO).",
+                    RequiresLoto: true,
+                    LotoScope: LotoScope.ELECTRICAL_ASSET));
+            }
+        }
+
+        if (bessRacks is { Count: > 0 } && (plant is null || plant.BessCapacityMwh > 0.01))
         {
             foreach (var r in bessRacks.OrderBy(static x => x.RackId, StringComparer.OrdinalIgnoreCase))
             {
@@ -246,10 +327,11 @@ public static class DispatchCatalog
         IReadOnlyList<TurbineUnitState> turbines,
         DispatchCatalogPreset? catalog = null,
         SiteAccessMode siteAccessMode = SiteAccessMode.ONSHORE,
-        IReadOnlyList<BessRackTelemetry>? bessRacks = null)
+        IReadOnlyList<BessRackTelemetry>? bessRacks = null,
+        PlantBessGridState? plant = null)
     {
         if (string.IsNullOrWhiteSpace(locationId)) return null;
-        return BuildAllLocations(turbines, catalog, siteAccessMode, bessRacks)
+        return BuildAllLocations(turbines, catalog, siteAccessMode, bessRacks, plant)
             .FirstOrDefault(l => string.Equals(l.LocationId, locationId, StringComparison.OrdinalIgnoreCase));
     }
 
@@ -289,6 +371,7 @@ public static class DispatchCatalog
         Locations:
         [
             new("ADM-001", "Main Administrative & SCADA Building", SiteLocationCategory.ADMIN_BUILDING, "South-Central", "Operator control center north of South Gate (No LOTO).", false, LotoScope.NONE),
+            new("ATS-001", "Automatic Transfer Switch & Aux Bus Panel", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central Switchyard Aux Room", "480 V station auxiliary bus automatic transfer switch and feeder distribution panel (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
             new("BAY-001", "O&M Maintenance Bay & Staging Yard", SiteLocationCategory.ADMIN_BUILDING, "South-West", "Plant field crew home bay, service trucks, and spares warehouse east of Main Entry (No LOTO).", false, LotoScope.NONE),
             new("BES-001", "BESS Battery Storage Yard", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central-East", "Adjacent to Central Switchyard (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
             new("CLV-001", "South Heavy-Haul Culvert", SiteLocationCategory.GROUNDS_INFRASTRUCTURE, "South-West", "Drainage crossing on south haul road (No LOTO).", false, LotoScope.NONE),
@@ -298,10 +381,12 @@ public static class DispatchCatalog
             new("FNC-002", "East Perimeter Fence", SiteLocationCategory.PERIMETER_SECURITY, "East Boundary", "Downwind eastern fence line (No LOTO).", false, LotoScope.NONE),
             new("GAT-001", "South Entry Gate", SiteLocationCategory.PERIMETER_SECURITY, "South Boundary", "Main entrance off County Highway (No LOTO).", false, LotoScope.NONE),
             new("GAT-002", "North Service Gate", SiteLocationCategory.PERIMETER_SECURITY, "North Boundary", "Secondary utility access gate (No LOTO).", false, LotoScope.NONE),
+            new("GEN-001", "Backup Diesel Generator Pad (1.5 MW Black-Start)", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central Ridge", "Adjacent to Central Switchyard auxiliary control house (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
             new("MET-001", "Met Mast #1 Pad", SiteLocationCategory.MONITORING_STATION, "West-Southwest", "90m upwind met tower (No LOTO).", false, LotoScope.NONE),
             new("MET-002", "Central Ridge LiDAR Station", SiteLocationCategory.MONITORING_STATION, "Central Ridge", "Remote wind profiler pad (No LOTO).", false, LotoScope.NONE),
             new("ROD-001", "Central Ridge Access Road", SiteLocationCategory.GROUNDS_INFRASTRUCTURE, "Central Spine", "Primary gravel spine road (No LOTO).", false, LotoScope.NONE),
-            new("SUB-001", "Central Switchyard & 138 kV Substation", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central Ridge", "Main step-up substation (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET)
+            new("SUB-001", "Central Switchyard & 138 kV Substation", SiteLocationCategory.ELECTRICAL_SYSTEM, "Central Ridge", "Main step-up substation (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET),
+            new("UPS-001", "Station Control UPS Battery Bank (24 V / 120 V)", SiteLocationCategory.ELECTRICAL_SYSTEM, "Control Room Electrical Bay", "Station 24 V DC / 120 V AC control-power UPS cabinet serving SCADA and breaker trip coils (Requires Electrical LOTO).", true, LotoScope.ELECTRICAL_ASSET)
         ],
         DispatchTypes:
         [

@@ -164,7 +164,7 @@ public sealed class BackupDieselGeneratorTests
 
         // 3. Dispatch Bulk Diesel Fuel Delivery while DE_ENERGIZED -> completes, refills tank to 100%, and auto-restores Aux Bus!
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-refuel", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-refuel", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.CREATE_WORK_ORDER,
             new Dictionary<string, string>
             {
@@ -194,7 +194,7 @@ public sealed class BackupDieselGeneratorTests
         await orch.StepTickAsync();
 
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-dsl-insp", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-dsl-insp", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.BOOK_INSPECTION_SERVICE,
             new Dictionary<string, string>
             {
@@ -217,7 +217,7 @@ public sealed class BackupDieselGeneratorTests
         double fuelBeforeTest = orch.CurrentState.PlantBessGrid.DieselFuelReservePct;
         double hoursBeforeTest = orch.CurrentState.PlantBessGrid.DieselTotalRuntimeHours;
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-dsl-test", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-dsl-test", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.CREATE_WORK_ORDER,
             new Dictionary<string, string>
             {
@@ -311,7 +311,7 @@ public sealed class BackupDieselGeneratorTests
         ];
         await using var recOrch = new SimulationOrchestrator(failingSeed!.Value, 60, recoveryWorld, recoveryEngines, enforceWallClockWatchdog: false);
         recOrch.EnqueueCommand(new CommandEnvelope(
-            "cmd-dsl-svc", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "SUB-001",
+            "cmd-dsl-svc", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GEN-001",
             CommandType.CREATE_WORK_ORDER,
             new Dictionary<string, string>
             {

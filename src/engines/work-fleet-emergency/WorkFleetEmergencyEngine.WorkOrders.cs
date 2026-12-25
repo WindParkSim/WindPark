@@ -35,7 +35,7 @@ public sealed partial class WorkFleetEmergencyEngine
             && !string.IsNullOrWhiteSpace(template.PlantWideChildTemplateId)
             && !cmd.Payload.ContainsKey("parentWorkOrderId"))
         {
-            var childTargets = ResolvePlantWideChildTargets(template, weather.SiteAccessMode, turbines);
+            var childTargets = ResolvePlantWideChildTargets(template, weather.SiteAccessMode, turbines, input.ReadOnlyWorld.PlantBessGrid);
             if (childTargets.Count == 0)
             {
                 emitted.Add(new EventEnvelope(
@@ -109,9 +109,43 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        var bessRacks = input.ReadOnlyWorld.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
-        var location = DispatchCatalog.FindLocation(rawTargetId, turbines, _catalog, weather.SiteAccessMode, bessRacks);
+        var plantGrid = input.ReadOnlyWorld.PlantBessGrid;
+        var bessRacks = plantGrid.SafeSubstationTelemetry.SafeRacks;
+        var location = DispatchCatalog.FindLocation(rawTargetId, turbines, _catalog, weather.SiteAccessMode, bessRacks, plantGrid);
         string targetId = location?.LocationId ?? rawTargetId.ToUpperInvariant();
+
+        if (!string.Equals(targetId, "SITE-WIDE", StringComparison.OrdinalIgnoreCase)
+            && !DispatchCatalog.IsElectricalLocationCommissioned(rawTargetId, plantGrid))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-unbuilt-{rawTargetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: rawTargetId.ToUpperInvariant(),
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{rawTargetId.ToUpperInvariant()}: Dispatch rejected. Target asset is not commissioned on site."));
+            return;
+        }
+
+        if (template is not null
+            && !string.Equals(targetId, "SITE-WIDE", StringComparison.OrdinalIgnoreCase)
+            && !template.MatchesLocationId(targetId))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-mismatch-{targetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetId,
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{targetId}: Dispatch '{template.DisplayName}' is not applicable to this asset."));
+            return;
+        }
 
         var resourceType = template?.ResourceType
             ?? (cmd.Payload.TryGetValue("resourceType", out var rawRes) && Enum.TryParse<DispatchResourceType>(rawRes, true, out var parsedRes)
@@ -746,7 +780,8 @@ public sealed partial class WorkFleetEmergencyEngine
     private static List<string> ResolvePlantWideChildTargets(
         DispatchOrderTemplate template,
         SiteAccessMode accessMode,
-        IReadOnlyList<TurbineUnitState> turbines)
+        IReadOnlyList<TurbineUnitState> turbines,
+        PlantBessGridState plant)
     {
         var scope = template.PlantWideChildScope ?? PlantWideChildScope.ALL_TURBINES;
         return scope switch
@@ -756,14 +791,17 @@ public sealed partial class WorkFleetEmergencyEngine
                 .Select(static t => t.TurbineId)
                 .ToList(),
             PlantWideChildScope.PERIMETER_ZONES => accessMode == SiteAccessMode.OFFSHORE
-                ? ["SUB-001", "MET-001", "ADM-001"]
+                ? new[] { "SUB-001", "MET-001", "ADM-001" }
+                    .Where(id => DispatchCatalog.IsElectricalLocationCommissioned(id, plant))
+                    .ToList()
                 : (string.Equals(template.TemplateId, "pw-site-grounds-wildlife-survey", StringComparison.OrdinalIgnoreCase)
                     ? ["FNC-001", "FNC-002", "CLV-001", "ROD-001", "MET-001"]
                     : ["GAT-001", "GAT-002", "FNC-001", "FNC-002"]),
             PlantWideChildScope.ALL_ASSETS => turbines
                 .OrderBy(static t => t.TurbineId, StringComparer.OrdinalIgnoreCase)
                 .Select(static t => t.TurbineId)
-                .Concat(["SUB-001", "BES-001"])
+                .Concat(new[] { "SUB-001", "BES-001", "GEN-001", "UPS-001", "ATS-001" }
+                    .Where(id => DispatchCatalog.IsElectricalLocationCommissioned(id, plant)))
                 .ToList(),
             _ => turbines.Select(static t => t.TurbineId).ToList()
         };

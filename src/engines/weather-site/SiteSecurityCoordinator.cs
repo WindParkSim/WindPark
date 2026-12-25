@@ -122,7 +122,7 @@ internal static class SiteSecurityCoordinator
                         nuisanceSensorId = sensId;
                         EmitSensorSecurityEvent(emitted, input.Tick, host, sensId, code, AlarmSeverity.WARNING,
                             "PERIMETER_PIDS_NUISANCE",
-                            $"{host}: Perimeter PIDS vibration alert ({sensId}). Gust or wildlife signature.");
+                            $"{host}: Perimeter fence PIDS vibration detected ({sensId}).");
                     }
                     break;
 
@@ -365,15 +365,13 @@ internal static class SiteSecurityCoordinator
             {
                 string nZone = rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002";
                 string nSensor = nZone == "FNC-002" ? "FNC-002-PIDS" : "FNC-001-PIDS";
+                string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
                 nuisanceTicks = 25;
                 nuisanceSensorId = nSensor;
                 zoneStatuses[nSensor] = SecuritySensorStatus.MOTION_ALERT;
-                string txt = ev.Metadata!.TryGetValue("alarmText", out var at) && !string.IsNullOrWhiteSpace(at)
-                    ? at
-                    : "Single-zone perimeter PIDS nuisance vibration detected (probable wildlife or wind gust).";
-                EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, "SEC-201", AlarmSeverity.WARNING,
+                EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, nCode, AlarmSeverity.WARNING,
                     "PERIMETER_NUISANCE_ALERT",
-                    $"{nZone}: {txt}");
+                    $"{nZone}: Perimeter fence PIDS vibration detected ({nSensor}).");
             }
         }
 
@@ -778,14 +776,11 @@ internal static class SiteSecurityCoordinator
                 {
                     string host = east ? "FNC-002" : "FNC-001";
                     string code = east ? "SEC-202" : "SEC-201";
-                    string causeHint = isGusty
-                        ? $"wind gusts ({nextGustMps:F1} m/s) rattling perimeter mesh"
-                        : "possible nocturnal wildlife movement along boundary";
                     nuisanceTicks = 6;
                     nuisanceSensorId = sid;
                     EmitSensorSecurityEvent(emitted, input.Tick, host, sid, code, AlarmSeverity.WARNING,
                         "PERIMETER_PIDS_NUISANCE",
-                        $"{host}: Perimeter PIDS vibration alert ({sid}): {causeHint}.");
+                        $"{host}: Perimeter fence PIDS vibration detected ({sid}).");
                 }
             }
         }

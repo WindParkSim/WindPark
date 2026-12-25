@@ -205,8 +205,8 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         Assert.Equal((int)Math.Round(rawBase * 0.50) - 1, boost99);
 
         // External contractors are NOT boosted by on-site plant crew stamina.
-        int extAt75 = await DispatchAndReadTravelTicks("ec-hv-electrical-contractor", 75.0);
-        int extAt99 = await DispatchAndReadTravelTicks("ec-hv-electrical-contractor", 99.0);
+        int extAt75 = await DispatchAndReadTravelTicks("ec-blade-drone-inspect", 75.0);
+        int extAt99 = await DispatchAndReadTravelTicks("ec-blade-drone-inspect", 99.0);
         Assert.Equal(extAt75, extAt99);
     }
 

@@ -141,8 +141,9 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         _session = session;
         _catalog = DispatchCatalog.LoadDefault();
         var siteAccessMode = session.CurrentSnapshot.WeatherSite.SiteAccessMode;
-        var bessRacks = session.CurrentSnapshot.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
-        _allLocations = DispatchCatalog.BuildAllLocations(session.CurrentSnapshot.TurbineFleet.Turbines, _catalog, siteAccessMode, bessRacks);
+        var plantGrid = session.CurrentSnapshot.PlantBessGrid;
+        var bessRacks = plantGrid.SafeSubstationTelemetry.SafeRacks;
+        _allLocations = DispatchCatalog.BuildAllLocations(session.CurrentSnapshot.TurbineFleet.Turbines, _catalog, siteAccessMode, bessRacks, plantGrid);
         _siteTemplates = DispatchCatalog.GetTemplatesForSiteMode(siteAccessMode, _catalog);
         _allSensors = ScadaSensorStatusBuilder.BuildAllSensors(session.CurrentSnapshot);
         _sourceContextBadge = prepopulate?.SourceContextBadge?.Trim() ?? string.Empty;
@@ -1474,7 +1475,8 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
         var byLocation = _siteTemplates
             .Where(t => t.EffectiveAllowedTiers.Contains(_selectedTargetTier)
-                && t.AllowedLocationCategories.Contains(_selectedLocation.Category))
+                && t.AllowedLocationCategories.Contains(_selectedLocation.Category)
+                && t.MatchesLocationId(_selectedLocation.LocationId))
             .ToList();
 
         if (_selectedTargetTier == DispatchTargetTier.CONTROLLER_SUBSYSTEM && _selectedController is not null)
@@ -1498,6 +1500,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
     private IEnumerable<ControllerModuleDefinition> BuildControllersForAllHosts()
     {
+        var plantGrid = _session.CurrentSnapshot.PlantBessGrid;
         foreach (var t in _session.CurrentSnapshot.TurbineFleet.Turbines)
         {
             foreach (var m in ControllerModuleCatalog.CreateTurbineModules(t.TurbineId, t.Archetype))
@@ -1507,7 +1510,10 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
         }
         foreach (var m in ControllerModuleCatalog.PlantModules)
         {
-            yield return m;
+            if (DispatchCatalog.IsElectricalLocationCommissioned(m.HostEntityId, plantGrid))
+            {
+                yield return m;
+            }
         }
         foreach (var m in ControllerModuleCatalog.WeatherModules)
         {
@@ -1517,6 +1523,7 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
 
     private IEnumerable<ControllerModuleDefinition> GetControllersForHost(string hostEntityId)
     {
+        var plantGrid = _session.CurrentSnapshot.PlantBessGrid;
         var turbine = _session.CurrentSnapshot.TurbineFleet.Turbines
             .FirstOrDefault(t => string.Equals(t.TurbineId, hostEntityId, StringComparison.OrdinalIgnoreCase));
         if (turbine is not null)
@@ -1524,11 +1531,17 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             return ControllerModuleCatalog.CreateTurbineModules(turbine.TurbineId, turbine.Archetype);
         }
 
+        if (!DispatchCatalog.IsElectricalLocationCommissioned(hostEntityId, plantGrid))
+        {
+            return Array.Empty<ControllerModuleDefinition>();
+        }
+
         bool isBessYard = string.Equals(hostEntityId, "BES-001", StringComparison.OrdinalIgnoreCase);
         return ControllerModuleCatalog.PlantModules
             .Concat(ControllerModuleCatalog.WeatherModules)
-            .Where(m => string.Equals(m.HostEntityId, hostEntityId, StringComparison.OrdinalIgnoreCase)
-                || (isBessYard && m.HostEntityId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase)));
+            .Where(m => DispatchCatalog.IsElectricalLocationCommissioned(m.HostEntityId, plantGrid)
+                && (string.Equals(m.HostEntityId, hostEntityId, StringComparison.OrdinalIgnoreCase)
+                    || (isBessYard && m.HostEntityId.StartsWith("BES-", StringComparison.OrdinalIgnoreCase))));
     }
 
     private static DispatchResourceType MapResponderToResourceType(DispatchResponderGroup group) => group switch

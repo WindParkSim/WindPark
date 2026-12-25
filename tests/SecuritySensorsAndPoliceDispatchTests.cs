@@ -585,4 +585,37 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         Assert.True(sentryCrew.CooldownTicksRemaining > 30, $"Expected longer post-sentry recovery cooldown, got {sentryCrew.CooldownTicksRemaining} min");
         Assert.True(sentryCrew.Status is CrewOperationalStatus.UNAVAILABLE or CrewOperationalStatus.FATIGUED);
     }
+
+    [Fact]
+    public async Task Bl024_PerimeterPidsNuisanceAlarms_NeverLeakRootCause()
+    {
+        var initial = TestWorldFactory.Create(precipitationMmph: 0.0);
+        await using var orch = CreateOrchestrator(72099UL, initial);
+        await using var session = new SimulationSessionHost("BL-024 PIDS Copy Audit", orch, debugUiEnabled: true);
+
+        await session.StepOnceAsync();
+        session.SubmitCommand(new CommandEnvelope(
+            CommandId: "dbg-nuis-copy-1",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.DEBUG_TOOLS,
+            TargetEngine: EngineId.WEATHER_SITE,
+            TargetEntityId: null,
+            CommandType: CommandType.DEBUG_SECURITY_OVERRIDE,
+            Payload: new Dictionary<string, string> { ["action"] = "INJECT_NUISANCE", ["zoneId"] = "FNC-001" }));
+
+        var snap = await session.StepOnceAsync();
+        var pidsAlarms = snap.ActiveAlarms
+            .Where(static a => a.AlarmCode is "SEC-201" or "SEC-202")
+            .ToList();
+        Assert.NotEmpty(pidsAlarms);
+
+        string[] spoilerWords = ["wind", "gust", "rattling", "wildlife", "deer", "nuisance"];
+        foreach (var alarm in pidsAlarms)
+        {
+            foreach (string word in spoilerWords)
+            {
+                Assert.DoesNotContain(word, alarm.Summary, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
 }

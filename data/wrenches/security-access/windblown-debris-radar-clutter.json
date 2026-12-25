@@ -35,7 +35,7 @@
   "requiresPhysicalDispatch": false,
   "surfaceAlarmCode": "SEC-202",
   "surfaceAlarmSeverity": "WARNING",
-  "surfaceAlarmText": "HIGH-WIND DEBRIS / TUMBLEWEED PERIMETER RADAR CLUTTER",
+  "surfaceAlarmText": "PERIMETER RADAR MOTION RETURN DETECTED",
   "escalationChainsTo": [],
   "engineReadiness": "SHIPPED_READY",
   "backlogDependencies": []

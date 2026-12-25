@@ -49,6 +49,24 @@
       "lotoScope": "ELECTRICAL_ASSET"
     },
     {
+      "locationId": "UPS-001",
+      "displayName": "Station Control UPS Battery Bank (24 V / 120 V)",
+      "category": "ELECTRICAL_SYSTEM",
+      "compassSector": "Control Room Electrical Bay",
+      "relativeOrientationNote": "Station 24 V DC / 120 V AC control-power UPS cabinet serving SCADA and breaker trip coils (Requires Electrical LOTO).",
+      "requiresLoto": true,
+      "lotoScope": "ELECTRICAL_ASSET"
+    },
+    {
+      "locationId": "ATS-001",
+      "displayName": "Automatic Transfer Switch & Aux Bus Panel",
+      "category": "ELECTRICAL_SYSTEM",
+      "compassSector": "Central Switchyard Aux Room",
+      "relativeOrientationNote": "480 V station auxiliary bus automatic transfer switch and feeder distribution panel (Requires Electrical LOTO).",
+      "requiresLoto": true,
+      "lotoScope": "ELECTRICAL_ASSET"
+    },
+    {
       "locationId": "ADM-001",
       "displayName": "Main Administrative & SCADA Control Building",
       "category": "ADMIN_BUILDING",
@@ -677,7 +695,10 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
       "demobilizationBaseMinutes": 12,
-      "jobActionType": "SERV"
+      "jobActionType": "SERV",
+      "allowedLocationIds": [
+        "SUB-001"
+      ]
     },
     {
       "templateId": "ec-major-drivetrain-overhaul",
@@ -729,7 +750,12 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.5,
       "demobilizationBaseMinutes": 15,
-      "jobActionType": "SERV"
+      "jobActionType": "SERV",
+      "allowedLocationIds": [
+        "SUB-001",
+        "FDR-",
+        "ATS-001"
+      ]
     },
     {
       "templateId": "ec-bess-oem-service",
@@ -755,7 +781,11 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.5,
       "demobilizationBaseMinutes": 15,
-      "jobActionType": "SERV"
+      "jobActionType": "SERV",
+      "allowedLocationIds": [
+        "BES-001",
+        "BES-"
+      ]
     },
     {
       "templateId": "ec-bess-rack-cell-refresh",
@@ -781,7 +811,11 @@
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 2.0,
       "demobilizationBaseMinutes": 15,
-      "jobActionType": "OVHL"
+      "jobActionType": "OVHL",
+      "allowedLocationIds": [
+        "BES-001",
+        "BES-"
+      ]
     },
     {
       "templateId": "ec-civil-culvert-earthworks",
@@ -1492,7 +1526,10 @@
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 10
+      "demobilizationBaseMinutes": 10,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "pw-diesel-gen-service",
@@ -1527,7 +1564,10 @@
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 10
+      "demobilizationBaseMinutes": 10,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "pw-diesel-gen-test",
@@ -1562,7 +1602,10 @@
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 10
+      "demobilizationBaseMinutes": 10,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "pw-diesel-gen-overhaul",
@@ -1597,7 +1640,10 @@
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.2,
-      "demobilizationBaseMinutes": 15
+      "demobilizationBaseMinutes": 15,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "ec-diesel-fuel-delivery",
@@ -1632,7 +1678,10 @@
       ],
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 0
+      "demobilizationBaseMinutes": 0,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "ec-diesel-gen-service",
@@ -1667,7 +1716,10 @@
       ],
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 0
+      "demobilizationBaseMinutes": 0,
+      "allowedLocationIds": [
+        "GEN-001"
+      ]
     },
     {
       "templateId": "pw-ups-battery-service",
@@ -1702,7 +1754,10 @@
       ],
       "requiresVehicleExit": true,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 10
+      "demobilizationBaseMinutes": 10,
+      "allowedLocationIds": [
+        "UPS-001"
+      ]
     },
     {
       "templateId": "ec-ups-overhaul",
@@ -1737,7 +1792,10 @@
       ],
       "requiresVehicleExit": false,
       "stagingDelayMultiplier": 1.0,
-      "demobilizationBaseMinutes": 0
+      "demobilizationBaseMinutes": 0,
+      "allowedLocationIds": [
+        "UPS-001"
+      ]
     },
     {
       "templateId": "pw-blade-heater-test",
@@ -2069,7 +2127,14 @@
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "INSP",
       "workOrderTypeCode": "INS",
-      "workOrderRoleCode": "EYRD"
+      "workOrderRoleCode": "EYRD",
+      "allowedLocationIds": [
+        "SUB-001",
+        "FDR-",
+        "BES-001",
+        "BES-",
+        "ATS-001"
+      ]
     },
     {
       "templateId": "pw-site-asset-inspection",
@@ -2134,7 +2199,14 @@
       "responderGroup": "PLANT_WORKFORCE",
       "jobActionType": "SERV",
       "workOrderTypeCode": "MNT",
-      "workOrderRoleCode": "ELEC"
+      "workOrderRoleCode": "ELEC",
+      "allowedLocationIds": [
+        "SUB-001",
+        "FDR-",
+        "BES-001",
+        "BES-",
+        "ATS-001"
+      ]
     },
     {
       "templateId": "pw-site-facility-service",

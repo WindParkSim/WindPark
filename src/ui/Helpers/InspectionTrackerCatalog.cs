@@ -230,40 +230,43 @@ public static class InspectionTrackerCatalog
             }
         }
 
-        // 2. Balance-of-Plant Substation Backup Diesel Generator (SUB-001)
+        // 2. Balance-of-Plant Backup Diesel Generator (GEN-001) — capability-gated on IsDieselBuilt
         var plant = snapshot.PlantBessGrid;
-        individualRows.Add(BuildCalendarRow(
-            rowKey: "builtin:SUB-001:diesel-load-test",
-            locationId: "SUB-001",
-            description: "Backup Diesel Generator Load Test",
-            type: InspectionTrackerType.SAFETY,
-            cycleDays: StandardTestCycleDays,
-            cycleWindowDisplay: "90-Day Exercise & Load Test Cycle",
-            lastCompletedDay: Math.Max(1, plant.DieselLastTestDay),
-            daysUntilDueOverride: null,
-            currentDay: currentDay,
-            isCustom: false,
-            customTracker: null,
-            templateId: "pw-diesel-gen-test",
-            controllerModuleId: "SUB-001-RTU-AUX",
-            notes: "Scheduled 90-day substation backup diesel generator exercise load test.",
-            equipmentDetailTargetId: "SUB-001",
-            templatesById: templatesById,
-            openOrders: openOrders));
+        if (plant.IsDieselBuilt)
+        {
+            individualRows.Add(BuildCalendarRow(
+                rowKey: "builtin:GEN-001:diesel-load-test",
+                locationId: "GEN-001",
+                description: "Backup Diesel Generator Load Test",
+                type: InspectionTrackerType.SAFETY,
+                cycleDays: StandardTestCycleDays,
+                cycleWindowDisplay: "90-Day Exercise & Load Test Cycle",
+                lastCompletedDay: Math.Max(1, plant.DieselLastTestDay),
+                daysUntilDueOverride: null,
+                currentDay: currentDay,
+                isCustom: false,
+                customTracker: null,
+                templateId: "pw-diesel-gen-test",
+                controllerModuleId: "GEN-001-RTU-AUX",
+                notes: "Scheduled 90-day backup diesel generator exercise load test.",
+                equipmentDetailTargetId: "GEN-001",
+                templatesById: templatesById,
+                openOrders: openOrders));
 
-        individualRows.Add(BuildRuntimeRow(
-            rowKey: "builtin:SUB-001:diesel-service",
-            locationId: "SUB-001",
-            description: "Backup Diesel Generator Service & Oil Change",
-            type: InspectionTrackerType.MAINTENANCE,
-            hoursSinceService: plant.DieselHoursSinceLastService,
-            intervalHours: DispatchPricingPolicy.DieselServiceIntervalHours,
-            templateId: "pw-diesel-gen-service",
-            controllerModuleId: "SUB-001-RTU-AUX",
-            notes: "Substation backup diesel 720 hr continuous runtime service and oil/filter change.",
-            equipmentDetailTargetId: "SUB-001",
-            templatesById: templatesById,
-            openOrders: openOrders));
+            individualRows.Add(BuildRuntimeRow(
+                rowKey: "builtin:GEN-001:diesel-service",
+                locationId: "GEN-001",
+                description: "Backup Diesel Generator Service & Oil Change",
+                type: InspectionTrackerType.MAINTENANCE,
+                hoursSinceService: plant.DieselHoursSinceLastService,
+                intervalHours: DispatchPricingPolicy.DieselServiceIntervalHours,
+                templateId: "pw-diesel-gen-service",
+                controllerModuleId: "GEN-001-RTU-AUX",
+                notes: "Backup diesel 720 hr continuous runtime service and oil/filter change.",
+                equipmentDetailTargetId: "GEN-001",
+                templatesById: templatesById,
+                openOrders: openOrders));
+        }
 
         // 3. Operator-authored custom trackers
         foreach (var custom in customTrackers)

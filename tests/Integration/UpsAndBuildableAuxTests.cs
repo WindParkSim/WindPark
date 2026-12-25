@@ -3,8 +3,11 @@ using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
+using WindPark.Contracts.Supervision;
 using WindPark.Core.Orchestrator;
 using WindPark.Core.Presets;
+using WindPark.Core.Rng;
+using WindPark.Engines.Chaos;
 using WindPark.Engines.PlantBessGrid;
 using WindPark.Engines.TurbineSubsystems;
 using WindPark.Engines.WeatherSite;
@@ -309,5 +312,113 @@ public sealed class UpsAndBuildableAuxTests
         Assert.Equal(AtsTransferMode.MANUAL_BESS, session.CurrentSnapshot.PlantBessGrid.AtsTransferMode);
         Assert.Equal(AuxBusSource.BESS_ISLANDED_PCS, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
         Assert.Equal(480.0, session.CurrentSnapshot.PlantBessGrid.AtsBusVoltageV, 1);
+    }
+
+    [Fact]
+    public async Task UnbuiltBess_RejectsWorkOrder_AndNeverFiresThermalRunawayAlarms()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var baseWorld = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 8.5);
+        var greenfieldWorld = baseWorld with
+        {
+            WeatherSite = baseWorld.WeatherSite with { AmbientTempC = 44.0 },
+            PlantBessGrid = baseWorld.PlantBessGrid with
+            {
+                SubstationTier = 0,
+                BessCapacityMwh = 0.0,
+                IsDieselBuilt = false,
+                IsUpsBuilt = false,
+                IsAtsBuilt = false,
+                ElectricalAssets = []
+            }
+        };
+
+        var orch = new SimulationOrchestrator(
+            94901UL, 1, greenfieldWorld,
+            [
+                new WeatherSiteEngine(enableDynamicRainFronts: false),
+                new ChaosEngine(),
+                new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
+                new PlantBessGridEngine(
+                    economyProfile: bundle.Map.EconomyProfile,
+                    marketProfile: bundle.Map.SafeMarketProfile,
+                    mapMaxPads: bundle.Map.MaxPads),
+                new WorkFleetEmergencyEngine(
+                    turbineModels: bundle.TurbineModels,
+                    activeMap: bundle.Map)
+            ],
+            enforceWallClockWatchdog: false);
+        await using var session = new SimulationSessionHost("Nevada-Greenfield-Unbuilt-Bess", orch);
+        await session.StepOnceAsync();
+
+        // 1. Dispatching a work order to unbuilt BES-001 MUST be rejected with WO-202 and create zero work orders.
+        Assert.True(Send(session, new CommandEnvelope(
+            CommandId: "wo-unbuilt-bess",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "BES-001",
+            CommandType: CommandType.CREATE_WORK_ORDER,
+            Payload: new Dictionary<string, string>
+            {
+                ["templateId"] = "ec-bess-oem-service",
+                ["dispatchPriority"] = "NORMAL"
+            })));
+        await session.StepOnceAsync();
+        Assert.Empty(session.CurrentSnapshot.WorkEmergency.WorkOrders ?? []);
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a =>
+            a.EventType == "WORK_ORDER_REJECTED" && a.AlarmCode == "WO-202" && a.TargetEntityId == "BES-001");
+
+        // 2. Attempting to trigger BESS HVAC fault via Debug Tools on unbuilt BESS must never emit BESS-201/301/401 or FIRE-402.
+        Send(session, new CommandEnvelope(
+            CommandId: "dbg-bess-hvac-unbuilt",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.DEBUG_TOOLS,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "BES-001",
+            CommandType: CommandType.DEBUG_GRID_ECONOMY_OVERRIDE,
+            Payload: new Dictionary<string, string> { ["action"] = "TOGGLE_BESS_HVAC_FAULT" }));
+
+        for (int i = 0; i < 120; i++)
+        {
+            await session.StepOnceAsync();
+        }
+
+        var after = session.CurrentSnapshot;
+        Assert.False(after.PlantBessGrid.BessHvacFaulted);
+        Assert.DoesNotContain(after.ActiveAlarms, static a =>
+            a.AlarmCode is "BESS-201" or "BESS-301" or "BESS-401" or "FIRE-402");
+
+        // 3. Directly feeding INTERNAL_EVENT_EFFECT (bess-thermal-runaway-cascade) into PlantBessGridEngine
+        //    must still emit zero BESS-201/301/401/FIRE-402 events and leave BessHvacFaulted false.
+        var directEngine = new PlantBessGridEngine(
+            economyProfile: bundle.Map.EconomyProfile,
+            marketProfile: bundle.Map.SafeMarketProfile,
+            mapMaxPads: bundle.Map.MaxPads);
+        var injectedEvent = new EventEnvelope(
+            EventId: "int-bess-runaway-test",
+            Tick: greenfieldWorld.Tick + 1,
+            SourceEngine: EngineId.CHAOS_ENGINE,
+            TargetEntityId: "BES-001",
+            EventType: "INTERNAL_EVENT_EFFECT",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: "Test injected bess-thermal-runaway-cascade on unbuilt BESS.",
+            Metadata: new Dictionary<string, string> { ["eventId"] = "bess-thermal-runaway-cascade" });
+        var tickOut = await directEngine.ExecuteTickAsync(
+            new EngineTickInput(
+                Tick: greenfieldWorld.Tick + 1,
+                SimulatedMinutesPerTick: 1,
+                ReadOnlyWorld: greenfieldWorld,
+                Commands: [],
+                IncomingEvents: [injectedEvent],
+                Rng: new DeterministicRng(94901UL, "PLANT_BESS_GRID", greenfieldWorld.Tick + 1)),
+            CancellationToken.None);
+        var patchedWorld = tickOut.StatePatch!(greenfieldWorld);
+        Assert.False(patchedWorld.PlantBessGrid.BessHvacFaulted);
+        Assert.DoesNotContain(tickOut.EmittedEvents, static e =>
+            e.AlarmCode is "BESS-201" or "BESS-301" or "BESS-401" or "FIRE-402");
     }
 }

@@ -176,7 +176,8 @@ public sealed record DispatchOrderTemplate(
     PlantWideChildScope? PlantWideChildScope = null,
     bool RequiresVehicleExit = true,
     double StagingDelayMultiplier = 1.0,
-    int? DemobilizationBaseMinutes = null)
+    int? DemobilizationBaseMinutes = null,
+    IReadOnlyList<string>? AllowedLocationIds = null)
 {
     public double EffectiveStagingDelayMultiplier =>
         Math.Clamp(StagingDelayMultiplier <= 0.0 ? 1.0 : StagingDelayMultiplier, 0.5, 4.0);
@@ -280,6 +281,30 @@ public sealed record DispatchOrderTemplate(
                 _ => DispatchJobActionType.SERV
             };
         }
+    }
+
+    public bool MatchesLocationId(string? locationId)
+    {
+        if (AllowedLocationIds is not { Count: > 0 } || string.IsNullOrWhiteSpace(locationId))
+        {
+            return true;
+        }
+        foreach (string pattern in AllowedLocationIds)
+        {
+            if (string.IsNullOrWhiteSpace(pattern)) continue;
+            if (pattern.EndsWith('-'))
+            {
+                if (locationId.StartsWith(pattern, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            else if (string.Equals(locationId, pattern, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public IReadOnlyList<string> EffectiveAllowedControllerKeys
