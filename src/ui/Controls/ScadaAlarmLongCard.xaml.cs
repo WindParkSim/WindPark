@@ -19,6 +19,12 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
         typeof(ScadaAlarmLongCard),
         new PropertyMetadata(false, OnVisualStatePropertyChanged));
 
+    public static readonly DependencyProperty ShowPopOutNoteActionProperty = DependencyProperty.Register(
+        nameof(ShowPopOutNoteAction),
+        typeof(bool),
+        typeof(ScadaAlarmLongCard),
+        new PropertyMetadata(false, OnVisualStatePropertyChanged));
+
     public static readonly DependencyProperty ShowDebugMetadataProperty = DependencyProperty.Register(
         nameof(ShowDebugMetadata),
         typeof(bool),
@@ -43,6 +49,12 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
         typeof(RoutedEventHandler),
         typeof(ScadaAlarmLongCard));
 
+    public static readonly RoutedEvent PopOutNoteClickedEvent = EventManager.RegisterRoutedEvent(
+        nameof(PopOutNoteClicked),
+        RoutingStrategy.Bubble,
+        typeof(RoutedEventHandler),
+        typeof(ScadaAlarmLongCard));
+
     public ScadaAlarmLongCard()
     {
         InitializeComponent();
@@ -56,6 +68,12 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
         remove => RemoveHandler(EntityLinkClickedEvent, value);
     }
 
+    public event RoutedEventHandler PopOutNoteClicked
+    {
+        add => AddHandler(PopOutNoteClickedEvent, value);
+        remove => RemoveHandler(PopOutNoteClickedEvent, value);
+    }
+
     public ScadaAlarmCardModel? Card
     {
         get => (ScadaAlarmCardModel?)GetValue(CardProperty);
@@ -66,6 +84,12 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
     {
         get => (bool)GetValue(ShowReactivateActionProperty);
         set => SetValue(ShowReactivateActionProperty, value);
+    }
+
+    public bool ShowPopOutNoteAction
+    {
+        get => (bool)GetValue(ShowPopOutNoteActionProperty);
+        set => SetValue(ShowPopOutNoteActionProperty, value);
     }
 
     public bool ShowDebugMetadata
@@ -112,6 +136,7 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
     public Visibility SourceLinkButtonVisibility => IsSourceEffectivelyClickable ? Visibility.Visible : Visibility.Collapsed;
     public Visibility SourcePlainTextVisibility => IsSourceEffectivelyClickable ? Visibility.Collapsed : Visibility.Visible;
     public Visibility ReactivateButtonVisibility => ShowReactivateAction && Card?.ReactivateCommand is not null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PopOutNoteButtonVisibility => ShowPopOutNoteAction && Card is not null ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DebugLineVisibility => ShowDebugMetadata && !string.IsNullOrWhiteSpace(Card?.DebugLineDisplay) ? Visibility.Visible : Visibility.Collapsed;
 
     public string AssetLinkToolTip => Card is null
@@ -142,6 +167,7 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceLinkButtonVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourcePlainTextVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ReactivateButtonVisibility)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PopOutNoteButtonVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DebugLineVisibility)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AssetLinkToolTip)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SourceLinkToolTip)));
@@ -158,6 +184,12 @@ public partial class ScadaAlarmLongCard : UserControl, INotifyPropertyChanged
     {
         if (!IsSourceEffectivelyClickable || Card is null || string.IsNullOrWhiteSpace(Card.SourceLinkEntityId)) return;
         RaiseEntityLink(new AlarmEntityLinkRequest(Card.SourceLinkKind, Card.SourceLinkEntityId, Card.AssetDisplay));
+        e.Handled = true;
+    }
+
+    private void PopOutNoteButton_Click(object sender, RoutedEventArgs e)
+    {
+        RaiseEvent(new RoutedEventArgs(PopOutNoteClickedEvent, this));
         e.Handled = true;
     }
 

@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:theme="clr-namespace:WindPark.UI.Theme"
         Title="WindPark SCADA - Industrial Operations Console"
         Height="880"
@@ -13,6 +14,51 @@
         PreviewKeyDown="MainWindow_PreviewKeyDown"
         Background="{DynamicResource ScadaChromeBrush}"
         Foreground="{DynamicResource ScadaTextBrush}">
+    <Window.Resources>
+        <Style x:Key="ScadaAlarmCounterFilterButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ScadaBorderMinorBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,0" />
+            <Setter Property="Padding" Value="2,4" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="CellBg"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="ActiveOutline"
+                                    BorderBrush="{TemplateBinding Foreground}"
+                                    BorderThickness="1.5"
+                                    Margin="1"
+                                    Visibility="Collapsed"
+                                    IsHitTestVisible="False" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CellBg" Property="Background" Value="{DynamicResource ScadaRowHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="Tag">
+                                <Trigger.Value>
+                                    <sys:Boolean>True</sys:Boolean>
+                                </Trigger.Value>
+                                <Setter TargetName="CellBg" Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                                <Setter TargetName="ActiveOutline" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid x:Name="WP_ROOT_GRID" Margin="0"
           debug:DebugTag.Info="[WP-ROOT-GRID] Main SCADA Window Container Grid">
         <Grid.RowDefinitions>
@@ -437,46 +483,83 @@
                         </Grid>
                     </Border>
 
-                    <!-- ROW 1: 5-CELL SEVERITY COUNTER STRIP -->
-                    <Border Grid.Row="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1">
+                    <!-- ROW 1: 5-CELL CLICKABLE MULTI-SELECT SEVERITY COUNTER STRIP -->
+                    <Border x:Name="WP_ALARMS_COUNTER_STRIP" Grid.Row="1" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="0,0,0,1"
+                            debug:DebugTag.Info="[WP-ALARMS-COUNTER-STRIP] Clickable Multi-Select Alarm Severity Filter Strip (CRIT, WARN, ADV, INFO, LOTO)">
                         <UniformGrid Columns="5">
-                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="2,4">
+                            <Button x:Name="WP_ALARMS_FILTER_CRIT"
+                                    Style="{StaticResource ScadaAlarmCounterFilterButtonStyle}"
+                                    Foreground="{DynamicResource ScadaCriticalBrush}"
+                                    Tag="{Binding IsCritAlarmFilterActive}"
+                                    Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                    CommandParameter="CRIT"
+                                    debug:DebugTag.PlayerTip="Filter active alarms to Critical/Emergency (click multiple to combine; click again to clear)"
+                                    debug:DebugTag.Info="[WP-ALARMS-FILTER-CRIT] Toggle Critical/Emergency Alarm Filter">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding CritAlarmCount}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaCriticalBrush}" HorizontalAlignment="Center" />
                                     <TextBlock Text="CRIT" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaCriticalBrush}" HorizontalAlignment="Center" />
                                 </StackPanel>
-                            </Border>
-                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="2,4">
+                            </Button>
+                            <Button x:Name="WP_ALARMS_FILTER_WARN"
+                                    Style="{StaticResource ScadaAlarmCounterFilterButtonStyle}"
+                                    Foreground="{DynamicResource ScadaWarningBrush}"
+                                    Tag="{Binding IsWarnAlarmFilterActive}"
+                                    Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                    CommandParameter="WARN"
+                                    debug:DebugTag.PlayerTip="Filter active alarms to Warning (click multiple to combine; click again to clear)"
+                                    debug:DebugTag.Info="[WP-ALARMS-FILTER-WARN] Toggle Warning Alarm Filter">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding WarnAlarmCount}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaWarningBrush}" HorizontalAlignment="Center" />
                                     <TextBlock Text="WARN" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaWarningBrush}" HorizontalAlignment="Center" />
                                 </StackPanel>
-                            </Border>
-                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="2,4">
+                            </Button>
+                            <Button x:Name="WP_ALARMS_FILTER_ADV"
+                                    Style="{StaticResource ScadaAlarmCounterFilterButtonStyle}"
+                                    Foreground="{DynamicResource ScadaNominalBrush}"
+                                    Tag="{Binding IsAdvAlarmFilterActive}"
+                                    Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                    CommandParameter="ADV"
+                                    debug:DebugTag.PlayerTip="Filter active alarms to Advisory (click multiple to combine; click again to clear)"
+                                    debug:DebugTag.Info="[WP-ALARMS-FILTER-ADV] Toggle Advisory Alarm Filter">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding AdvAlarmCount}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaNominalBrush}" HorizontalAlignment="Center" />
                                     <TextBlock Text="ADV" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaNominalBrush}" HorizontalAlignment="Center" />
                                 </StackPanel>
-                            </Border>
-                            <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,1,0" Padding="2,4">
+                            </Button>
+                            <Button x:Name="WP_ALARMS_FILTER_INFO"
+                                    Style="{StaticResource ScadaAlarmCounterFilterButtonStyle}"
+                                    Foreground="{DynamicResource ScadaInfoAccentBrush}"
+                                    Tag="{Binding IsInfoAlarmFilterActive}"
+                                    Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                    CommandParameter="INFO"
+                                    debug:DebugTag.PlayerTip="Filter active alarms to Info (click multiple to combine; click again to clear)"
+                                    debug:DebugTag.Info="[WP-ALARMS-FILTER-INFO] Toggle Info Alarm Filter">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding InfoAlarmCount}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaInfoAccentBrush}" HorizontalAlignment="Center" />
                                     <TextBlock Text="INFO" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaInfoAccentBrush}" HorizontalAlignment="Center" />
                                 </StackPanel>
-                            </Border>
-                            <Border Padding="2,4">
+                            </Button>
+                            <Button x:Name="WP_ALARMS_FILTER_LOTO"
+                                    Style="{StaticResource ScadaAlarmCounterFilterButtonStyle}"
+                                    BorderThickness="0"
+                                    Foreground="{DynamicResource ScadaLotoBrush}"
+                                    Tag="{Binding IsLotoAlarmFilterActive}"
+                                    Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                    CommandParameter="LOTO"
+                                    debug:DebugTag.PlayerTip="Filter active alarms to LOTO isolation tags (click multiple to combine; click again to clear)"
+                                    debug:DebugTag.Info="[WP-ALARMS-FILTER-LOTO] Toggle LOTO Alarm Filter">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding LotoAlarmCount}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaLotoBrush}" HorizontalAlignment="Center" />
                                     <TextBlock Text="LOTO" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaLotoBrush}" HorizontalAlignment="Center" />
                                 </StackPanel>
-                            </Border>
+                            </Button>
                         </UniformGrid>
                     </Border>
 
                     <!-- ROW 2: FLAT 2-LINE ANNUNCIATOR FEED -->
                     <ListBox x:Name="WP_ALARMS_LIST"
                              Grid.Row="2"
-                             ItemsSource="{Binding ActiveAlarms}"
+                             ItemsSource="{Binding ActiveAlarmsView}"
                              SelectedItem="{Binding SelectedAlarm}"
                              Background="{DynamicResource ScadaCanvasBrush}"
                              BorderThickness="0"
@@ -849,16 +932,16 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="80" />
                                 </Grid.RowDefinitions>
-                                <Grid x:Name="WP_MAP_HEADER" Grid.Row="0" Margin="0,0,0,8"
+                                <Grid x:Name="WP_MAP_HEADER" Grid.Row="0" Margin="0,0,0,6"
                                       debug:DebugTag.Info="[WP-MAP-HEADER] Active Map Name &amp; Site Map Controls">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock x:Name="WP_MAP_SCENARIO_TITLE" Text="{Binding MapTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource ScadaTextBrush}" TextTrimming="CharacterEllipsis"
+                                        <TextBlock x:Name="WP_MAP_SCENARIO_TITLE" Text="{Binding MapTitle}" Style="{StaticResource ScadaCardHeaderTextStyle}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                    debug:DebugTag.Info="[WP-MAP-SCENARIO-TITLE] Active Map Preset Title" />
-                                        <TextBlock x:Name="WP_MAP_HINT" Text="2D Site Layout &amp; Wake Cones: Wheel to zoom, drag to pan, click turbine to inspect" Foreground="{DynamicResource ScadaMutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"
+                                        <TextBlock x:Name="WP_MAP_HINT" Text="2D Site Layout &amp; Wake Cones: Wheel to zoom, drag to pan, click turbine to inspect" Foreground="{DynamicResource ScadaMutedBrush}" FontSize="10.5" Margin="0,2,0,0" TextWrapping="Wrap"
                                                    debug:DebugTag.Info="[WP-MAP-HINT] 2D Site Layout Usage Hint" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
@@ -921,10 +1004,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0"
                                                Text="PLANT &amp; GRID ONE-LINE MIMIC"
-                                               FontFamily="Consolas"
-                                               FontWeight="Bold"
-                                               FontSize="12.5"
-                                               Foreground="{DynamicResource ScadaNominalBrush}"
+                                               Style="{StaticResource ScadaCardHeaderTextStyle}"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
@@ -994,7 +1074,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="24-HOUR REGIONAL GRID MARKET, PRICE &amp; EXPORT FORECAST" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource ScadaHeaderTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="24-HOUR REGIONAL GRID MARKET, PRICE &amp; EXPORT FORECAST" Style="{StaticResource ScadaCardHeaderTextStyle}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="Blue: Demand MW  •  Teal: Wind Avail MW  •  Amber Dash: POI Cap  •  Purple: Spot $/MWh  •  Green Band: Low-Price Maint Window  •  Red Band: Negative LMP"
                                                    FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
@@ -1265,7 +1345,7 @@
                                             <CheckBox x:Name="WP_SENSORS_WATCHED_ONLY"
                                                       Content="Watched Only"
                                                       IsChecked="{Binding SensorsWatchedOnly}"
-                                                      Foreground="{DynamicResource ScadaNominalBrush}"
+                                                      Foreground="{DynamicResource ScadaTextBrush}"
                                                       FontSize="11"
                                                       Margin="0,0,12,2"
                                                       VerticalAlignment="Center"
@@ -1635,7 +1715,7 @@
                                                   Grid.Column="2"
                                                   Content="Hide Completed"
                                                   IsChecked="{Binding WorkOrdersHideCompleted}"
-                                                  Foreground="{DynamicResource ScadaNominalBrush}"
+                                                  Foreground="{DynamicResource ScadaTextBrush}"
                                                   FontSize="11"
                                                   VerticalAlignment="Center"
                                                   debug:DebugTag.PlayerTip="Hide finished work orders (Completed, Cancelled, Aborted)"
@@ -1992,7 +2072,9 @@
                                             <DataTemplate>
                                                 <controls:ScadaAlarmLongCard Card="{Binding Card}"
                                                                              ShowReactivateAction="True"
+                                                                             ShowPopOutNoteAction="True"
                                                                              ShowDebugMetadata="{Binding DataContext.IsDebugUiEnabled, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                             PopOutNoteClicked="AlarmLongCard_PopOutNoteClicked"
                                                                              EntityLinkClicked="AlarmLongCard_EntityLinkClicked" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

@@ -20,15 +20,53 @@ public partial class AlarmStickyNoteWindow : Window
     private ScadaSnapshot _latestSnapshot;
     private ScadaAlarmCardModel? _latestCard;
 
+    private const double MemoExpandedDeltaHeight = 52.0;
+
     public string EventId => _rawEvent.EventId;
+
+    public bool IsMemoExpanded { get; private set; }
 
     public string MemoText
     {
         get => WP_STICKY_MEMO_BOX.Text;
-        set => WP_STICKY_MEMO_BOX.Text = value;
+        set
+        {
+            WP_STICKY_MEMO_BOX.Text = value;
+            UpdateMemoHint();
+        }
     }
 
     public bool IsAlarmStillActive { get; private set; }
+
+    public void SetMemoExpanded(bool expanded)
+    {
+        if (IsMemoExpanded == expanded) return;
+        IsMemoExpanded = expanded;
+        WP_STICKY_MEMO_BOX.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        WP_STICKY_MEMO_ARROW_ROTATE.Angle = expanded ? 90.0 : 0.0;
+        double targetHeight = expanded
+            ? Height + MemoExpandedDeltaHeight
+            : Math.Max(MinHeight, Height - MemoExpandedDeltaHeight);
+        Height = targetHeight;
+        UpdateMemoHint();
+    }
+
+    private void UpdateMemoHint()
+    {
+        WP_STICKY_MEMO_HINT.Text = !IsMemoExpanded && !string.IsNullOrWhiteSpace(WP_STICKY_MEMO_BOX.Text)
+            ? "(has note)"
+            : string.Empty;
+    }
+
+    private void MemoToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        SetMemoExpanded(!IsMemoExpanded);
+    }
+
+    private void MemoBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        UpdateMemoHint();
+    }
 
     public AlarmStickyNoteWindow(
         EventEnvelope rawEvent,
@@ -72,7 +110,7 @@ public partial class AlarmStickyNoteWindow : Window
         Title = $"Alert Note - {card.AlarmCode}";
         WP_STICKY_SEV_BAR.Fill = card.AccentBrush;
         WP_STICKY_HEADER.Background = card.InfoHeaderBackgroundBrush;
-        WP_STICKY_HEADER.BorderBrush = card.AccentBrush;
+        WP_STICKY_HEADER.BorderBrush = ScadaThemeManager.CurrentPalette.BorderMajor;
 
         WP_STICKY_CODE.Text = card.AlarmCode;
         WP_STICKY_CODE.Foreground = card.CodeForegroundBrush;

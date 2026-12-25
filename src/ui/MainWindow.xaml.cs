@@ -428,15 +428,21 @@ public partial class MainWindow : Window
     public AlarmStickyNoteWindow? PopOutAlarmStickyNote(AlarmRowItem? alarm)
     {
         if (alarm is null) return null;
+        return PopOutAlarmStickyNote(alarm.RawEvent, alarm.AlarmCodeDisplay);
+    }
 
-        if (_alarmStickyNotes.TryGetValue(alarm.EventId, out var existing) && existing.IsLoaded)
+    public AlarmStickyNoteWindow? PopOutAlarmStickyNote(WindPark.Contracts.Common.EventEnvelope? rawEvent, string? alarmCodeDisplay = null)
+    {
+        if (rawEvent is null) return null;
+
+        if (_alarmStickyNotes.TryGetValue(rawEvent.EventId, out var existing) && existing.IsLoaded)
         {
             existing.RefreshFromSnapshot(_latestSnapshot);
             existing.Activate();
             return existing;
         }
 
-        var note = new AlarmStickyNoteWindow(alarm.RawEvent, _latestSnapshot, HandleAlarmEntityNavigation)
+        var note = new AlarmStickyNoteWindow(rawEvent, _latestSnapshot, HandleAlarmEntityNavigation)
         {
             Owner = this
         };
@@ -446,12 +452,24 @@ public partial class MainWindow : Window
         note.Left = Left + 324.0 + offset;
         note.Top = Top + 112.0 + offset;
 
-        string eventId = alarm.EventId;
+        string eventId = rawEvent.EventId;
         _alarmStickyNotes[eventId] = note;
         note.Closed += (_, _) => _alarmStickyNotes.Remove(eventId);
         note.Show();
-        _viewModel.SetStatusMessage($"Detached alert {alarm.AlarmCodeDisplay} as a draggable reminder note.");
+        string code = !string.IsNullOrWhiteSpace(alarmCodeDisplay)
+            ? alarmCodeDisplay
+            : (string.IsNullOrWhiteSpace(rawEvent.AlarmCode) ? "EVT-000" : rawEvent.AlarmCode);
+        _viewModel.SetStatusMessage($"Detached alert {code} as a draggable reminder note.");
         return note;
+    }
+
+    private void AlarmLongCard_PopOutNoteClicked(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is AlarmHistoryRowItem hist && hist.RawEvent is not null)
+        {
+            PopOutAlarmStickyNote(hist.RawEvent, hist.AlarmCode);
+            e.Handled = true;
+        }
     }
 
     private const double BootStandbyDimOpacity = 0.10;
@@ -2488,37 +2506,36 @@ public partial class MainWindow : Window
 
             string capturedId = t.TurbineId;
 
-            // Upwind rotor blade span line representing this turbine model's approximate RotorDiameterM.
-            // Anchor minimum span to constant base radius (8.5) so selecting a unit highlights it without inflating rotor diameter.
+            // Tangent upwind rotor blade span line representing this turbine model's approximate RotorDiameterM
+            // and individual compass heading (0 deg = North, 90 deg = East, plus fault misalignment and cable untwist).
+            // Positioned directly tangent to the outer diameter of WP-MAP-NODE with zero stem or hub cap.
             double rotorDiamM = t.RotorDiameterM > 1.0 ? t.RotorDiameterM : 110.0;
             double minHalfSpanPx = 8.5 + 2.5 + Math.Clamp((rotorDiamM - 70.0) * 0.14, 1.0, 26.0);
             double halfBladePx = Math.Clamp(Math.Max(rotorDiamM * 0.5 * scale, minHalfSpanPx), 12.0, 76.0);
-            double hubOffsetPx = radius + 3.5;
-            double hubX = pt.X - (sDownX * hubOffsetPx);
-            double hubY = pt.Y - (sDownYScreen * hubOffsetPx);
+            double headingDeg = ComputeTurbineMapHeadingDeg(t, _latestSnapshot.WeatherSite.WindDirectionDeg);
+            double headingRad = headingDeg * Math.PI / 180.0;
+            double frontX = Math.Sin(headingRad);
+            double frontY = -Math.Cos(headingRad);
+            double bladeDirX = Math.Cos(headingRad);
+            double bladeDirY = Math.Sin(headingRad);
+
+            double nodeStroke = selected ? 2.5 : (isLoto ? 1.6 : 1.0);
+            double bladeThickness = selected ? 2.8 : 2.2;
+            double touchDist = radius + (nodeStroke * 0.5) + (bladeThickness * 0.5);
+            double hubX = pt.X + (frontX * touchDist);
+            double hubY = pt.Y + (frontY * touchDist);
             Brush bladeStroke = selected
                 ? pal.BladeSelectedBrush
                 : (isSpinning ? pal.BladeActiveBrush : pal.BladeIdleBrush);
 
-            SiteWakeCanvas.Children.Add(new Line
-            {
-                X1 = pt.X - (sDownX * radius),
-                Y1 = pt.Y - (sDownYScreen * radius),
-                X2 = hubX,
-                Y2 = hubY,
-                Stroke = bladeStroke,
-                StrokeThickness = 1.6,
-                IsHitTestVisible = false
-            });
-
             var bladeLine = new Line
             {
-                X1 = hubX - (sPerpX * halfBladePx),
-                Y1 = hubY - (sPerpY * halfBladePx),
-                X2 = hubX + (sPerpX * halfBladePx),
-                Y2 = hubY + (sPerpY * halfBladePx),
+                X1 = hubX - (bladeDirX * halfBladePx),
+                Y1 = hubY - (bladeDirY * halfBladePx),
+                X2 = hubX + (bladeDirX * halfBladePx),
+                Y2 = hubY + (bladeDirY * halfBladePx),
                 Stroke = bladeStroke,
-                StrokeThickness = selected ? 2.8 : 2.2,
+                StrokeThickness = bladeThickness,
                 StrokeStartLineCap = PenLineCap.Round,
                 StrokeEndLineCap = PenLineCap.Round,
                 Cursor = Cursors.Hand
@@ -2527,20 +2544,9 @@ public partial class MainWindow : Window
             DebugTag.ApplyDynamicTooltip(
                 bladeLine,
                 $"WP-MAP-BLADE-{t.TurbineId}",
-                $"Rotor Span for {t.TurbineId}: {rotorDiamM:F0} m diameter",
+                $"Rotor Span for {t.TurbineId}: {rotorDiamM:F0} m diameter | Heading {headingDeg:F0}°",
                 showPlayerTipWhenNormal: false);
             SiteWakeCanvas.Children.Add(bladeLine);
-
-            var hubCap = new Ellipse
-            {
-                Width = 3.6,
-                Height = 3.6,
-                Fill = bladeStroke,
-                IsHitTestVisible = false
-            };
-            Canvas.SetLeft(hubCap, hubX - 1.8);
-            Canvas.SetTop(hubCap, hubY - 1.8);
-            SiteWakeCanvas.Children.Add(hubCap);
 
             var node = new Ellipse
             {
@@ -2548,7 +2554,7 @@ public partial class MainWindow : Window
                 Height = radius * 2,
                 Fill = ScadaMainViewModel.GetStateBrush(t.OperationalState),
                 Stroke = selected ? pal.NodeSelectedStrokeBrush : (isLoto ? pal.LotoStrokeBrush : pal.NodeBorderBrush),
-                StrokeThickness = selected ? 2.5 : (isLoto ? 1.6 : 1.0),
+                StrokeThickness = nodeStroke,
                 Cursor = Cursors.Hand
             };
             DebugTag.ApplyDynamicTooltip(
@@ -2583,9 +2589,9 @@ public partial class MainWindow : Window
             SiteWakeCanvas.Children.Add(label);
         }
 
-        // Draw wind compass with directional arrowhead + live average wind speed & direction readout underneath.
-        double cx = w - 58;
-        double cy = 36;
+        // Draw enlarged (~28% larger) wind compass with directional arrowhead + live average wind speed & direction readout underneath.
+        double cx = w - 76;
+        double cy = 44;
         double avgWindMps = _latestSnapshot.WeatherSite.TurbineWindSamples.Count > 0
             ? _latestSnapshot.WeatherSite.TurbineWindSamples.Values.Average(s => s.EffectiveWindSpeedMps)
             : _latestSnapshot.WeatherSite.FreeStreamWindSpeedMps;
@@ -2594,19 +2600,19 @@ public partial class MainWindow : Window
 
         var compassRing = new Ellipse
         {
-            Width = 48,
-            Height = 48,
+            Width = 62,
+            Height = 62,
             Fill = pal.CompassFillBrush,
             Stroke = pal.CompassStrokeBrush,
-            StrokeThickness = 1.4
+            StrokeThickness = 1.6
         };
         DebugTag.ApplyDynamicTooltip(
             compassRing,
             "WP-MAP-COMPASS",
             $"Wind Flow Direction: From {windDirDeg:F0}° ({cardinal}) | Free-Stream {_latestSnapshot.WeatherSite.FreeStreamWindSpeedMps:F1} m/s | Fleet Avg {avgWindMps:F1} m/s",
             showPlayerTipWhenNormal: true);
-        Canvas.SetLeft(compassRing, cx - 24);
-        Canvas.SetTop(compassRing, cy - 24);
+        Canvas.SetLeft(compassRing, cx - 31);
+        Canvas.SetTop(compassRing, cy - 31);
         SiteWakeCanvas.Children.Add(compassRing);
 
         // Subtle North reference marker at top of compass ring
@@ -2614,22 +2620,22 @@ public partial class MainWindow : Window
         {
             Text = "N",
             FontFamily = WakeMapConsolasFont,
-            FontSize = 8.5,
+            FontSize = 10.5,
             FontWeight = FontWeights.Bold,
             Foreground = pal.EmptyBrush,
             IsHitTestVisible = false
         };
-        Canvas.SetLeft(northMark, cx - 3);
-        Canvas.SetTop(northMark, cy - 23);
+        Canvas.SetLeft(northMark, cx - 3.8);
+        Canvas.SetTop(northMark, cy - 29.5);
         SiteWakeCanvas.Children.Add(northMark);
 
         // Wind direction shaft + filled arrowhead pointing in the direction the wind blows
-        double tailX = cx - (downX * 14);
-        double tailY = cy - (downYScreen * 14);
-        double tipX = cx + (downX * 16);
-        double tipY = cy + (downYScreen * 16);
-        double headBaseX = cx + (downX * 7);
-        double headBaseY = cy + (downYScreen * 7);
+        double tailX = cx - (downX * 18);
+        double tailY = cy - (downYScreen * 18);
+        double tipX = cx + (downX * 21);
+        double tipY = cy + (downYScreen * 21);
+        double headBaseX = cx + (downX * 9);
+        double headBaseY = cy + (downYScreen * 9);
 
         SiteWakeCanvas.Children.Add(new Line
         {
@@ -2638,7 +2644,7 @@ public partial class MainWindow : Window
             X2 = headBaseX,
             Y2 = headBaseY,
             Stroke = pal.ArrowBrush,
-            StrokeThickness = 2.6,
+            StrokeThickness = 3.2,
             IsHitTestVisible = false
         });
         SiteWakeCanvas.Children.Add(new Polygon
@@ -2647,8 +2653,8 @@ public partial class MainWindow : Window
             Points =
             [
                 new Point(tipX, tipY),
-                new Point(headBaseX + (perpX * 5.5), headBaseY + (perpY * 5.5)),
-                new Point(headBaseX - (perpX * 5.5), headBaseY - (perpY * 5.5))
+                new Point(headBaseX + (perpX * 7.0), headBaseY + (perpY * 7.0)),
+                new Point(headBaseX - (perpX * 7.0), headBaseY - (perpY * 7.0))
             ],
             IsHitTestVisible = false
         });
@@ -2660,12 +2666,12 @@ public partial class MainWindow : Window
             BorderBrush = pal.ReadoutBorderBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(0),
-            Padding = new Thickness(6, 2, 6, 2),
+            Padding = new Thickness(8, 3, 8, 3),
             Child = new TextBlock
             {
                 Text = $"{avgWindMps:F1} m/s • {windDirDeg:F0}° {cardinal}",
                 FontFamily = WakeMapConsolasFont,
-                FontSize = 10,
+                FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = pal.ReadoutFgBrush
             }
@@ -2676,9 +2682,26 @@ public partial class MainWindow : Window
             $"Average Fleet Wind Speed ({avgWindMps:F1} m/s) & Wind Direction ({windDirDeg:F0}° {cardinal})",
             showPlayerTipWhenNormal: true);
         compassReadout.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(compassReadout, Math.Max(4, cx - (compassReadout.DesiredSize.Width * 0.5)));
-        Canvas.SetTop(compassReadout, cy + 28);
+        double readoutLeft = Math.Clamp(cx - (compassReadout.DesiredSize.Width * 0.5), 4.0, Math.Max(4.0, w - compassReadout.DesiredSize.Width - 6.0));
+        Canvas.SetLeft(compassReadout, readoutLeft);
+        Canvas.SetTop(compassReadout, cy + 36);
         SiteWakeCanvas.Children.Add(compassReadout);
+    }
+
+    public static double ComputeTurbineMapHeadingDeg(TurbineUnitState t, double windDirDeg)
+    {
+        double rawHeading = t.Telemetry is not null
+            ? t.Telemetry.YawAngleDeg
+            : (windDirDeg + t.WakeSteeringOffsetDeg);
+        if (t.StormBroadsideDamageActive)
+        {
+            rawHeading += t.SafeTelemetry.YawErrorDeg;
+        }
+        if (t.IsYawUntwistSequenceActive)
+        {
+            rawHeading += t.SafeTelemetry.CableTwistTurns * 360.0;
+        }
+        return ((rawHeading % 360.0) + 360.0) % 360.0;
     }
 
     private string BuildWakeMapStructuralFingerprint(double w, double h, IReadOnlyList<TurbineUnitState> turbines)
@@ -2700,7 +2723,8 @@ public partial class MainWindow : Window
                 .Append(':').Append(t.LotoLocked ? '1' : '0')
                 .Append(':').Append((int)t.PitchAlgorithm)
                 .Append(':').Append((int)Math.Round(t.WakeSteeringOffsetDeg))
-                .Append(':').Append((int)Math.Round(t.RotorDiameterM));
+                .Append(':').Append((int)Math.Round(t.RotorDiameterM))
+                .Append(':').Append((int)Math.Round(ComputeTurbineMapHeadingDeg(t, _latestSnapshot.WeatherSite.WindDirectionDeg)));
         }
         return sb.ToString();
     }

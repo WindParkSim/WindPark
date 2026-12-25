@@ -89,6 +89,8 @@ public sealed partial class ScadaMainViewModel
 
     public Visibility InspectionsEmptyVisibility { get => _inspectionsEmptyVisibility; private set => SetProperty(ref _inspectionsEmptyVisibility, value); }
 
+    public ICollectionView ActiveAlarmsView { get; private set; } = null!;
+
     public ICollectionView ScadaSensorsView { get; private set; } = null!;
 
     public ICollectionView OperationalLogView { get; private set; } = null!;
@@ -482,6 +484,14 @@ public sealed partial class ScadaMainViewModel
 
     private void InitializeCollectionViews()
     {
+        ActiveAlarmsView = CollectionViewSource.GetDefaultView(ActiveAlarms);
+        ActiveAlarmsView.Filter = item =>
+        {
+            if (_selectedAlarmBuckets.Count == 0) return true;
+            if (item is not AlarmRowItem alarm) return true;
+            return _selectedAlarmBuckets.Contains(ClassifyAlarmCounterBucket(alarm));
+        };
+
         ScadaSensorsView = CollectionViewSource.GetDefaultView(ScadaSensors);
         ScadaSensorsView.Filter = item =>
         {

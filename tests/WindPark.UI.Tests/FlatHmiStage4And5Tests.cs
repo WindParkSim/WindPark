@@ -1,0 +1,279 @@
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using WindPark.Adapters.Session;
+using WindPark.Contracts.Common;
+using WindPark.Contracts.Domains;
+using WindPark.Contracts.Runtime;
+using WindPark.Core.Orchestrator;
+using WindPark.Core.Presets;
+using WindPark.UI.Audio;
+using WindPark.UI.Controls;
+using WindPark.UI.Theme;
+using WindPark.UI.ViewModels;
+using Xunit;
+
+namespace WindPark.UI.Tests;
+
+[Collection("WpfUi")]
+public sealed class FlatHmiStage4And5Tests
+{
+    private static SimulationSessionHost CreateLiveSession()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+        var orch = new SimulationOrchestrator(42044UL, 1, world, [], enforceWallClockWatchdog: false);
+        return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, debugUiEnabled: false);
+    }
+
+    private static List<EventEnvelope> CreateMixedAlarms(long tick, string turbineId) =>
+    [
+        new("p2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
+            AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "THRM-201",
+            "Main Step-Up Transformer T1 top-oil temperature exceeded 90.0 C high threshold (91.4 C).",
+            new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = "SUB-001-RTU-XFMR",
+                ["sensorId"] = "SUB-001-XFMR-OIL",
+                ["readingDisplay"] = "91.4 C (crit >= 90.0)"
+            }),
+        new("p2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
+            AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BESS-101",
+            "BESS Rack 3 thermal delta +6.8 C above fleet mean during discharge."),
+        new("p2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
+            AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
+            "Regional ISO advisory active: peak demand forecast +12 MW."),
+        new("p2-info", tick, EngineId.WEATHER_SITE, "SITE", "MET_REFRESH",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WX-101",
+            "Regional meteorological station feed updated."),
+        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
+            AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
+            "Lock-Out / Tag-Out permit verified prior to scheduled inspection.",
+            new Dictionary<string, string> { ["isLoto"] = "true" })
+    ];
+
+    [Fact]
+    public void Playtest2_TangentBladePlane_YawAndUntwist_NoStem_AndEnlargedCompass()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var win = new MainWindow(session, enableDebugTags: true, audioService: audio)
+            {
+                Width = 1540,
+                Height = 880,
+                Left = -10000,
+                Top = -10000,
+                ShowInTaskbar = false
+            };
+
+            try
+            {
+                win.Show();
+                win.UpdateLayout();
+
+                var baseSnap = session.CurrentSnapshot;
+                var turbines = baseSnap.TurbineFleet.Turbines.ToList();
+                Assert.True(turbines.Count >= 3);
+
+                string northId = turbines[0].TurbineId;
+                string eastId = turbines[1].TurbineId;
+                string untwistId = turbines[2].TurbineId;
+
+                turbines[0] = turbines[0] with
+                {
+                    Telemetry = turbines[0].SafeTelemetry with { YawAngleDeg = 0.0, CableTwistTurns = 0.0 }
+                };
+                turbines[1] = turbines[1] with
+                {
+                    Telemetry = turbines[1].SafeTelemetry with { YawAngleDeg = 90.0, CableTwistTurns = 0.0 }
+                };
+                turbines[2] = turbines[2] with
+                {
+                    OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST,
+                    Telemetry = turbines[2].SafeTelemetry with { YawAngleDeg = 0.0, CableTwistTurns = 0.25 }
+                };
+
+                Assert.Equal(0.0, MainWindow.ComputeTurbineMapHeadingDeg(turbines[0], 240.0), 1);
+                Assert.Equal(90.0, MainWindow.ComputeTurbineMapHeadingDeg(turbines[1], 240.0), 1);
+                Assert.Equal(90.0, MainWindow.ComputeTurbineMapHeadingDeg(turbines[2], 240.0), 1);
+
+                var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                applyCoalesced.Invoke(win, [baseSnap with { TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines } }]);
+                win.UpdateLayout();
+
+                var canvas = Assert.IsType<Canvas>(win.FindName("SiteWakeCanvas"));
+                Line? FindBlade(string id) => canvas.Children.OfType<Line>()
+                    .FirstOrDefault(l => (l.ToolTip?.ToString() ?? string.Empty).Contains($"Rotor Span for {id}:", StringComparison.Ordinal));
+                Ellipse? FindNode(string id) => canvas.Children.OfType<Ellipse>()
+                    .FirstOrDefault(e => (e.ToolTip?.ToString() ?? string.Empty).Contains($"Turbine {id} ", StringComparison.Ordinal));
+
+                var nBlade = FindBlade(northId);
+                var eBlade = FindBlade(eastId);
+                var nNode = FindNode(northId);
+                var eNode = FindNode(eastId);
+                Assert.NotNull(nBlade);
+                Assert.NotNull(eBlade);
+                Assert.NotNull(nNode);
+                Assert.NotNull(eNode);
+
+                // North-facing rotor plane is horizontal (Y1 == Y2) and sits just north of node top edge.
+                Assert.True(Math.Abs(nBlade!.Y1 - nBlade.Y2) < 0.1, $"Expected horizontal North blade, got dY={Math.Abs(nBlade.Y1 - nBlade.Y2):F2}");
+                double nNodeCenterY = Canvas.GetTop(nNode!) + (nNode!.Height * 0.5);
+                Assert.True(nBlade.Y1 < nNodeCenterY - (nNode.Height * 0.5));
+
+                // East-facing rotor plane is vertical (X1 == X2) and sits just east of node right edge.
+                Assert.True(Math.Abs(eBlade!.X1 - eBlade.X2) < 0.1, $"Expected vertical East blade, got dX={Math.Abs(eBlade.X1 - eBlade.X2):F2}");
+                double eNodeCenterX = Canvas.GetLeft(eNode!) + (eNode!.Width * 0.5);
+                Assert.True(eBlade.X1 > eNodeCenterX + (eNode.Width * 0.5));
+
+                // Zero hubCap dots (3.6px ellipses) and zero short stem lines (1.6px thickness)
+                Assert.DoesNotContain(canvas.Children.OfType<Ellipse>(), el => Math.Abs(el.Width - 3.6) < 0.1);
+                Assert.DoesNotContain(canvas.Children.OfType<Line>(), l => Math.Abs(l.StrokeThickness - 1.6) < 0.05);
+
+                // Enlarged 62x62 wind compass
+                var compass = canvas.Children.OfType<Ellipse>()
+                    .FirstOrDefault(el => (el.ToolTip?.ToString() ?? string.Empty).Contains("Wind Flow Direction:", StringComparison.Ordinal));
+                Assert.NotNull(compass);
+                Assert.Equal(62.0, compass!.Width);
+                Assert.Equal(62.0, compass.Height);
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    [Fact]
+    public void Playtest2_AlarmCounterMultiSelect_HistoryPopOut_AndStickyNoteCollapsibleMemo()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE45_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1540,
+                Height = 880
+            };
+
+            try
+            {
+                var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                var baseSnap = session.CurrentSnapshot;
+                var tur0 = baseSnap.TurbineFleet.Turbines[0];
+                var alarms = CreateMixedAlarms(baseSnap.Tick, tur0.TurbineId);
+                var acked = new List<AcknowledgedAlarmRecord>
+                {
+                    new(alarms[0], baseSnap.Tick),
+                    new(alarms[1], baseSnap.Tick)
+                };
+                var richSnap = baseSnap with
+                {
+                    ActiveAlarms = alarms,
+                    AcknowledgedAlarms = acked
+                };
+
+                var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                applyCoalesced.Invoke(win, [richSnap]);
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(win);
+
+                Assert.Equal(5, vm.ActiveAlarmsView.Cast<object>().Count());
+
+                // Multi-select union filtering: CRIT -> 1, CRIT + WARN -> 2, clear -> 5
+                vm.ToggleAlarmBucketFilterCommand.Execute("CRIT");
+                Assert.True(vm.IsCritAlarmFilterActive);
+                Assert.Single(vm.ActiveAlarmsView.Cast<object>());
+
+                vm.ToggleAlarmBucketFilterCommand.Execute("WARN");
+                Assert.True(vm.IsWarnAlarmFilterActive);
+                Assert.Equal(2, vm.ActiveAlarmsView.Cast<object>().Count());
+
+                // Counters still show total active counts across all buckets
+                Assert.Equal(1, vm.CritAlarmCount);
+                Assert.Equal(1, vm.WarnAlarmCount);
+                Assert.Equal(1, vm.AdvAlarmCount);
+                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(1, vm.LotoAlarmCount);
+
+                // Capture MainWindow (Dark) with CRIT + WARN outlines active and Alarms History tab visible
+                win.SelectOperationalTabByIndex(6);
+                win.UpdateLayout();
+                if (!string.IsNullOrWhiteSpace(captureDir))
+                {
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("p2-mainwindow-filters-history-dark.png"));
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                    WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("p2-mainwindow-filters-history-light.png"));
+                    ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                }
+
+                // Toggle both off -> shows all 5 alerts
+                vm.ToggleAlarmBucketFilterCommand.Execute("CRIT");
+                vm.ToggleAlarmBucketFilterCommand.Execute("WARN");
+                Assert.False(vm.HasAlarmBucketFilter);
+                Assert.Equal(5, vm.ActiveAlarmsView.Cast<object>().Count());
+
+                // Historical alarm sticky-note pop-out button present and works
+                var histItem = vm.AcknowledgedAlarms[0];
+                Assert.NotNull(histItem.RawEvent);
+                var note = win.PopOutAlarmStickyNote(histItem.RawEvent, histItem.AlarmCode);
+                Assert.NotNull(note);
+                try
+                {
+                    var sevBar = Assert.IsType<Rectangle>(note!.FindName("WP_STICKY_SEV_BAR"));
+                    var memoBox = Assert.IsType<TextBox>(note.FindName("WP_STICKY_MEMO_BOX"));
+                    var memoArrowRotate = Assert.IsType<RotateTransform>(note.FindName("WP_STICKY_MEMO_ARROW_ROTATE"));
+
+                    Assert.Equal(4.0, sevBar.Height);
+                    Assert.Equal(0, Grid.GetRow(sevBar));
+                    Assert.False(note.IsMemoExpanded);
+                    Assert.Equal(Visibility.Collapsed, memoBox.Visibility);
+                    Assert.Equal(0.0, memoArrowRotate.Angle);
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        WpfVisualCaptureHelper.ShowAndCaptureWindow(note, Out("p2-stickynote-collapsed-dark.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-collapsed-light.png"));
+                        note.SetMemoExpanded(true);
+                        note.MemoText = "Verify cooling pump differential pressure.";
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-expanded-light.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(note, Out("p2-stickynote-expanded-dark.png"));
+                    }
+                    else
+                    {
+                        note.SetMemoExpanded(true);
+                    }
+
+                    Assert.True(note.IsMemoExpanded);
+                    Assert.Equal(Visibility.Visible, memoBox.Visibility);
+                    Assert.Equal(90.0, memoArrowRotate.Angle);
+                }
+                finally
+                {
+                    note?.Close();
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+}

@@ -161,7 +161,8 @@ public sealed record AlarmHistoryRowItem(
     Brush CodeForegroundBrush,
     RelayCommand ReactivateCommand,
     ScadaAlarmCardModel Card,
-    long AcknowledgedAtTick = 0);
+    long AcknowledgedAtTick = 0,
+    EventEnvelope? RawEvent = null);
 
 public sealed class ScadaSensorRowItem : ObservableBase
 {
@@ -712,6 +713,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     private bool _debugModeEnabled;
     private readonly System.Windows.Threading.Dispatcher? _createdDispatcher = System.Windows.Threading.Dispatcher.FromThread(System.Threading.Thread.CurrentThread);
     private string? _contextualHintText;
+    private readonly HashSet<string> _selectedAlarmBuckets = new(StringComparer.OrdinalIgnoreCase);
     private int _critAlarmCount;
     private int _warnAlarmCount;
     private int _advAlarmCount;
@@ -976,6 +978,14 @@ public sealed partial class ScadaMainViewModel : ObservableBase
         });
 
         CloseAlarmDetailCommand = new RelayCommand(_ => SelectedAlarm = null);
+        ToggleAlarmBucketFilterCommand = new RelayCommand(p =>
+        {
+            if (p is string bucket && !string.IsNullOrWhiteSpace(bucket))
+            {
+                ToggleAlarmBucketFilter(bucket);
+            }
+        });
+        ClearAlarmBucketFiltersCommand = new RelayCommand(_ => ClearAlarmBucketFilters());
 
         SelectImpactedUnitCommand = new RelayCommand(_ =>
         {
@@ -1163,6 +1173,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public Brush AudioMuteForegroundBrush =>
         _audioService?.IsIncidentMuted == true ? WarningBrush : WhiteBrush;
     public RelayCommand CloseAlarmDetailCommand { get; }
+    public RelayCommand ToggleAlarmBucketFilterCommand { get; }
+    public RelayCommand ClearAlarmBucketFiltersCommand { get; }
     public RelayCommand SelectImpactedUnitCommand { get; }
     public RelayCommand DebugSetWeatherCommand { get; }
     public RelayCommand DebugInjectFaultCommand { get; }
@@ -1283,6 +1295,54 @@ public sealed partial class ScadaMainViewModel : ObservableBase
     public int InfoAlarmCount { get => _infoAlarmCount; private set => SetProperty(ref _infoAlarmCount, value); }
     public int LotoAlarmCount { get => _lotoAlarmCount; private set => SetProperty(ref _lotoAlarmCount, value); }
     public string AlarmsHeaderCountDisplay { get => _alarmsHeaderCountDisplay; private set => SetProperty(ref _alarmsHeaderCountDisplay, value); }
+
+    public bool IsCritAlarmFilterActive => _selectedAlarmBuckets.Contains("CRIT");
+    public bool IsWarnAlarmFilterActive => _selectedAlarmBuckets.Contains("WARN");
+    public bool IsAdvAlarmFilterActive => _selectedAlarmBuckets.Contains("ADV");
+    public bool IsInfoAlarmFilterActive => _selectedAlarmBuckets.Contains("INFO");
+    public bool IsLotoAlarmFilterActive => _selectedAlarmBuckets.Contains("LOTO");
+    public bool HasAlarmBucketFilter => _selectedAlarmBuckets.Count > 0;
+
+    public static string ClassifyAlarmCounterBucket(AlarmRowItem item)
+    {
+        if (item.Card.IsLoto) return "LOTO";
+        return item.RawEvent.Severity switch
+        {
+            AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL => "CRIT",
+            AlarmSeverity.WARNING => "WARN",
+            AlarmSeverity.ADVISORY => "ADV",
+            _ => "INFO"
+        };
+    }
+
+    public void ToggleAlarmBucketFilter(string bucket)
+    {
+        string normalized = bucket.Trim().ToUpperInvariant();
+        if (normalized is not ("CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")) return;
+        if (!_selectedAlarmBuckets.Remove(normalized))
+        {
+            _selectedAlarmBuckets.Add(normalized);
+        }
+        NotifyAlarmBucketFiltersChanged();
+    }
+
+    public void ClearAlarmBucketFilters()
+    {
+        if (_selectedAlarmBuckets.Count == 0) return;
+        _selectedAlarmBuckets.Clear();
+        NotifyAlarmBucketFiltersChanged();
+    }
+
+    private void NotifyAlarmBucketFiltersChanged()
+    {
+        OnPropertyChanged(nameof(IsCritAlarmFilterActive));
+        OnPropertyChanged(nameof(IsWarnAlarmFilterActive));
+        OnPropertyChanged(nameof(IsAdvAlarmFilterActive));
+        OnPropertyChanged(nameof(IsInfoAlarmFilterActive));
+        OnPropertyChanged(nameof(IsLotoAlarmFilterActive));
+        OnPropertyChanged(nameof(HasAlarmBucketFilter));
+        ActiveAlarmsView?.Refresh();
+    }
 
     public string CrewReadyDisplay { get => _crewReadyDisplay; private set => SetProperty(ref _crewReadyDisplay, value); }
     public string CrewStaminaSubDisplay { get => _crewStaminaSubDisplay; private set => SetProperty(ref _crewStaminaSubDisplay, value); }

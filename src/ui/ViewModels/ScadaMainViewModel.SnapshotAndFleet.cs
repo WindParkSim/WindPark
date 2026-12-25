@@ -211,7 +211,8 @@ public sealed partial class ScadaMainViewModel
                     CodeForegroundBrush: card.Palette.UnreadCodeForeground,
                     ReactivateCommand: reactivateCmd,
                     Card: card,
-                    AcknowledgedAtTick: ack.AcknowledgedAtTick);
+                    AcknowledgedAtTick: ack.AcknowledgedAtTick,
+                    RawEvent: ack.Alarm);
             });
     }
 
@@ -800,28 +801,13 @@ public sealed partial class ScadaMainViewModel
         foreach (var a in ActiveAlarms)
         {
             if (!a.IsRead) unread++;
-            if (a.Card.IsLoto)
+            switch (ClassifyAlarmCounterBucket(a))
             {
-                loto++;
-            }
-            else
-            {
-                switch (a.RawEvent.Severity)
-                {
-                    case AlarmSeverity.EMERGENCY:
-                    case AlarmSeverity.CRITICAL:
-                        crit++;
-                        break;
-                    case AlarmSeverity.WARNING:
-                        warn++;
-                        break;
-                    case AlarmSeverity.ADVISORY:
-                        adv++;
-                        break;
-                    default:
-                        info++;
-                        break;
-                }
+                case "LOTO": loto++; break;
+                case "CRIT": crit++; break;
+                case "WARN": warn++; break;
+                case "ADV": adv++; break;
+                default: info++; break;
             }
         }
 
@@ -831,6 +817,7 @@ public sealed partial class ScadaMainViewModel
         InfoAlarmCount = info;
         LotoAlarmCount = loto;
         AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unread} UNREAD";
+        ActiveAlarmsView?.Refresh();
     }
 
     private void RefreshOpenWorkOrderCounts(ScadaSnapshot snapshot)
