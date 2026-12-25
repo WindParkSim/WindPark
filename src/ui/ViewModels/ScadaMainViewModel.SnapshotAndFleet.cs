@@ -110,18 +110,7 @@ public sealed partial class ScadaMainViewModel
             turbineIds.Add(t.TurbineId);
         }
 
-        int visibleTurbineCap = _bootVisibleTurbineLimit.HasValue
-            ? Math.Clamp(_bootVisibleTurbineLimit.Value, 0, snapshot.TurbineFleet.Turbines.Count)
-            : snapshot.TurbineFleet.Turbines.Count;
-
-        var nextTurbines = new List<TurbineRowItem>(visibleTurbineCap);
-        for (int ti = 0; ti < visibleTurbineCap; ti++)
-        {
-            nextTurbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
-        }
-        SyncCollectionInPlace(Turbines, nextTurbines);
-
-        UpdateTurbineMatrixCountAndSelection(snapshot);
+        RefreshTurbineMatrix(snapshot);
 
         // Preserve selected alarm and read/seen status across live ticks without acknowledging alarms
         // and sync newest-first in place so hover/scroll/selection remain jitter-free across live ticks.
@@ -795,6 +784,29 @@ public sealed partial class ScadaMainViewModel
         RefreshOpenWorkOrderCounts(snapshot);
     }
 
+    private void RefreshTurbineMatrix(ScadaSnapshot snapshot)
+    {
+        int visibleTurbineCap = _bootVisibleTurbineLimit.HasValue
+            ? Math.Clamp(_bootVisibleTurbineLimit.Value, 0, snapshot.TurbineFleet.Turbines.Count)
+            : snapshot.TurbineFleet.Turbines.Count;
+
+        if (!_isMatrixTabVisible && !_bootVisibleTurbineLimit.HasValue && Turbines.Count == visibleTurbineCap)
+        {
+            _matrixRefreshDeferred = true;
+            UpdateTurbineMatrixCountAndSelection(snapshot);
+            return;
+        }
+
+        _matrixRefreshDeferred = false;
+        var nextTurbines = new List<TurbineRowItem>(visibleTurbineCap);
+        for (int ti = 0; ti < visibleTurbineCap; ti++)
+        {
+            nextTurbines.Add(BuildTurbineRowItem(snapshot.TurbineFleet.Turbines[ti], snapshot));
+        }
+        SyncCollectionInPlace(Turbines, nextTurbines);
+        UpdateTurbineMatrixCountAndSelection(snapshot);
+    }
+
     private void RefreshAlarmCounts()
     {
         int crit = 0, warn = 0, adv = 0, info = 0, loto = 0, unread = 0;
@@ -817,7 +829,6 @@ public sealed partial class ScadaMainViewModel
         InfoAlarmCount = info;
         LotoAlarmCount = loto;
         AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unread} UNREAD";
-        ActiveAlarmsView?.Refresh();
     }
 
     private void RefreshOpenWorkOrderCounts(ScadaSnapshot snapshot)

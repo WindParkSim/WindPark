@@ -30,7 +30,42 @@ public sealed record TurbineRowItem(
     string CluesDisplay,
     Brush StatusBrush,
     Brush CluesBrush,
-    TurbineUnitState RawState);
+    TurbineUnitState RawState)
+{
+    public bool Equals(TurbineRowItem? other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        return string.Equals(TurbineId, other.TurbineId, StringComparison.Ordinal)
+            && string.Equals(ModelId, other.ModelId, StringComparison.Ordinal)
+            && string.Equals(ArchetypeShort, other.ArchetypeShort, StringComparison.Ordinal)
+            && string.Equals(FeederId, other.FeederId, StringComparison.Ordinal)
+            && string.Equals(StateLabel, other.StateLabel, StringComparison.Ordinal)
+            && string.Equals(PowerDisplay, other.PowerDisplay, StringComparison.Ordinal)
+            && string.Equals(WakeDisplay, other.WakeDisplay, StringComparison.Ordinal)
+            && string.Equals(DerateDisplay, other.DerateDisplay, StringComparison.Ordinal)
+            && string.Equals(CluesDisplay, other.CluesDisplay, StringComparison.Ordinal)
+            && ReferenceEquals(StatusBrush, other.StatusBrush)
+            && ReferenceEquals(CluesBrush, other.CluesBrush);
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(TurbineId, StringComparer.Ordinal);
+        hash.Add(ModelId, StringComparer.Ordinal);
+        hash.Add(ArchetypeShort, StringComparer.Ordinal);
+        hash.Add(FeederId, StringComparer.Ordinal);
+        hash.Add(StateLabel, StringComparer.Ordinal);
+        hash.Add(PowerDisplay, StringComparer.Ordinal);
+        hash.Add(WakeDisplay, StringComparer.Ordinal);
+        hash.Add(DerateDisplay, StringComparer.Ordinal);
+        hash.Add(CluesDisplay, StringComparer.Ordinal);
+        hash.Add(StatusBrush);
+        hash.Add(CluesBrush);
+        return hash.ToHashCode();
+    }
+}
 
 public sealed class AlarmRowItem : ObservableBase
 {
@@ -1397,6 +1432,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase
             // Preserve the operator's currently selected alarm across theme-palette rebuilds.
             string? prevSelectedAlarmId = _selectedAlarmId;
             ActiveAlarms.Clear();
+            if (!_isMatrixTabVisible)
+            {
+                _matrixRefreshDeferred = true;
+            }
             ApplySnapshot(_lastAppliedSnapshot);
             if (!string.IsNullOrWhiteSpace(prevSelectedAlarmId))
             {

@@ -224,6 +224,8 @@ public sealed partial class ScadaMainViewModel
     private bool _inspectionsRefreshDeferred;
     private bool _isAlarmsHistoryTabVisible = true;
     private bool _alarmsHistoryRefreshDeferred;
+    private bool _isMatrixTabVisible = true;
+    private bool _matrixRefreshDeferred;
 
     private readonly Dictionary<string, ScadaSensorRowItem> _sensorRowsById = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, WatchlistRowItem> _watchlistRowsByEntryId = new(StringComparer.OrdinalIgnoreCase);
@@ -251,7 +253,8 @@ public sealed partial class ScadaMainViewModel
         bool operationalLog,
         bool workOrders,
         bool inspections,
-        bool alarmsHistory)
+        bool alarmsHistory,
+        bool fleetMatrix = true)
     {
         var snap = _lastAppliedSnapshot ?? _session.CurrentSnapshot;
 
@@ -301,6 +304,14 @@ public sealed partial class ScadaMainViewModel
         {
             _alarmsHistoryRefreshDeferred = false;
             RefreshAcknowledgedAlarms(snap);
+        }
+
+        bool matrixBecameVisible = !_isMatrixTabVisible && fleetMatrix;
+        _isMatrixTabVisible = fleetMatrix;
+        if (matrixBecameVisible && _matrixRefreshDeferred)
+        {
+            _matrixRefreshDeferred = false;
+            RefreshTurbineMatrix(snap);
         }
     }
 

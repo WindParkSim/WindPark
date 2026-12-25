@@ -2015,7 +2015,8 @@ public partial class MainWindow : Window
             operationalLog: WP_TAB_OPERATIONAL_LOG?.IsSelected == true,
             workOrders: WP_TAB_WORKORDERS?.IsSelected == true,
             inspections: WP_TAB_INSPECTIONS?.IsSelected == true,
-            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true);
+            alarmsHistory: WP_TAB_ALARM_HISTORY?.IsSelected == true,
+            fleetMatrix: WP_TAB_MATRIX?.IsSelected == true);
     }
 
     private void SyncDiagramAnimationHook()

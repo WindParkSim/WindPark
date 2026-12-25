@@ -486,4 +486,124 @@ public sealed class FlatHmiStage4And5Tests
             }
         });
     }
+
+    [Fact]
+    public void HotPath_ActiveAlarmsView_ZeroResetsOnLiveSnapshotsAndReadTransition_StillFiltersIncrementally()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var vm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audio);
+            try
+            {
+                var baseSnap = session.CurrentSnapshot;
+                string turId = baseSnap.TurbineFleet.Turbines[0].TurbineId;
+                var alarms = CreateMixedAlarms(baseSnap.Tick, turId);
+
+                int resetCount = 0;
+                vm.ActiveAlarmsView.CollectionChanged += (_, e) =>
+                {
+                    if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                    {
+                        resetCount++;
+                    }
+                };
+
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 1, ActiveAlarms = alarms });
+                vm.SelectedAlarm = vm.ActiveAlarms[0];
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 2, ActiveAlarms = alarms });
+                Assert.Equal(0, resetCount);
+
+                vm.ToggleAlarmBucketFilter("CRIT");
+                Assert.Equal(1, resetCount);
+                var critOnly = vm.ActiveAlarmsView.Cast<AlarmRowItem>().ToList();
+                Assert.Single(critOnly);
+                Assert.Equal("p2-crit", critOnly[0].EventId);
+
+                resetCount = 0;
+                var nextAlarms = alarms
+                    .Where(a => a.EventId != "p2-crit")
+                    .Append(new EventEnvelope(
+                        "p2-crit-2",
+                        baseSnap.Tick + 3,
+                        EngineId.PLANT_BESS_GRID,
+                        "SUB-001",
+                        "XFMR_BUCHHOLZ_TRIP",
+                        AlarmSeverity.CRITICAL,
+                        EventVisibility.PLAYER_SCADA,
+                        "XFMR-202",
+                        "Main Step-Up Transformer T1 Buchholz gas relay trip."))
+                    .ToList();
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 3, ActiveAlarms = nextAlarms });
+                Assert.Equal(0, resetCount);
+                var critAfter = vm.ActiveAlarmsView.Cast<AlarmRowItem>().ToList();
+                Assert.Single(critAfter);
+                Assert.Equal("p2-crit-2", critAfter[0].EventId);
+
+                vm.ClearAlarmBucketFilters();
+                Assert.Equal(1, resetCount);
+                Assert.Equal(nextAlarms.Count, vm.ActiveAlarmsView.Cast<AlarmRowItem>().Count());
+            }
+            finally
+            {
+                vm.DetachAudioHandlers();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
+
+    [Fact]
+    public void HotPath_TurbineRowItem_IgnoresRawStateJitter_AndMatrixTabGatingDefersWhileHidden()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession();
+            var vm = new ScadaMainViewModel(session, debugModeEnabled: false, audioService: audio);
+            try
+            {
+                var baseSnap = session.CurrentSnapshot;
+                var t0 = baseSnap.TurbineFleet.Turbines[0];
+                var t0Jitter = t0 with { ActivePowerMw = t0.ActivePowerMw + 0.004 };
+                var brushA = new SolidColorBrush(Colors.LimeGreen);
+                var brushB = new SolidColorBrush(Colors.OrangeRed);
+
+                var rowA = new TurbineRowItem("TUR-001", "M1", "DFIG", "FDR-001", "NOMINAL", "2.0 MW", "0.0%", "100%", "Nominal", brushA, brushA, t0);
+                var rowB = rowA with { RawState = t0Jitter };
+                var rowC = rowA with { PowerDisplay = "2.1 MW" };
+                var rowD = rowA with { StatusBrush = brushB };
+
+                Assert.Equal(rowA, rowB);
+                Assert.Equal(rowA.GetHashCode(), rowB.GetHashCode());
+                Assert.NotEqual(rowA, rowC);
+                Assert.NotEqual(rowA, rowD);
+
+                vm.ApplySnapshot(baseSnap);
+                string initialPower = vm.Turbines[0].PowerDisplay;
+
+                vm.SetOperationalTabsVisibility(false, false, false, false, false, false, fleetMatrix: false);
+                var changedFleet = baseSnap.TurbineFleet.Turbines.ToList();
+                changedFleet[0] = changedFleet[0] with { ActivePowerMw = changedFleet[0].ActivePowerMw + 1.25 };
+                var nextSnap = baseSnap with
+                {
+                    Tick = baseSnap.Tick + 1,
+                    TurbineFleet = baseSnap.TurbineFleet with { Turbines = changedFleet }
+                };
+
+                vm.ApplySnapshot(nextSnap);
+                Assert.Equal(initialPower, vm.Turbines[0].PowerDisplay);
+
+                vm.SetOperationalTabsVisibility(false, false, false, false, false, false, fleetMatrix: true);
+                Assert.NotEqual(initialPower, vm.Turbines[0].PowerDisplay);
+            }
+            finally
+            {
+                vm.DetachAudioHandlers();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }
