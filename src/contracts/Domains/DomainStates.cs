@@ -1331,7 +1331,8 @@ public sealed record PlantBessGridState(
     int UpsEnergizeTicksRemaining = 0,
     double UpsOutputVoltageV = 125.0,
     double DieselOutputVoltageV = 0.0,
-    double AtsBusVoltageV = 480.0)
+    double AtsBusVoltageV = 480.0,
+    double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw)
 {
     [JsonIgnore]
     public double SystemAvgTempC

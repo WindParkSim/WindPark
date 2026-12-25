@@ -444,6 +444,7 @@ public static class PlantGridMimicModelBuilder
             openWorkOrders,
             faultedModules,
             subBuilt,
+            subBreakerClosed,
             subLoto,
             utilityBlackout,
             legacyEmergencyTrip,
@@ -666,6 +667,7 @@ public static class PlantGridMimicModelBuilder
         IReadOnlyList<WorkOrderRecord> openWorkOrders,
         HashSet<string>? faultedModules,
         bool subBuilt,
+        bool subBreakerClosed,
         bool subLoto,
         bool utilityBlackout,
         bool plantEmergency,
@@ -721,7 +723,10 @@ public static class PlantGridMimicModelBuilder
                 double minSoc = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 8.0 : 10.0;
                 if (plant.BessSocPct > minSoc)
                 {
-                    bessToAuxMw = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS ? 0.35 : 0.02;
+                    double activeAuxKw = plant.StationAuxLoadKw > 0.01 ? plant.StationAuxLoadKw : DispatchPricingPolicy.StationAuxBaseLoadKw;
+                    bessToAuxMw = plant.AuxBusSource == AuxBusSource.BESS_ISLANDED_PCS
+                        ? Math.Round(activeAuxKw / 1000.0, 3)
+                        : (DispatchPricingPolicy.BessBlackStartStandbyKw / 1000.0);
                 }
             }
             else if (plant.BessPcsMode != BessPcsMode.IDLE)
@@ -733,11 +738,9 @@ public static class PlantGridMimicModelBuilder
                         : 0.0;
                     double nonGridCharge = Math.Max(0.0, totalChargeMw - gridToBessMw);
 
-                    if (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
+                    if (plant.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR && (utilityBlackout || subLoto || !subBuilt || !subBreakerClosed))
                     {
-                        double availableWind = (utilityBlackout || subLoto || !subBuilt) ? 0.0 : totalFeederGenMw;
-                        windToBessMw = Math.Min(nonGridCharge, availableWind);
-                        dieselToBessMw = Math.Max(0.0, nonGridCharge - windToBessMw);
+                        dieselToBessMw = nonGridCharge;
                     }
                     else
                     {
@@ -1188,7 +1191,7 @@ public static class PlantGridMimicModelBuilder
 
         double liveDieselMw = subTel.DieselActivePowerKw > 0.01
             ? subTel.DieselActivePowerKw / 1000.0
-            : (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0) + Math.Max(0.0, dieselToBessMw);
+            : ((plant.StationAuxLoadKw > 0.01 ? plant.StationAuxLoadKw : DispatchPricingPolicy.StationAuxBaseLoadKw) / 1000.0) + Math.Max(0.0, dieselToBessMw);
         string dieselVal = !dieselBuilt
             ? "UNBUILT"
             : dieselLotoLocked

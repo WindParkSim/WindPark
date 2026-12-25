@@ -170,6 +170,7 @@ public sealed class SwitchyardOneLineRenderer
             && plant.UpsOperatingMode == AuxUnitOperatingMode.AUTO_STANDBY;
         bool bessChargingMode = plant.BessPcsMode is BessPcsMode.CHARGE_CURTAILMENT or BessPcsMode.CHARGE_ARBITRAGE;
         bool atsToBess = dieselToAts
+            && !subLive
             && besTieLive
             && bessChargingMode
             && plant.BessSocPct < 99.9;

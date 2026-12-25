@@ -58,7 +58,8 @@ public sealed partial class PlantBessGridEngine
         int NextBessContainers,
         bool PlantEmergencyActive,
         bool DieselManualRunLive = false,
-        double BessAuxDrawMw = 0.0);
+        double BessAuxDrawMw = 0.0,
+        double StationAuxLoadKw = DispatchPricingPolicy.StationAuxBaseLoadKw);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -221,7 +222,7 @@ public sealed partial class PlantBessGridEngine
         double restingBaselineC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18), 18.0, 34.0), 1);
         double thermalAlpha = Math.Clamp(1.0 - Math.Pow(1.0 - 0.12, stepMinutes), 0.12, 0.85);
         double convAlpha = Math.Min(0.45, thermalAlpha * 1.8);
-        double totalActiveDischargeMw = bessDischargeMw + (bessMode == BessPcsMode.ISLANDED_BLACK_START ? 0.35 : 0.0);
+        double totalActiveDischargeMw = bessDischargeMw + p.BessAuxDrawMw;
 
         for (int ri = 0; ri < workingRacks.Count; ri++)
         {
@@ -566,8 +567,8 @@ public sealed partial class PlantBessGridEngine
             || p.DieselManualRunLive;
         int nextDieselRunState = dieselActivelyRunning ? 1 : 0;
         double nextDieselActivePowerKw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
-            ? Math.Round(Math.Clamp(DispatchPricingPolicy.DieselStationAuxLoadKw + (Math.Max(0.0, dieselUsedForBessMw) * 1000.0), 0.0, 1500.0), 1)
-            : (nextDieselTestTicks > 0 ? 750.0 : (p.DieselManualRunLive ? 20.0 : 0.0));
+            ? Math.Round(Math.Clamp(p.StationAuxLoadKw + (Math.Max(0.0, dieselUsedForBessMw) * 1000.0), 0.0, DispatchPricingPolicy.DieselRatedPowerKw), 1)
+            : (nextDieselTestTicks > 0 ? 750.0 : (p.DieselManualRunLive ? DispatchPricingPolicy.DieselStandbyNoLoadKw : 0.0));
         double dieselLoadFrac = Math.Clamp(nextDieselActivePowerKw / 1500.0, 0.0, 1.0);
         double nextDieselRpm = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR || nextDieselTestTicks > 0 || p.DieselManualRunLive
             ? DispatchPricingPolicy.DieselRatedSynchronousRpm

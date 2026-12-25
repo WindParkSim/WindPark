@@ -461,8 +461,9 @@ public sealed class SwitchyardBessRedesignVisualTests
             Assert.False(upsIdleFlow.UpsToAtsFlow);
             Assert.False(upsIdleFlow.UpsToAtsStandbyFlow);
 
-            // 4. Diesel supplying ATS (MANUAL_DIESEL) + Grid online standby + UPS float-charging + BESS charging.
-            var dslSnap = baseSnap with
+            // 4. Diesel supplying ATS (MANUAL_DIESEL):
+            // 4a. With Grid online, BESS internal charge selector prefers Substation -> NO ATS->BESS diesel charge!
+            var dslLiveGridSnap = baseSnap with
             {
                 PlantBessGrid = baseSnap.PlantBessGrid with
                 {
@@ -474,15 +475,27 @@ public sealed class SwitchyardBessRedesignVisualTests
                     BessSocPct = 50.0
                 }
             };
+            var dslLiveGridFlow = SwitchyardOneLineRenderer.ComputeFlowState(dslLiveGridSnap);
+            Assert.True(dslLiveGridFlow.DieselToAtsFlow);
+            Assert.True(dslLiveGridFlow.AtsToUpsFlow);
+            Assert.False(dslLiveGridFlow.AtsToBessFlow);
+            Assert.False(dslLiveGridFlow.GridToAtsFlow);
+            Assert.True(dslLiveGridFlow.GridToAtsStandbyFlow);
+
+            // 4b. With UtilityBlackoutActive (Substation offline), BESS internal charge selector falls back to Diesel -> Blue ATS->BESS!
+            var dslSnap = dslLiveGridSnap with
+            {
+                PlantBessGrid = dslLiveGridSnap.PlantBessGrid with { UtilityBlackoutActive = true }
+            };
             var dslFlow = SwitchyardOneLineRenderer.ComputeFlowState(dslSnap);
             Assert.True(dslFlow.DieselToAtsFlow);
             Assert.True(dslFlow.AtsToUpsFlow);
             Assert.True(dslFlow.AtsToBessFlow);
             Assert.False(dslFlow.GridToAtsFlow);
-            Assert.True(dslFlow.GridToAtsStandbyFlow);
+            Assert.False(dslFlow.GridToAtsStandbyFlow);
             renderer.Render(canvas, dslSnap, _ => { });
             (subLine, upsLine, upsChev, genLine, genChev, bessLine, var bessChev) = FindRenderedVectors(canvas);
-            Assert.Equal(amber, StrokeColor(subLine!));
+            Assert.Equal(neutral, StrokeColor(subLine!));
             Assert.Equal(teal, StrokeColor(genLine!));
             Assert.Equal(sky, StrokeColor(upsLine!));
             Assert.Equal(sky, StrokeColor(bessLine!));

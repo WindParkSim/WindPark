@@ -2142,8 +2142,42 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        // Net surplus power from the 1.5 MW station backup diesel generator (1.50 MW rated - 0.35 MW station aux load = 1.15 MW available to charge BESS).
-        double dieselBessChargeSupplyMw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR ? DispatchPricingPolicy.DieselBessChargeMaxMw : 0.0;
+        // Reconcile station auxiliary bus transfer across all live sources (AUTO priority: 1. Grid -> 2. BESS -> 3. Diesel -> 4. UPS).
+        ReconcileAtsAuxBus(
+            input.Tick, input.SimulatedMinutesPerTick, assets, emitted,
+            nextSubstationTier, nextUtilityBlackout, substationOpen,
+            nextIsAtsBuilt, nextIsDieselBuilt, nextIsUpsBuilt,
+            nextBessCapacityMwh, nextBessSocPct, nextThermalLockout,
+            bessMode, nextUpsMode, nextDieselMode, nextAtsMode,
+            nextUpsChargePct, nextUpsOutputV, nextDieselOutputV,
+            TriggerStationBlackoutLockout,
+            ref auxBusSource, ref nextAtsBusV,
+            ref nextDieselAtsAutoStarted, ref nextDieselAtsRetransferTicks,
+            ref nextDieselAtsStartDelayTicks, ref nextDieselSpoolUpTicks,
+            ref justEnteredUpsThisTick);
+
+        // Compute centralized ATS-owned auxiliary bus load once per tick (0 kW when DE_ENERGIZED; base 350 kW + 25 kW UPS float charge).
+        bool upsActivelyFloatCharging = auxBusSource is AuxBusSource.GRID_STATION_SERVICE
+                or AuxBusSource.BESS_ISLANDED_PCS
+                or AuxBusSource.BACKUP_DIESEL_GENERATOR
+            && nextIsUpsBuilt
+            && nextUpsMode == AuxUnitOperatingMode.AUTO_STANDBY
+            && IsAssetAvailable(assets, "UPS-001")
+            && nextUpsChargePct < 99.5;
+        double atsBaseLoadKw = auxBusSource == AuxBusSource.DE_ENERGIZED
+            ? 0.0
+            : DispatchPricingPolicy.StationAuxBaseLoadKw
+                + (upsActivelyFloatCharging ? DispatchPricingPolicy.UpsFloatChargeLoadKw : 0.0);
+
+        // Dynamic Diesel-to-BESS charging headroom scales automatically with ATS demand (never exceeds 1.50 MW genset rating).
+        // Internal BESS charge controller auto-selects Substation (Wind/Grid) first; Diesel via ATS -> BES-AUX only when Substation is unavailable.
+        double dieselBessChargeHeadroomMw = Math.Max(0.0, DispatchPricingPolicy.DieselRatedPowerKw - atsBaseLoadKw) / 1000.0;
+        bool substationChargePathAvailable = !substationOpen && !nextUtilityBlackout;
+        double dieselBessChargeSupplyMw = auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR
+                && !substationChargePathAvailable
+                && IsBessAuxTieClosed(assets)
+            ? dieselBessChargeHeadroomMw
+            : 0.0;
 
         if (bessMode == BessPcsMode.AUTO_PLANT_BALANCE)
         {
@@ -2236,21 +2270,27 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     && bessAsset.BreakerClosed && !bessAsset.LotoLocked && !bessAsset.Faulted && !bessAsset.FireActive && !bessAsset.EmergencyLockout;
                 bool canImportFromGrid = bessMode == BessPcsMode.CHARGE_ARBITRAGE
                     && bessPathHealthy
-                    && !substationOpen
-                    && !nextUtilityBlackout;
+                    && substationChargePathAvailable;
                 double maxChargeToFullMw = ((100.0 - nextBessSocPct) / 100.0) * bessCapacityMwh / Math.Max(1e-6, tickHours * bessOneWayEff);
-                double availableSupplyMw = canImportFromGrid
-                    ? bessMaxPowerMw
-                    : Math.Max(0.0, preBessFarmMw) + (bessPathHealthy ? dieselBessChargeSupplyMw : 0.0);
+                double availableSupplyMw = substationChargePathAvailable
+                    ? (canImportFromGrid ? bessMaxPowerMw : Math.Max(0.0, preBessFarmMw))
+                    : (bessPathHealthy ? dieselBessChargeSupplyMw : 0.0);
                 double chargeMw = Math.Min(bessMaxPowerMw, Math.Min(availableSupplyMw, Math.Max(0.0, maxChargeToFullMw)));
                 if (chargeMw > 0.0)
                 {
                     bessChargeMw = chargeMw;
-                    farmUsedForBessMw = Math.Min(Math.Max(0.0, preBessFarmMw), chargeMw);
-                    dieselUsedForBessMw = bessPathHealthy
-                        ? Math.Min(dieselBessChargeSupplyMw, Math.Max(0.0, chargeMw - farmUsedForBessMw))
-                        : 0.0;
-                    bessGridImportMw = canImportFromGrid ? Math.Max(0.0, chargeMw - farmUsedForBessMw - dieselUsedForBessMw) : 0.0;
+                    if (substationChargePathAvailable)
+                    {
+                        farmUsedForBessMw = Math.Min(Math.Max(0.0, preBessFarmMw), chargeMw);
+                        dieselUsedForBessMw = 0.0;
+                        bessGridImportMw = canImportFromGrid ? Math.Max(0.0, chargeMw - farmUsedForBessMw) : 0.0;
+                    }
+                    else
+                    {
+                        farmUsedForBessMw = 0.0;
+                        bessGridImportMw = 0.0;
+                        dieselUsedForBessMw = bessPathHealthy ? Math.Min(dieselBessChargeSupplyMw, chargeMw) : 0.0;
+                    }
                     activeBessCycledMw = chargeMw;
                     double deltaSoc = ((chargeMw * tickHours * bessOneWayEff) / bessCapacityMwh) * 100.0;
                     nextBessSocPct = Math.Clamp(nextBessSocPct + deltaSoc, 0.0, 100.0);
@@ -2284,21 +2324,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 }
             }
         }
-        // Reconcile station auxiliary bus transfer across all live sources (AUTO priority: 1. Grid -> 2. BESS -> 3. Diesel -> 4. UPS).
-        ReconcileAtsAuxBus(
-            input.Tick, input.SimulatedMinutesPerTick, assets, emitted,
-            nextSubstationTier, nextUtilityBlackout, substationOpen,
-            nextIsAtsBuilt, nextIsDieselBuilt, nextIsUpsBuilt,
-            nextBessCapacityMwh, nextBessSocPct, nextThermalLockout,
-            bessMode, nextUpsMode, nextDieselMode, nextAtsMode,
-            nextUpsChargePct, nextUpsOutputV, nextDieselOutputV,
-            TriggerStationBlackoutLockout,
-            ref auxBusSource, ref nextAtsBusV,
-            ref nextDieselAtsAutoStarted, ref nextDieselAtsRetransferTicks,
-            ref nextDieselAtsStartDelayTicks, ref nextDieselSpoolUpTicks,
-            ref justEnteredUpsThisTick);
-
-        // BESS Black-Start draw: 0.35 MW when actively feeding ATS, 0.02 MW standby trickle when in ISLANDED_BLACK_START unused.
+        // BESS Black-Start draw uses centralized ATS load when actively feeding ATS; unit standby trickle when unused.
         double bessAuxDrawMw = 0.0;
         if (bessMode == BessPcsMode.ISLANDED_BLACK_START
             && nextBessCapacityMwh > 0.01
@@ -2307,8 +2333,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             && IsBessAuxTieClosed(assets))
         {
             bessAuxDrawMw = auxBusSource == AuxBusSource.BESS_ISLANDED_PCS
-                ? (DispatchPricingPolicy.DieselStationAuxLoadKw / 1000.0)
-                : 0.02;
+                ? (atsBaseLoadKw / 1000.0)
+                : (DispatchPricingPolicy.BessBlackStartStandbyKw / 1000.0);
             activeBessCycledMw = bessAuxDrawMw;
             double deltaSoc = ((bessAuxDrawMw * tickHours) / bessCapacityMwh) * 100.0;
             nextBessSocPct = Math.Clamp(nextBessSocPct - deltaSoc, 0.0, 100.0);
@@ -2339,6 +2365,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     else
                     {
                         TriggerStationBlackoutLockout("BESS depleted and backup sources unavailable");
+                        atsBaseLoadKw = 0.0;
                     }
                 }
             }
@@ -2424,7 +2451,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         if (auxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR)
         {
             dieselBessChargeLoadRatio = dieselUsedForBessMw > 0.0
-                ? Math.Clamp(dieselUsedForBessMw / DispatchPricingPolicy.DieselBessChargeMaxMw, 0.0, 1.0)
+                ? Math.Clamp(dieselUsedForBessMw / Math.Max(0.01, dieselBessChargeHeadroomMw), 0.0, 1.0)
                 : 0.0;
             double dieselStrainPenaltyScale = ComputeDieselBessStrainPenaltyScale(currentUpgrades);
             dieselFuelLoadMultiplier = 1.0 + (DispatchPricingPolicy.DieselBessChargeMaxExtraFuelMultiplier * dieselBessChargeLoadRatio * dieselStrainPenaltyScale);
@@ -2534,7 +2561,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         }
         else if (auxBusSource == AuxBusSource.UPS_BATTERY)
         {
-            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (ComputeUpsDischargeRatePctPerHour(currentUpgrades) * tickHours), 2));
+            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (ComputeUpsDischargeRatePctPerHour(currentUpgrades, atsBaseLoadKw) * tickHours), 2));
             if (nextUpsChargePct <= 0.0 || !IsUpsAvailableForAux(nextIsUpsBuilt, assets, nextUpsMode, nextUpsChargePct))
             {
                 TriggerStationBlackoutLockout("station 125 V UPS battery depleted or isolated before backup power synchronized");
@@ -2590,7 +2617,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             && nextUpsChargePct > 0.0
             && IsAssetAvailable(assets, "UPS-001"))
         {
-            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (1.0 * tickHours), 2));
+            nextUpsChargePct = Math.Max(0.0, Math.Round(nextUpsChargePct - (DispatchPricingPolicy.UpsStandbyTricklePctPerHour * tickHours), 2));
         }
 
         // Unloaded manual START_RUN burns light idle fuel and advances runtime/service hours while keeping ATS untouched.
@@ -2940,7 +2967,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             NextBessContainers: nextBessContainers,
             PlantEmergencyActive: plantEmergencyActive,
             DieselManualRunLive: genManualRunLive && nextDieselFuelPct > 0.5 && !nextDieselLocked,
-            BessAuxDrawMw: bessAuxDrawMw));
+            BessAuxDrawMw: bessAuxDrawMw,
+            StationAuxLoadKw: atsBaseLoadKw));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -3010,6 +3038,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             UpsOutputVoltageV = nextUpsOutputV,
             DieselOutputVoltageV = nextDieselOutputV,
             AtsBusVoltageV = nextAtsBusV,
+            StationAuxLoadKw = Math.Round(atsBaseLoadKw, 1),
             BessPcsMode = bessMode,
             BessSocPct = Math.Round(effectiveSoc, 2),
             BessSohPct = Math.Round(nextBessSohPct, 4),

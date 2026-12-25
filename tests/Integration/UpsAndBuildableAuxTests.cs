@@ -648,4 +648,55 @@ public sealed class UpsAndBuildableAuxTests
         await session.StepOnceAsync();
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
     }
+
+    [Fact]
+    public async Task CentralizedAtsAuxLoad_AddsUpsFloatCharge_CapsDieselBessHeadroom_AndBessInternalChargeSelectorPrefersSubstation()
+    {
+        await using var session = await CreateSessionAsync("nebraska-great-plains");
+
+        // 1. Nominal grid + UPS at 100% -> StationAuxLoadKw == 350 kW.
+        Assert.Equal(100.0, session.CurrentSnapshot.PlantBessGrid.UpsChargePct, 1);
+        Assert.Equal(350.0, session.CurrentSnapshot.PlantBessGrid.StationAuxLoadKw, 1);
+
+        // 2. Discharge UPS briefly via MANUAL_UPS so it falls below 99.5%, then return to Grid -> +25 kW float-charge load (375 kW)!
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = nameof(AtsTransferMode.MANUAL_UPS) })));
+        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+        Assert.True(session.CurrentSnapshot.PlantBessGrid.UpsChargePct < 99.5);
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = nameof(AtsTransferMode.MANUAL_GRID) })));
+        await session.StepOnceAsync();
+        Assert.Equal(375.0, session.CurrentSnapshot.PlantBessGrid.StationAuxLoadKw, 1);
+
+        // 3. MANUAL_OFF -> DE_ENERGIZED -> StationAuxLoadKw == 0 kW!
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = nameof(AtsTransferMode.MANUAL_OFF) })));
+        await session.StepOnceAsync();
+        Assert.Equal(AuxBusSource.DE_ENERGIZED, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+        Assert.Equal(0.0, session.CurrentSnapshot.PlantBessGrid.StationAuxLoadKw, 1);
+
+        // 4. BESS internal charge auto-selector: MANUAL_DIESEL on LIVE GRID + CHARGE_ARBITRAGE charges from Substation (0 kW extra on Diesel!).
+        Assert.True(Send(session, Cmd(CommandType.SET_AUX_UNIT_MODE, "GEN-001", new() { ["mode"] = nameof(AuxUnitOperatingMode.START_RUN) })));
+        for (int i = 0; i < 4; i++) await session.StepOnceAsync();
+        Assert.True(Send(session, Cmd(CommandType.SET_ATS_TRANSFER_MODE, "ATS-001", new() { ["mode"] = nameof(AtsTransferMode.MANUAL_DIESEL) })));
+        await session.StepOnceAsync();
+        Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, session.CurrentSnapshot.PlantBessGrid.AuxBusSource);
+
+        // Drain UPS slightly again first so we test dynamic headroom (375 kW base + 1,125 kW BESS charge = 1,500 kW max, never > 1,500!).
+        Assert.True(Send(session, Cmd(CommandType.SET_BESS_PCS_MODE, "BES-001", new() { ["mode"] = nameof(BessPcsMode.CHARGE_ARBITRAGE) })));
+        await session.StepOnceAsync();
+        var liveGridDiesel = session.CurrentSnapshot.PlantBessGrid;
+        Assert.Equal(350.0, liveGridDiesel.StationAuxLoadKw, 1);
+        Assert.Equal(350.0, liveGridDiesel.SafeSubstationTelemetry.DieselActivePowerKw, 1);
+
+        // 5. Force Grid blackout -> internal BESS charge auto-selector seamlessly switches to Diesel (total load capped at 1,500 kW)!
+        Assert.True(Send(session, new CommandEnvelope(
+            CommandId: $"dbg-blk2-{Guid.NewGuid():N}",
+            IssuedAtTick: session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.DEBUG_TOOLS,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: "SUB-001",
+            CommandType: CommandType.DEBUG_GRID_ECONOMY_OVERRIDE,
+            Payload: new Dictionary<string, string> { ["action"] = "FORCE_GRID_BLACKOUT" })));
+        await session.StepOnceAsync();
+        var blkDiesel = session.CurrentSnapshot.PlantBessGrid;
+        Assert.Equal(1500.0, blkDiesel.SafeSubstationTelemetry.DieselActivePowerKw, 1);
+    }
 }
