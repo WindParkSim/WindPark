@@ -259,6 +259,7 @@ public sealed class ScadaAlarmCardsVisualTests
                 var card2 = ScadaAlarmPresentation.FromSensorAlertRecord(rec2, $"{uid}-CMS-VIB", uid, $"{uid}-IO-DRVT");
                 svm.AlertHistory.Add(new SensorAlertRowItem(rec1.EventId, card1.AlarmCode, "", card1.Summary, card1.Palette.UnreadBackground, card1.Palette.UnreadBorder, card1.Palette.UnreadCodeForeground, card1));
                 svm.AlertHistory.Add(new SensorAlertRowItem(rec2.EventId, card2.AlarmCode, "", card2.Summary, card2.Palette.UnreadBackground, card2.Palette.UnreadBorder, card2.Palette.UnreadCodeForeground, card2));
+                sdet.SelectTab(2);
                 var rtb6 = WpfVisualCaptureHelper.ShowAndCaptureWindow(sdet);
                 var rtb6Scrolled = WpfVisualCaptureHelper.ScrollElementIntoViewAndCapture(sdet, "WP_SENSDET_ALMHIST_CARD", Out(captureDir, "06-sensor-detail-alerts-history.png"));
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb6Scrolled, "SensorDetailWindow OEM/USR & Alerts History");

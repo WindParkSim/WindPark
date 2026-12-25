@@ -527,6 +527,13 @@ public sealed class SensorDetailViewModel : ObservableBase
                 DiagnosticMessage = $"Sensor operating nominally within calibration limits. Polling latency {_sensor.LatencyDisplay}.";
             }
         }
+        else
+        {
+            StatusBrush = NominalBrush;
+            StatusBg = NominalBg;
+            NextServiceBrush = NominalBrush;
+            CriticalControlBrush = NominalBrush;
+        }
 
         RefreshAlertHistory();
         RefreshOemAlarmMonitors();

@@ -19,7 +19,7 @@ public sealed class FleetFeatheringRow : ObservableBase
     public const string FleetMasterTurbineId = "TUR-000";
 
     private static Brush ActiveTealBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
-    private static readonly Brush SlewingTealBrush = ActiveTealBrush;
+    private static Brush SlewingTealBrush => ActiveTealBrush;
     private static Brush MixedSkyBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
     private static Brush LockedRedBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
     private static Brush LotoGreyBrush => ScadaThemeManager.CurrentPalette.AccentLoto;
@@ -92,6 +92,13 @@ public sealed class FleetFeatheringRow : ObservableBase
     public string TurbineId { get; }
     public bool IsFleetMaster { get; }
     public Visibility FleetMasterBadgeVisibility => IsFleetMaster ? Visibility.Visible : Visibility.Collapsed;
+    public void RefreshTheme()
+    {
+        OnPropertyChanged(nameof(RowSurfaceBrush));
+        OnPropertyChanged(nameof(RowBorderBrush));
+        OnPropertyChanged(nameof(ActiveAlgoBrush));
+    }
+
     public Brush RowSurfaceBrush => IsFleetMaster ? MasterRowBgBrush : NormalRowBgBrush;
     public Brush RowBorderBrush => IsFleetMaster ? MasterRowBorderBrush : NormalRowBorderBrush;
     public IReadOnlyList<PitchAlgorithmSpec> AvailableAlgorithms => PitchAlgorithmCatalog.All;
@@ -616,13 +623,13 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
     private readonly Dictionary<FleetSupervisoryAction, FleetSupervisoryPlan> _fleetPlans = new();
     private PendingFleetAction? _pendingFleetAction;
 
-    private static readonly Brush SupervisoryDefaultBorderBrush = FreezePolicy(Color.FromRgb(42, 57, 74));
-    private static readonly Brush SupervisoryNominalBgBrush = FreezePolicy(Color.FromRgb(18, 43, 44));
-    private static readonly Brush SupervisoryWarningBgBrush = FreezePolicy(Color.FromRgb(45, 39, 19));
-    private static readonly Brush SupervisoryCriticalBrush = FreezePolicy(Color.FromRgb(244, 63, 94));
-    private static readonly Brush SupervisoryCriticalBgBrush = FreezePolicy(Color.FromRgb(51, 22, 31));
-    private static readonly Brush SupervisoryInfoBrush = FreezePolicy(Color.FromRgb(56, 189, 248));
-    private static readonly Brush SupervisoryInfoBgBrush = FreezePolicy(Color.FromRgb(18, 38, 56));
+    private static Brush SupervisoryDefaultBorderBrush => ScadaThemeManager.CurrentPalette.BorderMajor;
+    private static Brush SupervisoryNominalBgBrush => ScadaThemeManager.CurrentPalette.AccentNomBg;
+    private static Brush SupervisoryWarningBgBrush => ScadaThemeManager.CurrentPalette.AccentWarnBg;
+    private static Brush SupervisoryCriticalBrush => ScadaThemeManager.CurrentPalette.AccentCrit;
+    private static Brush SupervisoryCriticalBgBrush => ScadaThemeManager.CurrentPalette.AccentCritBg;
+    private static Brush SupervisoryInfoBrush => ScadaThemeManager.CurrentPalette.AccentInfo;
+    private static Brush SupervisoryInfoBgBrush => ScadaThemeManager.CurrentPalette.AccentInfoBg;
 
     private string _fleetSupervisoryBadgeText = "READY";
     private Brush _fleetSupervisoryBadgeBrush = PolicyNominalBrush;
@@ -698,8 +705,8 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
     private HvacCoolingMode? _pendingFleetHvacCoolingMode;
     private HashSet<string> _pendingFleetHvacCoolTargetIds = new(StringComparer.OrdinalIgnoreCase);
     private WildlifeCurtailmentPolicy? _pendingWildlifePolicy;
-    private static readonly Brush PolicyNominalBrush = FreezePolicy(Color.FromRgb(45, 212, 191));
-    private static readonly Brush PolicyWarningBrush = FreezePolicy(Color.FromRgb(250, 204, 21));
+    private static Brush PolicyNominalBrush => ScadaThemeManager.CurrentPalette.AccentNominal;
+    private static Brush PolicyWarningBrush => ScadaThemeManager.CurrentPalette.AccentWarn;
     private Brush _iceExclusionBrush = PolicyNominalBrush;
     private Brush _fleetHvacRecircBrush = PolicyNominalBrush;
     private Brush _wildlifePolicyBrush = PolicyNominalBrush;
@@ -769,6 +776,16 @@ public sealed partial class GlobalFeatheringViewModel : ObservableBase
 
     public string StatusMessage { get => _statusMessage; private set => SetProperty(ref _statusMessage, value); }
     public string DemandAndWindSummary { get => _demandAndWindSummary; private set => SetProperty(ref _demandAndWindSummary, value); }
+
+    public void RefreshTheme()
+    {
+        ApplySnapshot(_session.CurrentSnapshot);
+        FleetMasterRow.RefreshTheme();
+        foreach (var row in FleetRows)
+        {
+            row.RefreshTheme();
+        }
+    }
 
     public void ApplySnapshot(ScadaSnapshot snapshot)
     {

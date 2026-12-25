@@ -87,19 +87,19 @@
           "labelPosition": "TOP_LEFT"
         },
         {
-          "targetElement": "WP_ALARMS_MANAGE_BTN",
+          "targetElement": "WP_ALARMS_COUNTER_STRIP",
           "style": "BOX",
           "colorToken": "PURPLE",
           "badgeText": "3",
-          "label": "Custom Alerts",
+          "label": "Filter Severity",
           "labelPosition": "BOTTOM_LEFT"
         }
       ],
-      "description": "Cropped vertical SCADA Alarms Rail showing active severity-coded alarms, selected alarm detail card, ACK/Silence buttons, and Alerts Management launcher with auto-tracked callout badges.",
+      "description": "Cropped vertical SCADA Alarms Annunciator showing clickable multi-select severity counters, flat 2-line alarm feed, inspector drawer, and ACK/Silence controls with auto-tracked callout badges.",
       "featuredControls": [
         "WP_ALARMS_LIST (Active Alarm Feed)",
         "WP_ALARMS_ACK_ALL (Acknowledge Alarms)",
-        "WP_ALARMS_MANAGE_BTN (Alerts Management)"
+        "WP_ALARMS_COUNTER_STRIP (Multi-Select Severity Filters)"
       ],
       "tags": [
         "tutorial",

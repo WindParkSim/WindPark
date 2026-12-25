@@ -343,4 +343,147 @@ public sealed class FlatHmiStage4And5Tests
             }
         });
     }
+
+    [Fact]
+    public void Stage4_TopMenuBarCoverage_MatchesExactRuleAcrossAllWindowXpaths()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(System.IO.Path.Combine(dir.FullName, "src", "ui")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+        string uiDir = System.IO.Path.Combine(dir!.FullName, "src", "ui");
+
+        string[] excluded =
+        [
+            "ConfirmActionDialog.xaml",
+            "ScadaMessageDialog.xaml",
+            "AuthorityFineDialog.xaml",
+            "AlarmStickyNoteWindow.xaml"
+        ];
+
+        var xamls = Directory.GetFiles(uiDir, "*.xaml", SearchOption.TopDirectoryOnly);
+        int withMenu = 0;
+        int withoutMenu = 0;
+        foreach (string path in xamls)
+        {
+            string name = System.IO.Path.GetFileName(path);
+            string txt = File.ReadAllText(path);
+            bool hasMenu = txt.Contains("<Menu ", StringComparison.Ordinal)
+                || txt.Contains("<controls:ScadaWindowMenuBar", StringComparison.Ordinal);
+
+            if (excluded.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                Assert.False(hasMenu, $"Excluded dialog '{name}' must NOT have a top Menu bar.");
+                withoutMenu++;
+            }
+            else
+            {
+                Assert.True(hasMenu, $"Window '{name}' is missing the required top Menu bar.");
+                withMenu++;
+            }
+        }
+
+        Assert.Equal(4, withoutMenu);
+        Assert.True(withMenu >= 26, $"Expected >= 26 windows with top menubars (MainWindow + sub-windows + OtControllersWindow), got {withMenu}.");
+    }
+
+    [Fact]
+    public void Stage5_BL146_BL094_BL153_RenderCleanly_DualTheme_AndProjectLiveData()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_STAGE45_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : System.IO.Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            bool prevSuspended = WindPark.UI.Helpers.DialogSizeMemory.IsSuspended;
+            WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = true;
+            var session = CreateLiveSession();
+            try
+            {
+                string turId = session.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+
+                // BL-146: GlobalFeatheringWindow 3-tab refactor & matrix width parity
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                var gf = new GlobalFeatheringWindow(session, new WindPark.Adapters.Presets.FeatheringProfileStore());
+                try
+                {
+                    var tabs = Assert.IsType<TabControl>(gf.FindName("WP_GFEATH_TABS"));
+                    Assert.Equal(3, tabs.Items.Count);
+                    var rtb0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(gf, Out("stage5-gfeath-tab0-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb0, "BL-146 Tab 0 Dark");
+
+                    gf.SelectTab(2);
+                    var rtb2 = WpfVisualCaptureHelper.CaptureRenderedWindow(gf, Out("stage5-gfeath-tab2-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb2, "BL-146 Tab 2 Dark");
+
+                    var masterRow = Assert.IsType<ContentControl>(gf.FindName("WP_GFEATH_MASTER_ROW"));
+                    var turbineList = Assert.IsType<ItemsControl>(gf.FindName("WP_GFEATH_TURBINE_LIST"));
+                    Assert.InRange(Math.Abs(masterRow.ActualWidth - turbineList.ActualWidth), 0.0, 2.0);
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(gf, Out("stage5-gfeath-tab2-light.png"));
+                    }
+                }
+                finally
+                {
+                    gf.Close();
+                }
+
+                // BL-094: SensorDetailWindow 3-tab refactor
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                var sdet = new SensorDetailWindow(session, $"{turId}-CMS-VIB", debugUiEnabled: false);
+                try
+                {
+                    var tabs = Assert.IsType<TabControl>(sdet.FindName("WP_SENSDET_TABS"));
+                    Assert.Equal(3, tabs.Items.Count);
+                    var rtb0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(sdet, Out("stage5-sensdet-tab0-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb0, "BL-094 Tab 0 Dark");
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        sdet.SelectTab(1);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(sdet, Out("stage5-sensdet-tab1-dark.png"));
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        sdet.SelectTab(0);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(sdet, Out("stage5-sensdet-tab0-light.png"));
+                    }
+                }
+                finally
+                {
+                    sdet.Close();
+                }
+
+                // BL-153: OtControllersWindow live supervision projection
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                var ot = new OtControllersWindow(session);
+                try
+                {
+                    var vm = Assert.IsType<OtControllersViewModel>(ot.DataContext);
+                    Assert.True(vm.TotalCount > 0, "Expected active Tier-3 OT controllers in OtControllersWindow.");
+                    var rtbDark = WpfVisualCaptureHelper.ShowAndCaptureWindow(ot, Out("stage5-otcontrollers-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(rtbDark, "BL-153 OtControllers Dark");
+
+                    if (!string.IsNullOrWhiteSpace(captureDir))
+                    {
+                        ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(ot, Out("stage5-otcontrollers-light.png"));
+                    }
+                }
+                finally
+                {
+                    ot.Close();
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                WindPark.UI.Helpers.DialogSizeMemory.IsSuspended = prevSuspended;
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

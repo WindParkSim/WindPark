@@ -57,6 +57,7 @@ public partial class MainWindow : Window
     private CrewResourceStatusWindow? _crewStatusWindow;
     private DebugControlsWindow? _debugControlsWindow;
     private AlertsManagementWindow? _alertsManagementWindow;
+    private OtControllersWindow? _otControllersWindow;
     private FinancialReportWindow? _financialReportWindow;
     private PlantDashboardsWindow? _plantDashboardsWindow;
     private PlantMimicWindow? _plantMimicWindow;
@@ -405,6 +406,7 @@ public partial class MainWindow : Window
         _crewStatusWindow?.Close();
         _debugControlsWindow?.Close();
         _alertsManagementWindow?.Close();
+        _otControllersWindow?.Close();
         _financialReportWindow?.Close();
         _plantDashboardsWindow?.Close();
         _plantMimicWindow?.Close();
@@ -1109,6 +1111,10 @@ public partial class MainWindow : Window
                 OpenFilteredSensors(new SensorFilterNavigationRequest(
                     HostEntityId: string.Empty,
                     ControllerModuleId: id));
+                if (_otControllersWindow is { IsLoaded: true })
+                {
+                    _otControllersWindow.FocusController(id);
+                }
                 break;
 
             case AlarmEntityLinkKind.SENSOR:
@@ -1491,17 +1497,33 @@ public partial class MainWindow : Window
     private void ShowAlarmsHistoryTabMenuItem_Click(object sender, RoutedEventArgs e) =>
         WP_TABS_CONTROL.SelectedItem = WP_TAB_ALARM_HISTORY;
 
-    private void OpenOtControllersMenuItem_Click(object sender, RoutedEventArgs e)
+    private void OpenOtControllersMenuItem_Click(object sender, RoutedEventArgs e) =>
+        OpenOtControllersWindow(initialControllerFilter: null);
+
+    public OtControllersWindow OpenOtControllersWindow(string? initialControllerFilter = null)
     {
-        var dialog = new ScadaMessageDialog(
-            title: "OT CONTROLLERS CONSOLE",
-            messageBody: "The dedicated Tier-3 OT Controllers Console (PLCs, RTUs, IEDs, PIDS/PACS panels, and OT-IDS gateways) will be added in Stage 5 of the experimental flat HMI branch. For now, use SCADA Sensors Directory to inspect individual sensors and their parent controller IDs.",
-            eyebrow: "EXPERIMENTAL",
-            dismissButtonLabel: "CLOSE")
+        if (_otControllersWindow is not null && _otControllersWindow.IsLoaded)
+        {
+            if (!string.IsNullOrWhiteSpace(initialControllerFilter))
+            {
+                _otControllersWindow.FocusController(initialControllerFilter);
+            }
+            _otControllersWindow.Activate();
+            return _otControllersWindow;
+        }
+
+        _otControllersWindow = new OtControllersWindow(
+            _session,
+            openSensors: OpenFilteredSensors,
+            openHostAsset: hostId => HandleAlarmEntityNavigation(new AlarmEntityLinkRequest(AlarmEntityLinkKind.ASSET, hostId, hostId)),
+            initialControllerFilter: initialControllerFilter)
         {
             Owner = this
         };
-        dialog.ShowDialog();
+        ControlRoomKeyboardShortcuts.AttachToChildWindow(_otControllersWindow, CreateControlRoomShortcutActions(includeBootSkip: false));
+        _otControllersWindow.Closed += (_, _) => _otControllersWindow = null;
+        _otControllersWindow.Show();
+        return _otControllersWindow;
     }
 
     private void ReplayMainWalkthroughMenuItem_Click(object sender, RoutedEventArgs e)
