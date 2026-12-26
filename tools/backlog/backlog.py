@@ -31,7 +31,7 @@ if hasattr(sys.stderr, "reconfigure"):
     except Exception:
         pass
 
-STATUS_ORDER = ("In-progress", "Planned", "Complete")
+STATUS_ORDER = ("In-progress", "Planned", "Backburner", "Complete")
 PRIORITY_ORDER = ("MVP", "Critical", "High", "Medium", "Low")
 EFFORT_VALUES = ("Low", "Medium", "High", "TBD")
 
@@ -505,18 +505,20 @@ def merge_archive_cards(new_cards: list[ArchivedCard], existing_cards: list[Arch
 # ---------------------------------------------------------------------------
 
 
-def sort_items(items: list[BacklogItem]) -> tuple[list[BacklogItem], list[BacklogItem], list[BacklogItem]]:
-    prio_rank = {p: i for i, p in enumerate(PRIORITY_ORDER)}
-
+def sort_items(
+    items: list[BacklogItem],
+) -> tuple[list[BacklogItem], list[BacklogItem], list[BacklogItem], list[BacklogItem]]:
     in_prog = [i for i in items if i.status == "In-progress"]
     planned = [i for i in items if i.status == "Planned"]
+    backburner = [i for i in items if i.status == "Backburner"]
     complete = [i for i in items if i.status == "Complete"]
 
-    in_prog.sort(key=lambda x: (prio_rank.get(x.priority, 99), x.numeric_id))
-    planned.sort(key=lambda x: (prio_rank.get(x.priority, 99), x.numeric_id))
-    complete.sort(key=lambda x: (-(x.completed_order or 0), -x.numeric_id))
+    in_prog.sort(key=lambda x: -x.numeric_id)
+    planned.sort(key=lambda x: -x.numeric_id)
+    backburner.sort(key=lambda x: -x.numeric_id)
+    complete.sort(key=lambda x: -x.numeric_id)
 
-    return in_prog, planned, complete
+    return in_prog, planned, backburner, complete
 
 
 def next_available_id(cfg: BacklogConfig, active_items: list[BacklogItem], archived_cards: list[ArchivedCard]) -> str:
@@ -561,8 +563,17 @@ def _spec_link(cfg: BacklogConfig, item_id: str) -> str:
     return f"[`{item_id}`]({rel})"
 
 
+def _completed_id_set(items: list[BacklogItem], archived_cards: list[ArchivedCard]) -> set[str]:
+    return {i.id for i in items if i.status == "Complete"} | {c.id for c in archived_cards if c.id}
+
+
+def _format_dep_md(dep_id: str, completed_ids: set[str]) -> str:
+    return f"`{dep_id}` ✅" if dep_id in completed_ids else f"`{dep_id}`"
+
+
 def render_index(cfg: BacklogConfig, items: list[BacklogItem], archived_cards: list[ArchivedCard]) -> str:
-    in_prog, planned, complete = sort_items(items)
+    in_prog, planned, backburner, complete = sort_items(items)
+    completed_ids = _completed_id_set(items, archived_cards)
 
     out: list[str] = [
         AUTO_GEN_MARKER,
@@ -599,7 +610,7 @@ def render_index(cfg: BacklogConfig, items: list[BacklogItem], archived_cards: l
         out.append("| ID | Priority | Effort | Title | Deps |")
         out.append("| :--- | :--- | :--- | :--- | :--- |")
         for item in in_prog:
-            deps = ", ".join(f"`{d}`" for d in item.depends_on) if item.depends_on else "—"
+            deps = ", ".join(_format_dep_md(d, completed_ids) for d in item.depends_on) if item.depends_on else "—"
             out.append(
                 f"| {_spec_link(cfg, item.id)} | {PRIORITY_BADGES[item.priority]} | {item.effort} | **{_escape_table_cell(item.title)}** | {deps} |"
             )
@@ -619,7 +630,28 @@ def render_index(cfg: BacklogConfig, items: list[BacklogItem], archived_cards: l
             if item.hold:
                 flags.append("⛔ **HOLD**")
             if item.depends_on:
-                flags.append("Deps: " + ", ".join(f"`{d}`" for d in item.depends_on))
+                flags.append("Deps: " + ", ".join(_format_dep_md(d, completed_ids) for d in item.depends_on))
+            flags_cell = " · ".join(flags) if flags else "—"
+            out.append(
+                f"| {_spec_link(cfg, item.id)} | {PRIORITY_BADGES[item.priority]} | {item.effort} | **{_escape_table_cell(item.title)}** | {flags_cell} |"
+            )
+
+    out.append("")
+    out.append("---")
+    out.append("")
+    out.append(f"## ⏳ Backburner ({len(backburner)})")
+    out.append("")
+    if not backburner:
+        out.append("*(No backburner items.)*")
+    else:
+        out.append("| ID | Priority | Effort | Title | Flags / Deps |")
+        out.append("| :--- | :--- | :--- | :--- | :--- |")
+        for item in backburner:
+            flags: list[str] = []
+            if item.hold:
+                flags.append("⛔ **HOLD**")
+            if item.depends_on:
+                flags.append("Deps: " + ", ".join(_format_dep_md(d, completed_ids) for d in item.depends_on))
             flags_cell = " · ".join(flags) if flags else "—"
             out.append(
                 f"| {_spec_link(cfg, item.id)} | {PRIORITY_BADGES[item.priority]} | {item.effort} | **{_escape_table_cell(item.title)}** | {flags_cell} |"
@@ -654,7 +686,7 @@ def render_index(cfg: BacklogConfig, items: list[BacklogItem], archived_cards: l
     out.append(f"- **Inspect:** `{cfg.cli_hint} list` · `{cfg.cli_hint} show BL-XXX` · `{cfg.cli_hint} search \"query\"`")
     out.append(
         f"- **Update:** `{cfg.cli_hint} add --title \"...\" --details \"...\"` · "
-        f"`{cfg.cli_hint} status BL-XXX In-progress|Complete`"
+        f"`{cfg.cli_hint} status BL-XXX In-progress|Planned|Backburner|Complete`"
     )
     out.append(f"- **Archive & Verify:** `{cfg.cli_hint} prune` · `{cfg.cli_hint} render` · `{cfg.cli_hint} validate`")
     out.append("")
@@ -972,8 +1004,9 @@ def cmd_migrate(cfg: BacklogConfig, args: argparse.Namespace) -> int:
 def cmd_list(cfg: BacklogConfig, args: argparse.Namespace) -> int:
     items = load_active_specs(cfg)
     _, archived_cards, _ = load_archive(cfg)
-    in_prog, planned, complete = sort_items(items)
-    ordered = in_prog + planned + complete
+    in_prog, planned, backburner, complete = sort_items(items)
+    ordered = in_prog + planned + backburner + complete
+    completed_ids = _completed_id_set(items, archived_cards)
 
     if args.status:
         ordered = [i for i in ordered if i.status.lower() == args.status.lower()]
@@ -1000,7 +1033,11 @@ def cmd_list(cfg: BacklogConfig, args: argparse.Namespace) -> int:
     else:
         for item in ordered:
             hold_tag = " [HOLD]" if item.hold else ""
-            deps_tag = f" (deps: {', '.join(item.depends_on)})" if item.depends_on else ""
+            deps_tag = (
+                f" (deps: {', '.join(f'{d} ✅' if d in completed_ids else d for d in item.depends_on)})"
+                if item.depends_on
+                else ""
+            )
             print(
                 f"{item.id} | {item.status:11s} | {PRIORITY_BADGES[item.priority]:11s} | "
                 f"{item.effort:6s} | {item.title}{hold_tag}{deps_tag}"
@@ -1054,8 +1091,8 @@ def cmd_search(cfg: BacklogConfig, args: argparse.Namespace) -> int:
 
     hits = 0
     if not args.archived_only:
-        in_prog, planned, complete = sort_items(load_active_specs(cfg))
-        for item in in_prog + planned + complete:
+        in_prog, planned, backburner, complete = sort_items(load_active_specs(cfg))
+        for item in in_prog + planned + backburner + complete:
             haystack = "\n".join([item.id, item.title, item.summary, item.details, item.technical_notes, item.wave]).lower()
             if query in haystack:
                 hits += 1
@@ -1250,7 +1287,10 @@ def cmd_render(cfg: BacklogConfig, args: argparse.Namespace) -> int:
 def cmd_prune(cfg: BacklogConfig, args: argparse.Namespace) -> int:
     max_complete = args.max_complete if args.max_complete is not None else cfg.max_complete
     items = load_active_specs(cfg)
-    _, _, complete_sorted = sort_items(items)
+    complete_by_completion = sorted(
+        (i for i in items if i.status == "Complete"),
+        key=lambda x: (-(x.completed_order or 0), -x.numeric_id),
+    )
 
     explicit_ids = [x.strip().upper() for x in (args.ids or []) if x.strip()]
     if explicit_ids:
@@ -1265,7 +1305,7 @@ def cmd_prune(cfg: BacklogConfig, args: argparse.Namespace) -> int:
                 return 1
             to_archive.append(by_id[target])
     else:
-        total = len(complete_sorted)
+        total = len(complete_by_completion)
         if total <= max_complete:
             print(f"{cfg.index_rel} OK: {total} completed item(s) (limit: {max_complete}). No pruning needed.")
             return 0
@@ -1277,7 +1317,7 @@ def cmd_prune(cfg: BacklogConfig, args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
             return 1
-        to_archive = complete_sorted[max_complete:]
+        to_archive = complete_by_completion[max_complete:]
 
     if args.check:
         print(f"Would archive {len(to_archive)} completed item(s): {', '.join(i.id for i in to_archive)}", file=sys.stderr)

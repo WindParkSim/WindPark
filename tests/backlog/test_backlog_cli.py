@@ -54,11 +54,20 @@ class BacklogCliTests(unittest.TestCase):
             self.assertEqual(self._run(root, "add", "--title", "Low polish", "--priority", "Low", "--effort", "Low")[0], 0)
             self.assertEqual(self._run(root, "add", "--title", "Critical fix", "--priority", "Critical", "--effort", "High")[0], 0)
             self.assertEqual(self._run(root, "add", "--title", "MVP launch", "--priority", "MVP", "--effort", "Medium")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "High task", "--priority", "High", "--effort", "Low")[0], 0)
 
             rc, out, _ = self._run(root, "list")
             self.assertEqual(rc, 0)
             lines = [ln for ln in out.splitlines() if ln.startswith("TASK-")]
-            self.assertEqual([ln.split("|")[0].strip() for ln in lines], ["TASK-003", "TASK-002", "TASK-001"])
+            # Descending numerical order (most recent on top) regardless of priority.
+            self.assertEqual(
+                [ln.split("|")[0].strip() for ln in lines],
+                ["TASK-004", "TASK-003", "TASK-002", "TASK-001"],
+            )
+
+            index_text = (root / "BACKLOG.md").read_text(encoding="utf-8")
+            positions = [index_text.index(f"`TASK-00{n}`") for n in (4, 3, 2, 1)]
+            self.assertEqual(positions, sorted(positions))
 
             rc, _, _ = self._run(root, "validate")
             self.assertEqual(rc, 0)
@@ -272,6 +281,170 @@ class BacklogCliTests(unittest.TestCase):
             s2 = cli.parse_spec_file(root / "docs" / "backlog" / "BL-002.md")
             self.assertTrue(s2.hold)
             self.assertIn("Wait for sign-off", s2.hold_reason)
+            self.assertEqual(self._run(root, "validate")[0], 0)
+
+    def test_backburner_workflow_hold_preservation_and_section_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(self._run(root, "init")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "Normal Idea")[0], 0)
+            self.assertEqual(
+                self._run(
+                    root,
+                    "add",
+                    "--title",
+                    "Held Idea",
+                    "--hold",
+                    "--hold-reason",
+                    "Needs conceptual thought.",
+                )[0],
+                0,
+            )
+
+            # Moving normal and HOLD items to Backburner succeeds without --force-hold.
+            self.assertEqual(self._run(root, "status", "BL-001", "Backburner")[0], 0)
+            self.assertEqual(self._run(root, "status", "BL-002", "Backburner")[0], 0)
+
+            s2 = cli.parse_spec_file(root / "docs" / "backlog" / "BL-002.md")
+            self.assertEqual(s2.status, "Backburner")
+            self.assertTrue(s2.hold)
+            self.assertIn("Needs conceptual thought.", s2.hold_reason)
+
+            # Starting a held Backburner item without --force-hold is still blocked.
+            rc, _, err = self._run(root, "status", "BL-002", "In-progress")
+            self.assertEqual(rc, 1)
+            self.assertIn("BLOCKED", err)
+
+            # Cannot prune a Backburner item.
+            self.assertEqual(self._run(root, "prune", "--ids", "BL-001")[0], 1)
+
+            # list --status Backburner returns descending ID order.
+            rc, out, _ = self._run(root, "list", "--status", "Backburner")
+            self.assertEqual(rc, 0)
+            lines = [ln for ln in out.splitlines() if ln.startswith("BL-")]
+            self.assertEqual([ln.split("|")[0].strip() for ln in lines], ["BL-002", "BL-001"])
+
+            # Verify canonical section ordering in BACKLOG.md.
+            index_text = (root / "BACKLOG.md").read_text(encoding="utf-8")
+            headings = [
+                "## 🗺️ Roadmap Notes & Build Order",
+                "## 🔄 In-progress (0)",
+                "## 📋 Planned (0)",
+                "## ⏳ Backburner (2)",
+                "## ✅ Complete (0 recent / max 25)",
+                "## 🛠️ Managing This Backlog",
+            ]
+            indices = [index_text.index(h) for h in headings]
+            self.assertEqual(indices, sorted(indices))
+            self.assertIn("⛔ **HOLD**", index_text)
+            self.assertEqual(self._run(root, "validate")[0], 0)
+
+    def test_complete_display_order_vs_completion_order_pruning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".backlog.json").write_text(json.dumps({"maxComplete": 2}), encoding="utf-8")
+            self.assertEqual(self._run(root, "init")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "First ID")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "Second ID")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "Third ID")[0], 0)
+
+            # Complete BL-002 first, then BL-003, then BL-001 last.
+            self.assertEqual(self._run(root, "status", "BL-002", "Complete")[0], 0)
+            self.assertEqual(self._run(root, "status", "BL-003", "Complete")[0], 0)
+            self.assertEqual(self._run(root, "status", "BL-001", "Complete")[0], 0)
+
+            rc, out, _ = self._run(root, "prune")
+            self.assertEqual(rc, 0)
+            self.assertIn("BL-002", out)
+
+            # Oldest-completed (BL-002) archived; BL-003 and BL-001 retained.
+            self.assertFalse((root / "docs" / "backlog" / "BL-002.md").exists())
+            self.assertTrue((root / "docs" / "backlog" / "BL-003.md").exists())
+            self.assertTrue((root / "docs" / "backlog" / "BL-001.md").exists())
+
+            # Display order in BACKLOG.md is descending numerical ID (BL-003 above BL-001).
+            index_text = (root / "BACKLOG.md").read_text(encoding="utf-8")
+            self.assertLess(index_text.index("`BL-003`"), index_text.index("`BL-001`"))
+            self.assertEqual(self._run(root, "validate")[0], 0)
+
+    def test_completed_dependency_checkmarks_in_index_and_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(self._run(root, "init")[0], 0)
+            archive = root / "docs" / "BACKLOG_ARCHIVE.md"
+            archive.write_text(
+                "# Demo — Archive\n\n## ✅ Archived Completed Items\n\n"
+                "### ✅ `[BL-010]` Archived Foundation\n"
+                "- **Status:** Complete\n"
+                "- **Priority:** 🔵 Medium\n"
+                "- **Approximate Effort:** Low\n"
+                "- **Details:** Already shipped.\n"
+                "- **Technical Notes:** Done.\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(self._run(root, "add", "--title", "Open Prereq")[0], 0)
+            self.assertEqual(self._run(root, "add", "--title", "Active Done", "--status", "Complete")[0], 0)
+            self.assertEqual(
+                self._run(
+                    root,
+                    "add",
+                    "--title",
+                    "InProg Consumer",
+                    "--status",
+                    "In-progress",
+                    "--depends-on",
+                    "BL-010",
+                    "BL-011",
+                    "BL-012",
+                )[0],
+                0,
+            )
+            self.assertEqual(
+                self._run(
+                    root,
+                    "add",
+                    "--title",
+                    "Planned Consumer",
+                    "--status",
+                    "Planned",
+                    "--depends-on",
+                    "BL-010",
+                    "BL-011",
+                    "BL-012",
+                )[0],
+                0,
+            )
+            self.assertEqual(
+                self._run(
+                    root,
+                    "add",
+                    "--title",
+                    "Backburner Consumer",
+                    "--status",
+                    "Backburner",
+                    "--depends-on",
+                    "BL-010",
+                    "BL-011",
+                    "BL-012",
+                )[0],
+                0,
+            )
+
+            index_text = (root / "BACKLOG.md").read_text(encoding="utf-8")
+            self.assertIn("| `BL-010` ✅, `BL-011`, `BL-012` ✅ |", index_text)
+            self.assertEqual(index_text.count("Deps: `BL-010` ✅, `BL-011`, `BL-012` ✅"), 2)
+
+            rc, list_out, _ = self._run(root, "list")
+            self.assertEqual(rc, 0)
+            self.assertEqual(list_out.count("(deps: BL-010 ✅, BL-011, BL-012 ✅)"), 3)
+
+            rc, json_out, _ = self._run(root, "list", "--json")
+            self.assertEqual(rc, 0)
+            parsed = json.loads(json_out)
+            by_id = {entry["id"]: entry for entry in parsed["active"]}
+            self.assertEqual(by_id["BL-013"]["depends_on"], ["BL-010", "BL-011", "BL-012"])
+            self.assertEqual(by_id["BL-014"]["depends_on"], ["BL-010", "BL-011", "BL-012"])
+            self.assertEqual(by_id["BL-015"]["depends_on"], ["BL-010", "BL-011", "BL-012"])
             self.assertEqual(self._run(root, "validate")[0], 0)
 
 
